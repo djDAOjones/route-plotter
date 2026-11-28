@@ -42,9 +42,11 @@ for (const state of project.states) {
 
 for (const fn of project.keyboardFunctions ?? []) {
   test(`keyboard function: ${fn.name}`, details('keyboard', AAA ? ['2.1.1', '2.1.3'] : ['2.1.1'], { journey: fn.name }), async ({ page }, testInfo) => {
-    const { fast, slow } = await keyboardFunction(page, { ...fn, state: project.states.find((s: { name: string }) => s.name === fn.state) });
-    const rows = { '2.1.1': verdict(!fast && !slow ? [`${fn.name} fails by keyboard at every pace`] : [], `${fn.name} works by keyboard`) };
-    if (AAA) Object.assign(rows, { '2.1.3': verdict(fast && slow ? [] : [`${fn.name} ${fast ? 'fails with a long gap between keys' : 'fails at no delay between keys'}: it needs a timing`], `${fn.name} works at no delay and with ${1000} ms gaps`) });
+    const { fast, slow, why } = await keyboardFunction(page, { ...fn, state: project.states.find((s: { name: string }) => s.name === fn.state) });
+    // Which part failed in which run (brief 171): the first run is at no delay, the second with the long gaps.
+    const parts = [fast ? '' : `first run: ${why.fast}`, slow ? '' : `second run: ${why.slow}`].filter(Boolean).join('; ');
+    const rows = { '2.1.1': verdict(!fast && !slow ? [`${fn.name} fails by keyboard at every pace (${parts})`] : [], `${fn.name} works by keyboard`) };
+    if (AAA) Object.assign(rows, { '2.1.3': verdict(fast && slow ? [] : [`${fn.name} ${fast ? 'fails with a long gap between keys' : 'fails at no delay between keys'} (${parts}): it needs a timing`], `${fn.name} works at no delay and with ${1000} ms gaps`) });
     await settle(testInfo, rows);
   });
 }

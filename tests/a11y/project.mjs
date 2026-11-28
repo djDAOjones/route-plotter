@@ -592,12 +592,12 @@ const routePlaying = async (page) => {
   if (bare.length || !orange(start, 200)) throw new Error(`${bare.length} of 25 columns a third along bare (alphas ${row.map((q) => q[3]).join(' ')}); the start's place ${start.join(', ')}`);
   return true;
 };
-async function playsFromOpen(page, key) {
-  if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) return false;
+async function playsFromOpen(page, key, why = () => false) {
+  if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) return why('the project was not chosen, or "opened" was not said');
   if (key === 'j') {
     const middle = await onTrack(page, 0.5);
     await page.mouse.click(middle.x, middle.y);
-    if (!(await comesTo(page, 'Math.abs(n - 500) <= 10'))) return false;
+    if (!(await comesTo(page, 'Math.abs(n - 500) <= 10'))) return why('the click to the middle of the track did not bring the playhead to 500');
   }
   let choosers = 0;
   page.on('filechooser', () => { choosers++; });
@@ -625,7 +625,9 @@ async function playsFromOpen(page, key) {
   const moved = key === 'j'
     ? start <= 510 && steps.every((d) => d <= 0) && at.some((n) => n > 0 && n < start) && end === 0 && playedAt !== -1 && words.indexOf(COMPLETE, playedAt) > playedAt
     : start === 1000 && steps.filter((d) => d < 0).length === 1 && Math.min(...at) <= 50 && end > Math.min(...at) && playedAt !== -1;
-  return moved && (await focusOn(page, OPEN)) && choosers === 0;
+  const kept = await focusOn(page, OPEN);
+  const parts = [!moved && `the playhead did not ${key === 'j' ? 'play back to the start' : 'play forward from the start'}`, !kept && 'focus left Open', choosers !== 0 && 'a file chooser opened'].filter(Boolean);
+  return parts.length ? why(parts.join(', ')) : true;
 }
 // Open Help by its button from the keyboard, Tab to its switch, press Space, close it by Escape. The switch is drawn
 // only while Help is open: what it said before and after the press, and whether focus came back to "Help".
@@ -1196,13 +1198,13 @@ export default {
     // Cmd or Ctrl+O (D207) opens the page's own file chooser from wherever focus is, the key cancelled so the browser's
     // own "Open File" does not open; with Help open it opens nothing and is still cancelled. A scripted press does not
     // pass through Chrome's own shortcuts: that Chrome hands a real Cmd or Ctrl+O to the page is not shown here.
-    { name: 'open-by-command-o', state: 'shell', steps: [{ focus: TIMELINE }], check: async ({ page }) => { const { opened, taken } = await pressOpenKey(page); return opened && taken && focusOn(page, TIMELINE); } },
+    { name: 'open-by-command-o', state: 'shell', steps: [{ focus: TIMELINE }], check: async ({ page, why }) => { const { opened, taken } = await pressOpenKey(page); const kept = await focusOn(page, TIMELINE); const parts = [!opened && 'file chooser not opened', !taken && 'Cmd or Ctrl+O not taken', !kept && 'focus left the timeline'].filter(Boolean); return parts.length ? why(parts.join(', ')) : true; } },
     { name: 'command-o-in-help-opens-nothing', state: 'shell', steps: [{ focus: HELP }, { press: 'Enter' }], check: async ({ page }) => { const { opened, taken } = await pressOpenKey(page, 1500); return !opened && taken && helpDialog(page).isVisible(); } },
     { name: 'play-refused-by-k-on-open', state: 'shell', steps: [{ focus: OPEN }, { press: 'k' }], check: async ({ page }) => (await said(page)) === NOTHING_TO_PLAY && focusOn(page, OPEN) },
     // With the project opened, L on it plays forward and J plays back (from the start, into it), as on any button; no
     // chooser, focus kept.
-    { name: 'play-forward-by-l-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page }) => playsFromOpen(page, 'l') },
-    { name: 'play-reverse-by-j-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page }) => playsFromOpen(page, 'j') },
+    { name: 'play-forward-by-l-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page, why }) => playsFromOpen(page, 'l', why) },
+    { name: 'play-reverse-by-j-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page, why }) => playsFromOpen(page, 'j', why) },
     // The play bar on a scene (stage 6): Tab onto Play, Space plays ("Playing animation", the same button now named
     // "Pause", focus on it); Enter on it then pauses ("Animation paused", named "Play" again, focus kept).
     { name: 'play-by-space-on-a-scene', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page }) => playKeyOnScene(page, 'Space') },

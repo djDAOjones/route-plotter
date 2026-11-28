@@ -627,18 +627,42 @@ export async function tabWalk(page: Page, limit = 60) {
 }
 
 // Run one declared keyboard function: its steps at no delay, then with a long gap between keys. Either failing means
-// the function needs a timing (2.1.3); both failing means it does not work by keyboard (2.1.1).
-export async function keyboardFunction(page: Page, fn: { state: { path: string; setup?: (a: { page: Page }) => Promise<void> }; steps: ({ focus: string } | { press: string } | { type: string })[]; check: (a: { page: Page }) => Promise<boolean> }) {
+// the function needs a timing (2.1.3); both failing means it does not work by keyboard (2.1.1). A check may name the
+// part that failed through `why` (it returns false); each run's reason is given back, so a problem line says which part
+// failed in which run.
+// Each open waits for the page's own key listener before the first step: a page may add its keydown listener on
+// `document` after its load event, and a key pressed before then is lost however the function is built.
+// Brief 171 measured the editor's (React's effect, App.tsx) 7 to 39 ms after load, and the second open pressing about
+// 45 ms after load, so a runner slower by that margin lost Cmd or Ctrl+O: chooser not opened, key not taken. The wait
+// is for the listener, not for a time; a page that adds none there within 3 s is run as it stands. `document` only:
+// Carbon's own window keydown listener (its useWindowEvent hook) comes 1 to 14 ms before the editor's, so a wait that
+// took a window listener too returned before the editor listened (brief 171's probe).
+const KEYS_LISTENED = () => {
+  const w = window as unknown as { __a11yKeysWrapped?: boolean; __a11yKeys?: boolean };
+  if (w.__a11yKeysWrapped) return;
+  w.__a11yKeysWrapped = true;
+  const add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (this: EventTarget, ...args: Parameters<EventTarget['addEventListener']>) {
+    if (args[0] === 'keydown' && this === document) w.__a11yKeys = true;
+    return add.apply(this, args);
+  };
+};
+export async function keyboardFunction(page: Page, fn: { state: { path: string; setup?: (a: { page: Page }) => Promise<void> }; steps: ({ focus: string } | { press: string } | { type: string })[]; check: (a: { page: Page; why: (part: string) => false }) => Promise<boolean> }) {
+  await page.addInitScript(KEYS_LISTENED);
   const run = async (gap: number) => {
     await open(page, fn.state);
+    await page.waitForFunction(() => (window as unknown as { __a11yKeys?: boolean }).__a11yKeys === true, null, { timeout: 3000 }).catch(() => undefined);
     for (const s of fn.steps) {
       if ('focus' in s) await page.locator(s.focus).focus();
       else if ('press' in s) { await page.keyboard.press(keyFor(page, s.press)); if (gap) await page.waitForTimeout(gap); }
       else for (const ch of s.type) { await page.keyboard.press(ch); if (gap) await page.waitForTimeout(gap); }
     }
-    return fn.check({ page });
+    let reason = '';
+    const ok = await fn.check({ page, why: (part) => { reason ||= part; return false; } });
+    return { ok, why: ok ? '' : reason || 'its check gave false' };
   };
-  return { fast: await run(0), slow: await run(SLOW_GAP) };
+  const first = await run(0), second = await run(SLOW_GAP);
+  return { fast: first.ok, slow: second.ok, why: { fast: first.why, slow: second.why } };
 }
 
 // A declared dialog from the keyboard: it opens on Enter with focus inside; Escape, or a named close control, leaves it
