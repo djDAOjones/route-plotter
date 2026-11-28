@@ -545,6 +545,53 @@ const alerts = (page) => page.locator('[role=alert]');
 const PLAYING = 'Playing animation';
 const COMPLETE = 'Animation complete';
 const comesToWords = (page, w) => page.waitForFunction(([s, words]) => document.querySelector(s)?.textContent === words, [STATUS, w], { timeout: 6000 }).then(() => true, () => false);
+// The state "playing" (brief 168). long.zip runs 20:00, so one thousandth of its timeline is 1.2 s and the value can
+// stand still a second or more: playback is read by the timeline's words. True once, within 4 s, the seconds in them
+// have gone forward from where they were when called, with the play button still reading "Pause".
+const secondsIn = (w) => { const m = /^(\d+):(\d\d) of /.exec(w ?? ''); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+const playingOn = async (page) => {
+  const from = secondsIn((await atNow(page)).text);
+  return page.waitForFunction(([s, p, f]) => {
+    const m = /^(\d+):(\d\d) of /.exec(document.querySelector(s)?.getAttribute('aria-valuetext') ?? '');
+    return !!m && Number(m[1]) * 60 + Number(m[2]) > f && document.querySelector(p)?.textContent?.trim() === 'Pause';
+  }, [TIMELINE, PLAY, from], { timeout: 4000 }).then(() => true, () => false);
+};
+// True when, a press of Pause made, "Animation paused" is said, the button reads "Play" and the timeline's value and
+// words stand unchanged for 2.5 s (two of the words' seconds and two of the value's thousandths would pass if it ran).
+const pausedStill = async (page) => {
+  await page.locator(PLAY).click();
+  if (!(await comesToWords(page, PAUSED))) throw new Error(`the status said ${JSON.stringify(await said(page))}, not "${PAUSED}"`);
+  if ((await page.locator(PLAY).textContent())?.trim() !== 'Play') throw new Error('the button did not read "Play" after Pause');
+  const a = await atNow(page);
+  await page.waitForTimeout(2500);
+  const b = await atNow(page);
+  if (a.now !== b.now || a.text !== b.text) throw new Error(`the timeline moved after Pause: ${a.now} "${a.text}" to ${b.now} "${b.text}"`);
+  return true;
+};
+// The opened route on the canvas while it plays: routeShown's readings but one. Measured at 320 CSS px wide
+// (PROBE-168/discover/run4.txt), the start's mark reads 224,136,69 at alpha 223 while it plays (213,94,0 opaque at the
+// end and when paused; at 1280 px it reads 213,94,0 opaque while it plays too), beyond near()'s 24 of the golden's
+// orange, so routeShown cannot hold there while it plays; the start is read here by orange's hue at alpha over 200.
+// The line a third along as routeShown reads it (at 320 px it plays at alpha 45, over orange()'s 20). A blank,
+// cleared or hidden canvas fails: it throws what it read.
+const routePlaying = async (page) => {
+  const hidden = await page.locator(CANVAS).evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    if (!r.width || !r.height) return 'the canvas has an empty box';
+    if (getComputedStyle(c).visibility !== 'visible') return 'the canvas is not visible';
+    for (let e = c; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) === 0) return `${e === c ? 'the canvas' : e.tagName.toLowerCase()} is at opacity 0`;
+    return '';
+  });
+  if (hidden) throw new Error(hidden);
+  if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
+  await twoFrames(page);
+  const p = await pixels(page);
+  const start = await strokeAt(page, squareX(p, 0.25), 0.5);
+  const row = await rowAt(page, squareX(p, 0.25 + 0.5 / 3), 0.5);
+  const bare = row.filter((q) => !orange(q, 20));
+  if (bare.length || !orange(start, 200)) throw new Error(`${bare.length} of 25 columns a third along bare (alphas ${row.map((q) => q[3]).join(' ')}); the start's place ${start.join(', ')}`);
+  return true;
+};
 async function playsFromOpen(page, key) {
   if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) return false;
   if (key === 'j') {
@@ -1019,6 +1066,91 @@ export default {
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
           // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
           { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return timelineReads(page, 4, '0:00 of 0:06'); } },
+        ],
+      },
+    },
+    {
+      // Brief 168 (stage 2b part 2): playback running. long.zip (20:00, the golden's route on a fixed twenty-minute
+      // clock) so that it runs through every check the state is opened for and never ends inside one; opened, it
+      // waits at its end, and Play there restarts it from 0 (DEF-62). Each opening starts a new playing.
+      // Reduced motion (2.3.3) and 2.2.2: the reduced-motion check samples only CSS transitions and Web Animations
+      // (none here: document.getAnimations() reads 0 while it plays, PROBE-168/discover); the playback is drawn by
+      // script on the canvas, which that check does not see, so its result on this state says nothing of the
+      // playback and nothing is claimed for 2.3.3 from it. The playback starts only on the user's press of Play
+      // (moving-content: never by itself) and Pause stops it (the keep below). Measured (PROBE-168/discover): the
+      // canvas changes only in the first 2 s or so of a playing (the golden's line drawn) and then holds while the
+      // words run on; Help, focus on the preview, a timeline key, 320 px wide and forced colours leave it playing;
+      // Pause, Skip to start and Skip to end stop it.
+      name: 'playing',
+      path: '/',
+      // PREVIEW_ASIDE as project-open's, its reason unchanged: the canvas draws the opened route as it plays.
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await choose(page, await projectFile(undefined, false, true)))) throw new Error('a press on "Open project" opened no file chooser');
+        if (!(await saysOpened(page))) throw new Error(`the status region never said "${OPENED}"`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OPENED}"`);
+        await twoFrames(page);
+        const at = await atNow(page);
+        if (at.now !== 1000 || at.text !== '20:00 of 20:00') throw new Error(`the opened project's timeline read ${at.now} "${at.text}", not 1000 "20:00 of 20:00"`);
+        await page.locator(PLAY).click();
+        if (!(await comesToWords(page, PLAYING))) throw new Error(`the status region never said "${PLAYING}" after Play`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${PLAYING}"`);
+        await page.mouse.click(1, 1);
+        // Play at the end restarts from 0:00; about 4 s on (the two messages' 2 s each), the words read 0:02 or more.
+        // Read at once, not waited for a rise (each opening counts: see the interactions).
+        const on = await atNow(page), button = (await page.locator(PLAY).textContent())?.trim();
+        if (!(secondsIn(on.text) >= 1) || button !== 'Pause') throw new Error(`playback was not running as the setup ended: the timeline read ${on.now} "${on.text}", the button "${button}"`);
+        await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+      },
+      // Reviewed (brief 168), each line against the page with long.zip playing, read from a run's own tree
+      // (PROBE-168/discover/run1.txt, then the state's runs): the banner and the preview as project-open's; the play
+      // button named "Pause" (the same button, renamed while it plays: play-and-pause's journey); the time shown
+      // beside the timeline runs on, so it is pinned by its form alone (/Timeline m:ss/; a text line, which the cover
+      // does not count); the slider named "Timeline" (no value in the tree); the length 20:00, which does not move; and
+      // the status region empty, "Playing animation" having passed (the setup waits for it).
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Pause"',
+        '    - button "Skip to end"',
+        '    - text: /Timeline \\d+:\\d\\d/',
+        '    - slider "Timeline"',
+        '    - text: 20:00',
+        '  - status',
+      ].join('\n'),
+      // Help opens while it plays, as the shell's; the playback runs on behind it and after it closes (measured,
+      // PROBE-168/discover/run1.txt: 0:05 to 0:08 with Help open).
+      dialogs: [{ name: 'help', opener: HELP }],
+      // Pause and Skip to start stop the playback, the button back to "Play" (a control's name changed, so each has its
+      // snapshot after); a timeline key leaves it playing (it moves the playhead on at once, by 4 thousandths, and the
+      // playing goes on from there), so no snapshot after it. Three, not every control: the reduced-motion check opens
+      // the state afresh twice for each (2 x (1 + 3) openings of about 5.5 s, the two status messages' 4 s in each),
+      // inside the pack's 60 s a test. Measured and left out (PROBE-168/discover/run2.txt): Skip to end stops it as
+      // Skip to start does; focus on the preview leaves it playing and changes nothing.
+      interactions: [
+        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
+      ],
+      keeps: {
+        content: ['h1', PREVIEW],
+        functions: [
+          // Under each adaptation the opened route is drawn on the canvas as it plays (routePlaying: the playing's first
+          // 2 s draw the golden's line, which then holds while the words run on, PROBE-168/discover/run1.txt) and the
+          // playback still runs (the seconds in the timeline's words rising, "Pause" shown); and Pause stops it
+          // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation
+          // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
+          { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
+          { name: 'pause stops the playback', run: async ({ page }) => pausedStill(page) },
         ],
       },
     },
