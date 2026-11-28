@@ -1097,7 +1097,8 @@ export default {
         if (!(await comesToWords(page, PLAYING))) throw new Error(`the status region never said "${PLAYING}" after Play`);
         if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${PLAYING}"`);
         await page.mouse.click(1, 1);
-        // Play at the end restarts from 0:00; about 4 s on (the two messages' 2 s each), the words read 0:02 or more.
+        // Play at the end restarts from 0:00; the setup ends about 4 s after opening and about 2 s after Play (each of the
+        // two messages holds 2 s), when the words read about 0:02 (PROBE-168/discover/run3.txt); the check asks 1 s or more.
         // Read at once, not waited for a rise (each opening counts: see the interactions).
         const on = await atNow(page), button = (await page.locator(PLAY).textContent())?.trim();
         if (!(secondsIn(on.text) >= 1) || button !== 'Pause') throw new Error(`playback was not running as the setup ended: the timeline read ${on.now} "${on.text}", the button "${button}"`);
@@ -1144,7 +1145,8 @@ export default {
       keeps: {
         content: ['h1', PREVIEW],
         functions: [
-          // Under each adaptation the opened route is drawn on the canvas as it plays (routePlaying: the playing's first
+          // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
+          // route is drawn on the canvas as it plays (routePlaying: the playing's first
           // 2 s draw the golden's line, which then holds while the words run on, PROBE-168/discover/run1.txt) and the
           // playback still runs (the seconds in the timeline's words rising, "Pause" shown); and Pause stops it
           // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation

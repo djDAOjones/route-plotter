@@ -18,11 +18,12 @@ An author draws routes on the canvas (the plan's §3). This item ports v3's poin
 
 ## Now
 
-Updated: 2026-11-27
+Updated: 2026-11-28
 
-Next step: CORE-06's building is done. What waits is gpt-6-astra on sub-chat 152's range (`cce6fe1` onward, records only), then the owner's merge of #190, which is his; then #196 (item B) is brought up to date with this branch before he merges it. The six questions that held the close were answered by the owner, 2026-11-27, each by the label he picked: D267 "Keep v4's menu (Recommended)", D271 "Keep line menu (Recommended)", D272 "Keep: press pauses (Recommended)", D273 part 1 "Look and words (Recommended)" and part 2 "Appear at either end (Recommended)", D275 "Every one-way line (Recommended)"; each is built as that option (D273 part 2 by sub-chat 150, D275 by sub-chat 151, the others as built before he answered). Of D276 he typed, word for word: "D276 doesn't matter because nothing will be used until all features in place. Do what is best long term, I err on d". The parent chat's reading, which stands unless he objects (not his choice): "Replace your route?" (option (a), built by sub-chats 144 and 145) stays as built, nothing more is spent on it now, and CORE-09 (autosave) decides whether the question stays. The six `user-input` checks (1.3.5, 3.3.1, 3.3.2, 3.3.3, 3.3.4, 3.3.6) and the sentence a wrong file gets are item C's ("Before CORE-07") by D280, not CORE-06's; until it lands the report counts them unresolved. The decisions he was not asked, D269, D270, D274, D277, D278 and D280 among them, stand unless he objects. What the item built is in the log below: the pen and the route graph's commands; the point's menu and the line's menu; Move by one click; Delete, Duplicate, select all and the arrow-key nudge; the guide while paused, at full colour, dashed; the marks for a start and an end; the lines the lead does not walk drawn dotted while paused, and in play appearing whole once the lead reaches either end; an arrow on every one-way line while paused; a press on the picture while playing pausing it; an opened project waiting at its end; one short status line per edit; and the question before Open replaces a drawn route.
+Next step: None; the item closed by pull request #190, merged 2026-11-28. The six `user-input` checks and the sentence a wrong file gets are item C's ("Before CORE-07") by D280.
 
-Open question: None; his answer on route shape (round 1, Q2), "recommendation good", keeps a route able to be a network (A1), as PLAN-6 of 2026-11-19 reads it.
+Open question: None.
+
 
 ## Context and sources
 

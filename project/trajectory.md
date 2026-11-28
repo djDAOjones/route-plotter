@@ -11,6 +11,8 @@
 ## The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
 - STACK-05 — the record reads the owner's app opinion: the pack's digest at v5.0.3 with two dated exceptions, routed by its By-task row; the profile's Gate, App opinion, Standards and Budget lines; Set 1 his by D57; record-only, by pull request (2026-11-27) — see decisions
+- STACK-06 — the editor keeps the app opinion's editor rules: keys stand down while an input method composes, the preview's drawing lives in a plain TypeScript owner of the canvas with a boundary rule that no editor screen draws, and the boundary rules' "provisional" words are off; nothing on the page changed, by pull request (2026-11-28) — see decisions
+- STACK-07 — v4's exports are documented: the pack's JSDoc digest adopted at v5.0.3 with one dated exception, eslint-plugin-jsdoc 65.5.7 pinned on the owner's yes, lint requiring a doc comment on every export, the exports that lacked one documented, comments only, by pull request (2026-11-28) — see decisions
 
 ## pm-skills 5.0.3 — the owner's word of 2026-11-26
 
@@ -31,6 +33,7 @@
 - GATE-03 — a change to the gate's own test file alone runs the gate's tests, v4's gate and the record checker, not frozen v3's suite; two older tests narrowed by that one path, on the owner's word, by pull request (2026-11-24) — see decisions
 - PLAN-9 — the owner's answers on the review of decisions D1 to D200 are in the record, and GATE-04 and CORE-14 are filed (2026-11-24) — see decisions
 - CORE-05 — v4's editor shell stands in `src/editor`: one Carbon frame with five named slots, a typed store with one undo step a gesture, the transport on the player's clock with J, K, L, the frame step and the skips, the control kit, one key table and Help, Open project and the preview in the video's shape, the owner's answers D181 to D228 in the record, built where they are the shell's and the rest placed (CORE-06, CORE-08, CORE-15 and wish lines), by pull request (2026-11-25) — see decisions
+- CORE-06 — an author draws routes on v4's canvas through v3's ported pointer transaction: the pen's stops, bends, lines, forks, joins, two-way lines and loops, starts and ends marked; a point inserted, deleted, moved, duplicated, nudged and reached by its menu, a line by its menu; a point put on a fork's run joins that run (DEF-22) and a drag that moves nothing records no undo (DEF-87), by pull request (2026-11-28) — see decisions
 
 ## Phase 6 — v4's foundations — the owner's overnight word of 2026-11-18 (PLAN-6)
 

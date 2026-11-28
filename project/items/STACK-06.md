@@ -14,11 +14,12 @@ The owner asked for the full PM-Skills suite, minus promptfoo, in operation on v
 
 ## Now
 
-Updated: 2026-11-27
+Updated: 2026-11-28
 
-Next step: gpt-6-astra's review of the item's range; then the owner's merge of #190, after which this item's pull request moves onto `main`.
+Next step: None; the item closed by pull request #196, merged 2026-11-28.
 
 Open question: None.
+
 
 ## Context and sources
 

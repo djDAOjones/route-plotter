@@ -42,13 +42,10 @@
 
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
-- [~] STACK-06 — Item B: the editor's .tsx boundary rule, the composer's owner, the `isComposing` stand-down, and the boundary rules' "provisional" words off — since 2026-11-27 — (from: STACK-05, 2026-11-27)
-- [~] STACK-07 — Item C, first part: the JSDoc digest adopted, eslint-plugin-jsdoc on the owner's yes, v4's exports documented — since 2026-11-28 — (from: STACK-06, 2026-11-28)
 - [~] STACK-08 — Item C, second part: accessibility before CORE-07 — since 2026-11-28 — (from: STACK-07, 2026-11-28)
 
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
-- [ ] CORE-06 — Drawing routes on the canvas — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-15 — Long routes play smoothly in the editor, and the route limit and the file limit agree — since 2026-11-25 — (from: CORE-05, 2026-11-25)
 - [ ] GATE-04 — The accessibility run's port is settable — since 2026-11-24 — (from: PLAN-9, 2026-11-24)
 - [~] GATE-05 — v4's gate in place of v3's; frozen v3 locked — since 2026-11-25
