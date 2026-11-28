@@ -14,14 +14,6 @@
 - STACK-06 — the editor keeps the app opinion's editor rules: keys stand down while an input method composes, the preview's drawing lives in a plain TypeScript owner of the canvas with a boundary rule that no editor screen draws, and the boundary rules' "provisional" words are off; nothing on the page changed, by pull request (2026-11-28) — see decisions
 - STACK-07 — v4's exports are documented: the pack's JSDoc digest adopted at v5.0.3 with one dated exception, eslint-plugin-jsdoc 65.5.7 pinned on the owner's yes, lint requiring a doc comment on every export, the exports that lacked one documented, comments only, by pull request (2026-11-28) — see decisions
 
-## pm-skills 5.0.3 — the owner's word of 2026-11-26
-
-- REFRESH-503 — the project runs pm-skills 5.0.3: the version stamp, three tools and three verbs replaced as a set, the accessibility pack's three tools kept by decision, no pack, no signed file touched, no local edit lost, by pull request (2026-11-26) — see decisions
-
-## The client progress page — the owner's word of 2026-11-25
-
-- PROG-01 — the publishing step writes a client progress page from the record into each publish, at `progress/` on the site: v4 by phase, every v4 item, the record's history and the rest; plain names in `progress/names.json`; loads nothing from another site, by pull request (2026-11-25) — see decisions
-
 ## Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
 - GATE-02 — the gate sorts the accessibility pack's files as v4, runs the publishing step's own files through the gate's tests and v4's gate, not v3's suite, places the measures script with v4, and fails on `main` a site change its run's record cannot vouch for; PUB-01's live trial is in its Notes, by pull request (2026-11-19) — see decisions
@@ -34,6 +26,14 @@
 - PLAN-9 — the owner's answers on the review of decisions D1 to D200 are in the record, and GATE-04 and CORE-14 are filed (2026-11-24) — see decisions
 - CORE-05 — v4's editor shell stands in `src/editor`: one Carbon frame with five named slots, a typed store with one undo step a gesture, the transport on the player's clock with J, K, L, the frame step and the skips, the control kit, one key table and Help, Open project and the preview in the video's shape, the owner's answers D181 to D228 in the record, built where they are the shell's and the rest placed (CORE-06, CORE-08, CORE-15 and wish lines), by pull request (2026-11-25) — see decisions
 - CORE-06 — an author draws routes on v4's canvas through v3's ported pointer transaction: the pen's stops, bends, lines, forks, joins, two-way lines and loops, starts and ends marked; a point inserted, deleted, moved, duplicated, nudged and reached by its menu, a line by its menu; a point put on a fork's run joins that run (DEF-22) and a drag that moves nothing records no undo (DEF-87), by pull request (2026-11-28) — see decisions
+
+## pm-skills 5.0.3 — the owner's word of 2026-11-26
+
+- REFRESH-503 — the project runs pm-skills 5.0.3: the version stamp, three tools and three verbs replaced as a set, the accessibility pack's three tools kept by decision, no pack, no signed file touched, no local edit lost, by pull request (2026-11-26) — see decisions
+
+## The client progress page — the owner's word of 2026-11-25
+
+- PROG-01 — the publishing step writes a client progress page from the record into each publish, at `progress/` on the site: v4 by phase, every v4 item, the record's history and the rest; plain names in `progress/names.json`; loads nothing from another site, by pull request (2026-11-25) — see decisions
 
 ## Phase 6 — v4's foundations — the owner's overnight word of 2026-11-18 (PLAN-6)
 
