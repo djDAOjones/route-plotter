@@ -423,6 +423,32 @@ const marksDrawn = async (page) => {
   const third = [0, 1].map((i) => first[i] + (second[i] - first[i]) / 3);
   return { first: await markBeyond(page, first, second), second: await markBeyond(page, second, first), line: orange(await strokeAt(page, ...third), 40) };
 };
+// STACK-08 (brief 167; Codex list line 11): the opened golden's route at its end, read off the canvas under whatever
+// adaptation the keep runs in. The canvas is shown (its box not empty, itself visible, nothing round it at opacity 0)
+// and at its box's size; the line's #d55e00 stands at the start's place (a square fitted to the frame's height, centred:
+// squareX) and the line's hue (orange, as marksDrawn reads it: alpha over 20) in all 25 columns a third of the way
+// along it. Measured at 320 CSS px wide (reflow; PROBE-167): the end's faded line, thinner there, reads alpha 45 at its
+// most opaque, under the-preview-draws's 64 (made at the default size); and the middle's columns meet the way arrow's
+// white edge (1 of 25 bare), as marksDrawn found for pen-drawn, so the line is read a third along. A blank, cleared or
+// hidden canvas fails: it throws what it read.
+const routeShown = async (page) => {
+  const hidden = await page.locator(CANVAS).evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    if (!r.width || !r.height) return 'the canvas has an empty box';
+    if (getComputedStyle(c).visibility !== 'visible') return 'the canvas is not visible';
+    for (let e = c; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) === 0) return `${e === c ? 'the canvas' : e.tagName.toLowerCase()} is at opacity 0`;
+    return '';
+  });
+  if (hidden) throw new Error(hidden);
+  if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
+  await twoFrames(page);
+  const p = await pixels(page);
+  const start = await strokeAt(page, squareX(p, 0.25), 0.5);
+  const row = await rowAt(page, squareX(p, 0.25 + 0.5 / 3), 0.5);
+  const bare = row.filter((q) => !orange(q, 20));
+  if (bare.length || !near(start, ORANGE)) throw new Error(`${bare.length} of 25 columns a third along bare (alphas ${row.map((q) => q[3]).join(' ')}); the start's place ${start.join(', ')}`);
+  return true;
+};
 // True once the canvas is its box times the ratio (to a pixel), within 3 s. CORE-06 (brief 111): Open's busy notice
 // takes room from the box while a project opens and gives it back when it goes, so a frame drawn just after an open
 // may be at the smaller size; two captures compared by their pixels are taken at the box's settled size.
@@ -986,6 +1012,8 @@ export default {
           // timeline's value and words and the status's words, which follow the press (read at once, they had not
           // all moved: PROBE-166's runs), and throw what they read if not.
           { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
+          // Brief 167 (Codex list line 11): the opened route itself, drawn on the canvas at its end (routeShown).
+          { name: 'the opened route drawn on the canvas at its end', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && routeShown(page); } },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
