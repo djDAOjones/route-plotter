@@ -89,6 +89,15 @@ const REASON = '#play-reason';
 const TIMELINE = '#timeline';
 const TRACK = '.cds--slider';
 const atNow = (page) => page.locator(TIMELINE).evaluate((e) => ({ now: Number(e.getAttribute('aria-valuenow')), text: e.getAttribute('aria-valuetext') }));
+// True once the timeline's value and words read `now` and `text`, within 3 s (brief 166's project-open keeps).
+const timelineReads = (page, now, text) => page.waitForFunction(([s, n, t]) => { const e = document.querySelector(s); return Number(e?.getAttribute('aria-valuenow')) === n && e?.getAttribute('aria-valuetext') === t; }, [TIMELINE, now, text], { timeout: 3000 }).then(() => true, () => false);
+// True once, after a skip, the timeline reads `now` and `text` and the status region says `words`, within 3 s; else it
+// throws what it read.
+const skipped = async (page, now, text, words) => {
+  const ok = await page.waitForFunction(([s, n, t, st, w]) => { const e = document.querySelector(s); return Number(e?.getAttribute('aria-valuenow')) === n && e?.getAttribute('aria-valuetext') === t && document.querySelector(st)?.textContent === w; }, [TIMELINE, now, text, STATUS, words], { timeout: 3000 }).then(() => true, () => false);
+  if (!ok) throw new Error(`the timeline read ${JSON.stringify(await atNow(page))} and the status ${JSON.stringify(await said(page))}, not ${now} "${text}" and "${words}"`);
+  return true;
+};
 // Carbon throttles a drag's moves and draws the thumb after React's effects: wait (up to 2 s) until it holds `ok(now)`.
 const comesTo = (page, ok) => page.waitForFunction(([s, f]) => new Function('n', `return ${f}`)(Number(document.querySelector(s)?.getAttribute('aria-valuenow'))), [TIMELINE, ok], { timeout: 2000 }).then(() => true, () => false);
 const onTrack = async (page, f) => { const b = await page.locator(TRACK).boundingBox(); return { x: b.x + b.width * f, y: b.y + b.height / 2 }; };
@@ -906,6 +915,82 @@ export default {
         functions: [
           // Brief 114 (Codex line 24): each mark read where only it draws, at the route's end (marksDrawn).
           { name: 'at the route\'s end, both points and their line are drawn where tapped', run: async ({ page }) => { const m = await marksDrawn(page); return m.first && m.second && m.line; } },
+        ],
+      },
+    },
+    {
+      // STACK-08 stage 2b part 1 (brief 166; Joe's decisions of 27 Nov, before CORE-07): a project file opened, its
+      // route shown. From the settled page, "Open project" and two-stops.zip chosen (the fixture the journeys open: the
+      // golden's two stops and their line, no picture); "Project opened" said, then the status region quiet again; two
+      // frames drawn. The project opens at its end (D251), so the setup throws unless the timeline then reads 1000
+      // "0:06 of 0:06" and Play is enabled. A press on the banner's blank corner then puts the Tab starting point at
+      // the document's start, as refused-long-name's and pen-drawn's do (the choice leaves focus on "Open project", and
+      // the pack's walk Tabs on from wherever focus stands). Last, as pen-drawn's, it waits until no transition runs
+      // (Play has just been enabled), for the final state only.
+      name: 'project-open',
+      path: '/',
+      // PREVIEW_ASIDE as the shell's, its reason unchanged: here the canvas draws the opened project's route in the
+      // project's own colours (no picture in this file), with the editor's own marks on the same canvas, and neither
+      // is measured yet (pen-drawn's measure reads the default settings' marks only, which a file need not use).
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await choose(page, await projectFile()))) throw new Error('a press on "Open project" opened no file chooser');
+        if (!(await saysOpened(page))) throw new Error(`the status region never said "${OPENED}"`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OPENED}"`);
+        await twoFrames(page);
+        const at = await atNow(page);
+        if (at.now !== 1000 || at.text !== '0:06 of 0:06') throw new Error(`the opened project's timeline read ${at.now} "${at.text}", not 1000 "0:06 of 0:06"`);
+        if (await page.locator(PLAY).isDisabled()) throw new Error('Play was disabled with a project open');
+        await page.mouse.click(1, 1);
+        await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+      },
+      // Reviewed (brief 166), each line against the page with two-stops.zip open, read from the run's own tree
+      // (PROBE-166/run-discovery.txt): the banner and the preview as the shell's; Play enabled (no [disabled]), since
+      // the opened route plays; the timeline at the route's end, as the file opens (D251): "Timeline 0:06" now and 0:06
+      // its length (the golden's two stops, Hold at end counted; an empty page's is 0:02); no paragraph of the reason
+      // Play was disabled (NOTHING_TO_PLAY is gone); and the status region empty, "Project opened" having passed.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play"',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:06',
+        '    - slider "Timeline"',
+        '    - text: 0:06',
+        '  - status',
+      ].join('\n'),
+      dialogs: [{ name: 'help', opener: HELP }],
+      // The play bar's skips and a timeline key, as the shell's; none starts motion (Play is not pressed): each moves
+      // the playhead at once. They change no control's state (Play stays "Play" and enabled, nothing is pressed or
+      // expanded), so no snapshot after them.
+      interactions: [
+        { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); } },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); } },
+        { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); } },
+        { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
+      ],
+      keeps: {
+        content: ['h1', PREVIEW],
+        functions: [
+          // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
+          // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
+          // timeline's value and words and the status's words, which follow the press (read at once, they had not
+          // all moved: PROBE-166's runs), and throw what they read if not.
+          { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
+          { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
+          { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
+          { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
+          // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
+          { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return timelineReads(page, 4, '0:00 of 0:06'); } },
         ],
       },
     },
@@ -2057,17 +2142,22 @@ export default {
       // two-stops.zip is opened on the page fresh (nothing drawn), and its canvas and timeline are read. Then, in
       // pen-drawn, the project chosen once, the dialog asks for nothing the user gave before: it names the file already
       // chosen ("Replace your route with <name>?"); its only controls are the buttons "Close", "Keep my route" and
-      // "Replace", each once, and nothing in it is focusable or has an entry role but those three (DIALOG_CONTROLS,
-      // ENTRY); and "Replace" opens that file with no second choice of file: no file chooser opens within 3 s of the
-      // press, "Project opened" is said, and the canvas and the timeline read as the reference's, so the file opened is
-      // the one chosen (another project, or a cleared canvas, reads otherwise). Save is not on the page yet; when it
-      // is, its steps need this check too.
+      // "Replace", each once, and nothing else in it is focusable, of an entry tag or of a role outside INERT_ROLES
+      // (DIALOG_CONTROLS, ENTRY, FOCUSABLE; brief 166, an allowlist); and "Replace" opens that file with no second
+      // choice of file: no file chooser opens within 3 s of the press, "Project opened" is said, and the canvas and the
+      // timeline read as the reference's, so the file opened is the one chosen (another project, or a cleared canvas,
+      // reads otherwise). Save is not on the page yet; when it is, its steps need this check too.
       name: 'replace-asks-nothing-again',
       method: 'j-multi-step',
       rows: ['3.3.7'],
       run: async ({ page, open, record }) => {
         const wrong = [];
-        const ENTRY = 'input, select, textarea, [contenteditable]:not([contenteditable="false"]), [role=textbox], [role=combobox], [role=searchbox], [role=listbox], [role=option], [role=radio], [role=checkbox], [role=switch], [role=slider], [role=spinbutton]';
+        const ENTRY = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])';
+        const FOCUSABLE = 'button, a[href], area[href], summary, iframe, embed, object, audio[controls], video[controls], [tabindex]';
+        // The only roles an element in the dialog may carry beyond the three buttons' "button", each found there and
+        // none operable: Carbon's Close button holds its tooltip, a span with role "tooltip" inside aria-hidden (found
+        // by brief 165's first run and again by brief 166's), which shows the button's name and takes no input.
+        const INERT_ROLES = { tooltip: "Carbon's Close tooltip: it shows the button's name and takes no input" };
         const DIALOG_CONTROLS = ['Close', 'Keep my route', 'Replace'];
         const file = await projectFile();
         await open('shell');
@@ -2078,26 +2168,39 @@ export default {
         const question = page.getByRole('dialog', { name: 'Replace your route?' });
         const drawn = await pixels(page);
         if (reference && reference.canvas.hash === drawn.hash) wrong.push(`the reference ${file.name} reads as the drawn route, so the canvas cannot tell them apart`);
-        let controls = [];
+        let controls = [], read = 0, inerts = [];
         if (!(await choose(page, file))) wrong.push('a press on "Open project" opened no file chooser');
         if (!(await question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false))) wrong.push('no "Replace your route?" dialog showed over a drawn route');
         else {
           const text = await question.innerText();
           if (!text.includes(`Replace your route with ${file.name}?`)) wrong.push(`the dialog read "${text}", not naming the file already chosen, ${file.name}`);
-          // Every element in the dialog that is focusable (any tabindex, in the Tab order or not), operable (a widget's
-          // role) or of an entry role, with its role and name. Carbon's focus landing (the dialog's body, a div with
-          // tabindex=-1, data-modal-primary-focus and no role, where focus goes as the dialog opens) is allowed once.
-          controls = await question.locator('*').evaluateAll((els, entry) => els.filter((e) => e.matches(entry) || e.matches('button, a[href], area[href], summary, iframe, embed, object, audio[controls], video[controls], [tabindex], [role=button], [role=link], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=menu], [role=menubar], [role=tab], [role=tablist], [role=tree], [role=treeitem], [role=grid], [role=gridcell], [role=scrollbar]')).map((e) => ({
+          // Every element in the dialog is read (Codex's list line 10, brief 166: an allowlist, not a list of roles to
+          // catch): each one of an entry tag (ENTRY), focusable (FOCUSABLE: any tabindex, in the Tab order or not) or
+          // with a role attribute, its role split into tokens, is kept with its name. Allowed only: the buttons
+          // DIALOG_CONTROLS, each once (a <button> or role "button" alone, named by aria-label, aria-labelledby or
+          // text); Carbon's focus landing (the dialog's body, a div with tabindex=-1, data-modal-primary-focus and no
+          // role, where focus goes as the dialog opens), once; and an element neither focusable nor of an entry tag
+          // whose every role token is in INERT_ROLES. Any other element so read, whatever its role or roles, fails
+          // 3.3.7.
+          controls = await question.locator('*').evaluateAll((els, [entry, focusable]) => ({ read: els.length, kept: els.map((e) => ({
             entry: e.matches(entry),
+            focusable: e.matches(focusable),
+            tag: e.tagName.toLowerCase(),
+            roles: (e.getAttribute('role') || '').trim().split(/\s+/).filter(Boolean),
             landing: e.matches('div[tabindex="-1"][data-modal-primary-focus]:not([role])'),
-            role: e.getAttribute('role') || e.tagName.toLowerCase(),
+            hidden: !!e.closest('[aria-hidden="true"]'),
             name: (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') || e.textContent || '').trim(),
             html: e.outerHTML.slice(0, 80),
-          })), ENTRY);
-          const expected = (c) => !c.entry && c.role === 'button' && DIALOG_CONTROLS.includes(c.name);
-          const other = controls.filter((c) => !expected(c) && !(c.landing && !c.entry));
-          if (controls.filter((c) => c.landing).length > 1) wrong.push('the dialog holds more than one focus landing');
-          if (other.length) wrong.push(`the dialog holds ${other.length} control(s) beyond ${DIALOG_CONTROLS.join(', ')}, which could ask again: ${other.map((c) => `${c.role} "${c.name}" ${c.html}`).join(' | ')}`);
+          })).filter((c) => c.entry || c.focusable || c.roles.length) }), [ENTRY, FOCUSABLE]);
+          read = controls.read;
+          controls = controls.kept;
+          const expected = (c) => !c.entry && DIALOG_CONTROLS.includes(c.name) && (c.roles.length ? c.roles.length === 1 && c.roles[0] === 'button' : c.tag === 'button');
+          const landing = (c) => c.landing && !c.entry && !c.roles.length;
+          const inert = (c) => !c.entry && !c.focusable && c.roles.every((r) => Object.hasOwn(INERT_ROLES, r));
+          const other = controls.filter((c) => !expected(c) && !landing(c) && !inert(c));
+          inerts = controls.filter((c) => !expected(c) && !landing(c) && inert(c)).map((c) => `${c.roles.join(' ')} "${c.name}"${c.hidden ? ' (inside aria-hidden)' : ''}`);
+          if (controls.filter(landing).length > 1) wrong.push('the dialog holds more than one focus landing');
+          if (other.length) wrong.push(`the dialog holds ${other.length} element(s) beyond ${DIALOG_CONTROLS.join(', ')} that are focusable, of an entry tag or of a role outside ${Object.keys(INERT_ROLES).join(', ')}, which could ask again: ${other.map((c) => `${c.roles.join(' ') || c.tag} "${c.name}" ${c.html}`).join(' | ')}`);
           for (const n of DIALOG_CONTROLS) { const k = controls.filter((c) => expected(c) && c.name === n).length; if (k !== 1) wrong.push(`the dialog holds ${k} button(s) "${n}", not one`); }
           const askedAgain = page.waitForEvent('filechooser', { timeout: 3000 }).then(() => true, () => false);
           await question.getByRole('button', { name: 'Replace', exact: true }).click();
@@ -2109,7 +2212,7 @@ export default {
           if (reference && after.canvas.hash !== reference.canvas.hash) wrong.push(`after "Replace" the canvas did not read as ${file.name} opened on a fresh page (hash ${after.canvas.hash}, ${after.canvas.drawn} pixels drawn; the reference's ${reference.canvas.hash}, ${reference.canvas.drawn}): the file chosen was not what opened`);
           if (reference && (after.at.now !== reference.at.now || after.at.text !== reference.at.text)) wrong.push(`after "Replace" the timeline read ${after.at.now} "${after.at.text}", not the reference's ${reference.at.now} "${reference.at.text}"`);
         }
-        record('3.3.7', !wrong.length, wrong.length ? wrong.join('; ') : `Open over a drawn route takes three steps ("Open project", ${file.name} chosen, "Replace your route?") and asks for nothing already given: the dialog names ${file.name}; of the ${controls.length} elements in it that are focusable (any tabindex), operable (a widget's role) or of an entry role (${ENTRY}), the only ones are the buttons ${DIALOG_CONTROLS.join(', ')}, each once, and Carbon's focus landing (the dialog's body, tabindex=-1, no role), none of an entry role; and "Replace" opened that file with no second chooser within 3 s, "${OPENED}" said, the canvas and the timeline ("${reference.at.text}") reading as ${file.name} opened on a fresh page`);
+        record('3.3.7', !wrong.length, wrong.length ? wrong.join('; ') : `Open over a drawn route takes three steps ("Open project", ${file.name} chosen, "Replace your route?") and asks for nothing already given: the dialog names ${file.name}; of the ${read} elements in it, read whole, the ${controls.length} focusable (any tabindex), of an entry tag (${ENTRY}) or with a role are the buttons ${DIALOG_CONTROLS.join(', ')}, each once, Carbon's focus landing (the dialog's body, tabindex=-1, no role) and, neither focusable nor of an entry tag, ${inerts.length ? inerts.join(', ') : 'nothing else'}, of the roles allowed (${Object.entries(INERT_ROLES).map(([r, why]) => `${r}: ${why}`).join('; ')}); and "Replace" opened that file with no second chooser within 3 s, "${OPENED}" said, the canvas and the timeline ("${reference.at.text}") reading as ${file.name} opened on a fresh page`);
       },
     },
     {
