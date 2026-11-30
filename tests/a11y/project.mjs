@@ -595,8 +595,14 @@ const routePlaying = async (page) => {
 async function playsFromOpen(page, key, why = () => false) {
   if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) return why('the project was not chosen, or "opened" was not said');
   if (key === 'j') {
-    const middle = await onTrack(page, 0.5);
-    await page.mouse.click(middle.x, middle.y);
+    // Opening shows a notice above the columns. On a second open the preview's room was measured while it showed, and
+    // measured again only after it cleared, in a task of its own after the ResizeObserver (Preview.tsx, watchRoom), so the
+    // track sat 35 px higher for a few milliseconds after "opened". Brief 173's records: a middle measured in that window (y 689) was clicked after the
+    // track came back (708 to 740), so the press missed it and the playhead stayed at 1000. Playwright's own click on the
+    // track waits for its box to hold still across animation frames and for the track to receive the press, and finds
+    // the middle then; the playhead must still come to 500.
+    const track = page.locator(TRACK), box = await track.boundingBox();
+    await track.click({ position: { x: box.width * 0.5, y: box.height / 2 } });
     if (!(await comesTo(page, 'Math.abs(n - 500) <= 10'))) return why('the click to the middle of the track did not bring the playhead to 500');
   }
   let choosers = 0;
