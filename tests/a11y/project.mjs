@@ -669,94 +669,140 @@ const POINT_MENU_OPEN = [
   '  - separator',
   '  - menuitem "Delete"',
 ].join('\n');
-// Every word of Help a reader can reach (briefs 174, 175). The words expected are fixed by the dialog's text, not by
-// how it is drawn: every word of every text node in the dialog, whatever its style, so a style that hides a word
+// Every word of Help a reader can reach (briefs 174, 175, 176). The words expected are fixed by the dialog's text, not
+// by how it is drawn: every word of every text node in the dialog, whatever its style, so a style that hides a word
 // cannot take it out of the count. Only screen-reader names drawn hidden by design (.cds--visually-hidden, the names
 // of punctuation keys whose keys are drawn) and Close's tooltip (shown on hover or focus only) are left out, by
 // class and role. Each word is then judged lost if it has no box, or its element's computed visibility is not
-// visible, or its opacity (multiplied up its ancestors) is near 0, or its text colour or fill is fully transparent;
-// otherwise it is brought into view by scrolling only what a reader can scroll (Help's region, any box whose overflow
-// is auto or scroll, the window unless its overflow is locked) and judged where it lands: inside the viewport, inside
-// every clipping box of its containing-block chain (a fixed dialog escapes the body's locked overflow), and at five
-// points of each line box (centre, and inset from each end and edge) the topmost element is the word's own, or the
-// transparent switch over its own label. Limits: the containing-block chain approximates clipping for this DOM (no
-// clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too close to
-// its background is the contrast checks' to find, not this one's. Returns the words judged and the lost.
+// visible, or its opacity (multiplied up its ancestors) is near 0, or its text colour or fill is fully transparent,
+// or its own ::before or ::after is positioned and paints (content, and text, a background, border or shadow), which
+// counts as a cover wherever it lies, since no box can be read for it; otherwise it is brought into view by scrolling
+// only what a reader can scroll (Help's region, any box whose overflow is auto or scroll, the window unless its
+// overflow is locked) and judged where it lands: inside the viewport, inside every clipping box of its
+// containing-block chain (a fixed dialog escapes the body's locked overflow), and at five points of each line box
+// (centre, and inset from each end and edge) by paint, not by the pointer: for this function only, one injected style
+// makes every element and pseudo-element targetable (removed before it returns, whatever happens), and the elements
+// at each point are read from the top down to the word's own element (for Close, any part of it). Every element
+// above it must paint nothing there (no background, border, shadow, outline, backdrop filter, text of its own,
+// replaced content, list marker or painting ::before/::after, judged from its computed style), or be the transparent
+// switch over the word's own label, beneath which the reading carries on like anywhere else. Limits: only the five
+// points are read, so a cover that misses all five (a corner, a band off the centre lines) is not seen; a box above
+// the word is judged by its own style, not at the point (a background that is transparent only there, through a
+// gradient or image, still counts as paint, and paint the style cannot show, such as a filter on an empty box, is not
+// seen); a word's own pseudo-element in flow (static) is not judged, and a positioned one is judged by style alone
+// (one laid beneath the text or beside it still fails); the containing-block chain approximates clipping for this
+// DOM (no clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too
+// close to its background is the contrast checks' to find, not this one's. Returns the words judged and the lost.
 function helpWords() {
-  const dlg = document.querySelector('[role="dialog"]'), W = window.innerWidth, H = window.innerHeight, css = (e) => getComputedStyle(e);
-  const locked = /(hidden|clip)/.test(css(document.documentElement).overflowY + css(document.body).overflowY);
-  const pinned = [...document.querySelectorAll('*')].filter((e) => /(hidden|clip)/.test(css(e).overflowX + css(e).overflowY)).map((e) => [e, e.scrollTop, e.scrollLeft]);
-  const union = (rs) => ({ top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)), left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) });
-  const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
-  const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
-  // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
-  const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
-  const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
-  const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
-  const hidden = (el, text) => {
-    const s = css(el);
-    if (s.visibility !== 'visible') return `is not visible (visibility ${s.visibility})`;
-    let o = 1; for (let p = el; p; p = p.parentElement) o *= parseFloat(css(p).opacity);
-    if (o < 0.05) return `is transparent (opacity ${+o.toFixed(3)})`;
-    if (text && (alpha(s.color) < 0.05 || alpha(s.webkitTextFillColor) < 0.05)) return `has a transparent text colour (${alpha(s.color) < 0.05 ? s.color : s.webkitTextFillColor})`;
-    return '';
-  };
-  const reach = (el, boxes, own) => {
-    if (!boxes().length) return 'has no box';
-    const why = hidden(el, own);
-    if (why) return why;
-    for (let p = el.parentElement; p; p = p.parentElement) {
-      const s = css(p), r = union(boxes()), q = inner(p);
-      if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) { if (r.top < q.top) p.scrollTop -= q.top - r.top; else if (r.bottom > q.bottom) p.scrollTop += Math.min(r.bottom - q.bottom, r.top - q.top); }
-      if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) { if (r.left < q.left) p.scrollLeft -= q.left - r.left; else if (r.right > q.right) p.scrollLeft += Math.min(r.right - q.right, r.left - q.left); }
-      if (s.position === 'fixed') break;
-    }
-    if (!locked) { const r = union(boxes()); if (r.top < 0 || r.bottom > H) window.scrollBy(0, r.top < 0 ? r.top : Math.min(r.bottom - H, r.top)); }
-    const rs = boxes();
-    if (!rs.length) return 'has no box';
-    for (const r of rs) {
-      if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) return `lies outside the ${W} by ${H} viewport`;
-      for (const p of clippers(el)) { const q = inner(p); if (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1) return `is clipped by ${tag(p)}`; }
-      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, dx = Math.min(2, r.width / 4), dy = Math.min(2, r.height / 4);
-      for (const [px, py] of [[x, y], [r.left + dx, y], [r.right - dx, y], [x, r.top + dy], [x, r.bottom - dy]]) {
-        // A word's own text must be topmost (its element, not a box inside it); a control may be hit on its icon.
-        const hit = document.elementFromPoint(px, py);
-        if (!hit || !((own ? hit === el : el.contains(hit)) || seenThrough(hit, el))) return `is covered by ${hit ? tag(hit) : 'nothing'}`;
+  const force = document.createElement('style');
+  force.textContent = '*, *::before, *::after { pointer-events: auto !important; }';
+  document.head.appendChild(force);
+  try {
+    const dlg = document.querySelector('[role="dialog"]'), W = window.innerWidth, H = window.innerHeight, css = (e) => getComputedStyle(e);
+    const locked = /(hidden|clip)/.test(css(document.documentElement).overflowY + css(document.body).overflowY);
+    const pinned = [...document.querySelectorAll('*')].filter((e) => /(hidden|clip)/.test(css(e).overflowX + css(e).overflowY)).map((e) => [e, e.scrollTop, e.scrollLeft]);
+    const union = (rs) => ({ top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)), left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) });
+    const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
+    const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
+    // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
+    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
+    const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
+    const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
+    // Paint, read from computed style: a box paints if any of its background, border, shadow, outline or backdrop filter
+    // shows; a pseudo-element if it has content and that content is text or its box paints; an element if it is
+    // replaced or a control, a list item, has text of its own, or its box or either pseudo-element paints.
+    const clear = (c) => alpha(c) === 0;
+    const boxPaints = (s) => !clear(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none' || (s.backdropFilter || 'none') !== 'none'
+      || ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(s[`border${k}Width`]) > 0 && !/^(none|hidden)$/.test(s[`border${k}Style`]) && !clear(s[`border${k}Color`]))
+      || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && !clear(s.outlineColor));
+    const pseudoPaints = (e, which) => { const s = getComputedStyle(e, which); return !/^(none|normal)$/.test(s.content) && (s.content !== '""' || boxPaints(s)); };
+    const paintsNothing = (e) => e instanceof HTMLElement && !/^(img|svg|canvas|video|audio|iframe|object|embed|input|select|textarea|button|meter|progress)$/i.test(e.tagName)
+      && css(e).display !== 'list-item' && !boxPaints(css(e)) && ![...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+      && !pseudoPaints(e, '::before') && !pseudoPaints(e, '::after');
+    // The elements at a point, top down to the word's own (for a control, any part of it): '' if all above paint nothing
+    // or are the transparent switch over the word's label, else the first that paints.
+    const cover = (px, py, el, own) => {
+      let under = '';
+      for (const e of document.elementsFromPoint(px, py)) {
+        if (own ? e === el : el.contains(e)) return '';
+        if (seenThrough(e, el)) { under = ' beneath the switch'; continue; }
+        if (!paintsNothing(e)) return `${tag(e)}${under}`;
+      }
+      return `nothing${under}`;
+    };
+    const hidden = (el, text) => {
+      const s = css(el);
+      if (s.visibility !== 'visible') return `is not visible (visibility ${s.visibility})`;
+      let o = 1; for (let p = el; p; p = p.parentElement) o *= parseFloat(css(p).opacity);
+      if (o < 0.05) return `is transparent (opacity ${+o.toFixed(3)})`;
+      if (text && (alpha(s.color) < 0.05 || alpha(s.webkitTextFillColor) < 0.05)) return `has a transparent text colour (${alpha(s.color) < 0.05 ? s.color : s.webkitTextFillColor})`;
+      const over = text && ['::before', '::after'].find((w) => getComputedStyle(el, w).position !== 'static' && pseudoPaints(el, w));
+      if (over) return `is covered by its own ${over}`;
+      return '';
+    };
+    const reach = (el, boxes, own) => {
+      if (!boxes().length) return 'has no box';
+      const why = hidden(el, own);
+      if (why) return why;
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const s = css(p), r = union(boxes()), q = inner(p);
+        if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) { if (r.top < q.top) p.scrollTop -= q.top - r.top; else if (r.bottom > q.bottom) p.scrollTop += Math.min(r.bottom - q.bottom, r.top - q.top); }
+        if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) { if (r.left < q.left) p.scrollLeft -= q.left - r.left; else if (r.right > q.right) p.scrollLeft += Math.min(r.right - q.right, r.left - q.left); }
+        if (s.position === 'fixed') break;
+      }
+      if (!locked) { const r = union(boxes()); if (r.top < 0 || r.bottom > H) window.scrollBy(0, r.top < 0 ? r.top : Math.min(r.bottom - H, r.top)); }
+      const rs = boxes();
+      if (!rs.length) return 'has no box';
+      for (const r of rs) {
+        if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) return `lies outside the ${W} by ${H} viewport`;
+        for (const p of clippers(el)) { const q = inner(p); if (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1) return `is clipped by ${tag(p)}`; }
+        const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, dx = Math.min(2, r.width / 4), dy = Math.min(2, r.height / 4);
+        for (const [px, py] of [[x, y], [r.left + dx, y], [r.right - dx, y], [x, r.top + dy], [x, r.bottom - dy]]) {
+          // A word's own text must be reached through paint-free boxes only (a box inside its element counts as above
+          // it); a control may be reached on its icon.
+          const by = cover(px, py, el, own);
+          if (by) return `is covered by ${by}`;
+        }
+      }
+      return '';
+    };
+    const words = [], lost = [];
+    const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
+    for (const t of texts) {
+      const el = t.parentElement;
+      for (const m of t.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange(); range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
+        const why = reach(el, () => [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0), true);
+        words.push(m[0]); if (why) lost.push(`"${m[0]}" ${why}`);
       }
     }
-    return '';
-  };
-  const words = [], lost = [];
-  const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
-  const texts = [];
-  for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
-  for (const t of texts) {
-    const el = t.parentElement;
-    for (const m of t.textContent.matchAll(/\S+/g)) {
-      const range = document.createRange(); range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
-      const why = reach(el, () => [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0), true);
-      words.push(m[0]); if (why) lost.push(`"${m[0]}" ${why}`);
+    for (const c of dlg.querySelectorAll('button[aria-label]')) {
+      if (c.textContent.trim()) continue;
+      words.push(c.getAttribute('aria-label'));
+      const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
+      if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
     }
+    const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
+    if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
+    return { words, lost };
+  } finally {
+    force.remove();
   }
-  for (const c of dlg.querySelectorAll('button[aria-label]')) {
-    if (c.textContent.trim()) continue;
-    words.push(c.getAttribute('aria-label'));
-    const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
-    if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
-  }
-  const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
-  if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
-  return { words, lost };
 }
 // A cross-check, not the expected set (that is every word of the dialog's text, above): the words a judged Help must
-// hold, so a dialog rendered empty or half cannot pass: its heading, the three captions, the switch's label, the
-// sentence's last word and Close.
+// hold, so a dialog rendered empty, or missing its heading, a caption, the switch's label, the sentence's end or
+// Close, cannot pass. Rows can go without it noticing: losing a row's words is the words' own test's to find.
 const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close'];
-// Every finite animation on the page run to its end (Help's fade in, the switch's slide), so opacity is judged at rest.
+// Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
+// is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
+// paused would hold this until the test's own timeout (none on this page).
 const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
 // Help's words in both states of its switch; then, whatever happened, the switch back on and Help closed, so the page
 // is left as found. A throw is a lost line of its own, after any words already lost. `first` holds each state's words
-// from the run's first pass; a later pass must judge the same words.
+// from this run's first pass (the plain one); its later pass (the doubled font) must judge the same words. It compares
+// one run's two passes, not one adaptation's run with another's.
 async function helpReachable(page, at, first) {
   const lost = [];
   try {
@@ -787,7 +833,8 @@ async function helpReachable(page, at, first) {
   return lost;
 }
 // The keep: under the adaptation the run sets, and once more at a doubled root font of its own, since the pack's 200 %
-// run reads no keeps (adaptation.spec.ts: it only reports clipping candidates). The root font is put back in any case.
+// run reads no keeps (adaptation.spec.ts: it only reports clipping candidates). The root font is put back in any case;
+// a throw in setting or restoring it is a lost line of its own, after the words' lines, never in place of them.
 async function helpWordsReachable(page) {
   const first = {};
   const lost = await helpReachable(page, '', first);
@@ -795,8 +842,12 @@ async function helpWordsReachable(page) {
   try {
     before = await page.evaluate(() => { const r = document.documentElement, was = r.style.fontSize; r.style.fontSize = `${parseFloat(getComputedStyle(r).fontSize) * 2}px`; return was; });
     lost.push(...(await helpReachable(page, 'at a doubled root font, ', first)));
+  } catch (e) {
+    lost.push(`could not double the root font: ${String(e.message).split('\n')[0]}`);
   } finally {
-    if (before !== undefined) await page.evaluate((was) => { document.documentElement.style.fontSize = was; }, before);
+    if (before !== undefined) {
+      try { await page.evaluate((was) => { document.documentElement.style.fontSize = was; }, before); } catch (e) { lost.push(`could not put the root font back: ${String(e.message).split('\n')[0]}`); }
+    }
   }
   if (lost.length) throw new Error(lost.join('; '));
   return true;
