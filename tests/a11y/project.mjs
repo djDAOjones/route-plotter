@@ -602,6 +602,7 @@ async function playsFromOpen(page, key, why = () => false) {
     // track waits for its box to hold still across animation frames and for the track to receive the press, and finds
     // the middle then; the playhead must still come to 500.
     const track = page.locator(TRACK), box = await track.boundingBox();
+    if (!box) return why('the track was not found before the setup click');
     await track.click({ position: { x: box.width * 0.5, y: box.height / 2 } });
     if (!(await comesTo(page, 'Math.abs(n - 500) <= 10'))) return why('the click to the middle of the track did not bring the playhead to 500');
   }
@@ -668,6 +669,93 @@ const POINT_MENU_OPEN = [
   '  - separator',
   '  - menuitem "Delete"',
 ].join('\n');
+// Every word of Help a reader can reach (brief 174): Help opened by its button, then each word in the dialog brought
+// into view by scrolling only what a reader can scroll (Help's region, any box whose overflow is auto or scroll, the
+// window unless its overflow is locked), and judged where it lands: inside the viewport, inside every clipping box of
+// its containing-block chain (a fixed dialog escapes the body's locked overflow), and the hit test at its centre in its
+// own element, or in the transparent switch its label lies under. Screen-reader names drawn hidden by design and the
+// Close tooltip, shown on hover or focus only, are not words on show. Returns the words judged and the first lost.
+function helpWords() {
+  const dlg = document.querySelector('[role="dialog"]'), W = window.innerWidth, H = window.innerHeight, css = (e) => getComputedStyle(e);
+  const locked = /(hidden|clip)/.test(css(document.documentElement).overflowY + css(document.body).overflowY);
+  const pinned = [...document.querySelectorAll('*')].filter((e) => /(hidden|clip)/.test(css(e).overflowX + css(e).overflowY)).map((e) => [e, e.scrollTop, e.scrollLeft]);
+  const union = (rs) => ({ top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)), left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) });
+  const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
+  const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
+  const seenThrough = (hit, el) => css(hit).opacity === '0' && ([...(hit.labels || [])].some((l) => l.contains(el)) || (hit.getAttribute('aria-labelledby') || '').split(/\s+/).some((id) => id && document.getElementById(id)?.contains(el)));
+  const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
+  const reach = (el, boxes) => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const s = css(p), r = union(boxes()), q = inner(p);
+      if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) { if (r.top < q.top) p.scrollTop -= q.top - r.top; else if (r.bottom > q.bottom) p.scrollTop += Math.min(r.bottom - q.bottom, r.top - q.top); }
+      if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) { if (r.left < q.left) p.scrollLeft -= q.left - r.left; else if (r.right > q.right) p.scrollLeft += Math.min(r.right - q.right, r.left - q.left); }
+      if (s.position === 'fixed') break;
+    }
+    if (!locked) { const r = union(boxes()); if (r.top < 0 || r.bottom > H) window.scrollBy(0, r.top < 0 ? r.top : Math.min(r.bottom - H, r.top)); }
+    const rs = boxes();
+    if (!rs.length) return 'has no box';
+    for (const r of rs) {
+      if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) return `lies outside the ${W} by ${H} viewport`;
+      for (const p of clippers(el)) { const q = inner(p); if (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1) return `is clipped by ${tag(p)}`; }
+      const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      if (!hit || !(el.contains(hit) || seenThrough(hit, el))) return `is covered by ${hit ? tag(hit) : 'nothing'}`;
+    }
+    return '';
+  };
+  const words = [], lost = [];
+  const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && css(t.parentElement).visibility === 'visible') texts.push(t);
+  for (const t of texts) {
+    const el = t.parentElement;
+    if (el.closest('.cds--visually-hidden, [role="tooltip"]')) continue;
+    for (const m of t.textContent.matchAll(/\S+/g)) {
+      const range = document.createRange(); range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
+      const why = reach(el, () => [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+      words.push(m[0]); if (why) lost.push(`"${m[0]}" ${why}`);
+    }
+  }
+  for (const c of dlg.querySelectorAll('button[aria-label]')) {
+    if (c.textContent.trim()) continue;
+    words.push(c.getAttribute('aria-label'));
+    const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0));
+    if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
+  }
+  const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
+  if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
+  return { words, lost };
+}
+// The words a judged Help must hold, so an empty or half-drawn dialog cannot pass: its heading, the three captions, the
+// switch's label, the sentence's last word and Close.
+const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close'];
+// Help's words in both states of its switch, then the switch back on and Help closed, so the page is left as found.
+async function helpReachable(page, at) {
+  await helpButton(page).click();
+  await helpDialog(page).waitFor();
+  const lost = [];
+  for (const state of ['on', 'off']) {
+    if (state === 'off') await singleKeys(page).click();
+    if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
+    const { words, lost: gone } = await page.evaluate(helpWords);
+    const missing = HELP_HOLDS.filter((w) => !words.includes(w));
+    if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
+    if (gone.length) lost.push(`${at}switch ${state}: ${gone.length} of ${words.length} lost, first ${gone[0]}`);
+  }
+  await singleKeys(page).click();
+  await page.keyboard.press('Escape');
+  if (!(await backOnHelp(page))) lost.push(`${at}Help did not close back to its button`);
+  return lost;
+}
+// The keep: under the adaptation the run sets, and once more at a doubled root font of its own, since the pack's 200 %
+// run reads no keeps (adaptation.spec.ts: it only reports clipping candidates). The root font is put back after.
+async function helpWordsReachable(page) {
+  const lost = await helpReachable(page, '');
+  const before = await page.evaluate(() => { const r = document.documentElement, was = r.style.fontSize; r.style.fontSize = `${parseFloat(getComputedStyle(r).fontSize) * 2}px`; return was; });
+  lost.push(...(await helpReachable(page, 'at a doubled root font, ')));
+  await page.evaluate((was) => { document.documentElement.style.fontSize = was; }, before);
+  if (lost.length) throw new Error(lost.join('; '));
+  return true;
+}
 const helpOpen = (checked) => [
   '- group "Playback":',
   '  - button "Play" [disabled]',
@@ -811,6 +899,8 @@ export default {
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
+          // Every word of Help reachable by scrolling its region, in both switch states, here and at a doubled root font.
+          { name: "help's words reachable", run: ({ page }) => helpWordsReachable(page) },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return (await said(page)) === SKIPPED_TO_START; } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await said(page)) === SKIPPED_TO_END; } },
           { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return (await atNow(page)).now === 4; } },
