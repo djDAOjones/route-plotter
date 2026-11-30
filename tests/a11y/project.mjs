@@ -128,20 +128,26 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // When no chooser opened, `link` names the last link of the chain that was reached (brief 177: CI once saw the key taken
 // and no chooser; five causes, each forced by a probe, give those same words): the key reaching `document`, a dialog the editor counts as
 // open (the same rule as `src/editor/shell/keydown.ts` isOpen), Open project's button clicked, the file input clicked
-// and with what user activation, the browser closing the chooser unseen (its `cancel`), else the chooser event lost on
-// its way to the test. The marks only watch: the click is passed through unchanged. Playwright's own evaluate grants
-// user activation, so in this check activation can lapse only if something used it up.
+// and with what user activation, the browser closing the chooser unseen (its `cancel`), else no chooser event reached
+// the test (whether Chrome sent one is not observed). Before the dialog link, a key that arrived as a repeat is named
+// (the keydown mark keeps `repeat` and the Meta and Control state): the dispatcher takes a repeated chord and does not
+// run Open (`src/editor/shell/dispatch.ts`, `press.repeat && !entry.repeats`). The links locate observations, not
+// causes or owners. The marks only watch: the click is passed through unchanged. Playwright's evaluate just before the
+// press grants a fresh user activation, which rules out an ordinarily missing initial activation; whether activation
+// held at the input's click is what that mark reads. No assurance is given on paths a person can take that this
+// scripted press does not: O held before Cmd or Ctrl is added (every later keydown is then a repeat, taken and not
+// run), the browser's own shortcut handling, and composition or a widget intercepting the key.
 const pressOpenKey = async (page, ms = 3000) => {
   await page.evaluate(() => {
     const w = window;
     w.__oTaken = null; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o') w.__oTaken = e.defaultPrevented; });
-    w.__oLinks = { seen: false, dialogs: [], open: false, input: null, cancel: false };
+    w.__oLinks = { seen: false, repeat: false, meta: false, ctrl: false, dialogs: [], open: false, input: null, cancel: false };
     if (w.__oLinksWatched) return;
     w.__oLinksWatched = true;
     document.addEventListener('keydown', (e) => {
       if (e.key.toLowerCase() !== 'o') return;
       const open = (d) => { const c = d.closest('.cds--modal'); return d instanceof HTMLDialogElement ? d.open : c === null || c.classList.contains('is-visible'); };
-      w.__oLinks.seen = true;
+      w.__oLinks.seen = true; w.__oLinks.repeat = e.repeat; w.__oLinks.meta = e.metaKey; w.__oLinks.ctrl = e.ctrlKey;
       w.__oLinks.dialogs = [...document.querySelectorAll('dialog, [aria-modal="true"]')].filter(open).map((d) => d.getAttribute('aria-label') || d.id || d.tagName.toLowerCase());
     }, true);
     const click = HTMLElement.prototype.click;
@@ -157,6 +163,7 @@ const pressOpenKey = async (page, ms = 3000) => {
   const opened = await chooser;
   const { taken, links } = await page.evaluate(() => ({ taken: window.__oTaken === true, links: window.__oLinks }));
   const link = opened ? '' : !links.seen ? 'the key did not reach the page'
+    : links.repeat ? `the key arrived as a repeat (Meta ${links.meta ? 'held' : 'not held'}, Control ${links.ctrl ? 'held' : 'not held'}): ${taken ? 'taken' : 'not taken'}, Open not run by design`
     : links.dialogs.length ? `a dialog counted as open: ${links.dialogs.join(', ')}`
     : !links.open ? 'Open project was not clicked'
     : links.input === null ? 'Open project was clicked, the file input was not'
@@ -714,24 +721,47 @@ const POINT_MENU_OPEN = [
 // only what a reader can scroll (Help's region, any box whose overflow is auto or scroll, the window unless its
 // overflow is locked) and judged where it lands: inside the viewport, inside every clipping box of its
 // containing-block chain (a fixed dialog escapes the body's locked overflow), and at five points of each line box
-// (centre, and inset from each end and edge) by paint, not by the pointer: for this function only, one injected style
-// makes every element and pseudo-element targetable (removed before it returns, whatever happens), and the elements
-// at each point are read from the top down to the word's own element (for Close, any part of it). Every element
-// above it must paint nothing there (no background, border, shadow, outline, backdrop filter, text of its own,
-// replaced content, list marker or painting ::before/::after, judged from its computed style), or be the transparent
-// switch over the word's own label, beneath which the reading carries on like anywhere else. Limits: only the five
-// points are read, so a cover that misses all five (a corner, a band off the centre lines) is not seen; a box above
-// the word is judged by its own style, not at the point (a background that is transparent only there, through a
-// gradient or image, still counts as paint, and paint the style cannot show, such as a filter on an empty box, is not
-// seen); a word's own pseudo-element in flow (static) is not judged, and a positioned one is judged by style alone
-// (one laid beneath the text or beside it still fails); the containing-block chain approximates clipping for this
-// DOM (no clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too
-// close to its background is the contrast checks' to find, not this one's. Returns the words judged and the lost.
+// (centre, and inset from each end and edge) by paint, not by the pointer: for this function only, every element's
+// inline pointer-events is set to auto with priority important, which no author style can beat, and its inert
+// attribute lifted (an inert box is skipped by the hit test); pseudo-elements, which have no inline style, are forced by
+// one injected rule, which an inline or more specific author !important rule on a pseudo-element can still beat (a
+// limit). Each element's style attribute (its values and their priorities) and inert attribute are put back exactly,
+// and the rule removed, before it returns, whatever happens; Chrome's hover is not moved by the call (Close hovered,
+// its tooltip shown before and after; brief 178's probe). The elements at each point are read from the top down to the
+// word's own element (for Close, any part of it), and every element above it must paint nothing there, or be the
+// transparent switch over the word's own label, beneath which the reading carries on like anywhere else.
+// Paint sources, from computed style (brief 178's enumeration). Read: background colour and image (gradients
+// included); each border side (style, width, colour); border-image (its source); box-shadow; outline; column rules in
+// a multi-column box; backdrop-filter; filter: url() (an SVG filter can flood an empty box; a CSS filter function on an
+// empty box paints nothing, on a box that paints the box already counts); list items (their marker, ::marker); text
+// of the element's own; content on the element (content: url()) and on ::before, ::after and ::scroll-button; the box
+// of ::first-letter, ::first-line and ::scroll-marker-group; replaced elements and controls (by tag), and any native
+// appearance; scrollbars and resizers (overflow scroll, auto with overflow, a kept gutter, resize); the caret of the
+// focused editable box; an open shadow root (counted as paint whole); other top-layer elements' ::backdrop (one line
+// for the whole page); text-shadow and -webkit-text-stroke only with text, which already counts. On the word or an
+// ancestor: visibility, opacity and filter: opacity() multiplied up, text colour and fill. Limits: paint outside a
+// box's border box (box-shadow spread, outline offset, border-image-outset, drop-shadow, blur, text-shadow, a
+// reflection) is not at the point, and stacking order cannot be read from computed style; mask, clip-path, other
+// filters and blend modes on the word or its ancestors remove or alter its paint and are not modelled (a cover keeps
+// counting as paint whatever its mask or clip); ::scroll-marker (computed style does not report it in this Chrome), a
+// closed shadow root's content (judged by its host), highlights (::selection, ::highlight, ::target-text, spelling
+// marks) over the word, view-transition pseudo-elements and a modal dialog's inert outside (below the top layer) are not
+// read; the cursor is the system's, not the page's paint. Other limits: only the five points are read, so a cover that
+// misses all five (a corner, a band off the centre lines) is not seen; a box above the word is judged by its own style,
+// not at the point (a background that is transparent only there, through a gradient or image, still counts as paint);
+// a word's own pseudo-element in flow (static) is not judged, and a positioned one is judged by style alone (one laid
+// beneath the text or beside it still fails); the containing-block chain approximates clipping for this DOM (no
+// clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too close to
+// its background is the contrast checks' to find, not this one's. Returns the words judged and the lost.
 function helpWords() {
+  // Every element's own style attribute (its text, so each inline value and its priority) and its inert attribute,
+  // kept before the forcing and written back in `finally`, whatever happens.
+  const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
   const force = document.createElement('style');
-  force.textContent = '*, *::before, *::after { pointer-events: auto !important; }';
-  document.head.appendChild(force);
+  force.textContent = '*::before, *::after { pointer-events: auto !important; }';
   try {
+    document.head.appendChild(force);
+    for (const [e] of kept) { e.style.setProperty('pointer-events', 'auto', 'important'); e.removeAttribute('inert'); }
     const dlg = document.querySelector('[role="dialog"]'), W = window.innerWidth, H = window.innerHeight, css = (e) => getComputedStyle(e);
     const locked = /(hidden|clip)/.test(css(document.documentElement).overflowY + css(document.body).overflowY);
     const pinned = [...document.querySelectorAll('*')].filter((e) => /(hidden|clip)/.test(css(e).overflowX + css(e).overflowY)).map((e) => [e, e.scrollTop, e.scrollLeft]);
@@ -742,17 +772,40 @@ function helpWords() {
     const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
     const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
     const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
-    // Paint, read from computed style: a box paints if any of its background, border, shadow, outline or backdrop filter
-    // shows; a pseudo-element if it has content and that content is text or its box paints; an element if it is
-    // replaced or a control, a list item, has text of its own, or its box or either pseudo-element paints.
+    // Paint, read from computed style (the sources, read or limit, are listed in the comment above): a box paints if
+    // its background (colour or image), any border side, its border image, shadow, outline, column rule (in a
+    // multi-column box), backdrop filter or an SVG filter (url(), which can flood an empty box) shows; a generated box
+    // (::before, ::after, ::scroll-button) if it has content and that content is text or its box paints; ::first-letter
+    // and ::first-line if their box paints; ::scroll-marker-group if one is asked for and its box paints. An element
+    // paints if it is replaced or a control, has a native appearance or replaced content (content: url()), is a list
+    // item (its marker), has text of its own, draws a scrollbar or resizer, is the focused editable box (its caret),
+    // hosts an open shadow root, or its box or any of those pseudo-elements paints.
     const clear = (c) => alpha(c) === 0;
     const boxPaints = (s) => !clear(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none' || (s.backdropFilter || 'none') !== 'none'
       || ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(s[`border${k}Width`]) > 0 && !/^(none|hidden)$/.test(s[`border${k}Style`]) && !clear(s[`border${k}Color`]))
-      || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && !clear(s.outlineColor));
-    const pseudoPaints = (e, which) => { const s = getComputedStyle(e, which); return !/^(none|normal)$/.test(s.content) && (s.content !== '""' || boxPaints(s)); };
-    const paintsNothing = (e) => e instanceof HTMLElement && !/^(img|svg|canvas|video|audio|iframe|object|embed|input|select|textarea|button|meter|progress)$/i.test(e.tagName)
-      && css(e).display !== 'list-item' && !boxPaints(css(e)) && ![...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
-      && !pseudoPaints(e, '::before') && !pseudoPaints(e, '::after');
+      || s.borderImageSource !== 'none' || /url\(/.test(s.filter)
+      || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && !clear(s.outlineColor))
+      || ((s.columnCount !== 'auto' || s.columnWidth !== 'auto') && !/^(none|hidden)$/.test(s.columnRuleStyle) && parseFloat(s.columnRuleWidth) > 0 && !clear(s.columnRuleColor));
+    const generated = (s) => !/^(none|normal)?$/.test(s.content) && (s.content !== '""' || boxPaints(s));
+    const scrolls = (s) => s.overflowX !== 'visible' || s.overflowY !== 'visible';
+    const pseudoPaints = (e, which) => generated(getComputedStyle(e, which));
+    const pseudosPaint = (e, s) => pseudoPaints(e, '::before') || pseudoPaints(e, '::after')
+      || ['::first-letter', '::first-line'].some((w) => boxPaints(getComputedStyle(e, w)))
+      || ((s.scrollMarkerGroup || 'none') !== 'none' && boxPaints(getComputedStyle(e, '::scroll-marker-group')))
+      || (scrolls(s) && ['up', 'down', 'left', 'right', 'block-start', 'block-end', 'inline-start', 'inline-end'].some((d) => pseudoPaints(e, `::scroll-button(${d})`)));
+    // A scrollbar is drawn on an axis whose overflow is scroll, or auto with something to scroll; a gutter kept for one
+    // shows as width the client box lacks; a resizer is drawn on any box that clips and may be resized.
+    const scrollbar = (e, s) => scrolls(s) && (s.resize !== 'none' || s.overflowX === 'scroll' || s.overflowY === 'scroll'
+      || (s.overflowY === 'auto' && e.scrollHeight > e.clientHeight + 1) || (s.overflowX === 'auto' && e.scrollWidth > e.clientWidth + 1)
+      || e.offsetWidth - e.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth) > 0.5
+      || e.offsetHeight - e.clientHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth) > 0.5);
+    const paintsNothing = (e) => {
+      if (!(e instanceof HTMLElement) || /^(img|svg|canvas|video|audio|iframe|object|embed|input|select|textarea|button|meter|progress)$/i.test(e.tagName)) return false;
+      const s = css(e);
+      return s.display !== 'list-item' && (s.appearance || 'none') === 'none' && /^(none|normal)$/.test(s.content) && !boxPaints(s)
+        && ![...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+        && !(e === document.activeElement && e.isContentEditable) && !e.shadowRoot && !scrollbar(e, s) && !pseudosPaint(e, s);
+    };
     // The elements at a point, top down to the word's own (for a control, any part of it): '' if all above paint nothing
     // or are the transparent switch over the word's label, else the first that paints.
     const cover = (px, py, el, own) => {
@@ -767,7 +820,7 @@ function helpWords() {
     const hidden = (el, text) => {
       const s = css(el);
       if (s.visibility !== 'visible') return `is not visible (visibility ${s.visibility})`;
-      let o = 1; for (let p = el; p; p = p.parentElement) o *= parseFloat(css(p).opacity);
+      let o = 1; for (let p = el; p; p = p.parentElement) { const q = css(p); o *= parseFloat(q.opacity); for (const m of q.filter.matchAll(/opacity\(([^)]*)\)/g)) o *= m[1].trim().endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]); }
       if (o < 0.05) return `is transparent (opacity ${+o.toFixed(3)})`;
       if (text && (alpha(s.color) < 0.05 || alpha(s.webkitTextFillColor) < 0.05)) return `has a transparent text colour (${alpha(s.color) < 0.05 ? s.color : s.webkitTextFillColor})`;
       const over = text && ['::before', '::after'].find((w) => getComputedStyle(el, w).position !== 'static' && pseudoPaints(el, w));
@@ -818,16 +871,29 @@ function helpWords() {
       const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
       if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
     }
+    // A top-layer element other than Help's own (a modal dialog, an open popover, a full-screen element) whose
+    // ::backdrop paints lies over the whole page, Help included, and is not at any point: one line for them all.
+    const top = (q) => { try { return [...document.querySelectorAll(q)]; } catch { return []; } };
+    const backdrops = [':modal', ':popover-open', ':fullscreen'].flatMap(top).filter((e) => !e.contains(dlg) && !dlg.contains(e) && boxPaints(getComputedStyle(e, '::backdrop')));
+    if (backdrops.length) lost.unshift(`a backdrop paints over Help: ${[...new Set(backdrops)].map((e) => `${tag(e)}::backdrop`).join(', ')}`);
     const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
     if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
     return { words, lost };
   } finally {
     force.remove();
+    for (const [e, style, inert] of kept) {
+      // Written whole, then removed if there was none: Chrome writes a style changed through the object into the
+      // attribute only when the attribute is read, so a bare removal can leave `style=""` behind.
+      e.setAttribute('style', style ?? '');
+      if (style === null) e.removeAttribute('style');
+      if (inert !== null) e.setAttribute('inert', inert);
+    }
   }
 }
 // A cross-check, not the expected set (that is every word of the dialog's text, above): the words a judged Help must
 // hold, so a dialog rendered empty, or missing its heading, a caption, the switch's label, the sentence's end or
-// Close, cannot pass. Rows can go without it noticing: losing a row's words is the words' own test's to find.
+// Close, cannot pass. A row lost before both passes is caught by neither this nor the words' own test (it is absent
+// from the collected words too); a fixed per-row inventory would catch it, and there is none (a limit).
 const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close'];
 // Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
 // is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
