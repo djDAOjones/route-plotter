@@ -669,12 +669,19 @@ const POINT_MENU_OPEN = [
   '  - separator',
   '  - menuitem "Delete"',
 ].join('\n');
-// Every word of Help a reader can reach (brief 174): Help opened by its button, then each word in the dialog brought
-// into view by scrolling only what a reader can scroll (Help's region, any box whose overflow is auto or scroll, the
-// window unless its overflow is locked), and judged where it lands: inside the viewport, inside every clipping box of
-// its containing-block chain (a fixed dialog escapes the body's locked overflow), and the hit test at its centre in its
-// own element, or in the transparent switch its label lies under. Screen-reader names drawn hidden by design and the
-// Close tooltip, shown on hover or focus only, are not words on show. Returns the words judged and the first lost.
+// Every word of Help a reader can reach (briefs 174, 175). The words expected are fixed by the dialog's text, not by
+// how it is drawn: every word of every text node in the dialog, whatever its style, so a style that hides a word
+// cannot take it out of the count. Only screen-reader names drawn hidden by design (.cds--visually-hidden, the names
+// of punctuation keys whose keys are drawn) and Close's tooltip (shown on hover or focus only) are left out, by
+// class and role. Each word is then judged lost if it has no box, or its element's computed visibility is not
+// visible, or its opacity (multiplied up its ancestors) is near 0, or its text colour or fill is fully transparent;
+// otherwise it is brought into view by scrolling only what a reader can scroll (Help's region, any box whose overflow
+// is auto or scroll, the window unless its overflow is locked) and judged where it lands: inside the viewport, inside
+// every clipping box of its containing-block chain (a fixed dialog escapes the body's locked overflow), and at five
+// points of each line box (centre, and inset from each end and edge) the topmost element is the word's own, or the
+// transparent switch over its own label. Limits: the containing-block chain approximates clipping for this DOM (no
+// clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too close to
+// its background is the contrast checks' to find, not this one's. Returns the words judged and the lost.
 function helpWords() {
   const dlg = document.querySelector('[role="dialog"]'), W = window.innerWidth, H = window.innerHeight, css = (e) => getComputedStyle(e);
   const locked = /(hidden|clip)/.test(css(document.documentElement).overflowY + css(document.body).overflowY);
@@ -682,9 +689,22 @@ function helpWords() {
   const union = (rs) => ({ top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)), left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) });
   const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
   const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
-  const seenThrough = (hit, el) => css(hit).opacity === '0' && ([...(hit.labels || [])].some((l) => l.contains(el)) || (hit.getAttribute('aria-labelledby') || '').split(/\s+/).some((id) => id && document.getElementById(id)?.contains(el)));
+  // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
+  const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
+  const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
   const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
-  const reach = (el, boxes) => {
+  const hidden = (el, text) => {
+    const s = css(el);
+    if (s.visibility !== 'visible') return `is not visible (visibility ${s.visibility})`;
+    let o = 1; for (let p = el; p; p = p.parentElement) o *= parseFloat(css(p).opacity);
+    if (o < 0.05) return `is transparent (opacity ${+o.toFixed(3)})`;
+    if (text && (alpha(s.color) < 0.05 || alpha(s.webkitTextFillColor) < 0.05)) return `has a transparent text colour (${alpha(s.color) < 0.05 ? s.color : s.webkitTextFillColor})`;
+    return '';
+  };
+  const reach = (el, boxes, own) => {
+    if (!boxes().length) return 'has no box';
+    const why = hidden(el, own);
+    if (why) return why;
     for (let p = el.parentElement; p; p = p.parentElement) {
       const s = css(p), r = union(boxes()), q = inner(p);
       if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) { if (r.top < q.top) p.scrollTop -= q.top - r.top; else if (r.bottom > q.bottom) p.scrollTop += Math.min(r.bottom - q.bottom, r.top - q.top); }
@@ -697,62 +717,87 @@ function helpWords() {
     for (const r of rs) {
       if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) return `lies outside the ${W} by ${H} viewport`;
       for (const p of clippers(el)) { const q = inner(p); if (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1) return `is clipped by ${tag(p)}`; }
-      const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
-      if (!hit || !(el.contains(hit) || seenThrough(hit, el))) return `is covered by ${hit ? tag(hit) : 'nothing'}`;
+      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, dx = Math.min(2, r.width / 4), dy = Math.min(2, r.height / 4);
+      for (const [px, py] of [[x, y], [r.left + dx, y], [r.right - dx, y], [x, r.top + dy], [x, r.bottom - dy]]) {
+        // A word's own text must be topmost (its element, not a box inside it); a control may be hit on its icon.
+        const hit = document.elementFromPoint(px, py);
+        if (!hit || !((own ? hit === el : el.contains(hit)) || seenThrough(hit, el))) return `is covered by ${hit ? tag(hit) : 'nothing'}`;
+      }
     }
     return '';
   };
   const words = [], lost = [];
   const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
   const texts = [];
-  for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && css(t.parentElement).visibility === 'visible') texts.push(t);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
   for (const t of texts) {
     const el = t.parentElement;
-    if (el.closest('.cds--visually-hidden, [role="tooltip"]')) continue;
     for (const m of t.textContent.matchAll(/\S+/g)) {
       const range = document.createRange(); range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
-      const why = reach(el, () => [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+      const why = reach(el, () => [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0), true);
       words.push(m[0]); if (why) lost.push(`"${m[0]}" ${why}`);
     }
   }
   for (const c of dlg.querySelectorAll('button[aria-label]')) {
     if (c.textContent.trim()) continue;
     words.push(c.getAttribute('aria-label'));
-    const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0));
+    const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
     if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
   }
   const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
   if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
   return { words, lost };
 }
-// The words a judged Help must hold, so an empty or half-drawn dialog cannot pass: its heading, the three captions, the
-// switch's label, the sentence's last word and Close.
+// A cross-check, not the expected set (that is every word of the dialog's text, above): the words a judged Help must
+// hold, so a dialog rendered empty or half cannot pass: its heading, the three captions, the switch's label, the
+// sentence's last word and Close.
 const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close'];
-// Help's words in both states of its switch, then the switch back on and Help closed, so the page is left as found.
-async function helpReachable(page, at) {
-  await helpButton(page).click();
-  await helpDialog(page).waitFor();
+// Every finite animation on the page run to its end (Help's fade in, the switch's slide), so opacity is judged at rest.
+const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
+// Help's words in both states of its switch; then, whatever happened, the switch back on and Help closed, so the page
+// is left as found. A throw is a lost line of its own, after any words already lost. `first` holds each state's words
+// from the run's first pass; a later pass must judge the same words.
+async function helpReachable(page, at, first) {
   const lost = [];
-  for (const state of ['on', 'off']) {
-    if (state === 'off') await singleKeys(page).click();
-    if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
-    const { words, lost: gone } = await page.evaluate(helpWords);
-    const missing = HELP_HOLDS.filter((w) => !words.includes(w));
-    if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
-    if (gone.length) lost.push(`${at}switch ${state}: ${gone.length} of ${words.length} lost, first ${gone[0]}`);
+  try {
+    await helpButton(page).click();
+    await helpDialog(page).waitFor();
+    for (const state of ['on', 'off']) {
+      if (state === 'off') await singleKeys(page).click();
+      await animationsDone(page);
+      if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
+      const { words, lost: gone } = await page.evaluate(helpWords);
+      const missing = HELP_HOLDS.filter((w) => !words.includes(w));
+      if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
+      if (first[state] === undefined) first[state] = words.join(' ');
+      else if (first[state] !== words.join(' ')) lost.push(`${at}switch ${state}: ${words.length} words, not the first pass's`);
+      if (gone.length) lost.push(`${at}switch ${state}: ${gone.length} of ${words.length} lost, first ${gone[0]}`);
+    }
+  } catch (e) {
+    lost.push(`${at}threw: ${String(e.message).split('\n')[0]}`);
+  } finally {
+    try {
+      if ((await helpDialog(page).isVisible()) && (await singleKeys(page).getAttribute('aria-checked')) === 'false') await singleKeys(page).click();
+      await page.keyboard.press('Escape');
+      if (!(await backOnHelp(page))) lost.push(`${at}Help did not close back to its button`);
+    } catch (e) {
+      lost.push(`${at}could not leave the page as found: ${String(e.message).split('\n')[0]}`);
+    }
   }
-  await singleKeys(page).click();
-  await page.keyboard.press('Escape');
-  if (!(await backOnHelp(page))) lost.push(`${at}Help did not close back to its button`);
   return lost;
 }
 // The keep: under the adaptation the run sets, and once more at a doubled root font of its own, since the pack's 200 %
-// run reads no keeps (adaptation.spec.ts: it only reports clipping candidates). The root font is put back after.
+// run reads no keeps (adaptation.spec.ts: it only reports clipping candidates). The root font is put back in any case.
 async function helpWordsReachable(page) {
-  const lost = await helpReachable(page, '');
-  const before = await page.evaluate(() => { const r = document.documentElement, was = r.style.fontSize; r.style.fontSize = `${parseFloat(getComputedStyle(r).fontSize) * 2}px`; return was; });
-  lost.push(...(await helpReachable(page, 'at a doubled root font, ')));
-  await page.evaluate((was) => { document.documentElement.style.fontSize = was; }, before);
+  const first = {};
+  const lost = await helpReachable(page, '', first);
+  let before;
+  try {
+    before = await page.evaluate(() => { const r = document.documentElement, was = r.style.fontSize; r.style.fontSize = `${parseFloat(getComputedStyle(r).fontSize) * 2}px`; return was; });
+    lost.push(...(await helpReachable(page, 'at a doubled root font, ', first)));
+  } finally {
+    if (before !== undefined) await page.evaluate((was) => { document.documentElement.style.fontSize = was; }, before);
+  }
   if (lost.length) throw new Error(lost.join('; '));
   return true;
 }
