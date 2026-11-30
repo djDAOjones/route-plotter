@@ -15,6 +15,7 @@
     "test:bundle": "node --test \"tests/bundle/*.test.mjs\"",
     "test:architecture": "node --test \"tests/architecture/*.test.mjs\"",
     "a11y": "node tools/a11y-run.mjs",
+    "a11y:sample": "node tools/a11y-sample.mjs",
     "a11y:known-bad": "node tests/a11y/non-vacuity.mjs",
     "measures": "node scripts/measures.mjs",
     "dev": "vite",

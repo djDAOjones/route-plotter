@@ -89,6 +89,15 @@ const REASON = '#play-reason';
 const TIMELINE = '#timeline';
 const TRACK = '.cds--slider';
 const atNow = (page) => page.locator(TIMELINE).evaluate((e) => ({ now: Number(e.getAttribute('aria-valuenow')), text: e.getAttribute('aria-valuetext') }));
+// True once the timeline's value and words read `now` and `text`, within 3 s (brief 166's project-open keeps).
+const timelineReads = (page, now, text) => page.waitForFunction(([s, n, t]) => { const e = document.querySelector(s); return Number(e?.getAttribute('aria-valuenow')) === n && e?.getAttribute('aria-valuetext') === t; }, [TIMELINE, now, text], { timeout: 3000 }).then(() => true, () => false);
+// True once, after a skip, the timeline reads `now` and `text` and the status region says `words`, within 3 s; else it
+// throws what it read.
+const skipped = async (page, now, text, words) => {
+  const ok = await page.waitForFunction(([s, n, t, st, w]) => { const e = document.querySelector(s); return Number(e?.getAttribute('aria-valuenow')) === n && e?.getAttribute('aria-valuetext') === t && document.querySelector(st)?.textContent === w; }, [TIMELINE, now, text, STATUS, words], { timeout: 3000 }).then(() => true, () => false);
+  if (!ok) throw new Error(`the timeline read ${JSON.stringify(await atNow(page))} and the status ${JSON.stringify(await said(page))}, not ${now} "${text}" and "${words}"`);
+  return true;
+};
 // Carbon throttles a drag's moves and draws the thumb after React's effects: wait (up to 2 s) until it holds `ok(now)`.
 const comesTo = (page, ok) => page.waitForFunction(([s, f]) => new Function('n', `return ${f}`)(Number(document.querySelector(s)?.getAttribute('aria-valuenow'))), [TIMELINE, ok], { timeout: 2000 }).then(() => true, () => false);
 const onTrack = async (page, f) => { const b = await page.locator(TRACK).boundingBox(); return { x: b.x + b.width * f, y: b.y + b.height / 2 }; };
@@ -116,11 +125,151 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // whether the key came out cancelled (a listener on the window, after the editor's on `document`, reads it). A
 // scripted press does not pass through Chrome's own shortcuts, so this cannot show that Chrome hands a real Cmd or
 // Ctrl+O to the page: only a real key press in Chrome shows that (D207).
+// When no chooser opened, `link` names the last link of the chain that was reached (brief 177: CI once saw the key taken
+// and no chooser; five causes, each forced by a probe, give those same words): the key reaching `document`, a dialog the editor counts as
+// open (the same rule as `src/editor/shell/keydown.ts` isOpen), Open project's button clicked, the file input clicked
+// and with what user activation, the input receiving `cancel` with no chooser event reaching the test, else no chooser event reached
+// the test (whether Chrome sent one is not observed). Before the dialog link, a key that arrived as a repeat is named
+// (the keydown mark keeps `repeat` and the Meta and Control state): the dispatcher takes a repeated chord and does not
+// run Open (`src/editor/shell/dispatch.ts`, `press.repeat && !entry.repeats`). The links locate observations, not
+// causes or owners. The marks only watch: the click is passed through unchanged. Playwright's evaluate just before the
+// press grants a fresh user activation, which rules out an ordinarily missing initial activation; whether activation
+// held at the input's click is what that mark reads. No assurance is given on paths a person can take that this
+// scripted press does not: O held before Cmd or Ctrl is added (every later keydown is then a repeat, taken and not
+// run), the browser's own shortcut handling, and composition or a widget intercepting the key.
+// The chooser is caught by one `filechooser` listener per page (`catchChoosers`), added at the page's first press and
+// kept for its life (the journey `open-over-changes` adds it before its own waiters), and the press waits until the
+// enabling call has returned and a control has shown interception in effect (briefs 179 and 180, Codex's lines 34, 36). Before, each call started `waitForEvent` and pressed at once: Playwright's client sends the subscription that
+// turns interception on without awaiting it, and turns it off again when the waiter ends (playwright-core 1.56.1,
+// `client/channelOwner.js` 53-86), so every call raced its own enabling. CI once named the `cancel` link (run 46443211711):
+// the input was clicked with user activation and received `cancel`, which is what a chooser Chrome does not intercept
+// gives in headless Chrome, and what brief 177's four presses forced before the interception each gave; brief 177's 100
+// ordinary calls gave none. So interception not yet in effect at the click is the likeliest cause, a loss of the test
+// harness that a person's headed Chrome does not share; it is not proven without that run's protocol trace. (Brief
+// 177's record ruled "interception late" out from one ordering on one Mac; that showed an order, not a barrier.)
+// The enabling: the page's own subscription call, sent off and then on, both awaited, so the enabling is one this call
+// sent itself, not one already counted as on while its reply is still due. That the call returned shows only that
+// Playwright's attempt finished, not that Chrome intercepts: its server sends `Page.setInterceptFileChooserDialog` and
+// swallows a rejected command (`server/page.js` 617-625, `server/chromium/crPage.js` 167-169 and 881-887; Codex's line
+// 36). The call is private (`page._channel.updateSubscription`), read at playwright-core 1.56.1 and pinned to it: another
+// version, or the call missing, throws here and fails the check by name, never passes it silently. The listener then
+// keeps the page's count of `filechooser` listeners above nought, so no waiter's end turns interception off again, and
+// each call counts only the choosers that came after its own press began.
+// Interception shown in effect (brief 180): before the page's first press, the test adds a file input of its own (in a
+// shadow root of a zero-size host, so its `cancel` and `change` do not reach the page's listeners), opens it with
+// `showPicker()` under the user activation Playwright's evaluate grants, and waits for the `filechooser` event it
+// gives: Playwright raises that event from Chrome's own `Page.fileChooserOpened`, which Chrome sends only for a chooser
+// it intercepts, so the event is Chrome's observation, and a refusal (an error from `showPicker`, or no event within
+// 3000 ms) fails the check by name with what was seen. The event must be for the test's own input, it is not counted
+// by the catcher, and the input and host are removed; the page's element count, focused element, document focus and
+// open dialogs are then compared with those before, and any difference fails by name. The negative checks ("opens
+// nothing", the journey's press in a dialog) read the same count after this control, so they cannot pass merely
+// because interception was off. The control shows interception at the control's moment on that page; the listener
+// held from then is what keeps it on (no "off" is sent while it is held, `client/channelOwner.js` 80-86).
+const PINNED_PLAYWRIGHT = '1.56.1';
+const chooserCatchers = new WeakMap();
+const catchChoosers = async (page) => {
+  if (chooserCatchers.has(page)) return chooserCatchers.get(page);
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const version = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('playwright-core/package.json').version;
+  const subscribe = page._channel?.updateSubscription;
+  if (version !== PINNED_PLAYWRIGHT || typeof subscribe !== 'function') throw new Error(`the file chooser's interception cannot be enabled: playwright-core is ${version}, the private call page._channel.updateSubscription was read at ${PINNED_PLAYWRIGHT} and is ${typeof subscribe === 'function' ? 'present' : 'missing'}; read it again before pinning a new version`);
+  const catcher = { count: 0, wake: new Set(), control: null };
+  await page._channel.updateSubscription({ event: 'fileChooser', enabled: false });
+  await page._channel.updateSubscription({ event: 'fileChooser', enabled: true });
+  page.on('filechooser', (c) => { if (catcher.control) { catcher.control(c); return; } catcher.count += 1; for (const w of catcher.wake) w(); });
+  await showInterception(page, catcher);
+  chooserCatchers.set(page, catcher);
+  return catcher;
+};
+const CONTROL_MS = 3000;
+const showInterception = async (page, catcher) => {
+  let timer;
+  const arrived = new Promise((resolve) => { catcher.control = resolve; timer = setTimeout(() => resolve(null), CONTROL_MS); });
+  const error = await page.evaluate(() => {
+    const w = window;
+    w.__chooserControl = { active: document.activeElement, focus: document.hasFocus(), elements: document.getElementsByTagName('*').length, dialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].length, cancel: false, change: false };
+    const host = document.createElement('div');
+    host.id = '__chooser-control';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:hidden';
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = '__chooser-control-input';
+    input.addEventListener('cancel', () => { w.__chooserControl.cancel = true; });
+    input.addEventListener('change', () => { w.__chooserControl.change = true; });
+    host.attachShadow({ mode: 'open' }).append(input);
+    document.documentElement.append(host);
+    try { input.showPicker(); return ''; } catch (e) { return `${e.name}: ${e.message}`; }
+  });
+  const chooser = await arrived;
+  clearTimeout(timer);
+  catcher.control = null;
+  const ours = chooser ? await chooser.element().evaluate((e) => e.id === '__chooser-control-input') : false;
+  const after = await page.evaluate(() => {
+    const w = window;
+    const was = w.__chooserControl;
+    document.getElementById('__chooser-control')?.remove();
+    delete w.__chooserControl;
+    return { cancel: was.cancel, change: was.change, elements: document.getElementsByTagName('*').length === was.elements, active: document.activeElement === was.active, focus: document.hasFocus() === was.focus,
+      dialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].length === was.dialogs, gone: !document.getElementById('__chooser-control') };
+  });
+  const parts = [
+    error && `opening the test's own file input threw ${error}`,
+    !chooser && `the test's own file input, opened with user activation, gave no chooser event within ${CONTROL_MS} ms${after.cancel ? ' (it received cancel)' : ''}`,
+    chooser && !ours && 'the chooser event that came was not for the test\'s own file input',
+    catcher.count !== 0 && `the catcher counted ${catcher.count} chooser(s) during the control, not 0`,
+    !after.gone && 'the test\'s file input was not removed',
+    !after.elements && 'the page\'s element count changed across the control',
+    !after.active && 'focus moved across the control',
+    !after.focus && 'document focus changed across the control',
+    !after.dialogs && 'the open dialogs changed across the control',
+  ].filter(Boolean);
+  if (parts.length) throw new Error(`the file chooser's interception was not shown in effect on this page: ${parts.join('; ')}`);
+};
+const nextChooser = (catcher, ms) => {
+  const from = catcher.count;
+  return new Promise((resolve) => {
+    const done = (v) => { clearTimeout(timer); catcher.wake.delete(check); resolve(v); };
+    const check = () => { if (catcher.count > from) done(true); };
+    const timer = setTimeout(() => done(false), ms);
+    catcher.wake.add(check);
+  });
+};
 const pressOpenKey = async (page, ms = 3000) => {
-  await page.evaluate(() => { window.__oTaken = null; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o') window.__oTaken = e.defaultPrevented; }); });
-  const chooser = page.waitForEvent('filechooser', { timeout: ms }).then(() => true, () => false);
+  const catcher = await catchChoosers(page);
+  await page.evaluate(() => {
+    const w = window;
+    w.__oTaken = null; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o') w.__oTaken = e.defaultPrevented; });
+    w.__oLinks = { seen: false, repeat: false, meta: false, ctrl: false, dialogs: [], open: false, input: null, cancel: false };
+    if (w.__oLinksWatched) return;
+    w.__oLinksWatched = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'o') return;
+      const open = (d) => { const c = d.closest('.cds--modal'); return d instanceof HTMLDialogElement ? d.open : c === null || c.classList.contains('is-visible'); };
+      w.__oLinks.seen = true; w.__oLinks.repeat = e.repeat; w.__oLinks.meta = e.metaKey; w.__oLinks.ctrl = e.ctrlKey;
+      w.__oLinks.dialogs = [...document.querySelectorAll('dialog, [aria-modal="true"]')].filter(open).map((d) => d.getAttribute('aria-label') || d.id || d.tagName.toLowerCase());
+    }, true);
+    const click = HTMLElement.prototype.click;
+    HTMLElement.prototype.click = function () {
+      if (this.id === 'open-project') w.__oLinks.open = true;
+      if (this instanceof HTMLInputElement && this.type === 'file') w.__oLinks.input = navigator.userActivation.isActive;
+      return click.call(this);
+    };
+    document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') w.__oLinks.cancel = true; }, true);
+  });
+  const chooser = nextChooser(catcher, ms);
   await page.keyboard.press(OPEN_KEY);
-  return { opened: await chooser, taken: (await page.evaluate(() => window.__oTaken)) === true };
+  const opened = await chooser;
+  const { taken, links } = await page.evaluate(() => ({ taken: window.__oTaken === true, links: window.__oLinks }));
+  const link = opened ? '' : !links.seen ? 'the key did not reach the page'
+    : links.repeat ? `the key arrived as a repeat (Meta ${links.meta ? 'held' : 'not held'}, Control ${links.ctrl ? 'held' : 'not held'}): ${taken ? 'taken' : 'not taken'}, Open not run by design`
+    : links.dialogs.length ? `a dialog counted as open: ${links.dialogs.join(', ')}`
+    : !links.open ? 'Open project was not clicked'
+    : links.input === null ? 'Open project was clicked, the file input was not'
+    : !links.input ? 'the file input was clicked without user activation'
+    : links.cancel ? 'the file input was clicked with user activation and received cancel; no chooser event reached the test'
+    : 'the file input was clicked with user activation, no chooser event reached the test';
+  return { opened, taken, link };
 };
 const focusOn = (page, sel) => page.evaluate((s) => !!document.activeElement?.matches(s), sel);
 // True if the status region does not say `words` within `ms`: a second action a key must not also run (a message
@@ -158,7 +307,10 @@ const OPEN = '#open-project';
 const OPENED = 'Project opened';
 const PAUSED = 'Animation paused';
 const LENGTH_MS = 6000;
-const NOT_A_PROJECT = 'This file is not a Route Plotter project, or it is damaged. Nothing was opened.';
+const NOT_A_PROJECT = 'This file is not a Route Plotter project, or it is damaged. Choose a project saved by Route Plotter v4 (a .zip file). Nothing was opened.';
+// Its two parts, checked apart (STACK-08): what is wrong (3.3.1) and what to choose instead (3.3.3).
+const NOT_A_PROJECT_CAUSE = 'This file is not a Route Plotter project, or it is damaged.';
+const NOT_A_PROJECT_CHOICE = 'Choose a project saved by Route Plotter v4 (a .zip file).';
 // (No import statement: the run's loader would make this file CommonJS. Node's own modules are reached by
 // `process.getBuiltinModule`, jszip through a require made at the repository's root (the run's A11Y_ROOT, else the
 // working folder); both only when a journey asks for the file.)
@@ -411,6 +563,32 @@ const marksDrawn = async (page) => {
   const third = [0, 1].map((i) => first[i] + (second[i] - first[i]) / 3);
   return { first: await markBeyond(page, first, second), second: await markBeyond(page, second, first), line: orange(await strokeAt(page, ...third), 40) };
 };
+// STACK-08 (brief 167; Codex list line 11): the opened golden's route at its end, read off the canvas under whatever
+// adaptation the keep runs in. The canvas is shown (its box not empty, itself visible, nothing round it at opacity 0)
+// and at its box's size; the line's #d55e00 stands at the start's place (a square fitted to the frame's height, centred:
+// squareX) and the line's hue (orange, as marksDrawn reads it: alpha over 20) in all 25 columns a third of the way
+// along it. Measured at 320 CSS px wide (reflow; PROBE-167): the end's faded line, thinner there, reads alpha 45 at its
+// most opaque, under the-preview-draws's 64 (made at the default size); and the middle's columns meet the way arrow's
+// white edge (1 of 25 bare), as marksDrawn found for pen-drawn, so the line is read a third along. A blank, cleared or
+// hidden canvas fails: it throws what it read.
+const routeShown = async (page) => {
+  const hidden = await page.locator(CANVAS).evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    if (!r.width || !r.height) return 'the canvas has an empty box';
+    if (getComputedStyle(c).visibility !== 'visible') return 'the canvas is not visible';
+    for (let e = c; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) === 0) return `${e === c ? 'the canvas' : e.tagName.toLowerCase()} is at opacity 0`;
+    return '';
+  });
+  if (hidden) throw new Error(hidden);
+  if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
+  await twoFrames(page);
+  const p = await pixels(page);
+  const start = await strokeAt(page, squareX(p, 0.25), 0.5);
+  const row = await rowAt(page, squareX(p, 0.25 + 0.5 / 3), 0.5);
+  const bare = row.filter((q) => !orange(q, 20));
+  if (bare.length || !near(start, ORANGE)) throw new Error(`${bare.length} of 25 columns a third along bare (alphas ${row.map((q) => q[3]).join(' ')}); the start's place ${start.join(', ')}`);
+  return true;
+};
 // True once the canvas is its box times the ratio (to a pixel), within 3 s. CORE-06 (brief 111): Open's busy notice
 // takes room from the box while a project opens and gives it back when it goes, so a frame drawn just after an open
 // may be at the smaller size; two captures compared by their pixels are taken at the box's settled size.
@@ -445,7 +623,7 @@ const headerOnlyPng = () => {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), ihdr, crc]);
 };
 // io's words for an image that does not decode (words.ts, openedInvalid, with images.ts's problem).
-const NOT_SHOWN = 'This project could not be opened, because some of it is outside what Route Plotter allows (images[0]: expected a PNG image that can be shown, found a damaged image). Nothing was opened.';
+const NOT_SHOWN = 'This project could not be opened, because some of it is outside what Route Plotter allows (images[0]: expected a PNG image that can be shown, found a damaged image). Choose a project saved by Route Plotter v4 and not changed since. Nothing was opened.';
 const TEXT_FILE = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Not a project.\n') };
 // The same text under a name of 60 characters with no spaces: the refusal's title carries it (brief 80, step 2).
 const LONG_NAME = `${'a'.repeat(56)}.txt`;
@@ -507,12 +685,66 @@ const alerts = (page) => page.locator('[role=alert]');
 const PLAYING = 'Playing animation';
 const COMPLETE = 'Animation complete';
 const comesToWords = (page, w) => page.waitForFunction(([s, words]) => document.querySelector(s)?.textContent === words, [STATUS, w], { timeout: 6000 }).then(() => true, () => false);
-async function playsFromOpen(page, key) {
-  if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) return false;
+// The state "playing" (brief 168). long.zip runs 20:00, so one thousandth of its timeline is 1.2 s and the value can
+// stand still a second or more: playback is read by the timeline's words. True once, within 4 s, the seconds in them
+// have gone forward from where they were when called, with the play button still reading "Pause".
+const secondsIn = (w) => { const m = /^(\d+):(\d\d) of /.exec(w ?? ''); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+const playingOn = async (page) => {
+  const from = secondsIn((await atNow(page)).text);
+  return page.waitForFunction(([s, p, f]) => {
+    const m = /^(\d+):(\d\d) of /.exec(document.querySelector(s)?.getAttribute('aria-valuetext') ?? '');
+    return !!m && Number(m[1]) * 60 + Number(m[2]) > f && document.querySelector(p)?.textContent?.trim() === 'Pause';
+  }, [TIMELINE, PLAY, from], { timeout: 4000 }).then(() => true, () => false);
+};
+// True when, a press of Pause made, "Animation paused" is said, the button reads "Play" and the timeline's value and
+// words stand unchanged for 2.5 s (two of the words' seconds and two of the value's thousandths would pass if it ran).
+const pausedStill = async (page) => {
+  await page.locator(PLAY).click();
+  if (!(await comesToWords(page, PAUSED))) throw new Error(`the status said ${JSON.stringify(await said(page))}, not "${PAUSED}"`);
+  if ((await page.locator(PLAY).textContent())?.trim() !== 'Play') throw new Error('the button did not read "Play" after Pause');
+  const a = await atNow(page);
+  await page.waitForTimeout(2500);
+  const b = await atNow(page);
+  if (a.now !== b.now || a.text !== b.text) throw new Error(`the timeline moved after Pause: ${a.now} "${a.text}" to ${b.now} "${b.text}"`);
+  return true;
+};
+// The opened route on the canvas while it plays: routeShown's readings but one. Measured at 320 CSS px wide
+// (PROBE-168/discover/run4.txt), the start's mark reads 224,136,69 at alpha 223 while it plays (213,94,0 opaque at the
+// end and when paused; at 1280 px it reads 213,94,0 opaque while it plays too), beyond near()'s 24 of the golden's
+// orange, so routeShown cannot hold there while it plays; the start is read here by orange's hue at alpha over 200.
+// The line a third along as routeShown reads it (at 320 px it plays at alpha 45, over orange()'s 20). A blank,
+// cleared or hidden canvas fails: it throws what it read.
+const routePlaying = async (page) => {
+  const hidden = await page.locator(CANVAS).evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    if (!r.width || !r.height) return 'the canvas has an empty box';
+    if (getComputedStyle(c).visibility !== 'visible') return 'the canvas is not visible';
+    for (let e = c; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) === 0) return `${e === c ? 'the canvas' : e.tagName.toLowerCase()} is at opacity 0`;
+    return '';
+  });
+  if (hidden) throw new Error(hidden);
+  if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
+  await twoFrames(page);
+  const p = await pixels(page);
+  const start = await strokeAt(page, squareX(p, 0.25), 0.5);
+  const row = await rowAt(page, squareX(p, 0.25 + 0.5 / 3), 0.5);
+  const bare = row.filter((q) => !orange(q, 20));
+  if (bare.length || !orange(start, 200)) throw new Error(`${bare.length} of 25 columns a third along bare (alphas ${row.map((q) => q[3]).join(' ')}); the start's place ${start.join(', ')}`);
+  return true;
+};
+async function playsFromOpen(page, key, why = () => false) {
+  if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) return why('the project was not chosen, or "opened" was not said');
   if (key === 'j') {
-    const middle = await onTrack(page, 0.5);
-    await page.mouse.click(middle.x, middle.y);
-    if (!(await comesTo(page, 'Math.abs(n - 500) <= 10'))) return false;
+    // Opening shows a notice above the columns. On a second open the preview's room was measured while it showed, and
+    // measured again only after it cleared, in a task of its own after the ResizeObserver (Preview.tsx, watchRoom), so the
+    // track sat 35 px higher for a few milliseconds after "opened". Brief 173's records: a middle measured in that window (y 689) was clicked after the
+    // track came back (708 to 740), so the press missed it and the playhead stayed at 1000. Playwright's own click on the
+    // track waits for its box to hold still across animation frames and for the track to receive the press, and finds
+    // the middle then; the playhead must still come to 500.
+    const track = page.locator(TRACK), box = await track.boundingBox();
+    if (!box) return why('the track was not found before the setup click');
+    await track.click({ position: { x: box.width * 0.5, y: box.height / 2 } });
+    if (!(await comesTo(page, 'Math.abs(n - 500) <= 10'))) return why('the click to the middle of the track did not bring the playhead to 500');
   }
   let choosers = 0;
   page.on('filechooser', () => { choosers++; });
@@ -540,7 +772,9 @@ async function playsFromOpen(page, key) {
   const moved = key === 'j'
     ? start <= 510 && steps.every((d) => d <= 0) && at.some((n) => n > 0 && n < start) && end === 0 && playedAt !== -1 && words.indexOf(COMPLETE, playedAt) > playedAt
     : start === 1000 && steps.filter((d) => d < 0).length === 1 && Math.min(...at) <= 50 && end > Math.min(...at) && playedAt !== -1;
-  return moved && (await focusOn(page, OPEN)) && choosers === 0;
+  const kept = await focusOn(page, OPEN);
+  const parts = [!moved && `the playhead did not ${key === 'j' ? 'play back to the start' : 'play forward from the start'}`, !kept && 'focus left Open', choosers !== 0 && 'a file chooser opened'].filter(Boolean);
+  return parts.length ? why(parts.join(', ')) : true;
 }
 // Open Help by its button from the keyboard, Tab to its switch, press Space, close it by Escape. The switch is drawn
 // only while Help is open: what it said before and after the press, and whether focus came back to "Help".
@@ -575,6 +809,268 @@ const POINT_MENU_OPEN = [
   '  - separator',
   '  - menuitem "Delete"',
 ].join('\n');
+// Every word of Help a reader can reach (briefs 174, 175, 176). The words expected are fixed by the dialog's text, not
+// by how it is drawn: every word of every text node in the dialog, whatever its style, so a style that hides a word
+// cannot take it out of the count. Only screen-reader names drawn hidden by design (.cds--visually-hidden, the names
+// of punctuation keys whose keys are drawn) and Close's tooltip (shown on hover or focus only) are left out, by
+// class and role. Each word is then judged lost if it has no box, or its element's computed visibility is not
+// visible, or its opacity (multiplied up its ancestors) is near 0, or its text colour or fill is fully transparent,
+// or its own ::before or ::after is positioned and paints (content, and text, a background, border or shadow), which
+// counts as a cover wherever it lies, since no box can be read for it; otherwise it is brought into view by scrolling
+// only what a reader can scroll (Help's region, any box whose overflow is auto or scroll, the window unless its
+// overflow is locked) and judged where it lands: inside the viewport, inside every clipping box of its
+// containing-block chain (a fixed dialog escapes the body's locked overflow), and at five points of each line box
+// (centre, and inset from each end and edge) by paint, not by the pointer: for this function only, every element's
+// inline pointer-events is set to auto with priority important, which no author style can beat, and its inert
+// attribute lifted (an inert box is skipped by the hit test); pseudo-elements, which have no inline style, are forced by
+// one injected rule, which an inline or more specific author !important rule on a pseudo-element can still beat (a
+// limit). Each element's style attribute (its values and their priorities) and inert attribute are put back exactly,
+// and the rule removed, before it returns, whatever happens; Chrome's hover is not moved by the call (Close hovered,
+// its tooltip shown before and after; brief 178's probe). The elements at each point are read from the top down to the
+// word's own element (for Close, any part of it), and every element above it must paint nothing there, or be the
+// transparent switch over the word's own label, beneath which the reading carries on like anywhere else.
+// Paint sources, from computed style (brief 178's enumeration, with brief 180's two additions). Read: background colour and image (gradients
+// included); each border side (style, width, colour); border-image (its source); box-shadow; outline; column rules in
+// a multi-column box; backdrop-filter; filter: url() (an SVG filter can flood an empty box; a CSS filter function on an
+// empty box paints nothing, on a box that paints the box already counts); list items (their marker, ::marker); text
+// of the element's own; text decoration (an underline, overline or line-through drawn across the element's own text
+// that takes width, whitespace and no-break spaces included, from the element or an ancestor whose decoration reaches
+// it in flow, with a colour that shows; any style counts); content on the element (content: url()) and on ::before, ::after and ::scroll-button; the box
+// of ::first-letter, ::first-line and ::scroll-marker-group, and of ::details-content on a `details` element (its
+// content area, styleable on its own; read open or closed, unless its display is none); replaced elements and controls (by tag), and any native
+// appearance; scrollbars and resizers (overflow scroll, auto with overflow, a kept gutter, resize); the caret of the
+// focused editable box; an open shadow root (counted as paint whole); other top-layer elements' ::backdrop (one line
+// for the whole page); text-shadow and -webkit-text-stroke only with text, which already counts. On the word or an
+// ancestor: visibility, opacity and filter: opacity() multiplied up, text colour and fill. Limits: paint outside a
+// box's border box (box-shadow spread, outline offset, border-image-outset, drop-shadow, blur, text-shadow, a
+// reflection) is not at the point, and stacking order cannot be read from computed style; mask, clip-path, other
+// filters and blend modes on the word or its ancestors remove or alter its paint and are not modelled (a cover keeps
+// counting as paint whatever its mask or clip); ::scroll-marker (computed style does not report it in this Chrome), a
+// closed shadow root's content (judged by its host), highlights (::selection, ::highlight, ::target-text, spelling
+// marks) over the word, view-transition pseudo-elements and a modal dialog's inert outside (below the top layer) are not
+// read; the cursor is the system's, not the page's paint. Other limits: only the five points are read, so a cover that
+// misses all five (a corner, a band off the centre lines) is not seen; a box above the word is judged by its own style,
+// not at the point (a background that is transparent only there, through a gradient or image, still counts as paint);
+// a word's own pseudo-element in flow (static) is not judged, and a positioned one is judged by style alone (one laid
+// beneath the text or beside it still fails); the containing-block chain approximates clipping for this DOM (no
+// clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too close to
+// its background is the contrast checks' to find, not this one's. The list is what is read and what is named as a
+// limit; it is not shown to be every way a box can paint, and a source named nowhere here is not seen (brief 178's
+// list missed text decoration and ::details-content until brief 180). Returns the words judged and the lost.
+function helpWords() {
+  // Every element's own style attribute (its text, so each inline value and its priority) and its inert attribute,
+  // kept before the forcing and written back in `finally`, whatever happens.
+  const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
+  const force = document.createElement('style');
+  force.textContent = '*::before, *::after { pointer-events: auto !important; } details::details-content { pointer-events: auto !important; }';
+  try {
+    document.head.appendChild(force);
+    for (const [e] of kept) { e.style.setProperty('pointer-events', 'auto', 'important'); e.removeAttribute('inert'); }
+    const dlg = document.querySelector('[role="dialog"]'), W = window.innerWidth, H = window.innerHeight, css = (e) => getComputedStyle(e);
+    const locked = /(hidden|clip)/.test(css(document.documentElement).overflowY + css(document.body).overflowY);
+    const pinned = [...document.querySelectorAll('*')].filter((e) => /(hidden|clip)/.test(css(e).overflowX + css(e).overflowY)).map((e) => [e, e.scrollTop, e.scrollLeft]);
+    const union = (rs) => ({ top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)), left: Math.min(...rs.map((r) => r.left)), right: Math.max(...rs.map((r) => r.right)) });
+    const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
+    const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
+    // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
+    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
+    const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
+    const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
+    // Paint, read from computed style (the sources, read or limit, are listed in the comment above): a box paints if
+    // its background (colour or image), any border side, its border image, shadow, outline, column rule (in a
+    // multi-column box), backdrop filter or an SVG filter (url(), which can flood an empty box) shows; a generated box
+    // (::before, ::after, ::scroll-button) if it has content and that content is text or its box paints; ::first-letter
+    // and ::first-line if their box paints; ::scroll-marker-group if one is asked for and its box paints; ::details-content
+    // (on a `details` element) if its box paints. An element
+    // paints if it is replaced or a control, has a native appearance or replaced content (content: url()), is a list
+    // item (its marker), has text of its own (whitespace too where a decoration line is drawn across it), draws a scrollbar or resizer, is the focused editable box (its caret),
+    // hosts an open shadow root, or its box or any of those pseudo-elements paints.
+    const clear = (c) => alpha(c) === 0;
+    const boxPaints = (s) => !clear(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none' || (s.backdropFilter || 'none') !== 'none'
+      || ['Top', 'Right', 'Bottom', 'Left'].some((k) => parseFloat(s[`border${k}Width`]) > 0 && !/^(none|hidden)$/.test(s[`border${k}Style`]) && !clear(s[`border${k}Color`]))
+      || s.borderImageSource !== 'none' || /url\(/.test(s.filter)
+      || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && !clear(s.outlineColor))
+      || ((s.columnCount !== 'auto' || s.columnWidth !== 'auto') && !/^(none|hidden)$/.test(s.columnRuleStyle) && parseFloat(s.columnRuleWidth) > 0 && !clear(s.columnRuleColor));
+    const generated = (s) => !/^(none|normal)?$/.test(s.content) && (s.content !== '""' || boxPaints(s));
+    const scrolls = (s) => s.overflowX !== 'visible' || s.overflowY !== 'visible';
+    const pseudoPaints = (e, which) => generated(getComputedStyle(e, which));
+    const detailsContent = (e) => { const q = getComputedStyle(e, '::details-content'); return q.display !== 'none' && boxPaints(q); };
+    // A decoration reaches an element's text from the element itself or from an ancestor, in flow: it stops at a box
+    // that is out of flow (absolute, fixed, floated) or an atomic inline (inline-block, -table, -flex, -grid).
+    const decorated = (e) => {
+      for (let d = e; d instanceof Element; d = d.parentElement) {
+        const q = css(d);
+        if (q.textDecorationLine !== 'none' && !clear(q.textDecorationColor)) return true;
+        if (/^(absolute|fixed)$/.test(q.position) || q.float !== 'none' || /^inline-(block|table|flex|grid)$/.test(q.display)) return false;
+      }
+      return false;
+    };
+    const takesWidth = (n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some((q) => q.width > 0); };
+    const ownText = (e) => [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent.trim() || (n.textContent && decorated(e) && takesWidth(n))));
+    const pseudosPaint = (e, s) => pseudoPaints(e, '::before') || pseudoPaints(e, '::after')
+      || (e instanceof HTMLDetailsElement && detailsContent(e))
+      || ['::first-letter', '::first-line'].some((w) => boxPaints(getComputedStyle(e, w)))
+      || ((s.scrollMarkerGroup || 'none') !== 'none' && boxPaints(getComputedStyle(e, '::scroll-marker-group')))
+      || (scrolls(s) && ['up', 'down', 'left', 'right', 'block-start', 'block-end', 'inline-start', 'inline-end'].some((d) => pseudoPaints(e, `::scroll-button(${d})`)));
+    // A scrollbar is drawn on an axis whose overflow is scroll, or auto with something to scroll; a gutter kept for one
+    // shows as width the client box lacks; a resizer is drawn on any box that clips and may be resized.
+    const scrollbar = (e, s) => scrolls(s) && (s.resize !== 'none' || s.overflowX === 'scroll' || s.overflowY === 'scroll'
+      || (s.overflowY === 'auto' && e.scrollHeight > e.clientHeight + 1) || (s.overflowX === 'auto' && e.scrollWidth > e.clientWidth + 1)
+      || e.offsetWidth - e.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth) > 0.5
+      || e.offsetHeight - e.clientHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth) > 0.5);
+    const paintsNothing = (e) => {
+      if (!(e instanceof HTMLElement) || /^(img|svg|canvas|video|audio|iframe|object|embed|input|select|textarea|button|meter|progress)$/i.test(e.tagName)) return false;
+      const s = css(e);
+      return s.display !== 'list-item' && (s.appearance || 'none') === 'none' && /^(none|normal)$/.test(s.content) && !boxPaints(s)
+        && !ownText(e)
+        && !(e === document.activeElement && e.isContentEditable) && !e.shadowRoot && !scrollbar(e, s) && !pseudosPaint(e, s);
+    };
+    // The elements at a point, top down to the word's own (for a control, any part of it): '' if all above paint nothing
+    // or are the transparent switch over the word's label, else the first that paints.
+    const cover = (px, py, el, own) => {
+      let under = '';
+      for (const e of document.elementsFromPoint(px, py)) {
+        if (own ? e === el : el.contains(e)) return '';
+        if (seenThrough(e, el)) { under = ' beneath the switch'; continue; }
+        if (!paintsNothing(e)) return `${tag(e)}${under}`;
+      }
+      return `nothing${under}`;
+    };
+    const hidden = (el, text) => {
+      const s = css(el);
+      if (s.visibility !== 'visible') return `is not visible (visibility ${s.visibility})`;
+      let o = 1; for (let p = el; p; p = p.parentElement) { const q = css(p); o *= parseFloat(q.opacity); for (const m of q.filter.matchAll(/opacity\(([^)]*)\)/g)) o *= m[1].trim().endsWith('%') ? parseFloat(m[1]) / 100 : parseFloat(m[1]); }
+      if (o < 0.05) return `is transparent (opacity ${+o.toFixed(3)})`;
+      if (text && (alpha(s.color) < 0.05 || alpha(s.webkitTextFillColor) < 0.05)) return `has a transparent text colour (${alpha(s.color) < 0.05 ? s.color : s.webkitTextFillColor})`;
+      const over = text && ['::before', '::after'].find((w) => getComputedStyle(el, w).position !== 'static' && pseudoPaints(el, w));
+      if (over) return `is covered by its own ${over}`;
+      return '';
+    };
+    const reach = (el, boxes, own) => {
+      if (!boxes().length) return 'has no box';
+      const why = hidden(el, own);
+      if (why) return why;
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const s = css(p), r = union(boxes()), q = inner(p);
+        if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) { if (r.top < q.top) p.scrollTop -= q.top - r.top; else if (r.bottom > q.bottom) p.scrollTop += Math.min(r.bottom - q.bottom, r.top - q.top); }
+        if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) { if (r.left < q.left) p.scrollLeft -= q.left - r.left; else if (r.right > q.right) p.scrollLeft += Math.min(r.right - q.right, r.left - q.left); }
+        if (s.position === 'fixed') break;
+      }
+      if (!locked) { const r = union(boxes()); if (r.top < 0 || r.bottom > H) window.scrollBy(0, r.top < 0 ? r.top : Math.min(r.bottom - H, r.top)); }
+      const rs = boxes();
+      if (!rs.length) return 'has no box';
+      for (const r of rs) {
+        if (r.top < -1 || r.bottom > H + 1 || r.left < -1 || r.right > W + 1) return `lies outside the ${W} by ${H} viewport`;
+        for (const p of clippers(el)) { const q = inner(p); if (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1) return `is clipped by ${tag(p)}`; }
+        const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, dx = Math.min(2, r.width / 4), dy = Math.min(2, r.height / 4);
+        for (const [px, py] of [[x, y], [r.left + dx, y], [r.right - dx, y], [x, r.top + dy], [x, r.bottom - dy]]) {
+          // A word's own text must be reached through paint-free boxes only (a box inside its element counts as above
+          // it); a control may be reached on its icon.
+          const by = cover(px, py, el, own);
+          if (by) return `is covered by ${by}`;
+        }
+      }
+      return '';
+    };
+    const words = [], lost = [];
+    const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.textContent.trim() && !t.parentElement.closest('.cds--visually-hidden, [role="tooltip"]')) texts.push(t);
+    for (const t of texts) {
+      const el = t.parentElement;
+      for (const m of t.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange(); range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
+        const why = reach(el, () => [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0), true);
+        words.push(m[0]); if (why) lost.push(`"${m[0]}" ${why}`);
+      }
+    }
+    for (const c of dlg.querySelectorAll('button[aria-label]')) {
+      if (c.textContent.trim()) continue;
+      words.push(c.getAttribute('aria-label'));
+      const why = reach(c, () => [c.getBoundingClientRect()].filter((r) => r.width > 0 && r.height > 0), false);
+      if (why) lost.push(`${c.getAttribute('aria-label')} ${why}`);
+    }
+    // A top-layer element other than Help's own (a modal dialog, an open popover, a full-screen element) whose
+    // ::backdrop paints lies over the whole page, Help included, and is not at any point: one line for them all.
+    const top = (q) => { try { return [...document.querySelectorAll(q)]; } catch { return []; } };
+    const backdrops = [':modal', ':popover-open', ':fullscreen'].flatMap(top).filter((e) => !e.contains(dlg) && !dlg.contains(e) && boxPaints(getComputedStyle(e, '::backdrop')));
+    if (backdrops.length) lost.unshift(`a backdrop paints over Help: ${[...new Set(backdrops)].map((e) => `${tag(e)}::backdrop`).join(', ')}`);
+    const moved = pinned.filter(([e, t, l]) => e.scrollTop !== t || e.scrollLeft !== l).map(([e]) => tag(e));
+    if (moved.length) lost.unshift(`a box a reader cannot scroll was scrolled: ${moved.join(', ')}`);
+    return { words, lost };
+  } finally {
+    force.remove();
+    for (const [e, style, inert] of kept) {
+      // Written whole, then removed if there was none: Chrome writes a style changed through the object into the
+      // attribute only when the attribute is read, so a bare removal can leave `style=""` behind.
+      e.setAttribute('style', style ?? '');
+      if (style === null) e.removeAttribute('style');
+      if (inert !== null) e.setAttribute('inert', inert);
+    }
+  }
+}
+// A cross-check, not the expected set (that is every word of the dialog's text, above): the words a judged Help must
+// hold, so a dialog rendered empty, or missing its heading, a caption, the switch's label, the sentence's end or
+// Close, cannot pass. A row lost before both passes is caught by neither this nor the words' own test (it is absent
+// from the collected words too); a fixed per-row inventory would catch it, and there is none (a limit).
+const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close'];
+// Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
+// is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
+// paused would hold this until the test's own timeout (none on this page).
+const animationsDone = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
+// Help's words in both states of its switch; then, whatever happened, the switch back on and Help closed, so the page
+// is left as found. A throw is a lost line of its own, after any words already lost. `first` holds each state's words
+// from this run's first pass (the plain one); its later pass (the doubled font) must judge the same words. It compares
+// one run's two passes, not one adaptation's run with another's.
+async function helpReachable(page, at, first) {
+  const lost = [];
+  try {
+    await helpButton(page).click();
+    await helpDialog(page).waitFor();
+    for (const state of ['on', 'off']) {
+      if (state === 'off') await singleKeys(page).click();
+      await animationsDone(page);
+      if ((await singleKeys(page).getAttribute('aria-checked')) !== String(state === 'on')) lost.push(`${at}switch ${state}: the switch did not read ${state}`);
+      const { words, lost: gone } = await page.evaluate(helpWords);
+      const missing = HELP_HOLDS.filter((w) => !words.includes(w));
+      if (missing.length) lost.push(`${at}switch ${state}: no ${missing.join(', ')} among ${words.length} words`);
+      if (first[state] === undefined) first[state] = words.join(' ');
+      else if (first[state] !== words.join(' ')) lost.push(`${at}switch ${state}: ${words.length} words, not the first pass's`);
+      if (gone.length) lost.push(`${at}switch ${state}: ${gone.length} of ${words.length} lost, first ${gone[0]}`);
+    }
+  } catch (e) {
+    lost.push(`${at}threw: ${String(e.message).split('\n')[0]}`);
+  } finally {
+    try {
+      if ((await helpDialog(page).isVisible()) && (await singleKeys(page).getAttribute('aria-checked')) === 'false') await singleKeys(page).click();
+      await page.keyboard.press('Escape');
+      if (!(await backOnHelp(page))) lost.push(`${at}Help did not close back to its button`);
+    } catch (e) {
+      lost.push(`${at}could not leave the page as found: ${String(e.message).split('\n')[0]}`);
+    }
+  }
+  return lost;
+}
+// The keep: under the adaptation the run sets, and once more at a doubled root font of its own, since the pack's 200 %
+// run reads no keeps (adaptation.spec.ts: it only reports clipping candidates). The root font is put back in any case;
+// a throw in setting or restoring it is a lost line of its own, after the words' lines, never in place of them.
+async function helpWordsReachable(page) {
+  const first = {};
+  const lost = await helpReachable(page, '', first);
+  let before;
+  try {
+    before = await page.evaluate(() => { const r = document.documentElement, was = r.style.fontSize; r.style.fontSize = `${parseFloat(getComputedStyle(r).fontSize) * 2}px`; return was; });
+    lost.push(...(await helpReachable(page, 'at a doubled root font, ', first)));
+  } catch (e) {
+    lost.push(`could not double the root font: ${String(e.message).split('\n')[0]}`);
+  } finally {
+    if (before !== undefined) {
+      try { await page.evaluate((was) => { document.documentElement.style.fontSize = was; }, before); } catch (e) { lost.push(`could not put the root font back: ${String(e.message).split('\n')[0]}`); }
+    }
+  }
+  if (lost.length) throw new Error(lost.join('; '));
+  return true;
+}
 const helpOpen = (checked) => [
   '- group "Playback":',
   '  - button "Play" [disabled]',
@@ -718,6 +1214,8 @@ export default {
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
+          // Every word of Help reachable by scrolling its region, in both switch states, here and at a doubled root font.
+          { name: "help's words reachable", run: ({ page }) => helpWordsReachable(page) },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return (await said(page)) === SKIPPED_TO_START; } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await said(page)) === SKIPPED_TO_END; } },
           { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return (await atNow(page)).now === 4; } },
@@ -906,6 +1404,171 @@ export default {
         ],
       },
     },
+    {
+      // STACK-08 stage 2b part 1 (brief 166; Joe's decisions of 27 Nov, before CORE-07): a project file opened, its
+      // route shown. From the settled page, "Open project" and two-stops.zip chosen (the fixture the journeys open: the
+      // golden's two stops and their line, no picture); "Project opened" said, then the status region quiet again; two
+      // frames drawn. The project opens at its end (D251), so the setup throws unless the timeline then reads 1000
+      // "0:06 of 0:06" and Play is enabled. A press on the banner's blank corner then puts the Tab starting point at
+      // the document's start, as refused-long-name's and pen-drawn's do (the choice leaves focus on "Open project", and
+      // the pack's walk Tabs on from wherever focus stands). Last, as pen-drawn's, it waits until no transition runs
+      // (Play has just been enabled), for the final state only.
+      name: 'project-open',
+      path: '/',
+      // PREVIEW_ASIDE as the shell's, its reason unchanged: here the canvas draws the opened project's route in the
+      // project's own colours (no picture in this file), with the editor's own marks on the same canvas, and neither
+      // is measured yet (pen-drawn's measure reads the default settings' marks only, which a file need not use).
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await choose(page, await projectFile()))) throw new Error('a press on "Open project" opened no file chooser');
+        if (!(await saysOpened(page))) throw new Error(`the status region never said "${OPENED}"`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OPENED}"`);
+        await twoFrames(page);
+        const at = await atNow(page);
+        if (at.now !== 1000 || at.text !== '0:06 of 0:06') throw new Error(`the opened project's timeline read ${at.now} "${at.text}", not 1000 "0:06 of 0:06"`);
+        if (await page.locator(PLAY).isDisabled()) throw new Error('Play was disabled with a project open');
+        await page.mouse.click(1, 1);
+        await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+      },
+      // Reviewed (brief 166), each line against the page with two-stops.zip open, read from the run's own tree
+      // (PROBE-166/run-discovery.txt): the banner and the preview as the shell's; Play enabled (no [disabled]), since
+      // the opened route plays; the timeline at the route's end, as the file opens (D251): "Timeline 0:06" now and 0:06
+      // its length (the golden's two stops, Hold at end counted; an empty page's is 0:02); no paragraph of the reason
+      // Play was disabled (NOTHING_TO_PLAY is gone); and the status region empty, "Project opened" having passed.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play"',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:06',
+        '    - slider "Timeline"',
+        '    - text: 0:06',
+        '  - status',
+      ].join('\n'),
+      dialogs: [{ name: 'help', opener: HELP }],
+      // The play bar's skips and a timeline key, as the shell's; none starts motion (Play is not pressed): each moves
+      // the playhead at once. They change no control's state (Play stays "Play" and enabled, nothing is pressed or
+      // expanded), so no snapshot after them.
+      interactions: [
+        { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); } },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); } },
+        { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); } },
+        { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
+      ],
+      keeps: {
+        content: ['h1', PREVIEW],
+        functions: [
+          // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
+          // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
+          // timeline's value and words and the status's words, which follow the press (read at once, they had not
+          // all moved: PROBE-166's runs), and throw what they read if not.
+          { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
+          // Brief 167 (Codex list line 11): the opened route itself, drawn on the canvas at its end (routeShown).
+          { name: 'the opened route drawn on the canvas at its end', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && routeShown(page); } },
+          { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
+          { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
+          { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
+          // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
+          { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return timelineReads(page, 4, '0:00 of 0:06'); } },
+        ],
+      },
+    },
+    {
+      // Brief 168 (stage 2b part 2): playback running. long.zip (20:00, the golden's route on a fixed twenty-minute
+      // clock) so that it runs through every check the state is opened for and never ends inside one; opened, it
+      // waits at its end, and Play there restarts it from 0 (DEF-62). Each opening starts a new playing.
+      // Reduced motion (2.3.3) and 2.2.2: the reduced-motion check samples only CSS transitions and Web Animations
+      // (none here: document.getAnimations() reads 0 while it plays, PROBE-168/discover); the playback is drawn by
+      // script on the canvas, which that check does not see, so its result on this state says nothing of the
+      // playback and nothing is claimed for 2.3.3 from it. The playback starts only on the user's press of Play
+      // (moving-content: never by itself) and Pause stops it (the keep below). Measured (PROBE-168/discover): the
+      // canvas changes only in the first 2 s or so of a playing (the golden's line drawn) and then holds while the
+      // words run on; Help, focus on the preview, a timeline key, 320 px wide and forced colours leave it playing;
+      // Pause, Skip to start and Skip to end stop it.
+      name: 'playing',
+      path: '/',
+      // PREVIEW_ASIDE as project-open's, its reason unchanged: the canvas draws the opened route as it plays.
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await choose(page, await projectFile(undefined, false, true)))) throw new Error('a press on "Open project" opened no file chooser');
+        if (!(await saysOpened(page))) throw new Error(`the status region never said "${OPENED}"`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OPENED}"`);
+        await twoFrames(page);
+        const at = await atNow(page);
+        if (at.now !== 1000 || at.text !== '20:00 of 20:00') throw new Error(`the opened project's timeline read ${at.now} "${at.text}", not 1000 "20:00 of 20:00"`);
+        await page.locator(PLAY).click();
+        if (!(await comesToWords(page, PLAYING))) throw new Error(`the status region never said "${PLAYING}" after Play`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${PLAYING}"`);
+        await page.mouse.click(1, 1);
+        // Play at the end restarts from 0:00; the setup ends about 4 s after opening and about 2 s after Play (each of the
+        // two messages holds 2 s), when the words read about 0:02 (PROBE-168/discover/run3.txt); the check asks 1 s or more.
+        // Read at once, not waited for a rise (each opening counts: see the interactions).
+        const on = await atNow(page), button = (await page.locator(PLAY).textContent())?.trim();
+        if (!(secondsIn(on.text) >= 1) || button !== 'Pause') throw new Error(`playback was not running as the setup ended: the timeline read ${on.now} "${on.text}", the button "${button}"`);
+        await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+      },
+      // Reviewed (brief 168), each line against the page with long.zip playing, read from a run's own tree
+      // (PROBE-168/discover/run1.txt, then the state's runs): the banner and the preview as project-open's; the play
+      // button named "Pause" (the same button, renamed while it plays: play-and-pause's journey); the time shown
+      // beside the timeline runs on, so it is pinned by its form alone (/Timeline m:ss/; a text line, which the cover
+      // does not count); the slider named "Timeline" (no value in the tree); the length 20:00, which does not move; and
+      // the status region empty, "Playing animation" having passed (the setup waits for it).
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Pause"',
+        '    - button "Skip to end"',
+        '    - text: /Timeline \\d+:\\d\\d/',
+        '    - slider "Timeline"',
+        '    - text: 20:00',
+        '  - status',
+      ].join('\n'),
+      // Help opens while it plays, as the shell's; the playback runs on behind it and after it closes (measured,
+      // PROBE-168/discover/run1.txt: 0:05 to 0:08 with Help open).
+      dialogs: [{ name: 'help', opener: HELP }],
+      // Pause and Skip to start stop the playback, the button back to "Play" (a control's name changed, so each has its
+      // snapshot after); a timeline key leaves it playing (it moves the playhead on at once, by 4 thousandths, and the
+      // playing goes on from there), so no snapshot after it. Three, not every control: the reduced-motion check opens
+      // the state afresh twice for each (2 x (1 + 3) openings of about 5.5 s, the two status messages' 4 s in each),
+      // inside the pack's 60 s a test. Measured and left out (PROBE-168/discover/run2.txt): Skip to end stops it as
+      // Skip to start does; focus on the preview leaves it playing and changes nothing.
+      interactions: [
+        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
+      ],
+      keeps: {
+        content: ['h1', PREVIEW],
+        functions: [
+          // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
+          // route is drawn on the canvas as it plays (routePlaying: the playing's first
+          // 2 s draw the golden's line, which then holds while the words run on, PROBE-168/discover/run1.txt) and the
+          // playback still runs (the seconds in the timeline's words rising, "Pause" shown); and Pause stops it
+          // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation
+          // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
+          { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
+          { name: 'pause stops the playback', run: async ({ page }) => pausedStill(page) },
+        ],
+      },
+    },
     // { name: 'home', path: '/', snapshot: '- main:\n  - heading "Home" [level=1]', dialogs: [{ name: 'help', opener: '#help' }],
     //   interactions: [{ name: 'open menu', run: async ({ page }) => page.getByRole('button', { name: 'Menu' }).click(), snapshot: '- button "Menu" [expanded]' }],
     //   keeps: { content: ['h1', '#total'], cues: ['#saved-icon'], functions: [{ name: 'save', run: async ({ page }) => { await page.getByRole('button', { name: 'Save' }).click(); return page.getByRole('status').isVisible(); } }] } },
@@ -946,13 +1609,13 @@ export default {
     // Cmd or Ctrl+O (D207) opens the page's own file chooser from wherever focus is, the key cancelled so the browser's
     // own "Open File" does not open; with Help open it opens nothing and is still cancelled. A scripted press does not
     // pass through Chrome's own shortcuts: that Chrome hands a real Cmd or Ctrl+O to the page is not shown here.
-    { name: 'open-by-command-o', state: 'shell', steps: [{ focus: TIMELINE }], check: async ({ page }) => { const { opened, taken } = await pressOpenKey(page); return opened && taken && focusOn(page, TIMELINE); } },
+    { name: 'open-by-command-o', state: 'shell', steps: [{ focus: TIMELINE }], check: async ({ page, why }) => { const { opened, taken, link } = await pressOpenKey(page); const kept = await focusOn(page, TIMELINE); const parts = [!opened && `file chooser not opened (${link})`, !taken && 'Cmd or Ctrl+O not taken', !kept && 'focus left the timeline'].filter(Boolean); return parts.length ? why(parts.join(', ')) : true; } },
     { name: 'command-o-in-help-opens-nothing', state: 'shell', steps: [{ focus: HELP }, { press: 'Enter' }], check: async ({ page }) => { const { opened, taken } = await pressOpenKey(page, 1500); return !opened && taken && helpDialog(page).isVisible(); } },
     { name: 'play-refused-by-k-on-open', state: 'shell', steps: [{ focus: OPEN }, { press: 'k' }], check: async ({ page }) => (await said(page)) === NOTHING_TO_PLAY && focusOn(page, OPEN) },
     // With the project opened, L on it plays forward and J plays back (from the start, into it), as on any button; no
     // chooser, focus kept.
-    { name: 'play-forward-by-l-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page }) => playsFromOpen(page, 'l') },
-    { name: 'play-reverse-by-j-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page }) => playsFromOpen(page, 'j') },
+    { name: 'play-forward-by-l-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page, why }) => playsFromOpen(page, 'l', why) },
+    { name: 'play-reverse-by-j-on-open', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page, why }) => playsFromOpen(page, 'j', why) },
     // The play bar on a scene (stage 6): Tab onto Play, Space plays ("Playing animation", the same button now named
     // "Pause", focus on it); Enter on it then pauses ("Animation paused", named "Play" again, focus kept).
     { name: 'play-by-space-on-a-scene', state: 'shell', steps: [{ focus: OPEN }], check: async ({ page }) => playKeyOnScene(page, 'Space') },
@@ -1942,12 +2605,17 @@ export default {
       // route". Escape then keeps the route as before. Open again and "Replace": "Project opened" heard, the opened
       // project drawn (the canvas changed), focus back on "Open project". Open once more, nothing drawn since: no
       // dialog, "Project opened". It claims 3.3.4 (the one action that throws work away is confirmed); the runner
-      // refuses 2.4.3 for a j-forms journey, so focus is read here as part of 3.3.4's result only.
+      // refuses 2.4.3 for a j-forms journey, so focus is read here as part of 3.3.4's result only. 3.3.6 (STACK-08,
+      // brief 161): Open over changes is the page's one submission that throws work away, and it is confirmed; the
+      // canvas edits are reversed by one Undo (a-delete-is-undone); the switch is turned back by itself; the timeline
+      // is a position, not a submission.
       name: 'open-over-changes',
       method: 'j-forms',
-      rows: ['3.3.4'],
+      rows: ['3.3.4', '3.3.6'],
       run: async ({ page, open, record }) => {
         await open('pen-drawn');
+        // The page's chooser catcher, before any chooser waiter here, so no waiter's end sends "off" (brief 180, line 37).
+        await catchChoosers(page);
         const wrong = [];
         const question = page.getByRole('dialog', { name: 'Replace your route?' });
         const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
@@ -2041,7 +2709,87 @@ export default {
         if (!(await saysOpened(page))) wrong.push(`with nothing drawn since, the status region never said "${OPENED}"`);
         if (await page.getByRole('dialog').count()) wrong.push('with nothing drawn since the last Open a dialog showed');
         await quiet(page);
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'Open over a drawn route is confirmed: "Replace your route?" asked, each way of keeping kept the route as before, only "Replace" opened the project');
         record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : `over a drawn route Open asked "Replace your route?" in one dialog with focus on "Keep my route"; one Escape, "Keep my route" by its button, the dialog's Close and a press outside each kept the route (the canvas as before), said "Open cancelled" once more and put focus back on "Open project"; with focus moved to "Replace", the Open key opened nothing, and a second ask for the same file left one dialog with focus back on "Keep my route", and Escape kept the route; "Replace" opened the project, said "${OPENED}" once and put focus back on "Open project"; with nothing drawn since, Open asked nothing`);
+      },
+    },
+    {
+      // STACK-08 (briefs 164 and 165), 3.3.7 Redundant Entry: Open over a route drawn since the page opened is a process
+      // of more than one step ("Open project", the file chosen, then "Replace your route?"). First, for reference,
+      // two-stops.zip is opened on the page fresh (nothing drawn), and its canvas and timeline are read. Then, in
+      // pen-drawn, the project chosen once, the dialog asks for nothing the user gave before: it names the file already
+      // chosen ("Replace your route with <name>?"); its only controls are the buttons "Close", "Keep my route" and
+      // "Replace", each once, and nothing else in it is focusable, of an entry tag or of a role outside INERT_ROLES
+      // (DIALOG_CONTROLS, ENTRY, FOCUSABLE; brief 166, an allowlist); and "Replace" opens that file with no second
+      // choice of file: no file chooser opens within 3 s of the press, "Project opened" is said, and the canvas and the
+      // timeline read as the reference's, so the file opened is the one chosen (another project, or a cleared canvas,
+      // reads otherwise). Save is not on the page yet; when it is, its steps need this check too.
+      name: 'replace-asks-nothing-again',
+      method: 'j-multi-step',
+      rows: ['3.3.7'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const ENTRY = 'input, select, textarea, [contenteditable]:not([contenteditable="false"])';
+        const FOCUSABLE = 'button, a[href], area[href], summary, iframe, embed, object, audio[controls], video[controls], [tabindex]';
+        // The only roles an element in the dialog may carry beyond the three buttons' "button", each found there and
+        // none operable: Carbon's Close button holds its tooltip, a span with role "tooltip" inside aria-hidden (found
+        // by brief 165's first run and again by brief 166's), which shows the button's name and takes no input.
+        const INERT_ROLES = { tooltip: "Carbon's Close tooltip: it shows the button's name and takes no input" };
+        const DIALOG_CONTROLS = ['Close', 'Keep my route', 'Replace'];
+        const file = await projectFile();
+        await open('shell');
+        let reference = null;
+        if (!(await choose(page, await projectFile())) || !(await saysOpened(page))) wrong.push(`for reference, ${file.name} did not open on a fresh page`);
+        else { await quiet(page); await twoFrames(page); reference = { canvas: await pixels(page), at: await atNow(page) }; }
+        await open('pen-drawn');
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const drawn = await pixels(page);
+        if (reference && reference.canvas.hash === drawn.hash) wrong.push(`the reference ${file.name} reads as the drawn route, so the canvas cannot tell them apart`);
+        let controls = [], read = 0, inerts = [];
+        if (!(await choose(page, file))) wrong.push('a press on "Open project" opened no file chooser');
+        if (!(await question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false))) wrong.push('no "Replace your route?" dialog showed over a drawn route');
+        else {
+          const text = await question.innerText();
+          if (!text.includes(`Replace your route with ${file.name}?`)) wrong.push(`the dialog read "${text}", not naming the file already chosen, ${file.name}`);
+          // Every element in the dialog is read (Codex's list line 10, brief 166: an allowlist, not a list of roles to
+          // catch): each one of an entry tag (ENTRY), focusable (FOCUSABLE: any tabindex, in the Tab order or not) or
+          // with a role attribute, its role split into tokens, is kept with its name. Allowed only: the buttons
+          // DIALOG_CONTROLS, each once (a <button> or role "button" alone, named by aria-label, aria-labelledby or
+          // text); Carbon's focus landing (the dialog's body, a div with tabindex=-1, data-modal-primary-focus and no
+          // role, where focus goes as the dialog opens), once; and an element neither focusable nor of an entry tag
+          // whose every role token is in INERT_ROLES. Any other element so read, whatever its role or roles, fails
+          // 3.3.7.
+          controls = await question.locator('*').evaluateAll((els, [entry, focusable]) => ({ read: els.length, kept: els.map((e) => ({
+            entry: e.matches(entry),
+            focusable: e.matches(focusable),
+            tag: e.tagName.toLowerCase(),
+            roles: (e.getAttribute('role') || '').trim().split(/\s+/).filter(Boolean),
+            landing: e.matches('div[tabindex="-1"][data-modal-primary-focus]:not([role])'),
+            hidden: !!e.closest('[aria-hidden="true"]'),
+            name: (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') || e.textContent || '').trim(),
+            html: e.outerHTML.slice(0, 80),
+          })).filter((c) => c.entry || c.focusable || c.roles.length) }), [ENTRY, FOCUSABLE]);
+          read = controls.read;
+          controls = controls.kept;
+          const expected = (c) => !c.entry && DIALOG_CONTROLS.includes(c.name) && (c.roles.length ? c.roles.length === 1 && c.roles[0] === 'button' : c.tag === 'button');
+          const landing = (c) => c.landing && !c.entry && !c.roles.length;
+          const inert = (c) => !c.entry && !c.focusable && c.roles.every((r) => Object.hasOwn(INERT_ROLES, r));
+          const other = controls.filter((c) => !expected(c) && !landing(c) && !inert(c));
+          inerts = controls.filter((c) => !expected(c) && !landing(c) && inert(c)).map((c) => `${c.roles.join(' ')} "${c.name}"${c.hidden ? ' (inside aria-hidden)' : ''}`);
+          if (controls.filter(landing).length > 1) wrong.push('the dialog holds more than one focus landing');
+          if (other.length) wrong.push(`the dialog holds ${other.length} element(s) beyond ${DIALOG_CONTROLS.join(', ')} that are focusable, of an entry tag or of a role outside ${Object.keys(INERT_ROLES).join(', ')}, which could ask again: ${other.map((c) => `${c.roles.join(' ') || c.tag} "${c.name}" ${c.html}`).join(' | ')}`);
+          for (const n of DIALOG_CONTROLS) { const k = controls.filter((c) => expected(c) && c.name === n).length; if (k !== 1) wrong.push(`the dialog holds ${k} button(s) "${n}", not one`); }
+          const askedAgain = page.waitForEvent('filechooser', { timeout: 3000 }).then(() => true, () => false);
+          await question.getByRole('button', { name: 'Replace', exact: true }).click();
+          if (!(await saysOpened(page))) wrong.push(`after "Replace" the status region never said "${OPENED}"`);
+          if (await askedAgain) wrong.push('"Replace" opened a file chooser: the file was asked for again');
+          await quiet(page);
+          await twoFrames(page);
+          const after = { canvas: await pixels(page), at: await atNow(page) };
+          if (reference && after.canvas.hash !== reference.canvas.hash) wrong.push(`after "Replace" the canvas did not read as ${file.name} opened on a fresh page (hash ${after.canvas.hash}, ${after.canvas.drawn} pixels drawn; the reference's ${reference.canvas.hash}, ${reference.canvas.drawn}): the file chosen was not what opened`);
+          if (reference && (after.at.now !== reference.at.now || after.at.text !== reference.at.text)) wrong.push(`after "Replace" the timeline read ${after.at.now} "${after.at.text}", not the reference's ${reference.at.now} "${reference.at.text}"`);
+        }
+        record('3.3.7', !wrong.length, wrong.length ? wrong.join('; ') : `Open over a drawn route takes three steps ("Open project", ${file.name} chosen, "Replace your route?") and asks for nothing already given: the dialog names ${file.name}; of the ${read} elements in it, read whole, the ${controls.length} focusable (any tabindex), of an entry tag (${ENTRY}) or with a role are the buttons ${DIALOG_CONTROLS.join(', ')}, each once, Carbon's focus landing (the dialog's body, tabindex=-1, no role) and, neither focusable nor of an entry tag, ${inerts.length ? inerts.join(', ') : 'nothing else'}, of the roles allowed (${Object.entries(INERT_ROLES).map(([r, why]) => `${r}: ${why}`).join('; ')}); and "Replace" opened that file with no second chooser within 3 s, "${OPENED}" said, the canvas and the timeline ("${reference.at.text}") reading as ${file.name} opened on a fresh page`);
       },
     },
     {
@@ -2539,9 +3287,14 @@ export default {
       // 4.1.3 (stage 6): a file that is no project is refused by one alert (role alert, said by itself), titled with the
       // file's name and holding io's sentence whole, the status region saying nothing; focus stays on "Open project"
       // and the play bar is as it was. After Close the same file chosen again is a new choice, refused again.
+      // 3.3.1 (STACK-08, brief 161): the error is identified and described in text: the alert's title names the item
+      // (the file, "Could not open notes.txt") and its first sentence says what is wrong with it. 3.3.3: the
+      // suggestion, "Choose a project saved by Route Plotter v4 (a .zip file).", is checked on its own, so a refusal
+      // that lost it fails 3.3.3 and not 3.3.1 (4.1.3 holds the sentence whole, so fails too). Every other refusal to
+      // open has its suggestion held by the unit test (src/adapters/io/words.test.ts), not by a journey.
       name: 'refused-not-a-project',
       method: 'j-forms',
-      rows: ['4.1.3'],
+      rows: ['4.1.3', '3.3.1', '3.3.3'],
       run: async ({ page, open, record }) => {
         await open('shell');
         const heard = await hear(page);
@@ -2556,6 +3309,13 @@ export default {
         if (count !== 1) wrong.push(`${count} alert(s), not one`);
         if (title !== `Could not open ${TEXT_FILE.name}`) wrong.push(`the alert's title is ${JSON.stringify(title)}, not "Could not open ${TEXT_FILE.name}"`);
         if (!words.includes(NOT_A_PROJECT)) wrong.push(`the alert does not hold io's sentence whole: ${JSON.stringify(words)}`);
+        const identified = [
+          title !== `Could not open ${TEXT_FILE.name}` && `the alert's title is ${JSON.stringify(title)}: it does not name the file`,
+          !words.includes(NOT_A_PROJECT_CAUSE) && `the alert does not say what is wrong in text ("${NOT_A_PROJECT_CAUSE}"): ${JSON.stringify(words)}`,
+        ].filter(Boolean);
+        record('3.3.1', !identified.length, identified.length ? identified.join('; ') : `the error identified and described in text: the alert's title names the item, "Could not open ${TEXT_FILE.name}", and it says "${NOT_A_PROJECT_CAUSE}"`);
+        const suggested = words.includes(NOT_A_PROJECT_CHOICE);
+        record('3.3.3', suggested, suggested ? `the alert suggests the correction: "${NOT_A_PROJECT_CHOICE}"` : `the alert suggests no correction ("${NOT_A_PROJECT_CHOICE}" not in ${JSON.stringify(words)})`);
         if (await neverSays(page, OPENED, 2500) === false || (await heard()).length) wrong.push(`the status region said ${JSON.stringify(await heard())}`);
         if (!(await focusOn(page, OPEN))) wrong.push('focus left "Open project"');
         if ((await bar()) !== before) wrong.push(`the play bar was ${before} and is ${await bar()}`);
@@ -2566,6 +3326,119 @@ export default {
         const again = await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
         if (!again) wrong.push('the same file chosen again showed no alert');
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `one alert, "Could not open ${TEXT_FILE.name}" and io's sentence whole; the status region silent; focus kept; the play bar as it was; Close removed it, and the same file chosen again was refused again`);
+      },
+    },
+    {
+      // 1.3.5 and 3.3.2 (STACK-08, briefs 161 and 162): every field on the page, hidden ones included (FIELDS with
+      // every input, type=hidden too, not only those shown), read in the shell, with Help open, and with the
+      // "Replace your route?" dialog open over a drawn route.
+      // The page has four: the file input under "Open project" (hidden: out of the layout, the tab order and the
+      // accessibility tree; the button, named by its visible word, opens its chooser, kit/FileButton.tsx), the switch
+      // "Single-key shortcuts" in Help, the slider "Timeline", and the slider's own number box, which Carbon's Slider
+      // renders as an input of type=hidden (hideTextInput, kit/SettingSlider.tsx) labelled by the same visible
+      // "Timeline"; the dialog holds none. 1.3.5: no field carries an `autocomplete` purpose and none takes typed
+      // text, so none collects the user's own details (a field that does must carry its purpose). 3.3.2: each has a
+      // visible label or instructions: the file input the visible "Open project" beside it, the switch its visible
+      // label as its name, the slider its visible label "Timeline" tied to it, and its hidden number box that label
+      // too; the canvas, an application, sits in the region under the visible heading "Preview" (its keys in Help's
+      // tables). A further field, or any field inside the dialog, fails both until its check is written here.
+      name: 'inputs-purpose-and-labels',
+      method: 'j-forms',
+      rows: ['1.3.5', '3.3.2'],
+      run: async ({ page, open, record }) => {
+        // This journey's own inventory: the shared FIELDS with every input, type=hidden included, not only shown ones.
+        const ALL = FIELDS.replace('input:not([type=hidden])', 'input');
+        const read = () => page.locator(ALL).evaluateAll((all) => all.map((e) => {
+          const by = e.getAttribute('aria-labelledby'), label = by ? document.getElementById(by) : null;
+          const before = e.previousElementSibling;
+          return {
+            what: e.id ? `#${e.id}` : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
+            tag: e.tagName.toLowerCase(), type: e.getAttribute('type') ?? '', role: e.getAttribute('role') ?? '',
+            autocomplete: e.getAttribute('autocomplete'), hidden: e.hidden, tabIndex: e.tabIndex,
+            typed: e.isContentEditable || e.tagName === 'TEXTAREA' || ['textbox', 'searchbox', 'combobox'].includes(e.getAttribute('role') ?? '')
+              || (e.tagName === 'INPUT' && !['file', 'hidden', 'checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'image', 'color'].includes(e.getAttribute('type') ?? 'text')),
+            opener: before && before.id === 'open-project' && before.getBoundingClientRect().height > 0 ? (before.textContent ?? '').trim() : '',
+            labelledBy: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '',
+          };
+        }));
+        const seen = [];
+        await open('shell');
+        seen.push(['the shell', await read()]);
+        await helpButton(page).click();
+        await helpDialog(page).waitFor();
+        seen.push(['Help open', await read()]);
+        const switchName = await named(page.getByRole('switch', { name: 'Single-key shortcuts', exact: true }));
+        const switchShown = await helpDialog(page).getByText('Single-key shortcuts', { exact: true }).filter({ visible: true }).count();
+        await open('pen-drawn');
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const asked = (await choose(page, await projectFile())) && await question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
+        const inQuestion = asked ? await question.locator(ALL).count() : -1;
+        if (asked) seen.push(['"Replace your route?" open', await read()]);
+        if (asked) await page.keyboard.press('Escape');
+        await open('shell');
+        const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
+        const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
+        const known = {
+          'input[type=file]': (f) => f.hidden && f.tabIndex === -1 && f.opener === 'Open project',
+          '#single-keys': (f) => f.role === 'switch' && switchName.startsWith('switch "Single-key shortcuts"') && switchShown === 1,
+          '#timeline': (f) => f.role === 'slider' && f.labelledBy === 'Timeline',
+          '#timeline-input-for-slider': (f) => f.tag === 'input' && f.type === 'hidden' && f.labelledBy === 'Timeline',
+        };
+        const purpose = [], labels = [], found = new Set();
+        if (!asked) purpose.push('no "Replace your route?" dialog showed over the drawn route'), labels.push('no "Replace your route?" dialog showed over the drawn route');
+        if (inQuestion > 0) {
+          const line = `the "Replace your route?" dialog holds ${inQuestion} field(s): write their check here`;
+          purpose.push(line), labels.push(line);
+        }
+        for (const [where, fields] of seen) {
+          for (const f of fields) {
+            found.add(f.what);
+            if (f.autocomplete !== null) purpose.push(`${where}: ${f.what} carries autocomplete="${f.autocomplete}"`);
+            if (f.typed) purpose.push(`${where}: ${f.what} takes typed text: check whether it collects the user's own details and carries their purpose`);
+            if (!known[f.what]) {
+              const line = `${where}: ${f.what} (${f.tag} ${f.type} ${f.role}) is a field this journey does not know: write its checks`;
+              purpose.push(line), labels.push(line);
+            } else if (!known[f.what](f)) labels.push(`${where}: ${f.what} has no visible label or instructions as written here (${JSON.stringify(f)}${f.what === '#single-keys' ? `, named ${switchName}, its words shown ${switchShown} time(s)` : ''})`);
+          }
+        }
+        for (const what of Object.keys(known)) if (!found.has(what)) labels.push(`${what} was not found: the page changed; read it again`);
+        if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
+        const list = [...found].join(', ');
+        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open and with "Replace your route?" open (${list}): none carries an autocomplete purpose and none takes typed text, so none collects the user's own details`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"`);
+      },
+    },
+    {
+      // 3.3.6 (STACK-08, brief 161): a canvas edit is reversible. In pen-drawn, as edit-keys begins (Tab to the preview
+      // box, End, Escape), Cmd/Ctrl+A then Delete takes both points away (neither marker drawn, nor the line between
+      // them); one Undo draws the whole canvas as before the Delete (pixels' hash) and both markers again. Tap, move,
+      // duplicate and the point menu's "Delete" are undone the same way (one Undo, the keyboard and pointer journeys);
+      // Open over changes is confirmed (open-over-changes).
+      name: 'a-delete-is-undone',
+      method: 'j-forms',
+      rows: ['3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const [first, second] = TAPS;
+        const press = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(250); await twoFrames(page); };
+        const marks = async () => ({ first: await markBeyond(page, first, second), second: await markBeyond(page, second, first) });
+        const wrong = [];
+        let tabs = 0;
+        while (!(await focusOn(page, PREVIEW)) && tabs < 8) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) wrong.push('eight presses of Tab did not reach the preview box');
+        await press('End');
+        await press('Escape');
+        await press(`${COMMAND}+a`);
+        const before = (await pixels(page)).hash;
+        const drawn = await marks();
+        if (!drawn.first || !drawn.second) wrong.push(`before the Delete the markers read ${JSON.stringify(drawn)}, not both drawn`);
+        await press('Delete');
+        const gone = { ...(await marks()), line: orange(await strokeAt(page, 0.5, 0.5), 40) };
+        if (gone.first || gone.second || gone.line) wrong.push(`after Delete the drawing read ${JSON.stringify(gone)}: the points were not taken away`);
+        await press(UNDO);
+        const back = await marks();
+        if ((await pixels(page)).hash !== before || !back.first || !back.second) wrong.push(`after one Undo the canvas was ${(await pixels(page)).hash === before ? '' : 'not '}as before the Delete and the markers read ${JSON.stringify(back)}`);
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'in pen-drawn, Cmd/Ctrl+A then Delete took both points away (neither marker nor the line drawn); one Undo drew the whole canvas as before the Delete, both markers again');
       },
     },
     {

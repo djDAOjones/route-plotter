@@ -42,9 +42,17 @@ for (const state of project.states) {
 
 for (const fn of project.keyboardFunctions ?? []) {
   test(`keyboard function: ${fn.name}`, details('keyboard', AAA ? ['2.1.1', '2.1.3'] : ['2.1.1'], { journey: fn.name }), async ({ page }, testInfo) => {
-    const { fast, slow } = await keyboardFunction(page, { ...fn, state: project.states.find((s: { name: string }) => s.name === fn.state) });
-    const rows = { '2.1.1': verdict(!fast && !slow ? [`${fn.name} fails by keyboard at every pace`] : [], `${fn.name} works by keyboard`) };
-    if (AAA) Object.assign(rows, { '2.1.3': verdict(fast && slow ? [] : [`${fn.name} ${fast ? 'fails with a long gap between keys' : 'fails at no delay between keys'}: it needs a timing`], `${fn.name} works at no delay and with ${1000} ms gaps`) });
+    const { fast, slow, why } = await keyboardFunction(page, { ...fn, state: project.states.find((s: { name: string }) => s.name === fn.state) });
+    // Which part failed in which run (brief 171): the first run is at no delay, the second with the long gaps.
+    const parts = [fast ? '' : `first run: ${why.fast}`, slow ? '' : `second run: ${why.slow}`].filter(Boolean).join('; ');
+    const rows = { '2.1.1': verdict(!fast && !slow ? [`${fn.name} fails by keyboard at every pace (${parts})`] : [], `${fn.name} works by keyboard`) };
+    // A function with no `press` and no `type` step has no gap between keys to vary: its two runs are the same sequence,
+    // so a failure in one of them shows no timing, and a pass shows no pace (brief 179, Codex's line 33). The verdicts
+    // are as for any function: either run failing fails 2.1.3.
+    const keyless = !fn.steps.some((s: object) => 'press' in s || 'type' in s);
+    if (AAA) Object.assign(rows, { '2.1.3': keyless
+      ? verdict(fast && slow ? [] : [`${fn.name} failed in ${fast || slow ? 'one' : 'both'} of two identical runs (${parts}): no gap between keys to vary, so no timing shown`], `${fn.name} works in two identical runs (no key steps, so no gap to vary)`)
+      : verdict(fast && slow ? [] : [`${fn.name} ${fast ? 'fails with a long gap between keys' : 'fails at no delay between keys'} (${parts}): it needs a timing`], `${fn.name} works at no delay and with ${1000} ms gaps`) });
     await settle(testInfo, rows);
   });
 }
