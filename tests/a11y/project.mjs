@@ -138,8 +138,8 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // scripted press does not: O held before Cmd or Ctrl is added (every later keydown is then a repeat, taken and not
 // run), the browser's own shortcut handling, and composition or a widget intercepting the key.
 // The chooser is caught by one `filechooser` listener per page (`catchChoosers`), added at the page's first press and
-// kept for its life, and the press waits until Chrome has acknowledged intercepting choosers (brief 179, Codex's line
-// 34). Before, each call started `waitForEvent` and pressed at once: Playwright's client sends the subscription that
+// kept for its life (the journey `open-over-changes` adds it before its own waiters), and the press waits until the
+// enabling call has returned and a control has shown interception in effect (briefs 179 and 180, Codex's lines 34, 36). Before, each call started `waitForEvent` and pressed at once: Playwright's client sends the subscription that
 // turns interception on without awaiting it, and turns it off again when the waiter ends (playwright-core 1.56.1,
 // `client/channelOwner.js` 53-86), so every call raced its own enabling. CI once named the `cancel` link (run 46443211711):
 // the input was clicked with user activation and received `cancel`, which is what a chooser Chrome does not intercept
@@ -147,15 +147,25 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // ordinary calls gave none. So interception not yet in effect at the click is the likeliest cause, a loss of the test
 // harness that a person's headed Chrome does not share; it is not proven without that run's protocol trace. (Brief
 // 177's record ruled "interception late" out from one ordering on one Mac; that showed an order, not a barrier.)
-// The acknowledgement: the page's own subscription call, awaited. Playwright's server answers it only after it has sent
-// `Page.setInterceptFileChooserDialog` and Chrome has replied (`server/dispatchers/pageDispatcher.js` 215-217,
-// `server/page.js` 617-625, `server/chromium/crPage.js` 167-169 and 881-886). It is sent off and then on, both awaited, so
-// the enabling acknowledged is one this call sent itself, not one already counted as on while its reply is still due.
-// That call is private (`page._channel.updateSubscription`), read at playwright-core 1.56.1 and pinned to it: another
+// The enabling: the page's own subscription call, sent off and then on, both awaited, so the enabling is one this call
+// sent itself, not one already counted as on while its reply is still due. That the call returned shows only that
+// Playwright's attempt finished, not that Chrome intercepts: its server sends `Page.setInterceptFileChooserDialog` and
+// swallows a rejected command (`server/page.js` 617-625, `server/chromium/crPage.js` 167-169 and 881-887; Codex's line
+// 36). The call is private (`page._channel.updateSubscription`), read at playwright-core 1.56.1 and pinned to it: another
 // version, or the call missing, throws here and fails the check by name, never passes it silently. The listener then
 // keeps the page's count of `filechooser` listeners above nought, so no waiter's end turns interception off again, and
-// each call counts only the choosers that came after its own press began. The negative checks ("opens nothing", the
-// journey's press in a dialog) read the same count, so they no longer pass merely because interception was off.
+// each call counts only the choosers that came after its own press began.
+// Interception shown in effect (brief 180): before the page's first press, the test adds a file input of its own (in a
+// shadow root of a zero-size host, so its `cancel` and `change` do not reach the page's listeners), opens it with
+// `showPicker()` under the user activation Playwright's evaluate grants, and waits for the `filechooser` event it
+// gives: Playwright raises that event from Chrome's own `Page.fileChooserOpened`, which Chrome sends only for a chooser
+// it intercepts, so the event is Chrome's observation, and a refusal (an error from `showPicker`, or no event within
+// 3000 ms) fails the check by name with what was seen. The event must be for the test's own input, it is not counted
+// by the catcher, and the input and host are removed; the page's element count, focused element, document focus and
+// open dialogs are then compared with those before, and any difference fails by name. The negative checks ("opens
+// nothing", the journey's press in a dialog) read the same count after this control, so they cannot pass merely
+// because interception was off. The control shows interception at the control's moment on that page; the listener
+// held from then is what keeps it on (no "off" is sent while it is held, `client/channelOwner.js` 80-86).
 const PINNED_PLAYWRIGHT = '1.56.1';
 const chooserCatchers = new WeakMap();
 const catchChoosers = async (page) => {
@@ -163,13 +173,58 @@ const catchChoosers = async (page) => {
   const root = process.env.A11Y_ROOT || process.cwd();
   const version = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('playwright-core/package.json').version;
   const subscribe = page._channel?.updateSubscription;
-  if (version !== PINNED_PLAYWRIGHT || typeof subscribe !== 'function') throw new Error(`the file chooser's interception cannot be acknowledged: playwright-core is ${version}, the private call page._channel.updateSubscription was read at ${PINNED_PLAYWRIGHT} and is ${typeof subscribe === 'function' ? 'present' : 'missing'}; read it again before pinning a new version`);
-  const catcher = { count: 0, wake: new Set() };
-  chooserCatchers.set(page, catcher);
+  if (version !== PINNED_PLAYWRIGHT || typeof subscribe !== 'function') throw new Error(`the file chooser's interception cannot be enabled: playwright-core is ${version}, the private call page._channel.updateSubscription was read at ${PINNED_PLAYWRIGHT} and is ${typeof subscribe === 'function' ? 'present' : 'missing'}; read it again before pinning a new version`);
+  const catcher = { count: 0, wake: new Set(), control: null };
   await page._channel.updateSubscription({ event: 'fileChooser', enabled: false });
   await page._channel.updateSubscription({ event: 'fileChooser', enabled: true });
-  page.on('filechooser', () => { catcher.count += 1; for (const w of catcher.wake) w(); });
+  page.on('filechooser', (c) => { if (catcher.control) { catcher.control(c); return; } catcher.count += 1; for (const w of catcher.wake) w(); });
+  await showInterception(page, catcher);
+  chooserCatchers.set(page, catcher);
   return catcher;
+};
+const CONTROL_MS = 3000;
+const showInterception = async (page, catcher) => {
+  let timer;
+  const arrived = new Promise((resolve) => { catcher.control = resolve; timer = setTimeout(() => resolve(null), CONTROL_MS); });
+  const error = await page.evaluate(() => {
+    const w = window;
+    w.__chooserControl = { active: document.activeElement, focus: document.hasFocus(), elements: document.getElementsByTagName('*').length, dialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].length, cancel: false, change: false };
+    const host = document.createElement('div');
+    host.id = '__chooser-control';
+    host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:hidden';
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = '__chooser-control-input';
+    input.addEventListener('cancel', () => { w.__chooserControl.cancel = true; });
+    input.addEventListener('change', () => { w.__chooserControl.change = true; });
+    host.attachShadow({ mode: 'open' }).append(input);
+    document.documentElement.append(host);
+    try { input.showPicker(); return ''; } catch (e) { return `${e.name}: ${e.message}`; }
+  });
+  const chooser = await arrived;
+  clearTimeout(timer);
+  catcher.control = null;
+  const ours = chooser ? await chooser.element().evaluate((e) => e.id === '__chooser-control-input') : false;
+  const after = await page.evaluate(() => {
+    const w = window;
+    const was = w.__chooserControl;
+    document.getElementById('__chooser-control')?.remove();
+    delete w.__chooserControl;
+    return { cancel: was.cancel, change: was.change, elements: document.getElementsByTagName('*').length === was.elements, active: document.activeElement === was.active, focus: document.hasFocus() === was.focus,
+      dialogs: [...document.querySelectorAll('dialog[open], [aria-modal="true"]')].length === was.dialogs, gone: !document.getElementById('__chooser-control') };
+  });
+  const parts = [
+    error && `opening the test's own file input threw ${error}`,
+    !chooser && `the test's own file input, opened with user activation, gave no chooser event within ${CONTROL_MS} ms${after.cancel ? ' (it received cancel)' : ''}`,
+    chooser && !ours && 'the chooser event that came was not for the test\'s own file input',
+    catcher.count !== 0 && `the catcher counted ${catcher.count} chooser(s) during the control, not 0`,
+    !after.gone && 'the test\'s file input was not removed',
+    !after.elements && 'the page\'s element count changed across the control',
+    !after.active && 'focus moved across the control',
+    !after.focus && 'document focus changed across the control',
+    !after.dialogs && 'the open dialogs changed across the control',
+  ].filter(Boolean);
+  if (parts.length) throw new Error(`the file chooser's interception was not shown in effect on this page: ${parts.join('; ')}`);
 };
 const nextChooser = (catcher, ms) => {
   const from = catcher.count;
@@ -774,12 +829,15 @@ const POINT_MENU_OPEN = [
 // its tooltip shown before and after; brief 178's probe). The elements at each point are read from the top down to the
 // word's own element (for Close, any part of it), and every element above it must paint nothing there, or be the
 // transparent switch over the word's own label, beneath which the reading carries on like anywhere else.
-// Paint sources, from computed style (brief 178's enumeration). Read: background colour and image (gradients
+// Paint sources, from computed style (brief 178's enumeration, with brief 180's two additions). Read: background colour and image (gradients
 // included); each border side (style, width, colour); border-image (its source); box-shadow; outline; column rules in
 // a multi-column box; backdrop-filter; filter: url() (an SVG filter can flood an empty box; a CSS filter function on an
 // empty box paints nothing, on a box that paints the box already counts); list items (their marker, ::marker); text
-// of the element's own; content on the element (content: url()) and on ::before, ::after and ::scroll-button; the box
-// of ::first-letter, ::first-line and ::scroll-marker-group; replaced elements and controls (by tag), and any native
+// of the element's own; text decoration (an underline, overline or line-through drawn across the element's own text
+// that takes width, whitespace and no-break spaces included, from the element or an ancestor whose decoration reaches
+// it in flow, with a colour that shows; any style counts); content on the element (content: url()) and on ::before, ::after and ::scroll-button; the box
+// of ::first-letter, ::first-line and ::scroll-marker-group, and of ::details-content on a `details` element (its
+// content area, styleable on its own; read open or closed, unless its display is none); replaced elements and controls (by tag), and any native
 // appearance; scrollbars and resizers (overflow scroll, auto with overflow, a kept gutter, resize); the caret of the
 // focused editable box; an open shadow root (counted as paint whole); other top-layer elements' ::backdrop (one line
 // for the whole page); text-shadow and -webkit-text-stroke only with text, which already counts. On the word or an
@@ -796,13 +854,15 @@ const POINT_MENU_OPEN = [
 // a word's own pseudo-element in flow (static) is not judged, and a positioned one is judged by style alone (one laid
 // beneath the text or beside it still fails); the containing-block chain approximates clipping for this DOM (no
 // clip-path, mask, filter or transform scale is modelled; it is not a general CSS clip engine); a colour too close to
-// its background is the contrast checks' to find, not this one's. Returns the words judged and the lost.
+// its background is the contrast checks' to find, not this one's. The list is what is read and what is named as a
+// limit; it is not shown to be every way a box can paint, and a source named nowhere here is not seen (brief 178's
+// list missed text decoration and ::details-content until brief 180). Returns the words judged and the lost.
 function helpWords() {
   // Every element's own style attribute (its text, so each inline value and its priority) and its inert attribute,
   // kept before the forcing and written back in `finally`, whatever happens.
   const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
   const force = document.createElement('style');
-  force.textContent = '*::before, *::after { pointer-events: auto !important; }';
+  force.textContent = '*::before, *::after { pointer-events: auto !important; } details::details-content { pointer-events: auto !important; }';
   try {
     document.head.appendChild(force);
     for (const [e] of kept) { e.style.setProperty('pointer-events', 'auto', 'important'); e.removeAttribute('inert'); }
@@ -820,9 +880,10 @@ function helpWords() {
     // its background (colour or image), any border side, its border image, shadow, outline, column rule (in a
     // multi-column box), backdrop filter or an SVG filter (url(), which can flood an empty box) shows; a generated box
     // (::before, ::after, ::scroll-button) if it has content and that content is text or its box paints; ::first-letter
-    // and ::first-line if their box paints; ::scroll-marker-group if one is asked for and its box paints. An element
+    // and ::first-line if their box paints; ::scroll-marker-group if one is asked for and its box paints; ::details-content
+    // (on a `details` element) if its box paints. An element
     // paints if it is replaced or a control, has a native appearance or replaced content (content: url()), is a list
-    // item (its marker), has text of its own, draws a scrollbar or resizer, is the focused editable box (its caret),
+    // item (its marker), has text of its own (whitespace too where a decoration line is drawn across it), draws a scrollbar or resizer, is the focused editable box (its caret),
     // hosts an open shadow root, or its box or any of those pseudo-elements paints.
     const clear = (c) => alpha(c) === 0;
     const boxPaints = (s) => !clear(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none' || (s.backdropFilter || 'none') !== 'none'
@@ -833,7 +894,21 @@ function helpWords() {
     const generated = (s) => !/^(none|normal)?$/.test(s.content) && (s.content !== '""' || boxPaints(s));
     const scrolls = (s) => s.overflowX !== 'visible' || s.overflowY !== 'visible';
     const pseudoPaints = (e, which) => generated(getComputedStyle(e, which));
+    const detailsContent = (e) => { const q = getComputedStyle(e, '::details-content'); return q.display !== 'none' && boxPaints(q); };
+    // A decoration reaches an element's text from the element itself or from an ancestor, in flow: it stops at a box
+    // that is out of flow (absolute, fixed, floated) or an atomic inline (inline-block, -table, -flex, -grid).
+    const decorated = (e) => {
+      for (let d = e; d instanceof Element; d = d.parentElement) {
+        const q = css(d);
+        if (q.textDecorationLine !== 'none' && !clear(q.textDecorationColor)) return true;
+        if (/^(absolute|fixed)$/.test(q.position) || q.float !== 'none' || /^inline-(block|table|flex|grid)$/.test(q.display)) return false;
+      }
+      return false;
+    };
+    const takesWidth = (n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some((q) => q.width > 0); };
+    const ownText = (e) => [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent.trim() || (n.textContent && decorated(e) && takesWidth(n))));
     const pseudosPaint = (e, s) => pseudoPaints(e, '::before') || pseudoPaints(e, '::after')
+      || (e instanceof HTMLDetailsElement && detailsContent(e))
       || ['::first-letter', '::first-line'].some((w) => boxPaints(getComputedStyle(e, w)))
       || ((s.scrollMarkerGroup || 'none') !== 'none' && boxPaints(getComputedStyle(e, '::scroll-marker-group')))
       || (scrolls(s) && ['up', 'down', 'left', 'right', 'block-start', 'block-end', 'inline-start', 'inline-end'].some((d) => pseudoPaints(e, `::scroll-button(${d})`)));
@@ -847,7 +922,7 @@ function helpWords() {
       if (!(e instanceof HTMLElement) || /^(img|svg|canvas|video|audio|iframe|object|embed|input|select|textarea|button|meter|progress)$/i.test(e.tagName)) return false;
       const s = css(e);
       return s.display !== 'list-item' && (s.appearance || 'none') === 'none' && /^(none|normal)$/.test(s.content) && !boxPaints(s)
-        && ![...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())
+        && !ownText(e)
         && !(e === document.activeElement && e.isContentEditable) && !e.shadowRoot && !scrollbar(e, s) && !pseudosPaint(e, s);
     };
     // The elements at a point, top down to the word's own (for a control, any part of it): '' if all above paint nothing
@@ -2539,6 +2614,8 @@ export default {
       rows: ['3.3.4', '3.3.6'],
       run: async ({ page, open, record }) => {
         await open('pen-drawn');
+        // The page's chooser catcher, before any chooser waiter here, so no waiter's end sends "off" (brief 180, line 37).
+        await catchChoosers(page);
         const wrong = [];
         const question = page.getByRole('dialog', { name: 'Replace your route?' });
         const asked = () => question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false);
