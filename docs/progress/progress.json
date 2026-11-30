@@ -1,14 +1,14 @@
 {
- "asOf": "2026-11-28T08:34:39Z",
- "commit": "c682379",
+ "asOf": "2026-11-30T23:09:33Z",
+ "commit": "1204c3e",
  "summary": {
   "v4Items": 43,
-  "v4Done": 17,
+  "v4Done": 18,
   "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 22,
-  "shipped": 76,
-  "open": 32
+  "v4ToDo": 21,
+  "shipped": 79,
+  "open": 30
  },
  "phases": [
   {
@@ -149,9 +149,9 @@
     {
      "id": "CORE-06",
      "name": "Drawing routes on the map",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-18"
+     "status": "Done",
+     "done": "2026-11-28",
+     "since": null
     },
     {
      "id": "CORE-15",
@@ -345,16 +345,8 @@
  ],
  "otherOpen": [
   {
-   "id": "STACK-06",
-   "name": "Item B: the app opinion's three fixes",
-   "status": "In progress",
-   "done": null,
-   "since": "2026-11-27",
-   "group": "The full PM-Skills suite on v4"
-  },
-  {
-   "id": "STACK-07",
-   "name": "Item C, first part: JSDoc on v4",
+   "id": "STACK-08",
+   "name": "Item C, second part: accessibility before CORE-07",
    "status": "In progress",
    "done": null,
    "since": "2026-11-28",
@@ -364,9 +356,9 @@
  "otherWork": [
   {
    "name": "The full PM-Skills suite on v4",
-   "items": 1,
+   "items": 3,
    "started": "2026-11-27",
-   "finished": "2026-11-27"
+   "finished": "2026-11-28"
   },
   {
    "name": "Project tooling updates",
@@ -604,6 +596,11 @@
    "date": "2026-11-28",
    "open": 32,
    "shipped": 76
+  },
+  {
+   "date": "2026-11-30",
+   "open": 30,
+   "shipped": 79
   }
  ]
 }
