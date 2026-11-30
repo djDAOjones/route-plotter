@@ -125,11 +125,45 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // whether the key came out cancelled (a listener on the window, after the editor's on `document`, reads it). A
 // scripted press does not pass through Chrome's own shortcuts, so this cannot show that Chrome hands a real Cmd or
 // Ctrl+O to the page: only a real key press in Chrome shows that (D207).
+// When no chooser opened, `link` names the last link of the chain that was reached (brief 177: CI once saw the key taken
+// and no chooser; five causes, each forced by a probe, give those same words): the key reaching `document`, a dialog the editor counts as
+// open (the same rule as `src/editor/shell/keydown.ts` isOpen), Open project's button clicked, the file input clicked
+// and with what user activation, the browser closing the chooser unseen (its `cancel`), else the chooser event lost on
+// its way to the test. The marks only watch: the click is passed through unchanged. Playwright's own evaluate grants
+// user activation, so in this check activation can lapse only if something used it up.
 const pressOpenKey = async (page, ms = 3000) => {
-  await page.evaluate(() => { window.__oTaken = null; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o') window.__oTaken = e.defaultPrevented; }); });
+  await page.evaluate(() => {
+    const w = window;
+    w.__oTaken = null; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o') w.__oTaken = e.defaultPrevented; });
+    w.__oLinks = { seen: false, dialogs: [], open: false, input: null, cancel: false };
+    if (w.__oLinksWatched) return;
+    w.__oLinksWatched = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'o') return;
+      const open = (d) => { const c = d.closest('.cds--modal'); return d instanceof HTMLDialogElement ? d.open : c === null || c.classList.contains('is-visible'); };
+      w.__oLinks.seen = true;
+      w.__oLinks.dialogs = [...document.querySelectorAll('dialog, [aria-modal="true"]')].filter(open).map((d) => d.getAttribute('aria-label') || d.id || d.tagName.toLowerCase());
+    }, true);
+    const click = HTMLElement.prototype.click;
+    HTMLElement.prototype.click = function () {
+      if (this.id === 'open-project') w.__oLinks.open = true;
+      if (this instanceof HTMLInputElement && this.type === 'file') w.__oLinks.input = navigator.userActivation.isActive;
+      return click.call(this);
+    };
+    document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') w.__oLinks.cancel = true; }, true);
+  });
   const chooser = page.waitForEvent('filechooser', { timeout: ms }).then(() => true, () => false);
   await page.keyboard.press(OPEN_KEY);
-  return { opened: await chooser, taken: (await page.evaluate(() => window.__oTaken)) === true };
+  const opened = await chooser;
+  const { taken, links } = await page.evaluate(() => ({ taken: window.__oTaken === true, links: window.__oLinks }));
+  const link = opened ? '' : !links.seen ? 'the key did not reach the page'
+    : links.dialogs.length ? `a dialog counted as open: ${links.dialogs.join(', ')}`
+    : !links.open ? 'Open project was not clicked'
+    : links.input === null ? 'Open project was clicked, the file input was not'
+    : !links.input ? 'the file input was clicked without user activation'
+    : links.cancel ? 'the file input was clicked, the browser closed the chooser unseen'
+    : 'the file input was clicked with user activation, no chooser event reached the test';
+  return { opened, taken, link };
 };
 const focusOn = (page, sel) => page.evaluate((s) => !!document.activeElement?.matches(s), sel);
 // True if the status region does not say `words` within `ms`: a second action a key must not also run (a message
@@ -1390,7 +1424,7 @@ export default {
     // Cmd or Ctrl+O (D207) opens the page's own file chooser from wherever focus is, the key cancelled so the browser's
     // own "Open File" does not open; with Help open it opens nothing and is still cancelled. A scripted press does not
     // pass through Chrome's own shortcuts: that Chrome hands a real Cmd or Ctrl+O to the page is not shown here.
-    { name: 'open-by-command-o', state: 'shell', steps: [{ focus: TIMELINE }], check: async ({ page, why }) => { const { opened, taken } = await pressOpenKey(page); const kept = await focusOn(page, TIMELINE); const parts = [!opened && 'file chooser not opened', !taken && 'Cmd or Ctrl+O not taken', !kept && 'focus left the timeline'].filter(Boolean); return parts.length ? why(parts.join(', ')) : true; } },
+    { name: 'open-by-command-o', state: 'shell', steps: [{ focus: TIMELINE }], check: async ({ page, why }) => { const { opened, taken, link } = await pressOpenKey(page); const kept = await focusOn(page, TIMELINE); const parts = [!opened && `file chooser not opened (${link})`, !taken && 'Cmd or Ctrl+O not taken', !kept && 'focus left the timeline'].filter(Boolean); return parts.length ? why(parts.join(', ')) : true; } },
     { name: 'command-o-in-help-opens-nothing', state: 'shell', steps: [{ focus: HELP }, { press: 'Enter' }], check: async ({ page }) => { const { opened, taken } = await pressOpenKey(page, 1500); return !opened && taken && helpDialog(page).isVisible(); } },
     { name: 'play-refused-by-k-on-open', state: 'shell', steps: [{ focus: OPEN }, { press: 'k' }], check: async ({ page }) => (await said(page)) === NOTHING_TO_PLAY && focusOn(page, OPEN) },
     // With the project opened, L on it plays forward and J plays back (from the start, into it), as on any button; no
