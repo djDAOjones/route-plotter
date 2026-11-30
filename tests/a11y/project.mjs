@@ -128,7 +128,7 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // When no chooser opened, `link` names the last link of the chain that was reached (brief 177: CI once saw the key taken
 // and no chooser; five causes, each forced by a probe, give those same words): the key reaching `document`, a dialog the editor counts as
 // open (the same rule as `src/editor/shell/keydown.ts` isOpen), Open project's button clicked, the file input clicked
-// and with what user activation, the browser closing the chooser unseen (its `cancel`), else no chooser event reached
+// and with what user activation, the input receiving `cancel` with no chooser event reaching the test, else no chooser event reached
 // the test (whether Chrome sent one is not observed). Before the dialog link, a key that arrived as a repeat is named
 // (the keydown mark keeps `repeat` and the Meta and Control state): the dispatcher takes a repeated chord and does not
 // run Open (`src/editor/shell/dispatch.ts`, `press.repeat && !entry.repeats`). The links locate observations, not
@@ -137,7 +137,51 @@ const OPEN_KEY = process.platform === 'darwin' ? 'Meta+o' : 'Control+o';
 // held at the input's click is what that mark reads. No assurance is given on paths a person can take that this
 // scripted press does not: O held before Cmd or Ctrl is added (every later keydown is then a repeat, taken and not
 // run), the browser's own shortcut handling, and composition or a widget intercepting the key.
+// The chooser is caught by one `filechooser` listener per page (`catchChoosers`), added at the page's first press and
+// kept for its life, and the press waits until Chrome has acknowledged intercepting choosers (brief 179, Codex's line
+// 34). Before, each call started `waitForEvent` and pressed at once: Playwright's client sends the subscription that
+// turns interception on without awaiting it, and turns it off again when the waiter ends (playwright-core 1.56.1,
+// `client/channelOwner.js` 53-86), so every call raced its own enabling. CI once named the `cancel` link (run 46443211711):
+// the input was clicked with user activation and received `cancel`, which is what a chooser Chrome does not intercept
+// gives in headless Chrome, and what brief 177's four presses forced before the interception each gave; brief 177's 100
+// ordinary calls gave none. So interception not yet in effect at the click is the likeliest cause, a loss of the test
+// harness that a person's headed Chrome does not share; it is not proven without that run's protocol trace. (Brief
+// 177's record ruled "interception late" out from one ordering on one Mac; that showed an order, not a barrier.)
+// The acknowledgement: the page's own subscription call, awaited. Playwright's server answers it only after it has sent
+// `Page.setInterceptFileChooserDialog` and Chrome has replied (`server/dispatchers/pageDispatcher.js` 215-217,
+// `server/page.js` 617-625, `server/chromium/crPage.js` 167-169 and 881-886). It is sent off and then on, both awaited, so
+// the enabling acknowledged is one this call sent itself, not one already counted as on while its reply is still due.
+// That call is private (`page._channel.updateSubscription`), read at playwright-core 1.56.1 and pinned to it: another
+// version, or the call missing, throws here and fails the check by name, never passes it silently. The listener then
+// keeps the page's count of `filechooser` listeners above nought, so no waiter's end turns interception off again, and
+// each call counts only the choosers that came after its own press began. The negative checks ("opens nothing", the
+// journey's press in a dialog) read the same count, so they no longer pass merely because interception was off.
+const PINNED_PLAYWRIGHT = '1.56.1';
+const chooserCatchers = new WeakMap();
+const catchChoosers = async (page) => {
+  if (chooserCatchers.has(page)) return chooserCatchers.get(page);
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const version = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('playwright-core/package.json').version;
+  const subscribe = page._channel?.updateSubscription;
+  if (version !== PINNED_PLAYWRIGHT || typeof subscribe !== 'function') throw new Error(`the file chooser's interception cannot be acknowledged: playwright-core is ${version}, the private call page._channel.updateSubscription was read at ${PINNED_PLAYWRIGHT} and is ${typeof subscribe === 'function' ? 'present' : 'missing'}; read it again before pinning a new version`);
+  const catcher = { count: 0, wake: new Set() };
+  chooserCatchers.set(page, catcher);
+  await page._channel.updateSubscription({ event: 'fileChooser', enabled: false });
+  await page._channel.updateSubscription({ event: 'fileChooser', enabled: true });
+  page.on('filechooser', () => { catcher.count += 1; for (const w of catcher.wake) w(); });
+  return catcher;
+};
+const nextChooser = (catcher, ms) => {
+  const from = catcher.count;
+  return new Promise((resolve) => {
+    const done = (v) => { clearTimeout(timer); catcher.wake.delete(check); resolve(v); };
+    const check = () => { if (catcher.count > from) done(true); };
+    const timer = setTimeout(() => done(false), ms);
+    catcher.wake.add(check);
+  });
+};
 const pressOpenKey = async (page, ms = 3000) => {
+  const catcher = await catchChoosers(page);
   await page.evaluate(() => {
     const w = window;
     w.__oTaken = null; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o') w.__oTaken = e.defaultPrevented; });
@@ -158,7 +202,7 @@ const pressOpenKey = async (page, ms = 3000) => {
     };
     document.addEventListener('cancel', (e) => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') w.__oLinks.cancel = true; }, true);
   });
-  const chooser = page.waitForEvent('filechooser', { timeout: ms }).then(() => true, () => false);
+  const chooser = nextChooser(catcher, ms);
   await page.keyboard.press(OPEN_KEY);
   const opened = await chooser;
   const { taken, links } = await page.evaluate(() => ({ taken: window.__oTaken === true, links: window.__oLinks }));
@@ -168,7 +212,7 @@ const pressOpenKey = async (page, ms = 3000) => {
     : !links.open ? 'Open project was not clicked'
     : links.input === null ? 'Open project was clicked, the file input was not'
     : !links.input ? 'the file input was clicked without user activation'
-    : links.cancel ? 'the file input was clicked, the browser closed the chooser unseen'
+    : links.cancel ? 'the file input was clicked with user activation and received cancel; no chooser event reached the test'
     : 'the file input was clicked with user activation, no chooser event reached the test';
   return { opened, taken, link };
 };
