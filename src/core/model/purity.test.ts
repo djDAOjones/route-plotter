@@ -12,10 +12,18 @@
 // STACK-09: the same checker, in the same program, also judges every source file under src/features/*/model and
 // src/features/*/draw but their tests, and src/player/compose.ts, each named by its real path under src (for example
 // /features/lead/draw/lead.ts). Drawing code draws through the context it is handed, so it needs no global of its
-// own. Type positions (annotations, `as`, interfaces, type aliases, `typeof x` in a type) are not judged: they are
-// erased before the code runs, so naming a host type there reads nothing; a value used through such a type is still
-// judged where it is a global. What a handed-in object leads to (`context.canvas.ownerDocument`) is a property, not a
-// global, and is beyond this guard too.
+// own. Type positions (annotations, `as`, `satisfies`, interfaces, type aliases, `implements`, an interface's
+// `extends`, type arguments, `typeof x` in a type) are not judged: they are erased before the code runs, so naming a
+// host type there reads nothing. Two things TypeScript calls a type do run, and are judged as values: a class's
+// `extends` expression (`class Clock extends Date`, a class expression's, a mixin call's) and an instantiation
+// expression (`WeakRef<object>`), each without its type arguments.
+//
+// What this guard does not do: it judges the uses of globals in these files and nothing else. It does not see text a
+// program builds at run time, what a handed-in object leads to by property (`context.canvas.ownerDocument`),
+// module-level mutable state (a `let` a function changes between calls), or code imported from outside the places it
+// reads (src/adapters, the rest of src/player, a package). So no clock, randomness or host read here is necessary for
+// "the same inputs give the same frames", but this check does not prove it; review and the run-time tests cover the
+// rest.
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -119,12 +127,30 @@ function impureGlobal(node: ts.Identifier, program: ts.Program): string | null {
   return use !== null && !PURE_MATH.has(use.slice('Math.'.length)) ? use : null;
 }
 
+/**
+ * Whether code TypeScript calls a type runs all the same: a class's `extends` expression (the emitted class keeps it)
+ * and an instantiation expression (`WeakRef<object>`, emitted as `WeakRef`). `implements`, an interface's `extends` and
+ * a JSDoc tag are erased.
+ */
+function runs(node: ts.ExpressionWithTypeArguments): boolean {
+  const { parent } = node;
+  if (ts.isHeritageClause(parent)) {
+    return parent.token === ts.SyntaxKind.ExtendsKeyword && ts.isClassLike(parent.parent);
+  }
+  return !ts.isJSDocAugmentsTag(parent) && !ts.isJSDocImplementsTag(parent);
+}
+
 /** Each impure use in one source file of `program`, as `line: name`. */
 function impurities(program: ts.Program, fileName: string): string[] {
   const file = program.getSourceFile(fileName);
   if (file === undefined) throw new Error(`${fileName} is not in the program`);
   const found: string[] = [];
   const visit = (node: ts.Node): void => {
+    // The expression that runs is judged; its type arguments, erased, are not.
+    if (ts.isExpressionWithTypeArguments(node) && runs(node)) {
+      visit(node.expression);
+      return;
+    }
     if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
     const line = () => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
     const named = ts.isIdentifier(node) || ts.isPrivateIdentifier(node) || ts.isStringLiteralLike(node);
@@ -197,7 +223,29 @@ const INNOCENT = [
   'export const k = o.window + o.Date + Date + Math.max(Math.PI, Math.floor(2.5)) + Number.parseInt("2", 10);',
 ].join('\n');
 
+/**
+ * Code TypeScript calls a type (`ExpressionWithTypeArguments`) that runs: a class's `extends` expression, which the
+ * emitted class keeps, and an instantiation expression (`WeakRef<object>`), whose type arguments alone are erased.
+ * `implements`, an interface's `extends` and type arguments are erased. Each with what the guard must say.
+ */
+const HERITAGE = [
+  ['export class Clock extends Date {}\nexport const now = () => new Clock().getTime();', ['1: Date']],
+  ['export const C = class extends Date {};', ['1: Date']],
+  ['const make = <T>(b: T) => b;\nexport class M extends make(Date) {}', ['2: Date']],
+  ['export const W = WeakRef<object>;', ['1: WeakRef']],
+  ['export class E extends Error {}', []],
+  ['export class W extends Map<string, Date> {}', []],
+  ['export const D = Map<string, Date>;', []],
+  ['interface H extends Document {}\nexport const h = (x: H) => x;', []],
+  [
+    'export class I implements EventTarget {\n  addEventListener(): void {}\n  dispatchEvent(): boolean {\n' +
+      '    return true;\n  }\n  removeEventListener(): void {}\n}',
+    [],
+  ],
+] as const;
+
 const PLANTS: Record<string, string> = Object.fromEntries(PLANTED.map(([source], i) => [`/plants/${i}.ts`, source]));
+HERITAGE.forEach(([source], i) => (PLANTS[`/plants/heritage-${i}.ts`] = source));
 PLANTS['/plants/script.mjs'] = 'export const now = () => Date.now();';
 PLANTS['/plants/innocent.ts'] = INNOCENT;
 
@@ -284,6 +332,14 @@ describe('the core is pure', () => {
 
   it.each(PLANTED.map(([source, expected], i) => [source, expected, `/plants/${i}.ts`] as const))(
     'a planted impurity fails it: %s',
+    (_source, expected, name) => {
+      expect(impurities(PROGRAM, name)).toEqual(expected);
+    },
+  );
+
+  it.each(HERITAGE.map(([source, expected], i) => [source, expected, `/plants/heritage-${i}.ts`] as const))(
+    "a class's extends and an instantiation run and are judged; implements, an interface's extends and type " +
+      'arguments are erased: %s',
     (_source, expected, name) => {
       expect(impurities(PROGRAM, name)).toEqual(expected);
     },
