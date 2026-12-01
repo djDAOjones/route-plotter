@@ -128,14 +128,24 @@ export interface RoomWindow {
   setTimeout(handler: () => void, timeout: number): number;
   clearTimeout(id: number): void;
   readonly ResizeObserver: new (callback: () => void) => { observe(target: RoomElement): void; disconnect(): void };
+  readonly MutationObserver: new (callback: () => void) => {
+    observe(target: object, options: { childList: boolean; subtree: boolean; characterData: boolean; attributes: boolean; attributeFilter: string[] }): void;
+    disconnect(): void;
+  };
 }
 
 /**
- * Keeps the box's `--preview-room` (point 5) up to date: measured in a task of its own after the column, the frame
- * holding it or the window changes size, so setting it never resizes what is being observed within the observer's own
- * call. The frame is watched for the notice above the columns (Frame.tsx): shown or dismissed, it moves the column
- * without resizing it, and grows or shrinks the frame. The column ends where its own content ends (its last child's
- * bottom, or its own with nothing in it), never at a bottom stretched to a taller side column. Gives back what stops it.
+ * Keeps the box's `--preview-room` (point 5) up to date. When a node under the frame holding the column is added or
+ * removed, or its text, `class` or `hidden` changes (the notice above the columns, Frame.tsx, shown or dismissed; the
+ * play bar's reason line), the room is measured at once, in the MutationObserver's call, which comes before the next
+ * task: this removes the late *second* resize, a task after the change (Codex list line 29). The page still moves when
+ * the notice comes or goes, but in the same state change, not a moment after it. The box's own `style` is not watched,
+ * so setting the room never calls back. A change of size with no such mutation (the column, the frame or the window)
+ * is still measured a task later, so setting the room never resizes what is being observed within the ResizeObserver's
+ * own call. Cost: one measure (three rectangle reads, so a layout) per batch of watched mutations, playback's
+ * read-outs included. The notice, shown or dismissed, moves the column without resizing it, and grows or shrinks the
+ * frame. The column ends where its own content ends (its last child's bottom, or its own with nothing in it), never at
+ * a bottom stretched to a taller side column. Gives back what stops it.
  */
 export function watchRoom(box: RoomBox, column: RoomColumn, win: RoomWindow): () => void {
   let pending: number | null = null;
@@ -153,12 +163,19 @@ export function watchRoom(box: RoomBox, column: RoomColumn, win: RoomWindow): ()
   const observer = new win.ResizeObserver(soon);
   observer.observe(column);
   if (column.parentElement) observer.observe(column.parentElement);
+  const now = () => {
+    if (pending !== null) win.clearTimeout(pending);
+    measure();
+  };
+  const changes = new win.MutationObserver(now);
+  changes.observe(column.parentElement ?? column, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden'] });
   win.addEventListener('resize', soon);
   soon();
   return () => {
     if (pending !== null) win.clearTimeout(pending);
     win.removeEventListener('resize', soon);
     observer.disconnect();
+    changes.disconnect();
   };
 }
 

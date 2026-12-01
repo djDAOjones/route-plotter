@@ -61,6 +61,7 @@ describe('the preview', () => {
   const page = (layout: { columnBottom: number; contentEnd: number; box: number }) => {
     const at = { ...layout };
     const observers: { callback: () => void; targets: RoomElement[] }[] = [];
+    const watchers: { callback: () => void; targets: object[] }[] = [];
     const tasks: (() => void)[] = [];
     const rect = (bottom: () => number, height = () => 0) => ({ getBoundingClientRect: () => ({ bottom: bottom(), height: height() }) });
     const style = new Map<string, string>();
@@ -86,6 +87,19 @@ describe('the preview', () => {
           this.targets.length = 0;
         }
       },
+      // A fake MutationObserver (Codex list line 29): calls back when something under what it watches is changed.
+      MutationObserver: class {
+        readonly targets: object[] = [];
+        constructor(callback: () => void) {
+          watchers.push({ callback, targets: this.targets });
+        }
+        observe(target: object) {
+          this.targets.push(target);
+        }
+        disconnect() {
+          this.targets.length = 0;
+        }
+      },
     };
     const flush = () => {
       while (tasks.length) tasks.shift()?.();
@@ -94,9 +108,13 @@ describe('the preview', () => {
     const resized = (...changed: RoomElement[]) => {
       for (const { callback, targets } of observers) if (changed.some((c) => targets.includes(c))) callback();
     };
+    /** Something under these elements was added, removed or changed: every watcher of one of them calls back. */
+    const changed = (...under: object[]) => {
+      for (const { callback, targets } of watchers) if (under.some((c) => targets.includes(c))) callback();
+    };
     const stop = watchRoom(box, column, win);
     flush();
-    return { at, frame, column, flush, resized, stop, room: () => style.get('--preview-room') };
+    return { at, frame, column, flush, resized, changed, stop, room: () => style.get('--preview-room') };
   };
 
   it('measures the room again when the notice above the columns is shown and when it is dismissed, though the column only moves (Codex line 13)', () => {
@@ -115,6 +133,34 @@ describe('the preview', () => {
     p.flush();
     expect(p.room()).toBe('346px');
     p.stop();
+  });
+
+  it('measures the room at once when the fake mutation callback runs, a waiting task then finds the same room, and once stopped it calls back no more (Codex list line 29)', () => {
+    const p = page({ columnBottom: 719, contentEnd: 719, box: 345 });
+    expect(p.room()).toBe('346px');
+    // The notice shows, 80 high, under the frame; the fake mutation callback measures the room at once, before any task runs.
+    p.at.columnBottom += 80;
+    p.at.contentEnd += 80;
+    p.changed(p.frame);
+    expect(p.room()).toBe('266px');
+    // The frame's ResizeObserver then calls back; its task measures the same room again.
+    p.resized(p.frame);
+    p.flush();
+    expect(p.room()).toBe('266px');
+    // Dismissed in the same render as the words: at once again, with no task left waiting.
+    p.at.columnBottom -= 80;
+    p.at.contentEnd -= 80;
+    p.resized(p.frame);
+    p.changed(p.frame);
+    expect(p.room()).toBe('346px');
+    // The frame's task, still waiting in this fake (its clearTimeout does nothing), finds the same room.
+    p.flush();
+    expect(p.room()).toBe('346px');
+    // Stopped: a change calls back no more.
+    p.stop();
+    p.at.contentEnd += 80;
+    p.changed(p.frame);
+    expect(p.room()).toBe('346px');
   });
 
   it('measures the room from the centre column\'s own content, not from a bottom stretched to a taller side column (Codex line 14)', () => {
