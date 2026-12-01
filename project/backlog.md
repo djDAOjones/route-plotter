@@ -50,6 +50,7 @@
 - [ ] GATE-04 — The accessibility run's port is settable — since 2026-11-24 — (from: PLAN-9, 2026-11-24)
 - [~] GATE-05 — v4's gate in place of v3's; frozen v3 locked — since 2026-11-25
 - [ ] CORE-14 — A label fades over half a second of the lead's moving, whatever the pauses — since 2026-11-24 — (from: PLAN-9, 2026-11-24)
+- [~] CORE-17 — The preview takes its new size in the same moment the page changes, so nothing jumps after a project opens — since 2026-12-01 — (from: CORE-16, 2026-12-01)
 - [ ] CORE-16 — The settings slider on the browser's own range input, its trial before CORE-13 or CORE-12 adds a slider — since 2026-11-27 — (from: STACK-05, 2026-11-27)
 - [ ] CORE-13 — The settings the drawing already takes — since 2026-11-20 — (from: CORE-04, 2026-11-20)
 - [ ] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
