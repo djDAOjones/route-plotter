@@ -40,6 +40,11 @@ function valueOf(field: Field): fc.Arbitrary<unknown> | null {
       return textOf(field.maxLength);
     case 'group':
       return valuesOf(field.of);
+    case 'optional': {
+      // A field that may be empty (CORE-13's line looks): empty, or any value its own field accepts.
+      const held = valueOf(field.of);
+      return held === null ? null : fc.option(held, { nil: null });
+    }
     default:
       return null;
   }

@@ -78,6 +78,21 @@ export const LINE_FIELDS = {
     unit: 'times',
     description: 'How much faster or slower than the route’s speed the lead takes this line.',
   }),
+  // CORE-13: v3's per-leg look (v3/src/models/Waypoint.js:37–39, segmentColor, segmentWidth, segmentStyle). Each holds
+  // the route's own declaration (LINE_SETTINGS), so its range, words and check are the route's; empty (null) means the
+  // route's value, so a new line draws as the route does (D291, D292).
+  colour: optional({
+    of: LINE_SETTINGS.colour,
+    description: 'The line’s own colour; empty, it is drawn in the route’s.',
+  }),
+  width: optional({
+    of: LINE_SETTINGS.thickness,
+    description: 'How thick the line is drawn; empty, as thick as the route.',
+  }),
+  dash: optional({
+    of: LINE_SETTINGS.dash,
+    description: 'Whether the line is solid, dashed or dotted; empty, as the route is.',
+  }),
 };
 
 type Line = Values<typeof LINE_FIELDS>;

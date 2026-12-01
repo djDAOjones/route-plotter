@@ -29,8 +29,13 @@ export const IMAGE_LIMITS = Object.freeze({
 
 /** project.json once parsed, before any field is checked (v3/src/app/persistence.js:63–78, PROJECT_MODEL_LIMITS). */
 export const TREE_LIMITS = Object.freeze({
-  /** Objects, lists and values, all counted (MAX_TREE_NODES). */
-  values: 100_000,
+  /**
+   * Objects, lists and values, all counted. v3's MAX_TREE_NODES was 100,000; v4 holds 250,000 (D124 (b), the owner's
+   * "raise the file's limits so a full scene always saves", and D293): CORE-13 gives each line its own look, and the
+   * 5,000 points with 10,000 lines a project promises to save then hold about 125,000. Stage 6 of CORE-13 settles the
+   * figure for the full scene. Save and Open both read it here.
+   */
+  values: 250_000,
   /** Nesting, the whole file at depth 0 (MAX_TREE_DEPTH). */
   depth: 64,
   /** One text, in UTF-16 units (MAX_STRING_LENGTH). */

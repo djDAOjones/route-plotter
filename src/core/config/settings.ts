@@ -27,6 +27,14 @@ export const LINE_SETTINGS = {
     unit: 'times',
     description: 'A trail’s length, as a share of the route.',
   }),
+  // CORE-13: v3's three line styles (v3/src/services/RenderingService.js:2657–2671, applyLineStyle; v3's fourth,
+  // `squiggle`, is a shape, CORE-13's stage 2); default v3's, solid (v3/src/models/Waypoint.js:39, and the route's
+  // `pathStyle` a new stop took, v3/src/utils/waypointCardActions.js:95).
+  dash: choice({
+    choices: ['solid', 'dashed', 'dotted'],
+    default: 'solid',
+    description: 'How the route’s line is drawn: solid, dashed or dotted.',
+  }),
 };
 
 export const LEAD_SETTINGS = {

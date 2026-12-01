@@ -14,8 +14,11 @@ import { IMAGE_LIMITS } from './limits';
 /** The ZIP entry holding project.json. */
 export const PROJECT_FILE_NAME = 'project.json';
 
-/** The save format's version: until v4.0, a file of any other version is refused whole (PLAN-7, D82). */
-export const FORMAT_VERSION = 1;
+/**
+ * The save format's version: until v4.0, a file of any other version is refused whole (PLAN-7, D82). 2 from CORE-13
+ * (D292), whose stages add the line's, the head's, the markers' and the labels' looks; raised once for the item.
+ */
+export const FORMAT_VERSION = 2;
 
 /** The image types a project may hold (v3/src/models/ImageAsset.js:5–12, ALLOWED_MIME_TYPES). */
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
