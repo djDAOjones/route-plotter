@@ -12,15 +12,24 @@
 // Planted entries in fixtures/network/ make one kind of request each; each must give exactly its own finding.
 // Pictures: the closure loads none. It draws what it is handed, already decoded (`CanvasImageSource`,
 // src/player/compose.ts:22, :28 and :51), so nothing is allowed: no data: or blob: URL, no element, no Image.
-// The host objects (`document`, `window`, `self`, `globalThis`, `navigator`, `location`) may be used only by naming a
-// property on them; aliased, destructured, passed on or indexed (`const {write} = document`, `globalThis[name]`), they
-// are refused, since what is done with them after can no longer be read.
+// The host objects are `document`, `window`, `self`, `globalThis`, `navigator` and `location` named bare, and, named as
+// a property of a host object, those six and the windows `top`, `parent`, `opener` and `frames`, through any chain of
+// such names (`window.document`, `document.location`, `window.top.document`). Each may be used only by naming a property
+// on it in the same expression; kept under another name, destructured, passed on or indexed (`let t=window.document`,
+// `const {write} = document`, `globalThis[name]`), it is refused, since what is done with it after can no longer be read.
+// `defaultView`, `ownerDocument`, `contentWindow` and `contentDocument`, which hand back a window or document, are refused
+// wherever they appear; the closure needs none. After any other receiver the name is a field, not a host object, so a
+// model's `location` may be set (`e.location.hash=t`).
 // What this cannot see, said plainly: it reads only the code the build keeps (code no export reaches is dropped, as
-// from the real player); these are text patterns, so a harmless string naming an API or a host object (a description
-// saying "window") is refused, and an alias of anything but the named host objects is not seen (`const f = e.open`
-// on a handed-in object); a name built at run time on a handed-in object (`el[key] = url`); a URL a handed-in object
-// loads through a method no pattern names; a relative URL handed to a host object; anything the page that holds the
-// player does. It shows the kept code holds none of the named routes, not that no request is ever made.
+// from the real player); these are text patterns, so an alias of anything but a host object is not seen; a host object
+// reached through a property no pattern names (`document.documentElement.parentNode` is the document) or by code made
+// from text (`Function('return this')()`, `e.constructor.constructor`); a handed-in object's methods and fields
+// (`const f = e.open`, `e.location.assign(url)` on a handed-in window, the same text as a model's field); a name built
+// at run time on a handed-in object (`el[key] = url`); a relative URL handed to a host object; anything the page that
+// holds the player does. Known false refusals: a harmless string naming an API or a host object (a description saying
+// "window"); a field named `src`, `srcset`, `href` or `poster` set on anything (`e.location.href=t`); a field named
+// `document` with `write` after it, or `window`, `top`, `parent` or `opener` with `open` after it; any of the four
+// names above in any text. It shows the kept code holds none of the named routes, not that no request is ever made.
 import { strict as assert } from 'node:assert';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -32,9 +41,17 @@ import { buildPlayer, closureFindings, ROOT } from '../../scripts/measures.mjs';
 const PLANTS = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'network');
 const BUILT = join(ROOT, 'dist', 'player', 'player.js');
 
+// The host objects. Named bare, each is one; named as a property of a host object (`window.document`,
+// `document.location`, `self?.navigator`, `window.parent`, `window.top.document`), each of these is one too, along
+// with the windows a window names (`top`, `parent`, `opener`, `frames`). After any other receiver (`e.location`, a
+// field of the project's own model) the name is no host object.
+const BARE = 'document|window|self|globalThis|navigator|location';
+const REACHED = `${BARE}|top|parent|opener|frames`;
+const asHost = (names) => `(?:(?<=(?:^|[^\\w$.]))(?:${names.replace(/\|(?:top|parent|opener|frames)\b/g, '')})`
+  + `|(?<=(?:^|[^\\w$.])(?:${BARE})\\s*\\??\\.\\s*(?:(?:${REACHED})\\s*\\??\\.\\s*)*)(?:${names}))\\b`;
 // A host object named other than as `name.property` or `name?.property`; an object key of that name (`{location:e}`,
 // a property of the project's own) is not one.
-const HOST = /(?<![\w$.])(?:document|window|self|globalThis|navigator|location)\b(?!\s*\??\.\s*[\w$])/g;
+const HOST = new RegExp(`${asHost(REACHED)}(?!\\s*\\??\\.\\s*[\\w$])`, 'g');
 function aliasesAHost(code) {
   return [...code.matchAll(HOST)].some(({ index }) => !(/[{,]\s*$/.test(code.slice(Math.max(0, index - 8), index))
     && /^\w+\s*:/.test(code.slice(index))));
@@ -66,9 +83,13 @@ export const NETWORK = [
   ['document.write', /\bdocument\s*\??\.\s*write(?:ln)?\b/],
   ['CSS url()', /\burl\s*\(/],
   ['CSS @import', /@import\b/],
-  ['location changed', /\blocation\s*(?:(?:[|&?]{2}|\+)?=(?!=)|\??\.\s*(?:(?:href|host|hostname|pathname|port|protocol|search|hash)\s*(?:[|&?]{2}|\+)?=(?!=)|assign\b|replace\b|reload\b))/],
+  ['location changed', new RegExp(`${asHost('location')}`
+    + /\s*(?:(?:[|&?]{2}|\+)?=(?!=)|\??\.\s*(?:(?:href|host|hostname|pathname|port|protocol|search|hash)\s*(?:[|&?]{2}|\+)?=(?!=)|assign\b|replace\b|reload\b))/.source)],
   ['window.open', /\b(?:window|self|globalThis|top|parent|opener)\s*\??\.\s*open\b|(?<![\w$.])open\s*\(/],
   ['a host object aliased, destructured, passed on or indexed', { test: aliasesAHost }],
+  // A window or document handed back by an element or document; the closure has no need of any.
+  ['a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
+    /\b(?:defaultView|ownerDocument|contentWindow|contentDocument)\b/],
   ['a URL written out', /\b(?:https?|wss?|ftp):\/\/|["'`]\/\/[\w-]/],
 ];
 
@@ -126,6 +147,13 @@ describe('the exported player makes no network request, on its build', () => {
     'window-optional-open': 'window.open', 'destructured-write': 'a host object aliased, destructured, passed on or indexed',
     'destructured-open': 'a host object aliased, destructured, passed on or indexed',
     'document-passed-on': 'a host object aliased, destructured, passed on or indexed',
+    // Codex 196's round 2: a host object reached as a property of a host object, and the windows a page part hands back.
+    'window-document-alias': 'a host object aliased, destructured, passed on or indexed',
+    'window-location-alias': 'a host object aliased, destructured, passed on or indexed',
+    'window-parent-alias': 'a host object aliased, destructured, passed on or indexed',
+    'default-view-open': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
+    'owner-document-write': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
+    'content-window-open': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
   };
 
   test('every kind of request has a plant, and every plant a kind', () => {
@@ -149,11 +177,28 @@ describe('the exported player makes no network request, on its build', () => {
       'e.src==t', 'e.src!=t', 'e.hrefs=1', 'let t=location.hash', 'e.location.hash==t', 'var n={location:e,parent:t}', 'e.reopen(t)', 'var n=`a video export`', 'e.fetched=!0', 'var n=`/a/b`']) {
       assert.deepEqual(networkFindings(code), [], code);
     }
-    // A name built at run time on a host object is refused, as the object is indexed.
-    assert.deepEqual(networkFindings('globalThis[`fe`+`tch`](e)'), ['a host object aliased, destructured, passed on or indexed']);
+    // A field of the project's own named like a host object is no host object: a model's `location` may be written,
+    // and a host object reached through its properties may be used by naming a property on it.
+    for (const code of ['e.location.hash=t', 'e.location=t', 'let n=e.document;n.title=t', 'var n=e.parent',
+      'window.document.body.append(e)', 'let t=window.location.hash', 'self?.navigator.language']) {
+      assert.deepEqual(networkFindings(code), [], code);
+    }
+    // But a field named `src`, `srcset`, `href` or `poster` is refused when set on anything, as an element's would be.
+    assert.deepEqual(networkFindings('e.location.href=t'), ['a URL set on an element']);
+    // A host object's location set or sent, however the location is reached, is refused.
+    for (const code of ['location.hash=t', 'window.location.hash=t', 'document.location.search=t', 'self?.location.assign(e)', 'window.top.location.hash=e']) {
+      assert.deepEqual(networkFindings(code), ['location changed'], code);
+    }
+    // A name built at run time on a host object is refused, as the object is indexed; so is a host object reached
+    // through host objects' properties and kept under another name.
+    for (const code of ['globalThis[`fe`+`tch`](e)', 'let t=window.top.document;t.write(e)', 'let t=globalThis.navigator;t.vibrate(1)', 'let t=window.frames[0]']) {
+      assert.deepEqual(networkFindings(code), ['a host object aliased, destructured, passed on or indexed'], code);
+    }
     // Not seen: names built at run time on a handed-in object, an alias of a handed-in object's method, a URL a
-    // handed-in object loads by a method no pattern names, a relative URL.
-    for (const code of ['e[`fe`+`tch`](t)', 'e[t]=n', 'let n=e.open;n(t)', 'e.load(t)', 'var n=`tiles/1.png`']) {
+    // handed-in object loads by a method no pattern names, a relative URL, a handed-in window's location (the same
+    // text as a model's field), a host object reached through a property no pattern names, code made from text.
+    for (const code of ['e[`fe`+`tch`](t)', 'e[t]=n', 'let n=e.open;n(t)', 'e.load(t)', 'var n=`tiles/1.png`', 'e.location.assign(t)',
+      'let t=document.documentElement.parentNode;t.write(e)', 'Function(`return this`)()', 'e.constructor.constructor(t)()']) {
       assert.deepEqual(networkFindings(code), [], code);
     }
   });
