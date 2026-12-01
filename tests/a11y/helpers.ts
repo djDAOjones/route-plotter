@@ -114,8 +114,9 @@ export async function ink(page: Page, target: Locator) {
 // pixel of the track's rows; its ratio is the worst such column's. The range's ratio is the lower of the two.
 // What it does not claim: it reads contrast at the value's place from a screenshot, not which element drew it. A real
 // thumb made transparent or moved away, with a dark disc drawn for show at the value's place, would pass it (worked out
-// from this code, not run). That the drawn knob is the input's own thumb, and moves with it, is the journeys' drawn-thumb
-// check (`thumbAt` in project.mjs), not this rule's.
+// from this code, not run). Where a knob is drawn, and that it moves to the value's place, is observed by the journeys'
+// drawn-thumb check (`thumbAt` in project.mjs) from the value, the fill and a screenshot; neither check can tell which
+// element painted the knob.
 export async function rangeParts(page: Page, target: Locator): Promise<{ ratio: number; words: string; unresolved?: string }> {
   await target.scrollIntoViewIfNeeded();
   const r = await target.boundingBox();
@@ -179,10 +180,12 @@ export async function rangeParts(page: Page, target: Locator): Promise<{ ratio: 
     // the track's middle row, radius kr less the rim's pixel) is the knob's body. (1) Outside the track's rows, at least
     // 90 % of its whole pixels must be drawn and held by the blob(s) at the value's place, else unresolved (a hollow
     // ring, marks that only frame a faint knob, a square). The share is a test of shape, not of colour: up to a tenth
-    // may be missing (2 of 24 on a 14 px knob, 11 of 116 on a 20 px one). A missing pixel is one not held: it may differ
-    // from the surround by up to 8 a channel, so its own ratio is near 1:1. Of the readings below, only the one outside
-    // the track's rows counts it (at its own colour); 185's reading counts held pixels only, and the reading inside the
-    // track's rows is of those rows alone. So a missing pixel pulls the knob's reading toward 1:1, never away from it.
+    // may be missing (2 of 24 on a 14 px knob, 11 of 116 on a 20 px one). A missing pixel is one not held, that is in
+    // none of the blobs that hold the value's column: either not drawn (within 8 a channel of the surround, so its own
+    // ratio is near 1:1) or drawn in another blob, whose colour nothing here bounds. Of the readings below, only the one
+    // outside the track's rows counts it (at its own colour); 185's reading counts held pixels only, and the reading
+    // inside the track's rows is of those rows alone. So a missing pixel can move the reading outside the track's rows
+    // either way, but the knob never reads above 185's reading (2, below).
     // CORE-16 (Codex line 30): (2) the body is read in two parts, its pixels outside the track's rows and
     // its pixels inside them, each by its typical (median) pixel, and the knob reads as the lower of the two, and never
     // above 185's reading (the median of the held blobs' pixels inside the rim). A faint knob framed by dark marks
