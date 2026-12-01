@@ -21,11 +21,17 @@
 //    began is none (the store's own rule, D170). Given up (Escape, the pointer lost), the edit is cancelled and the
 //    held value is as before. A key's nudge is an edit of one: begun, set and committed at once; during a drag it is
 //    one more position of that drag.
-//    A slider's widget that reports only where its thumb now stands (Carbon's does) is read through a press: what it
+//    The kit's slider is the browser's own range input (CORE-16; SettingSlider). It reports only the user's own moves,
+//    never a position the page gives it, so it never echoes: SettingSlider tells this logic each position it draws as
+//    a widget drawn there (`drawn()`), which awaits nothing, and never calls `handed()`. The press reading below holds
+//    for it; the rules for a widget that echoes (awaited positions, the trail, a behind widget in point 6) are not
+//    reached by it. They are kept for such a widget (Carbon's slider, the kit's until CORE-16) and held by this file's
+//    tests.
+//    A slider's widget that reports only where its thumb now stands is read through a press: what it
 //    reports while the pointer is down is a position of the drag, or nothing once the drag is given up or was refused;
 //    what it reports with no press is a key's nudge. Such a widget also reports where a position it was handed puts its
-//    thumb, and may do so late, after the value held has moved on (Carbon follows its `value` prop in an effect and
-//    reports from another, two passes later). So the slider is told each position its widget is handed, and where the
+//    thumb, and may do so late, after the value held has moved on (Carbon's followed its `value` prop in an effect and
+//    reported from another, two passes later). So the slider is told each position its widget is handed, and where the
 //    widget stood when it was drawn. A handed position is awaited unless the thumb already stands there, or will once
 //    what is awaited has come (a widget that reports changes only will say nothing). A report of an awaited position
 //    is the widget's echo, pointer down or not: it begins nothing, sets nothing and makes no step, and it clears that
@@ -39,8 +45,8 @@
 //    drawn, and says the widget stands off it only when the thumb is known, nothing is awaited, and the thumb is
 //    elsewhere: that is when a refused or empty report, or a release, draws the widget again (SettingSlider), and
 //    never while a handed position is awaited or for an echo that comes after the value held has moved on (that value
-//    is on its way to the widget). A key of the kit's own (Home, End, Page Up, Page Down) and a new setting or scale
-//    draw a new widget without asking. What the rule costs: while a position is awaited, a move of the user's that lands exactly on it
+//    is on its way to the widget). With Carbon's widget, a key of the kit's own (Home, End, Page Up, Page Down) and a new
+//    setting or scale drew a new widget without asking; the range input keeps one element and is told it is drawn. What the rule costs: while a position is awaited, a move of the user's that lands exactly on it
 //    is taken for the echo and lost (for an arrow during a playing, measured by brief 79).
 //    In a drag every handed position is one the thumb has just reported, so none is awaited; yet on a slow page the
 //    widget follows a position handed before late, after the drag has gone on, and once took that for a move of the
@@ -79,8 +85,8 @@
 //    exactly (on a scale two values can stand at one position). A widget asked for the words of another position with
 //    no press down is behind, not moved, when that position is the one it was last handed or drawn and its thumb has
 //    not moved since (it still stands there), or, whatever the position, while a position it was handed is still
-//    awaited: it reads out the value held. Carbon draws once with its old thumb in the pass where the value held has
-//    stepped, before it is handed the new position (the frames of a playing, brief 86): read as its own value, a long
+//    awaited: it reads out the value held. Carbon's widget drew once with its old thumb in the pass where the value held
+//    had stepped, before it was handed the new position (the frames of a playing, brief 86): read as its own value, a long
 //    scene's words would go back a second for that frame. Anything else, a drag's thumb or a key's before its report,
 //    reads out its own value; so does a key that goes back to the position last handed, its thumb having moved off it.
 //    What the rule costs: a key pressed while a handed position is awaited reads out the value held for its one draw
