@@ -1,8 +1,8 @@
-// STACK-09, stage 2: the exported player makes no network request (the owner's order of 27 Nov, item C; the app
-// opinion's player line: a self-contained player that works offline). Node's own runner, as `npm run test:bundle`, after
+// STACK-09, stage 2: the owner's order that the exported player make no network request (27 Nov, item C; the app
+// opinion's player line: a self-contained player that works offline), checked for the routes named below. Node's own runner, as `npm run test:bundle`, after
 // `npm run build`. It reads the BUILT player, never source text (TST-11): global and property names such as `fetch`,
-// `sendBeacon` or `src` survive minifying, so a pattern for each way a script can reach the network is looked for in
-// the built code. Two builds are read:
+// `sendBeacon` or `src` survive minifying, so a pattern for each route named below (the kinds in NETWORK) is looked
+// for in the built code. Two builds are read:
 // - dist/player/player.js, the file `npm run build` wrote and Joe ships. Until CORE-10 wires it, it holds only the
 //   core's scaffold.
 // - the whole player closure built as one player now: every source file the closure rule in scripts/measures.mjs
@@ -25,11 +25,14 @@
 // reached through a property no pattern names (`document.documentElement.parentNode` is the document) or by code made
 // from text (`Function('return this')()`, `e.constructor.constructor`); a handed-in object's methods and fields
 // (`const f = e.open`, `e.location.assign(url)` on a handed-in window, the same text as a model's field); a name built
-// at run time on a handed-in object (`el[key] = url`); a relative URL handed to a host object; anything the page that
+// at run time on a handed-in object (`el[key] = url`); a relative URL handed to a host object; a bare `top`, `parent`,
+// `opener` or `frames`, which are not host objects when named bare (the closure's own text holds the word: "frames per
+// second"), so `top.location.assign(url)` and `let t=top` pass, though `top.open(url)` does not; anything the page that
 // holds the player does. Known false refusals: a harmless string naming an API or a host object (a description saying
 // "window"); a field named `src`, `srcset`, `href` or `poster` set on anything (`e.location.href=t`); a field named
-// `document` with `write` after it, or `window`, `top`, `parent` or `opener` with `open` after it; any of the four
-// names above in any text. It shows the kept code holds none of the named routes, not that no request is ever made.
+// `document` with `write` after it (`e.document.write(t)`); `defaultView`, `ownerDocument`, `contentWindow` or
+// `contentDocument` in any text. It shows the kept code holds none of the named routes, not that no request is ever
+// made.
 import { strict as assert } from 'node:assert';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -57,7 +60,8 @@ function aliasesAHost(code) {
     && /^\w+\s*:/.test(code.slice(index))));
 }
 
-// Each way a script reaches the network, as its built code shows it. A name a minifier would shorten is not used.
+// The routes to the network this check names, as built code shows them: not every route there is (the head comment
+// says what is not seen). A name a minifier would shorten is not used.
 export const NETWORK = [
   ['fetch()', /\bfetch\b/],
   ['XMLHttpRequest', /\bXMLHttpRequest\b/],
@@ -85,7 +89,11 @@ export const NETWORK = [
   ['CSS @import', /@import\b/],
   ['location changed', new RegExp(`${asHost('location')}`
     + /\s*(?:(?:[|&?]{2}|\+)?=(?!=)|\??\.\s*(?:(?:href|host|hostname|pathname|port|protocol|search|hash)\s*(?:[|&?]{2}|\+)?=(?!=)|assign\b|replace\b|reload\b))/.source)],
-  ['window.open', /\b(?:window|self|globalThis|top|parent|opener)\s*\??\.\s*open\b|(?<![\w$.])open\s*\(/],
+  // A host object's `open`, however the host is reached (`window.frames.open`, `self?.top.open`; `document.open` with
+  // three arguments opens a window too), or a bare `top`, `parent`, `opener` or `frames` with `open` after it, or `open(`
+  // called bare. After any other receiver (`e.self.open(t)`) it is a field's method, not a host's.
+  ['window.open', new RegExp(`(?:${asHost(REACHED)}|(?<![\\w$.])(?:top|parent|opener|frames)\\b)`
+    + /\s*\??\.\s*open\b|(?<![\w$.])open\s*\(/.source)],
   ['a host object aliased, destructured, passed on or indexed', { test: aliasesAHost }],
   // A window or document handed back by an element or document; the closure has no need of any.
   ['a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
@@ -101,7 +109,7 @@ const walk = (dir) => readdirSync(dir).flatMap((name) => {
   return statSync(path).isDirectory() ? walk(path) : [path];
 });
 
-describe('the exported player makes no network request, on its build', () => {
+describe('the exported player holds none of the named network routes, on its build', () => {
   test('the real player: the file npm run build wrote', () => {
     assert.ok(existsSync(BUILT), 'dist/player/player.js is missing: run `npm run build` first');
     assert.deepEqual(networkFindings(readFileSync(BUILT, 'utf8')), []);
@@ -154,6 +162,8 @@ describe('the exported player makes no network request, on its build', () => {
     'default-view-open': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
     'owner-document-write': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
     'content-window-open': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
+    // Codex 199's round 3: a host's `open` reached through a host's property.
+    'window-frames-open': 'window.open',
   };
 
   test('every kind of request has a plant, and every plant a kind', () => {
@@ -194,11 +204,23 @@ describe('the exported player makes no network request, on its build', () => {
     for (const code of ['globalThis[`fe`+`tch`](e)', 'let t=window.top.document;t.write(e)', 'let t=globalThis.navigator;t.vibrate(1)', 'let t=window.frames[0]']) {
       assert.deepEqual(networkFindings(code), ['a host object aliased, destructured, passed on or indexed'], code);
     }
+    // A host object's `open` is refused however the host is reached, and a bare `top`, `parent`, `opener` or `frames`
+    // with `open` after it; after any other receiver `open` is a field's method and passes.
+    for (const code of ['window.frames.open(e)', 'self?.top.open(e)', 'document.open(e,t,n)', 'frames.open(e)', 'top?.open(e)', 'window.open(e)']) {
+      assert.deepEqual(networkFindings(code), ['window.open'], code);
+    }
+    for (const code of ['e.self.open(t)', 'e.globalThis.open(t)', 'e.window.open(t)', 'e.top.open(t)', 'e.frames.open(t)']) {
+      assert.deepEqual(networkFindings(code), [], code);
+    }
+    // Still refused, a known false refusal: a field named `document` with `write` after it.
+    assert.deepEqual(networkFindings('e.document.write(t)'), ['document.write']);
     // Not seen: names built at run time on a handed-in object, an alias of a handed-in object's method, a URL a
     // handed-in object loads by a method no pattern names, a relative URL, a handed-in window's location (the same
     // text as a model's field), a host object reached through a property no pattern names, code made from text.
     for (const code of ['e[`fe`+`tch`](t)', 'e[t]=n', 'let n=e.open;n(t)', 'e.load(t)', 'var n=`tiles/1.png`', 'e.location.assign(t)',
-      'let t=document.documentElement.parentNode;t.write(e)', 'Function(`return this`)()', 'e.constructor.constructor(t)()']) {
+      'let t=document.documentElement.parentNode;t.write(e)', 'Function(`return this`)()', 'e.constructor.constructor(t)()',
+      // A bare `top` or `frames` is no host object (the closure's own text says "frames per second"), save for its `open`.
+      'top.location.assign(e)', 'frames.location.assign(e)', 'let t=top;t.focus()']) {
       assert.deepEqual(networkFindings(code), [], code);
     }
   });
