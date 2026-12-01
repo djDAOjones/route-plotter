@@ -8,13 +8,6 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
-## The full PM-Skills suite on v4 — the owner's word of 2026-11-27
-
-- STACK-05 — the record reads the owner's app opinion: the pack's digest at v5.0.3 with two dated exceptions, routed by its By-task row; the profile's Gate, App opinion, Standards and Budget lines; Set 1 his by D57; record-only, by pull request (2026-11-27) — see decisions
-- STACK-06 — the editor keeps the app opinion's editor rules: keys stand down while an input method composes, the preview's drawing lives in a plain TypeScript owner of the canvas with a boundary rule that no editor screen draws, and the boundary rules' "provisional" words are off; nothing on the page changed, by pull request (2026-11-28) — see decisions
-- STACK-07 — v4's exports are documented: the pack's JSDoc digest adopted at v5.0.3 with one dated exception, eslint-plugin-jsdoc 65.5.7 pinned on the owner's yes, lint requiring a doc comment on every export, the exports that lacked one documented, comments only, by pull request (2026-11-28) — see decisions
-- STACK-08 — accessibility before CORE-07: every refusal to open a file says what to choose instead; `user-input` set present with its evidence and `pointer-gestures` present; the page's features recorded, the states project open and playing declared with their keeps; `a11y:known-bad` runs all 14 known-bad pages, each failing the gate; the pack's `a11y:sample` installed on the owner's word; the Cmd/Ctrl+O and Help checks made to prove what they claim, by pull request (2026-11-30) — see decisions
-
 ## Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
 - GATE-02 — the gate sorts the accessibility pack's files as v4, runs the publishing step's own files through the gate's tests and v4's gate, not v3's suite, places the measures script with v4, and fails on `main` a site change its run's record cannot vouch for; PUB-01's live trial is in its Notes, by pull request (2026-11-19) — see decisions
@@ -29,7 +22,14 @@
 - GATE-05 — v4's gate stands in place of v3's: no change runs frozen v3's suite, which runs only by hand; a change to any v3 path is refused; v3's code is held to the tag `v3.3.726`; a record-only change still runs the record checker alone, on the owner's word, by pull request (2026-11-25) — see decisions
 - CORE-06 — an author draws routes on v4's canvas through v3's ported pointer transaction: the pen's stops, bends, lines, forks, joins, two-way lines and loops, starts and ends marked; a point inserted, deleted, moved, duplicated, nudged and reached by its menu, a line by its menu; a point put on a fork's run joins that run (DEF-22) and a drag that moves nothing records no undo (DEF-87), by pull request (2026-11-28) — see decisions
 - CORE-17 — the preview takes its new size in the same moment the page changes, so nothing jumps after a project opens: the late second resize is gone, its size at rest and its cost during playback unchanged, by pull request (2026-12-01) — see decisions
-- CORE-16 — the settings slider is the browser's own range input, styled on Carbon's tokens to match, one element for its life, never remounted under the keyboard; no bubble on its knob, as the owner chose; a key pressed as the editor opens is not missed; its planted faults deferred to CORE-18, by pull request (2026-12-01) — see decisions
+- CORE-16 — the settings slider is the browser's own range input on Carbon's tokens, one element, never remounted under the keyboard; no knob bubble, the owner's choice; a key pressed as the editor opens is not missed; planted faults deferred to CORE-18, by pull request (2026-12-01) — see decisions
+
+## The full PM-Skills suite on v4 — the owner's word of 2026-11-27
+
+- STACK-05 — the record reads the owner's app opinion: the pack's digest at v5.0.3 with two dated exceptions, routed by its By-task row; the profile's Gate, App opinion, Standards and Budget lines; Set 1 his by D57; record-only, by pull request (2026-11-27) — see decisions
+- STACK-06 — the editor keeps the app opinion's editor rules: keys stand down while an input method composes, the preview's drawing lives in a plain TypeScript owner of the canvas with a boundary rule that no editor screen draws, and the boundary rules' "provisional" words are off; nothing on the page changed, by pull request (2026-11-28) — see decisions
+- STACK-07 — v4's exports are documented: the pack's JSDoc digest adopted at v5.0.3 with one dated exception, eslint-plugin-jsdoc 65.5.7 pinned on the owner's yes, lint requiring a doc comment on every export, the exports that lacked one documented, comments only, by pull request (2026-11-28) — see decisions
+- STACK-08 — accessibility before CORE-07: every refusal to open a file says what to choose instead; `user-input` set present with its evidence and `pointer-gestures` present; the page's features recorded, the states project open and playing declared with their keeps; `a11y:known-bad` runs all 14 known-bad pages, each failing the gate; the pack's `a11y:sample` installed on the owner's word; the Cmd/Ctrl+O and Help checks made to prove what they claim, by pull request (2026-11-30) — see decisions
 
 ## pm-skills 5.0.3 — the owner's word of 2026-11-26
 
