@@ -18,9 +18,9 @@ The project's settings (CORE-01) have nowhere to keep most of the looks the plan
 
 ## Now
 
-Updated: 2026-11-20
+Updated: 2026-12-01
 
-Next step: Start when the orchestrator starts it, before CORE-12.
+Next step: stage 2, the wavy and randomised shapes.
 
 Open question: None.
 
@@ -33,3 +33,4 @@ Open question: None.
 ## Notes
 
 - 2026-11-20 — Filed by CORE-04's close on the orchestrator's D137 (19 Nov, provisional under the owner's overnight grant G3, "Proceed on recommendations (Recommended)"): "a small new item then adds the settings and switches them on", built before CORE-12. Its list is CORE-04's: the settings the line, the head, the markers and the labels lack. No instruction of the owner's for it is recorded.
+- 2026-12-01 — Stage 1 of six on one branch and one draft pull request (D291, the orchestrator's choice, listed for the owner's review; not reviewed by him): the line's dash and each line's own look. Saved: the route's `settings.line.dash` (solid, dashed or dotted, default solid; `src/core/config/settings.ts`), and on each line `colour`, `width` and `dash` (`src/core/model/scene.ts`), each a field that may be empty (saved as null) reusing the route's own declaration, empty meaning the route's. The line model (`styleOf` in `src/features/line/model/line.ts`) falls back field by field; lines that touch in one look join in one stroke, a change of look breaks it. A split line keeps its look on both halves. The saved format goes from version 1 to 2, so a project saved in an earlier preview is refused whole with the "another preview" message (D292, the orchestrator's, following the owner's D82; listed for his review). The saved file's value limit goes from v3's 100,000 to 250,000, the first step of the owner's D124 (b); project.json's 2 MB is left, as 5,000 points with 10,000 lines measure 1.53 MB, and the full scene saving whole is stage 6's (D293, the orchestrator's, listed for the owner's review). Built by sub-chats 197 and 198.
