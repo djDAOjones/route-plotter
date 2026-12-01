@@ -22,7 +22,8 @@
 // wherever they appear; the closure needs none. After any other receiver the name is a field, not a host object, so a
 // model's `location` may be set (`e.location.hash=t`).
 // What this cannot see, said plainly: it reads only the code the build keeps (code no export reaches is dropped, as
-// from the real player); these are text patterns, so an alias of anything but a host object is not seen; a host object
+// from the real player); these are text patterns, so an alias is not seen where its kept text holds none of the listed names (`const f=fetch`
+// is refused, as `fetch` is kept; `const f=e.open` passes); a host object
 // reached through a property no pattern names (`document.documentElement.parentNode` is the document) or by code made
 // from text (`Function('return this')()`, `e.constructor.constructor`); a handed-in object's methods and fields
 // (`const f = e.open`, `e.location.assign(url)` on a handed-in window, the same text as a model's field); a name built
@@ -35,8 +36,10 @@
 // `document` with `write` after it (`e.document.write(t)`); a field's own method or property bearing a name the list
 // matches as a bare word, or merely holding it next to a `$`, which the patterns' word edges treat as an edge
 // (`e.fetch(1)`, `e.addModule(t)`, `e.$fetch(1)`, `e.fetch$(1)`); `document.open()` with any number of arguments (only three
-// open a window, but the rule counts every one); `defaultView`, `ownerDocument`, `contentWindow` or
-// `contentDocument` in any text. It shows the kept code holds none of the named routes, not that no request is ever
+// open a window, but the rule counts every one); a harmless string holding URL text (`"https://example.test"`); a local
+// name that shares a host object's name (`const window=1`), as text patterns cannot tell a local name from the browser's; `defaultView`, `ownerDocument`, `contentWindow` or
+// `contentDocument` in any text. Both lists give the kinds found so far, as examples; they are not complete, as no list
+// for text patterns can be. It shows the kept code holds none of the named routes, not that no request is ever
 // made.
 import { strict as assert } from 'node:assert';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -230,6 +233,11 @@ describe('the exported player holds none of the named network routes, on its bui
     assert.deepEqual(networkFindings('e.addModule(t)'), ['a worklet module (addModule)']);
     // A name holding a listed word next to a `$` is refused too: `$` is a word edge to the patterns.
     for (const code of ['e.$fetch(1)', 'e.fetch$(1)']) assert.deepEqual(networkFindings(code), ['fetch()'], code);
+    // An alias whose kept text holds a listed name is refused; a harmless string holding URL text is refused; a local
+    // name that shares a host object's name is refused, as text cannot tell it from the browser's.
+    assert.deepEqual(networkFindings('const f=fetch;f(e)'), ['fetch()']);
+    assert.deepEqual(networkFindings('let n=`https://example.test`'), ['a URL written out']);
+    assert.deepEqual(networkFindings('(()=>{const window=1;return window})()'), ['a host object aliased, destructured, passed on or indexed']);
     assert.deepEqual(networkFindings('document.open()'), ['window.open']);
     // A bare `top`, `parent`, `opener` or `frames` alone is no host object, so the closure's own words pass.
     for (const code of ['var n={unit:`frames per second`}', 'var n=`The video’s frame size and frames a second.`', 'var n=`first and last frames hold`']) {
