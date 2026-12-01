@@ -75,12 +75,12 @@ function tag(markup: string, pattern: RegExp): string {
   const found = markup.match(new RegExp(pattern.source, 'g')) ?? [];
   return found.length === 1 ? (found[0] ?? '') : '';
 }
-const sliderTag = (markup: string) => tag(markup, /<[a-z]+\s[^>]*\brole="slider"[^>]*>/);
+const sliderTag = (markup: string) => tag(markup, /<[a-z]+\s[^>]*\btype="range"[^>]*>/);
 const inputTag = (markup: string) => tag(markup, /<input\s(?![^>]*type="hidden")[^>]*>/);
 
 /** The attributes on the element with `role="slider"`, and the field input's own value, as a page would be given them. */
 const thumb = (markup: string) => ({
-  now: attribute(sliderTag(markup), 'aria-valuenow'),
+  now: attribute(sliderTag(markup), 'value'),
   text: attribute(sliderTag(markup), 'aria-valuetext'),
 });
 const input = (markup: string) => attribute(inputTag(markup), 'value');

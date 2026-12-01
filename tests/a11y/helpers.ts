@@ -102,6 +102,122 @@ export async function ink(page: Page, target: Locator) {
   return inner.filter((i) => ratio3(lum3(data, i), base) >= 3).length;
 }
 
+// CORE-16 (CODEX-LIST-CORE-16 lines 12, 17, 24, 27, 30, 33): a range input's drawn parts against the commonest
+// colour of a 4 px ring around its box. It assumes the shape the kit draws: left to right, its thumb a square as wide as
+// the input is tall, centred on the value (contrastPairs sends a range drawn otherwise, or over an image or gradient, to
+// graphicsUnresolved before it comes here). The knob: the pixels away from the page's colour in the thumb's square,
+// above and below the track's rows (within 4 px of the middle), taken as blobs (pixels that touch); the knob is the blob
+// or blobs whose span holds the value's column, and its ratio read from its body (below), not its best pixel. Anything else in the square is not
+// the knob. If no blob holds the value's column but something is drawn in the square, or the knob's centre stands more
+// than 2 px from the value's place, the shape is not the one assumed: unresolved, never passed. No blob at all: 1:1.
+// The track: every whole pixel column of the box outside the knob's span (inside the thumb's square too), the best
+// pixel of the track's rows; its ratio is the worst such column's. The range's ratio is the lower of the two.
+// What it does not claim: it reads contrast at the value's place from a screenshot, not which element drew it. A real
+// thumb made transparent or moved away, with a dark disc drawn for show at the value's place, would pass it (worked out
+// from this code, not run). That the drawn knob is the input's own thumb, and moves with it, is the journeys' drawn-thumb
+// check (`thumbAt` in project.mjs), not this rule's.
+export async function rangeParts(page: Page, target: Locator): Promise<{ ratio: number; words: string; unresolved?: string }> {
+  await target.scrollIntoViewIfNeeded();
+  const r = await target.boundingBox();
+  const clip = r && around(page, r, 4);
+  if (!r || !clip) return { ratio: 0, words: 'not drawn' };
+  const f = await target.evaluate((e) => { const i = e as HTMLInputElement, lo = Number(i.min || 0), hi = Number(i.max || 100); return hi > lo ? (Number(i.value) - lo) / (hi - lo) : 0; });
+  const { w, h, data } = await pixels(page, clip);
+  const [ix, iy, ax, ay] = [r.x - clip.x, r.y - clip.y, r.x - clip.x + r.width, r.y - clip.y + r.height];
+  const ring = new Map<string, number>();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (x >= ix && x < ax && y >= iy && y < ay) continue;
+    const i = (y * w + x) * 4, k = `${data[i]},${data[i + 1]},${data[i + 2]}`; ring.set(k, (ring.get(k) ?? 0) + 1);
+  }
+  if (!ring.size) return { ratio: 0, words: 'no surround' };
+  const mode = [...ring.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number), base = lum3(mode, 0);
+  const side = r.height, cx = ix + side / 2 + (r.width - side) * f, cy = iy + r.height / 2;
+  const at = (x: number, y: number) => (y * w + x) * 4;
+  const inBand = (y: number) => y + 0.5 > cy - 4 && y + 0.5 < cy + 4;
+  const drawn = (x: number, y: number) => { const i = at(x, y); return Math.max(Math.abs(data[i] - mode[0]), Math.abs(data[i + 1] - mode[1]), Math.abs(data[i + 2] - mode[2])) > 8; };
+  // The thumb's square in whole pixels, and the blobs of drawn pixels in it outside the track's rows.
+  const sx0 = Math.max(Math.ceil(ix), Math.ceil(cx - side / 2)), sx1 = Math.min(Math.floor(ax), Math.floor(cx + side / 2)), sy0 = Math.max(0, Math.ceil(iy)), sy1 = Math.min(h, Math.floor(ay));
+  const seen = new Set<number>(), blobs: { x0: number; x1: number; y0: number; y1: number; best: number; px: [number, number, number][] }[] = [];
+  for (let y = sy0; y < sy1; y++) for (let x = sx0; x < sx1; x++) {
+    if (inBand(y) || seen.has(y * w + x) || !drawn(x, y)) continue;
+    const blob = { x0: x, x1: x, y0: y, y1: y, best: 1, px: [] as [number, number, number][] }, stack = [[x, y]]; seen.add(y * w + x);
+    while (stack.length) {
+      const [px, py] = stack.pop()!;
+      blob.x0 = Math.min(blob.x0, px); blob.x1 = Math.max(blob.x1, px); blob.y0 = Math.min(blob.y0, py); blob.y1 = Math.max(blob.y1, py); const pr = ratio3(lum3(data, at(px, py)), base); blob.best = Math.max(blob.best, pr); blob.px.push([px, py, pr]);
+      for (const [nx, ny] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]]) {
+        if (nx < sx0 || nx >= sx1 || ny < sy0 || ny >= sy1 || inBand(ny) || seen.has(ny * w + nx) || !drawn(nx, ny)) continue;
+        seen.add(ny * w + nx); stack.push([nx, ny]);
+      }
+    }
+    blobs.push(blob);
+  }
+  const col = Math.floor(cx), held = blobs.filter((b) => b.x0 <= col && b.x1 >= col);
+  let knob = 1, kx0 = col, kx1 = col, note = '';
+  if (held.length) {
+    kx0 = Math.min(...held.map((b) => b.x0)); kx1 = Math.max(...held.map((b) => b.x1)); knob = Math.max(...held.map((b) => b.best));
+    // CORE-16 (Codex line 17): the knob is one disc, which the track's rows cut into at most one blob above
+    // them and one below. More than one blob at the value's column on a side, a blob reaching the thumb's square's edge
+    // (larger than the thumb allows, or cut by it), or a knob not centred within 2 px of the value's place both across
+    // and up-down (the track's middle row): unresolved, never passed.
+    const above = held.filter((b) => b.y1 + 0.5 < cy), below = held.filter((b) => b.y0 + 0.5 > cy);
+    if (above.length > 1 || below.length > 1 || above.length + below.length !== held.length) return { ratio: 1, words: `${held.length} blobs at the value's column (${above.length} above the track, ${below.length} below)`, unresolved: 'more than one thing is drawn at the value\'s column: which is the knob cannot be told' };
+    if (held.some((b) => b.x0 <= sx0 || b.x1 >= sx1 - 1 || b.y0 <= sy0 || b.y1 >= sy1 - 1)) return { ratio: 1, words: 'a blob at the value\'s column reaches the edge of the thumb\'s square', unresolved: 'what is drawn at the value\'s place is as large as the thumb\'s square or larger: not a knob inside it' };
+    const ky = (Math.min(...held.map((b) => b.y0)) + Math.max(...held.map((b) => b.y1)) + 1) / 2;
+    if (Math.abs(ky - cy) > 2) return { ratio: 1, words: `knob centred ${(ky - cy).toFixed(1)} px from the track's middle row`, unresolved: 'its knob is not centred on the track: not the thumb the measure assumes' };
+    // CORE-16 (Codex line 24): the knob's contrast is read from the knob's body, not its strongest pixel. The
+    // knob is a disc whose middle rows the track's 8 rows hide, so its drawn rows span its diameter and its drawn columns
+    // the chord at the band's edge (4 px from the middle). A drawing whose width is not that chord within 2 px, or with
+    // more than 2 pixels outside the disc (radius half its height, plus a pixel for the rim), is not one round knob:
+    // unresolved. Its reading is the typical (median) pixel of its body, the pixels inside the disc less the rim's
+    // pixel, so marks touching it neither pass it nor raise it.
+    const kh = Math.max(...held.map((b) => b.y1)) - Math.min(...held.map((b) => b.y0)) + 1, kw = kx1 - kx0 + 1;
+    const kcx = (kx0 + kx1 + 1) / 2, kr = kh / 2, all = held.flatMap((b) => b.px), chord = 2 * Math.sqrt(Math.max(0, kr * kr - 16));
+    const off = (q: [number, number, number], r: number) => Math.hypot(q[0] + 0.5 - kcx, q[1] + 0.5 - cy) > r;
+    const outside = all.filter((q) => off(q, kr + 1)).length;
+    if (Math.abs(kw - chord) > 2 || outside > 2) return { ratio: 1, words: `the drawing at the value's place is ${kh} px tall and ${kw} px wide where a disc that tall is ${chord.toFixed(1)} px, ${outside} of its pixels outside that disc`, unresolved: 'what is drawn at the value\'s place is not one round knob: its body cannot be read' };
+    // CORE-16 (Codex line 27): the knob's body must be drawn. The disc its drawing implies (centre kcx and
+    // the track's middle row, radius kr less the rim's pixel) is the knob's body. (1) Outside the track's rows, at least
+    // 90 % of its whole pixels must be drawn and held by the blob(s) at the value's place, else unresolved (a hollow
+    // ring, marks that only frame a faint knob, a square). The share is a test of shape, not of colour: up to a tenth
+    // may be missing (2 of 24 on a 14 px knob, 11 of 116 on a 20 px one). A missing pixel is one not held: it may differ
+    // from the surround by up to 8 a channel, so its own ratio is near 1:1. Of the readings below, only the one outside
+    // the track's rows counts it (at its own colour); 185's reading counts held pixels only, and the reading inside the
+    // track's rows is of those rows alone. So a missing pixel pulls the knob's reading toward 1:1, never away from it.
+    // CORE-16 (Codex line 30): (2) the body is read in two parts, its pixels outside the track's rows and
+    // its pixels inside them, each by its typical (median) pixel, and the knob reads as the lower of the two, and never
+    // above 185's reading (the median of the held blobs' pixels inside the rim). A faint knob framed by dark marks
+    // (gpt-6-astra's case) reads faint inside the track's rows; a faint knob with a dark track drawn over it reads faint
+    // outside them; a dark knob drawn over the track (the kit's) reads dark in both. The lowest of medians is never
+    // above the median of their union, so this is only stricter than 186's whole-body reading and than 185's.
+    const heldAt = new Set(all.map((q) => q[1] * w + q[0])), offBody: number[] = [], inBody: number[] = [];
+    let expected = 0, got = 0;
+    for (let y = Math.max(sy0, Math.floor(cy - kr)); y < Math.min(sy1, Math.ceil(cy + kr)); y++) for (let x = Math.max(sx0, Math.floor(kcx - kr)); x < Math.min(sx1, Math.ceil(kcx + kr)); x++) {
+      if (Math.hypot(x + 0.5 - kcx, y + 0.5 - cy) > kr - 1) continue;
+      const pr = ratio3(lum3(data, at(x, y)), base);
+      if (inBand(y)) { inBody.push(pr); continue; }
+      offBody.push(pr); expected++; if (heldAt.has(y * w + x)) got++;
+    }
+    if (!offBody.length || !expected) return { ratio: 1, words: 'no pixels inside the knob\'s rim', unresolved: 'the knob is too small to read its body' };
+    if (got / expected < 0.9) return { ratio: 1, words: `${got} of the ${expected} pixels of the knob's body outside the track's rows are drawn`, unresolved: 'the knob\'s body is not drawn where a round knob of its size would be: its body cannot be read' };
+    const median = (v: number[]) => { const o = [...v].sort((a, b) => a - b); return o[Math.floor((o.length - 1) / 2)]; };
+    const in185 = all.filter((q) => !off(q, kr - 1)).map((q) => q[2]);
+    const parts = [median(offBody), ...(inBody.length ? [median(inBody)] : []), ...(in185.length ? [median(in185)] : [])];
+    knob = Math.min(...parts);
+    note = `; ${got} of ${expected} body pixels outside the track's rows drawn; outside ${parts[0].toFixed(2)} (${offBody.length} px), inside ${inBody.length ? median(inBody).toFixed(2) : '-'} (${inBody.length} px), held ${in185.length ? median(in185).toFixed(2) : '-'}`;
+    if (Math.abs((kx0 + kx1 + 1) / 2 - cx) > 2) return { ratio: 1, words: `knob centred ${((kx0 + kx1 + 1) / 2 - cx).toFixed(1)} px from the value's place`, unresolved: 'its knob is not centred on the value\'s place, so its thumb is not the square the measure assumes' };
+  } else if (blobs.length) return { ratio: 1, words: `${blobs.length} blob(s) in the thumb's square, none at the value's place`, unresolved: 'nothing is drawn at the value\'s place while something is drawn beside it in the thumb\'s square: its thumb is not the shape the measure assumes' };
+  const best = (x: number, y0: number, y1: number) => { let m = 1; for (let y = Math.max(0, Math.ceil(y0)); y < Math.min(h, y1); y++) m = Math.max(m, ratio3(lum3(data, at(x, y)), base)); return m; };
+  let track = Infinity, columns = 0, worst = -1;
+  // Whole pixel columns only: a column the box's edge cuts is that edge's anti-aliasing, not the track's colour. The
+  // knob's own columns (its span, a pixel either side for its anti-aliased rim) are the knob's.
+  for (let x = Math.ceil(ix); x + 1 <= ax; x++) {
+    if (held.length && x >= kx0 - 1 && x <= kx1 + 1) continue;
+    const t = best(x, cy - 4, cy + 4); if (t < track) { track = t; worst = x - ix; } columns++;
+  }
+  if (!columns) track = 1;
+  return { ratio: Math.min(track, knob), words: `drawn parts: track ${track.toFixed(2)}:1 over ${columns} columns (worst ${Math.round(worst)} px from the left), knob ${knob.toFixed(2)}:1 (the lowest typical pixel of its body's parts) over ${kx1 - kx0 + 1} columns${note}` };
+}
+
 export async function axeScan(page: Page, testInfo: TestInfo) {
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   await testInfo.attach('axe', { body: JSON.stringify(results), contentType: 'application/json' });
@@ -205,12 +321,21 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
       text.push({ el: name(e), fg: fg ?? [0, 0, 0, 1], opacity: opacity(e), bg: bg ?? [255, 255, 255, 1], large: size >= 24 || (bold && size >= 18.66), text: words, named: named(e), shadow: s.textShadow, skip });
     }
     // Boundaries of controls a user must find. A natively drawn checkbox or radio is measured by its pixels instead.
-    const boundaries: { el: string; ratio: number }[] = [], native: string[] = [], graphicsUnresolved: string[] = [];
+    const boundaries: { el: string; ratio: number }[] = [], native: string[] = [], ranges: string[] = [], graphicsUnresolved: string[] = [];
     let n = 0;
     for (const e of document.querySelectorAll('input:not([type=hidden]), select, textarea, [role=checkbox], [role=radio], [role=switch], [role=combobox], [role=textbox]')) {
       if (!visible(e)) continue;
       const s = getComputedStyle(e), around = background(e.parentElement);
       if (/^(checkbox|radio)$/.test((e as HTMLInputElement).type) && s.appearance !== 'none') { e.setAttribute('data-a11y-ink', String(n)); native.push(`${n++} ${name(e)}`); continue; }
+      // CORE-16: a range input is drawn by its knob and track, not its box: measured by those pixels below.
+      // CORE-16: like any other control, a range over an image or gradient cannot be settled here, and one not
+      // drawn left to right in a box wider than it is tall is not the shape rangeParts assumes: unresolved, never passed.
+      if ((e as HTMLInputElement).type === 'range') {
+        if (!around) { graphicsUnresolved.push(`${name(e)}: a range over an image or gradient, not measured`); continue; }
+        const b = e.getBoundingClientRect();
+        if (b.width <= b.height || s.writingMode !== 'horizontal-tb' || s.direction === 'rtl') { graphicsUnresolved.push(`${name(e)}: a range not drawn left to right, not measured`); continue; }
+        e.setAttribute('data-a11y-range', String(n)); ranges.push(`${n++} ${name(e)}`); continue;
+      }
       const own = parse(s.backgroundColor), border = parse(s.borderBottomColor), width = parseFloat(s.borderBottomWidth);
       if (!around) { graphicsUnresolved.push(`${name(e)} boundary over an image`); continue; }
       const edges = [width > 0 && border ? ratio(over(border, around), around) : 0, own && own[3] > 0 ? ratio(over(own, around), around) : 0];
@@ -258,7 +383,7 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
       }
       graphicsRaw.push({ el: name(g), bg, shapes, open });
     }
-    return { text, boundaries, native, graphicsRaw, unresolved, graphicsUnresolved, asideCount, asideControl };
+    return { text, boundaries, native, ranges, graphicsRaw, unresolved, graphicsUnresolved, asideCount, asideControl };
   }, setAside);
   // The shapes are judged here, in plain Node, by the module the confined suite holds to known answers.
   const graphics: { el: string; state: 'pass' | 'fail'; low: number; shapes: number; reason: string }[] = [], graphicsUnresolved = [...raw.graphicsUnresolved];
@@ -267,7 +392,7 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
     if (v.state === 'unresolved') graphicsUnresolved.push(`${g.el}: ${v.reason}`);
     else graphics.push({ el: g.el, state: v.state, low: v.low, shapes: v.shapes, reason: v.reason });
   }
-  return { text: raw.text, boundaries: raw.boundaries, native: raw.native, graphics, unresolved: raw.unresolved, graphicsUnresolved, setAside: raw.asideCount, asideControl: raw.asideControl };
+  return { text: raw.text, boundaries: raw.boundaries, native: raw.native, ranges: raw.ranges, graphics, unresolved: raw.unresolved, graphicsUnresolved, setAside: raw.asideCount, asideControl: raw.asideControl };
 }
 
 // State cues: each toggle, unchecked radio, unselected tab or option is activated — by Space, else Enter, else a pointer
@@ -322,7 +447,7 @@ export async function stateCues(page: Page, state: State, limit = 20) {
 
 export async function contrastRows(page: Page, state: State): Promise<Rows> {
   const declared = state.setAside ?? [];
-  const { text, boundaries, native, graphics, unresolved, graphicsUnresolved, setAside, asideControl } = await contrastPairs(page, declared.map((d) => d.selector));
+  const { text, boundaries, native, ranges, graphics, unresolved, graphicsUnresolved, setAside, asideControl } = await contrastPairs(page, declared.map((d) => d.selector));
   // A declaration answers for what it sets aside: one with no reason, one whose reviewed count differs from the number
   // of graphics standing in it here (none is this same failure), or one that holds a control's own graphic, fails the
   // row, so none can linger, stand empty or grow unseen.
@@ -331,6 +456,8 @@ export async function contrastRows(page: Page, state: State): Promise<Rows> {
   const nativeLow: string[] = [];
   for (const n of native) { const [i, el] = n.split(' '); if (!(await ink(page, page.locator(`[data-a11y-ink="${i}"]`)))) nativeLow.push(`${el}: no pixel at 3:1 against its surround`); }
   await page.evaluate(() => document.querySelectorAll('[data-a11y-ink]').forEach((e) => e.removeAttribute('data-a11y-ink')));
+  for (const r of ranges) { const [i, el] = r.split(' '); const m = await rangeParts(page, page.locator(`[data-a11y-range="${i}"]`)); if (m.unresolved) graphicsUnresolved.push(`${el}: ${m.unresolved} (${m.words})`); else boundaries.push({ el: `${el} (${m.words})`, ratio: m.ratio }); }
+  await page.evaluate(() => document.querySelectorAll('[data-a11y-range]').forEach((e) => e.removeAttribute('data-a11y-range')));
   const cues = await stateCues(page, state);
   // A declaration may carry a measure (brief 117, D252): what it reads of the marks drawn in what it sets aside, each
   // mark with its ratio. It runs after every other reading here, so a press it makes changes none of them. Every

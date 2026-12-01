@@ -19,7 +19,7 @@
 // CORE-06 (D209, the owner's "Remove and enlarge"): the paragraph that stood above the preview ("Version 4 is being
 // built here", with its link to GitHub) is gone, nothing in its place, and the preview takes the height left.
 import { Button } from '@carbon/react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
 import { listenForKeys, MAC } from './shell/keydown';
@@ -57,7 +57,7 @@ const noticeOpener: OpenProps['opener'] = {
 export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
-  useEffect(
+  useLayoutEffect(
     () =>
       listenForKeys(
         pageSession(),
