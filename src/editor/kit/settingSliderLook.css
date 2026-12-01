@@ -1,0 +1,93 @@
+/* CORE-16 (decision 6): the kit's slider on the browser's own range input, drawn on Carbon's tokens.
+ * 2.5.5 at AAA: the input is 44 px tall across its whole width, and its thumb 44 px square and transparent, with
+ * Carbon's knob drawn inside it at Carbon's sizes (14 px; 20 px under the pointer, pressed or focused). Half the
+ * target's width stands clear at each end of the track (the browser keeps the thumb's centre inside by half its width).
+ * The track is Carbon's 2 px line: filled to the thumb in --cds-border-inverse, the rest in --cds-border-strong.
+ * Focus: the page's own 3 px --cds-focus outline, 2 px out (src/ui/theme.scss), round the whole input.
+ */
+.setting-slider {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+}
+.setting-slider__row {
+  display: flex;
+  align-items: center;
+  gap: var(--cds-spacing-05, 1rem);
+  min-inline-size: 0;
+}
+.setting-slider__end {
+  color: var(--cds-text-primary);
+  font-size: var(--cds-body-compact-01-font-size, 0.875rem);
+  line-height: var(--cds-body-compact-01-line-height, 1.28572);
+  white-space: nowrap;
+}
+.setting-slider__input {
+  --knob: var(--cds-layer-selected-inverse);
+  --knob-size: 0.4375rem;
+  appearance: none;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.setting-slider__input:hover,
+.setting-slider__input:active,
+.setting-slider__input:focus {
+  --knob-size: 0.625rem;
+}
+.setting-slider__input:focus {
+  --knob: var(--cds-interactive);
+}
+.setting-slider__input::-webkit-slider-runnable-track {
+  block-size: 2.75rem;
+  background: linear-gradient(
+      to right,
+      var(--cds-border-inverse) 0 calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)),
+      var(--cds-border-strong) calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)) 100%
+    )
+    center / 100% 0.125rem no-repeat;
+}
+.setting-slider__input::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 0; /* CORE-16: the transparent thumb is a 44 x 44 square target; only the knob inside it is round. */
+  background: radial-gradient(circle, var(--knob) var(--knob-size), transparent calc(var(--knob-size) + 0.5px));
+}
+.setting-slider__input::-moz-range-track {
+  block-size: 0.125rem;
+  background: var(--cds-border-strong);
+}
+.setting-slider__input::-moz-range-progress {
+  block-size: 0.125rem;
+  background: var(--cds-border-inverse);
+}
+.setting-slider__input::-moz-range-thumb {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 0; /* CORE-16: the transparent thumb is a 44 x 44 square target; only the knob inside it is round. */
+  background: radial-gradient(circle, var(--knob) var(--knob-size), transparent calc(var(--knob-size) + 0.5px));
+}
+/* In forced colours the gradients would be dropped: the track and knob are drawn in system colours instead. */
+@media (forced-colors: active) {
+  .setting-slider__input {
+    --knob: CanvasText;
+    forced-color-adjust: none;
+  }
+  .setting-slider__input:focus {
+    --knob: Highlight;
+  }
+  .setting-slider__input::-webkit-slider-runnable-track {
+    background: linear-gradient(
+        to right,
+        Highlight 0 calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)),
+        CanvasText calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)) 100%
+      )
+      center / 100% 0.125rem no-repeat;
+  }
+}

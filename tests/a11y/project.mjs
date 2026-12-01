@@ -65,7 +65,7 @@ const ORIGIN = 'http://127.0.0.1:4173';
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
 const READING = ['Route Plotter', 'Preview', 'Timeline', 'Add at least two points to a route to play.'];
-const FOCUS = ['button "Open project"', 'button "Help"', 'application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline"'];
+const FOCUS = ['button "Open project"', 'button "Help"', 'application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"']; // CORE-16: the range input's name carries its value
 const ROUTES = [{ path: '/', title: 'Route Plotter' }];
 // The shell's one status region, and the words the editor's keys say in it (the editor's transport's own, WORDS).
 const STATUS = '[role=status]';
@@ -87,26 +87,130 @@ const REASON = '#play-reason';
 // The timeline: its thumb (Carbon's role=slider) and track, what it holds and reads out, and where a press on its track
 // at `f` of its width lands. Each move of it is a scrub: no undo step, nothing said.
 const TIMELINE = '#timeline';
-const TRACK = '.cds--slider';
-const atNow = (page) => page.locator(TIMELINE).evaluate((e) => ({ now: Number(e.getAttribute('aria-valuenow')), text: e.getAttribute('aria-valuetext') }));
+const TRACK = '#timeline'; // CORE-16: the range input is its own track (was Carbon's '.cds--slider').
+const atNow = (page) => page.locator(TIMELINE).evaluate((e) => ({ now: Number((e.getAttribute('aria-valuenow') ?? e.value)), text: e.getAttribute('aria-valuetext') }));
 // True once the timeline's value and words read `now` and `text`, within 3 s (brief 166's project-open keeps).
-const timelineReads = (page, now, text) => page.waitForFunction(([s, n, t]) => { const e = document.querySelector(s); return Number(e?.getAttribute('aria-valuenow')) === n && e?.getAttribute('aria-valuetext') === t; }, [TIMELINE, now, text], { timeout: 3000 }).then(() => true, () => false);
+const timelineReads = (page, now, text) => page.waitForFunction(([s, n, t]) => { const e = document.querySelector(s); return Number((e?.getAttribute('aria-valuenow') ?? e?.value)) === n && e?.getAttribute('aria-valuetext') === t; }, [TIMELINE, now, text], { timeout: 3000 }).then(() => true, () => false);
 // True once, after a skip, the timeline reads `now` and `text` and the status region says `words`, within 3 s; else it
 // throws what it read.
 const skipped = async (page, now, text, words) => {
-  const ok = await page.waitForFunction(([s, n, t, st, w]) => { const e = document.querySelector(s); return Number(e?.getAttribute('aria-valuenow')) === n && e?.getAttribute('aria-valuetext') === t && document.querySelector(st)?.textContent === w; }, [TIMELINE, now, text, STATUS, words], { timeout: 3000 }).then(() => true, () => false);
+  const ok = await page.waitForFunction(([s, n, t, st, w]) => { const e = document.querySelector(s); return Number((e?.getAttribute('aria-valuenow') ?? e?.value)) === n && e?.getAttribute('aria-valuetext') === t && document.querySelector(st)?.textContent === w; }, [TIMELINE, now, text, STATUS, words], { timeout: 3000 }).then(() => true, () => false);
   if (!ok) throw new Error(`the timeline read ${JSON.stringify(await atNow(page))} and the status ${JSON.stringify(await said(page))}, not ${now} "${text}" and "${words}"`);
   return true;
 };
 // Carbon throttles a drag's moves and draws the thumb after React's effects: wait (up to 2 s) until it holds `ok(now)`.
-const comesTo = (page, ok) => page.waitForFunction(([s, f]) => new Function('n', `return ${f}`)(Number(document.querySelector(s)?.getAttribute('aria-valuenow'))), [TIMELINE, ok], { timeout: 2000 }).then(() => true, () => false);
-const onTrack = async (page, f) => { const b = await page.locator(TRACK).boundingBox(); return { x: b.x + b.width * f, y: b.y + b.height / 2 }; };
+const comesTo = (page, ok) => page.waitForFunction(([s, f]) => new Function('n', `return ${f}`)(Number((document.querySelector(s)?.getAttribute('aria-valuenow') ?? document.querySelector(s)?.value))), [TIMELINE, ok], { timeout: 2000 }).then(() => true, () => false);
+// CORE-16: where the thumb's centre stands at `f` of the range, in the page's own pixels. Carbon's role=slider
+// keeps its form, the track's left plus f of its width. A range input draws its thumb (a square box, as wide as the
+// input is tall: settingSliderLook.css) inside its own box, its centre from half a thumb in to half a thumb short of the
+// end: left + half the thumb + (width - thumb) x f. Both forms, in the page; `place(page, f)` runs it there.
+const PLACE = ([s, t, at]) => {
+  const e = document.querySelector(s), r = document.querySelector(t)?.getBoundingClientRect();
+  if (!e || !r) return null;
+  if (e instanceof HTMLInputElement && e.type === 'range') return { x: r.left + r.height / 2 + (r.width - r.height) * at, y: r.top + r.height / 2, span: r.width - r.height, left: r.left + r.height / 2 };
+  return { x: r.left + r.width * at, y: r.top + r.height / 2, span: r.width, left: r.left };
+};
+const place = (page, f) => page.evaluate(PLACE, [TIMELINE, TRACK, f]);
+const onTrack = async (page, f) => { const p = await place(page, f); return { x: p.x, y: p.y }; };
 // Whether the thumb is drawn at `f` of the track (wait up to 2 s): the centre of its box within two pixels of that
 // point, a pixel for rounding either side; Carbon keeps the value it reports and the place it draws apart.
-const thumbAt = (page, f) => page.waitForFunction(([t, s, at]) => {
-  const track = document.querySelector(s)?.getBoundingClientRect(), thumb = document.querySelector(t)?.getBoundingClientRect();
-  return !!track && !!thumb && Math.abs(thumb.left + thumb.width / 2 - (track.left + track.width * at)) <= 2;
-}, [TIMELINE, TRACK, f], { timeout: 2000 }).then(() => true, () => false);
+// CORE-16: a range input has no thumb element; the browser draws its thumb from the input's own `value` (not
+// aria-valuenow) and the kit draws the track's fill from --setting-slider-fill. So for a range input the thumb is drawn
+// at `f` when the place its value draws the thumb's centre, and the fill's edge, are each within the same two pixels of
+// the place `f` names. For Carbon's role=slider: the centre of the thumb element's box, as before.
+// CORE-16 (Codex line 16): for a range input those two computed places are kept, and beside them what is drawn
+// is observed, in a screenshot of the input's box decoded through the page's own canvas (as the suite's helpers do):
+// - the knob: the one run of whole pixel columns holding pixels away from the page's colour above or below the track's
+//   rows (the middle 8 px); no run, or more than one, is no knob seen; its centre within the same 2 px of `f`'s place;
+// - the fill: the track's rows column by column outside the knob (and a pixel either side), each nearer the fill's colour
+//   (the kit's --cds-border-inverse) or the colour drawn at the track's right end; the fill's colour and that colour
+//   apart, every column left of the knob the fill's and every column right of it the other. The drawn edge lies under
+//   the knob, so the screenshot bounds it to the knob's half-width (7 px; 10 px under the pointer or focused) of `f`'s
+//   place, and the 2 px is held by the variable's computed edge beside it.
+// Tolerance and the 2 s wait unchanged; the screenshot leaves the page's animations running.
+const PREDICTED = ([t, s, at]) => {
+  const e = document.querySelector(t), track = document.querySelector(s)?.getBoundingClientRect();
+  if (!e || !track) return false;
+  const span = track.width - track.height, want = track.left + track.height / 2 + span * at;
+  const lo = Number(e.min || 0), hi = Number(e.max || 100), drawn = track.left + track.height / 2 + span * ((Number(e.value) - lo) / (hi - lo));
+  const fill = Number(getComputedStyle(e).getPropertyValue('--setting-slider-fill'));
+  return Number.isFinite(fill) && getComputedStyle(e).getPropertyValue('--setting-slider-fill').trim() !== '' && Math.abs(drawn - want) <= 2 && Math.abs(track.left + track.height / 2 + span * fill - want) <= 2;
+};
+const DRAWN = async ([png, clip, r, at, t]) => {
+  const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { width: w, height: h, data } = g.getImageData(0, 0, img.width, img.height);
+  const px = (x, y) => { const i = (y * w + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+  const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  // The page's colour: the commonest in the box's top and bottom two rows (the thumb's square is transparent there).
+  const count = new Map();
+  for (const y of [0, 1, h - 2, h - 1]) for (let x = 0; x < w; x++) { const k = px(x, y).join(); count.set(k, (count.get(k) ?? 0) + 1); }
+  const base = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+  const cy = r.y + r.height / 2 - clip.y, band = (y) => Math.abs(y + 0.5 - cy) < 4;
+  const x0 = Math.ceil(r.x - clip.x), x1 = Math.floor(r.x + r.width - clip.x), runs = [];
+  for (let x = x0; x < x1; x++) {
+    let on = false;
+    for (let y = 0; y < h && !on; y++) on = !band(y) && far(px(x, y), base) > 8;
+    if (!on) continue;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === x - 1) last[1] = x; else runs.push([x, x]);
+  }
+  const want = r.x + r.height / 2 + (r.width - r.height) * at;
+  if (runs.length !== 1) return { ok: false, words: `${runs.length} drawn runs above or below the track, not one knob` };
+  const [k0, k1] = runs[0], knob = clip.x + (k0 + k1 + 1) / 2;
+  if (Math.abs(knob - want) > 2) return { ok: false, words: `knob drawn at ${(knob - r.x).toFixed(1)} px, ${(want - r.x).toFixed(1)} px wanted` };
+  const token = getComputedStyle(document.querySelector(t)).getPropertyValue('--cds-border-inverse').trim();
+  if (!token) return { ok: false, words: 'no fill colour (--cds-border-inverse) to look for' };
+  const one = new OffscreenCanvas(1, 1).getContext('2d'); one.fillStyle = token; one.fillRect(0, 0, 1, 1);
+  const fill = [...one.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  const ink = (x) => { let best = base, d = -1; for (let y = 0; y < h; y++) if (band(y)) { const p = px(x, y), q = far(p, base); if (q > d) { d = q; best = p; } } return best; };
+  const rest = ink(x1 - 1);
+  if (far(fill, rest) <= 8) return { ok: false, words: `the track's right end drawn in the fill's colour (${rest.join()}): no fill edge seen` };
+  const wrong = [];
+  for (let x = x0; x < x1; x++) {
+    if (x >= k0 - 1 && x <= k1 + 1) continue;
+    const p = ink(x); if ((x < k0) !== (far(p, fill) < far(p, rest))) wrong.push(x - x0);
+  }
+  if (wrong.length) return { ok: false, words: `fill drawn on the wrong side of the knob at ${wrong.length} columns (first ${wrong[0]} px from the left)` };
+  return { ok: true, words: `knob drawn at ${(knob - r.x).toFixed(1)} px (${(want - r.x).toFixed(1)} wanted), ${k1 - k0 + 1} columns; fill ${fill.join()} to the knob, ${rest.join()} after it` };
+};
+const drawnAt = async (page, f) => {
+  const r = await page.locator(TIMELINE).boundingBox();
+  if (!r) return { ok: false, words: 'not drawn' };
+  const clip = { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.x + r.width) - Math.floor(r.x), height: Math.ceil(r.y + r.height) - Math.floor(r.y) };
+  const png = await page.screenshot({ clip, animations: 'allow', scale: 'css' });
+  return page.evaluate(DRAWN, [png.toString('base64'), clip, r, f, TIMELINE]);
+};
+// CORE-16 (Codex line 25), the drawn predicate's bounds: it assumes the box's top and bottom rows show one
+// background colour (the page's), a track band of the middle 8 px rows, one run of whole columns drawn off that band
+// (the knob), and it classes each track column as fill or rest by its nearness to --cds-border-inverse or to the colour
+// drawn at the track's right end. It is not verified in forced colours (the look draws the knob in Highlight there,
+// settingSliderLook.css); the value, the box and the screenshot are read apart while the page's animations run. The
+// fill's drawn edge sits under the knob, so it is observed only to the knob's half-width plus the rim columns either
+// side plus the knob's allowed 2 px; the 2 px on the fill is --setting-slider-fill's computed edge.
+const thumbAt = async (page, f) => {
+  const range = await page.evaluate((t) => { const e = document.querySelector(t); return e instanceof HTMLInputElement && e.type === 'range'; }, TIMELINE);
+  if (!range) return page.waitForFunction(([t, s, at]) => {
+    const e = document.querySelector(t), track = document.querySelector(s)?.getBoundingClientRect();
+    if (!e || !track) return false;
+    const thumb = e.getBoundingClientRect();
+    return Math.abs(thumb.left + thumb.width / 2 - (track.left + track.width * at)) <= 2;
+  }, [TIMELINE, TRACK, f], { timeout: 2000 }).then(() => true, () => false);
+  const end = Date.now() + 2000;
+  for (;;) {
+    const predicted = await page.evaluate(PREDICTED, [TIMELINE, TRACK, f]);
+    const seen = predicted ? await drawnAt(page, f) : { ok: false, words: 'the value or the fill variable is not at the place' };
+    thumbAt.why = seen.words;
+    // CORE-16 (Codex line 23): a success counts only when its observation ended within the 2 s: the time is
+    // read after the screenshot is taken and decoded, before the success is returned; one ending later is a failure.
+    // The 2 s is this loop's only: the check above of what kind of input the timeline is runs before `end` is set,
+    // outside the budget.
+    if (seen.ok && Date.now() <= end) return true;
+    if (Date.now() >= end) return false;
+    await page.waitForTimeout(50);
+  }
+};
+export { thumbAt as probeThumbAt };
 // A drag through the pointer adapter: down at `from`, then `steps` moves to `to` (the adapter moves in one step).
 const dragBy = async (pointer, from, to, steps = 4) => {
   await pointer.down(from.x, from.y);
@@ -646,7 +750,7 @@ const saysOpened = (page) => page.waitForFunction(([s, w]) => document.querySele
 // The timeline's position at each of `n` frames: [the frame's time, aria-valuenow].
 const sample = (page, n) => page.evaluate(([sel, count]) => new Promise((resolve) => {
   const s = [], el = document.querySelector(sel);
-  const tick = (t) => { s.push([t, Number(el.getAttribute('aria-valuenow'))]); if (s.length < count) requestAnimationFrame(tick); else resolve(s); };
+  const tick = (t) => { s.push([t, Number((el.getAttribute('aria-valuenow') ?? el.value))]); if (s.length < count) requestAnimationFrame(tick); else resolve(s); };
   requestAnimationFrame(tick);
 }), [TIMELINE, n]);
 const backwards = (s) => s.slice(1).flatMap(([, v], i) => (v < s[i][1] ? [`${s[i][1]} to ${v}`] : []));
@@ -754,7 +858,7 @@ async function playsFromOpen(page, key, why = () => false) {
     const frames = [], until = performance.now() + 10000;
     window.__fromOpen = new Promise((resolve) => {
       const tick = () => {
-        const n = Number(document.querySelector(t)?.getAttribute('aria-valuenow'));
+        const n = Number((document.querySelector(t)?.getAttribute('aria-valuenow') ?? document.querySelector(t)?.value));
         const said = document.querySelector(s)?.textContent ?? '';
         frames.push([n, said]);
         const done = back ? said === complete : frames.some((f) => f[1] === playing) && n > Math.min(...frames.map((f) => f[0]));
@@ -2197,17 +2301,68 @@ export default {
             kept: async () => String(await helpDialog(page).isVisible()),
           },
           {
-            name: 'the timeline', trigger: TIMELINE, words: '',
+            // CORE-16 (Codex line 20): Joe's answer of 30 Nov, "(a) Drop it": the timeline's thumb shows no
+            // bubble, so nothing is shown on its hover or focus and 1.4.13 does not apply to it; the time now and the whole
+            // time stay shown at its two ends. Checked as that, below (quietly), not as a tooltip.
+            name: 'the timeline', trigger: TIMELINE, words: '', quietly: true,
             setup: async () => { await open('shell'); await page.mouse.move(OFF.x, OFF.y); },
             focus: async () => { await page.locator(TIMELINE).focus(); },
             kept: async () => String((await atNow(page)).now),
           },
         ];
+        // CORE-16: a trigger that shows nothing on hover or focus (`quietly`, the timeline by Joe's answer). What is
+        // drawn: every element with a box that checkVisibility passes, with its own words, and every ::before or ::after
+        // drawn with content. Taken with the pointer away and focus elsewhere; again once focus has rested on the trigger
+        // 1.5 s; again (the page opened afresh) once the pointer, moved onto the thumb's drawn place, has rested 1 s; and
+        // after both have gone. Anything drawn then that was not drawn before is content shown on hover or focus, and fails
+        // (it would need 1.4.13's checks, which this case does not make). Its two end labels (the kit's
+        // .setting-slider__end beside it) are shown, with words, before, during and after.
+        const drawnNow = () => page.evaluate(() => {
+          const out = [];
+          for (const e of document.body.querySelectorAll('*')) {
+            if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+            const r = e.getBoundingClientRect(), cls = typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/).join('.')}` : '';
+            const id = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${cls}`, own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+            if (r.width > 0 && r.height > 0) out.push(`${id}${own ? ` "${own}"` : ''}`);
+            for (const p of ['::before', '::after']) { const c = getComputedStyle(e, p); if (c.content !== 'none' && c.content !== 'normal' && c.display !== 'none') out.push(`${id}${p} ${c.content}`); }
+          }
+          return out;
+        });
+        const ends = (sel) => page.locator(sel).evaluate((e) => [...(e.closest('.setting-slider')?.querySelectorAll('.setting-slider__end') ?? [])].map((x) => (x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && x.getBoundingClientRect().width > 0 ? x.textContent.trim() : '')));
+        const quiet = [];
+        const quietly = async (t, bad) => {
+          const endsShown = async (when) => { const e = await ends(t.trigger); if (e.length !== 2 || e.some((x) => !x)) bad(`${when}: its two end labels not both shown with words (${JSON.stringify(e)})`); return e; };
+          const fresh = (before, after) => { const had = new Set(before); return [...new Set(after.filter((x) => !had.has(x)))]; };
+          const before = await drawnNow(), shown = [];
+          shown.push(await endsShown('before'));
+          await t.focus();
+          if (!(await page.locator(t.trigger).evaluate((e) => e === document.activeElement))) bad('focus did not reach the trigger');
+          await rest(1500);
+          const onFocus = fresh(before, await drawnNow());
+          if (onFocus.length) bad(`shown on focus: ${onFocus.slice(0, 3).join(', ')} (Joe's answer: nothing is shown)`);
+          shown.push(await endsShown('on focus'));
+          await t.setup();
+          const before2 = await drawnNow(), f = await page.locator(t.trigger).evaluate((e) => (Number(e.value) - Number(e.min || 0)) / ((Number(e.max || 100) - Number(e.min || 0)) || 1));
+          const on = await onTrack(page, f);
+          await page.mouse.move(on.x, on.y, { steps: 5 });
+          await rest(1000);
+          if (!(await page.locator(t.trigger).evaluate((e) => e.matches(':hover')))) bad('the pointer did not rest on the trigger');
+          const onHover = fresh(before2, await drawnNow());
+          if (onHover.length) bad(`shown on hover: ${onHover.slice(0, 3).join(', ')} (Joe's answer: nothing is shown)`);
+          shown.push(await endsShown('on hover'));
+          await page.mouse.move(OFF.x, OFF.y, { steps: 5 });
+          await rest(400);
+          const left = fresh(before2, await drawnNow());
+          if (left.length) bad(`after the pointer went: ${left.slice(0, 3).join(', ')} still drawn`);
+          shown.push(await endsShown('after'));
+          quiet.push(`${t.name}: nothing shown on its hover or focus (Joe's answer, 30 Nov: no bubble), so 1.4.13 does not apply to it; its two end labels shown before, on focus, on hover and after (${shown.map((e) => e.join(' / ')).join('; ')})`);
+        };
         const problems = [], done = [], byFocusMeasured = [];
         for (const t of TIPS) {
           await t.setup();
           const words = t.words || (await atNow(page)).text;
           const bad = (what) => problems.push(`${t.name}: ${what}`);
+          if (t.quietly) { await quietly(t, bad); continue; }
           // By focus.
           if (!(await hidden(t.trigger))) bad('shown before focus');
           await t.focus();
@@ -2346,7 +2501,7 @@ export default {
           }
           done.push(t.name);
         }
-        record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape there closing Help with focus back on "Help" (D206)`);
+        record('1.4.13', !problems.length, problems.length ? problems.join('; ') : `${done.join(' and ')}: each shown by focus and by hover, and kept, shown either way, while the pointer moves onto it and rests; held past every delay; its content no longer drawn once the focus or the pointer goes; each hidden by one Escape with the pointer unmoved, focus kept and nothing else changed, except Close, shown by focus or by hover, which obscures no words and no other control where they are painted (two pictures of each overlap, the tooltip unpainted, with and without the words' parent or the control, equal; the page still under it; the state left as found), at the run's width and at 320 px (the exception; by focus: ${byFocusMeasured.join('; ')}), and covers nothing of "Close" itself, its icon or its box (by geometry), nor paints over its focus outline where the label's or caret's box overlaps it (by pixels, label shown and unpainted) (${triggerClear.join('; ')}), one Escape there closing Help with focus back on "Help" (D206)${quiet.length ? `; ${quiet.join('; ')}` : ''}`);
       },
     },
     {
@@ -2382,8 +2537,8 @@ export default {
         const playName = await named(play);
         // The timeline asks for no text: its help is its visible label, tied to it, and the two times at its ends.
         const timeline = await page.locator(TIMELINE).evaluate((e) => {
-          const id = e.getAttribute('aria-labelledby'), label = id ? document.getElementById(id) : null;
-          const ends = [...document.querySelectorAll('.cds--slider__range-label')].map((x) => x.getBoundingClientRect().height > 0 ? (x.textContent ?? '').trim() : '');
+          const id = e.getAttribute('aria-labelledby'), label = e.labels?.[0] ?? (id ? document.getElementById(id) : null);
+          const ends = [...document.querySelectorAll('.setting-slider__end')].map((x) => x.getBoundingClientRect().height > 0 ? (x.textContent ?? '').trim() : '');
           return { label: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '', ends };
         });
         const fieldProblems = [
@@ -3158,7 +3313,7 @@ export default {
             window.__pressedAt = undefined;
             window.__rec = new Promise((resolve) => {
               const s = [], el = document.querySelector(sel);
-              const tick = (t) => { s.push([t, Number(el.getAttribute('aria-valuenow'))]); if (s.filter(([u]) => u > (window.__pressedAt ?? Infinity)).length < count) requestAnimationFrame(tick); else resolve(s); };
+              const tick = (t) => { s.push([t, Number((el.getAttribute('aria-valuenow') ?? el.value))]); if (s.filter(([u]) => u > (window.__pressedAt ?? Infinity)).length < count) requestAnimationFrame(tick); else resolve(s); };
               requestAnimationFrame(tick);
             });
             return new Promise((r) => requestAnimationFrame(() => r()));
@@ -3349,7 +3504,7 @@ export default {
         // This journey's own inventory: the shared FIELDS with every input, type=hidden included, not only shown ones.
         const ALL = FIELDS.replace('input:not([type=hidden])', 'input');
         const read = () => page.locator(ALL).evaluateAll((all) => all.map((e) => {
-          const by = e.getAttribute('aria-labelledby'), label = by ? document.getElementById(by) : null;
+          const by = e.getAttribute('aria-labelledby'), label = by ? document.getElementById(by) : (e.labels?.[0] ?? null);
           const before = e.previousElementSibling;
           return {
             what: e.id ? `#${e.id}` : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
@@ -3381,8 +3536,7 @@ export default {
         const known = {
           'input[type=file]': (f) => f.hidden && f.tabIndex === -1 && f.opener === 'Open project',
           '#single-keys': (f) => f.role === 'switch' && switchName.startsWith('switch "Single-key shortcuts"') && switchShown === 1,
-          '#timeline': (f) => f.role === 'slider' && f.labelledBy === 'Timeline',
-          '#timeline-input-for-slider': (f) => f.tag === 'input' && f.type === 'hidden' && f.labelledBy === 'Timeline',
+          '#timeline': (f) => (f.role === 'slider' || (f.tag === 'input' && f.type === 'range')) && f.labelledBy === 'Timeline', // CORE-16: the range input
         };
         const purpose = [], labels = [], found = new Set();
         if (!asked) purpose.push('no "Replace your route?" dialog showed over the drawn route'), labels.push('no "Replace your route?" dialog showed over the drawn route');
@@ -3514,7 +3668,7 @@ export default {
         await pointer.tap(box.x + box.width / 2, box.y + box.height / 2);
         const frames = await page.evaluate((sel) => new Promise((resolve) => {
           const s = [], el = document.querySelector(sel), end = performance.now() + 5000;
-          const tick = (t) => { s.push([Number(el.getAttribute('aria-valuenow')), el.getAttribute('aria-valuetext') ?? '']); if (t < end) requestAnimationFrame(tick); else resolve(s); };
+          const tick = (t) => { s.push([Number((el.getAttribute('aria-valuenow') ?? el.value)), el.getAttribute('aria-valuetext') ?? '']); if (t < end) requestAnimationFrame(tick); else resolve(s); };
           requestAnimationFrame(tick);
         }), TIMELINE);
         await pointer.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -3585,7 +3739,7 @@ export default {
         const run = await page.evaluate(([t, s, w]) => new Promise((resolve) => {
           const seen = [], until = performance.now() + 10000;
           const tick = () => {
-            const v = document.querySelector(t)?.getAttribute('aria-valuenow');
+            const v = (document.querySelector(t)?.getAttribute('aria-valuenow') ?? document.querySelector(t)?.value);
             seen.push(v == null ? null : Number(v));
             const done = document.querySelector(s)?.textContent === w;
             if (done || v == null || performance.now() > until) resolve({ seen, done }); else requestAnimationFrame(tick);
@@ -3629,14 +3783,18 @@ export default {
         const wrong = [];
         await open('shell');
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the long scene was not opened');
+        // CORE-16: a range input has no thumb element and no aria-valuemax; read its `.max`, press on its
+        // thumb's drawn centre (place, from its value) and measure the steps and the let-go on the span its thumb's
+        // centre runs over (place's `span`, the input's width less a thumb). Carbon's role=slider reads as before.
         const thumb = await page.locator(TIMELINE).boundingBox();
-        const track = await page.locator(TRACK).boundingBox();
-        const max = Number(await page.locator(TIMELINE).getAttribute('aria-valuemax'));
-        const from = { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 };
-        const to = from.x - track.width / 4;
+        const kind = await page.locator(TIMELINE).evaluate((e) => (e instanceof HTMLInputElement && e.type === 'range' ? { range: true, now: Number(e.value), lo: Number(e.min || 0), hi: Number(e.max || 100) } : { range: false }));
+        const max = kind.range ? kind.hi : Number(await page.locator(TIMELINE).getAttribute('aria-valuemax'));
+        const track = kind.range ? await place(page, 0) : await page.locator(TRACK).boundingBox().then((b) => ({ left: b.x, span: b.width }));
+        const from = kind.range ? await onTrack(page, (kind.now - kind.lo) / (kind.hi - kind.lo)) : { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 };
+        const to = from.x - track.span / 4;
         await page.mouse.move(from.x, from.y);
         await page.mouse.down();
-        for (let s = 1; s <= 5; s++) await page.mouse.move(from.x - (s * track.width) / 20, from.y, { steps: 2 });
+        for (let s = 1; s <= 5; s++) await page.mouse.move(from.x - (s * track.span) / 20, from.y, { steps: 2 });
         // Then the pointer rests before it is let go, as a hand does (brief 95, FINDING-94-quick-drag-ci). Carbon's slider
         // takes at most one move of a drag in each 16 ms, the first and not the last (node_modules/@carbon/react/lib/
         // components/Slider/Slider.js, line 70, EVENT_THROTTLE = 16, and lines 325 to 333, throttle leading only), and
@@ -3649,7 +3807,7 @@ export default {
         await page.mouse.move(to, from.y);
         await page.mouse.up();
         await page.waitForTimeout(1500);
-        const expected = Math.round(((to - track.x) / track.width) * max);
+        const expected = Math.round(((to - track.left) / track.span) * max);
         let held = null;
         if ((await page.locator(TIMELINE).count()) !== 1) wrong.push('the timeline is gone');
         else {

@@ -41,21 +41,22 @@ function drawn(atMs: number, holdMs?: number) {
   return renderToStaticMarkup(createElement(Timeline, { timeline }));
 }
 
-const sliderTag = (html: string) => /<[a-z]+\s[^>]*\brole="slider"[^>]*>/.exec(html)?.[0] ?? '';
+const sliderTag = (html: string) => /<[a-z]+\s[^>]*\btype="range"[^>]*>/.exec(html)?.[0] ?? '';
 const attribute = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1];
-/** The texts of Carbon's labels at the range's ends, in order. */
-/** The step of the input Carbon draws for the thumb (hidden, as the kit hides Carbon's text input). */
+/** The step of each input drawn: the timeline's only input is the native range input itself. */
 const stepOf = (html: string) => [...html.matchAll(/<input\s[^>]*>/g)].map((m) => attribute(m[0], 'step'));
-const ends = (html: string) => [...html.matchAll(/class="[^"]*slider__range-label[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
+/** The texts of the native input's end labels (`setting-slider__end`), in order. */
+const ends = (html: string) => [...html.matchAll(/class="[^"]*setting-slider__end[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
 
 describe('the timeline, as it draws', () => {
   it('is a slider labelled “Timeline”, id timeline, 0 to 1000 step 1, never disabled', () => {
     const html = drawn(0);
     const tag = sliderTag(html);
     expect(attribute(tag, 'id')).toBe('timeline');
-    expect(attribute(tag, 'aria-valuemin')).toBe('0');
-    expect(attribute(tag, 'aria-valuemax')).toBe('1000');
-    expect(attribute(tag, 'tabindex')).toBe('0');
+    expect(attribute(tag, 'min')).toBe('0');
+    expect(attribute(tag, 'max')).toBe('1000');
+    expect(tag.startsWith('<input ')).toBe(true); // a native input is in the tab order by itself
+    expect(attribute(tag, 'tabindex')).toBeUndefined();
     expect(html).toMatch(/<label[^>]*for="timeline"[^>]*>Timeline<\/label>/);
     expect(stepOf(html)).toEqual(['1']);
     expect(html).not.toMatch(/disabled|aria-disabled/);
@@ -63,10 +64,10 @@ describe('the timeline, as it draws', () => {
 
   it('holds the position as thousandths of the length and reads out v3’s words: “0:01 of 0:02” at 1.5 s', () => {
     const tag = sliderTag(drawn(1500));
-    expect(attribute(tag, 'aria-valuenow')).toBe('750');
+    expect(attribute(tag, 'value')).toBe('750');
     expect(attribute(tag, 'aria-valuetext')).toBe('0:01 of 0:02');
     const start = sliderTag(drawn(0));
-    expect(attribute(start, 'aria-valuenow')).toBe('0');
+    expect(attribute(start, 'value')).toBe('0');
     expect(attribute(start, 'aria-valuetext')).toBe('0:00 of 0:02');
   });
 
@@ -74,9 +75,9 @@ describe('the timeline, as it draws', () => {
     expect(ends(drawn(1500))).toEqual(['0:01', '0:02']);
     const html = drawn(15_432, 10_000);
     expect(ends(html)).toEqual(['0:15', '0:20']);
-    expect(html.indexOf('0:15<')).toBeLessThan(html.indexOf('role="slider"'));
-    expect(html.lastIndexOf('0:20<')).toBeGreaterThan(html.indexOf('role="slider"'));
+    expect(html.indexOf('0:15<')).toBeLessThan(html.indexOf('type="range"'));
+    expect(html.lastIndexOf('0:20<')).toBeGreaterThan(html.indexOf('type="range"'));
     expect(attribute(sliderTag(html), 'aria-valuetext')).toBe('0:15 of 0:20');
-    expect(attribute(sliderTag(html), 'aria-valuenow')).toBe('772');
+    expect(attribute(sliderTag(html), 'value')).toBe('772');
   });
 });
