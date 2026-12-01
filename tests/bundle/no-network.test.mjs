@@ -26,13 +26,15 @@
 // reached through a property no pattern names (`document.documentElement.parentNode` is the document) or by code made
 // from text (`Function('return this')()`, `e.constructor.constructor`); a handed-in object's methods and fields
 // (`const f = e.open`, `e.location.assign(url)` on a handed-in window, the same text as a model's field); a name built
-// at run time on a handed-in object (`el[key] = url`); a relative URL handed to a host object; a bare `top`, `parent`,
+// at run time on a handed-in object (`el[key] = url`); a relative URL handed to a host object; a route through a
+// browser global the list does not name, used directly (`navigation.navigate(url)`); a bare `top`, `parent`,
 // `opener` or `frames` alone, which is no host object (the closure's own text holds the word: "frames per second"), so
 // `let t=top` passes, though `top.open(url)` and `top.location.assign(url)` do not; anything the page that
 // holds the player does. Known false refusals: a harmless string naming an API or a host object (a description saying
 // "window"); a field named `src`, `srcset`, `href` or `poster` set on anything (`e.location.href=t`); a field named
 // `document` with `write` after it (`e.document.write(t)`); a field's own method or property bearing a name the list
-// matches as a bare word (`e.fetch(1)`, `e.addModule(t)`); `document.open()` with any number of arguments (only three
+// matches as a bare word, or merely holding it next to a `$`, which the patterns' word edges treat as an edge
+// (`e.fetch(1)`, `e.addModule(t)`, `e.$fetch(1)`, `e.fetch$(1)`); `document.open()` with any number of arguments (only three
 // open a window, but the rule counts every one); `defaultView`, `ownerDocument`, `contentWindow` or
 // `contentDocument` in any text. It shows the kept code holds none of the named routes, not that no request is ever
 // made.
@@ -226,6 +228,8 @@ describe('the exported player holds none of the named network routes, on its bui
     assert.deepEqual(networkFindings('e.document.write(t)'), ['document.write']);
     assert.deepEqual(networkFindings('e.fetch(1)'), ['fetch()']);
     assert.deepEqual(networkFindings('e.addModule(t)'), ['a worklet module (addModule)']);
+    // A name holding a listed word next to a `$` is refused too: `$` is a word edge to the patterns.
+    for (const code of ['e.$fetch(1)', 'e.fetch$(1)']) assert.deepEqual(networkFindings(code), ['fetch()'], code);
     assert.deepEqual(networkFindings('document.open()'), ['window.open']);
     // A bare `top`, `parent`, `opener` or `frames` alone is no host object, so the closure's own words pass.
     for (const code of ['var n={unit:`frames per second`}', 'var n=`The video’s frame size and frames a second.`', 'var n=`first and last frames hold`']) {
@@ -236,6 +240,8 @@ describe('the exported player holds none of the named network routes, on its bui
     // text as a model's field), a host object reached through a property no pattern names, code made from text.
     for (const code of ['e[`fe`+`tch`](t)', 'e[t]=n', 'let n=e.open;n(t)', 'e.load(t)', 'var n=`tiles/1.png`', 'e.location.assign(t)',
       'let t=document.documentElement.parentNode;t.write(e)', 'Function(`return this`)()', 'e.constructor.constructor(t)()',
+      // A browser global the list does not name, used directly.
+      'navigation.navigate(e)',
       // A bare `top` alone is no host object (the closure's own text says "frames per second"), so an alias of it passes.
       'let t=top;t.focus()']) {
       assert.deepEqual(networkFindings(code), [], code);
