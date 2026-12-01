@@ -1,12 +1,14 @@
 // CORE-03: Save and Open's properties (brief 17, proof 6). Every value is drawn from the core's own declarations, as
 // src/core/model/scene.property.test.ts draws them, so a field added there is covered here without a change; the shape
 // (ids, the lines' points, leadStart) is drawn here. Two properties: open after save gives the same project; open then
-// save is stable near the limits (CROWD-08.7). And the limits themselves, measured (sub-chat 198, at CORE-13 stage 1's
-// shape, D293): 5,000 points with 10,000 lines take 1.53 MB of project.json and 126,074 values; Open's 250,000 values
-// (D124 (b), raised from v3's MAX_TREE_NODES of 100,000) do not bind first: project.json's 2 MB does, between 6,500
-// points with 13,000 lines (1.99 MB, saved) and 6,600 with 13,200 (2.02 MB, refused). So the core's own counts (10,000
-// points, 20,000 lines: 3.06 MB, 251,074 values) cannot be saved; Save refuses such a scene in words, and never writes a
-// file Open would refuse.
+// save is stable near the limits (CROWD-08.7). And the limits themselves, measured on the saved file's shape (sub-chat
+// 200, at CORE-13 stage 1's shape, D293; the wrapper included, values and text bytes counted as json.ts counts them,
+// array indices among the keys): 5,000 points with 10,000 lines take 1,599,416 bytes of project.json (1.53 MB), 126,079
+// values and 851,858 text bytes. project.json's 8 MB (D124 (b), raised from v3's 2 MB) does not bind first: Open's
+// 250,000 values (raised from v3's MAX_TREE_NODES of 100,000) do, between 9,956 points with 19,912 lines (249,979
+// values, saved) and 9,957 with 19,914 (250,004, refused). So the core's own counts (10,000 points, 20,000 lines:
+// 3,208,629 bytes, 251,079 values, 1,726,710 text bytes) cannot be saved until CORE-13's stage 6; Save refuses such a
+// scene in words, and never writes a file Open would refuse.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../../core/config/limits';
@@ -185,24 +187,30 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses, as too large and in words, what Open would refuse: 6,600 points with 13,200 lines take over 2 MB', async () => {
-    // Just past the binding limit: 6,500 points with 13,000 lines take 1.99 MB and save (the test below).
-    expect(await saveProject({ scene: sceneAt(6_600, 13_200), images: [] }, decodeHeader)).toEqual({
+  it('refuses, as too large and in words, what Open would refuse: 9,957 points with 19,914 lines hold 250,004 values', async () => {
+    // Just past the binding limit, Open's values: 9,956 points with 19,912 lines hold 249,979 and save (the test below).
+    // Their project.json is 3.05 MB, well inside its 8 MB, so the words name the values.
+    expect(await saveProject({ scene: sceneAt(9_957, 19_914), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
         reason: 'too-large',
-        message: 'This project is too large to save: its routes and settings need 3 MB, and a file holds at most 2 MB. Nothing was saved.',
+        message: 'This project is too large to save: it holds more than 250,000 values. Nothing was saved.',
       },
     });
-  });
+  }, 30_000);
 
-  it('saves and opens 6,500 points with 13,000 lines, just inside the binding limit', async () => {
-    const project = { scene: sceneAt(6_500, 13_000), images: [] };
+  it('saves and opens 9,956 points with 19,912 lines, just inside the binding limit', async () => {
+    const project = { scene: sceneAt(9_956, 19_912), images: [] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
-  });
+  }, 30_000);
 
-  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save', async () => {
-    const result = await saveProject({ scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] }, decodeHeader);
-    expect(result).toMatchObject({ ok: false, refusal: { reason: 'too-large' } });
-  });
+  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 251,079 values', async () => {
+    expect(await saveProject({ scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] }, decodeHeader)).toEqual({
+      ok: false,
+      refusal: {
+        reason: 'too-large',
+        message: 'This project is too large to save: it holds more than 250,000 values. Nothing was saved.',
+      },
+    });
+  }, 30_000);
 });

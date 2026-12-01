@@ -8,10 +8,10 @@
 // (`authorableLoadable.test.js` :232: here the coordinates' own edges), and, from `networkBudget.test.js` :132, that a
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
-// limit (the stage plan's ruling 6; D293): the binding one is project.json's 2 MB, measured by
-// src/adapters/io/project.property.test.ts — 6,500 points with 13,000 lines save, 6,600 with 13,200 do not; Open's
-// 250,000 values come later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
-// accepts and Save refuses, in words.
+// limit (the stage plan's ruling 6; D293): the binding one is Open's 250,000 values, measured by
+// src/adapters/io/project.property.test.ts — 9,956 points with 19,912 lines save, 9,957 with 19,914 do not;
+// project.json's 8 MB comes later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
+// accepts and Save refuses, in words, until CORE-13's stage 6.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { decodeHeader } from '../../adapters/io/fixtures';
@@ -221,7 +221,8 @@ describe('what the drawing commands make, Save keeps and Open gives back', () =>
     const store = storeOf(LIMITS.points, LIMITS.lines);
     const route = routeIn(store);
     expect(store.dispatch(commands.setKind(route.id, route.points[1]?.id ?? '', 'bend'))).toEqual({ ok: true, changed: true });
-    // As the existing test expects: too large. With every stop labelled, the file's 2 MB binds before the 250,000 values.
+    // As the existing test expects: too large. Even with every stop labelled, the 250,000 values bind before the file's
+    // 8 MB (sub-chat 200 read the words: "it holds more than 250,000 values").
     const saved = await saveProject(store.getState().project, decodeHeader);
     expect(saved).toMatchObject({ ok: false, refusal: { reason: 'too-large' } });
     if (!saved.ok) expect(saved.refusal.message).toMatch(/^This project is too large to save: .* Nothing was saved\.$/);

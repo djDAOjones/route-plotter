@@ -6,8 +6,13 @@ export const ARCHIVE_LIMITS = Object.freeze({
   zipBytes: 50 * 1024 * 1024,
   /** Entries in the ZIP (v3/src/services/ImageAssetService.js:24–32, MAX_ENTRIES). */
   entries: 256,
-  /** project.json, as bytes (MAX_PROJECT_JSON_BYTES, ibid.). */
-  projectJsonBytes: 2 * 1024 * 1024,
+  /**
+   * project.json, as bytes. v3's MAX_PROJECT_JSON_BYTES (ibid.) was 2 MB; v4 holds 8 MB (D124 (b), the owner's "raise
+   * the file's limits so a full scene always saves", and D293): CORE-13's line looks take some projects the tests
+   * promise past 2 MB (up to 2.03 MB measured); at 8 MB, Open's 250,000 values bind first. Save and Open both read it
+   * here.
+   */
+  projectJsonBytes: 8 * 1024 * 1024,
   /** Everything in the ZIP once inflated (MAX_DECOMPRESSED_BYTES, ibid.). */
   inflatedBytes: 64 * 1024 * 1024,
 });
