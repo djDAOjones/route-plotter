@@ -26,6 +26,12 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-01 — STACK-09 — Item C's next part goes ahead as STACK-09 while the slider waits for the owner's merge
+**Decision:** Item C's third part, "the determinism guard widened to `features/*/model`, `features/*/draw` and `player/compose.ts`; a no-network check on the player", becomes its own item, STACK-09, on its own branch and draft pull request, in two stages (the guard, then the no-network check); chosen by the orchestrator (the lane's D289) under the owner's standing word to carry on, listed for his review, the ID his to rename. Because it needs nothing from the slider's pull request and touches none of its files, and the owner's order puts it before CORE-08 and CORE-10.
+**Rationale:** The slider (#200) is ready and waits for the owner's merge, and his order of 27 Nov puts the slider before CORE-13, so CORE-13 waits. Stage 1 widens `src/core/model/purity.test.ts` in place: the same program and checker read the 12 model files, 7 draw files and the composer, each named by its real path; all pass on `main`'s code; plants in each place, and on copies of real files, fail with their file and line. "`src/exported/player.ts` wired to the real player" stays CORE-10's. Item file: project/items/STACK-09.md.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-01 — CORE-17 — The preview's late resize is mended first, as its own item from the slider trial
 **Decision:** The slider trial's mend to `Preview.tsx` (the room measured at once when the page's content changes, not a task later) goes to `main` first as its own item, CORE-17, on its own branch and draft pull request, before the slider replacement (CORE-16); chosen by the orchestrator (the lane's D286) under the owner's standing word to carry on, listed for his review, the ID his to rename. Because the fix helps every open, not only the slider's, and needs none of the slider's files.
 **Rationale:** Sub-chat 186 found, under decision 6 of 27 Nov 2026 (the slider trial), that just after a project opens the preview grew a task after "Project opened" and pushed the timeline down 47 CSS px (1280 × 800, CPU slowed 6 times); sub-chat 187 mended it in `Preview.tsx` alone and gpt-6-astra found the mend sound, asking only for narrower wording, carried here. Measured on this branch: one box/room state from the words to the click in 18 of 18 probe tries on `main`'s slider (two on `main`'s build), rest sizes identical, layout count over 10 s of playback unchanged. Item file: project/items/CORE-17.md.
