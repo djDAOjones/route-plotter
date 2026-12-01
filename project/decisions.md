@@ -32,6 +32,12 @@
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-01 — CORE-17 — The preview's late resize is mended first, as its own item from the slider trial
+**Decision:** The slider trial's mend to `Preview.tsx` (the room measured at once when the page's content changes, not a task later) goes to `main` first as its own item, CORE-17, on its own branch and draft pull request, before the slider replacement (CORE-16); chosen by the orchestrator (the lane's D286) under the owner's standing word to carry on, listed for his review, the ID his to rename. Because the fix helps every open, not only the slider's, and needs none of the slider's files.
+**Rationale:** Sub-chat 186 found, under decision 6 of 27 Nov 2026 (the slider trial), that just after a project opens the preview grew a task after "Project opened" and pushed the timeline down 47 CSS px (1280 × 800, CPU slowed 6 times); sub-chat 187 mended it in `Preview.tsx` alone and gpt-6-astra found the mend sound, asking only for narrower wording, carried here. Measured on this branch: one box/room state from the words to the click in 18 of 18 probe tries on `main`'s slider (two on `main`'s build), rest sizes identical, layout count over 10 s of playback unchanged. Item file: project/items/CORE-17.md.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-11-28 — STACK-08 — A refusal to open a file says what to choose instead
 **Decision:** Each of io's refusals to open a file now says what to choose instead, before "Nothing was opened.": a project saved by Route Plotter v4, unchanged, smaller, or saved by this preview, as the cause asks. Because WCAG 3.3.3 asks for a known correction, and the six input rows wait on it (D280).
 **Rationale:** The owner's decisions file of 27 Nov 2026 puts "`user-input` … set to present … with evidence" before CORE-07; sub-chat 147 found the sentence for a file that is no project named the problem but no fix (the lane's FINDING-147), and gpt-6-astra asked the same of every refusal with a known remedy, other previews in particular. Words only; Save's refusals wait for the item that offers Save. D280 stands unless the owner objects.
