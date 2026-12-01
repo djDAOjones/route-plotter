@@ -18,7 +18,7 @@ Just after a project opens, the loading notice above the columns and the play ba
 
 Updated: 2026-12-01
 
-Next step: gpt-6-astra's review, then the owner's merge, before the slider replacement (CORE-16).
+Next step: None; the item closed by pull request #199, merged 2026-12-01.
 
 Open question: None.
 
