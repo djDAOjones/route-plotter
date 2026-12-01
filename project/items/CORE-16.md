@@ -32,3 +32,4 @@ Open question: None.
 
 - 2026-12-01 — Built from the trial's reviewed files (sub-chats 181-187) less the preview mend, which is CORE-17's. The trial's copy of `settingControls.test.ts` was folded back into it; `Timeline.test.ts` now finds the slider as the native input (readings only).
 - 2026-12-01 — The slider plants of 181-187 (planted bubble, displaced thumb, a fill that ignores its variable, faint knobs) need a hand-run browser probe, so none was added to the suite; their results stay in the trial's probe logs.
+- 2026-12-01 — `main` brought into the branch by a merge commit after CORE-17 (the preview's late-resize fix, #199) merged first; records resolved keeping both items' words. With the fix in, the timeline press reached the middle 8 of 8 tries with the processor slowed six times (0 of 8 before it) and 10 of 10 at normal speed; `the-late-echo` passed alone 5 runs of 5; `npm run check:v4` exit 0 with `main`'s counts.
