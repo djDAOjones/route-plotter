@@ -14,7 +14,8 @@
 // src/player/compose.ts:22, :28 and :51), so nothing is allowed: no data: or blob: URL, no element, no Image.
 // The host objects are `document`, `window`, `self`, `globalThis`, `navigator` and `location` named bare, and, named as
 // a property of a host object, those six and the windows `top`, `parent`, `opener` and `frames`, through any chain of
-// such names (`window.document`, `document.location`, `window.top.document`). Each may be used only by naming a property
+// such names (`window.document`, `document.location`, `window.top.document`); such a chain may also start at a bare
+// `top`, `parent`, `opener` or `frames` (`top.location`, `frames?.document`), though alone these four are no host object. Each may be used only by naming a property
 // on it in the same expression; kept under another name, destructured, passed on or indexed (`let t=window.document`,
 // `const {write} = document`, `globalThis[name]`), it is refused, since what is done with it after can no longer be read.
 // `defaultView`, `ownerDocument`, `contentWindow` and `contentDocument`, which hand back a window or document, are refused
@@ -26,11 +27,13 @@
 // from text (`Function('return this')()`, `e.constructor.constructor`); a handed-in object's methods and fields
 // (`const f = e.open`, `e.location.assign(url)` on a handed-in window, the same text as a model's field); a name built
 // at run time on a handed-in object (`el[key] = url`); a relative URL handed to a host object; a bare `top`, `parent`,
-// `opener` or `frames`, which are not host objects when named bare (the closure's own text holds the word: "frames per
-// second"), so `top.location.assign(url)` and `let t=top` pass, though `top.open(url)` does not; anything the page that
+// `opener` or `frames` alone, which is no host object (the closure's own text holds the word: "frames per second"), so
+// `let t=top` passes, though `top.open(url)` and `top.location.assign(url)` do not; anything the page that
 // holds the player does. Known false refusals: a harmless string naming an API or a host object (a description saying
 // "window"); a field named `src`, `srcset`, `href` or `poster` set on anything (`e.location.href=t`); a field named
-// `document` with `write` after it (`e.document.write(t)`); `defaultView`, `ownerDocument`, `contentWindow` or
+// `document` with `write` after it (`e.document.write(t)`); a field's own method or property bearing a name the list
+// matches as a bare word (`e.fetch(1)`, `e.addModule(t)`); `document.open()` with any number of arguments (only three
+// open a window, but the rule counts every one); `defaultView`, `ownerDocument`, `contentWindow` or
 // `contentDocument` in any text. It shows the kept code holds none of the named routes, not that no request is ever
 // made.
 import { strict as assert } from 'node:assert';
@@ -46,12 +49,14 @@ const BUILT = join(ROOT, 'dist', 'player', 'player.js');
 
 // The host objects. Named bare, each is one; named as a property of a host object (`window.document`,
 // `document.location`, `self?.navigator`, `window.parent`, `window.top.document`), each of these is one too, along
-// with the windows a window names (`top`, `parent`, `opener`, `frames`). After any other receiver (`e.location`, a
+// with the windows a window names (`top`, `parent`, `opener`, `frames`). A chain may start at one of those four too
+// (`top.location`, `frames?.location`); alone they are no host object, as the closure's own text holds the word
+// ("frames per second"). After any other receiver (`e.location`, a
 // field of the project's own model) the name is no host object.
 const BARE = 'document|window|self|globalThis|navigator|location';
 const REACHED = `${BARE}|top|parent|opener|frames`;
 const asHost = (names) => `(?:(?<=(?:^|[^\\w$.]))(?:${names.replace(/\|(?:top|parent|opener|frames)\b/g, '')})`
-  + `|(?<=(?:^|[^\\w$.])(?:${BARE})\\s*\\??\\.\\s*(?:(?:${REACHED})\\s*\\??\\.\\s*)*)(?:${names}))\\b`;
+  + `|(?<=(?:^|[^\\w$.])(?:${REACHED})\\s*\\??\\.\\s*(?:(?:${REACHED})\\s*\\??\\.\\s*)*)(?:${names}))\\b`;
 // A host object named other than as `name.property` or `name?.property`; an object key of that name (`{location:e}`,
 // a property of the project's own) is not one.
 const HOST = new RegExp(`${asHost(REACHED)}(?!\\s*\\??\\.\\s*[\\w$])`, 'g');
@@ -91,9 +96,9 @@ export const NETWORK = [
     + /\s*(?:(?:[|&?]{2}|\+)?=(?!=)|\??\.\s*(?:(?:href|host|hostname|pathname|port|protocol|search|hash)\s*(?:[|&?]{2}|\+)?=(?!=)|assign\b|replace\b|reload\b))/.source)],
   // A host object's `open`, however the host is reached (`window.frames.open`, `self?.top.open`; `document.open` with
   // three arguments opens a window too), or a bare `top`, `parent`, `opener` or `frames` with `open` after it, or `open(`
-  // called bare. After any other receiver (`e.self.open(t)`) it is a field's method, not a host's.
+  // or `open?.(` called bare. After any other receiver (`e.self.open(t)`) it is a field's method, not a host's.
   ['window.open', new RegExp(`(?:${asHost(REACHED)}|(?<![\\w$.])(?:top|parent|opener|frames)\\b)`
-    + /\s*\??\.\s*open\b|(?<![\w$.])open\s*\(/.source)],
+    + /\s*\??\.\s*open\b|(?<![\w$.])open\s*(?:\?\.\s*)?\(/.source)],
   ['a host object aliased, destructured, passed on or indexed', { test: aliasesAHost }],
   // A window or document handed back by an element or document; the closure has no need of any.
   ['a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
@@ -164,6 +169,9 @@ describe('the exported player holds none of the named network routes, on its bui
     'content-window-open': 'a window or document reached from a page part (defaultView, ownerDocument, contentWindow, contentDocument)',
     // Codex 199's round 3: a host's `open` reached through a host's property.
     'window-frames-open': 'window.open',
+    // Codex 201's round 4: a chain that starts at a bare window, and `open` called bare with optional chaining.
+    'top-location-assign': 'location changed', 'frames-location-assign': 'location changed',
+    'open-optional-call': 'window.open',
   };
 
   test('every kind of request has a plant, and every plant a kind', () => {
@@ -196,31 +204,40 @@ describe('the exported player holds none of the named network routes, on its bui
     // But a field named `src`, `srcset`, `href` or `poster` is refused when set on anything, as an element's would be.
     assert.deepEqual(networkFindings('e.location.href=t'), ['a URL set on an element']);
     // A host object's location set or sent, however the location is reached, is refused.
-    for (const code of ['location.hash=t', 'window.location.hash=t', 'document.location.search=t', 'self?.location.assign(e)', 'window.top.location.hash=e']) {
+    for (const code of ['location.hash=t', 'window.location.hash=t', 'document.location.search=t', 'self?.location.assign(e)', 'window.top.location.hash=e',
+      'top.location.assign(e)', 'frames?.location.assign(e)', 'parent.location.hash=e', 'opener.location.reload()']) {
       assert.deepEqual(networkFindings(code), ['location changed'], code);
     }
     // A name built at run time on a host object is refused, as the object is indexed; so is a host object reached
     // through host objects' properties and kept under another name.
-    for (const code of ['globalThis[`fe`+`tch`](e)', 'let t=window.top.document;t.write(e)', 'let t=globalThis.navigator;t.vibrate(1)', 'let t=window.frames[0]']) {
+    for (const code of ['globalThis[`fe`+`tch`](e)', 'let t=window.top.document;t.write(e)', 'let t=globalThis.navigator;t.vibrate(1)', 'let t=window.frames[0]', 'let t=top.document;t.title=e']) {
       assert.deepEqual(networkFindings(code), ['a host object aliased, destructured, passed on or indexed'], code);
     }
     // A host object's `open` is refused however the host is reached, and a bare `top`, `parent`, `opener` or `frames`
     // with `open` after it; after any other receiver `open` is a field's method and passes.
-    for (const code of ['window.frames.open(e)', 'self?.top.open(e)', 'document.open(e,t,n)', 'frames.open(e)', 'top?.open(e)', 'window.open(e)']) {
+    for (const code of ['window.frames.open(e)', 'self?.top.open(e)', 'document.open(e,t,n)', 'frames.open(e)', 'top?.open(e)', 'window.open(e)', 'open?.(e)', 'open?. (e)']) {
       assert.deepEqual(networkFindings(code), ['window.open'], code);
     }
     for (const code of ['e.self.open(t)', 'e.globalThis.open(t)', 'e.window.open(t)', 'e.top.open(t)', 'e.frames.open(t)']) {
       assert.deepEqual(networkFindings(code), [], code);
     }
-    // Still refused, a known false refusal: a field named `document` with `write` after it.
+    // Still refused, known false refusals: a field named `document` with `write` after it; a field's own method bearing
+    // a name the list matches as a bare word; `document.open()` with fewer than three arguments.
     assert.deepEqual(networkFindings('e.document.write(t)'), ['document.write']);
+    assert.deepEqual(networkFindings('e.fetch(1)'), ['fetch()']);
+    assert.deepEqual(networkFindings('e.addModule(t)'), ['a worklet module (addModule)']);
+    assert.deepEqual(networkFindings('document.open()'), ['window.open']);
+    // A bare `top`, `parent`, `opener` or `frames` alone is no host object, so the closure's own words pass.
+    for (const code of ['var n={unit:`frames per second`}', 'var n=`The video’s frame size and frames a second.`', 'var n=`first and last frames hold`']) {
+      assert.deepEqual(networkFindings(code), [], code);
+    }
     // Not seen: names built at run time on a handed-in object, an alias of a handed-in object's method, a URL a
     // handed-in object loads by a method no pattern names, a relative URL, a handed-in window's location (the same
     // text as a model's field), a host object reached through a property no pattern names, code made from text.
     for (const code of ['e[`fe`+`tch`](t)', 'e[t]=n', 'let n=e.open;n(t)', 'e.load(t)', 'var n=`tiles/1.png`', 'e.location.assign(t)',
       'let t=document.documentElement.parentNode;t.write(e)', 'Function(`return this`)()', 'e.constructor.constructor(t)()',
-      // A bare `top` or `frames` is no host object (the closure's own text says "frames per second"), save for its `open`.
-      'top.location.assign(e)', 'frames.location.assign(e)', 'let t=top;t.focus()']) {
+      // A bare `top` alone is no host object (the closure's own text says "frames per second"), so an alias of it passes.
+      'let t=top;t.focus()']) {
       assert.deepEqual(networkFindings(code), [], code);
     }
   });
