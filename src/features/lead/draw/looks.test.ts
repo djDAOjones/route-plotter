@@ -9,13 +9,13 @@ import type { Frame } from '../../../adapters/render/layers';
 import { Recorder } from '../../../adapters/render/recorder';
 import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
 import { composeTimeline, leadAt } from '../../../core/timing/timeline';
-import { CATALOGUE } from '../../catalogue';
-import { LEAD } from './lead';
+import { LEAD } from '../model/lead';
+import { LEAD_DRAWINGS } from './lead';
 
-/** The lead's drawing, as the composer reaches it: through the catalogue. */
+/** The lead's own head drawing, the one the catalogue gives the composer. */
 const leadHead = (() => {
-  const layer = CATALOGUE.route.find((feature) => feature.id === 'lead')?.layers.leadHead;
-  if (layer === undefined) throw new Error('the catalogue has no lead head layer');
+  const layer = LEAD_DRAWINGS.leadHead;
+  if (layer === undefined) throw new Error('the lead has no head drawing');
   return layer;
 })();
 
