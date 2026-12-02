@@ -176,6 +176,13 @@ export const MARKER_SETTINGS = {
     description: 'How large a stop’s marker is drawn.',
   }),
   colour: colour({ default: VERMILLION, description: 'The colour of a stop’s marker.' }),
+  // CORE-13 stage 4 (D301): v3's route-wide markerStyle (v3/src/main.js:234), its four: a stop of its own may also be
+  // its own picture (POINT_FIELDS.markerStyle). Default v3's dot.
+  style: choice({
+    choices: ['dot', 'square', 'flag', 'none'],
+    default: 'dot',
+    description: 'How a stop’s marker is drawn: a dot, a square, a flag or none.',
+  }),
 };
 
 export const LABEL_SETTINGS = {

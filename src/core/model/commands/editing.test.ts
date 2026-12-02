@@ -34,12 +34,15 @@ const checked = (route: Route) => checkScene({ ...newScene(counter('s')), routes
  * A route of the named points (ids as given, x by place) and lines given as `'A>B'` (one way) or `'A=B'` (both ways),
  * ids `l1`, `l2`, … in the order given; the first point is the lead's start unless `leadStart` says otherwise.
  */
+/** A point's own marker fields, each empty (CORE-13 stage 4, D301). */
+const NO_OWN_MARKER = { markerStyle: null, markerSize: null, markerColour: null, markerPicture: null, markerRotation: null, markerTurn: null } as const;
+
 function drawn(points: string, lines: string[], leadStart?: string): Route {
   const ids = points.split(' ');
   const route = newRoute(counter('r'));
   return frozen({
     ...route,
-    points: ids.map((id, i) => ({ id, x: i / 10, y: 0.5, kind: 'stop' as const, label: id, pauseMs: 0 })),
+    points: ids.map((id, i) => ({ id, x: i / 10, y: 0.5, kind: 'stop' as const, label: id, pauseMs: 0, ...NO_OWN_MARKER })),
     lines: lines.map((line, i) => {
       const [from = '', to = ''] = line.split(/[>=]/);
       return { id: `l${String(i + 1)}`, from, to, direction: line.includes('=') ? 'both ways' : 'one way', speedFactor: 1,
@@ -303,8 +306,8 @@ describe('duplicating points (D238, answered 25 Nov: copies, as built)', () => {
     const { route: after, points } = done(duplicatePoints(route, counter('d'), ['C', 'B']));
     expect(points).toEqual(['d1', 'd2']);
     expect(after.points.slice(3)).toEqual([
-      { id: 'd1', x: 0.2 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'bend', label: 'C', pauseMs: 0 },
-      { id: 'd2', x: 0.1 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'stop', label: 'B', pauseMs: 500 },
+      { id: 'd1', x: 0.2 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'bend', label: 'C', pauseMs: 0, ...NO_OWN_MARKER },
+      { id: 'd2', x: 0.1 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'stop', label: 'B', pauseMs: 500, ...NO_OWN_MARKER },
     ]);
     expect(after.points.slice(0, 3)).toEqual(route.points);
     expect(after.marks).toBe(route.marks);

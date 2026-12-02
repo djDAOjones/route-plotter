@@ -31,7 +31,7 @@ import { endMark, greyDot, guideDot, hoverRing, selectionRect, selectionRing, st
 import type { Frame } from '../../../adapters/render/layers';
 import type { DrawContext } from '../../../adapters/render/context';
 import type { Route } from '../../../core/model/scene';
-import { lookOf, type MarkerLook } from '../model/look';
+import { lookOf, stretchColoursOf, type MarkerLook, type OwnMarker } from '../model/look';
 
 /** A point by its route's id and its own. */
 interface PointRef {
@@ -46,10 +46,13 @@ export interface PointChoices {
   readonly hovered?: PointRef | null;
 }
 
-/** The look a route's stops are drawn with, from its settings in the frame: the markers' one place (D144); a test may hand another. */
-type LookFor = (settings: Route['settings']) => MarkerLook;
+/**
+ * A stop's look, from its route's settings in the frame, its own fields and its stretch's own colour: the markers' one
+ * place (`lookOf`, D301), read once a stop as the markers' layer reads it; a test may hand another.
+ */
+type LookFor = (settings: Route['settings'], stop: OwnMarker, stretchColour: string | null) => MarkerLook;
 
-const lookOfSettings: LookFor = (settings) => lookOf(settings.markers);
+const lookOfSettings: LookFor = (settings, stop, stretchColour) => lookOf(settings.markers, stop, stretchColour);
 
 /** The ids chosen on each route, so each route's points are walked once whatever the number chosen. */
 function byRoute(refs: readonly PointRef[]): ReadonlyMap<string, ReadonlySet<string>> {
@@ -60,6 +63,11 @@ function byRoute(refs: readonly PointRef[]): ReadonlyMap<string, ReadonlySet<str
     routes.set(routeId, ids);
   }
   return routes;
+}
+
+/** A stop's marker's radius on screen, as the markers' layer draws it, times the frame's zoom. */
+function halfOf(look: MarkerLook, frame: Frame, screen: Screen): number {
+  return look.size * frame.scale * screen.zoom;
 }
 
 /** A picture's and a square's selection is a rectangle round the marker's box (:2439–2456); every other look's a ring. */
@@ -135,9 +143,7 @@ export function pointOverlay(routeIds: readonly string[], choices: PointChoices,
       const route = screen.routes.get(id);
       if (route === undefined) continue;
       const chosen = selected.get(id) ?? NONE;
-      const look = lookFor(route.settings);
-      const half = look.size * frame.scale * screen.zoom;
-      const boxedLook = boxed(look, frame);
+      const stretchColourOf = stretchColoursOf(route.shape.lines);
       const pointer = hovered?.routeId === id ? hovered.pointId : null;
       for (const point of route.shape.points) {
         const at = screen.place(point);
@@ -146,9 +152,13 @@ export function pointOverlay(routeIds: readonly string[], choices: PointChoices,
         if (isBend) greyDot(context, at, bend, BEND.edge * frame.scale * unit);
         if (chosen.has(point.id)) {
           if (isBend) selectionRing(context, at, bend + 3 * unit, 2 * unit);
-          else selectStop(context, at, half, boxedLook, unit);
+          else {
+            const look = lookFor(route.settings, point, stretchColourOf(point.id));
+            selectStop(context, at, halfOf(look, frame, screen), boxed(look, frame), unit);
+          }
         } else if (point.id === pointer) {
-          hover = { at, radius: (isBend ? bend : half) + 6 * unit };
+          const radius = isBend ? bend : halfOf(lookFor(route.settings, point, stretchColourOf(point.id)), frame, screen);
+          hover = { at, radius: radius + 6 * unit };
         }
       }
     }

@@ -28,7 +28,7 @@ function routeOf(specs: readonly string[], options: Options = {}) {
   const ids = [...new Set(lines.flatMap((line) => [line.from, line.to]))];
   const points = ids.map((id, i): Point => {
     const kind = options.bends?.includes(id) ? 'bend' : 'stop';
-    return { id, x: i / 10, y: 0.5, kind, label: '', pauseMs: options.pauses?.[id] ?? 0 };
+    return { id, x: i / 10, y: 0.5, kind, label: '', pauseMs: options.pauses?.[id] ?? 0, markerStyle: null, markerSize: null, markerColour: null, markerPicture: null, markerRotation: null, markerTurn: null };
   });
   const lead = { ...defaultsOf(LEAD_SETTINGS), speed: 0.1, ...options.lead };
   return { points, lines, leadStart: ids[0] ?? null, settings: { lead } };

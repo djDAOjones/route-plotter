@@ -610,6 +610,24 @@ describe('the store checks the scene with the project’s pictures in view, as O
     expect(store.open(naming('gone', [PICTURE]))).toMatchObject({ ok: false, refusal: { why: 'invalid', problems: [{ path: PATH, rule: 'reference' }] } });
   });
 
+  // CORE-13 stage 4 (D301): a stop's own picture is the same reference, checked the same way.
+  const stopNaming = (picture: string, images: Project['images']): Project => {
+    const { project } = twoStops();
+    const [route] = project.scene.routes;
+    if (route === undefined) throw new Error('no route');
+    const points = route.points.map((point, i) => (i === 0 ? { ...point, markerStyle: 'custom' as const, markerPicture: picture } : point));
+    return { scene: { ...project.scene, routes: [{ ...route, points }] }, images };
+  };
+
+  it('accepts a stop naming a picture it holds, and refuses one naming a picture it does not, naming the field', () => {
+    expect(storeOf(stopNaming('own', [PICTURE])).getState().project.scene.routes[0]?.points[0]?.markerPicture).toBe('own');
+    expect(() => storeOf(stopNaming('gone', [PICTURE]))).toThrow(RangeError);
+    expect(storeOf(twoStops().project).open(stopNaming('gone', [PICTURE]))).toMatchObject({
+      ok: false,
+      refusal: { why: 'invalid', problems: [{ path: 'routes[0].points[0].markerPicture', rule: 'reference' }] },
+    });
+  });
+
   it('refuses a command whose result names a picture the project does not hold, and changes nothing', () => {
     const { project, route } = twoStops();
     const store = storeOf({ ...project, images: [PICTURE] });

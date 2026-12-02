@@ -6,8 +6,8 @@
 // the wrapper included, values and text bytes counted as json.ts counts them, array indices among the keys; a MB is
 // 1,048,576 bytes, as ARCHIVE_LIMITS counts it): 5,000 points with 10,000 lines take 1,734,632 bytes of project.json
 // (1.65 MB), 136,367 values and 905,378 text bytes. project.json's 8 MB (D124 (b), raised from v3's 2 MB) does not bind
-// first: Open's 250,000 values (raised from v3's MAX_TREE_NODES of 100,000) do, between 9,208 points with 18,416 lines
-// (249,983 values, saved) and 9,209 with 18,418 (250,010, refused). So the core's own counts (10,000 points, 20,000
+// first: Open's 250,000 values (raised from v3's MAX_TREE_NODES of 100,000) do, between 7,533 points with 15,066 lines
+// (249,990 values, saved) and 7,534 with 15,068 (250,023, refused). So the core's own counts (10,000 points, 20,000
 // lines: 3,473,845 bytes, 3.31 MB; 271,367 values; 1,830,230 text bytes, 1.75 MB) cannot be saved until CORE-13's stage 6;
 // Save refuses such a scene in words, and never writes a file Open would refuse.
 import fc from 'fast-check';
@@ -216,10 +216,10 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses, as too large and in words, what Open would refuse: 9,209 points with 18,418 lines hold 250,010 values', async () => {
-    // Just past the binding limit, Open's values: 9,208 points with 18,416 lines hold 249,983 and save (the test below).
+  it('refuses, as too large and in words, what Open would refuse: 7,534 points with 15,068 lines hold 250,023 values', async () => {
+    // Just past the binding limit, Open's values: 7,533 points with 15,066 lines hold 249,990 and save (the test below).
     // Their project.json is 3,198,460 bytes (3.05 MB), well inside its 8 MB, so the words name the values.
-    expect(await saveProject({ scene: sceneAt(9_209, 18_418), images: [] }, decodeHeader)).toEqual({
+    expect(await saveProject({ scene: sceneAt(7_534, 15_068), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
         reason: 'too-large',
@@ -228,8 +228,8 @@ describe('Save and Open’s properties', () => {
     });
   });
 
-  it('saves and opens 9,208 points with 18,416 lines, just inside the binding limit', async () => {
-    const project = { scene: sceneAt(9_208, 18_416), images: [] };
+  it('saves and opens 7,533 points with 15,066 lines, just inside the binding limit', async () => {
+    const project = { scene: sceneAt(7_533, 15_066), images: [] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 

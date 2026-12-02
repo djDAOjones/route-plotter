@@ -6,7 +6,7 @@ import { MARKER_SETTINGS } from '../../../core/config/settings';
 import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
 import type { Values } from '../../../core/schema/field';
-import { lookOf, type MarkerLook } from './look';
+import { lookOf, stretchColoursOf, type MarkerLook } from './look';
 import { timingOf } from './timing';
 
 type Settings = Values<typeof MARKER_SETTINGS>;
@@ -15,18 +15,19 @@ type Shape = RouteInput<Settings>['route']['shape'];
 /** Two places on the picture, from and to: the drawing measures the course's angle on the canvas, as the head's does. */
 export type Course = readonly [ImagePoint, ImagePoint];
 
-/** One stop's marker in a frame: where it stands, its size as a share of the look's (v3's waypointScale), its course. */
+/** One stop's marker in a frame: its look, where it stands, its size as a share of the look's (v3's waypointScale), its course. */
 interface Marker {
   readonly pointId: string;
+  /** The stop's own look, else the route's (D301, `lookOf`). */
+  readonly look: MarkerLook;
   readonly at: ImagePoint;
   readonly scale: number;
   /** The way a picture turned under `auto` points, or null for a stop on no line. */
   readonly course: Course | null;
 }
 
-/** What the markers draw in a frame: one look, and a marker for each stop shown. */
+/** What the markers draw in a frame: a marker for each stop shown, each in its own look. */
 export interface MarkersDrawing {
-  readonly look: MarkerLook;
   readonly markers: readonly Marker[];
 }
 
@@ -53,23 +54,24 @@ function coursesOf({ points, lines }: Shape): (point: Shape['points'][number]) =
   };
 }
 
-/** The module's evaluation, once a route a frame: the stops' markers now; none when the settings say never. */
+/** The module's evaluation, once a route a frame: the stops' markers now, each in its own look; none when the settings say never. */
 function evaluate({ settings, route, timeMs }: RouteInput<Settings>): Evaluation<MarkersDrawing> {
-  const look = lookOf(settings);
   const { appearance } = settings;
-  if (appearance === 'never') return { ok: true, value: { look, markers: [] } };
+  if (appearance === 'never') return { ok: true, value: { markers: [] } };
   const stops = route.shape.points.filter((point) => point.kind === 'stop');
   const scaleOf = timingOf(route.timeline, new Set(stops.map((point) => point.id)), timeMs);
   const courseOf = coursesOf(route.shape);
+  const stretchColourOf = stretchColoursOf(route.shape.lines);
   const markers = stops
     .map((point) => ({
       pointId: point.id,
+      look: lookOf(settings, point, stretchColourOf(point.id)),
       at: { x: point.x, y: point.y },
       scale: appearance === 'always' ? 1 : scaleOf(point.id, appearance),
       course: courseOf(point),
     }))
     .filter((marker) => marker.scale > 0);
-  return { ok: true, value: { look, markers } };
+  return { ok: true, value: { markers } };
 }
 
 export const MARKERS: RouteFeatureModel<typeof MARKER_SETTINGS, MarkersDrawing> = {

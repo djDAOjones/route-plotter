@@ -59,6 +59,53 @@ export const POINT_FIELDS = {
   kind: choice({ choices: ['stop', 'bend'], default: 'stop', description: 'Whether the point is a stop or a bend.' }),
   label: text({ default: '', maxLength: LIMITS.textLength, description: 'The stop’s label.' }),
   pauseMs: PAUSE_SETTINGS.pauseMs,
+  // CORE-13 stage 4 (D301): v3's per-stop marker (v3/src/models/Waypoint.js:55–57, :128–131: markerStyle, dotSize,
+  // dotColor, customImageAssetId, customImageRotation, customImageRotationOffset), stage 1's pattern: each empty
+  // (null) unless set, and empty means as the route, in v3's order (RenderingService.js:2319, :2322, :2398; the colour
+  // first falls to the stop's stretch's own colour, as v3's segmentColor). A bend keeps them and shows no marker (D144).
+  markerStyle: optional({
+    of: choice({
+      choices: ['dot', 'square', 'flag', 'custom', 'none'],
+      default: 'dot',
+      description: 'A dot, a square, a flag, your own picture, or no marker.',
+    }),
+    description: 'How the stop’s marker is drawn; empty, as the route’s markers are.',
+  }),
+  markerSize: optional({
+    of: MARKER_SETTINGS.size,
+    description: 'How large the stop’s marker is drawn; empty, as large as the route’s.',
+  }),
+  markerColour: optional({
+    of: MARKER_SETTINGS.colour,
+    description: 'The stop’s marker colour; empty, its stretch’s own colour, else the route’s marker colour.',
+  }),
+  // As the head's own picture (LEAD_SETTINGS.headPicture, D297): one of the project's pictures, checked by this
+  // declaration at open and by `checkScene` in the editor.
+  markerPicture: optional({
+    of: reference({ list: 'images', description: 'One of the project’s pictures, by its id.' }),
+    description: 'Your own picture for the stop’s marker, drawn when the marker is your own picture; empty for none.',
+  }),
+  markerRotation: optional({
+    of: choice({
+      choices: ['fixed', 'auto'],
+      default: 'fixed',
+      description: 'Whether the picture stays upright or turns along the route.',
+    }),
+    description: 'Whether the stop’s picture stays upright or turns along the route; empty, upright.',
+  }),
+  // v3's only range for it is its open's clamp, ±1,000,000 (v3/src/app/persistence.js:259); v4 takes the head's,
+  // −180 to 180 whole degrees (headTurn), which reaches every turn.
+  markerTurn: optional({
+    of: number({
+      default: 0,
+      min: -180,
+      max: 180,
+      unit: 'degrees',
+      integer: true,
+      description: 'A further turn of the picture, in degrees, when it turns along the route.',
+    }),
+    description: 'A further turn of the stop’s picture when it turns along the route; empty, none.',
+  }),
 };
 
 export const LINE_FIELDS = {
