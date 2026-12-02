@@ -5,9 +5,11 @@
 // and 216 measured, counted as json.ts counts, the wrapper included; MB = 1,048,576 bytes): the full scene (10,000
 // points, 20,000 lines) with every line, stop marker and stop label its own look, every point marked both a start and
 // an end, every route setting at its longest, every text 40 emoji, UUID ids and one picture takes 12,747,934 bytes of
-// project.json (12.16 MB), 471,402 values and up to 9,542,644 text bytes (9.10 MB); Open's limits are now 15 MB,
-// 570,000 values and 11 MB of text, each that and about a fifth more, so the full scene saves and the core's own
-// limits bind first. Unmarked, the same scene takes 11,507,966 bytes, 411,402 values and 8,493,754 text bytes. History: stage 5's 2 MB of text bound at
+// project.json (12.16 MB), 471,402 values and up to 9,542,644 text bytes (9.10 MB); with the format's most pictures
+// (128; sub-chat 217) 12,756,316 bytes, 471,783 values and up to 9,549,521 text bytes, the most within that basis (it
+// leaves out ids at their longest, texts past 40 emoji and scene settings away from their defaults, and its picture
+// references name 'image0'). Open's limits are now 15 MB, 570,000 values and 11 MB of text, each that and about a
+// fifth more, so the full scene saves within the basis and the core's own limits bind first. Unmarked, the same scene takes 11,507,966 bytes, 411,402 values and 8,493,754 text bytes. History: stage 5's 2 MB of text bound at
 // 5,704 points saved, 5,705 refused (4,571/4,572 with every own look); stage 4's 250,000 values at 7,533/7,534.
 // Past the new limits Save refuses in words and never writes a file Open would refuse.
 import fc from 'fast-check';
@@ -262,8 +264,9 @@ describe('Save and Open’s properties', () => {
   }, 120_000);
 
   it('saves and opens the full scene with every look set: every route setting, point and line at its longest, every point marked a start and an end, texts 40 emoji, ids as the app makes them, a picture (D304)', async () => {
-    // Sub-chat 216's case (d+m): 12,747,934 bytes of project.json (12.16 MB), 471,402 values, 9,466,530 text bytes
-    // (9.03 MB); the same in one route holds 9,542,644 text bytes. Inside 15 MB, 570,000 and 11 MB (MB = 1,048,576 bytes).
+    // Sub-chat 216's case (d+m), one picture: 12,747,934 bytes of project.json (12.16 MB), 471,402 values, 9,466,530 text
+    // bytes (9.03 MB); the same in one route holds 9,542,644 text bytes. Not the most: 128 pictures add 381 values (see
+    // the head of this file). Inside 15 MB, 570,000 and 11 MB (MB = 1,048,576 bytes).
     const longest = (field: Field): unknown => {
       switch (field.kind) {
         case 'choice': return [...field.choices].sort((a, b) => String(b).length - String(a).length)[0];

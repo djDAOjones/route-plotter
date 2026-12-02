@@ -46,7 +46,10 @@ describe('project.json to plain data', () => {
 
   it(`refuses more than ${TREE_LIMITS.values.toLocaleString('en-GB')} values`, () => {
     const many = `[${new Array(TREE_LIMITS.values).fill(0).join(',')}]`;
-    expect(refusalOf(bytesOf(many))).toMatchObject({ reason: 'too-large' });
+    const refusal = refusalOf(bytesOf(many));
+    expect(refusal).toMatchObject({ reason: 'too-large' });
+    // Its words name its own limit (570,000 values), as the depth and text refusals name theirs.
+    expect(refusal.message).toContain(`more than ${TREE_LIMITS.values.toLocaleString('en-GB')} values`);
   });
 
   it('refuses one text over 100,000 characters, and texts over 11 MB in all (11,534,336 bytes; MB = 1,048,576 bytes)', () => {
