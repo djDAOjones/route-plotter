@@ -33,11 +33,14 @@ const textOf = (maxLength: number) => fc.string({ unit, maxLength: Math.min(40, 
 
 const colourOf = fc.integer({ min: 0, max: 0xffffff }).map((rgb) => `#${rgb.toString(16).padStart(6, '0')}`);
 
-/** The id of the first picture of every drawn project, so a drawn reference to the pictures names one it holds. */
+/** The id of the first picture of a drawn project that holds any, so a drawn reference to the pictures names one it holds. */
 const HELD_PICTURE = 'image0';
 
-/** Any value the field accepts. JSON has no -0, so a drawn -0 is 0: the same place, the same setting. */
-function valueOf(field: Field): fc.Arbitrary<unknown> | null {
+/**
+ * Any value the field accepts. JSON has no -0, so a drawn -0 is 0: the same place, the same setting. `pictures` says
+ * whether the drawn project holds any pictures: without them, a reference to the pictures can only be empty.
+ */
+function valueOf(field: Field, pictures: boolean): fc.Arbitrary<unknown> | null {
   switch (field.kind) {
     case 'number':
       return field.integer
@@ -52,64 +55,68 @@ function valueOf(field: Field): fc.Arbitrary<unknown> | null {
     case 'text':
       return textOf(field.maxLength);
     case 'group':
-      return valuesOf(field.of);
+      return valuesOf(field.of, pictures);
     case 'optional': {
-      // A field that may be empty (CORE-13's line looks): empty, or any value its own field accepts.
-      const held = valueOf(field.of);
+      // A field that may be empty (CORE-13's line looks): empty, or any value its own field accepts. An optional
+      // reference to the pictures of a project that holds none is empty, drawn as null.
+      if (!pictures && field.of.kind === 'reference' && field.of.list === 'images') return fc.constant(null);
+      const held = valueOf(field.of, pictures);
       return held === null ? null : fc.option(held, { nil: null });
     }
     case 'reference':
       // A reference to the project's pictures (CORE-13 stage 3b's head picture): an id the drawn project holds, its
-      // first picture, which every drawn project has (`imagesOf`); with `optional` above, null or that id. A reference
-      // to points is the shape's, drawn below.
-      return field.list === 'images' ? fc.constant(HELD_PICTURE) : null;
+      // first picture (`imagesOf`); with `optional` above, null or that id, and only null when it holds none. A
+      // reference to points is the shape's, drawn below.
+      return field.list === 'images' && pictures ? fc.constant(HELD_PICTURE) : null;
     default:
       return null;
   }
 }
 
-function valuesOf(fields: Fields): fc.Arbitrary<Record<string, unknown>> {
+function valuesOf(fields: Fields, pictures = true): fc.Arbitrary<Record<string, unknown>> {
   const drawn = Object.entries(fields).flatMap(([name, field]) => {
-    const value = valueOf(field);
+    const value = valueOf(field, pictures);
     return value === null ? [] : [[name, value] as const];
   });
   return fc.record(Object.fromEntries(drawn));
 }
 
 /** A route of up to eight points joined by lines between distinct points. */
-function routeOf(r: number) {
+function routeOf(r: number, pictures: boolean) {
   return fc.integer({ min: 0, max: 8 }).chain((size) => {
     const ids = Array.from({ length: size }, (_, p) => `r${r}p${p}`);
     const index = fc.integer({ min: 0, max: Math.max(0, size - 1) });
     const pair = fc.tuple(index, index).filter(([a, b]) => a !== b);
     const kinds = ROUTE_FIELDS.marks.of.end.choices;
-    const lines = fc.array(fc.tuple(pair, valuesOf(LINE_FIELDS)), { maxLength: 12 }).map((drawn) =>
+    const lines = fc.array(fc.tuple(pair, valuesOf(LINE_FIELDS, pictures)), { maxLength: 12 }).map((drawn) =>
       drawn.map(([[a, b], values], l) => ({ id: `r${r}l${l}`, from: `r${r}p${a}`, to: `r${r}p${b}`, ...values })),
     );
     return fc.record({
       id: fc.constant(`r${r}`),
-      points: fc.tuple(...ids.map((id) => valuesOf(POINT_FIELDS).map((values) => ({ id, ...values })))),
+      points: fc.tuple(...ids.map((id) => valuesOf(POINT_FIELDS, pictures).map((values) => ({ id, ...values })))),
       lines: size < 2 ? fc.constant([]) : lines,
       marks: fc.subarray(ids.flatMap((point) => kinds.map((end) => ({ point, end })))),
       leadStart: size === 0 ? fc.constant(null) : fc.constantFrom(...ids),
-      settings: valuesOf(ROUTE_FIELDS.settings.of),
+      settings: valuesOf(ROUTE_FIELDS.settings.of, pictures),
     });
   });
 }
 
-const sceneOf = fc.integer({ min: 0, max: LIMITS.routes }).chain((count) =>
-  fc.record({
-    routes: fc.tuple(...Array.from({ length: count }, (_, r) => routeOf(r))),
-    settings: valuesOf(SCENE.of.settings.of),
-  }),
-);
+/** A scene of any number of routes; `pictures` says whether its project holds any pictures. */
+const sceneOf = (pictures: boolean) =>
+  fc.integer({ min: 0, max: LIMITS.routes }).chain((count) =>
+    fc.record({
+      routes: fc.tuple(...Array.from({ length: count }, (_, r) => routeOf(r, pictures))),
+      settings: valuesOf(SCENE.of.settings.of, pictures),
+    }),
+  );
 
 /**
- * One to three images, of any type the format allows, at small sizes: the first is `HELD_PICTURE`, which a drawn head
- * may name. A project with no images is saved and opened by the tests at the limits below.
+ * None to three images, of any type the format allows, at small sizes: the first, when there is one, is
+ * `HELD_PICTURE`, which a drawn head may name (Codex 207, item 16: projects without pictures are drawn again).
  */
 const imagesOf = fc
-  .array(fc.tuple(fc.constantFrom(0, 1, 2), fc.integer({ min: 1, max: 64 }), fc.integer({ min: 1, max: 64 })), { minLength: 1, maxLength: 3 })
+  .array(fc.tuple(fc.constantFrom(0, 1, 2), fc.integer({ min: 1, max: 64 }), fc.integer({ min: 1, max: 64 })), { minLength: 0, maxLength: 3 })
   .map((drawn) =>
     drawn.map(([kind, width, height], index) =>
       kind === 0
@@ -155,15 +162,24 @@ async function saved(project: Project): Promise<Uint8Array> {
 
 describe('Save and Open’s properties', () => {
   it('open after save gives the same project: every drawn project saves, and opens to itself', async () => {
+    // The pictures are drawn first, then the scene: a reference to them names one only when the project holds any.
+    const drawn = { withPictures: 0, withoutPictures: 0 };
     await fc.assert(
-      fc.asyncProperty(sceneOf, imagesOf, async (scene, images) => {
-        const checked = checkScene(scene, images.map((image) => image.id));
-        if (!checked.ok) throw new Error('the schema refused a drawn scene');
-        const project = { scene: checked.value, images };
-        expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
-      }),
+      fc.asyncProperty(
+        imagesOf.chain((images) => fc.tuple(sceneOf(images.length > 0), fc.constant(images))),
+        async ([scene, images]) => {
+          drawn[images.length > 0 ? 'withPictures' : 'withoutPictures'] += 1;
+          const checked = checkScene(scene, images.map((image) => image.id));
+          if (!checked.ok) throw new Error('the schema refused a drawn scene');
+          const project = { scene: checked.value, images };
+          expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
+        },
+      ),
       { numRuns: RUNS },
     );
+    // Both kinds of project are drawn: with pictures, and with none.
+    expect(drawn.withPictures).toBeGreaterThan(0);
+    expect(drawn.withoutPictures).toBeGreaterThan(0);
   });
 
   it('a label at its full length, of emoji and lone surrogates, saves and opens whole', async () => {

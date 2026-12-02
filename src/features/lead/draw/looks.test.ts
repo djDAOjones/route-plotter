@@ -239,8 +239,18 @@ describe('the line’s colour on a branching route (Codex 206, Q8)', () => {
     if (!verdict.ok) throw new Error(JSON.stringify(verdict.problems));
     const [route] = verdict.value.routes;
     if (route === undefined) throw new Error('no route opened');
+    // Each head by its branch, with no sort (Codex 207, item 17): b is upper (y 0.3), c lower (y 0.7), so a head above
+    // the middle is on the branch to b and is blue, one below it on the branch to c and is green.
+    const branchOf = (y: number, middle: number) => (y < middle ? 'to b' : 'to c');
     const heads = evaluated(route, 1_500).heads;
-    expect(heads.map((head) => head.colour).sort()).toEqual([GREEN, BLUE].sort());
-    expect(fills(drawn(route, 1_500)).sort()).toEqual([GREEN, BLUE].sort());
+    expect(heads).toHaveLength(2);
+    expect(Object.fromEntries(heads.map((head) => [branchOf(head.at.y, 0.5), head.colour]))).toEqual({ 'to b': BLUE, 'to c': GREEN });
+    // In the drawn frame (200 × 100), each fill by where it is drawn: the last figure of its transform is its y.
+    const filled = drawn(route, 1_500).flatMap((entry) => {
+      const found = / (-?[\d.]+) \| fillStyle=(\S+)$/.exec(entry);
+      return entry.startsWith('fill ') && found !== null ? [[branchOf(Number(found[1]), 50), found[2]] as const] : [];
+    });
+    expect(filled).toHaveLength(2);
+    expect(Object.fromEntries(filled)).toEqual({ 'to b': BLUE, 'to c': GREEN });
   });
 });
