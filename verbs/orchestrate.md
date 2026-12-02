@@ -29,17 +29,32 @@ every rule binds every chat.
 5. **The report** gives a verdict, its reason, what would overturn it
    and where the work lives: commit, branch or lane file. The
    orchestrator checks it at source before acting on or relaying it.
-6. **The notes file.** The orchestrator keeps the family's state in a
-   notes file in its lane, current after every report: each sub-chat,
-   its item, worktree or branch, status and what it waits on. It
-   writes the ledger only from a scratch worktree.
-7. **Refresh.** The orchestrator migrates at a phase close, once past
-   175k tokens of context before a wait of over an hour, or at the
-   profile's Session line. It starts a successor briefed from the
-   notes file and detaches it to top level with the app's detach
-   tool. Running sub-chats then still report to the old chat, which
-   is not told when the successor's turns end; the successor follows
-   them through their status files and the session list.
+6. **The notes file.** The orchestrator keeps the family's state in
+   `<checkout>-lane/notes.md` beside its checkout, created only in the
+   owner's turn, current after every wake, report, start and line of
+   his: itself as keeper, his instructions in force, each sub-chat's
+   item, worktree or branch, status and what it waits on, and its
+   wakes and starts since his last typed line. It and any hand-over
+   hold current state only, within 1,200 words each by the writer's
+   `wc -w`; history moves to a dated archive beside them, searched,
+   not read. It writes the ledger only from a scratch worktree.
+7. **Refresh.** A chat can start another only in the owner's turn, or
+   in a turn the app opens as its sub-chat ends one, straight after
+   his or another such, never on a peer's message (V31-CHAIN-START);
+   so the owner alone opens the orchestrator's successor. It reads the
+   notes file and this verb on every wake, before each start and after
+   a compaction: neither that nor the Session line stops it. At eight
+   wakes, or eight starts, since his last typed line, or his number,
+   it asks him for one word here, notifying him where the app can. At
+   a phase close, once past 175k tokens of context before a wait of
+   over an hour, or at the profile's Session line, it asks him to open
+   a successor with the line: read this verb and the notes file, then
+   message its keeper. It carries on until that message, then writes
+   its hand-over there, naming the successor keeper. Only the file's
+   keeper writes it or starts a chat; where its keeper cannot answer,
+   the owner moves it aside. Running sub-chats still wake the old
+   chat; the successor follows their status files and the session
+   list.
 8. **Archiving.** Archiving a chat also archives its finished
    sub-chats and removes or only detaches their worktrees, a detached
    folder left for removal by hand and open to reuse by the app, so
