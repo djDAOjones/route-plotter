@@ -160,6 +160,41 @@ test('a selected stop is ringed round its marker as v3’s: its half-width + 4, 
   }
 });
 
+test('two stops of one route in their own looks are each selected by their own look in the same frame (CORE-13 stage 4, D301)', () => {
+  // The first stop is its own square of 12, the last its own dot of 6; the route's markers stay its dots of 8. Each
+  // is read from the stop's own saved fields by the markers' one place (`lookOf`), not from one look a route.
+  const plain = sceneOf();
+  const own = sceneOf();
+  const route = own.routes[0];
+  const [first, , , last] = route?.points ?? [];
+  if (route === undefined || first === undefined || last === undefined) throw new Error('no stops');
+  Object.assign(first, { markerStyle: 'square', markerSize: 12 });
+  Object.assign(last, { markerStyle: 'dot', markerSize: 6 });
+  const choices = { selected: [refOf(route, first), refOf(route, last)] };
+  const plainChoices = { selected: [refOf(plain.routes[0], plain.routes[0]?.points[0]), refOf(plain.routes[0], plain.routes[0]?.points[3])] };
+  for (const [name, viewing] of Object.entries(VIEWINGS)) {
+    const unit = unitAt(viewing.zoom);
+    // Where the two stops are: the centres of their rings when both are the route's dots, first stop first.
+    const [at0, at3] = circles(both(plain, plainChoices, viewing).added).filter((_, i) => i % 2 === 0);
+    if (at0 === undefined || at3 === undefined) throw new Error('no rings');
+    const { added } = both(own, choices, viewing);
+    // The first stop: boxed as its own square of 12, twice (the box and its stroke), round its own place.
+    const half0 = 12 * viewing.zoom;
+    const box = [at0.x - half0 - 2 * unit, at0.y - half0 - 2 * unit, 2 * (half0 + 2 * unit), 2 * (half0 + 2 * unit)];
+    const drawn = rects(added);
+    expect(drawn, name).toHaveLength(2);
+    for (const rect of drawn) for (const [j, figure] of box.entries()) expect(rect[j], name).toBeCloseTo(figure, 2);
+    // The last stop: ringed as its own dot of 6, twice, round its own place.
+    const rings = circles(added);
+    expect(rings, name).toHaveLength(2);
+    for (const ring of rings) {
+      expect(ring.x, name).toBeCloseTo(at3.x, 2);
+      expect(ring.y, name).toBeCloseTo(at3.y, 2);
+      expect(ring.r, name).toBeCloseTo(6 * viewing.zoom + 4 * unit, 2);
+    }
+  }
+});
+
 test('a picture and a square are boxed as v3’s: the marker’s box and a gap of 2 each side, 3 wide (:2442–2456)', () => {
   const scene = sceneOf();
   const route = scene.routes[0];

@@ -10,7 +10,7 @@
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
 // limit (the stage plan's ruling 6; D293): the binding one is Open's 250,000 values, measured by
 // src/adapters/io/project.property.test.ts — 7,533 points with 15,066 lines save, 7,534 with 15,068 do not;
-// project.json's 8 MB comes later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
+// Open's 2 MB of text and project.json's 8 MB come later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
 // accepts and Save refuses, in words, until CORE-13's stage 6.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';

@@ -2,13 +2,15 @@
 // src/core/model/scene.property.test.ts draws them, so a field added there is covered here without a change; the shape
 // (ids, the lines' points, leadStart) is drawn here. Two properties: open after save gives the same project; open then
 // save is stable near the limits (CROWD-08.7). And the limits themselves, measured on the saved file's shape (sub-chat
-// 207, at CORE-13 stage 3b's shape, D293, D294, D296, D297: each route saves one more value, its head's own picture;
-// the wrapper included, values and text bytes counted as json.ts counts them, array indices among the keys; a MB is
-// 1,048,576 bytes, as ARCHIVE_LIMITS counts it): 5,000 points with 10,000 lines take 1,734,632 bytes of project.json
-// (1.65 MB), 136,367 values and 905,378 text bytes. project.json's 8 MB (D124 (b), raised from v3's 2 MB) does not bind
-// first: Open's 250,000 values (raised from v3's MAX_TREE_NODES of 100,000) do, between 7,533 points with 15,066 lines
-// (249,990 values, saved) and 7,534 with 15,068 (250,023, refused). So the core's own counts (10,000 points, 20,000
-// lines: 3,473,845 bytes, 3.31 MB; 271,367 values; 1,830,230 text bytes, 1.75 MB) cannot be saved until CORE-13's stage 6;
+// 211, at CORE-13 stage 4's shape, D293, D294, D296, D297, D301: each point saves six more values, its own marker look,
+// and each route one more, its markers' style; the wrapper included, values and text bytes counted as json.ts counts
+// them, array indices among the keys; a MB is 1,048,576 bytes, as ARCHIVE_LIMITS counts it): 5,000 points with 10,000
+// lines take 2,325,080 bytes of project.json (2.22 MB), 166,399 values and 1,255,634 text bytes (1.20 MB). Neither
+// project.json's 8 MB (D124 (b), raised from v3's 2 MB) nor Open's 2 MB of text binds first: Open's 250,000 values
+// (raised from v3's MAX_TREE_NODES of 100,000) do, between 7,533 points with 15,066 lines (249,988 values, saved) and
+// 7,534 with 15,068 (250,021, refused; 1,901,417 text bytes, 1.81 MB). So the core's own counts (10,000 points, 20,000
+// lines: 4,654,293 bytes, 4.44 MB; 331,399 values; 2,530,486 text bytes, 2.41 MB, past Open's 2 MB of text as well)
+// cannot be saved until CORE-13's stage 6;
 // Save refuses such a scene in words, and never writes a file Open would refuse.
 import fc from 'fast-check';
 import JSZip from 'jszip/dist/jszip.min.js';
@@ -23,6 +25,9 @@ import { openProject } from './open';
 import { saveProject } from './save';
 
 const RUNS = 60;
+
+/** CORE-13 stage 4's own marker fields of a stop (D301), drawn from POINT_FIELDS like every other. */
+const STOP_MARKER_FIELDS = ['markerStyle', 'markerSize', 'markerColour', 'markerPicture', 'markerRotation', 'markerTurn'] as const;
 const NEAR_RUNS = 6;
 
 /** Any UTF-16 unit, a lone surrogate included, or an emoji: JSON.stringify escapes a lone one, so it saves whole. */
@@ -64,9 +69,10 @@ function valueOf(field: Field, pictures: boolean): fc.Arbitrary<unknown> | null 
       return held === null ? null : fc.option(held, { nil: null });
     }
     case 'reference':
-      // A reference to the project's pictures (CORE-13 stage 3b's head picture): an id the drawn project holds, its
-      // first picture (`imagesOf`); with `optional` above, null or that id, and only null when it holds none. A
-      // reference to points is the shape's, drawn below.
+      // A reference to the project's pictures (CORE-13 stage 3b's head picture, stage 4's stop's own picture): an id the
+      // drawn project holds, its
+      // first picture (`imagesOf`); with `optional` above, null or that id, and only null when it holds none. A reference
+      // to points is the shape's, drawn below.
       return field.list === 'images' && pictures ? fc.constant(HELD_PICTURE) : null;
     default:
       return null;
@@ -113,7 +119,7 @@ const sceneOf = (pictures: boolean) =>
 
 /**
  * None to three images, of any type the format allows, at small sizes: the first, when there is one, is
- * `HELD_PICTURE`, which a drawn head may name (Codex 207, item 16: projects without pictures are drawn again).
+ * `HELD_PICTURE`, which a drawn head or stop may name (Codex 207, item 16: projects without pictures are drawn again).
  */
 const imagesOf = fc
   .array(fc.tuple(fc.constantFrom(0, 1, 2), fc.integer({ min: 1, max: 64 }), fc.integer({ min: 1, max: 64 })), { minLength: 0, maxLength: 3 })
@@ -164,6 +170,9 @@ describe('Save and Open’s properties', () => {
   it('open after save gives the same project: every drawn project saves, and opens to itself', async () => {
     // The pictures are drawn first, then the scene: a reference to them names one only when the project holds any.
     const drawn = { withPictures: 0, withoutPictures: 0 };
+    // What the draws reached of CORE-13 stage 4 (D301): each stop's own marker field set, a stop naming the held
+    // picture, and the route's marker style other than its default.
+    const reached = new Set<string>();
     await fc.assert(
       fc.asyncProperty(
         imagesOf.chain((images) => fc.tuple(sceneOf(images.length > 0), fc.constant(images))),
@@ -171,6 +180,13 @@ describe('Save and Open’s properties', () => {
           drawn[images.length > 0 ? 'withPictures' : 'withoutPictures'] += 1;
           const checked = checkScene(scene, images.map((image) => image.id));
           if (!checked.ok) throw new Error('the schema refused a drawn scene');
+          for (const route of checked.value.routes) {
+            if (route.settings.markers.style !== 'dot') reached.add('route style');
+            for (const point of route.points) {
+              for (const name of STOP_MARKER_FIELDS) if (point[name] !== null) reached.add(name);
+              if (point.markerPicture === HELD_PICTURE) reached.add('held picture');
+            }
+          }
           const project = { scene: checked.value, images };
           expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
         },
@@ -180,6 +196,8 @@ describe('Save and Open’s properties', () => {
     // Both kinds of project are drawn: with pictures, and with none.
     expect(drawn.withPictures).toBeGreaterThan(0);
     expect(drawn.withoutPictures).toBeGreaterThan(0);
+    // Each stop's own marker field is drawn set, its picture as one the project holds, and the route's style drawn.
+    expect([...reached].sort()).toEqual([...STOP_MARKER_FIELDS, 'held picture', 'route style'].sort());
   });
 
   it('a label at its full length, of emoji and lone surrogates, saves and opens whole', async () => {
@@ -216,9 +234,10 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses, as too large and in words, what Open would refuse: 7,534 points with 15,068 lines hold 250,023 values', async () => {
-    // Just past the binding limit, Open's values: 7,533 points with 15,066 lines hold 249,990 and save (the test below).
-    // Their project.json is 3,198,460 bytes (3.05 MB), well inside its 8 MB, so the words name the values.
+  it('refuses, as too large and in words, what Open would refuse: 7,534 points with 15,068 lines hold 250,021 values', async () => {
+    // Just past the binding limit, Open's values: 7,533 points with 15,066 lines hold 249,988 and save (the test below).
+    // Their project.json is 3,505,217 bytes (3.34 MB), well inside its 8 MB, and their texts 1,901,417 bytes (1.81 MB),
+    // inside Open's 2 MB, so the words name the values.
     expect(await saveProject({ scene: sceneAt(7_534, 15_068), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
@@ -233,7 +252,7 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 271,367 values', async () => {
+  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 331,399 values', async () => {
     expect(await saveProject({ scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
@@ -271,5 +290,35 @@ describe('the head’s own picture at Open (CORE-13 stage 3b, D297)', () => {
     const opened = await openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
     expect(opened.ok).toBe(false);
     expect(JSON.stringify(opened)).toContain('scene.routes[0].settings.lead.headPicture');
+  });
+});
+
+describe('a stop’s own picture at Open (CORE-13 stage 4, D301)', () => {
+  const naming = (picture: string) => {
+    const scene = sceneAt(32, 0);
+    const point = scene.routes[0]?.points[0];
+    if (point === undefined) throw new Error('no point');
+    Object.assign(point, { markerStyle: 'custom', markerPicture: picture });
+    return scene;
+  };
+  const image = { id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8, 8) };
+
+  it('a stop naming a picture the project holds saves and opens to itself', async () => {
+    const project = { scene: naming(HELD_PICTURE), images: [image] };
+    expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
+  });
+
+  it('a stop naming a picture the project does not hold is refused at Open, naming the field', async () => {
+    const zip = await saved({ scene: naming(HELD_PICTURE), images: [image] });
+    const archive = await JSZip.loadAsync(zip);
+    const file = archive.file('project.json');
+    if (file === null) throw new Error('no project.json');
+    // The saved text with the held picture's name swapped for one the project does not hold, and nothing else changed.
+    const text = new TextDecoder().decode(await file.async('uint8array'));
+    expect(text.split(`"markerPicture":"${HELD_PICTURE}"`)).toHaveLength(2);
+    archive.file('project.json', new TextEncoder().encode(text.replace(`"markerPicture":"${HELD_PICTURE}"`, '"markerPicture":"gone"')));
+    const opened = await openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
+    expect(opened.ok).toBe(false);
+    expect(JSON.stringify(opened)).toContain('scene.routes[0].points[0].markerPicture');
   });
 });
