@@ -14,9 +14,9 @@ The owner's decisions of 27 Nov 2026 put, before CORE-07: "`user-input` and `poi
 
 ## Now
 
-Updated: 2026-11-30
+Updated: 2026-12-01
 
-Next step: the owner's merge.
+Next step: None; the item closed by pull request #198, merged 2026-11-30.
 
 Open question: None.
 

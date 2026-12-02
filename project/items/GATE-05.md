@@ -17,9 +17,9 @@ Since GATE-01 the gate has run frozen v3's whole suite, 4,385 tests and about 50
 
 ## Now
 
-Updated: 2026-11-25
+Updated: 2026-12-01
 
-Next step: Codex's review of the pull request's head; the merge on Verify green on the head Codex approves, the owner's word.
+Next step: None; the item closed by pull request #193, merged 2026-11-25.
 
 Open question: None.
 

@@ -17,7 +17,7 @@ The editor's settings slider (the timeline's today) was Carbon's, which the kit 
 
 Updated: 2026-12-01
 
-Next step: gpt-6-astra's review of the draft pull request, then the owner's merge; after it, the digest's dated slider exception is removed as its own record step.
+Next step: None; the item closed by pull request #200, merged 2026-12-01.
 
 Open question: None.
 
