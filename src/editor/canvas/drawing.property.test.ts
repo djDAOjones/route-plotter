@@ -9,7 +9,7 @@
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
 // limit (the stage plan's ruling 6; D293): the binding one is Open's 250,000 values, measured by
-// src/adapters/io/project.property.test.ts — 9,956 points with 19,912 lines save, 9,957 with 19,914 do not;
+// src/adapters/io/project.property.test.ts — 9,215 points with 18,430 lines save, 9,216 with 18,432 do not;
 // project.json's 8 MB comes later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
 // accepts and Save refuses, in words, until CORE-13's stage 6.
 import fc from 'fast-check';

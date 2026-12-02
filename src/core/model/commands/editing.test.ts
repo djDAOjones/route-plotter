@@ -43,7 +43,7 @@ function drawn(points: string, lines: string[], leadStart?: string): Route {
     lines: lines.map((line, i) => {
       const [from = '', to = ''] = line.split(/[>=]/);
       return { id: `l${String(i + 1)}`, from, to, direction: line.includes('=') ? 'both ways' : 'one way', speedFactor: 1,
-        colour: null, width: null, dash: null };
+        colour: null, width: null, dash: null, shape: null };
     }),
     leadStart: leadStart ?? ids[0] ?? null,
   });
@@ -203,9 +203,9 @@ describe('inserting a point on a line (v3’s + handle; DEF-22’s pin as the wa
     expect(checked(route)).toBe(true);
   });
 
-  it('both halves keep the line’s own look: its colour, width and dash (CORE-13), as they keep its direction and speed', () => {
+  it('both halves keep the line’s own look: its colour, width, dash and shape (CORE-13), as they keep its direction and speed', () => {
     const before = drawn('A B', ['A>B']);
-    const look = { colour: '#0072b2', width: 7, dash: 'dotted' as const };
+    const look = { colour: '#0072b2', width: 7, dash: 'dotted' as const, shape: 'randomised' as const };
     const styled = frozen({ ...before, lines: before.lines.map((l) => ({ ...l, ...look })) });
     const { route } = done(splitLine(styled, counter('n'), 'l1', bend));
     expect(route.lines).toHaveLength(2);
@@ -319,7 +319,7 @@ describe('duplicating points (D238, answered 25 Nov: copies, as built)', () => {
     expect(after.lines.slice(0, 3)).toEqual(route.lines);
     expect(route.lines[1]).toMatchObject({ direction: 'both ways', speedFactor: 2.5 });
     expect(after.lines[3]).toEqual({
-      id: 'd3', from: 'd2', to: 'd1', direction: 'both ways', speedFactor: 2.5, colour: null, width: null, dash: null,
+      id: 'd3', from: 'd2', to: 'd1', direction: 'both ways', speedFactor: 2.5, colour: null, width: null, dash: null, shape: null,
     });
   });
 

@@ -272,7 +272,7 @@ describe('an edit changes only what it names, and a refusal changes nothing', ()
     expect(Object.keys(after)).toEqual(Object.keys(route));
     expect(after.lines.slice(0, 2).every((each, i) => each === route.lines[i])).toBe(true);
     expect(after.lines[2]).toEqual({
-      id: 'n1', from: ids[2], to: ids[0], direction: 'one way', speedFactor: 1, colour: null, width: null, dash: null,
+      id: 'n1', from: ids[2], to: ids[0], direction: 'one way', speedFactor: 1, colour: null, width: null, dash: null, shape: null,
     });
     for (const key of ['points', 'marks', 'leadStart', 'settings', 'id'] as const) expect(after[key]).toBe(route[key]);
   });

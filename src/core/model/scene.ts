@@ -93,6 +93,12 @@ export const LINE_FIELDS = {
     of: LINE_SETTINGS.dash,
     description: 'Whether the line is solid, dashed or dotted; empty, as the route is.',
   }),
+  // CORE-13 stage 2: v3's per-leg shape (v3/src/models/Waypoint.js:44–45, pathShape), the same pattern. A line keeps no
+  // wave size or frequency of its own: it takes the route's (D294).
+  shape: optional({
+    of: LINE_SETTINGS.shape,
+    description: 'Whether the line is plain, wavy or randomised; empty, as the route is.',
+  }),
 };
 
 type Line = Values<typeof LINE_FIELDS>;

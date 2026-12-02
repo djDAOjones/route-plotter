@@ -35,6 +35,37 @@ export const LINE_SETTINGS = {
     default: 'solid',
     description: 'How the route’s line is drawn: solid, dashed or dotted.',
   }),
+  // CORE-13 stage 2 (D294): v3's three path shapes, its names and its default, `line` (v3/src/models/Waypoint.js:44–45,
+  // pathShape; drawn by v3/src/services/PathCalculator.js:171–300, applyPathShapes). Laid across the drawn curve by
+  // src/core/geometry/lineShape.ts.
+  shape: choice({
+    choices: ['line', 'squiggle', 'randomised'],
+    default: 'line',
+    description: 'The route’s line: plain, wavy (squiggle) or wobbling at random (randomised).',
+  }),
+  // v3's shapeAmplitude, 1 to 50 in steps of 1, default 10 (v3/index.html:519, v3/src/models/Waypoint.js:47–50), in
+  // units its renderer divided by 500, "so 5 = 1%" (PathCalculator.js:234), and its readout showed 10 as "2%". v4 saves
+  // that percent: v3's value over 5, so v3's 10 is 2 and its range 0.2 to 10. v3 took the share of each axis; v4 takes
+  // it of the image's width, across the curve, so a wave is as tall whichever way the line runs (on a square image the
+  // two agree).
+  amplitude: number({
+    default: 2,
+    min: 0.2,
+    max: 10,
+    unit: 'percent',
+    description: 'How far a wavy or randomised line swings to each side of its curve, as a share of the image’s width.',
+  }),
+  // v3's shapeFrequency, 1 to 20 whole waves, default 5 (v3/index.html:526, Waypoint.js:51–52). v3's comment says "per
+  // 100 path points", but its code draws that many waves on each stretch, by the share of the stretch walked
+  // (PathCalculator.js:236, :268); v4 does as the code does, measured along the stretch's length, never by sample.
+  frequency: number({
+    default: 5,
+    min: 1,
+    max: 20,
+    integer: true,
+    unit: 'count',
+    description: 'How many waves a wavy or randomised line makes on each stretch.',
+  }),
 };
 
 export const LEAD_SETTINGS = {

@@ -23,7 +23,7 @@ function routeOf(specs: readonly string[], options: Options = {}) {
   const lines = specs.map((spec) => {
     const [from = '', to = ''] = spec.split(/[>-]/);
     const direction = spec.includes('>') ? ('one way' as const) : ('both ways' as const);
-    return { id: spec, from, to, direction, speedFactor: options.factors?.[spec] ?? 1, colour: null, width: null, dash: null };
+    return { id: spec, from, to, direction, speedFactor: options.factors?.[spec] ?? 1, colour: null, width: null, dash: null, shape: null };
   });
   const ids = [...new Set(lines.flatMap((line) => [line.from, line.to]))];
   const points = ids.map((id, i): Point => {
