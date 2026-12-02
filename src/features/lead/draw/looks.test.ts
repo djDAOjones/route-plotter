@@ -23,6 +23,8 @@ type Lead = Partial<Route['settings']['lead']>;
 type LineLook = Pick<Route['lines'][number], 'colour'>;
 
 const BLUE = '#0072b2';
+/** The one picture each opened project holds (stage 3b, D297): a custom head may name it. */
+const OWN_PICTURE = 'a1';
 const GREEN = '#009e73';
 const VERMILLION = '#d55e00';
 
@@ -39,7 +41,7 @@ function opened(lead: Lead = {}, lineLooks: readonly Partial<LineLook>[] = []): 
   const timing = { timing: 'total time', totalTimeMs: 9_000 } as const;
   const route = { ...plain, settings: { ...plain.settings, lead: { ...plain.settings.lead, ...timing, ...lead } } };
   const saved: unknown = JSON.parse(JSON.stringify({ ...newScene(nextId), routes: [route] }));
-  const verdict = checkScene(saved);
+  const verdict = checkScene(saved, [OWN_PICTURE]);
   if (!verdict.ok) throw new Error(JSON.stringify(verdict.problems));
   const [only] = verdict.value.routes;
   if (only === undefined) throw new Error('no route opened');
@@ -113,10 +115,24 @@ describe('the head’s kind, saved and drawn', () => {
     expect(shapes(drawn(route, 1_500))).toEqual(DOT);
   });
 
-  test('a custom head names no picture yet (the project saves none for it), so it is a dot', () => {
+  test('a custom head with no picture saved is a dot', () => {
     const route = opened({ headStyle: 'custom' });
     expect(evaluated(route, 1_500).look.image).toBeNull();
     expect(shapes(drawn(route, 1_500, PICTURES))).toEqual(DOT);
+  });
+
+  test('a custom head draws its own saved picture, handed in as asset:<id>; a dot until it is (stage 3b, D297)', () => {
+    const route = opened({ headStyle: 'custom', headPicture: OWN_PICTURE });
+    expect(evaluated(route, 1_500).look.image).toBe(`asset:${OWN_PICTURE}`);
+    expect(shapes(drawn(route, 1_500, PICTURES))).toEqual(PICTURED);
+    expect(shapes(drawn(route, 1_500))).toEqual(DOT);
+  });
+
+  test('another kind keeps a saved picture but does not draw it', () => {
+    const route = opened({ headStyle: 'drone', headPicture: OWN_PICTURE });
+    expect(route.settings.lead.headPicture).toBe(OWN_PICTURE);
+    expect(evaluated(route, 1_500).look.image).toBe('head:drone');
+    expect(evaluated(opened({ headStyle: 'dot', headPicture: OWN_PICTURE }), 1_500).look.image).toBeNull();
   });
 });
 
@@ -199,5 +215,32 @@ describe('a bad head setting is refused at open, by the declarations alone, nami
     const verdict = checkScene(parts.file);
     expect(verdict.ok).toBe(false);
     if (!verdict.ok) expect(verdict.problems.map((p) => [p.path, p.rule])).toEqual([[path, rule]]);
+  });
+});
+
+describe('the line’s colour on a branching route (Codex 206, Q8)', () => {
+  test('two branches of different own colours: each head its own stretch’s colour, in the same frame', () => {
+    let n = 0;
+    const nextId = () => `b${String((n += 1))}`;
+    const [a, b, c] = [
+      { x: 0.1, y: 0.5 },
+      { x: 0.5, y: 0.3 },
+      { x: 0.5, y: 0.7 },
+    ].map((at) => ({ ...newPoint(nextId, { ...at, kind: 'stop' }), pauseMs: 0 }));
+    if (a === undefined || b === undefined || c === undefined) throw new Error('no points');
+    const lines = [
+      { ...newLine(nextId, a.id, b.id), colour: BLUE },
+      { ...newLine(nextId, a.id, c.id), colour: GREEN },
+    ];
+    const plain = { ...newRoute(nextId), points: [a, b, c], lines, leadStart: a.id };
+    const lead = { ...plain.settings.lead, timing: 'total time', totalTimeMs: 9_000, headColourFrom: 'line' } as const;
+    const saved: unknown = JSON.parse(JSON.stringify({ ...newScene(nextId), routes: [{ ...plain, settings: { ...plain.settings, lead } }] }));
+    const verdict = checkScene(saved);
+    if (!verdict.ok) throw new Error(JSON.stringify(verdict.problems));
+    const [route] = verdict.value.routes;
+    if (route === undefined) throw new Error('no route opened');
+    const heads = evaluated(route, 1_500).heads;
+    expect(heads.map((head) => head.colour).sort()).toEqual([GREEN, BLUE].sort());
+    expect(fills(drawn(route, 1_500)).sort()).toEqual([GREEN, BLUE].sort());
   });
 });

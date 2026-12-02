@@ -2,15 +2,16 @@
 // src/core/model/scene.property.test.ts draws them, so a field added there is covered here without a change; the shape
 // (ids, the lines' points, leadStart) is drawn here. Two properties: open after save gives the same project; open then
 // save is stable near the limits (CROWD-08.7). And the limits themselves, measured on the saved file's shape (sub-chat
-// 205, at CORE-13 stage 3's shape, D293, D294, D296: each route saves five more values, its head's look; the wrapper
-// included, values and text bytes counted as json.ts counts them, array indices among the keys; a MB is 1,048,576
-// bytes, as ARCHIVE_LIMITS counts it): 5,000 points with 10,000 lines take 1,734,024 bytes of project.json (1.65 MB),
-// 136,335 values and 905,026 text bytes. project.json's 8 MB (D124 (b), raised from v3's 2 MB) does not bind first:
-// Open's 250,000 values (raised from v3's MAX_TREE_NODES of 100,000) do, between 9,209 points with 18,418 lines
-// (249,978 values, saved) and 9,210 with 18,420 (250,005, refused). So the core's own counts (10,000 points, 20,000
-// lines: 3,473,237 bytes, 3.31 MB; 271,335 values; 1,829,878 text bytes, 1.75 MB) cannot be saved until CORE-13's stage 6;
+// 207, at CORE-13 stage 3b's shape, D293, D294, D296, D297: each route saves one more value, its head's own picture;
+// the wrapper included, values and text bytes counted as json.ts counts them, array indices among the keys; a MB is
+// 1,048,576 bytes, as ARCHIVE_LIMITS counts it): 5,000 points with 10,000 lines take 1,734,632 bytes of project.json
+// (1.65 MB), 136,367 values and 905,378 text bytes. project.json's 8 MB (D124 (b), raised from v3's 2 MB) does not bind
+// first: Open's 250,000 values (raised from v3's MAX_TREE_NODES of 100,000) do, between 9,208 points with 18,416 lines
+// (249,983 values, saved) and 9,209 with 18,418 (250,010, refused). So the core's own counts (10,000 points, 20,000
+// lines: 3,473,845 bytes, 3.31 MB; 271,367 values; 1,830,230 text bytes, 1.75 MB) cannot be saved until CORE-13's stage 6;
 // Save refuses such a scene in words, and never writes a file Open would refuse.
 import fc from 'fast-check';
+import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../../core/config/limits';
 import { LINE_FIELDS, POINT_FIELDS, ROUTE_FIELDS, SCENE, checkScene, newLine, newPoint, newRoute, newScene } from '../../core/model/scene';
@@ -31,6 +32,9 @@ const unit = fc.oneof(fc.integer({ min: 0, max: 0xffff }).map((code) => String.f
 const textOf = (maxLength: number) => fc.string({ unit, maxLength: Math.min(40, maxLength) });
 
 const colourOf = fc.integer({ min: 0, max: 0xffffff }).map((rgb) => `#${rgb.toString(16).padStart(6, '0')}`);
+
+/** The id of the first picture of every drawn project, so a drawn reference to the pictures names one it holds. */
+const HELD_PICTURE = 'image0';
 
 /** Any value the field accepts. JSON has no -0, so a drawn -0 is 0: the same place, the same setting. */
 function valueOf(field: Field): fc.Arbitrary<unknown> | null {
@@ -54,6 +58,11 @@ function valueOf(field: Field): fc.Arbitrary<unknown> | null {
       const held = valueOf(field.of);
       return held === null ? null : fc.option(held, { nil: null });
     }
+    case 'reference':
+      // A reference to the project's pictures (CORE-13 stage 3b's head picture): an id the drawn project holds, its
+      // first picture, which every drawn project has (`imagesOf`); with `optional` above, null or that id. A reference
+      // to points is the shape's, drawn below.
+      return field.list === 'images' ? fc.constant(HELD_PICTURE) : null;
     default:
       return null;
   }
@@ -95,9 +104,12 @@ const sceneOf = fc.integer({ min: 0, max: LIMITS.routes }).chain((count) =>
   }),
 );
 
-/** Up to three images, one of each type the format allows, at small sizes. */
+/**
+ * One to three images, of any type the format allows, at small sizes: the first is `HELD_PICTURE`, which a drawn head
+ * may name. A project with no images is saved and opened by the tests at the limits below.
+ */
 const imagesOf = fc
-  .array(fc.tuple(fc.constantFrom(0, 1, 2), fc.integer({ min: 1, max: 64 }), fc.integer({ min: 1, max: 64 })), { maxLength: 3 })
+  .array(fc.tuple(fc.constantFrom(0, 1, 2), fc.integer({ min: 1, max: 64 }), fc.integer({ min: 1, max: 64 })), { minLength: 1, maxLength: 3 })
   .map((drawn) =>
     drawn.map(([kind, width, height], index) =>
       kind === 0
@@ -145,7 +157,7 @@ describe('Save and Open’s properties', () => {
   it('open after save gives the same project: every drawn project saves, and opens to itself', async () => {
     await fc.assert(
       fc.asyncProperty(sceneOf, imagesOf, async (scene, images) => {
-        const checked = checkScene(scene);
+        const checked = checkScene(scene, images.map((image) => image.id));
         if (!checked.ok) throw new Error('the schema refused a drawn scene');
         const project = { scene: checked.value, images };
         expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
@@ -172,7 +184,7 @@ describe('Save and Open’s properties', () => {
     });
     await fc.assert(
       fc.asyncProperty(drawn, fc.integer({ min: 4_000, max: 4_600 }), async (values, points) => {
-        const project = { scene: sceneAt(points, points * 2, values), images: [{ id: 'map', type: 'image/png' as const, bytes: png(8192, 2048) }] };
+        const project = { scene: sceneAt(points, points * 2, values), images: [{ id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8192, 2048) }] };
         const first = await saved(project);
         const opened = await openProject(first, decodeHeader);
         expect(opened).toEqual({ ok: true, project });
@@ -188,10 +200,10 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses, as too large and in words, what Open would refuse: 9,210 points with 18,420 lines hold 250,005 values', async () => {
-    // Just past the binding limit, Open's values: 9,209 points with 18,418 lines hold 249,978 and save (the test below).
-    // Their project.json is 3,198,201 bytes (3.05 MB), well inside its 8 MB, so the words name the values.
-    expect(await saveProject({ scene: sceneAt(9_210, 18_420), images: [] }, decodeHeader)).toEqual({
+  it('refuses, as too large and in words, what Open would refuse: 9,209 points with 18,418 lines hold 250,010 values', async () => {
+    // Just past the binding limit, Open's values: 9,208 points with 18,416 lines hold 249,983 and save (the test below).
+    // Their project.json is 3,198,460 bytes (3.05 MB), well inside its 8 MB, so the words name the values.
+    expect(await saveProject({ scene: sceneAt(9_209, 18_418), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
         reason: 'too-large',
@@ -200,12 +212,12 @@ describe('Save and Open’s properties', () => {
     });
   });
 
-  it('saves and opens 9,209 points with 18,418 lines, just inside the binding limit', async () => {
-    const project = { scene: sceneAt(9_209, 18_418), images: [] };
+  it('saves and opens 9,208 points with 18,416 lines, just inside the binding limit', async () => {
+    const project = { scene: sceneAt(9_208, 18_416), images: [] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 271,335 values', async () => {
+  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 271,367 values', async () => {
     expect(await saveProject({ scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
@@ -213,5 +225,35 @@ describe('Save and Open’s properties', () => {
         message: 'This project is too large to save: it holds more than 250,000 values. Nothing was saved.',
       },
     });
+  });
+});
+
+describe('the head’s own picture at Open (CORE-13 stage 3b, D297)', () => {
+  const naming = (picture: string) => {
+    const scene = sceneAt(32, 0);
+    const route = scene.routes[0];
+    if (route === undefined) throw new Error('no route');
+    route.settings.lead = { ...route.settings.lead, headStyle: 'custom', headPicture: picture };
+    return scene;
+  };
+  const image = { id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8, 8) };
+
+  it('a head naming a picture the project holds saves and opens to itself', async () => {
+    const project = { scene: naming(HELD_PICTURE), images: [image] };
+    expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
+  });
+
+  it('a head naming a picture the project does not hold is refused at Open, naming the field', async () => {
+    const zip = await saved({ scene: naming(HELD_PICTURE), images: [image] });
+    const archive = await JSZip.loadAsync(zip);
+    const file = archive.file('project.json');
+    if (file === null) throw new Error('no project.json');
+    // The saved text with the held picture's name swapped for one the project does not hold, and nothing else changed.
+    const text = new TextDecoder().decode(await file.async('uint8array'));
+    expect(text.split(`"headPicture":"${HELD_PICTURE}"`)).toHaveLength(2);
+    archive.file('project.json', new TextEncoder().encode(text.replace(`"headPicture":"${HELD_PICTURE}"`, '"headPicture":"gone"')));
+    const opened = await openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
+    expect(opened.ok).toBe(false);
+    expect(JSON.stringify(opened)).toContain('scene.routes[0].settings.lead.headPicture');
   });
 });

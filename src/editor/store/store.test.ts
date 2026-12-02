@@ -586,3 +586,39 @@ describe('changed: whether the project differs from the one the store started wi
     expect(store.getState().project).toBe(baseline);
   });
 });
+
+describe('the store checks the scene with the project’s pictures in view, as Open does (CORE-13 stage 3b, D297)', () => {
+  const PICTURE = { id: 'own', type: 'image/png' as const, bytes: new Uint8Array([1]) };
+  const naming = (picture: string, images: Project['images']): Project => {
+    const { project } = twoStops();
+    const [route] = project.scene.routes;
+    if (route === undefined) throw new Error('no route');
+    const lead = { ...route.settings.lead, headStyle: 'custom' as const, headPicture: picture };
+    const routes = [{ ...route, settings: { ...route.settings, lead } }];
+    return { scene: { ...project.scene, routes }, images };
+  };
+  const PATH = 'routes[0].settings.lead.headPicture';
+
+  it('accepts a project whose head names a picture it holds', () => {
+    const store = storeOf(naming('own', [PICTURE]));
+    expect(store.getState().project.scene.routes[0]?.settings.lead.headPicture).toBe('own');
+  });
+
+  it('refuses one naming a picture it does not hold, at creation and on open, naming the field', () => {
+    expect(() => storeOf(naming('gone', [PICTURE]))).toThrow(RangeError);
+    const store = storeOf(twoStops().project);
+    expect(store.open(naming('gone', [PICTURE]))).toMatchObject({ ok: false, refusal: { why: 'invalid', problems: [{ path: PATH, rule: 'reference' }] } });
+  });
+
+  it('refuses a command whose result names a picture the project does not hold, and changes nothing', () => {
+    const { project, route } = twoStops();
+    const store = storeOf({ ...project, images: [PICTURE] });
+    const before = store.getState().project;
+    expect(store.dispatch(setRouteSetting(route, 'lead', 'headPicture', 'gone'))).toMatchObject({
+      ok: false,
+      refusal: { why: 'invalid', problems: [{ path: PATH, rule: 'reference' }] },
+    });
+    expect(store.getState().project).toBe(before);
+    expect(store.dispatch(setRouteSetting(route, 'lead', 'headPicture', 'own'))).toMatchObject({ ok: true, changed: true });
+  });
+});

@@ -4,7 +4,7 @@
 // what v3's control could show, so that a value that opens is one its control can show (DEF-20.2, INTAKE.29), it says
 // so. Every time is an exact time in milliseconds of scene time, never a share of a duration (A2a).
 import { LIMITS } from './limits';
-import { boolean, choice, colour, number } from '../schema/field';
+import { boolean, choice, colour, number, optional, reference } from '../schema/field';
 
 const VERMILLION = '#d55e00'; // Okabe-Ito, v3's route colour (v3/src/config/constants.js:42)
 
@@ -112,7 +112,7 @@ export const LEAD_SETTINGS = {
   }),
   // CORE-13 stage 3 (D296): the head's look, once for the route, as v3 kept it (`styles.pathHead`, a route-wide setting
   // since 18 Aug 2026, v3/src/models/Waypoint.js:122–123), with v3's defaults (v3/src/app/persistence.js:99–107). v3's
-  // own picture (`imageAssetId`) is not here yet: see CORE-13's item, stage 3.
+  // own picture (`imageAssetId`) is `headPicture` below (stage 3b, D297).
   // v3's head styles, its names and default (v3/index.html:733–739, v3/src/utils/pathHeadPresets.js; drawn by
   // src/features/lead/draw/lead.ts). v3's fifth, `none`, is v4's `visible` above: a hidden lead draws no head.
   headStyle: choice({
@@ -146,6 +146,15 @@ export const LEAD_SETTINGS = {
     unit: 'degrees',
     integer: true,
     description: 'A further turn of the head, in degrees, whether it follows the route or stays upright.',
+  }),
+  // CORE-13 stage 3b (D297): v3's pathHead.imageAssetId, the author's own picture for a custom head, by the id of one
+  // of the project's pictures (`images`, src/adapters/io/format.ts). v3 refused a file naming a picture it did not hold
+  // (v3/src/app/persistence.js:513–516), as the check at open does here by this declaration alone; the editor's check
+  // sees the same ids (`checkScene`). Only a custom head draws it; on another kind it is kept, not drawn, so going back
+  // to custom finds the picture still chosen, as v3 kept imageAssetId whatever the style. New as empty.
+  headPicture: optional({
+    of: reference({ list: 'images', description: 'One of the project’s pictures, by its id.' }),
+    description: 'Your own picture for the head, drawn when the head is your own picture; empty for none.',
   }),
 };
 

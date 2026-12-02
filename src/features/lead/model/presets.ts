@@ -2,7 +2,8 @@
 // (v3/src/app/persistence.js:99–107). An image head's picture is not loaded here: the presets name it, and whoever
 // asks for the frame hands the decoded picture in under that name (FrameRequest.images), as the background's picture
 // is (D132). With none handed in, an image head is drawn as a dot, as v3's was until its image had loaded.
-// CORE-13 stage 3 (D296): the look is read from the route's saved head settings (LEAD_SETTINGS), here alone.
+// CORE-13 stage 3 (D296): the look is read from the route's saved head settings (LEAD_SETTINGS), here alone; stage 3b
+// (D297) adds the custom head's own picture.
 import type { LEAD_SETTINGS } from '../../../core/config/settings';
 import type { Values } from '../../../core/schema/field';
 
@@ -38,11 +39,11 @@ function imageOf(style: HeadStyle, assetId: string | null): string | null {
 }
 
 /**
- * The head's look, from the route's saved head settings (D296), the one place they are read. The project saves no
- * picture for a custom head yet (CORE-13 stage 3), so a custom head names none and is drawn as a dot, as v3's was
- * until its picture had loaded.
+ * The head's look, from the route's saved head settings (D296), the one place they are read. A custom head names its
+ * saved picture (stage 3b, D297) as `asset:<id>`; with none saved, or none handed in, it is drawn as a dot, as v3's was
+ * until its picture had loaded. Another kind ignores a saved picture, which stays saved.
  */
 export function lookOf(settings: Settings): HeadLook {
   const { headStyle: style, headColour: colour, headSize: size, headRotation: rotation, headTurn } = settings;
-  return { style, colour, size, image: imageOf(style, null), rotation, offsetDegrees: headTurn };
+  return { style, colour, size, image: imageOf(style, settings.headPicture), rotation, offsetDegrees: headTurn };
 }

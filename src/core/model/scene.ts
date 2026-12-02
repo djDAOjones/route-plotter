@@ -217,9 +217,34 @@ export const SCENE = group({ of: SCENE_FIELDS, rules: [IN_ALL_ROUTES], descripti
 
 type Point = Values<typeof POINT_FIELDS>;
 
-/** The scene as an open checks it: the scene itself, holding declared fields only, or every problem found. */
-export function checkScene(value: unknown): Checked<Scene> {
-  return check(SCENE, value);
+/**
+ * The scene with the project's pictures in view (CORE-13 stage 3b, D297): a reference to `images`, such as a head's own
+ * picture, resolves against these ids as it does at Open, where the file declares `images` beside `scene`
+ * (src/adapters/io/format.ts). Only the ids are here: the pictures' count and types are the file's, held at Open.
+ */
+const SCENE_WITH_PICTURES = group({
+  of: {
+    scene: SCENE,
+    images: list({
+      of: { id: id({ maxLength: LIMITS.idLength, description: 'A picture’s id, used by nothing else in the project.' }) },
+      max: Number.MAX_SAFE_INTEGER,
+      description: 'The ids of the project’s pictures, which the scene may name.',
+    }),
+  },
+  description: 'The project’s one scene, with the ids of its pictures.',
+});
+
+/** A problem's path inside the scene, as when the scene alone is checked: `scene.routes[0]` is `routes[0]`. */
+const inScene = (path: string) => (path === 'scene' ? '' : path.replace(/^scene\./, ''));
+
+/**
+ * The scene as an open checks it: the scene itself, holding declared fields only, or every problem found, each by its
+ * path in the scene. `imageIds` are the project's pictures; a scene naming any other is refused. None by default.
+ */
+export function checkScene(value: unknown, imageIds: readonly string[] = []): Checked<Scene> {
+  const verdict = check(SCENE_WITH_PICTURES, { scene: value, images: imageIds.map((image) => ({ id: image })) });
+  if (verdict.ok) return { ok: true, value: verdict.value.scene };
+  return { ok: false, problems: verdict.problems.map((problem) => ({ ...problem, path: inScene(problem.path) })) };
 }
 
 /** A route with no points yet, at its default settings. */
