@@ -110,6 +110,43 @@ export const LEAD_SETTINGS = {
     integer: true,
     description: 'How large the lead’s head is drawn.',
   }),
+  // CORE-13 stage 3 (D296): the head's look, once for the route, as v3 kept it (`styles.pathHead`, a route-wide setting
+  // since 18 Aug 2026, v3/src/models/Waypoint.js:122–123), with v3's defaults (v3/src/app/persistence.js:99–107). v3's
+  // own picture (`imageAssetId`) is not here yet: see CORE-13's item, stage 3.
+  // v3's head styles, its names and default (v3/index.html:733–739, v3/src/utils/pathHeadPresets.js; drawn by
+  // src/features/lead/draw/lead.ts). v3's fifth, `none`, is v4's `visible` above: a hidden lead draws no head.
+  headStyle: choice({
+    choices: ['dot', 'arrow', 'drone', 'custom'],
+    default: 'arrow',
+    description: 'What the lead’s head is: a dot, an arrow, the drone picture or your own picture.',
+  }),
+  // v3's pathHead.color, default #111111.
+  headColour: colour({ default: '#111111', description: 'The colour the lead’s head is drawn in.' }),
+  // New in v4 (D296, CORE-13's "per-line colour"): the head may take the colour of the stretch it is on instead. Saved
+  // as its own choice, not as an empty headColour, because a field that may be empty is new as empty, and a new head
+  // is v3's near-black: so `own` is the default and headColour keeps its value while `line` is chosen.
+  headColourFrom: choice({
+    choices: ['own', 'line'],
+    default: 'own',
+    description: 'Whether the head is drawn in its own colour or in the colour of the stretch of line it is on.',
+  }),
+  // v3's pathHead.rotationMode: `auto` turns with the route, `fixed` stays upright; default auto.
+  headRotation: choice({
+    choices: ['auto', 'fixed'],
+    default: 'auto',
+    description: 'Whether the head turns to follow the route or stays upright.',
+  }),
+  // v3's pathHead.rotationOffset, default 0. v3's open checked only that it was a number (v3/src/app/persistence.js:388);
+  // v4 narrows it to what v3's control could show, −180 to 180 degrees (v3/index.html:765). The control stepped by 5;
+  // v4 takes any whole degree in that range.
+  headTurn: number({
+    default: 0,
+    min: -180,
+    max: 180,
+    unit: 'degrees',
+    integer: true,
+    description: 'A further turn of the head, in degrees, whether it follows the route or stays upright.',
+  }),
 };
 
 export const MARKER_SETTINGS = {

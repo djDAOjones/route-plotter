@@ -286,7 +286,7 @@ test('each head style, rotation mode and offset through the drawing, an image he
     const recorder = new Recorder();
     const value = {
       look: { style: 'arrow', colour: '#0072b2', size: 8, image: null, rotation: 'auto', offsetDegrees: 0, ...look },
-      heads: [{ at: { x: 0.5, y: 0.5 }, main: true, heading }],
+      heads: [{ at: { x: 0.5, y: 0.5 }, main: true, heading, colour: null }],
     } as const;
     lead.layers.leadHead?.(recorder, value, { ...frame, images });
     return recorder.take();

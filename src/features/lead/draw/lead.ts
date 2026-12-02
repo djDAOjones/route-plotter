@@ -66,6 +66,8 @@ export const LEAD_DRAWINGS: Drawings<LeadDrawing> = {
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       context.save();
       context.translate(x, y);
+      // A head in "the line's colour" is drawn in its stretch's (D296); otherwise the look's, set above.
+      if (head.colour !== null) context.fillStyle = head.colour;
       context.rotate(turnOf(look, head.heading, frame));
       SHAPES[look.style](context, size, source);
       context.restore();
