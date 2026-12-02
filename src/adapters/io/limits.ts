@@ -7,14 +7,15 @@ export const ARCHIVE_LIMITS = Object.freeze({
   /** Entries in the ZIP (v3/src/services/ImageAssetService.js:24–32, MAX_ENTRIES). */
   entries: 256,
   /**
-   * project.json, as bytes. v3's MAX_PROJECT_JSON_BYTES (ibid.) was 2 MB; D293 raised it to 8 MB; v4 holds 14 MB
+   * project.json, as bytes. v3's MAX_PROJECT_JSON_BYTES (ibid.) was 2 MB; D293 raised it to 8 MB; v4 holds 15 MB
    * (D124 (b), the owner's "raise the file's limits so a full scene always saves", and D304, CORE-13 stage 6): the
    * full scene (10,000 points, 20,000 lines, 32 routes), every line, stop marker and stop label its own look, every
-   * route setting at its longest, every text 40 emoji, ids as the app makes them (36-character UUIDs) and one picture
-   * in the manifest, takes 11,507,966 bytes (10.97 MB); 14 MB (14,680,064 bytes) is that and about a fifth more,
-   * rounded up (MB = 1,048,576 bytes). Save and Open both read it here.
+   * point marked both a start and an end, every route setting at its longest, every text 40 emoji, ids as the app
+   * makes them (36-character UUIDs) and one picture in the manifest, takes 12,747,934 bytes (12.16 MB); 15 MB
+   * (15,728,640 bytes) is that and about a fifth more, rounded up (MB = 1,048,576 bytes). Save and Open both read it
+   * here.
    */
-  projectJsonBytes: 14 * 1024 * 1024,
+  projectJsonBytes: 15 * 1024 * 1024,
   /** Everything in the ZIP once inflated (MAX_DECOMPRESSED_BYTES, ibid.). */
   inflatedBytes: 64 * 1024 * 1024,
 });
@@ -38,21 +39,22 @@ export const IMAGE_LIMITS = Object.freeze({
 export const TREE_LIMITS = Object.freeze({
   /**
    * Objects, lists and values, all counted. v3's MAX_TREE_NODES was 100,000; D293 raised it to 250,000; v4 holds
-   * 500,000 (D124 (b), the owner's "raise the file's limits so a full scene always saves", and D304, CORE-13 stage 6):
-   * the full scene (10,000 points, 20,000 lines, 32 routes) holds 411,402 values with one picture in the manifest,
-   * whatever its looks and texts; 500,000 is that and about a fifth more, rounded up. Save and Open both read it here.
+   * 570,000 (D124 (b), the owner's "raise the file's limits so a full scene always saves", and D304, CORE-13 stage 6):
+   * the full scene (10,000 points, 20,000 lines, 32 routes) with every point marked both a start and an end holds
+   * 471,402 values with one picture in the manifest, whatever its looks and texts (411,402 unmarked); 570,000 is that
+   * and about a fifth more, rounded up. Save and Open both read it here.
    */
-  values: 500_000,
+  values: 570_000,
   /** Nesting, the whole file at depth 0 (MAX_TREE_DEPTH). */
   depth: 64,
   /** One text, in UTF-16 units (MAX_STRING_LENGTH). */
   textLength: 100_000,
   /**
-   * All texts and keys together, as UTF-8 bytes. v3's MAX_STRING_BYTES_TOTAL was 2 MB; v4 holds 10 MB (D124 (b) and
-   * D304, CORE-13 stage 6): the full scene as above (every look set, every route setting at its longest, every text 40
-   * emoji, UUID ids, one picture), in one route, holds 8,493,754 text bytes (8.10 MB; 8,450,050 over 32 routes, as
-   * the list indices are shorter); 10 MB (10,485,760 bytes) is that and about a fifth more, rounded up (MB = 1,048,576
-   * bytes). Save and Open both read it here.
+   * All texts and keys together, as UTF-8 bytes. v3's MAX_STRING_BYTES_TOTAL was 2 MB; v4 holds 11 MB (D124 (b) and
+   * D304, CORE-13 stage 6): the full scene as above (every look set, every point marked both a start and an end, every
+   * route setting at its longest, every text 40 emoji, UUID ids, one picture), in one route, holds 9,542,644 text bytes
+   * (9.10 MB; 9,466,530 over 32 routes, as the list indices are shorter); 11 MB (11,534,336 bytes) is that and about a
+   * fifth more, rounded up (MB = 1,048,576 bytes). Save and Open both read it here.
    */
-  textBytes: 10 * 1024 * 1024,
+  textBytes: 11 * 1024 * 1024,
 });

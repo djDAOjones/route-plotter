@@ -8,8 +8,8 @@
 // (`authorableLoadable.test.js` :232: here the coordinates' own edges), and, from `networkBudget.test.js` :132, that a
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
-// limit (the stage plan's ruling 6; D293, D304): since CORE-13 stage 6 the file's limits (500,000 values, 10 MB of text,
-// 14 MB of project.json; MB = 1,048,576 bytes) hold the full scene with every look set, measured by
+// limit (the stage plan's ruling 6; D293, D304): since CORE-13 stage 6 the file's limits (570,000 values, 11 MB of text,
+// 15 MB of project.json; MB = 1,048,576 bytes) hold the full scene with every look set, measured by
 // src/adapters/io/project.property.test.ts, so a scene at the model's own limits (10,000 points, 20,000 lines) is one
 // the store accepts, Save keeps and Open gives back.
 import fc from 'fast-check';
@@ -221,7 +221,7 @@ describe('what the drawing commands make, Save keeps and Open gives back', () =>
     const store = storeOf(LIMITS.points, LIMITS.lines);
     const route = routeIn(store);
     expect(store.dispatch(commands.setKind(route.id, route.points[1]?.id ?? '', 'bend'))).toEqual({ ok: true, changed: true });
-    // Since CORE-13 stage 6 (D304) the full scene saves: 411,399 values, inside Open's 500,000.
+    // Since CORE-13 stage 6 (D304) the full scene saves: 411,399 values, inside Open's 570,000.
     const saved = await saveProject(store.getState().project, decodeHeader);
     expect(saved.ok).toBe(true);
     if (saved.ok) expect(await openProject(saved.bytes, decodeHeader)).toEqual({ ok: true, project: store.getState().project });

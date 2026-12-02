@@ -2,11 +2,12 @@
 // src/core/model/scene.property.test.ts draws them, so a field added there is covered here without a change; the shape
 // (ids, the lines' points, leadStart) is drawn here. Two properties: open after save gives the same project; open then
 // save is stable near the limits (CROWD-08.7). And the limits themselves (CORE-13 stage 6, D304; sub-chat 215
-// measured, counted as json.ts counts, the wrapper included; MB = 1,048,576 bytes): the full scene (10,000 points,
-// 20,000 lines) with every line, stop marker and stop label its own look, every route setting at its longest, every
-// text 40 emoji, UUID ids and one picture takes 11,507,966 bytes of project.json (10.97 MB), 411,402 values and up to
-// 8,493,754 text bytes (8.10 MB); Open's limits are now 14 MB, 500,000 values and 10 MB of text, each that and about a
-// fifth more, so the full scene saves and the core's own limits bind first. History: stage 5's 2 MB of text bound at
+// and 216 measured, counted as json.ts counts, the wrapper included; MB = 1,048,576 bytes): the full scene (10,000
+// points, 20,000 lines) with every line, stop marker and stop label its own look, every point marked both a start and
+// an end, every route setting at its longest, every text 40 emoji, UUID ids and one picture takes 12,747,934 bytes of
+// project.json (12.16 MB), 471,402 values and up to 9,542,644 text bytes (9.10 MB); Open's limits are now 15 MB,
+// 570,000 values and 11 MB of text, each that and about a fifth more, so the full scene saves and the core's own
+// limits bind first. Unmarked, the same scene takes 11,507,966 bytes, 411,402 values and 8,493,754 text bytes. History: stage 5's 2 MB of text bound at
 // 5,704 points saved, 5,705 refused (4,571/4,572 with every own look); stage 4's 250,000 values at 7,533/7,534.
 // Past the new limits Save refuses in words and never writes a file Open would refuse.
 import fc from 'fast-check';
@@ -226,8 +227,8 @@ describe('Save and Open’s properties', () => {
     // Near the binding limit, yet never past it. Since stage 6 (D304) the file's limits hold the full scene, so the core's
     // own 10,000 points bind first: the draws take 9,600 to 10,000 points. The longest values a draw can give every
     // route's settings, point and line (each text 40 emoji, each choice its longest word, each colour and picture set),
-    // with the image manifest and ids i1, i2, ..., stay inside 10 MB of text at 10,000 (sub-chat 215's case (d), with
-    // longer UUID ids, holds 8,450,050). Before: stage 5 drew 2,800 to 3,200 (2,011,618 text bytes at 3,200, under
+    // with the image manifest and ids i1, i2, ..., stay inside 11 MB of text at 10,000 (sub-chat 215's case (d), with
+    // longer UUID ids and no marks, holds 8,450,050). Before: stage 5 drew 2,800 to 3,200 (2,011,618 text bytes at 3,200, under
     // 2 MB); stage 4 drew 4,000 to 4,600.
     const drawn = fc.record({
       route: fc.array(valuesOf(ROUTE_FIELDS.settings.of), { minLength: 1, maxLength: 4 }),
@@ -260,9 +261,9 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   }, 120_000);
 
-  it('saves and opens the full scene with every look set: every route setting, point and line at its longest, texts 40 emoji, ids as the app makes them, a picture (D304)', async () => {
-    // Sub-chat 215's case (d): 11,507,966 bytes of project.json (10.97 MB), 411,402 values, 8,450,050 text bytes (8.06 MB);
-    // the same in one route holds 8,493,754 text bytes. Inside 14 MB, 500,000 and 10 MB (MB = 1,048,576 bytes).
+  it('saves and opens the full scene with every look set: every route setting, point and line at its longest, every point marked a start and an end, texts 40 emoji, ids as the app makes them, a picture (D304)', async () => {
+    // Sub-chat 216's case (d+m): 12,747,934 bytes of project.json (12.16 MB), 471,402 values, 9,466,530 text bytes
+    // (9.03 MB); the same in one route holds 9,542,644 text bytes. Inside 15 MB, 570,000 and 11 MB (MB = 1,048,576 bytes).
     const longest = (field: Field): unknown => {
       switch (field.kind) {
         case 'choice': return [...field.choices].sort((a, b) => String(b).length - String(a).length)[0];
@@ -280,6 +281,7 @@ describe('Save and Open’s properties', () => {
     // Each route's pauses together stay inside LIMITS.routePausesMs (313 stops a route at most).
     const point = { ...longestOf(POINT_FIELDS), pauseMs: PAUSE_SHARE };
     const scene = sceneAt(LIMITS.points, LIMITS.lines, { route: [longestOf(ROUTE_FIELDS.settings.of)], point: [point], line: [longestOf(LINE_FIELDS)] }, () => crypto.randomUUID());
+    for (const route of scene.routes) route.marks = route.points.flatMap((p) => [{ point: p.id, end: 'start' as const }, { point: p.id, end: 'end' as const }]);
     const project = { scene, images: [{ id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8192, 2048) }] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   }, 120_000);
