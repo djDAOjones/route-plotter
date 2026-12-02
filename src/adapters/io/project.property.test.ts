@@ -2,15 +2,20 @@
 // src/core/model/scene.property.test.ts draws them, so a field added there is covered here without a change; the shape
 // (ids, the lines' points, leadStart) is drawn here. Two properties: open after save gives the same project; open then
 // save is stable near the limits (CROWD-08.7). And the limits themselves, measured on the saved file's shape (sub-chat
-// 211, at CORE-13 stage 4's shape, D293, D294, D296, D297, D301: each point saves six more values, its own marker look,
-// and each route one more, its markers' style; the wrapper included, values and text bytes counted as json.ts counts
-// them, array indices among the keys; a MB is 1,048,576 bytes, as ARCHIVE_LIMITS counts it): 5,000 points with 10,000
-// lines take 2,325,080 bytes of project.json (2.22 MB), 166,399 values and 1,255,634 text bytes (1.20 MB). Neither
-// project.json's 8 MB (D124 (b), raised from v3's 2 MB) nor Open's 2 MB of text binds first: Open's 250,000 values
-// (raised from v3's MAX_TREE_NODES of 100,000) do, between 7,533 points with 15,066 lines (249,988 values, saved) and
-// 7,534 with 15,068 (250,021, refused; 1,901,417 text bytes, 1.81 MB). So the core's own counts (10,000 points, 20,000
-// lines: 4,654,293 bytes, 4.44 MB; 331,399 values; 2,530,486 text bytes, 2.41 MB, past Open's 2 MB of text as well)
-// cannot be saved until CORE-13's stage 6;
+// 214, at CORE-13 stage 5's shape, D293, D294, D296, D297, D301, D303: each point saves eight more values, its own
+// label look, beside stage 4's six of its own marker look; the wrapper included, values and text bytes counted as
+// json.ts counts them, array indices and every key among the texts; MB = 1,048,576 bytes, as ARCHIVE_LIMITS counts it):
+// 5,000 points with 10,000 lines take 3,225,080 bytes of project.json (3.08 MB), 206,399 values and 1,835,634 text
+// bytes (1.75 MB). Since stage 5 Open's 2 MB of text (2,097,152 bytes) binds first, before its 250,000 values (raised
+// from v3's MAX_TREE_NODES of 100,000) and project.json's 8 MB (D124 (b), raised from v3's 2 MB): at every default,
+// 5,704 points with 11,408 lines save (2,096,789 text bytes, 235,263 values, 3,679,771 bytes, 3.51 MB) and 5,705 with
+// 11,410 do not (2,097,156 text bytes, 235,304 values, 3,680,411 bytes, 3.51 MB); the values would bind only at 6,064
+// points (250,023). With every line, stop marker and stop label its own look, 4,571 points with 9,142 lines save
+// (2,097,110 text bytes) and 4,572 do not (2,097,574), so 5,000 points with 10,000 lines so dressed (2,295,922 text
+// bytes, 2.19 MB) are refused. Stage 4's figures, kept as history: 5,000/10,000 took 2,325,080 bytes, 166,399 values
+// and 1,255,634 text bytes; the values bound first, 7,533 points saved and 7,534 did not. So the core's own counts
+// (10,000 points, 20,000 lines: 6,454,293 bytes, 6.16 MB; 411,399 values; 3,690,486 text bytes, 3.52 MB, past both of
+// Open's limits) cannot be saved until CORE-13's stage 6;
 // Save refuses such a scene in words, and never writes a file Open would refuse.
 import fc from 'fast-check';
 import JSZip from 'jszip/dist/jszip.min.js';
@@ -28,6 +33,17 @@ const RUNS = 60;
 
 /** CORE-13 stage 4's own marker fields of a stop (D301), drawn from POINT_FIELDS like every other. */
 const STOP_MARKER_FIELDS = ['markerStyle', 'markerSize', 'markerColour', 'markerPicture', 'markerRotation', 'markerTurn'] as const;
+/** CORE-13 stage 5's own label fields of a stop (D303), drawn from POINT_FIELDS like every other. */
+const STOP_LABEL_FIELDS = [
+  'labelAppearance',
+  'labelSize',
+  'labelWidth',
+  'labelOffsetX',
+  'labelOffsetY',
+  'labelTextColour',
+  'labelBackgroundColour',
+  'labelBackgroundOpacity',
+] as const;
 const NEAR_RUNS = 6;
 
 /** Any UTF-16 unit, a lone surrogate included, or an emoji: JSON.stringify escapes a lone one, so it saves whole. */
@@ -170,7 +186,7 @@ describe('Save and Open’s properties', () => {
   it('open after save gives the same project: every drawn project saves, and opens to itself', async () => {
     // The pictures are drawn first, then the scene: a reference to them names one only when the project holds any.
     const drawn = { withPictures: 0, withoutPictures: 0 };
-    // What the draws reached of CORE-13 stage 4 (D301): each stop's own marker field set, a stop naming the held
+    // What the draws reached of CORE-13 stages 4 and 5 (D301, D303): each stop's own marker and label field set, a stop naming the held
     // picture, and the route's marker style other than its default.
     const reached = new Set<string>();
     await fc.assert(
@@ -184,6 +200,7 @@ describe('Save and Open’s properties', () => {
             if (route.settings.markers.style !== 'dot') reached.add('route style');
             for (const point of route.points) {
               for (const name of STOP_MARKER_FIELDS) if (point[name] !== null) reached.add(name);
+              for (const name of STOP_LABEL_FIELDS) if (point[name] !== null) reached.add(name);
               if (point.markerPicture === HELD_PICTURE) reached.add('held picture');
             }
           }
@@ -196,8 +213,8 @@ describe('Save and Open’s properties', () => {
     // Both kinds of project are drawn: with pictures, and with none.
     expect(drawn.withPictures).toBeGreaterThan(0);
     expect(drawn.withoutPictures).toBeGreaterThan(0);
-    // Each stop's own marker field is drawn set, its picture as one the project holds, and the route's style drawn.
-    expect([...reached].sort()).toEqual([...STOP_MARKER_FIELDS, 'held picture', 'route style'].sort());
+    // Each stop's own marker and label field is drawn set, its picture as one the project holds, and the route's style drawn.
+    expect([...reached].sort()).toEqual([...STOP_MARKER_FIELDS, ...STOP_LABEL_FIELDS, 'held picture', 'route style'].sort());
   });
 
   it('a label at its full length, of emoji and lone surrogates, saves and opens whole', async () => {
@@ -211,13 +228,17 @@ describe('Save and Open’s properties', () => {
   });
 
   it('open then save is stable near the limits: the same project and the same bytes (CROWD-08.7)', async () => {
+    // Near Open's 2 MB of text, the binding limit since stage 5, yet never past it: the longest values a draw can give
+    // every point and line (each text 40 emoji, each choice its longest word, each colour and picture set) come to
+    // 2,010,476 text bytes at 3,200 points with 6,400 lines (1.92 MB) and 2,136,357 at 3,400 (past it), so the draws
+    // stop at 3,200 (sub-chat 214; stage 4 drew 4,000 to 4,600, which stage 5's eight label keys a point took past it).
     const drawn = fc.record({
       route: fc.array(valuesOf(ROUTE_FIELDS.settings.of), { minLength: 1, maxLength: 4 }),
       point: fc.array(valuesOf(POINT_FIELDS), { minLength: 1, maxLength: 8 }),
       line: fc.array(valuesOf(LINE_FIELDS), { minLength: 1, maxLength: 8 }),
     });
     await fc.assert(
-      fc.asyncProperty(drawn, fc.integer({ min: 4_000, max: 4_600 }), async (values, points) => {
+      fc.asyncProperty(drawn, fc.integer({ min: 2_800, max: 3_200 }), async (values, points) => {
         const project = { scene: sceneAt(points, points * 2, values), images: [{ id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8192, 2048) }] };
         const first = await saved(project);
         const opened = await openProject(first, decodeHeader);
@@ -234,30 +255,30 @@ describe('Save and Open’s properties', () => {
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses, as too large and in words, what Open would refuse: 7,534 points with 15,068 lines hold 250,021 values', async () => {
-    // Just past the binding limit, Open's values: 7,533 points with 15,066 lines hold 249,988 and save (the test below).
-    // Their project.json is 3,505,217 bytes (3.34 MB), well inside its 8 MB, and their texts 1,901,417 bytes (1.81 MB),
-    // inside Open's 2 MB, so the words name the values.
-    expect(await saveProject({ scene: sceneAt(7_534, 15_068), images: [] }, decodeHeader)).toEqual({
+  it('refuses, as too large and in words, what Open would refuse: 5,705 points with 11,410 lines hold 2,097,156 text bytes', async () => {
+    // Just past the binding limit, Open's 2 MB of text (2,097,152 bytes): 5,704 points with 11,408 lines hold 2,096,789
+    // and save (the test below). Their values, 235,304, are inside Open's 250,000, and their project.json, 3,680,411 bytes
+    // (3.51 MB), well inside its 8 MB, so the words name the texts.
+    expect(await saveProject({ scene: sceneAt(5_705, 11_410), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
         reason: 'too-large',
-        message: 'This project is too large to save: it holds more than 250,000 values. Nothing was saved.',
+        message: 'This project is too large to save: its texts come to more than 2 MB. Nothing was saved.',
       },
     });
   });
 
-  it('saves and opens 7,533 points with 15,066 lines, just inside the binding limit', async () => {
-    const project = { scene: sceneAt(7_533, 15_066), images: [] };
+  it('saves and opens 5,704 points with 11,408 lines, just inside the binding limit', async () => {
+    const project = { scene: sceneAt(5_704, 11_408), images: [] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 331,399 values', async () => {
+  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 3,690,486 text bytes, 411,399 values', async () => {
     expect(await saveProject({ scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
         reason: 'too-large',
-        message: 'This project is too large to save: it holds more than 250,000 values. Nothing was saved.',
+        message: 'This project is too large to save: its texts come to more than 2 MB. Nothing was saved.',
       },
     });
   });
@@ -320,5 +341,34 @@ describe('a stop’s own picture at Open (CORE-13 stage 4, D301)', () => {
     const opened = await openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
     expect(opened.ok).toBe(false);
     expect(JSON.stringify(opened)).toContain('scene.routes[0].points[0].markerPicture');
+  });
+});
+
+describe('a stop’s own label look at Open (CORE-13 stage 5, D303)', () => {
+  const dressed = () => {
+    const scene = sceneAt(32, 0);
+    const point = scene.routes[0]?.points[0];
+    if (point === undefined) throw new Error('no point');
+    point.labelSize = 30;
+    return scene;
+  };
+
+  it('a stop with its own label size saves and opens to itself', async () => {
+    const project = { scene: dressed(), images: [] };
+    expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
+  });
+
+  it('a stop’s label size out of its range is refused at Open, naming the field', async () => {
+    const zip = await saved({ scene: dressed(), images: [] });
+    const archive = await JSZip.loadAsync(zip);
+    const file = archive.file('project.json');
+    if (file === null) throw new Error('no project.json');
+    // The saved text with the stop's own size swapped for one past the route's range (16 to 48), and nothing else changed.
+    const text = new TextDecoder().decode(await file.async('uint8array'));
+    expect(text.split('"labelSize":30')).toHaveLength(2);
+    archive.file('project.json', new TextEncoder().encode(text.replace('"labelSize":30', '"labelSize":49')));
+    const opened = await openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
+    expect(opened.ok).toBe(false);
+    expect(JSON.stringify(opened)).toContain('scene.routes[0].points[0].labelSize');
   });
 });

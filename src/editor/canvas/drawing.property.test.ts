@@ -8,9 +8,9 @@
 // (`authorableLoadable.test.js` :232: here the coordinates' own edges), and, from `networkBudget.test.js` :132, that a
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
-// limit (the stage plan's ruling 6; D293): the binding one is Open's 250,000 values, measured by
-// src/adapters/io/project.property.test.ts — 7,533 points with 15,066 lines save, 7,534 with 15,068 do not;
-// Open's 2 MB of text and project.json's 8 MB come later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
+// limit (the stage plan's ruling 6; D293): the binding one, since CORE-13 stage 5, is Open's 2 MB of text, measured by
+// src/adapters/io/project.property.test.ts — 5,704 points with 11,408 lines save, 5,705 with 11,410 do not;
+// Open's 250,000 values and project.json's 8 MB come later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
 // accepts and Save refuses, in words, until CORE-13's stage 6.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';

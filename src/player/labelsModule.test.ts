@@ -186,6 +186,75 @@ test('the box is drawn in the background’s colour at its opacity, and not at a
   expect(coloured.every(({ styles }) => styles.startsWith('fillStyle=#0072b2 font='))).toBe(true);
 });
 
+/** The route with one stop given its own label look (CORE-13 stage 5, D303); every other stop keeps the route's. */
+function withOwn(route: Route, index: number, own: Partial<Route['points'][number]>): Route {
+  return { ...route, points: route.points.map((point, i) => (i === index ? { ...point, ...own } : point)) };
+}
+
+/** What a frame drew, label by label in drawing order: the texts with their styles, the boxes, and the boxes' fills. */
+function looks(route: Route, sceneMs = 5_000) {
+  const { entries, written, boxes } = framed(route, sceneMs);
+  // The labels are the top layer, drawn last: their fills come after the first box's first corner.
+  const labelsFrom = entries.findIndex((entry) => entry.startsWith('quadraticCurveTo '));
+  return { written, boxes, fills: entries.slice(Math.max(0, labelsFrom)).filter((entry) => entry.startsWith('fill |')) };
+}
+
+// Two stops whose labels wrap at 5 % of the frame (96 px) and not at the route's 15 %.
+const WORDY: readonly Place[] = [
+  [0.25, 0.5, 'aaaa bbbb cccc'],
+  [0.75, 0.5, 'dddd eeee ffff'],
+];
+
+test('each of a stop’s own label values is drawn for that stop, while the other stop keeps the route’s, in the same frame', () => {
+  const owns = [
+    ['labelSize', 'size', 32],
+    ['labelWidth', 'width', 5],
+    ['labelOffsetX', 'offsetX', 10],
+    ['labelOffsetY', 'offsetY', -20],
+    ['labelTextColour', 'textColour', '#0072b2'],
+    ['labelBackgroundColour', 'backgroundColour', '#336699'],
+    ['labelBackgroundOpacity', 'backgroundOpacity', 0.5],
+  ] as const;
+  const plain = looks(routeOf(WORDY));
+  for (const [field, setting, value] of owns) {
+    // The second stop's own value, drawn as if the route had it; the first stop as the route draws it; by stop, unsorted.
+    const own = looks(withOwn(routeOf(WORDY), 1, { [field]: value }));
+    const whole = looks(routeOf(WORDY, { [setting]: value }));
+    expect(whole, field).not.toEqual(plain);
+    const first = { written: plain.written.filter(({ text }) => !text.startsWith('dddd') && !text.startsWith('ffff')), boxes: plain.boxes[0], fills: plain.fills[0] };
+    const second = { written: whole.written.filter(({ text }) => text.startsWith('dddd') || text.startsWith('ffff')), boxes: whole.boxes[1], fills: whole.fills[1] };
+    expect(own.written, field).toEqual([...first.written, ...second.written]);
+    expect(own.boxes, field).toEqual([first.boxes, second.boxes]);
+    expect(own.fills, field).toEqual([first.fills, second.fills]);
+  }
+});
+
+test('a stop’s own “off” hides its label under the route’s “on”, and its own “on” shows it whole under the route’s “off”', () => {
+  for (const ms of [0, 2_500, 5_000, 10_000, 12_000]) {
+    const hidden = framed(withOwn(routeOf(PAIR), 1, { labelAppearance: 'off' }), ms).written;
+    expect(hidden.map(({ text }) => text)).toEqual(['Start']);
+    const shown = framed(withOwn(routeOf(PAIR, { appearance: 'off' }), 1, { labelAppearance: 'on' }), ms).written;
+    expect(shown.map(({ text }) => text)).toEqual(['B']);
+    expect(shown.every(({ styles }) => !styles.includes('globalAlpha'))).toBe(true);
+  }
+});
+
+test('a stop’s own fade is drawn for that stop as the route’s fade would draw it, while the other stop stays whole', () => {
+  for (const fade of ['fade in', 'fade in and out'] as const) {
+    let between = 0;
+    for (let ms = 0; ms <= 14_000; ms += 250) {
+      const own = framed(withOwn(routeOf(PAIR), 1, { labelAppearance: fade }), ms).written;
+      const route = framed(routeOf(PAIR, { appearance: fade }), ms).written;
+      const start = own.find(({ text }) => text === 'Start');
+      expect(start?.styles.includes('globalAlpha'), `${fade} ${ms}`).toBe(false);
+      expect(own.filter(({ text }) => text === 'B'), `${fade} ${ms}`).toEqual(route.filter(({ text }) => text === 'B'));
+      if (own.some(({ text, styles }) => text === 'B' && styles.includes('globalAlpha'))) between += 1;
+    }
+    // The fade is seen part-way at some moment, not only as hidden or whole.
+    expect(between, fade).toBeGreaterThan(0);
+  }
+});
+
 test('a labels module that fails is reported, never thrown, and the markers and the head still draw', () => {
   const throwing: Catalogue = {
     ...CATALOGUE,
