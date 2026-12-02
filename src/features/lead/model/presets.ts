@@ -44,6 +44,13 @@ function imageOf(style: HeadStyle, assetId: string | null): string | null {
  * until its picture had loaded. Another kind ignores a saved picture, which stays saved.
  */
 export function lookOf(settings: Settings): HeadLook {
-  const { headStyle: style, headColour: colour, headSize: size, headRotation: rotation, headTurn } = settings;
-  return { style, colour, size, image: imageOf(style, settings.headPicture), rotation, offsetDegrees: headTurn };
+  const style = settings.headStyle;
+  return {
+    style,
+    colour: settings.headColour,
+    size: settings.headSize,
+    image: imageOf(style, settings.headPicture),
+    rotation: settings.headRotation,
+    offsetDegrees: settings.headTurn,
+  };
 }
