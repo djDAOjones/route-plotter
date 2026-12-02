@@ -26,6 +26,15 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-02 — REFRESH-504 — Files the refresh would refuse stay as they are, each by its own line
+**Decision:** `tools/a11y-sample.mjs` stays as it is across the pm-skills 5.0.4 refresh, each kept by its own Migration edit line below. Because a rehearsal of the refresh on a throwaway clone refused each one, and pm-skills 5.0.4's Upgrade action 1 names this line as the way through.
+**Rationale:** The owner's word of 2026-12-02, typed in canon's chat: "please upgrade route plotter, video pedagogy, uon video aps, and pm-skills itself, to the latest version of pm-skills (5.0.4) in 60 minutes". The refresh route (`node <source>/tools/migrate.mjs --root . --refresh --source <source> --item REFRESH-504`), rehearsed against the release's head before the tag, refused 1 file(s) and wrote nothing. 5.0.4's Upgrade action 1: "If it refuses a file of your own on a path it replaces, such as a script beside the tools or a test beside a pack's, the refresh needs a decision committed before it that keeps the file, by a `- Migration edit: <path> — re-applied — <why>` line". The owner's ruling for the same refusal in the 5.0.3 round, 2026-11-26, was "Carry them in the record (Recommended)", applied here the same way. 5.0.4 changes none of these files in its source, so keeping them loses nothing. Not taken: one line carrying a folder whole, which would also keep a file left there by mistake.
+
+- Migration edit: tools/a11y-sample.mjs — re-applied — the accessibility pack's sampling tool, installed by STACK-08 from v5.0.3 byte for byte without the profile's Accessibility testing line; equal to 5.0.4's copy; kept as it is
+
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-01 — CORE-16 — The record after #200: the digest's dated slider exception goes, four merged items close, CORE-18 is filed
 **Decision:** The app-opinion digest's dated, temporary exception to "focused controls never remount" is removed, all of it, because its own end condition is met: CORE-16 merged on the owner's "Yes, merge #200"; GATE-05, STACK-08, CORE-17 and CORE-16 close; the slider's deferred plants are filed as CORE-18.
 **Rationale:** The exception said "Fixed before CORE-13 or CORE-12 adds another slider, by a trial of the browser's own range input in that file (CORE-16); until then this exception stands." On `main` after #200, `src/editor/kit/SettingSlider.tsx` draws one `<input type="range">` with no React key (:178-197) and says so (:14-15); a refused report puts the value back on the same element (:190-195); the kit's keys move it as a nudge (:149, :156). The line numbers the exception cited were Carbon's and are gone. The player exception above it stays. Closes, each checked against its criteria: GATE-05 by #193 (2026-11-25), STACK-08 by #198 (2026-11-30), CORE-17 by #199 (2026-12-01), CORE-16 by #200 (2026-12-01). CORE-18 holds D288's four plants (a faint knob, a knob drawn away from its value, a wrong fill, a bubble on hover); filed by the orchestrator (D290) and listed for the owner's review; he has not reviewed it. Item file: project/items/CORE-18.md.
