@@ -91,29 +91,31 @@ describe('the save format', () => {
     expect(result.refusal.message).toMatch(/Nothing was saved\.$/);
   });
 
-  it('refuses a project whose project.json would pass 8 MB, for its bytes alone', async () => {
-    // A control character is one text byte but six of project.json (JSON writes it \u0001): 14 labels of 100,000 take
-    // 8.4 MB of project.json, past ARCHIVE_LIMITS' 8 MB, while their texts come to 1.4 MB and their values to under
-    // 1,400, inside Open's 2 MB and 250,000. 13 such labels (7.8 MB) save, so the bytes alone refuse the 14th.
+  it('refuses a project whose project.json would pass 14 MB, for its bytes alone', async () => {
+    // A control character is one text byte but six of project.json (JSON writes it \u0001): 25 labels of 100,000 take
+    // 15,000,000 bytes of project.json (14.3 MB), past ARCHIVE_LIMITS' 14 MB (14,680,064 bytes; MB = 1,048,576 bytes),
+    // while their texts come to 2.5 MB and their values to under 2,500, inside Open's 10 MB and 500,000. 24 such labels
+    // (14,400,000 bytes) save, so the bytes alone refuse the 25th.
     const labels = (count: number) => sceneWithLabels(...Array.from({ length: count }, () => '\u0001'.repeat(100_000)));
-    expect((await saveProject({ scene: labels(13), images: [] }, decodeHeader)).ok).toBe(true);
-    expect(await saveProject({ scene: labels(14), images: [] }, decodeHeader)).toEqual({
+    expect((await saveProject({ scene: labels(24), images: [] }, decodeHeader)).ok).toBe(true);
+    expect(await saveProject({ scene: labels(25), images: [] }, decodeHeader)).toEqual({
       ok: false,
       refusal: {
         reason: 'too-large',
-        message: 'This project is too large to save: its routes and settings need 9 MB, and a file holds at most 8 MB. Nothing was saved.',
+        message: 'This project is too large to save: its routes and settings need 15 MB, and a file holds at most 14 MB. Nothing was saved.',
       },
     });
   }, 30_000);
 
-  it('refuses a project whose texts would pass 2 MB in all, for its text bytes alone', async () => {
-    // An emoji is four bytes both as text and in project.json: 11 labels of 50,000 come to 2.2 MB of text, past Open's
-    // 2 MB, while project.json stays far inside its 8 MB. 10 such labels (2.0 MB) save, so the text bytes refuse the 11th.
+  it('refuses a project whose texts would pass 10 MB in all, for its text bytes alone', async () => {
+    // An emoji is four bytes both as text and in project.json: 53 labels of 50,000 come to 10,600,000 bytes of text,
+    // past Open's 10 MB (10,485,760 bytes; MB = 1,048,576 bytes), while project.json (about 10.1 MB) stays inside its
+    // 14 MB and the values far inside 500,000. 52 such labels (10,400,000 bytes) save, so the text bytes refuse the 53rd.
     const labels = (count: number) => sceneWithLabels(...Array.from({ length: count }, () => '🙂'.repeat(50_000)));
-    expect((await saveProject({ scene: labels(10), images: [] }, decodeHeader)).ok).toBe(true);
-    expect(await saveProject({ scene: labels(11), images: [] }, decodeHeader)).toEqual({
+    expect((await saveProject({ scene: labels(52), images: [] }, decodeHeader)).ok).toBe(true);
+    expect(await saveProject({ scene: labels(53), images: [] }, decodeHeader)).toEqual({
       ok: false,
-      refusal: { reason: 'too-large', message: 'This project is too large to save: its texts come to more than 2 MB. Nothing was saved.' },
+      refusal: { reason: 'too-large', message: 'This project is too large to save: its texts come to more than 10 MB. Nothing was saved.' },
     });
   }, 30_000);
 

@@ -1,22 +1,14 @@
 // CORE-03: Save and Open's properties (brief 17, proof 6). Every value is drawn from the core's own declarations, as
 // src/core/model/scene.property.test.ts draws them, so a field added there is covered here without a change; the shape
 // (ids, the lines' points, leadStart) is drawn here. Two properties: open after save gives the same project; open then
-// save is stable near the limits (CROWD-08.7). And the limits themselves, measured on the saved file's shape (sub-chat
-// 214, at CORE-13 stage 5's shape, D293, D294, D296, D297, D301, D303: each point saves eight more values, its own
-// label look, beside stage 4's six of its own marker look; the wrapper included, values and text bytes counted as
-// json.ts counts them, array indices and every key among the texts; MB = 1,048,576 bytes, as ARCHIVE_LIMITS counts it):
-// 5,000 points with 10,000 lines take 3,225,080 bytes of project.json (3.08 MB), 206,399 values and 1,835,634 text
-// bytes (1.75 MB). Since stage 5 Open's 2 MB of text (2,097,152 bytes) binds first, before its 250,000 values (raised
-// from v3's MAX_TREE_NODES of 100,000) and project.json's 8 MB (D124 (b), raised from v3's 2 MB): at every default,
-// 5,704 points with 11,408 lines save (2,096,789 text bytes, 235,263 values, 3,679,771 bytes, 3.51 MB) and 5,705 with
-// 11,410 do not (2,097,156 text bytes, 235,304 values, 3,680,411 bytes, 3.51 MB); the values would bind only at 6,064
-// points (250,023). With every line, stop marker and stop label its own look, 4,571 points with 9,142 lines save
-// (2,097,110 text bytes) and 4,572 do not (2,097,574), so 5,000 points with 10,000 lines so dressed (2,295,922 text
-// bytes, 2.19 MB) are refused. Stage 4's figures, kept as history: 5,000/10,000 took 2,325,080 bytes, 166,399 values
-// and 1,255,634 text bytes; the values bound first, 7,533 points saved and 7,534 did not. So the core's own counts
-// (10,000 points, 20,000 lines: 6,454,293 bytes, 6.16 MB; 411,399 values; 3,690,486 text bytes, 3.52 MB, past both of
-// Open's limits) cannot be saved until CORE-13's stage 6;
-// Save refuses such a scene in words, and never writes a file Open would refuse.
+// save is stable near the limits (CROWD-08.7). And the limits themselves (CORE-13 stage 6, D304; sub-chat 215
+// measured, counted as json.ts counts, the wrapper included; MB = 1,048,576 bytes): the full scene (10,000 points,
+// 20,000 lines) with every line, stop marker and stop label its own look, every route setting at its longest, every
+// text 40 emoji, UUID ids and one picture takes 11,507,966 bytes of project.json (10.97 MB), 411,402 values and up to
+// 8,493,754 text bytes (8.10 MB); Open's limits are now 14 MB, 500,000 values and 10 MB of text, each that and about a
+// fifth more, so the full scene saves and the core's own limits bind first. History: stage 5's 2 MB of text bound at
+// 5,704 points saved, 5,705 refused (4,571/4,572 with every own look); stage 4's 250,000 values at 7,533/7,534.
+// Past the new limits Save refuses in words and never writes a file Open would refuse.
 import fc from 'fast-check';
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
@@ -153,9 +145,9 @@ const imagesOf = fc
  * A scene of 32 routes holding `points` points and `lines` lines between them, every value at its default, then the
  * settings of each route, point and line taken in turn from the drawn ones.
  */
-function sceneAt(points: number, lines: number, drawn?: { route: object[]; point: object[]; line: object[] }): Scene {
+function sceneAt(points: number, lines: number, drawn?: { route: object[]; point: object[]; line: object[] }, makeId?: () => string): Scene {
   let next = 0;
-  const nextId = () => `i${++next}`;
+  const nextId = makeId ?? (() => `i${++next}`);
   const scene = newScene(nextId);
   while (scene.routes.length < LIMITS.routes) scene.routes.push(newRoute(nextId));
   const pick = <T,>(list: readonly T[] | undefined, at: number) => (list === undefined ? undefined : list[at % list.length]);
@@ -228,18 +220,19 @@ describe('Save and Open’s properties', () => {
   });
 
   it('open then save is stable near the limits: the same project and the same bytes (CROWD-08.7)', async () => {
-    // Near Open's 2 MB of text, the binding limit since stage 5, yet never past it: the longest values a draw can give
-    // every route's settings, point and line (each text 40 emoji, each choice its longest word, each colour and picture
-    // set), with the image manifest, come to 2,011,618 text bytes at 3,200 points with 6,400 lines (1.92 MB) and
-    // 2,137,499 at 3,400 (past it), so the draws stop at 3,200 (sub-chat 215, after Codex 213; stage 4 drew 4,000 to
-    // 4,600, which stage 5's eight label keys a point took past it).
+    // Near the binding limit, yet never past it. Since stage 6 (D304) the file's limits hold the full scene, so the core's
+    // own 10,000 points bind first: the draws take 9,600 to 10,000 points. The longest values a draw can give every
+    // route's settings, point and line (each text 40 emoji, each choice its longest word, each colour and picture set),
+    // with the image manifest and ids i1, i2, ..., stay inside 10 MB of text at 10,000 (sub-chat 215's case (d), with
+    // longer UUID ids, holds 8,450,050). Before: stage 5 drew 2,800 to 3,200 (2,011,618 text bytes at 3,200, under
+    // 2 MB); stage 4 drew 4,000 to 4,600.
     const drawn = fc.record({
       route: fc.array(valuesOf(ROUTE_FIELDS.settings.of), { minLength: 1, maxLength: 4 }),
       point: fc.array(valuesOf(POINT_FIELDS), { minLength: 1, maxLength: 8 }),
       line: fc.array(valuesOf(LINE_FIELDS), { minLength: 1, maxLength: 8 }),
     });
     await fc.assert(
-      fc.asyncProperty(drawn, fc.integer({ min: 2_800, max: 3_200 }), async (values, points) => {
+      fc.asyncProperty(drawn, fc.integer({ min: 9_600, max: LIMITS.points }), async (values, points) => {
         const project = { scene: sceneAt(points, points * 2, values), images: [{ id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8192, 2048) }] };
         const first = await saved(project);
         const opened = await openProject(first, decodeHeader);
@@ -249,40 +242,41 @@ describe('Save and Open’s properties', () => {
       }),
       { numRuns: NEAR_RUNS },
     );
-  }, 60_000);
+  }, 300_000);
 
   it('saves and opens 5,000 points with 10,000 lines, at every default, in 32 routes', async () => {
     const project = { scene: sceneAt(5_000, 10_000), images: [] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
   });
 
-  it('refuses, as too large and in words, what Open would refuse: 5,705 points with 11,410 lines hold 2,097,156 text bytes', async () => {
-    // Just past the binding limit, Open's 2 MB of text (2,097,152 bytes): 5,704 points with 11,408 lines hold 2,096,789
-    // and save (the test below). Their values, 235,304, are inside Open's 250,000, and their project.json, 3,680,411 bytes
-    // (3.51 MB), well inside its 8 MB, so the words name the texts.
-    expect(await saveProject({ scene: sceneAt(5_705, 11_410), images: [] }, decodeHeader)).toEqual({
-      ok: false,
-      refusal: {
-        reason: 'too-large',
-        message: 'This project is too large to save: its texts come to more than 2 MB. Nothing was saved.',
-      },
-    });
-  });
-
-  it('saves and opens 5,704 points with 11,408 lines, just inside the binding limit', async () => {
-    const project = { scene: sceneAt(5_704, 11_408), images: [] };
+  it('saves and opens the full scene, 10,000 points with 20,000 lines, at every default (D304)', async () => {
+    const project = { scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
-  });
+  }, 120_000);
 
-  it('refuses the core’s own limits, 10,000 points with 20,000 lines, as too large to save: 3,690,486 text bytes, 411,399 values', async () => {
-    expect(await saveProject({ scene: sceneAt(LIMITS.points, LIMITS.lines), images: [] }, decodeHeader)).toEqual({
-      ok: false,
-      refusal: {
-        reason: 'too-large',
-        message: 'This project is too large to save: its texts come to more than 2 MB. Nothing was saved.',
-      },
-    });
-  });
+  it('saves and opens the full scene with every look set: every route setting, point and line at its longest, texts 40 emoji, ids as the app makes them, a picture (D304)', async () => {
+    // Sub-chat 215's case (d): 11,507,966 bytes of project.json (10.97 MB), 411,402 values, 8,450,050 text bytes (8.06 MB);
+    // the same in one route holds 8,493,754 text bytes. Inside 14 MB, 500,000 and 10 MB (MB = 1,048,576 bytes).
+    const longest = (field: Field): unknown => {
+      switch (field.kind) {
+        case 'choice': return [...field.choices].sort((a, b) => String(b).length - String(a).length)[0];
+        case 'colour': return '#ffffff';
+        case 'text': return '🙂'.repeat(Math.min(40, field.maxLength));
+        case 'group': return longestOf(field.of);
+        case 'optional': { const value = longest(field.of); return value === undefined ? null : value; }
+        case 'reference': return field.list === 'images' ? HELD_PICTURE : undefined;
+        case 'number': return field.integer ? Math.floor(field.max) : field.max - 0.000000000012345;
+        case 'boolean': return true;
+        default: return undefined;
+      }
+    };
+    const longestOf = (fields: Fields) => Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => { const v = longest(f); return v === undefined ? [] : [[k, v]]; }));
+    // Each route's pauses together stay inside LIMITS.routePausesMs (313 stops a route at most).
+    const point = { ...longestOf(POINT_FIELDS), pauseMs: Math.floor(LIMITS.routePausesMs / Math.ceil(LIMITS.points / LIMITS.routes)) };
+    const scene = sceneAt(LIMITS.points, LIMITS.lines, { route: [longestOf(ROUTE_FIELDS.settings.of)], point: [point], line: [longestOf(LINE_FIELDS)] }, () => crypto.randomUUID());
+    const project = { scene, images: [{ id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8192, 2048) }] };
+    expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
+  }, 120_000);
 });
 
 describe('the head’s own picture at Open (CORE-13 stage 3b, D297)', () => {

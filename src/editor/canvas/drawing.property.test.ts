@@ -8,10 +8,10 @@
 // (`authorableLoadable.test.js` :232: here the coordinates' own edges), and, from `networkBudget.test.js` :132, that a
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
-// limit (the stage plan's ruling 6; D293): the binding one, since CORE-13 stage 5, is Open's 2 MB of text, measured by
-// src/adapters/io/project.property.test.ts — 5,704 points with 11,408 lines save, 5,705 with 11,410 do not;
-// Open's 250,000 values and project.json's 8 MB come later — so a scene at the model's own limits (10,000 points, 20,000 lines) is one the store
-// accepts and Save refuses, in words, until CORE-13's stage 6.
+// limit (the stage plan's ruling 6; D293, D304): since CORE-13 stage 6 the file's limits (500,000 values, 10 MB of text,
+// 14 MB of project.json; MB = 1,048,576 bytes) hold the full scene with every look set, measured by
+// src/adapters/io/project.property.test.ts, so a scene at the model's own limits (10,000 points, 20,000 lines) is one
+// the store accepts, Save keeps and Open gives back.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { decodeHeader } from '../../adapters/io/fixtures';
@@ -217,14 +217,13 @@ describe('what the drawing commands make, Save keeps and Open gives back', () =>
     expect(await reopened(project)).toEqual({ ok: true, project });
   });
 
-  it('a route at the model’s own limits takes a command, which the store accepts, and Save refuses it in words', async () => {
+  it('a route at the model’s own limits takes a command, which the store accepts, Save keeps and Open gives back', async () => {
     const store = storeOf(LIMITS.points, LIMITS.lines);
     const route = routeIn(store);
     expect(store.dispatch(commands.setKind(route.id, route.points[1]?.id ?? '', 'bend'))).toEqual({ ok: true, changed: true });
-    // As the existing test expects: too large. Even with every stop labelled, the 250,000 values bind before the file's
-    // 8 MB (sub-chat 200 read the words: "it holds more than 250,000 values").
+    // Since CORE-13 stage 6 (D304) the full scene saves: 411,399 values, inside Open's 500,000.
     const saved = await saveProject(store.getState().project, decodeHeader);
-    expect(saved).toMatchObject({ ok: false, refusal: { reason: 'too-large' } });
-    if (!saved.ok) expect(saved.refusal.message).toMatch(/^This project is too large to save: .* Nothing was saved\.$/);
+    expect(saved.ok).toBe(true);
+    if (saved.ok) expect(await openProject(saved.bytes, decodeHeader)).toEqual({ ok: true, project: store.getState().project });
   });
 });

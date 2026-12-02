@@ -49,10 +49,11 @@ describe('project.json to plain data', () => {
     expect(refusalOf(bytesOf(many))).toMatchObject({ reason: 'too-large' });
   });
 
-  it('refuses one text over 100,000 characters, and texts over 2 MB in all', () => {
+  it('refuses one text over 100,000 characters, and texts over 10 MB in all (10,485,760 bytes; MB = 1,048,576 bytes)', () => {
     expect(refusalOf(bytesOf(`["${'x'.repeat(TREE_LIMITS.textLength + 1)}"]`)).message).toMatch(/longer than 100,000/);
-    const texts = new Array(22).fill(`"${'x'.repeat(TREE_LIMITS.textLength)}"`).join(',');
-    expect(refusalOf(bytesOf(`[${texts}]`)).message).toMatch(/more than 2 MB/);
+    // 105 texts of 100,000 bytes are 10,500,000, past 10,485,760; their values (106) far inside 500,000.
+    const texts = new Array(105).fill(`"${'x'.repeat(TREE_LIMITS.textLength)}"`).join(',');
+    expect(refusalOf(bytesOf(`[${texts}]`)).message).toMatch(/more than 10 MB/);
   });
 
   it('refuses a number JSON.parse makes infinite', () => {
