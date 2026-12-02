@@ -145,6 +145,9 @@ const imagesOf = fc
  * A scene of 32 routes holding `points` points and `lines` lines between them, every value at its default, then the
  * settings of each route, point and line taken in turn from the drawn ones.
  */
+/** Each stop's share of a route's pauses at the most stops a route can hold (313), so the route's pauses stay inside 24 h. */
+const PAUSE_SHARE = Math.floor(LIMITS.routePausesMs / Math.ceil(LIMITS.points / LIMITS.routes));
+
 function sceneAt(points: number, lines: number, drawn?: { route: object[]; point: object[]; line: object[] }, makeId?: () => string): Scene {
   let next = 0;
   const nextId = makeId ?? (() => `i${++next}`);
@@ -228,7 +231,10 @@ describe('Save and Open’s properties', () => {
     // 2 MB); stage 4 drew 4,000 to 4,600.
     const drawn = fc.record({
       route: fc.array(valuesOf(ROUTE_FIELDS.settings.of), { minLength: 1, maxLength: 4 }),
-      point: fc.array(valuesOf(POINT_FIELDS), { minLength: 1, maxLength: 8 }),
+      // A stop's pause is drawn up to 10 minutes, but a route's pauses together stay inside LIMITS.routePausesMs (24 h),
+      // a rule of the scene, not of the file: at 313 stops a route each pause is held to its share, so every draw is a
+      // scene Save keeps (sub-chat 216; at stage 5's 100 stops a route the full 10 minutes fitted).
+      point: fc.array(valuesOf(POINT_FIELDS).map((v) => ({ ...v, pauseMs: Math.min(Number(v.pauseMs), PAUSE_SHARE) })), { minLength: 1, maxLength: 8 }),
       line: fc.array(valuesOf(LINE_FIELDS), { minLength: 1, maxLength: 8 }),
     });
     await fc.assert(
@@ -272,7 +278,7 @@ describe('Save and Open’s properties', () => {
     };
     const longestOf = (fields: Fields) => Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => { const v = longest(f); return v === undefined ? [] : [[k, v]]; }));
     // Each route's pauses together stay inside LIMITS.routePausesMs (313 stops a route at most).
-    const point = { ...longestOf(POINT_FIELDS), pauseMs: Math.floor(LIMITS.routePausesMs / Math.ceil(LIMITS.points / LIMITS.routes)) };
+    const point = { ...longestOf(POINT_FIELDS), pauseMs: PAUSE_SHARE };
     const scene = sceneAt(LIMITS.points, LIMITS.lines, { route: [longestOf(ROUTE_FIELDS.settings.of)], point: [point], line: [longestOf(LINE_FIELDS)] }, () => crypto.randomUUID());
     const project = { scene, images: [{ id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8192, 2048) }] };
     expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
