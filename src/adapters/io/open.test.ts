@@ -78,7 +78,7 @@ describe('Open', () => {
       ['not a ZIP', text(file), 'not-a-project'],
       ['an unsafe name', await zipOf({ '../project.json': text(file) }), 'unsafe'],
       ['no project.json', await zipOf({ 'other.json': text(file) }), 'not-a-project'],
-      ['project.json over 8 MB', await zipOf({ 'project.json': new Uint8Array(ARCHIVE_LIMITS.projectJsonBytes + 1) }), 'too-large'],
+      ['project.json over 15 MB', await zipOf({ 'project.json': new Uint8Array(ARCHIVE_LIMITS.projectJsonBytes + 1) }), 'too-large'],
       ['project.json not JSON', await zipOf({ 'project.json': new TextEncoder().encode('{') }), 'not-a-project'],
       ['a forbidden key', await zipOf({ 'project.json': new TextEncoder().encode('{"__proto__":{}}') }), 'unsafe'],
       ['a v3 project', await zipOf({ 'project.json': text({ coordVersion: 9, waypoints: [] }), 'background.png': png(1, 1) }), 'v3'],
