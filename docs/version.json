@@ -1,12 +1,15 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.11",
-  "preview": 11,
-  "source": "7483c978eb16d29e7532da0a6f2aa0c5c403e339",
-  "published": "2026-12-01T18:04:51Z",
+  "version": "4.0.0-preview.12",
+  "preview": 12,
+  "source": "5906e12f4e346a01ed34833fb5d5dc70a9dbb8d1",
+  "published": "2026-12-02T11:26:11Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "GATE-05 — v4's gate stands in place of v3's: no change runs frozen v3's suite, which runs only by hand; a change to any v3 path is refused; v3's code is held to the tag `v3.3.726`; a record-only change still runs the record checker alone, on the owner's word, by pull request (2026-11-25)",
+    "CORE-17 — the preview takes its new size in the same moment the page changes, so nothing jumps after a project opens: the late second resize is gone, its size at rest and its cost during playback unchanged, by pull request (2026-12-01)",
+    "CORE-16 — the settings slider is the browser's own range input on Carbon's tokens, one element, never remounted under the keyboard; no knob bubble, the owner's choice; a key pressed as the editor opens is not missed; planted faults deferred to CORE-18, by pull request (2026-12-01)",
+    "STACK-08 — accessibility before CORE-07: every refusal to open a file says what to choose instead; `user-input` set present with its evidence and `pointer-gestures` present; the page's features recorded, the states project open and playing declared with their keeps; `a11y:known-bad` runs all 14 known-bad pages, each failing the gate; the pack's `a11y:sample` installed on the owner's word; the Cmd/Ctrl+O and Help checks made to prove what they claim, by pull request (2026-11-30)"
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."

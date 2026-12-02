@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-01T17:41:02Z",
- "commit": "7483c97",
+ "asOf": "2026-12-02T11:05:13Z",
+ "commit": "5906e12",
  "summary": {
-  "v4Items": 44,
-  "v4Done": 18,
-  "v4InProgress": 3,
+  "v4Items": 45,
+  "v4Done": 21,
+  "v4InProgress": 1,
   "v4SignOff": 3,
   "v4ToDo": 20,
-  "shipped": 79,
-  "open": 31
+  "shipped": 83,
+  "open": 29
  },
  "phases": [
   {
@@ -147,10 +147,31 @@
      "since": null
     },
     {
+     "id": "GATE-05",
+     "name": "v4's gate in place of v3's; frozen v3 locked",
+     "status": "Done",
+     "done": "2026-11-25",
+     "since": null
+    },
+    {
      "id": "CORE-06",
      "name": "Drawing routes on the map",
      "status": "Done",
      "done": "2026-11-28",
+     "since": null
+    },
+    {
+     "id": "CORE-17",
+     "name": "The preview takes its new size in the same moment the page changes, so nothing jumps after a project opens",
+     "status": "Done",
+     "done": "2026-12-01",
+     "since": null
+    },
+    {
+     "id": "CORE-16",
+     "name": "The settings slider on the browser's own range input, replacing Carbon's",
+     "status": "Done",
+     "done": "2026-12-01",
      "since": null
     },
     {
@@ -168,13 +189,6 @@
      "since": "2026-11-24"
     },
     {
-     "id": "GATE-05",
-     "name": "v4's gate in place of v3's; frozen v3 locked",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-25"
-    },
-    {
      "id": "CORE-14",
      "name": "Labels fade smoothly as the route plays",
      "status": "To do",
@@ -182,23 +196,16 @@
      "since": "2026-11-24"
     },
     {
-     "id": "CORE-17",
-     "name": "The preview takes its new size in the same moment the page changes, so nothing jumps after a project opens",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-12-01"
-    },
-    {
-     "id": "CORE-16",
-     "name": "The settings slider on the browser's own range input, replacing Carbon's",
-     "status": "In progress",
+     "id": "CORE-18",
+     "name": "The slider's planted faults in the automated suite",
+     "status": "To do",
      "done": null,
      "since": "2026-12-01"
     },
     {
      "id": "CORE-13",
      "name": "Settings for how lines are drawn",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-20"
     },
@@ -352,20 +359,20 @@
  ],
  "otherOpen": [
   {
-   "id": "STACK-08",
-   "name": "Item C, second part: accessibility before CORE-07",
+   "id": "STACK-09",
+   "name": "Item C, third part: the determinism guard widened and the player's no-network check, before CORE-08 and CORE-10",
    "status": "In progress",
    "done": null,
-   "since": "2026-11-28",
+   "since": "2026-12-01",
    "group": "The full PM-Skills suite on v4"
   }
  ],
  "otherWork": [
   {
    "name": "The full PM-Skills suite on v4",
-   "items": 3,
+   "items": 4,
    "started": "2026-11-27",
-   "finished": "2026-11-28"
+   "finished": "2026-11-30"
   },
   {
    "name": "Project tooling updates",
@@ -613,6 +620,11 @@
    "date": "2026-12-01",
    "open": 31,
    "shipped": 79
+  },
+  {
+   "date": "2026-12-02",
+   "open": 29,
+   "shipped": 83
   }
  ]
 }
