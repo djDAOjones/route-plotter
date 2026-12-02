@@ -61,8 +61,10 @@ export const POINT_FIELDS = {
   pauseMs: PAUSE_SETTINGS.pauseMs,
   // CORE-13 stage 4 (D301): v3's per-stop marker (v3/src/models/Waypoint.js:55–57, :128–131: markerStyle, dotSize,
   // dotColor, customImageAssetId, customImageRotation, customImageRotationOffset), stage 1's pattern: each empty
-  // (null) unless set, and empty means as the route, in v3's order (RenderingService.js:2319, :2322, :2398; the colour
-  // first falls to the stop's stretch's own colour, as v3's segmentColor). A bend keeps them and shows no marker (D144).
+  // (null) unless set, and empty means as the route, in v3's order (RenderingService.js:2319, :2322, :2398). The colour
+  // falls to the route's marker colour, never the stretch's (D302): v3's fallback to segmentColor (:2398) is never
+  // reached, as every v3 stop holds a dotColor from creation (Waypoint.js:56) and only the marker colour control writes
+  // it (v3/src/app/wiringDom.js:370). A bend keeps them and shows no marker (D144).
   markerStyle: optional({
     of: choice({
       choices: ['dot', 'square', 'flag', 'custom', 'none'],
@@ -77,7 +79,7 @@ export const POINT_FIELDS = {
   }),
   markerColour: optional({
     of: MARKER_SETTINGS.colour,
-    description: 'The stop’s marker colour; empty, its stretch’s own colour, else the route’s marker colour.',
+    description: 'The stop’s marker colour; empty, the route’s marker colour.',
   }),
   // As the head's own picture (LEAD_SETTINGS.headPicture, D297): one of the project's pictures, checked by this
   // declaration at open and by `checkScene` in the editor.
@@ -93,8 +95,9 @@ export const POINT_FIELDS = {
     }),
     description: 'Whether the stop’s picture stays upright or turns along the route; empty, upright.',
   }),
-  // v3's only range for it is its open's clamp, ±1,000,000 (v3/src/app/persistence.js:259); v4 takes the head's,
-  // −180 to 180 whole degrees (headTurn), which reaches every turn.
+  // v3 had no control for it; its open refused a value outside ±1,000,000 (v3/src/app/persistence.js:251–264; not a
+  // clamp). v4 takes the head's −180 to 180 whole degrees (headTurn), which reaches every whole-degree turn; a
+  // fractional turn, which v3 could save but not set, is refused at Open, naming the field.
   markerTurn: optional({
     of: number({
       default: 0,

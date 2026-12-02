@@ -6,7 +6,7 @@ import { MARKER_SETTINGS } from '../../../core/config/settings';
 import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
 import type { Values } from '../../../core/schema/field';
-import { lookOf, stretchColoursOf, type MarkerLook } from './look';
+import { lookOf, type MarkerLook } from './look';
 import { timingOf } from './timing';
 
 type Settings = Values<typeof MARKER_SETTINGS>;
@@ -61,11 +61,10 @@ function evaluate({ settings, route, timeMs }: RouteInput<Settings>): Evaluation
   const stops = route.shape.points.filter((point) => point.kind === 'stop');
   const scaleOf = timingOf(route.timeline, new Set(stops.map((point) => point.id)), timeMs);
   const courseOf = coursesOf(route.shape);
-  const stretchColourOf = stretchColoursOf(route.shape.lines);
   const markers = stops
     .map((point) => ({
       pointId: point.id,
-      look: lookOf(settings, point, stretchColourOf(point.id)),
+      look: lookOf(settings, point),
       at: { x: point.x, y: point.y },
       scale: appearance === 'always' ? 1 : scaleOf(point.id, appearance),
       course: courseOf(point),

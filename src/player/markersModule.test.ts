@@ -344,16 +344,23 @@ test('a stop with its own size, colour and style is drawn with them; a stop with
   expect(framed(ownRoute({ markerStyle: 'none' }), 5_000).dots).toEqual([[1320, 540, 8]]);
 });
 
-test('with no colour of its own a stop takes its stretch’s own colour, then the route’s (v3’s RenderingService.js:2398)', () => {
+test('with no colour of its own a stop takes the route’s marker colour, never its stretch’s or its line’s (D302, as v3 drew it)', () => {
+  // Three different colours: the route's line (#d55e00), its markers (#0072b2, ownRoute's) and each stretch's own (#cc79a7).
   const route = ownRoute({});
-  const coloured = { ...route, lines: route.lines.map((line) => ({ ...line, colour: '#cc79a7' })) };
+  const coloured = {
+    ...route,
+    settings: { ...route.settings, line: { ...route.settings.line, colour: '#d55e00' } },
+    lines: route.lines.map((line) => ({ ...line, colour: '#cc79a7' })),
+  };
   const { entries } = framed(coloured, 5_000);
-  // The first stop begins a stretch of its own colour; the last begins none, so it takes the route's marker colour.
-  expect(fillAfter(entries, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#cc79a7');
+  // Both stops, the first beginning a stretch of its own colour, take the route's marker colour.
+  expect(fillAfter(entries, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#0072b2');
   expect(fillAfter(entries, 1320)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#0072b2');
-  // Its own colour comes first.
-  const own = { ...coloured, points: coloured.points.map((point) => ({ ...point, markerColour: '#e69f00' })) };
-  expect(fillAfter(framed(own, 5_000).entries, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#e69f00');
+  // Its own colour still comes first; the other stop keeps the route's marker colour.
+  const own = { ...coloured, points: coloured.points.map((point, i) => (i === 0 ? { ...point, markerColour: '#e69f00' } : point)) };
+  const ownEntries = framed(own, 5_000).entries;
+  expect(fillAfter(ownEntries, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#e69f00');
+  expect(fillAfter(ownEntries, 1320)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#0072b2');
 });
 
 test('a custom stop draws its own picture, handed in as asset:<id>, turned as set; without one, a dot', () => {

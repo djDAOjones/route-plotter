@@ -31,7 +31,7 @@ import { endMark, greyDot, guideDot, hoverRing, selectionRect, selectionRing, st
 import type { Frame } from '../../../adapters/render/layers';
 import type { DrawContext } from '../../../adapters/render/context';
 import type { Route } from '../../../core/model/scene';
-import { lookOf, stretchColoursOf, type MarkerLook, type OwnMarker } from '../model/look';
+import { lookOf, type MarkerLook, type OwnMarker } from '../model/look';
 
 /** A point by its route's id and its own. */
 interface PointRef {
@@ -47,12 +47,12 @@ export interface PointChoices {
 }
 
 /**
- * A stop's look, from its route's settings in the frame, its own fields and its stretch's own colour: the markers' one
- * place (`lookOf`, D301), read once a stop as the markers' layer reads it; a test may hand another.
+ * A stop's look, from its route's settings in the frame and its own fields: the markers' one place (`lookOf`, D301,
+ * D302), read once a stop as the markers' layer reads it; a test may hand another.
  */
-type LookFor = (settings: Route['settings'], stop: OwnMarker, stretchColour: string | null) => MarkerLook;
+type LookFor = (settings: Route['settings'], stop: OwnMarker) => MarkerLook;
 
-const lookOfSettings: LookFor = (settings, stop, stretchColour) => lookOf(settings.markers, stop, stretchColour);
+const lookOfSettings: LookFor = (settings, stop) => lookOf(settings.markers, stop);
 
 /** The ids chosen on each route, so each route's points are walked once whatever the number chosen. */
 function byRoute(refs: readonly PointRef[]): ReadonlyMap<string, ReadonlySet<string>> {
@@ -143,7 +143,6 @@ export function pointOverlay(routeIds: readonly string[], choices: PointChoices,
       const route = screen.routes.get(id);
       if (route === undefined) continue;
       const chosen = selected.get(id) ?? NONE;
-      const stretchColourOf = stretchColoursOf(route.shape.lines);
       const pointer = hovered?.routeId === id ? hovered.pointId : null;
       for (const point of route.shape.points) {
         const at = screen.place(point);
@@ -153,11 +152,11 @@ export function pointOverlay(routeIds: readonly string[], choices: PointChoices,
         if (chosen.has(point.id)) {
           if (isBend) selectionRing(context, at, bend + 3 * unit, 2 * unit);
           else {
-            const look = lookFor(route.settings, point, stretchColourOf(point.id));
+            const look = lookFor(route.settings, point);
             selectStop(context, at, halfOf(look, frame, screen), boxed(look, frame), unit);
           }
         } else if (point.id === pointer) {
-          const radius = isBend ? bend : halfOf(lookFor(route.settings, point, stretchColourOf(point.id)), frame, screen);
+          const radius = isBend ? bend : halfOf(lookFor(route.settings, point), frame, screen);
           hover = { at, radius: radius + 6 * unit };
         }
       }
