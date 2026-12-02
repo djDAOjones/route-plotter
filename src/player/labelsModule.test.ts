@@ -255,6 +255,38 @@ test('a stop’s own fade is drawn for that stop as the route’s fade would dra
   }
 });
 
+// Three stops in a row: the middle one, B, is passed by the lead at 5 s and is not the last, so a fade-out can be seen.
+const TRIO: readonly Place[] = [
+  [0.1, 0.5, 'Start'],
+  [0.5, 0.5, 'B'],
+  [0.9, 0.5, 'C'],
+];
+
+test('a middle stop’s own “fade in and out” fades its label out after the lead passes and then hides it, while the other stops keep the route’s appearance', () => {
+  for (const appearance of ['on', 'fade in'] as const) {
+    let whole = -1;
+    let fadingOut = -1;
+    let gone = -1;
+    for (let ms = 0; ms <= 14_000; ms += 250) {
+      const own = framed(withOwn(routeOf(TRIO, { appearance }), 1, { labelAppearance: 'fade in and out' }), ms).written;
+      const route = framed(routeOf(TRIO, { appearance }), ms).written;
+      const fading = framed(routeOf(TRIO, { appearance: 'fade in and out' }), ms).written;
+      // By stop, in drawing order, unsorted: B as the route's own fade in and out draws it; the others as the route's.
+      expect(own.filter(({ text }) => text === 'B'), `${appearance} ${ms}`).toEqual(fading.filter(({ text }) => text === 'B'));
+      expect(own.filter(({ text }) => text !== 'B'), `${appearance} ${ms}`).toEqual(route.filter(({ text }) => text !== 'B'));
+      if (appearance === 'on') expect(own.filter(({ text }) => text !== 'B').every(({ styles }) => !styles.includes('globalAlpha'))).toBe(true);
+      const b = own.find(({ text }) => text === 'B');
+      if (b !== undefined && !b.styles.includes('globalAlpha') && whole < 0) whole = ms;
+      if (whole >= 0 && fadingOut < 0 && b?.styles.includes('globalAlpha') === true) fadingOut = ms;
+      if (fadingOut >= 0 && gone < 0 && b === undefined) gone = ms;
+    }
+    // Whole, then part-way after the lead has passed B (5 s), then no label at all.
+    expect(whole, appearance).toBeGreaterThanOrEqual(0);
+    expect(fadingOut, appearance).toBeGreaterThan(5_000);
+    expect(gone, appearance).toBeGreaterThan(fadingOut);
+  }
+});
+
 test('a labels module that fails is reported, never thrown, and the markers and the head still draw', () => {
   const throwing: Catalogue = {
     ...CATALOGUE,

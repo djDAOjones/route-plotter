@@ -229,9 +229,10 @@ describe('Save and Open’s properties', () => {
 
   it('open then save is stable near the limits: the same project and the same bytes (CROWD-08.7)', async () => {
     // Near Open's 2 MB of text, the binding limit since stage 5, yet never past it: the longest values a draw can give
-    // every point and line (each text 40 emoji, each choice its longest word, each colour and picture set) come to
-    // 2,010,476 text bytes at 3,200 points with 6,400 lines (1.92 MB) and 2,136,357 at 3,400 (past it), so the draws
-    // stop at 3,200 (sub-chat 214; stage 4 drew 4,000 to 4,600, which stage 5's eight label keys a point took past it).
+    // every route's settings, point and line (each text 40 emoji, each choice its longest word, each colour and picture
+    // set), with the image manifest, come to 2,011,618 text bytes at 3,200 points with 6,400 lines (1.92 MB) and
+    // 2,137,499 at 3,400 (past it), so the draws stop at 3,200 (sub-chat 215, after Codex 213; stage 4 drew 4,000 to
+    // 4,600, which stage 5's eight label keys a point took past it).
     const drawn = fc.record({
       route: fc.array(valuesOf(ROUTE_FIELDS.settings.of), { minLength: 1, maxLength: 4 }),
       point: fc.array(valuesOf(POINT_FIELDS), { minLength: 1, maxLength: 8 }),
