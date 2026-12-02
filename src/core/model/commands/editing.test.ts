@@ -35,7 +35,7 @@ const checked = (route: Route) => checkScene({ ...newScene(counter('s')), routes
  * ids `l1`, `l2`, … in the order given; the first point is the lead's start unless `leadStart` says otherwise.
  */
 /** A point's own marker fields, each empty (CORE-13 stage 4, D301). */
-const NO_OWN_MARKER = { markerStyle: null, markerSize: null, markerColour: null, markerPicture: null, markerRotation: null, markerTurn: null } as const;
+const NO_OWN_MARKER = { markerStyle: null, markerSize: null, markerColour: null, markerPicture: null, markerRotation: null, markerTurn: null, labelAppearance: null, labelSize: null, labelWidth: null, labelOffsetX: null, labelOffsetY: null, labelTextColour: null, labelBackgroundColour: null, labelBackgroundOpacity: null } as const;
 
 function drawn(points: string, lines: string[], leadStart?: string): Route {
   const ids = points.split(' ');

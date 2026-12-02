@@ -109,6 +109,44 @@ export const POINT_FIELDS = {
     }),
     description: 'A further turn of the stop’s picture when it turns along the route; empty, none.',
   }),
+  // CORE-13 stage 5 (D303): v3's per-stop label look (v3/src/models/Waypoint.js:84–109: labelMode, labelSize,
+  // labelWidth, labelOffsetX, labelOffsetY, labelColor, labelBgColor, labelBgOpacity; drawn at
+  // RenderingService.js:2536, :2562–2570), stage 4's form: each empty (null) unless set, and empty means as the route's
+  // labels, each with the route's own declaration (LABEL_SETTINGS: its range and kind). v3's "placed by hand"
+  // (Waypoint.js:99) belongs to the editor's Auto-position (D149) and is left for it. A bend keeps them and shows no
+  // label.
+  labelAppearance: optional({
+    of: LABEL_SETTINGS.appearance,
+    description: 'How the stop’s label shows; empty, as the route’s labels show.',
+  }),
+  labelSize: optional({
+    of: LABEL_SETTINGS.size,
+    description: 'The stop’s label text size; empty, the route’s.',
+  }),
+  labelWidth: optional({
+    of: LABEL_SETTINGS.width,
+    description: 'The stop’s label width, as a share of the video frame’s width; empty, the route’s.',
+  }),
+  labelOffsetX: optional({
+    of: LABEL_SETTINGS.offsetX,
+    description: 'How far right of its stop the label sits, a share of the frame’s width; empty, the route’s.',
+  }),
+  labelOffsetY: optional({
+    of: LABEL_SETTINGS.offsetY,
+    description: 'How far below its stop the label sits, a share of the frame’s height; empty, the route’s.',
+  }),
+  labelTextColour: optional({
+    of: LABEL_SETTINGS.textColour,
+    description: 'The stop’s label text colour; empty, the route’s.',
+  }),
+  labelBackgroundColour: optional({
+    of: LABEL_SETTINGS.backgroundColour,
+    description: 'The colour behind the stop’s label text; empty, the route’s.',
+  }),
+  labelBackgroundOpacity: optional({
+    of: LABEL_SETTINGS.backgroundOpacity,
+    description: 'How solid the colour behind the stop’s label is; empty, as the route’s.',
+  }),
 };
 
 export const LINE_FIELDS = {

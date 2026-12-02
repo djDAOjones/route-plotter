@@ -200,7 +200,7 @@ export const LABEL_SETTINGS = {
     max: 50,
     unit: 'percent',
     integer: true,
-    description: 'The label’s width, as a share of the image’s.',
+    description: 'The label’s width, as a share of the video frame’s width.',
   }),
   offsetX: number({
     default: 0,
@@ -208,7 +208,7 @@ export const LABEL_SETTINGS = {
     max: 50,
     unit: 'percent',
     integer: true,
-    description: 'How far the label sits right of its stop.',
+    description: 'How far the label sits right of its stop, as a share of the video frame’s width.',
   }),
   offsetY: number({
     default: 0,
@@ -216,7 +216,7 @@ export const LABEL_SETTINGS = {
     max: 50,
     unit: 'percent',
     integer: true,
-    description: 'How far the label sits below its stop.',
+    description: 'How far the label sits below its stop, as a share of the video frame’s height.',
   }),
   textColour: colour({ default: '#1a1a1a', description: 'The label’s text colour.' }),
   backgroundColour: colour({ default: '#ffffff', description: 'The colour behind the label’s text.' }),

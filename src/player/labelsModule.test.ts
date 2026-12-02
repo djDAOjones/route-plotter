@@ -248,7 +248,7 @@ const LOOK = {
 
 function drawn(labels: readonly { at: { x: number; y: number }; text: string; opacity: number }[]) {
   const recorder = new Recorder();
-  const value = { look: LOOK, labels: labels.map((label, i) => ({ pointId: `p${i}`, ...label })) };
+  const value = { labels: labels.map((label, i) => ({ pointId: `p${i}`, ...label, look: LOOK })) };
   labelsLayer?.(recorder, value, FRAME);
   return recorder.take();
 }
