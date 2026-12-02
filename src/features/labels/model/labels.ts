@@ -51,7 +51,7 @@ type Point = RouteInput<Settings>['route']['shape']['points'][number];
  * A stop's label look and appearance: the one place that reads them, the stop's own value where set, else the route's
  * (D303). An empty (null) field is the route's; v3 gave every stop its own from creation (Waypoint.js:84–109).
  */
-export function lookOf(settings: Settings, point: Point): LabelLook & { readonly appearance: Settings['appearance'] } {
+function lookOf(settings: Settings, point: Point): LabelLook & { readonly appearance: Settings['appearance'] } {
   return {
     appearance: point.labelAppearance ?? settings.appearance,
     size: point.labelSize ?? settings.size,
