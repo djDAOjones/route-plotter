@@ -1,17 +1,18 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.17",
-  "preview": 17,
-  "source": "2190fbf1ff6e953e9aa47ccb7518210e875bf6ea",
-  "published": "2026-12-03T22:49:23Z",
+  "version": "4.0.0-preview.18",
+  "preview": 18,
+  "source": "920e7b752304bc6df0aa8cae2b758578573259ae",
+  "published": "2026-12-03T23:26:16Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "GATE-06 — three tests that could fail by chance are certain, so a red Verify run means a real fault: the gesture and graph properties each run first a fixed sequence that reaches every case they check, and the-echo journey counts each frame up to 100 ms, as the player does; each still fails on its planted fault; no product code changed, by pull request (2026-12-03)",
+    "PROG-02 — the progress page shows each v4 item's code, its acceptance criteria ticked in a drop-down with the standard build checks summed in one line, and a bar of criteria met for items in progress or needing sign-off; open items' criteria are tick boxes, by pull request (2026-12-03)"
   ],
   "whatToTry": [
-    "1. Open the preview of this pull request and make a long route: open a project with a few thousand stops if you have one, or add many stops.",
-    "2. Press Play and watch the stop markers grow and shrink and the labels fade in as the moving head passes them: they should look and time exactly as they did before.",
-    "3. While paused, change the marker colour, style or size, or a label's colour or offset, in the route's settings, then play again: the change shows at once, with nothing left over from before.",
-    "4. Move a stop or rename its label, then play: the marker and label follow the edit."
+    "The live page changes only at your next publish, so until then the screenshots show it. They are in the lane, in `PROBE-228/shots/`:",
+    "`progress-real-1280.png` and `progress-real-375.png`: the page from today's record, with GATE-04's criteria open. Nothing is ticked yet, so every bar reads \"0 of n met\".",
+    "`progress-illustration-1280.png` and `progress-illustration-375.png`: the same page with three of CORE-15's criteria ticked by hand in a scratch copy, to show the bar and the ticks. This copy is not in the pull request.",
+    "After your next publish: open https://djdaojones.github.io/route-plotter/progress/, find a row such as GATE-04, and press its \"7 criteria\" button (or Tab to it and press Enter). The list opens below the row. Press it again to close it."
   ]
 }

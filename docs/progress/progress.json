@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-03T22:27:41Z",
- "commit": "2190fbf",
+ "asOf": "2026-12-03T23:15:24Z",
+ "commit": "920e7b7",
  "summary": {
   "v4Items": 46,
-  "v4Done": 22,
-  "v4InProgress": 0,
+  "v4Done": 23,
+  "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 21,
-  "shipped": 86,
-  "open": 28
+  "v4ToDo": 19,
+  "shipped": 88,
+  "open": 27
  },
  "phases": [
   {
@@ -20,21 +20,119 @@
      "name": "Build checks run only what each change needs",
      "status": "Done",
      "done": "2026-11-18",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 7,
+      "total": 7,
+      "shown": [
+       {
+        "text": "A push that changes only record files runs `node tools/check.mjs` alone. The item proposes which paths count as record-only and shows the list to the owner before the merge.",
+        "met": true
+       },
+       {
+        "text": "A push that changes frozen v3 code, its tests or its build runs v3's whole suite, as today. *Superseded by GATE-05 (2026-11-25): frozen v3 is locked; a change to it is refused, and its suite runs only by hand.*",
+        "met": true
+       },
+       {
+        "text": "Anything not clearly record-only runs the full gate. The sorting rule has tests of its own, mixed pushes included.",
+        "met": true
+       },
+       {
+        "text": "A place is left for v4's gate (types, lint, boundaries, dead code, tests in parallel, build, accessibility checks), with a 10-minute budget that is a finding if exceeded; STACK-01 fills it.",
+        "met": true
+       },
+       {
+        "text": "No test is deleted, skipped or weakened, and no dependency is added without the owner's decision.",
+        "met": true
+       },
+       {
+        "text": "The profile's Gate line is checked against what was built, and redrafted for the owner's signature if it differs.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     }
     },
     {
      "id": "MERGE-01",
      "name": "The v4 architecture plan",
      "status": "Done",
      "done": "2026-11-18",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 8,
+      "total": 8,
+      "shown": [
+       {
+        "text": "A written plan in `reviews/` weighs options and recommends one for each of these, for the owner to decide: - the merged model: what kind of layer or layers v4 has, and what each v3 route and crowd becomes; - what sets the scene's two durations once routes and crowds merge. Today the base timeline comes from the route (its legs, speeds, pauses, intro and longest branch), or from the author's Duration with no route clock, and crowd releases, anchors, label fades and camera transitions are fractions of it. The playback duration then adds what finishes after it (crowds that finish, beacons still changing) and Hold at end (`v3/src/utils/sceneEnd.js`); - how a crowd's path can carry the camera, as the owner asked; - how lines are drawn and styled across what are routes and crowds today; - how options and their controls are added, the owner's question having pictured a features pop-up; which exist at v4.0, which come later, and how each appears in the scene outline; - how the code holds each option: whether each is a module of its own that a layer takes on only when the author adds it, and what a module owns (its settings, drawing, controls, save fields and tests), so that the back end gets simpler as well as the interface; - how advanced functionality stays on demand: what a new layer shows before any option is added, and what adding or removing an option adds or removes in the interface and in a saved project; - how v4 is shown to be simpler than v3, in the interface and in the code, by measures the owner can check; - how v3 projects, exports and the HTML player carry over; - which candidate features in the Notes join, and in what order.",
+        "met": true
+       },
+       {
+        "text": "The filing session's proposals in the Notes (one pen and line model, camera targets by a group's centre, a lead dot or a vehicle, and converging in steps) are inputs to weigh, not requirements.",
+        "met": true
+       },
+       {
+        "text": "The plan checks itself against the abstraction plan's decision framework (`reviews/codebase-abstraction-and-auditability-plan-2026-09-22.md`, §16) and its target direction (§11). For a module design, it answers §16.1's questions and §16.2's warning signs (a generic registry, flags or mode strings, an abstraction for a hypothetical consumer) with the options v4.0 ships, or records a departure for the owner to decide.",
+        "met": true
+       },
+       {
+        "text": "The plan states where it departs from the v3 founding decision of 2026-08-17 (the frozen canon log; `project/history.md`) and from the brief's Direction. It brings the brief's amendment for the owner to sign.",
+        "met": true
+       },
+       {
+        "text": "The owner answers one question round on the plan before any code.",
+        "met": true
+       },
+       {
+        "text": "The plan gives every line on the stock take's held list (`reviews/v4-stock-take-2026-11-18.md`) a v4 item that must pass or weigh it, or brings it back to the owner to retire.",
+        "met": true
+       },
+       {
+        "text": "Added by PLAN-5 on 2026-11-18, from the owner's answers: - it is one written document with REFACTOR-01's port plan, and it rules how v3's source moves aside at the root and stays recoverable at tag v3.3.726; - it lists every feature with its home, the scene or a route, by what an author would expect, with the reason for each (Q10); - it names the core's contact points, each used by at least two real v4.0 features (Q12); - it gives measures the owner can check, for example that adding a feature touches only its own module (Q1); - it names, in order, the items of the phases that follow, so that each phase can open by its own PLAN entry; - it holds as checks on v4 the save fault DEF-101 described and, once verified, the five lost defects; - it brings to its question round the two readings the owner left unticked: whether v4 keeps browser storage keys of its own, and whether the Xerte copy's readiness is a condition for v4 replacing v3 on Pages; - it brings the amendment of the brief's \"What we are building\" and \"Platform and deployment\" sections, which still describe v3.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     }
     },
     {
      "id": "REFACTOR-01",
      "name": "Plan for carrying v3's engine into v4",
      "status": "Done",
      "done": "2026-11-18",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 5,
+      "total": 5,
+      "shown": [
+       {
+        "text": "The port plan is one written document with MERGE-01's architecture plan, in `reviews/`.",
+        "met": true
+       },
+       {
+        "text": "For each piece of v3's engine (drawing, timing, crowds, export, file safety) it says whether the piece is ported, how, and with which tests, or why a port is not worth it, for the owner to decide.",
+        "met": true
+       },
+       {
+        "text": "A test that pins an open defect as it stands is not ported as a requirement (DEF-79 and DEF-51 are the known cases).",
+        "met": true
+       },
+       {
+        "text": "Every note for the port on the stock take's held list (`reviews/v4-stock-take-2026-11-18.md`) is given a home or brought back to the owner.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     }
     }
    ]
   },
@@ -47,35 +145,221 @@
      "name": "v3 frozen in its own folder and still passing its tests",
      "status": "Done",
      "done": "2026-11-18",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 8,
+      "total": 8,
+      "shown": [
+       {
+        "text": "v3's app set moves into `v3/` by `git mv` (`src/`, `tests/`, `styles/`, `images/`, `index.html`, `build.js`, `push.js`, `vitest.config.js`, v3's own scripts, `public-assets.json`, `package.json`, `package-lock.json`); GATE-01's scripts/gate.mjs and its test stay at the root; v3 gets copies of `version.json`, `LICENSE` and `THIRD_PARTY_NOTICES.md`, and the root files stay as they are.",
+        "met": true
+       },
+       {
+        "text": "`build.js` and `push.js` are not edited; v3 builds into v3/docs/, which git ignores; the only v3 files changed are paths: v3/package.json's `check` script, v3/tests/governance.test.js (paths to `.github/`, assertions unchanged) and v3/tests/helpers/bootApp.js (it builds the example archives it serves instead of reading the root `docs/examples/`).",
+        "met": true
+       },
+       {
+        "text": "v3's whole suite passes in CI from `v3/`; GATE-01's sorting treats v3/** as v3 code.",
+        "met": true
+       },
+       {
+        "text": "The build compared, read only: in two throwaway folders outside the repository (a copy of `v3/` after the move, and a checkout of the tag `v3.3.726`), v3's own build is run so that it stamps version 3.3.726 and keeps its output in that folder's own `docs/`, the throwaway folder absorbing whatever the build writes. The outputs are compared file by file after two normalisations only: the `// Built:` timestamp line of `app.js` (`build.js` :860) is masked, and the random staging folder names recorded in `meta.json` (`build.js` :756) are replaced by one fixed name; each output is compared the same way with the committed root `docs/`; any other difference fails the item.",
+        "met": true
+       },
+       {
+        "text": "`git diff` shows the root `docs/`, `version.json` and the tag `v3.3.726` untouched; `git log --follow` holds across the move.",
+        "met": true
+       },
+       {
+        "text": "The record's paths that name v3 files are re-pointed where the checker reads them; signed lines that name v3 paths are left for STACK-04's redraft.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
     },
     {
      "id": "STACK-02",
      "name": "The v4 skeleton on the new editor toolkit",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 10,
+      "total": 10,
+      "shown": [
+       {
+        "text": "The PM-Skills 5.0.1 app pack (editor kind) and the accessibility pack's lint are installed at the root by their own routes, the accessibility pack's ESLint file first, as the app pack's ESLint config requires.",
+        "met": true
+       },
+       {
+        "text": "React 19, React DOM, Carbon React, strict TypeScript, Vite, Vitest, ESLint, knip, dependency-cruiser, fast-check, Sass, IBM Plex, jszip and mediabunny are installed at exact versions, and the list is shown to the owner (G4); Set 1 is recorded in project/app/set1.json as the pack says for the first app, provisional.",
+        "met": true
+       },
+       {
+        "text": "Vite builds two outputs: the editor, and the exported player (src/exported/player.ts) as one self-contained script with no React or Carbon inside, proved by a check.",
+        "met": true
+       },
+       {
+        "text": "v4's gate (typecheck, lint, boundaries, dead code, tests with `--maxWorkers=3`, build) runs in CI in GATE-01's place for a v4 change, inside 10 minutes, its time reported; v4's settings exclude v3/**, and knip does not sweep the record's own `tools/`.",
+        "met": true
+       },
+       {
+        "text": "An empty Carbon shell builds and opens; v4's third-party notices list the new packages.",
+        "met": true
+       },
+       {
+        "text": "The test conventions of the plan's §15 hold: no test reads source text (TST-11), and no test relies on a real animation frame after its file ends (INTAKE.18).",
+        "met": true
+       },
+       {
+        "text": "The profile's App opinion and Accessibility testing lines are drafted for the owner's signature and the signed file is left unchanged.",
+        "met": true
+       },
+       {
+        "text": "The pilot row is dated as the pack says for the first app, provisionally (A35).",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
     },
     {
      "id": "PUB-01",
      "name": "Publishing v4 to the website after tests pass",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 13,
+      "total": 13,
+      "shown": [
+       {
+        "text": "On a merge the owner ordered that changes the app, with the gate green, the v4 build is published to Pages from `docs/` on `main`; a record-only merge publishes nothing, by GATE-01's sorting.",
+        "met": true
+       },
+       {
+        "text": "v4 may be published at any point and after any work item, without asking the owner again, by his word of 2026-11-18 quoted in the Intent: the first publish waits neither for the core to work end to end, nor for his call, nor for the Xerte copy or Gary's having its address (the architecture plan's A16, overturned by PLAN-6 of 2026-11-19).",
+        "met": true
+       },
+       {
+        "text": "A publish does not make later work wait, in his words \"so long as doesn't cause untoward delay or overhead\": the next item's merge and CI are not held up by it, and the two facts in the Notes of 2026-11-19 are settled here.",
+        "met": true
+       },
+       {
+        "text": "An unknown or mistyped flag never publishes (DEF-71), and every file the published page refers to is checked before a publish (DEF-75), v3's publication checks being ported for both.",
+        "met": true
+       },
+       {
+        "text": "A dry run on a branch publishes nothing, and a record-only merge publishes nothing.",
+        "met": true
+       },
+       {
+        "text": "CI fails a pull request that changes `docs/` or `version.json` by hand (wish INTAKE.10).",
+        "met": true
+       },
+       {
+        "text": "The published commit's shape and the commit checker are reconciled (wish REL-720.1: the generated `chore: deploy vX.Y.Z` commit has no Verify body).",
+        "met": true
+       },
+       {
+        "text": "Each published preview comes with a short list of what is new and what to try.",
+        "met": true
+       },
+       {
+        "text": "How a bad publish is taken back is written down and tried once.",
+        "met": true
+       },
+       {
+        "text": "The grant ends when v4.0 is declared; a v3 release stays the owner's call alone.",
+        "met": true
+       },
+       {
+        "text": "Nothing is published by a v3 release, `npm run push`, a tag or a hand change, and no publish skips the gate, Codex's review of the item or any guard above: the owner's word of 2026-11-18 grants none of these.",
+        "met": true
+       },
+       {
+        "text": "The profile's Hosting and deploy line and the rules' `main` line are checked against what was built, and redrafted for the owner's signature if they differ.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     }
     },
     {
      "id": "STACK-03",
      "name": "Automated accessibility testing to WCAG AAA",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 5,
+      "total": 5,
+      "shown": [
+       {
+        "text": "The accessibility pack's four specs (states, keyboard, adaptation, journeys) run headless in Chromium against the shell, at level AAA, in CI for every v4 change.",
+        "met": true
+       },
+       {
+        "text": "A planted fault (a contrast below 7:1, a target under 44 px) fails the run, and the pull request says so (non-vacuity).",
+        "met": true
+       },
+       {
+        "text": "The run's output goes to a temporary folder, never the checkout.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
     },
     {
      "id": "STACK-04",
      "name": "Architecture rules and performance measures checked automatically",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 7,
+      "total": 7,
+      "shown": [
+       {
+        "text": "v3's `project/architecture.md` moves to v3/ARCHITECTURE.md before the pack's architecture record takes its path, by PLAN-6's decision (the pack asks for \"its own decision\"); v4's record is written in the pack's format from the plan.",
+        "met": true
+       },
+       {
+        "text": "dependency-cruiser enforces the pack's kept rules, the replaced player and exported rules, and the rules for src/features/ (the plan's §8); each rule is proved by a planted violation that fails the gate.",
+        "met": true
+       },
+       {
+        "text": "`npm run measures` prints M1 to M11 (the plan's §10), with v3's baselines counted once, and CI shows the table in its summary for every v4 run.",
+        "met": true
+       },
+       {
+        "text": "v4's lines for the rules file's Always section are drafted for the owner's signature; the signed text stays as it is.",
+        "met": true
+       },
+       {
+        "text": "A closure test on the built player bundle proves it holds no React, React DOM, Carbon, jszip or mediabunny and reaches no editor part, as the plan's §8 rule 6 says.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
     }
    ]
   },
@@ -88,168 +372,822 @@
      "name": "Build checks set up for v4",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 9,
+      "total": 9,
+      "shown": [
+       {
+        "text": "The accessibility pack's own files, tools/a11y-*.mjs and `project/a11y/`, sort as v4 ahead of the record, and their four known entries in `scripts/gate.test.mjs`'s record-path guard are removed (wish STACK-03.1, D70).",
+        "met": true
+       },
+       {
+        "text": "The publishing step's own files, `.github/workflows/publish.yml` and scripts/publish*.mjs, sort in a class of their own that runs the gate's and the step's tests, not frozen v3's whole suite (wish PUB-01.3).",
+        "met": true
+       },
+       {
+        "text": "scripts/measures.mjs, which STACK-04 adds and leaves on none of the gate's lists, sorts in the class whose lane runs it, so a change to it alone no longer runs everything.",
+        "met": true
+       },
+       {
+        "text": "When the gate checks a publishing commit on `main` against its run, it reads the logs only of the `publish` and `take-back` jobs that ran, skipping a job whose conclusion is `skipped`, so a commit that replays a real run's number fails Verify instead of running everything with a warning (PUB-01's hand-over, \"Not done, or found after the merge\").",
+        "met": true
+       },
+       {
+        "text": "PUB-01's Notes record the first publish through the step, the take-back tried once on the live site and the publish after it (8f4774f, e907926 and 037d131), and that each push made with the run's token started a Pages build by itself (wish PUB-01.6).",
+        "met": true
+       },
+       {
+        "text": "Each gate change has a test in `scripts/gate.test.mjs` that fails without it; no test is deleted, skipped or weakened, and anything unlisted still runs more checks, never fewer.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 3,
+       "total": 3
+      }
+     }
     },
     {
      "id": "CORE-01",
      "name": "The project model and file format",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 8,
+      "total": 8,
+      "shown": [
+       {
+        "text": "The scene, routes, points (stops and bends), lines (one way or both), start and end marks and `leadStart` are typed and checked by the schema; ids are injected, never from `Date.now` or `Math.random`.",
+        "met": true
+       },
+       {
+        "text": "The schema helper declares each field once (kind, default, minimum, maximum, unit, one-line description) and gives its type, defaults, check at open and the range every control uses; a check failure is a structured report naming the field.",
+        "met": true
+       },
+       {
+        "text": "The core modules' settings (line, lead, markers, labels, pauses; background, clock, export) are declared with it, with v3's limits carried.",
+        "met": true
+       },
+       {
+        "text": "fast-check properties: every model the schema allows is valid, and defaults are valid.",
+        "met": true
+       },
+       {
+        "text": "INTAKE.29 and DEF-20.2 pass: a value that opens is always one its control can show.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 3,
+       "total": 3
+      }
+     }
     },
     {
      "id": "CORE-02",
      "name": "Route geometry, timing and the clock",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 10,
+      "total": 10,
+      "shown": [
+       {
+        "text": "The ports of §15's timing and geometry tables, with their tests under §15's rules; the pins of DEF-05, DEF-10, DEF-11 and DEF-12 inverted to assert the fix.",
+        "met": true
+       },
+       {
+        "text": "The lead's walk passes §3's three worked examples (a fork that rejoins, a loop, two starts) as tests.",
+        "met": true
+       },
+       {
+        "text": "`sceneLength` follows §4, a repeating crowd's allowance included; distances in image widths, never canvas pixels; one pause clock.",
+        "met": true
+       },
+       {
+        "text": "Where the scene's length comes from its content (§4; an author may still fix a length, which trims), the scene ends when all its animation has ended, and animation that cycles, in the owner's words, \"will need a grace period or control for how long to last\" (his answer to the plan's round 1, Q1, 2026-11-18): which of the two, or both, is this item's to settle and to name in its pull request.",
+        "met": true
+       },
+       {
+        "text": "A path's samples have a budget for a whole route (INTAKE.12), and its shape never depends on edit history (DEF-10, CROWD-08.4).",
+        "met": true
+       },
+       {
+        "text": "A route of 2,000 points samples within its budget.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 4,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-03",
      "name": "Save and open",
      "status": "Done",
      "done": "2026-11-19",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 9,
+      "total": 9,
+      "shown": [
+       {
+        "text": "A project saves as a ZIP holding `project.json` (marked as v4's format, with a version) and its images, and opens through the ported preflight, limits, forbidden-key guard, colour grammar, asset admission and staged open, which leaves nothing behind if it fails (DEF-51, inverted from v3's pins).",
+        "met": true
+       },
+       {
+        "text": "A v3 file is recognised and refused with a message naming v3; a file from a newer v4 version, or holding an unknown feature or field, is refused before anything changes, listing what it did not know.",
+        "met": true
+       },
+       {
+        "text": "DEF-101's check: an emoji placed across each 16,384-unit boundary survives save and reopen by every save path (the table of v3's `v3/tests/archiveText.test.js`).",
+        "met": true
+       },
+       {
+        "text": "Open after save gives the same project, as a fast-check property; open then save is stable near the limits (CROWD-08.7).",
+        "met": true
+       },
+       {
+        "text": "Until v4.0 is declared, the format may change between previews (PLAN-7, changing the plan's A13): a file from any other v4 format version, older or newer, is refused whole before anything changes, with a message saying another preview made it; the words the editor shows wherever it offers Save, that a file saved in a preview may not open in a later preview, are written here for the item that first offers Save to show.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 4,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-04",
      "name": "The renderer that draws every frame",
      "status": "Done",
      "done": "2026-11-20",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 10,
+      "total": 10,
+      "shown": [
+       {
+        "text": "src/adapters/render draws the layers of P4 with reference scaling; src/player/compose.ts runs §8's four stages (routes, scene, the view, drawing).",
+        "met": true
+       },
+       {
+        "text": "The core modules' `model/` and `draw/` parts (line with its appearances, lead head and head presets, markers, labels, pauses; the background) are modules of §8's shape, listed in src/features/catalogue.ts.",
+        "met": true
+       },
+       {
+        "text": "Editor overlays are a separate list drawn only by the editor, in screen space.",
+        "met": true
+       },
+       {
+        "text": "The draw recorder is ported with a clip region (INTAKE.30); the first goldens are compared with v3's frames of the same scene and every difference named.",
+        "met": true
+       },
+       {
+        "text": "The clock and export settings are core scene modules of the same shape, with the background.",
+        "met": true
+       },
+       {
+        "text": "A module whose evaluation fails returns a structured report; the composer draws nothing for it in that frame and passes the report on, never a throw.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 4,
+       "total": 4
+      }
+     }
     },
     {
      "id": "PLAN-8",
      "name": "Review decisions of 20 November recorded",
      "status": "Done",
      "done": "2026-11-21",
-     "since": null
+     "since": null,
+     "criteria": null
     },
     {
      "id": "GATE-03",
      "name": "Faster checks when only the build checks' own tests change",
      "status": "Done",
      "done": "2026-11-24",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 7,
+      "total": 7,
+      "shown": [
+       {
+        "text": "`scripts/gate.test.mjs`, named exactly, sorts in a class of its own (`gate`); anything spelt nearly the same, and `scripts/gate.mjs` itself, stays other.",
+        "met": true
+       },
+       {
+        "text": "A change to it runs the gate's lane, v4's gate (where v4 exists) and the record checker, and frozen v3's suite only when a v3 path changed too; beside `scripts/gate.mjs`, a path on no list or a hand change to the live site, everything runs, as before.",
+        "met": true
+       },
+       {
+        "text": "A test checks on every run that frozen v3 names the file nowhere, and that v3's lane runs nothing of the gate's.",
+        "met": true
+       },
+       {
+        "text": "The two older tests that pinned the file to running everything (\"everything else is other, near misses included\" and \"a v4 change runs v4's gate and the record checker, never v3's suite (STACK-02)\") are narrowed by exactly that one path and in no other way. This reverses GATE-01's and GATE-02's choice for that file: a change to the gate's tests alone no longer proves frozen v3 again.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 3,
+       "total": 3
+      }
+     }
     },
     {
      "id": "PLAN-9",
      "name": "Review decisions of 24 November recorded",
      "status": "Done",
      "done": "2026-11-24",
-     "since": null
+     "since": null,
+     "criteria": null
     },
     {
      "id": "CORE-05",
      "name": "The editor shell: playback, undo, Help and opening a project",
      "status": "Done",
      "done": "2026-11-25",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 11,
+      "total": 11,
+      "shown": [
+       {
+        "text": "The Carbon frame with the pack's theme, UoN tokens for chrome and the Okabe-Ito palette for map data.",
+        "met": true
+       },
+       {
+        "text": "A typed store: every change is a command, one gesture is one undo step, never merged by a timer; Redo restores the selection the action left.",
+        "met": true
+       },
+       {
+        "text": "The transport (play, pause, scrub, J, K and L, skip) runs on `src/player`'s clock; a project opened from a file plays at once with its timing built.",
+        "met": true
+       },
+       {
+        "text": "The control kit: sliders and number fields commit at the gesture's end and never lose a typed value; every control shows the value it holds.",
+        "met": true
+       },
+       {
+        "text": "The announcement queue (ported), the key table (no browser chord taken), and Carbon dialogs that return focus.",
+        "met": true
+       },
+       {
+        "text": "The shell has named slots for the panels, the points list, the outline and the export panel, which later items fill.",
+        "met": true
+       },
+       {
+        "text": "If the shell replaces the link to GitHub that STACK-03 added so the AAA focus test has a control (wish STACK-03.5), it keeps a control that takes focus, and the entries in `tests/a11y/project.mjs` that name the link change in the same pull request: the shell state's snapshot, its interaction and kept function, the keyboard function `follow-progress-link`, and the journeys `reading-and-focus-order`, `pointer-cancellation` and `keyboard-task`; as a shared component, it updates record P09 and flags a wider run.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 4,
+       "total": 4
+      }
+     }
     },
     {
      "id": "GATE-05",
      "name": "v4's gate in place of v3's; frozen v3 locked",
      "status": "Done",
      "done": "2026-11-25",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 8,
+      "total": 8,
+      "shown": [
+       {
+        "text": "No change runs frozen v3's suite: `ORDER` holds the gate's lane, v4's and the record's; a path on no list runs those three. v3's suite still runs by hand with `node scripts/gate.mjs --lane v3`.",
+        "met": true
+       },
+       {
+        "text": "A change to any v3 path (`v3/`, `.github/SECURITY.md`, `.github/SUPPORT.md`) is refused at once, with exit 1 and words that name the paths and say that undoing the lock is the owner's call, wherever the gate reads it by paths: in CI's sort step and a range's plan, the range's paths (`--ci`, `--range`); in a checkout (`--all` included), the index against HEAD, the working tree against the index, untracked files, and the base's diff where a base can be read. A checkout whose required reads fail (a repository with no HEAD included) is refused, naming the read. As a fallback, a committed v3 change that none of these reads can show (no base and no range) is caught by the id test in the gate's own lane, after planning, not by the plan.",
+        "met": true
+       },
+       {
+        "text": "v3's code (`src`, `styles`, `scripts`, `index.html`, `build.js`, `package-lock.json`) is the tag's, byte for byte, and every v3 path is held to git's id for it as locked, so the lock holds where a change cannot be read and every lane runs.",
+        "met": true
+       },
+       {
+        "text": "CI installs nothing of v3's and has no step of its suite; npm's cache reads the root lockfile alone.",
+        "met": true
+       },
+       {
+        "text": "A record-only change still runs the record checker alone (the owner's pick of the label \"Record checker alone (Recommended)\").",
+        "met": true
+       },
+       {
+        "text": "The tests that pinned v3's lane are narrowed by that lane alone, and one is rewritten to pin the lock; each of three mutations (the refusal taken out, `'v3'` put back in `ORDER`, the tag or a locked path's name altered) fails its test.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
     },
     {
      "id": "CORE-06",
      "name": "Drawing routes on the map",
      "status": "Done",
      "done": "2026-11-28",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 8,
+      "total": 8,
+      "shown": [
+       {
+        "text": "Canvas authoring runs through the ported pointer transaction (one primary pointer, a 3 px tap-or-drag threshold, capture, one commit or a restoring cancel).",
+        "met": true
+       },
+       {
+        "text": "The pen adds stops and bends, draws lines, forks, joins, two-way lines and loops, sets `leadStart` and marks starts and ends; a point can be inserted into a line, deleted, dragged with its group, duplicated, nudged by arrow keys and reached by a context menu.",
+        "met": true
+       },
+       {
+        "text": "The drawing half of \"what the interface can author, a project can open\" (the plan's §15, rule 6), driven through these commands at their limits with v3's boundary cases.",
+        "met": true
+       },
+       {
+        "text": "A point inserted on a fork's run joins that run (DEF-22, v3's pin at `v3/tests/branchAuthoring.test.js` :469 inverted); a drag that moves nothing records no undo (DEF-87).",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 4,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-17",
      "name": "The preview takes its new size in the same moment the page changes, so nothing jumps after a project opens",
      "status": "Done",
      "done": "2026-12-01",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 7,
+      "total": 7,
+      "shown": [
+       {
+        "text": "`watchRoom` (`src/editor/shell/Preview.tsx`) keeps the ResizeObserver as before and adds a MutationObserver on the frame holding the column (nodes, text, `class`, `hidden`; not the box's own `style`) whose call measures at once and cancels any waiting task; its comment says what it removes, what it does not (a pure size change is still measured a task later; the notice still moves the page, in the same state change) and its cost. Proved by reading the diff against the reviewed mend.",
+        "met": true
+       },
+       {
+        "text": "The new test in `Preview.test.ts` fails on `main`'s `Preview.tsx` and passes with the mend; its title claims only what its fakes show. Proved by a red run and a green run (`Preview.test.ts` + `Frame.test.ts`).",
+        "met": true
+       },
+       {
+        "text": "On `main`'s own timeline slider, the press probe records one box/room geometry from \"Project opened\" to the click in every try (8 slowed 6 times, 10 at normal speed), with no page errors; the same probe on `main`'s build records two. Proved by the probe logs in the lane's `PROBE-188/`.",
+        "met": true
+       },
+       {
+        "text": "Rest sizes at 1280 × 720 and 320 × 640 in the shell, project-open and playing states are identical recorded measurements, `main` against the mend. Proved by `rest.mjs` on both builds.",
+        "met": true
+       },
+       {
+        "text": "The cost is measured, not only disclosed: layout count and duration over 10 s of playback, `main` against the mend, 3 runs each. Proved by `cost.mjs` on both builds.",
+        "met": true
+       },
+       {
+        "text": "The journey `the-late-echo` passes alone 3 runs of 3; no test outside `Preview.test.ts` changed.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     }
     },
     {
      "id": "CORE-16",
      "name": "The settings slider on the browser's own range input, replacing Carbon's",
      "status": "Done",
      "done": "2026-12-01",
-     "since": null
+     "since": null,
+     "criteria": {
+      "met": 6,
+      "total": 6,
+      "shown": [
+       {
+        "text": "The kit's `SettingSlider` draws one `<input type=\"range\">` with no React key and no remount; Home, End, Page Up and Page Down are the kit's, the arrows the browser's. Proved by reading `src/editor/kit/SettingSlider.tsx` and by `settingControls.test.ts` and `Timeline.test.ts` passing.",
+        "met": true
+       },
+       {
+        "text": "No bubble on the timeline's knob, as the owner chose: \"(a) Drop it\". The times are shown at both ends always and read out by `aria-valuetext`. Proved by the 1.4.13 journey's timeline case (`content-on-hover-or-focus` in `tests/a11y/project.mjs`), which expects nothing on hover or focus and still catches a planted bubble.",
+        "met": true
+       },
+       {
+        "text": "The accessibility suite gives the same outcome as `main` on every row: 54 checked, 0 failed, 27 unverified of 81, Playwright 149. Proved by `npm run a11y` on the branch compared with `main`'s own report, all 115 rows, on status, applicability and each method's result (1 Dec 2026; `main`'s report from an export of the head of `main` with its own lockfile). This is not a full AAA verification: 27 rows stay unverified.",
+        "met": true
+       },
+       {
+        "text": "A key pressed as the editor opens is not missed: the editor's key listener is attached in a layout effect (`src/editor/App.tsx`). Proved by the journey `the-late-echo` passing alone 3 runs of 3.",
+        "met": true
+       },
+       {
+        "text": "`controls.ts` is unchanged in behaviour; its words describe a widget that never echoes, and `controls.test.ts` passes unchanged.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     }
     },
     {
      "id": "CORE-13",
      "name": "Settings for how lines are drawn",
      "status": "Done",
      "done": "2026-12-03",
-     "since": null
-    },
-    {
-     "id": "CORE-15",
-     "name": "Long routes play smoothly, and the route and file limits agree",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-25"
+     "since": null,
+     "criteria": {
+      "met": 9,
+      "total": 9,
+      "shown": [
+       {
+        "text": "The line: its dash, its shapes (wavy, randomised) and, per stretch, its colour, width and style (D135, D137).",
+        "met": true
+       },
+       {
+        "text": "The lead's head: its kind (arrow, dot, picture), colour, image, and how it turns (its rotation mode and offset); per-line colour (D143, D135).",
+        "met": true
+       },
+       {
+        "text": "The markers: per stop, size, style (dot, square, flag, custom, none), colour (else the route's marker colour, D302; v3's stretch step is never reached), custom image, its rotation and rotation offset; route-wide, the marker style (D144), with your own picture, and a colour that may follow the route's own line colour (the owner's D301 and D302 answers, 2 Dec 2026).",
+        "met": true
+       },
+       {
+        "text": "The labels: per stop, mode, size, colour, background colour and opacity, width, and offsets X and Y; each label holding its own offset (D149).",
+        "met": true
+       },
+       {
+        "text": "Each setting is declared once with CORE-01's field kit and judged by its declaration; the wavy and randomised shapes and a look per head or stop are built, and a test shows each look reached from a saved setting.",
+        "met": true
+       },
+       {
+        "text": "Every per-stretch or per-stop value counts against a saved file's size limit (D124); the limit and its words are checked again.",
+        "met": true
+       },
+       {
+        "text": "`LABEL_SETTINGS.width` says \"a share of the image's\" while v4 draws it of the whole frame, as v3 measured (D150): the words and the drawing agree.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
     },
     {
      "id": "GATE-06",
      "name": "Tests that can fail by chance are made certain",
-     "status": "To do",
+     "status": "Done",
+     "done": "2026-12-03",
+     "since": null,
+     "criteria": {
+      "met": 6,
+      "total": 6,
+      "shown": [
+       {
+        "text": "The gesture property's reach checks (commit, cancel, tap) hold whatever the random runs draw, and a binding that never commits, or never cancels, still fails the test.",
+        "met": true
+       },
+       {
+        "text": "The graph property's exact reach checks hold whatever the random runs draw: a fixed sequence reaches every key by itself (shown by a run of that sequence alone, logged), the random runs still follow it, and a refusal the commands no longer give still fails the test.",
+        "met": true
+       },
+       {
+        "text": "The-echo journey is run with Playwright on Chromium before the change (20 runs, logged), fails under an injected stall of about 200 ms from the test side, and passes under the same stall after it; a playhead that runs slow, stops or goes back still fails it.",
+        "met": true
+       },
+       {
+        "text": "No product code changes: only the two property test files and `tests/a11y/project.mjs` change outside the record, and no package changes.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
+    },
+    {
+     "id": "CORE-15",
+     "name": "Long routes play smoothly, and the route and file limits agree",
+     "status": "In progress",
      "done": null,
-     "since": "2026-12-03"
+     "since": "2026-11-25",
+     "criteria": {
+      "met": 2,
+      "total": 6,
+      "shown": [
+       {
+        "text": "On the Mac Pro (Intel Xeon W-3223, 48 GB), by brief 96's method (the built page at 1280 by 800, one route opened by Open project and played 5 s from the start, the gaps between the page's own frames): a route of 1,000 stops plays at 60 frames a second, its median gap at most 16.8 ms and none over 33.4 ms (D310, the orchestrator's choice, listed for the owner's review).",
+        "met": true
+       },
+       {
+        "text": "By the same method, a route of 10,000 stops, the model's limit (`src/core/config/limits.ts`), plain and with every stretch wavy, has no gap over 33.4 ms, two of a 60 Hz display's frames (D310, as above).",
+        "met": false
+       },
+       {
+        "text": "The route limit and the file limit agree for counts: a scene at the model's limits (10,000 points, 20,000 lines, every look set) saves and opens on the file's stated basis (ids as the app makes them, texts 40 emoji, scene settings at defaults; `src/adapters/io/limits.ts`), by a test (`src/adapters/io/project.property.test.ts`). Longer texts and ids, which the model allows, are outside that basis (Open question).",
+        "met": true
+       },
+       {
+        "text": "Wishes CORE-04.12, CORE-05.3, CORE-13.5 and CORE-13.6 are each met or retired with a reason on the wish list.",
+        "met": false
+       },
+       {
+        "text": "The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh one, by a test; the core, the features' model and draw folders and the composer stay pure (`src/core/model/purity.test.ts`).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     }
     },
     {
      "id": "GATE-04",
      "name": "The accessibility test run's port can be set",
      "status": "To do",
      "done": null,
-     "since": "2026-11-24"
+     "since": "2026-11-24",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "With nothing set, the port is 4173 and the server's command reads exactly as now.",
+        "met": false
+       },
+       {
+        "text": "With the setting given (an environment variable is the lean; no design is fixed), the preview server and the run both use that port.",
+        "met": false
+       },
+       {
+        "text": "Two runs on two ports pass side by side on one machine.",
+        "met": false
+       },
+       {
+        "text": "The gate's own test that pins the command's words changes in the same pull request.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     },
     {
      "id": "CORE-14",
      "name": "Labels fade smoothly as the route plays",
      "status": "To do",
      "done": null,
-     "since": "2026-11-24"
+     "since": "2026-11-24",
+     "criteria": {
+      "met": 0,
+      "total": 5,
+      "shown": [
+       {
+        "text": "Under `fade in` and `fade in and out`, a label's fade lasts 500 ms of the lead's moving time, whatever the route's pauses.",
+        "met": false
+       },
+       {
+        "text": "The tests hold the review's case (500, not 312) and a route with no pauses unchanged.",
+        "met": false
+       },
+       {
+        "text": "Wherever a comparison with v3 pins the old figure, it is changed with the reason written beside it.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     },
     {
      "id": "CORE-18",
      "name": "The slider's planted faults in the automated suite",
      "status": "To do",
      "done": null,
-     "since": "2026-12-01"
+     "since": "2026-12-01",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "A faint knob, planted, fails its check in the automated suite (for example through the known-bad set's contrast rows).",
+        "met": false
+       },
+       {
+        "text": "A knob drawn away from its value, planted, fails its check in the automated suite (for example through the exported `probeThumbAt` in Playwright).",
+        "met": false
+       },
+       {
+        "text": "A fill that ignores its variable, planted, fails its check in the automated suite.",
+        "met": false
+       },
+       {
+        "text": "A bubble shown on hover or focus, planted, fails the 1.4.13 journey's timeline case (`content-on-hover-or-focus`) in the automated suite.",
+        "met": false
+       },
+       {
+        "text": "Each plant runs without a hand step, and the real slider still passes every check; the added run time is measured and stated.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     }
     },
     {
      "id": "CORE-12",
      "name": "The core panels and the points list",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 10,
+      "shown": [
+       {
+        "text": "The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).",
+        "met": false
+       },
+       {
+        "text": "The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.",
+        "met": false
+       },
+       {
+        "text": "The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, \"Yes, all three (Recommended)\"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly (\"as route\"), so the stop's own settings stand out; each field has \"reset to route\"; a field can be set on several selected stops at once.",
+        "met": false
+       },
+       {
+        "text": "The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).",
+        "met": false
+       },
+       {
+        "text": "The panels' half of \"what the interface can author, a project can open\", each control at its limits (the plan's §15, rule 6).",
+        "met": false
+       },
+       {
+        "text": "A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-07",
      "name": "The scene outline",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.",
+        "met": false
+       },
+       {
+        "text": "Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.",
+        "met": false
+       },
+       {
+        "text": "It is mounted in the shell's outline slot.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-08",
      "name": "Video export, end to end",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 8,
+      "shown": [
+       {
+        "text": "MP4 and WebM through WebCodecs and mediabunny, the frame plan, aspect presets, what to include and path-only, rendered through `compose.ts` with no editor overlay.",
+        "met": false
+       },
+       {
+        "text": "Nothing done in the editor during an export changes it (DEF-58); no selection box is drawn into it (DEF-99.1); the first export after open matches every later one (REL-725.2).",
+        "met": false
+       },
+       {
+        "text": "A scripted run draws a route, plays it, saves and reopens it and exports it, as the build PUB-01 may publish on the owner's call.",
+        "met": false
+       },
+       {
+        "text": "The export panel fills the shell's export slot.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-10",
      "name": "HTML export and the exported player",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "src/exported/player.ts builds as one script with no React or Carbon inside; the page shell keeps v3's content security policy and embedding rules.",
+        "met": false
+       },
+       {
+        "text": "The player's accessibility is ported, its words matched to the glossary (UI-06.7); the export panel gains the HTML option.",
+        "met": false
+       },
+       {
+        "text": "A parity test shows the same frame in editor, video and player at the same instants (DEF-79, DEF-80); the player's on-screen sizing is tested (INTAKE.15).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     }
     },
     {
      "id": "CORE-09",
      "name": "Autosave and recovery",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 8,
+      "shown": [
+       {
+        "text": "v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.",
+        "met": false
+       },
+       {
+        "text": "A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.",
+        "met": false
+       },
+       {
+        "text": "Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).",
+        "met": false
+       },
+       {
+        "text": "A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     }
     }
    ]
   },
@@ -262,56 +1200,256 @@
      "name": "The Add feature list, with arrival effects and line glow",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 8,
+      "shown": [
+       {
+        "text": "One Add feature button per route and on the scene opens a searchable list grouped by purpose; an added section takes its catalogue's fixed place, is announced and receives focus; adding is one undo step.",
+        "met": false
+       },
+       {
+        "text": "Removing hides the feature for the session (Undo or adding it back restores it) and a saved project holds nothing for it; a dependant found through `refersTo` is named and the app asks first.",
+        "met": false
+       },
+       {
+        "text": "The outline gains an entry per added feature.",
+        "met": false
+       },
+       {
+        "text": "Arrival effects (v3's beacons, per stop) and Line glow (casing and glow) are modules of §8's shape, each one folder and one line in each catalogue (M1).",
+        "met": false
+       },
+       {
+        "text": "Line glow meets the owner's requirement of 2026-11-20 (D161), in his words, typed: \"plain is fine, but the glow effect needs to provide a setting that has clean lines like in \"casing\" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade\"",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     },
     {
      "id": "FEAT-02",
      "name": "Highlighted areas",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 5,
+      "shown": [
+       {
+        "text": "Per stop: a circle, a rectangle or a drawn shape, with its line style and appearance over time; the drawing and editing tools rewritten as the feature's editor part.",
+        "met": false
+       },
+       {
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       },
+       {
+        "text": "Its controls' half of \"what the interface can author, a project can open\" (the plan's §15, rule 6).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     },
     {
      "id": "FEAT-03",
      "name": "Reveal background",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 5,
+      "shown": [
+       {
+        "text": "Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.",
+        "met": false
+       },
+       {
+        "text": "The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).",
+        "met": false
+       },
+       {
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     },
     {
      "id": "FEAT-04",
      "name": "The crowd",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 10,
+      "shown": [
+       {
+        "text": "The ported engine (the plan's §15) on the route's own lines: release, pace, journey end, shares at starts and weights on lines, seeded; a two-way line's way back is not counted as a choice (DEF-77.3).",
+        "met": false
+       },
+       {
+        "text": "The crowd's traveller gives its centre at a time, for the camera.",
+        "met": false
+       },
+       {
+        "text": "Its section, per-line and per-start controls follow v3's range table and hints and CROWD-07's open findings.",
+        "met": false
+       },
+       {
+        "text": "A repeating dot's laps follow round 2's answer on DEF-95 (provisionally identical).",
+        "met": false
+       },
+       {
+        "text": "A large crowd's first walk does not block editing (CROWD-05.2).",
+        "met": false
+       },
+       {
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       },
+       {
+        "text": "The DEF-12 and DEF-79 pins of v3's tests are inverted; a 5,000-dot crowd's first walk does not block editing.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     },
     {
      "id": "CORE-11",
      "name": "Help, diagnostics and the privacy notice",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 5,
+      "shown": [
+       {
+        "text": "Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.",
+        "met": false
+       },
+       {
+        "text": "The privacy notice keeps v3's disclosure wording; help uses the glossary's words only (M6).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     },
     {
      "id": "FEAT-05",
      "name": "The crowd's extras, as v3 has them",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "The extras are ported into src/features/crowd/ with their tests under the plan's §15 rules, time coming from authored inputs only.",
+        "met": false
+       },
+       {
+        "text": "Areas are centred on their points, as in v3; placing them freely is FEAT-07.",
+        "met": false
+       },
+       {
+        "text": "If the item runs long, it splits between the areas and the rest.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     },
     {
      "id": "FEAT-06",
      "name": "The camera",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 8,
+      "shown": [
+       {
+        "text": "The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).",
+        "met": false
+       },
+       {
+        "text": "Its smoothing is the average of the target over a window of scene time, so play, scrub and export agree and a still view queues no frame (DEF-07, DEF-44.1, TST-09.1).",
+        "met": false
+       },
+       {
+        "text": "A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).",
+        "met": false
+       },
+       {
+        "text": "Removing what it follows names the camera first (`refersTo`).",
+        "met": false
+       },
+       {
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     },
     {
      "id": "FEAT-07",
      "name": "Crowd areas placed freely",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 5,
+      "shown": [
+       {
+        "text": "Provisionally (A23): a start or finish area can be dragged off its point or set by an offset, a point on its edge allowed, rectangle or ellipse; if he picks drawn shapes too, they are added here.",
+        "met": false
+       },
+       {
+        "text": "Seeded starts and ranked places stay inside an off-point area; a project with one opens and saves unchanged.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     }
     }
    ]
   },
@@ -324,48 +1462,182 @@
      "name": "The five presets",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 4,
+      "shown": [
+       {
+        "text": "New route offers Blank (the core alone) and the five, each with the features and settings of the plan's §12, checked against the composed schema.",
+        "met": false
+       },
+       {
+        "text": "A test makes a route from each and checks its features.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     },
     {
      "id": "EX-01",
      "name": "One built-in example scene for each preset",
      "status": "To do",
      "done": null,
-     "since": "2026-10-05"
+     "since": "2026-10-05",
+     "criteria": {
+      "met": 0,
+      "total": 5,
+      "shown": [
+       {
+        "text": "One built-in scene for each of the owner's five presets (Map route; document reveal; signal flow; annotated diagram; match-day crowd), each made in v4 from the preset of the same name (PRESET-01), on a background whose licence allows it, listed in the public-assets manifest.",
+        "met": false
+       },
+       {
+        "text": "Each scene is exported to video and to HTML, and each export is opened from disk.",
+        "met": false
+       },
+       {
+        "text": "The steps to make each scene from blank are counted by a scripted run (the architecture plan's measure M11).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     },
     {
      "id": "A11Y-03",
      "name": "Deeper accessibility checks before v4.0",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 4,
+      "shown": [
+       {
+        "text": "The pack's extended depth is set up on the owner's Mac with his one-off permission grants, and run attended.",
+        "met": false
+       },
+       {
+        "text": "The five presets' journeys are read aloud and their results recorded as REV-05's evidence.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     },
     {
      "id": "REV-03",
      "name": "Pointer and touch input review",
      "status": "Needs sign-off",
      "done": null,
-     "since": "2026-10-01"
+     "since": "2026-10-01",
+     "criteria": {
+      "met": 0,
+      "total": 2,
+      "shown": [
+       {
+        "text": "Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.",
+        "met": false
+       },
+       {
+        "text": "The owner's part is named on the backlog line's blocker; nothing closes without it.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 0
+      }
+     }
     },
     {
      "id": "REV-05",
      "name": "Accessibility assurance",
      "status": "Needs sign-off",
      "done": null,
-     "since": "2026-10-01"
+     "since": "2026-10-01",
+     "criteria": {
+      "met": 0,
+      "total": 2,
+      "shown": [
+       {
+        "text": "Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.",
+        "met": false
+       },
+       {
+        "text": "The owner's part is named on the backlog line's blocker; nothing closes without it.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 0
+      }
+     }
     },
     {
      "id": "V40-01",
      "name": "Declare v4.0",
      "status": "Needs sign-off",
      "done": null,
-     "since": "2026-11-18"
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "Each of EX-01's five scenes is exported to video and HTML and opened from disk.",
+        "met": false
+       },
+       {
+        "text": "The measures M1 to M11 are reported against v3's baselines.",
+        "met": false
+       },
+       {
+        "text": "The publish-on-merge grant ends, as PLAN-5's third condition says.",
+        "met": false
+       },
+       {
+        "text": "The after-v4.0 order of the plan's §12 is put to the owner (PLAN-5.1, EX-03.1, INTAKE.1, INTAKE.2, INTAKE.6, OWNER.1 and the movement catalogue).",
+        "met": false
+       },
+       {
+        "text": "The brief's v4.0 lines are drafted for his signature; Set 1 is re-certified.",
+        "met": false
+       },
+       {
+        "text": "The owner declares v4.0 in his own words.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 0
+      }
+     }
     }
    ]
   }
  ],
  "otherOpen": [],
  "otherWork": [
+  {
+   "name": "The progress page's criteria",
+   "items": 1,
+   "started": "2026-12-03",
+   "finished": "2026-12-03"
+  },
   {
    "name": "Project tooling updates",
    "items": 7,
@@ -626,8 +1898,8 @@
   },
   {
    "date": "2026-12-03",
-   "open": 28,
-   "shipped": 86
+   "open": 27,
+   "shipped": 88
   }
  ]
 }
