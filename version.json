@@ -1,14 +1,17 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.16",
-  "preview": 16,
-  "source": "97e365c323465b79a4c4348c93d2c5046387b27d",
-  "published": "2026-12-03T17:47:01Z",
+  "version": "4.0.0-preview.17",
+  "preview": 17,
+  "source": "2190fbf1ff6e953e9aa47ccb7518210e875bf6ea",
+  "published": "2026-12-03T22:49:23Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing changes in the app. You can see the tests pass in this pull request's Verify run; locally, `npx vitest run src/editor/canvas/gesture.property.test.ts src/core/model/commands/graph.property.test.ts` runs the two property tests."
+    "1. Open the preview of this pull request and make a long route: open a project with a few thousand stops if you have one, or add many stops.",
+    "2. Press Play and watch the stop markers grow and shrink and the labels fade in as the moving head passes them: they should look and time exactly as they did before.",
+    "3. While paused, change the marker colour, style or size, or a label's colour or offset, in the route's settings, then play again: the change shows at once, with nothing left over from before.",
+    "4. Move a stop or rename its label, then play: the marker and label follow the edit."
   ]
 }

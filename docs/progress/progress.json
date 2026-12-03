@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-03T17:23:11Z",
- "commit": "97e365c",
+ "asOf": "2026-12-03T22:27:41Z",
+ "commit": "2190fbf",
  "summary": {
   "v4Items": 46,
   "v4Done": 22,
-  "v4InProgress": 1,
+  "v4InProgress": 0,
   "v4SignOff": 3,
-  "v4ToDo": 20,
+  "v4ToDo": 21,
   "shipped": 86,
   "open": 28
  },
@@ -184,7 +184,7 @@
     {
      "id": "CORE-15",
      "name": "Long routes play smoothly, and the route and file limits agree",
-     "status": "In progress",
+     "status": "To do",
      "done": null,
      "since": "2026-11-25"
     },
