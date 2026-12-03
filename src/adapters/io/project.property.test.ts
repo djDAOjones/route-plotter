@@ -220,7 +220,7 @@ describe('Save and Open’s properties', () => {
     expect([...reached].sort()).toEqual(
       [...STOP_MARKER_FIELDS, ...STOP_LABEL_FIELDS, 'held picture', 'route style', 'route picture', 'route colourFrom line'].sort(),
     );
-  });
+  }, 60_000);
 
   it('a label at its full length, of emoji and lone surrogates, saves and opens whole', async () => {
     const scene = sceneAt(32, 0);

@@ -298,6 +298,12 @@ describe('a line’s shape: placement, direction, frequency and the wave cap', (
     expect(Math.max(...(back?.samples ?? []).map(near))).toBeLessThan(2e-3);
     expect([back?.samples[0], back?.samples.at(-1)]).toEqual([ahead?.samples.at(-1), ahead?.samples[0]]);
     expect(back?.lengthWidths).toBeCloseTo(ahead?.lengthWidths ?? 0, 6);
+    // The line is straight from x 0.1 to 0.9, so the walk's order shows in x (Codex list item 37): walked from A every
+    // sample lies further right than the one before, walked from B further left; a reversal of the ends alone fails here.
+    const steps = (samples: readonly ImagePoint[]) => samples.slice(1).map((p, i) => p.x - item(samples, i).x);
+    expect(Math.min(...steps(ahead?.samples ?? []))).toBeGreaterThan(0);
+    expect(Math.max(...steps(back?.samples ?? []))).toBeLessThan(0);
+    expect(back?.samples.length).toBeGreaterThan(2);
   });
 
   it('the route’s saved frequency is read: 2 and 8 give 2 and 8 waves on a line with samples enough for both (item 31)', () => {
