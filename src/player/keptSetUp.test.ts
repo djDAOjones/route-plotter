@@ -165,7 +165,13 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
   test('a changed look is never served stale: each setting the markers and labels read, on the same kept timeline', () => {
     const route = firstOf(frozenCopy(sceneOf()));
     const timeline = routeTimeline(route, ASPECT);
-    const ms = momentsOf(route)[3] ?? 0;
+    // A moment at which a marker and a label show, so each change of their look is seen.
+    const shows = (drawing: unknown): boolean =>
+      typeof drawing === 'object' && drawing !== null && Object.values(drawing).some((list: unknown) => Array.isArray(list) && list.length > 0);
+    const ms = momentsOf(route).find((at) => {
+      const { markers, labels } = evaluate(route, at, timeline);
+      return shows(markers) && shows(labels);
+    }) ?? 0;
     const changes: readonly Route['settings'][] = [
       { ...route.settings, markers: { ...route.settings.markers, colour: '#123456' } },
       { ...route.settings, markers: { ...route.settings.markers, style: 'square', size: 21 } },
@@ -174,27 +180,37 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
       { ...route.settings, labels: { ...route.settings.labels, textColour: '#fedcba', offsetX: 7 } },
       { ...route.settings, labels: { ...route.settings.labels, appearance: 'on' } },
     ];
-    evaluate(route, ms, timeline);
+    const unchanged = evaluate(route, ms, timeline);
     for (const settings of changes) {
-      const changed = frozenCopy({ ...route, settings });
-      // The same kept timeline handed in: only the settings differ.
-      expect(evaluate(changed, ms, timeline)).toEqual(evaluate(structuredClone(changed), ms));
+      // The same kept timeline, points and lines handed in: only the settings differ, so the keeper sees them alone.
+      const changed = Object.freeze({ ...route, settings: frozenCopy(settings) });
+      const kept = evaluate(changed, ms, timeline);
+      expect(kept).toEqual(evaluate(structuredClone(changed), ms));
+      // Each change shows at this moment, so a set-up served stale would be seen.
+      expect(kept).not.toEqual(unchanged);
     }
   });
 
   test('a changed timeline, points or lines are never served stale', () => {
-    const route = firstOf(frozenCopy(sceneOf()));
+    // Markers and labels always shown, so a change to any stop is seen at any moment.
+    const first = firstOf(sceneOf());
+    const settings = { ...first.settings, markers: { ...first.settings.markers, appearance: 'always' as const }, labels: { ...first.settings.labels, appearance: 'on' as const } };
+    const route = frozenCopy({ ...first, settings });
     const timeline = routeTimeline(route, ASPECT);
     const ms = momentsOf(route)[5] ?? 0;
-    evaluate(route, ms, timeline);
-    // New points on the same kept timeline: a stop's place and label changed.
+    const unchanged = evaluate(route, ms, timeline);
+    // New points on the same kept timeline and settings: a stop's place and label changed.
     const points = frozenCopy(route.points.map((point, i) => (i === 2 ? { ...point, x: 0.9, label: 'Moved' } : point)));
     const moved = Object.freeze({ ...route, points });
-    // New lines on the same kept timeline: the branch's first line comes from another stop, so its course turns.
-    const lines = frozenCopy(route.lines.map((line, i) => (i === route.lines.length - 2 ? { ...line, from: route.points[0]?.id ?? '' } : line)));
+    // New lines on the same kept timeline, points and settings: the first stop's first line out goes to the next stop
+    // past the bend, so its course turns.
+    const lines = frozenCopy(route.lines.map((line, i) => (i === 0 ? { ...line, to: route.points[2]?.id ?? '' } : line)));
     const rejoined = Object.freeze({ ...route, lines });
-    expect(evaluate(moved, ms, timeline)).toEqual(evaluate(structuredClone(moved), ms, composeTimeline(route, ASPECT)));
-    expect(evaluate(rejoined, ms, timeline)).toEqual(evaluate(structuredClone(rejoined), ms, composeTimeline(route, ASPECT)));
+    for (const changed of [moved, rejoined]) {
+      const kept = evaluate(changed, ms, timeline);
+      expect(kept).toEqual(evaluate(structuredClone(changed), ms, composeTimeline(route, ASPECT)));
+      expect(kept).not.toEqual(unchanged);
+    }
     // Another aspect gives another kept timeline, and its own set-up.
     expect(evaluate(route, ms, routeTimeline(route, 2))).toEqual(evaluate(structuredClone(route), ms, composeTimeline(route, 2)));
   });
