@@ -113,11 +113,16 @@ describe('the pointer’s binding over random event sequences', () => {
     // let go where it went down), so the checks hold whatever the random runs draw; the 300 random runs follow it.
     const press = (at: { x: number; y: number }) => ({ pointerId: 1, primary: true, button: 0, at, modifiers: NONE });
     const selection = { route, points: [] };
+    const pointAt = (k: number): string => {
+      const id = ids[k];
+      if (id === undefined) throw new Error(`the world has no point ${k}`);
+      return id;
+    };
     const REACHES_ALL: PointerInput[] = [
-      { kind: 'down', ...press({ x: 0, y: 0 }), under: { kind: 'point', route, id: ids[0] }, selection },
+      { kind: 'down', ...press({ x: 0, y: 0 }), under: { kind: 'point', route, id: pointAt(0) }, selection },
       { kind: 'move', ...press({ x: 10, y: 10 }) },
       { kind: 'up', ...press({ x: 10, y: 10 }) },
-      { kind: 'down', ...press({ x: 0, y: 0 }), under: { kind: 'point', route, id: ids[1] }, selection },
+      { kind: 'down', ...press({ x: 0, y: 0 }), under: { kind: 'point', route, id: pointAt(1) }, selection },
       { kind: 'move', ...press({ x: 10, y: 10 }) },
       { kind: 'cancel', ...press({ x: 10, y: 10 }) },
       { kind: 'down', ...press({ x: 5, y: 5 }), under: null, selection },
