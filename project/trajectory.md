@@ -24,6 +24,7 @@
 - CORE-17 — the preview takes its new size in the same moment the page changes, so nothing jumps after a project opens: the late second resize is gone, its size at rest and its cost during playback unchanged, by pull request (2026-12-01) — see decisions
 - CORE-16 — the settings slider is the browser's own range input on Carbon's tokens, one element, never remounted under the keyboard; no knob bubble, the owner's choice; a key pressed as the editor opens is not missed; planted faults deferred to CORE-18, by pull request (2026-12-01) — see decisions
 - CORE-13 — a saved route now holds every look v4 draws: the line's dash, wavy and randomised shapes and each stretch's own look; the lead's head and its own picture; each stop's own marker and label; the route's marker picture and line colour; the file's limits raised to save the full scene with every look set, by pull request (2026-12-03) — see decisions
+- GATE-06 — three tests that could fail by chance are certain, so a red Verify run means a real fault: the gesture and graph properties each run first a fixed sequence that reaches every case they check, and the-echo journey counts each frame up to 100 ms, as the player does; each still fails on its planted fault; no product code changed, by pull request (2026-12-03) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 
