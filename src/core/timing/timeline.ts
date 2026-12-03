@@ -129,6 +129,31 @@ export function composeTimeline(route: Timed, aspect: number): Timeline {
   return { ...scheduleLead(route, walk, lengths), walk, shapes, places };
 }
 
+/** Whether a value and everything it holds is frozen, so nothing it holds can change while it is the same object. */
+function frozenThrough(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return true;
+  return Object.isFrozen(value) && Object.values(value).every(frozenThrough);
+}
+
+/** Each route's timeline, kept while the route is the same frozen object and the aspect the same (CORE-15, stage 1). */
+const built = new WeakMap<Timed, { readonly aspect: number; readonly timeline: Timeline }>();
+
+/**
+ * The route's timeline, as `composeTimeline` builds it, built once for a route frozen through (the editor's store holds
+ * nothing else, src/editor/store/own.ts) and kept until that route or the aspect changes; a route not frozen through is
+ * built each call, as before. A kept timeline is the one a fresh build would give, since nothing a frozen route holds
+ * can change: no clock is read, and the memo holds only the model's plain data and what was built from it. Without it a
+ * playing frame built every route's timeline twice (compose.ts and sceneLength.ts), about three quarters of a frame at
+ * 10,000 stops (CORE-15's Notes, wish CORE-13.6). Every reader shares the one timeline and changes none of it.
+ */
+export function routeTimeline(route: Timed, aspect: number): Timeline {
+  const held = built.get(route);
+  if (held !== undefined && Object.is(held.aspect, aspect)) return held.timeline;
+  const timeline = composeTimeline(route, aspect);
+  if (frozenThrough(route)) built.set(route, { aspect, timeline });
+  return timeline;
+}
+
 interface Head {
   readonly at: ImagePoint;
   /** The walked line the head came along; null at the start, before the lead goes on. */

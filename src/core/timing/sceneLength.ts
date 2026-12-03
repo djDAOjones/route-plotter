@@ -8,7 +8,7 @@ import { playLength } from '../clock/clock';
 import { LIMITS } from '../config/limits';
 import type { Route, Scene } from '../model/scene';
 import { routeShape } from './shape';
-import { composeTimeline } from './timeline';
+import { routeTimeline, type Timeline } from './timeline';
 import { leadWalk, waysOut } from './walk';
 
 /** A part of the scene besides the routes' leads, as its feature reports it, in milliseconds of the content. */
@@ -29,10 +29,18 @@ function endOf(part: Part): number {
   return bounded(bounded(part.cycles.releaseEndMs) + bounded(part.cycles.allowanceMs));
 }
 
-/** When the content has ended: the latest of each route's lead and each part. `aspect` is the image's height / width. */
-export function contentEndMs(scene: Pick<Scene, 'routes'>, aspect: number, parts: readonly Part[] = []): number {
-  const leads = scene.routes.map((route) => composeTimeline(route, aspect).endMs);
-  return Math.max(0, ...leads, ...parts.map(endOf));
+/**
+ * When the content has ended: the latest of each route's lead and each part. `aspect` is the image's height / width.
+ * A caller that has built the routes' timelines already (a frame, src/player/compose.ts) hands them in, in route order,
+ * so a frame builds each route's timeline once (CORE-15, stage 1).
+ */
+export function contentEndMs(
+  scene: Pick<Scene, 'routes'>,
+  aspect: number,
+  parts: readonly Part[] = [],
+  timelines: readonly Pick<Timeline, 'endMs'>[] = scene.routes.map((route) => routeTimeline(route, aspect)),
+): number {
+  return Math.max(0, ...timelines.map((timeline) => timeline.endMs), ...parts.map(endOf));
 }
 
 /** The scene's whole length: Hold at start, the content, Hold at end; or the author's fixed length, which trims. */

@@ -26,6 +26,12 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-03 — CORE-15 — Long routes' floors: 60 frames a second at 1,000 stops, no gap over two frames at 10,000; four stages, largest cause first
+**Decision:** CORE-15 is met when, on the Mac Pro by brief 96's method, a 1,000-stop route plays at 60 frames a second and a 10,000-stop route, plain or wavy, has no gap over 33.4 ms; it goes in four stages, one cause each, largest first, the first built in its pull request (each route's timeline built once). This is D310, the orchestrator's choice, listed for the owner's review; the architecture plan names no frame-rate target.
+**Rationale:** Measured on main at `fd9300a` (CORE-15's Notes, 2026-12-03): 16, 14.5 and 7.5 frames a second at 1,000, 6,500 and 10,000 stops; the route's timeline, built twice a frame, was an estimated 71 to 73% of a frame at 10,000 (two builds timed apart, in Node, on a scene not frozen and on one frozen). Stage 1 keeps a frozen route's timeline and builds an unfrozen one once a frame: 60, 58 and 33 after. 60 at 1,000 is the display's own rate, met now; 33.4 ms is two frames of a 60 Hz display, the brief's "no gap over 33 ms" read on the display's frame grid, not met yet. Stages 2 to 4: the markers' and labels' set-up kept (wish CORE-04.12); what is left, profiled in the page; each shaped line its own samples (CORE-13.5), then the close. A scene at the model's counts saves and opens on the file's stated basis (`src/adapters/io/limits.ts`; `src/adapters/io/project.property.test.ts`), so wish CORE-05.3's refusal is gone for such routes; longer texts are outside that basis (CORE-15's Open question).
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg) comes later, with CORE-12, not in #203
 **Decision:** v4's line colour keeps to a colour or the route's in #203; v3's "None" (`transparent`, `v3/src/app/persistence.js` :221) comes later as its own small change with CORE-12's line panel, recorded as wish-list line CORE-13.8 (D308). The owner's words, by question card on 3 Dec 2026: "Later, with CORE-12 (Recommended)". This replaces his first card's answer of the same night, "Allow "none" (Recommended)", given before the later card's reasoning.
 **Rationale:** #203 is already large; adding the value later costs no saved file (older files never hold it), while adding it now is a stage of its own with a Codex round.
