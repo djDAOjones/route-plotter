@@ -3,8 +3,9 @@
 // renderLabel hands it its figures (v3/src/services/RenderingService.js:2536–2556): the lead's progress along the path
 // against the stop's, which stands still in a pause, and a fade of 500 ms as a share of the base timeline. Progress
 // times the way's moving time is the lead's moving ms, which v4's timeline holds as each line's depart and arrive, so
-// the fade is worked in content ms. It reads no clock and keeps nothing between frames: each frame works out every
-// point's figures in one pass each way over the points, in the order the core's timing reaches them, and each stop's
+// the fade is worked in content ms. It reads no clock: every point's figures are worked out in one pass each way over the
+// points, in the order the core's timing reaches them, once for a timeline (the labels keep it while the timeline is
+// unchanged, CORE-15 stage 2); at a moment, how far the lead has walked is one more pass each way, and each stop's
 // opacity is then read off them. Written for the labels alone: one feature never reaches another's code (D148).
 import type { Timeline } from '../../../core/timing/timeline';
 
@@ -37,14 +38,6 @@ const durationOf = (line: LineTime) => line.arriveMs - line.departMs;
 
 /** How far into a line the lead is at `t`, in moving ms: none before it departs, the whole line once it arrives. */
 const intoLine = (line: LineTime, t: number) => Math.min(Math.max(0, t - line.departMs), durationOf(line));
-
-/** A point's figures back along the lines it is reached by, at the frame's moment. */
-interface Behind {
-  /** The moving time back to the start, along the line the lead arrives by at each point: v3's stop progress. */
-  readonly backMs: number;
-  /** How much of that the lead has walked at `t`: v3's progress, standing still in a pause. */
-  readonly walkedMs: number;
-}
 
 /** Each point's lines: the one the lead arrives by (at a join the latest in, as its own arrival is), and those out. */
 function linesOf(times: Times) {
@@ -81,78 +74,116 @@ function orderOf(times: Times, outs: Outs): string[] {
   return order;
 }
 
-/** Forward over the points: each one's moving time back, and how much of it the lead has walked at `t`. */
-function behindOf(times: Times, into: ReadonlyMap<string, LineTime>, order: readonly string[], t: number) {
-  const behind = new Map<string, Behind>();
-  for (const id of order) {
-    const line = id === times.start ? undefined : into.get(id);
-    if (line === undefined) {
-      behind.set(id, { backMs: 0, walkedMs: 0 });
-      continue;
-    }
-    const from = behind.get(line.from);
-    const backMs = (from?.backMs ?? 0) + durationOf(line);
-    behind.set(id, { backMs, walkedMs: (from?.walkedMs ?? 0) + intoLine(line, t) });
-  }
-  return behind;
+/** What a pass over the points reads at a moment: a point's line, and the place of the point at that line's other end. */
+interface Step {
+  readonly line: LineTime | undefined;
+  readonly other: number;
 }
 
-/** A point's figures on along its first lines out, at the frame's moment. */
-interface Ahead {
-  /** The moving time on to their end: with the moving time back, v3's path duration. */
+/** A point's figures that no moment changes, and its places in the passes each way at a moment. */
+interface Still {
+  /** The moving time back to the start, along the line the lead arrives by at each point: v3's stop progress. */
+  readonly backMs: number;
+  /** The moving time on along its first lines out to their end: with the moving time back, v3's path duration. */
   readonly onMs: number;
-  /** How much of it the lead has walked at `t` since it left the point: a pause stands still. */
-  readonly movedMs: number;
-}
-
-const NOTHING_ON: Ahead = { onMs: 0, movedMs: 0 };
-
-/** Back over the points: each one's moving time on, and how much of it the lead has walked at `t`. */
-function aheadOf(outs: Outs, order: readonly string[], t: number) {
-  const ahead = new Map<string, Ahead>();
-  for (const id of [...order].reverse()) {
-    const first = outs.get(id)?.[0];
-    const next = first === undefined ? NOTHING_ON : (ahead.get(first.to) ?? NOTHING_ON);
-    if (first === undefined) ahead.set(id, NOTHING_ON);
-    else {
-      const sinceMs = intoLine(first, t);
-      const movedMs = t >= first.arriveMs ? sinceMs + next.movedMs : sinceMs;
-      ahead.set(id, { onMs: durationOf(first) + next.onMs, movedMs });
-    }
-  }
-  return ahead;
+  readonly forward: number;
+  readonly backward: number;
 }
 
 /**
- * Each stop's label opacity at `t`, from 0 to 1, under a fade. Set up once a frame; then a stop's opacity is a few
- * reads of what was set up.
+ * Once for a timeline, forward over the points then back: each one's moving time back, along the line the lead arrives
+ * by, and on, along its first lines out; and the steps a moment's passes walk.
  */
-export function fadesOf(times: Times, t: number) {
+function stillOf(times: Times, into: ReadonlyMap<string, LineTime>, outs: Outs, order: readonly string[]) {
+  const back = new Map<string, { readonly backMs: number; readonly at: number }>();
+  const forward: Step[] = [];
+  for (const id of order) {
+    const line = id === times.start ? undefined : into.get(id);
+    const from = line === undefined ? undefined : back.get(line.from);
+    const backMs = line === undefined ? 0 : (from?.backMs ?? 0) + durationOf(line);
+    back.set(id, { backMs, at: forward.length });
+    forward.push({ line, other: from?.at ?? -1 });
+  }
+  const on = new Map<string, { readonly onMs: number; readonly at: number }>();
+  const backward: Step[] = [];
+  for (const id of [...order].reverse()) {
+    const first = outs.get(id)?.[0];
+    const next = first === undefined ? undefined : on.get(first.to);
+    on.set(id, { onMs: first === undefined ? 0 : durationOf(first) + (next?.onMs ?? 0), at: backward.length });
+    backward.push({ line: first, other: next?.at ?? -1 });
+  }
+  const still = new Map<string, Still>();
+  for (const [id, { backMs, at }] of back) {
+    const ahead = on.get(id);
+    still.set(id, { backMs, onMs: ahead?.onMs ?? 0, forward: at, backward: ahead?.at ?? -1 });
+  }
+  return { still, forward, backward };
+}
+
+/** Forward over the points at `t`: how much of each one's moving time back the lead has walked, standing still in a pause. */
+function walkedOf(steps: readonly Step[], t: number): Float64Array {
+  const walked = new Float64Array(steps.length);
+  steps.forEach(({ line, other }, at) => {
+    if (line !== undefined) walked[at] = (other < 0 ? 0 : (walked[other] ?? 0)) + intoLine(line, t);
+  });
+  return walked;
+}
+
+/** Back over the points at `t`: how much of each one's moving time on the lead has walked since it left: a pause stands still. */
+function movedOf(steps: readonly Step[], t: number): Float64Array {
+  const moved = new Float64Array(steps.length);
+  steps.forEach(({ line, other }, at) => {
+    if (line === undefined) return;
+    const sinceMs = intoLine(line, t);
+    moved[at] = t >= line.arriveMs ? sinceMs + (other < 0 ? 0 : (moved[other] ?? 0)) : sinceMs;
+  });
+  return moved;
+}
+
+/** A stop's label opacity at a moment, from 0 to 1, under a fade. */
+export type OpacityOf = (pointId: string, fade: Fade) => number;
+
+/**
+ * The stops' fades for one timeline, set up once: then, at each moment `t`, each stop's label opacity under a fade. The
+ * set-up is kept by the labels while the timeline is unchanged (CORE-15, stage 2); a moment's own work is a pass each
+ * way over the points, made when a stop first asks, and then a stop's opacity is a few reads of them.
+ */
+export function fadesSetUp(times: Times): (t: number) => OpacityOf {
   const { into, outs } = linesOf(times);
   const order = orderOf(times, outs);
-  const behind = behindOf(times, into, order, t);
-  const ahead = aheadOf(outs, order, t);
+  const { still, forward, backward } = stillOf(times, into, outs, order);
   // v3's base timeline: the lead's own walk, its pauses in (v3/src/utils/branchTiming.js:107), what the scene waits
   // for after it out (RenderingService.js:2543–2546).
   const startMs = times.start === null ? 0 : (times.points.get(times.start)?.arriveMs ?? 0);
   const baseMs = times.endMs - startMs > 0 ? times.endMs - startMs : NO_BASE_MS;
-  return (pointId: string, fade: Fade): number => {
-    const back = behind.get(pointId);
-    // A stop the walk never reaches is as one not yet reached (D136): hidden.
-    if (back === undefined) return 0;
-    // The moving time of the stop's own way, v3's path duration: on a straight route, the whole walk's.
-    const on = ahead.get(pointId) ?? NOTHING_ON;
-    const wayMs = back.backMs + on.onMs;
-    const windowMs = (FADE_MS * wayMs) / baseMs;
-    const out = fade === 'fade in and out' && on.movedMs > 0;
-    // v3's first stop shows from the start (:344–347); under fade in and out it fades out as the lead's progress from
-    // the start of the way passes, not from the stop (:365–378).
-    if (back.backMs <= FIRST * wayMs) return out ? fadeOut(back.backMs + on.movedMs, windowMs) : 1;
-    const toGoMs = back.backMs - back.walkedMs;
-    // Hidden before the window, then the fade in (:349–356 and :381–390), then whole once the lead is there and over its
-    // pause; under fade in and out, out as it moves on (:391–399). A last stop stays whole (v3's fallback, :401–404).
-    if (toGoMs >= windowMs) return 0;
-    if (toGoMs > 0) return cubicOut(1 - toGoMs / windowMs);
-    return out ? fadeOut(on.movedMs, windowMs) : 1;
+  return (t) => {
+    let passes: { readonly walked: Float64Array; readonly moved: Float64Array } | undefined;
+    return (pointId, fade) => {
+      const point = still.get(pointId);
+      // A stop the walk never reaches is as one not yet reached (D136): hidden.
+      if (point === undefined) return 0;
+      passes ??= { walked: walkedOf(forward, t), moved: movedOf(backward, t) };
+      const { backMs, onMs } = point;
+      const walkedMs = passes.walked[point.forward] ?? 0;
+      const movedMs = passes.moved[point.backward] ?? 0;
+      // The moving time of the stop's own way, v3's path duration: on a straight route, the whole walk's.
+      const wayMs = backMs + onMs;
+      const windowMs = (FADE_MS * wayMs) / baseMs;
+      const out = fade === 'fade in and out' && movedMs > 0;
+      // v3's first stop shows from the start (:344–347); under fade in and out it fades out as the lead's progress from
+      // the start of the way passes, not from the stop (:365–378).
+      if (backMs <= FIRST * wayMs) return out ? fadeOut(backMs + movedMs, windowMs) : 1;
+      const toGoMs = backMs - walkedMs;
+      // Hidden before the window, then the fade in (:349–356 and :381–390), then whole once the lead is there and over
+      // its pause; under fade in and out, out as it moves on (:391–399). A last stop stays whole (v3's fallback, :401–404).
+      if (toGoMs >= windowMs) return 0;
+      if (toGoMs > 0) return cubicOut(1 - toGoMs / windowMs);
+      return out ? fadeOut(movedMs, windowMs) : 1;
+    };
   };
+}
+
+/** Each stop's label opacity at `t`, from 0 to 1, under a fade: the set-up and the moment in one call. */
+export function fadesOf(times: Times, t: number): OpacityOf {
+  return fadesSetUp(times)(t);
 }
