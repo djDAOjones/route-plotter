@@ -17,7 +17,7 @@ unchanged.
     Open project and played 5 s from the start, the gaps between the page's own frames): a route of 1,000 stops plays
     at 60 frames a second, its median gap at most 16.8 ms and none over 33.4 ms (D310, the orchestrator's choice,
     listed for the owner's review).
-- [ ] By the same method, a route of 10,000 stops, the model's limit (`src/core/config/limits.ts`), plain and with every
+- [x] By the same method, a route of 10,000 stops, the model's limit (`src/core/config/limits.ts`), plain and with every
     stretch wavy, has no gap over 33.4 ms, two of a 60 Hz display's frames (D310, as above).
 - [x] The route limit and the file limit agree for counts: a scene at the model's limits (10,000 points, 20,000 lines,
     every look set) saves and opens on the file's stated basis (ids as the app makes them, texts 40 emoji, scene
@@ -33,10 +33,9 @@ unchanged.
 
 Updated: 2026-12-03
 
-Next step: stage 3, what is left, profiled in the page (the line's evaluation, the wavy lead's, the canvas's own
-drawing), to the 10,000-stop floor (D310); stage 2's probe already finds that floor met in the page (Notes,
-2026-12-03, stage 2), so stage 3 starts by measuring whether anything is left to do. CORE-15 stays `[~]` on the
-backlog.
+Next step: stage 4, each shaped line its own samples (wish CORE-13.5), its frame cost measured, then the four wishes
+settled and the close (D310). Stage 3 measured main and found nothing left to build for the 10,000-stop floor (Notes,
+2026-12-03, stage 3). CORE-15 stays `[~]` on the backlog.
 
 Open question: Owner: are 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000 the floors you want
 (D310)? And is the file's counted basis enough, or must a scene with longer texts (a label may hold 100,000
@@ -129,3 +128,17 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   main's code (`7ff5e09`, both pairs above, and stage 1's after-run); the file limit's test on main
   (`src/adapters/io/project.property.test.ts`, CORE-13, `3ab748f`); both still under the owner's Open question. The
   10,000-stop floor is met on this branch only, so it stays unticked until it merges.
+- 2026-12-03 — Stage 3, sub-chat 237 (probes in the lane, PROBE-237), measured only, nothing built. On main at
+  `1d7a9da` (stages 1 and 2 merged), the Mac Pro, by the same method and probe as stage 2 (PROBE-226's, copied in for
+  the run and removed after), three page runs back to back at 23:14-23:17 UTC; the load average was waited for until
+  under 3 (2.62 at 23:14:30) but rose with other chats running, 3.1 to 4.8 across the runs (PROBE-237/loads.txt).
+  Page, frames a second (median gap, worst gap), the same on each of the three runs: 100 stops 60.0 (16.7, 16.8);
+  1,000, 60.0 (16.7, 16.8); 6,500, 60.0 (16.7, 16.8); 10,000, 60.0 (16.7, 16.8); 10,000 wavy, 60.0 (16.7, 16.8);
+  each 300 or 301 gaps, the clock moving 0:00 to 0:05 and Pause shown (PROBE-237/page-1.txt to page-3.txt). The
+  10,000-stop floor (no gap over 33.4 ms, plain and wavy, D310) is met on every run, so its criterion is ticked by
+  D314, still under the owner's Open question; nothing is left to build for it. One frame profiled in Node at 10,000 stops, frozen, twice
+  (PROBE-237/profile-1.txt and profile-2.txt): plain 15.8 and 16.3 ms (the line's evaluation 8.9 and 9.3 ms, the
+  markers' 2.8 and 3.1, the lead's 0.7); wavy 30.6 and 31.0 ms (the wavy lead's 15.1 and 14.8 ms, the line's 9.3 and
+  9.2, the markers' 3.0 and 3.6); the labels' under 0.05 ms. That Node frame is not the page's (no drawing; the page
+  measured above gave no gap over 16.8 ms), so the wavy lead's and the line's Node costs are recorded here as an
+  observation only; no stage or wish follows from them, since the page meets the floor.
