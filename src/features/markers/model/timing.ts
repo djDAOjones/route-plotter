@@ -1,9 +1,9 @@
 // CORE-04 stage 5b-1: when a stop's marker shows, from the plan's P2 alone: when the lead reaches each stop and the
 // pauses it takes there. Ported from v3's getWaypointVisibility (v3/src/services/MotionVisibilityService.js:393–553,
 // its WAYPOINT_ANIM :288–301) into content ms: v3's path progress times its path duration is the lead's moving time,
-// which v4's timeline holds as each line's depart and arrive. It reads no clock and keeps nothing between frames: each
-// frame works out every point's figures in one pass each way over the points, in the order the core's timing reaches
-// them, and each stop's scale is then read off them.
+// which v4's timeline holds as each line's depart and arrive. It reads no clock: every point's figures are worked out
+// in one pass each way over the points, in the order the core's timing reaches them, once for a timeline (the markers
+// keep it while the timeline is unchanged, CORE-15 stage 2), and each stop's scale at a moment is then read off them.
 import type { Timeline } from '../../../core/timing/timeline';
 
 /** v3's WAYPOINT_ANIM: a grow of 0.25 s, held between 1% and 8% of the way's moving time; no overshoot. */
@@ -16,7 +16,7 @@ const AT_STOP = 0.001;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** The appearances that change over time; "always" and "never" need no timing. */
-export type Timed = 'from arrival' | 'until arrival' | 'at arrival';
+type Timed = 'from arrival' | 'until arrival' | 'at arrival';
 
 type Times = Pick<Timeline, 'start' | 'lines' | 'points'>;
 type LineTime = Times['lines'][number];
@@ -103,26 +103,51 @@ function behindOf(times: Times, stops: ReadonlySet<string>, into: ReadonlyMap<st
   return behind;
 }
 
-/** Back over the points: each one's moving time on, its least time ahead and its moving time since it was left at `t`. */
-function aheadOf(stops: ReadonlySet<string>, outs: Outs, order: readonly string[], t: number) {
-  const ahead = new Map<string, Ahead>();
+/** A point's figures on that no moment changes, and its place in the walk back, where its moving time since is put. */
+interface Still extends Omit<Ahead, 'movedMs'> {
+  readonly at: number;
+}
+
+/** What the walk back reads at a moment: each point's first line out, and the place of the point that line reaches. */
+interface Step {
+  readonly first: LineTime | undefined;
+  readonly next: number;
+}
+
+/**
+ * Back over the points, once for a timeline: each one's moving time on and its least time ahead, which no moment
+ * changes, and the steps `movedOf` walks back at a moment.
+ */
+function stillOf(stops: ReadonlySet<string>, outs: Outs, order: readonly string[]) {
+  const still = new Map<string, Still>();
+  const steps: Step[] = [];
   for (const id of [...order].reverse()) {
     const lines = outs.get(id) ?? [];
     const first = lines[0];
-    const next = first === undefined ? undefined : ahead.get(first.to);
+    const next = first === undefined ? undefined : still.get(first.to);
     const onMs = first === undefined ? 0 : durationOf(first) + (next?.onMs ?? 0);
-    const sinceMs = first === undefined ? 0 : Math.min(Math.max(0, t - first.departMs), durationOf(first));
-    const movedMs = first !== undefined && t >= first.arriveMs ? sinceMs + (next?.movedMs ?? 0) : sinceMs;
     // No line out: v3's last stop, or a branch's end, whose window ends where it stands.
     let least = lines.length === 0 ? AT_AN_END : { aheadMs: Infinity, toStop: false };
     for (const line of lines) {
-      const beyond = stops.has(line.to) ? AT_A_STOP : (ahead.get(line.to) ?? AT_AN_END);
+      const beyond = stops.has(line.to) ? AT_A_STOP : (still.get(line.to) ?? AT_AN_END);
       const ms = durationOf(line) + beyond.aheadMs;
       if (ms < least.aheadMs) least = { aheadMs: ms, toStop: beyond.toStop };
     }
-    ahead.set(id, { onMs, movedMs, ...least });
+    still.set(id, { onMs, aheadMs: least.aheadMs, toStop: least.toStop, at: steps.length });
+    steps.push({ first, next: next?.at ?? -1 });
   }
-  return ahead;
+  return { still, steps };
+}
+
+/** Back over the points at `t`: each one's moving time since the lead left it, on along its first lines out. */
+function movedOf(steps: readonly Step[], t: number): Float64Array {
+  const moved = new Float64Array(steps.length);
+  steps.forEach(({ first, next }, at) => {
+    if (first === undefined) return;
+    const sinceMs = Math.min(Math.max(0, t - first.departMs), durationOf(first));
+    moved[at] = t >= first.arriveMs ? sinceMs + (next < 0 ? 0 : (moved[next] ?? 0)) : sinceMs;
+  });
+  return moved;
 }
 
 /** The ideal grow for a way: v3's 250 ms, held between 1% and 8% of the way's moving time. */
@@ -163,28 +188,38 @@ function shrinking({ onMs, aheadMs, toStop, movedMs }: Ahead, wayMs: number): nu
   return movedMs < endMs ? 1 - (movedMs / outMs) ** 3 : 0;
 }
 
+/** A stop's scale at a moment, as a share of its look's size: 0 hides it. */
+export type ScaleOf = (pointId: string, appearance: Timed) => number;
+
 /**
- * How big each stop's marker is at the moment `t`, as a share of its look's size (v3's waypointScale): 0 hides it.
- * `stops` are the route's stops by id. Each stop goes by its own arrival, its own lines and its own way's moving
- * time, never another branch's (DEF-05's marker half); at a join, by the core's arrival, the latest line in (D146).
- * The set-up is one pass each way over the points, so a frame's work grows with the points, not their square.
+ * The stops' timing for one timeline, set up once: then, at each moment `t`, how big each stop's marker is, as a share
+ * of its look's size (v3's waypointScale): 0 hides it. `stops` are the route's stops by id. Each stop goes by its own
+ * arrival, its own lines and its own way's moving time, never another branch's (DEF-05's marker half); at a join, by
+ * the core's arrival, the latest line in (D146). The set-up is one pass each way over the points, kept by the markers
+ * while the timeline is unchanged (CORE-15, stage 2); a moment's own work is a walk back over the points for the moving
+ * time since each was left, and only when a marker shrinks.
  */
-export function timingOf(times: Times, stops: ReadonlySet<string>, t: number) {
+export function timingSetUp(times: Times, stops: ReadonlySet<string>): (t: number) => ScaleOf {
   const { into, outs } = linesOf(times);
   const order = orderOf(times, outs);
   const behind = behindOf(times, stops, into, order);
-  const ahead = aheadOf(stops, outs, order, t);
-  return (pointId: string, appearance: Timed): number => {
-    const time = times.points.get(pointId);
-    // A stop the walk never reaches is as one not yet reached (D136).
-    if (time === undefined) return appearance === 'until arrival' ? 1 : 0;
-    const back = behind.get(pointId) ?? { backMs: 0, leftMs: time.arriveMs, previous: null };
-    const on = ahead.get(pointId) ?? { onMs: 0, aheadMs: 0, toStop: false, movedMs: 0 };
-    // The moving time of the stop's own way, v3's path duration: on a straight route, the whole walk's.
-    const wayMs = back.backMs + on.onMs;
-    if (t < time.arriveMs) return appearance === 'until arrival' ? 1 : growing(times, back, time.arriveMs, t, wayMs);
-    // Whole from the lead's arrival and over its pause; then, hiding after, the shrink.
-    if (t < time.departMs || appearance === 'from arrival') return 1;
-    return shrinking(on, wayMs);
+  const { still, steps } = stillOf(stops, outs, order);
+  return (t) => {
+    let moved: Float64Array | undefined;
+    return (pointId, appearance) => {
+      const time = times.points.get(pointId);
+      // A stop the walk never reaches is as one not yet reached (D136).
+      if (time === undefined) return appearance === 'until arrival' ? 1 : 0;
+      const back = behind.get(pointId) ?? { backMs: 0, leftMs: time.arriveMs, previous: null };
+      const on = still.get(pointId);
+      // The moving time of the stop's own way, v3's path duration: on a straight route, the whole walk's.
+      const wayMs = back.backMs + (on?.onMs ?? 0);
+      if (t < time.arriveMs) return appearance === 'until arrival' ? 1 : growing(times, back, time.arriveMs, t, wayMs);
+      // Whole from the lead's arrival and over its pause; then, hiding after, the shrink.
+      if (t < time.departMs || appearance === 'from arrival') return 1;
+      if (on === undefined) return shrinking({ onMs: 0, aheadMs: 0, toStop: false, movedMs: 0 }, wayMs);
+      moved ??= movedOf(steps, t);
+      return shrinking({ onMs: on.onMs, aheadMs: on.aheadMs, toStop: on.toStop, movedMs: moved[on.at] ?? 0 }, wayMs);
+    };
   };
 }
