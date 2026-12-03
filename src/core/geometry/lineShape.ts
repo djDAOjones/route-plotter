@@ -1,14 +1,18 @@
-// CORE-13 stage 2 (D294): v3's wavy (`squiggle`) and randomised line shapes (v3/src/services/PathCalculator.js:171–300,
-// applyPathShapes), laid across a line's drawn curve once the curve is sampled. A module of its own beside path.ts,
+// CORE-13 stage 2 (D294): v3's wavy (`squiggle`) line shape and a randomised one under v3's name (v3's are
+// v3/src/services/PathCalculator.js:171–300, applyPathShapes), laid across a line's drawn curve once the curve is sampled. A module of its own beside path.ts,
 // not in it: the curve stays a function of a run's points alone, and a line's shape is a second, separate step that
 // src/core/timing/shape.ts applies line by line, so a route whose lines are all plain draws byte for byte as before.
 // Pure: a line's shape is a function of its samples, the image's aspect, its look and a seed worked out from its own
-// saved inputs (`shapeSeed`), never of a clock, a random number, a host object or edit history. Four changes from v3,
-// each held by a test: the wave is measured along the line's length, never by sample index, so it does not change
-// with the sample budget; the randomised line is zero at both ends, as the wavy one is, so each line keeps its two
-// authored ends; its wobble is seeded from the line itself, so moving one stop re-rolls only the lines touching it
-// (v3 summed every stop into one seed, :176–180); and the swing is across the curve in image widths, so it is as tall
-// whichever way the line runs (v3 swung by a share of each axis, :234).
+// saved inputs (`shapeSeed`), never of a clock, a random number, a host object or edit history. Five changes from v3,
+// each held by a test: the wave is placed by distance along the line, never by sample index; the randomised line is
+// zero at both ends, as the wavy one is, so each line keeps its two authored ends; its seed comes from the line itself
+// (v3 summed every stop into one seed, :176–180); the swing is across the curve in image widths, so it is as tall
+// whichever way the line runs (v3 swung by a share of each axis, :234); and the randomised line is v4's own, a smooth
+// curve eased through 2 × frequency seeded points, where v3 shook every point of the line by its own value
+// (:278–290). Which randomised look to keep is the owner's to choose (D307). A line's waves and wobble are not its own
+// alone (D306): the waves are capped at floor(samples / SAMPLES_PER_WAVE), and a line's samples are its share of its
+// run's, so moving a stop elsewhere in the run, or adding lines to the route, can change a line's waves, and its
+// randomised wobble with them. Each line its own samples is CORE-15's.
 import { item } from './item';
 import { widthsBetween, type ImagePoint } from './units';
 

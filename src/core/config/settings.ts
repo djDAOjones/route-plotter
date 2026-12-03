@@ -37,7 +37,8 @@ export const LINE_SETTINGS = {
   }),
   // CORE-13 stage 2 (D294): v3's three path shapes, its names and its default, `line` (v3/src/models/Waypoint.js:44–45,
   // pathShape; drawn by v3/src/services/PathCalculator.js:171–300, applyPathShapes). Laid across the drawn curve by
-  // src/core/geometry/lineShape.ts.
+  // src/core/geometry/lineShape.ts. v4's `randomised` is not v3's look: a smooth seeded curve through points, where v3
+  // shook every point (PathCalculator.js:278–290); the look is the owner's to choose (D307).
   shape: choice({
     choices: ['line', 'squiggle', 'randomised'],
     default: 'line',

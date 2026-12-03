@@ -77,7 +77,8 @@ type RouteLook = Partial<ShapeLook>;
  * does not hold is a fault in the caller, so it throws: a scene that has passed its open check never has one. Each
  * line's shape is its own where it holds one, else the route's; the wave size and frequency are the route's (D294).
  * The shape is laid from the line's saved `from` end, whichever way the lead walks it, so it is the same line either
- * way, and seeded from the line's id and its two ends' positions alone.
+ * way, and seeded from the line's id and its two ends' positions alone. Its samples, and so how many waves it has
+ * room for, are its share of its run's, so moving a stop elsewhere in the run can change it (D306; CORE-15's).
  */
 export function routeShape(
   route: Pick<Route, 'points' | 'lines'> & { readonly settings?: { readonly line?: RouteLook } },

@@ -29,7 +29,8 @@
 //        nothing;
 //    (c) the request is made when the frame runs, from what is held then: the inputs' scene, seed, size and image (with
 //        the picture's `source` when one is held), `sceneMs` the position, the `surface`; no `viewing` (CORE-06's zoom
-//        and pan) and no `images` (nothing names one yet);
+//        and pan) and no `images`: the preview hands in no pictures yet, so a drone head and the route's marker
+//        picture draw as dots here (their fallback); handing them in is a wish-list line;
 //    (d) while the scene plays (`playback.playing`) no overlays when no route is selected, so the frame is line for line
 //        an export's, a hover or none. While it does not play (paused, and a scrub of a paused scene, which has no
 //        state of its own), the guide comes first, over the export's frame: `OVERLAY_MAKERS.guideLines(ids)` then
