@@ -8,7 +8,7 @@
 // (`authorableLoadable.test.js` :232: here the coordinates' own edges), and, from `networkBudget.test.js` :132, that a
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
 // lines, which proves that much and not v3's exact boundary (255 points taking a 256th). The
-// limit (the stage plan's ruling 6; D293, D304): since CORE-13 stage 6 the file's limits (570,000 values, 11 MB of text,
+// limit (the stage plan's ruling 6; D293, D304): since CORE-13 stages 6 and 7 the file's limits (570,000 values, 12 MB of text,
 // 15 MB of project.json; MB = 1,048,576 bytes) hold the full scene with every look set, measured by
 // src/adapters/io/project.property.test.ts, so a scene at the model's own limits (10,000 points, 20,000 lines) is one
 // the store accepts, Save keeps and Open gives back.

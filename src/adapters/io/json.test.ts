@@ -52,11 +52,11 @@ describe('project.json to plain data', () => {
     expect(refusal.message).toContain(`more than ${TREE_LIMITS.values.toLocaleString('en-GB')} values`);
   });
 
-  it('refuses one text over 100,000 characters, and texts over 11 MB in all (11,534,336 bytes; MB = 1,048,576 bytes)', () => {
+  it('refuses one text over 100,000 characters, and texts over 12 MB in all (12,582,912 bytes; MB = 1,048,576 bytes)', () => {
     expect(refusalOf(bytesOf(`["${'x'.repeat(TREE_LIMITS.textLength + 1)}"]`)).message).toMatch(/longer than 100,000/);
-    // 116 texts of 100,000 bytes are 11,600,000, past 11,534,336; their values (117) far inside 570,000.
-    const texts = new Array(116).fill(`"${'x'.repeat(TREE_LIMITS.textLength)}"`).join(',');
-    expect(refusalOf(bytesOf(`[${texts}]`)).message).toMatch(/more than 11 MB/);
+    // 126 texts of 100,000 bytes are 12,600,000, past 12,582,912; their values (127) far inside 570,000.
+    const texts = new Array(126).fill(`"${'x'.repeat(TREE_LIMITS.textLength)}"`).join(',');
+    expect(refusalOf(bytesOf(`[${texts}]`)).message).toMatch(/more than 12 MB/);
   });
 
   it('refuses a number JSON.parse makes infinite', () => {
