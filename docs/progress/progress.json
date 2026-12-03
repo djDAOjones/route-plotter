@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-02T19:41:05Z",
- "commit": "dda8cba",
+ "asOf": "2026-12-03T09:28:32Z",
+ "commit": "3ef9496",
  "summary": {
   "v4Items": 45,
   "v4Done": 21,
@@ -623,6 +623,11 @@
   },
   {
    "date": "2026-12-02",
+   "open": 29,
+   "shipped": 84
+  },
+  {
+   "date": "2026-12-03",
    "open": 29,
    "shipped": 84
   }
