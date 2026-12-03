@@ -73,7 +73,10 @@ export interface View {
 
 /** A route module's model: evaluated once a route per frame, in catalogue order. */
 export interface RouteFeatureModel<S extends Fields, R> extends FeatureBase<S> {
-  /** Its own settings, out of the route's: the module names where they are kept, and is given nothing else. */
+  /**
+   * The settings it declares as its inputs, read out of the route's: the module names where they are kept (the lead
+   * reads the route's line colour, saved once in the line's settings), and is given nothing else.
+   */
   select(settings: Route['settings']): Values<S>;
   evaluate(input: RouteInput<Values<S>>): Evaluation<R>;
   /** When it stops changing, or how long it cycles (§4, P3); null when it adds no time of its own. */

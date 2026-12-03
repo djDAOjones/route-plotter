@@ -56,7 +56,8 @@ export async function saveProject(project: Project, decode: Decode): Promise<Sav
     return { ok: false, refusal: { reason: 'too-large', message: WORDS.savedTooLarge(what) } };
   }
   // Open's own limits on what project.json holds (json.ts), applied to what is written: how many values, how deep, how
-  // long each text and the texts in all. A scene the schema allows can pass 2 MB and still hold more than Open takes.
+  // long each text and the texts in all. A scene the schema allows can fit project.json's bytes and still hold more
+  // than Open takes.
   const written: unknown = JSON.parse(text);
   const problem = treeProblem(written);
   if (problem !== null) {

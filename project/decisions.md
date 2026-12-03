@@ -26,6 +26,24 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg) comes later, with CORE-12, not in #203
+**Decision:** v4's line colour keeps to a colour or the route's in #203; v3's "None" (`transparent`, `v3/src/app/persistence.js` :221) comes later as its own small change with CORE-12's line panel, recorded as wish-list line CORE-13.8 (D308). The owner's words, by question card on 3 Dec 2026: "Later, with CORE-12 (Recommended)". This replaces his first card's answer of the same night, "Allow "none" (Recommended)", given before the later card's reasoning.
+**Rationale:** #203 is already large; adding the value later costs no saved file (older files never hold it), while adding it now is a stage of its own with a Codex round.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-03 — CORE-13 — The randomised line stays v4's smooth seeded curve, said plainly to differ from v3's
+**Decision:** v4's `randomised` line stays a smooth curve eased through seeded points; v3 shook every point of the line by its own value (`v3/src/services/PathCalculator.js` :278-290). The code's words say so (`src/core/geometry/lineShape.ts`, `src/core/config/settings.ts`, #203's body) (D307). The owner's words, by question card on 3 Dec 2026: "Keep smooth, record it (Recommended)".
+**Rationale:** The smooth curve stays the same from frame to frame and keeps each line's two ends; an outside review of #203 found that nothing said it differs from v3, so the words now do.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-03 — CORE-13 — A line's wave cap stays in #203; the words that called its waves its own alone are corrected
+**Decision:** A wavy or randomised line keeps today's cap, min(frequency, floor(samples / SAMPLES_PER_WAVE)), where its samples are its share of its run's, so moving a stop elsewhere in the run, or adding lines, can change its waves and wobble. Every word that said otherwise is corrected (`src/core/geometry/lineShape.ts`'s header, `src/core/timing/shape.ts`, CORE-13's Notes, #203's body), the behaviour is pinned in a test (`lineShape.test.ts`), and each line its own samples is CORE-13.5 on the wish list, with CORE-15. This is D306, the orchestrator's choice; the owner did not object on 3 Dec 2026: "No objection (Recommended)".
+**Rationale:** An outside review of #203, confirmed by Codex 219, found the header's claim false. Resampling each line now adds frame cost on big routes before CORE-15 measures it; the change later is one function, and no saved value changes.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-02 — REFRESH-504 — The project takes pm-skills 5.0.4 by the refresh route: 3 files replaced, the record kept
 **Decision:** The project runs pm-skills 5.0.4, build 71967d6 (the tag v5.0.4 of canon), from 5.0.3 (d599678), by the release's refresh route: tools/VERSION, verbs/control.md and verbs/orchestrate.md replaced as a set; none of the project's own, the accessibility pack's four tools kept by decision; AGENTS.md, CLAUDE.md and every file under project/ untouched by the refresh. Because the owner asked for it on 2026-12-02.
 **Rationale:** The owner's words, typed in canon's chat on 2026-12-02: "please upgrade route plotter, video pedagogy, uon video aps, and pm-skills itself, to the latest version of pm-skills (5.0.4) in 60 minutes". The route: 5.0.4's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a scratch clone of canon at the tag v5.0.4 outside the repository, rehearsed first against the release's pull request head on a throwaway clone. What 5.0.4 changes here: the controller verb no longer stops at a compaction or its Session line and keeps one state file, `<checkout>-lane/control.md`, read on every wake; the orchestrate verb's notes file has one place, `<checkout>-lane/notes.md`, with one keeper, the owner alone opens its successor, and it asks him for one word at eight wakes or eight starts. Neither verb has been run since the change, as the release says. The contract, every tool's code and the record's templates do not change. No signed file changes. Rollback: `git revert --no-edit` of the refresh commit, or revert the pull request's merge commit; nothing outside the repository changes.

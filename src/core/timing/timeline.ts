@@ -44,8 +44,10 @@ export interface Timeline extends Schedule {
   readonly places: ReadonlyMap<string, ImagePoint>;
 }
 
-/** What timing reads of a route: its points, lines, start and the lead's settings. */
-type Timed = Pick<Route, 'points' | 'lines' | 'leadStart'> & { readonly settings: Pick<Route['settings'], 'lead'> };
+/** What timing reads of a route: its points, lines, start, the lead's settings and, where given, the line's shape. */
+type Timed = Pick<Route, 'points' | 'lines' | 'leadStart'> & {
+  readonly settings: Pick<Route['settings'], 'lead'> & Partial<Pick<Route['settings'], 'line'>>;
+};
 
 /** A checked read of a map: a miss is a fault in the caller, never a value to carry on with. */
 function got<V>(map: ReadonlyMap<string, V>, key: string): V {

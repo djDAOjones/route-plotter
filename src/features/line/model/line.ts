@@ -4,18 +4,25 @@
 // shape is the core's (P1, `timeline.shapes`) and the progress is the lead's (P2, `lead.progress`): this module
 // samples no curve and times nothing. Each line shows from its own progress, or for the comet from the lead's
 // progress at one earlier moment, so a trunk and a rejoined branch agree at every moment (CROWD-07.1), and no clock is
-// read. Its settings are the route's, declared once in src/core/config/settings.ts.
+// read. Its settings are the route's, declared once in src/core/config/settings.ts; a line's own colour, width and
+// dash are the line's, declared once in src/core/model/scene.ts (CORE-13).
 import { LINE_SETTINGS } from '../../../core/config/settings';
 import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/feature/contract';
 import { item } from '../../../core/geometry/item';
 import { pointAt } from '../../../core/geometry/path';
 import type { ImagePoint } from '../../../core/geometry/units';
+import type { Route } from '../../../core/model/scene';
 import type { Values } from '../../../core/schema/field';
 import type { Part } from '../../../core/timing/sceneLength';
 import { leadAt, type Timeline } from '../../../core/timing/timeline';
 
-/** A line's dash, as v3's line styles (RenderingService.js:2657–2671). */
-export type Dash = 'solid' | 'dashed' | 'dotted';
+type Settings = Values<typeof LINE_SETTINGS>;
+
+/** A line's dash, as v3's line styles (RenderingService.js:2657–2671): the choices LINE_SETTINGS.dash declares. */
+export type Dash = Settings['dash'];
+
+/** A line's own look, as saved: each field empty (null) or the line's own value (CORE-13). */
+type OwnLook = Pick<Route['lines'][number], 'colour' | 'width' | 'dash'>;
 
 interface LineStyle {
   readonly colour: string;
@@ -34,8 +41,6 @@ interface Stroke {
 export interface LineDrawing {
   readonly strokes: readonly Stroke[];
 }
-
-type Settings = Values<typeof LINE_SETTINGS>;
 
 /** Which share of a line shows, from its progress and its id: [from, to], nothing when `to` is not past `from`. */
 type Shown = (progress: number, lineId: string) => readonly [number, number];
@@ -207,11 +212,24 @@ function between(samples: readonly ImagePoint[], from: number, to: number): Imag
 const meets = (a: ImagePoint, b: ImagePoint | undefined) => b !== undefined && a.x === b.x && a.y === b.y;
 const alike = (a: LineStyle, b: LineStyle) => a.colour === b.colour && a.width === b.width && a.dash === b.dash;
 
+/** The route's style: its colour, its thickness as the width and its dash, each saved in LINE_SETTINGS (CORE-13). */
+const routeStyleOf = ({ colour, thickness, dash }: Settings): LineStyle => ({ colour, width: thickness, dash });
+
 /**
- * The route's style for every line. The model holds no dash and no per-line style yet (LINE_SETTINGS has colour and
- * thickness alone), so every line is solid in the route's colour and width; the drawing already takes either (D135).
+ * A line's style (D135, CORE-13): field by field, the line's own colour, width or dash where it holds one, the route's
+ * where that field is empty (null), so a line with none set draws as the route does.
  */
-const styleOf = ({ colour, thickness }: Settings): LineStyle => ({ colour, width: thickness, dash: 'solid' });
+const styleOf = (route: LineStyle, own: OwnLook | undefined): LineStyle => ({
+  colour: own?.colour ?? route.colour,
+  width: own?.width ?? route.width,
+  dash: own?.dash ?? route.dash,
+});
+
+/**
+ * One line's style as its layer draws it, from the route's saved settings and the line's own look: the same merge
+ * `evaluate` makes, for the editor's hovered stretch (../draw/overlays.ts, CORE-13 brief 220), so the two never differ.
+ */
+export const lineStyleOf = (settings: Settings, own: OwnLook | undefined): LineStyle => styleOf(routeStyleOf(settings), own);
 
 /**
  * D273 part 2 (iii), the owner's answer of 2026-11-27 ("Appear at either end"): under `grows`, a line the lead never
@@ -236,7 +254,8 @@ function evaluate({ settings, route, lead, timeMs }: RouteInput<Settings>): Eval
   if (appearance === 'hidden') return { ok: true, value: { strokes: [] } };
   const { timeline } = route;
   const shown = appearance === 'trail' ? comet(settings.trailLength, timeline, lead, timeMs) : SHOWN[appearance];
-  const style = styleOf(settings);
+  const routeStyle = routeStyleOf(settings);
+  const looks = new Map(route.shape.lines.map((line) => [line.id, line]));
   const order = [...timeline.lines.map((line) => line.lineId), ...timeline.walk.leftOut];
   const leftOut = leftOutProgress(settings, route, lead);
   const strokes: { points: ImagePoint[]; style: LineStyle }[] = [];
@@ -247,8 +266,10 @@ function evaluate({ settings, route, lead, timeMs }: RouteInput<Settings>): Eval
     const [from, to] = shown(lead.progress.get(lineId) ?? leftOut(lineId), lineId);
     const points = between(shape.samples, from, to);
     if (points.length < 2) continue;
+    const style = styleOf(routeStyle, looks.get(lineId));
     const previous = strokes.at(-1);
-    // Pieces that touch, in one style, are one stroke, so a dash runs on through a bend as v3's did (:1704–1779).
+    // Pieces that touch, in one style, are one stroke, so a dash runs on through a bend as v3's did (:1704–1779); a
+    // change of style starts a new stroke there.
     if (previous && alike(previous.style, style) && meets(item(points, 0), previous.points.at(-1))) {
       previous.points.push(...points.slice(1));
     } else strokes.push({ points, style });

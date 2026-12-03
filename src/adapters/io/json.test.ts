@@ -44,23 +44,32 @@ describe('project.json to plain data', () => {
     expect(refusalOf(bytesOf(nested(TREE_LIMITS.depth + 2))).message).toMatch(/nested more than 64 deep/);
   });
 
-  it('refuses more than 100,000 values', () => {
+  it(`refuses more than ${TREE_LIMITS.values.toLocaleString('en-GB')} values`, () => {
     const many = `[${new Array(TREE_LIMITS.values).fill(0).join(',')}]`;
-    expect(refusalOf(bytesOf(many))).toMatchObject({ reason: 'too-large' });
+    const refusal = refusalOf(bytesOf(many));
+    expect(refusal).toMatchObject({ reason: 'too-large' });
+    // Its words name its own limit (570,000 values), as the depth and text refusals name theirs.
+    expect(refusal.message).toContain(`more than ${TREE_LIMITS.values.toLocaleString('en-GB')} values`);
   });
 
-  it('refuses one text over 100,000 characters, and texts over 2 MB in all', () => {
+  it('refuses one text over 100,000 characters, and texts over 12 MB in all (12,582,912 bytes; MB = 1,048,576 bytes)', () => {
     expect(refusalOf(bytesOf(`["${'x'.repeat(TREE_LIMITS.textLength + 1)}"]`)).message).toMatch(/longer than 100,000/);
-    const texts = new Array(22).fill(`"${'x'.repeat(TREE_LIMITS.textLength)}"`).join(',');
-    expect(refusalOf(bytesOf(`[${texts}]`)).message).toMatch(/more than 2 MB/);
+    // 126 texts of 100,000 bytes are 12,600,000, past 12,582,912; their values (127) far inside 570,000.
+    const texts = new Array(126).fill(`"${'x'.repeat(TREE_LIMITS.textLength)}"`).join(',');
+    expect(refusalOf(bytesOf(`[${texts}]`)).message).toMatch(/more than 12 MB/);
   });
 
   it('refuses a number JSON.parse makes infinite', () => {
     expect(refusalOf(bytesOf('{"x":1e400}')).message).toMatch(/number too large/);
   });
 
-  it('runs on a stack: a tree 100,000 values long and 64 deep does not overflow', () => {
+  it(`runs on a stack: a tree ${TREE_LIMITS.values.toLocaleString('en-GB')} values long and 64 deep does not overflow`, () => {
     const deep = `${'{"a":'.repeat(TREE_LIMITS.depth)}1${'}'.repeat(TREE_LIMITS.depth)}`;
     expect(parseProjectJson(bytesOf(deep)).ok).toBe(true);
+    // The full limit at the full depth: 63 objects, then a list at depth 63 whose values sit at depth 64.
+    const objects = TREE_LIMITS.depth - 1;
+    const values = TREE_LIMITS.values - objects - 1;
+    const full = `${'{"a":'.repeat(objects)}[${new Array(values).fill(0).join(',')}]${'}'.repeat(objects)}`;
+    expect(parseProjectJson(bytesOf(full)).ok).toBe(true);
   });
 });

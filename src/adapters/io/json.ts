@@ -38,7 +38,7 @@ export function treeProblem(root: unknown): TreeProblem | null {
       return large(`one of its texts is longer than ${TREE_LIMITS.textLength.toLocaleString('en-GB')} characters`);
     }
     textBytes += encoder.encode(value).byteLength;
-    return textBytes > TREE_LIMITS.textBytes ? large('its texts come to more than 2 MB') : null;
+    return textBytes > TREE_LIMITS.textBytes ? large(`its texts come to more than ${TREE_LIMITS.textBytes / 1024 / 1024} MB`) : null;
   };
   for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
     const { value, depth } = item;

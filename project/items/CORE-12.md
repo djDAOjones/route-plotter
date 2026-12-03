@@ -8,6 +8,8 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 - The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
 - The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
+- The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
+- The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
 - The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).
 - A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).
 - It changes only these paths: src/editor/panels/**, src/editor/lists/**, the editor parts of the core modules under src/features/, and src/features/catalogue.editor.ts.
@@ -17,7 +19,7 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-11-19
+Updated: 2026-12-03
 
 Next step: Start once CORE-05 has merged; it may run beside CORE-06.
 
@@ -36,3 +38,4 @@ Open question: None.
 - 2026-11-19 — PLAN-7 opens Phase 7 and adds the criterion on the pull request's `## What to try` section, accessibility coverage and the published page, from what Phase 6 taught: every app merge now publishes (PUB-01), the publishing step copies the section to the live `version.json`, and v4's gate runs the accessibility run at AAA (STACK-03). Each new screen or control is declared in `tests/a11y/project.mjs` (its state, snapshot, interactions and kept functions; a journey that meets something it cannot check is extended in the same pull request) and each feature it adds or rules out is recorded in `project/a11y/coverage.json`, never the catalogue.
 - 2026-11-21 — PLAN-8: for D124 the owner chose "Raise file limit (b)" (`reviews/v4-owner-answers-bulk-2026-11-20.md`): a saved file is to hold a full scene. Owed, not done (wish PLAN-8.1): until io's limits are raised, a project with each control at its limits may be refused by Save.
 - 2026-11-27 — Moved here from CORE-06 by D277 (provisional, stands unless the owner objects), owed from CORE-05's close, because the first setting slider arrives with these panels: DEF-42.1's page half, a setting slider being dragged rebuilds the timing at most once a frame; and the proof that a new setting gets a new Carbon slider.
+- 2026-12-03 — Three requirements from the owner's D301 answer (2 Dec 2026, by question cards: he asked "what is your opinion on best ux?" and chose "Yes, all three (Recommended)"), written into the criteria by CORE-13 stage 7 (D305): in the stop panel's Marker section (and, by the orchestrator's brief 219, not the owner's words, its Label section), an unset field shows the route's value faintly ("as route"), each field has "reset to route", and a field can be set on several selected stops at once. With Codex 206's note (Q4) that the Lead section shows the head's "line's colour" choice.

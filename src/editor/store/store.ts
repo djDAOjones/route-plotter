@@ -162,9 +162,9 @@ function playbackOf(next: Playback): Playback | null {
   return whole ? Object.freeze({ playing, atMs, speed }) : null;
 }
 
-/** The scene's problems, or null when CORE-01's declarations hold for it. */
+/** The scene's problems, with the project's pictures in view as at Open (D297), or null when its declarations hold. */
 function problemsOf(project: Project): Refusal | null {
-  const verdict = checkScene(project.scene);
+  const verdict = checkScene(project.scene, project.images.map((image) => image.id));
   return verdict.ok ? null : { why: 'invalid', problems: verdict.problems };
 }
 

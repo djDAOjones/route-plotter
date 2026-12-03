@@ -91,11 +91,33 @@ describe('the save format', () => {
     expect(result.refusal.message).toMatch(/Nothing was saved\.$/);
   });
 
-  it('refuses a project whose project.json would pass v3’s 2 MB limit', async () => {
-    const scene = sceneWithLabels(...Array.from({ length: 11 }, () => '🙂'.repeat(50_000)));
-    const result = await saveProject({ scene, images: [] }, decodeHeader);
-    expect(result.ok ? 'saved' : result.refusal.reason).toBe('too-large');
-  });
+  it('refuses a project whose project.json would pass 15 MB, for its bytes alone', async () => {
+    // A control character is one text byte but six of project.json (JSON writes it \u0001): 27 labels of 100,000 take
+    // 16,200,000 bytes of project.json (15.4 MB), past ARCHIVE_LIMITS' 15 MB (15,728,640 bytes; MB = 1,048,576 bytes),
+    // while their texts come to 2.7 MB and their values to under 2,700, inside Open's 12 MB and 570,000. 26 such labels
+    // (15,600,000 bytes) save, so the bytes alone refuse the 27th.
+    const labels = (count: number) => sceneWithLabels(...Array.from({ length: count }, () => '\u0001'.repeat(100_000)));
+    expect((await saveProject({ scene: labels(26), images: [] }, decodeHeader)).ok).toBe(true);
+    expect(await saveProject({ scene: labels(27), images: [] }, decodeHeader)).toEqual({
+      ok: false,
+      refusal: {
+        reason: 'too-large',
+        message: 'This project is too large to save: its routes and settings need 16 MB, and a file holds at most 15 MB. Nothing was saved.',
+      },
+    });
+  }, 30_000);
+
+  it('refuses a project whose texts would pass 12 MB in all, for its text bytes alone', async () => {
+    // An emoji is four bytes both as text and in project.json: 63 labels of 50,000 come to 12,600,000 bytes of text,
+    // past Open's 12 MB (12,582,912 bytes; MB = 1,048,576 bytes), while project.json (about 12.0 MB) stays inside its
+    // 15 MB and the values far inside 570,000. 62 such labels (12,400,000 bytes) save, so the text bytes refuse the 63rd.
+    const labels = (count: number) => sceneWithLabels(...Array.from({ length: count }, () => '🙂'.repeat(50_000)));
+    expect((await saveProject({ scene: labels(62), images: [] }, decodeHeader)).ok).toBe(true);
+    expect(await saveProject({ scene: labels(63), images: [] }, decodeHeader)).toEqual({
+      ok: false,
+      refusal: { reason: 'too-large', message: 'This project is too large to save: its texts come to more than 12 MB. Nothing was saved.' },
+    });
+  }, 30_000);
 
   it('refuses an image the decoder cannot show, and writes nothing (the decode guard)', async () => {
     const images = [{ id: 'map', type: 'image/png' as const, bytes: PNG }, { id: 'photo', type: 'image/jpeg' as const, bytes: JPEG }];

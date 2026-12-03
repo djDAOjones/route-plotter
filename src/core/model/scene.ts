@@ -59,6 +59,94 @@ export const POINT_FIELDS = {
   kind: choice({ choices: ['stop', 'bend'], default: 'stop', description: 'Whether the point is a stop or a bend.' }),
   label: text({ default: '', maxLength: LIMITS.textLength, description: 'The stop’s label.' }),
   pauseMs: PAUSE_SETTINGS.pauseMs,
+  // CORE-13 stage 4 (D301): v3's per-stop marker (v3/src/models/Waypoint.js:55–57, :128–131: markerStyle, dotSize,
+  // dotColor, customImageAssetId, customImageRotation, customImageRotationOffset), stage 1's pattern: each empty
+  // (null) unless set, and empty means as the route, in v3's order (RenderingService.js:2319, :2322, :2398). The colour
+  // falls to the route's marker colour, never the stretch's (D302): v3's fallback to segmentColor (:2398) is never
+  // reached, as every v3 stop holds a dotColor from creation (Waypoint.js:56) and only the marker colour control writes
+  // it (v3/src/app/wiringDom.js:370). A bend keeps them and shows no marker (D144).
+  markerStyle: optional({
+    of: choice({
+      choices: ['dot', 'square', 'flag', 'custom', 'none'],
+      default: 'dot',
+      description: 'A dot, a square, a flag, your own picture, or no marker.',
+    }),
+    description: 'How the stop’s marker is drawn; empty, as the route’s markers are.',
+  }),
+  markerSize: optional({
+    of: MARKER_SETTINGS.size,
+    description: 'How large the stop’s marker is drawn; empty, as large as the route’s.',
+  }),
+  markerColour: optional({
+    of: MARKER_SETTINGS.colour,
+    description: 'The stop’s marker colour; empty, the route’s marker colour.',
+  }),
+  // As the head's own picture (LEAD_SETTINGS.headPicture, D297): one of the project's pictures, checked by this
+  // declaration at open and by `checkScene` in the editor.
+  markerPicture: optional({
+    of: reference({ list: 'images', description: 'One of the project’s pictures, by its id.' }),
+    description: 'Your own picture for the stop’s marker, drawn when the marker is your own picture; empty for none.',
+  }),
+  markerRotation: optional({
+    of: choice({
+      choices: ['fixed', 'auto'],
+      default: 'fixed',
+      description: 'Whether the picture stays upright or turns along the route.',
+    }),
+    description: 'Whether the stop’s picture stays upright or turns along the route; empty, upright.',
+  }),
+  // v3 had no control for it; its open refused a value outside ±1,000,000 (v3/src/app/persistence.js:251–264; not a
+  // clamp). v4 takes the head's −180 to 180 whole degrees (headTurn), which reaches every whole-degree turn; a
+  // fractional turn, which v3 could save but not set, is refused at Open, naming the field.
+  markerTurn: optional({
+    of: number({
+      default: 0,
+      min: -180,
+      max: 180,
+      unit: 'degrees',
+      integer: true,
+      description: 'A further turn of the picture, in degrees, when it turns along the route.',
+    }),
+    description: 'A further turn of the stop’s picture when it turns along the route; empty, none.',
+  }),
+  // CORE-13 stage 5 (D303): v3's per-stop label look (v3/src/models/Waypoint.js:84–109: labelMode, labelSize,
+  // labelWidth, labelOffsetX, labelOffsetY, labelColor, labelBgColor, labelBgOpacity; drawn at
+  // RenderingService.js:2536, :2562–2570), stage 4's form: each empty (null) unless set, and empty means as the route's
+  // labels, each with the route's own declaration (LABEL_SETTINGS: its range and kind). v3's "placed by hand"
+  // (Waypoint.js:99) belongs to the editor's Auto-position (D149) and is left for it. A bend keeps them and shows no
+  // label.
+  labelAppearance: optional({
+    of: LABEL_SETTINGS.appearance,
+    description: 'How the stop’s label shows; empty, as the route’s labels show.',
+  }),
+  labelSize: optional({
+    of: LABEL_SETTINGS.size,
+    description: 'The stop’s label text size; empty, the route’s.',
+  }),
+  labelWidth: optional({
+    of: LABEL_SETTINGS.width,
+    description: 'The stop’s label width, as a share of the video frame’s width; empty, the route’s.',
+  }),
+  labelOffsetX: optional({
+    of: LABEL_SETTINGS.offsetX,
+    description: 'How far right of its stop the label sits, a share of the frame’s width; empty, the route’s.',
+  }),
+  labelOffsetY: optional({
+    of: LABEL_SETTINGS.offsetY,
+    description: 'How far below its stop the label sits, a share of the frame’s height; empty, the route’s.',
+  }),
+  labelTextColour: optional({
+    of: LABEL_SETTINGS.textColour,
+    description: 'The stop’s label text colour; empty, the route’s.',
+  }),
+  labelBackgroundColour: optional({
+    of: LABEL_SETTINGS.backgroundColour,
+    description: 'The colour behind the stop’s label text; empty, the route’s.',
+  }),
+  labelBackgroundOpacity: optional({
+    of: LABEL_SETTINGS.backgroundOpacity,
+    description: 'How solid the colour behind the stop’s label is; empty, as the route’s.',
+  }),
 };
 
 export const LINE_FIELDS = {
@@ -77,6 +165,27 @@ export const LINE_FIELDS = {
     max: 10,
     unit: 'times',
     description: 'How much faster or slower than the route’s speed the lead takes this line.',
+  }),
+  // CORE-13: v3's per-leg look (v3/src/models/Waypoint.js:37–39, segmentColor, segmentWidth, segmentStyle). Each holds
+  // the route's own declaration (LINE_SETTINGS), so its range, words and check are the route's; empty (null) means the
+  // route's value, so a new line draws as the route does (D291, D292).
+  colour: optional({
+    of: LINE_SETTINGS.colour,
+    description: 'The line’s own colour; empty, it is drawn in the route’s.',
+  }),
+  width: optional({
+    of: LINE_SETTINGS.thickness,
+    description: 'How thick the line is drawn; empty, as thick as the route.',
+  }),
+  dash: optional({
+    of: LINE_SETTINGS.dash,
+    description: 'Whether the line is solid, dashed or dotted; empty, as the route is.',
+  }),
+  // CORE-13 stage 2: v3's per-leg shape (v3/src/models/Waypoint.js:44–45, pathShape), the same pattern. A line keeps no
+  // wave size or frequency of its own: it takes the route's (D294).
+  shape: optional({
+    of: LINE_SETTINGS.shape,
+    description: 'Whether the line is plain, wavy or randomised; empty, as the route is.',
   }),
 };
 
@@ -196,9 +305,34 @@ export const SCENE = group({ of: SCENE_FIELDS, rules: [IN_ALL_ROUTES], descripti
 
 type Point = Values<typeof POINT_FIELDS>;
 
-/** The scene as an open checks it: the scene itself, holding declared fields only, or every problem found. */
-export function checkScene(value: unknown): Checked<Scene> {
-  return check(SCENE, value);
+/**
+ * The scene with the project's pictures in view (CORE-13 stage 3b, D297): a reference to `images`, such as a head's own
+ * picture, resolves against these ids as it does at Open, where the file declares `images` beside `scene`
+ * (src/adapters/io/format.ts). Only the ids are here: the pictures' count and types are the file's, held at Open.
+ */
+const SCENE_WITH_PICTURES = group({
+  of: {
+    scene: SCENE,
+    images: list({
+      of: { id: id({ maxLength: LIMITS.idLength, description: 'A picture’s id, used by nothing else in the project.' }) },
+      max: Number.MAX_SAFE_INTEGER,
+      description: 'The ids of the project’s pictures, which the scene may name.',
+    }),
+  },
+  description: 'The project’s one scene, with the ids of its pictures.',
+});
+
+/** A problem's path inside the scene, as when the scene alone is checked: `scene.routes[0]` is `routes[0]`. */
+const inScene = (path: string) => (path === 'scene' ? '' : path.replace(/^scene\./, ''));
+
+/**
+ * The scene as an open checks it: the scene itself, holding declared fields only, or every problem found, each by its
+ * path in the scene. `imageIds` are the project's pictures; a scene naming any other is refused. None by default.
+ */
+export function checkScene(value: unknown, imageIds: readonly string[] = []): Checked<Scene> {
+  const verdict = check(SCENE_WITH_PICTURES, { scene: value, images: imageIds.map((image) => ({ id: image })) });
+  if (verdict.ok) return { ok: true, value: verdict.value.scene };
+  return { ok: false, problems: verdict.problems.map((problem) => ({ ...problem, path: inScene(problem.path) })) };
 }
 
 /** A route with no points yet, at its default settings. */

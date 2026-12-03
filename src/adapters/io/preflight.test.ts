@@ -240,7 +240,7 @@ describe('reading one entry within its limit and the shared budget (v3 readEntry
   });
 
   it('stops a small deflated entry that unpacks past its own limit, or past the budget', async () => {
-    const zip = await JSZip.loadAsync(await zipOf({ 'a.bin': new Uint8Array(3 * 1024 * 1024) }, 'DEFLATE'));
+    const zip = await JSZip.loadAsync(await zipOf({ 'a.bin': new Uint8Array(ARCHIVE_LIMITS.projectJsonBytes + 1) }, 'DEFLATE'));
     const entry = zip.file('a.bin');
     if (entry === null) throw new Error('no entry');
     expect(await readEntry(entry, ARCHIVE_LIMITS.projectJsonBytes, newBudget())).toBeNull();

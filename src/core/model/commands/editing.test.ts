@@ -34,15 +34,19 @@ const checked = (route: Route) => checkScene({ ...newScene(counter('s')), routes
  * A route of the named points (ids as given, x by place) and lines given as `'A>B'` (one way) or `'A=B'` (both ways),
  * ids `l1`, `l2`, … in the order given; the first point is the lead's start unless `leadStart` says otherwise.
  */
+/** A point's own marker fields, each empty (CORE-13 stage 4, D301). */
+const NO_OWN_MARKER = { markerStyle: null, markerSize: null, markerColour: null, markerPicture: null, markerRotation: null, markerTurn: null, labelAppearance: null, labelSize: null, labelWidth: null, labelOffsetX: null, labelOffsetY: null, labelTextColour: null, labelBackgroundColour: null, labelBackgroundOpacity: null } as const;
+
 function drawn(points: string, lines: string[], leadStart?: string): Route {
   const ids = points.split(' ');
   const route = newRoute(counter('r'));
   return frozen({
     ...route,
-    points: ids.map((id, i) => ({ id, x: i / 10, y: 0.5, kind: 'stop' as const, label: id, pauseMs: 0 })),
+    points: ids.map((id, i) => ({ id, x: i / 10, y: 0.5, kind: 'stop' as const, label: id, pauseMs: 0, ...NO_OWN_MARKER })),
     lines: lines.map((line, i) => {
       const [from = '', to = ''] = line.split(/[>=]/);
-      return { id: `l${String(i + 1)}`, from, to, direction: line.includes('=') ? 'both ways' : 'one way', speedFactor: 1 };
+      return { id: `l${String(i + 1)}`, from, to, direction: line.includes('=') ? 'both ways' : 'one way', speedFactor: 1,
+        colour: null, width: null, dash: null, shape: null };
     }),
     leadStart: leadStart ?? ids[0] ?? null,
   });
@@ -202,6 +206,16 @@ describe('inserting a point on a line (v3’s + handle; DEF-22’s pin as the wa
     expect(checked(route)).toBe(true);
   });
 
+  it('both halves keep the line’s own look: its colour, width, dash and shape (CORE-13), as they keep its direction and speed', () => {
+    const before = drawn('A B', ['A>B']);
+    const look = { colour: '#0072b2', width: 7, dash: 'dotted' as const, shape: 'randomised' as const };
+    const styled = frozen({ ...before, lines: before.lines.map((l) => ({ ...l, ...look })) });
+    const { route } = done(splitLine(styled, counter('n'), 'l1', bend));
+    expect(route.lines).toHaveLength(2);
+    for (const half of route.lines) expect(half).toMatchObject(look);
+    expect(checked(route)).toBe(true);
+  });
+
   // v3's DEF-22: a fork f → b1 → b2 → z beside the trunk f → z. A point put on a branch's line is walked between that
   // line's ends, in the branch's one run; v4 has no runs to split, so the walk is the pin.
   const branch = () => drawn('a f b1 b2 z', ['a>f', 'f>b1', 'b1>b2', 'b2>z', 'f>z']);
@@ -292,8 +306,8 @@ describe('duplicating points (D238, answered 25 Nov: copies, as built)', () => {
     const { route: after, points } = done(duplicatePoints(route, counter('d'), ['C', 'B']));
     expect(points).toEqual(['d1', 'd2']);
     expect(after.points.slice(3)).toEqual([
-      { id: 'd1', x: 0.2 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'bend', label: 'C', pauseMs: 0 },
-      { id: 'd2', x: 0.1 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'stop', label: 'B', pauseMs: 500 },
+      { id: 'd1', x: 0.2 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'bend', label: 'C', pauseMs: 0, ...NO_OWN_MARKER },
+      { id: 'd2', x: 0.1 + DUPLICATE_OFFSET, y: 0.5 + DUPLICATE_OFFSET, kind: 'stop', label: 'B', pauseMs: 500, ...NO_OWN_MARKER },
     ]);
     expect(after.points.slice(0, 3)).toEqual(route.points);
     expect(after.marks).toBe(route.marks);
@@ -307,7 +321,9 @@ describe('duplicating points (D238, answered 25 Nov: copies, as built)', () => {
     expect(shape(after)).toEqual(['l1:A>B', 'l2:B=C', 'l3:C>A', 'd3:d2=d1']);
     expect(after.lines.slice(0, 3)).toEqual(route.lines);
     expect(route.lines[1]).toMatchObject({ direction: 'both ways', speedFactor: 2.5 });
-    expect(after.lines[3]).toEqual({ id: 'd3', from: 'd2', to: 'd1', direction: 'both ways', speedFactor: 2.5 });
+    expect(after.lines[3]).toEqual({
+      id: 'd3', from: 'd2', to: 'd1', direction: 'both ways', speedFactor: 2.5, colour: null, width: null, dash: null, shape: null,
+    });
   });
 
   it('a copy of a point beyond the picture\'s edge stays beside it, never pulled onto the picture (INTAKE.19, D278)', () => {

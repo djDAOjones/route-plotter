@@ -99,18 +99,20 @@ function label(context: DrawContext, look: LabelLook, [at, text]: readonly [Plac
 }
 
 export const LABEL_DRAWINGS: Drawings<LabelsDrawing> = {
-  labels(context, { look, labels }, frame) {
-    // v3's label chrome scales with the type (labelChromeScale, :2605), which here is the frame's render scale.
-    const size = look.size * frame.scale;
-    if (!(size > 0)) return;
-    const measures: Measures = {
-      size,
-      width: (look.width / 100) * frame.size.width,
-      offset: { x: (look.offsetX / 100) * frame.size.width, y: (look.offsetY / 100) * frame.size.height },
-      padding: BOX.padding * frame.scale,
-      radius: BOX.radius * frame.scale,
-    };
+  labels(context, { labels }, frame) {
     for (const shown of labels) {
+      // Each label's own look (D303): v3 read each of these per stop (:2562–2570).
+      const { look } = shown;
+      // v3's label chrome scales with the type (labelChromeScale, :2605), which here is the frame's render scale.
+      const size = look.size * frame.scale;
+      if (!(size > 0)) continue;
+      const measures: Measures = {
+        size,
+        width: (look.width / 100) * frame.size.width,
+        offset: { x: (look.offsetX / 100) * frame.size.width, y: (look.offsetY / 100) * frame.size.height },
+        padding: BOX.padding * frame.scale,
+        radius: BOX.radius * frame.scale,
+      };
       const { x, y } = imageToCanvas(frame.bounds, shown.at);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !(shown.opacity > 0)) continue;
       const at = { x: x + measures.offset.x, y: y + measures.offset.y, opacity: shown.opacity };

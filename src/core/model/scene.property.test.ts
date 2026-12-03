@@ -23,6 +23,9 @@ const colourOf = fc.tuple(fc.integer({ min: 0, max: 0xffffff }), fc.array(fc.boo
   .map(([rgb, upper]) => [...rgb.toString(16).padStart(6, '0')].map((d, i) => (upper[i] ? d.toUpperCase() : d)))
   .map((digits) => `#${digits.join('')}`);
 
+/** The id of the one picture each drawn scene is checked with, so a drawn reference to the pictures resolves. */
+const PICTURE = 'picture';
+
 /** Any value the field accepts, for a field holding a value or a group of them; the shape is drawn by hand. */
 function valueOf(field: Field): fc.Arbitrary<unknown> | null {
   switch (field.kind) {
@@ -40,6 +43,15 @@ function valueOf(field: Field): fc.Arbitrary<unknown> | null {
       return textOf(field.maxLength);
     case 'group':
       return valuesOf(field.of);
+    case 'optional': {
+      // A field that may be empty (CORE-13's line looks): empty, or any value its own field accepts.
+      const held = valueOf(field.of);
+      return held === null ? null : fc.option(held, { nil: null });
+    }
+    case 'reference':
+      // A reference to the project's pictures (CORE-13 stage 3b's head picture): the one picture every drawn scene is
+      // checked with. A reference to points is the shape's, drawn by hand.
+      return field.list === 'images' ? fc.constant(PICTURE) : null;
     default:
       return null;
   }
@@ -89,7 +101,7 @@ describe('the model’s properties', () => {
   it('every scene the schema allows is valid, and opens unchanged', () => {
     fc.assert(
       fc.property(sceneOf, (scene) => {
-        expect(checkScene(scene)).toEqual({ ok: true, value: scene });
+        expect(checkScene(scene, [PICTURE])).toEqual({ ok: true, value: scene });
       }),
       { numRuns: RUNS },
     );

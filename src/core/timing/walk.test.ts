@@ -11,7 +11,7 @@ function linesOf(specs: readonly string[]) {
   return specs.map((spec) => {
     const [from = '', to = ''] = spec.split(/[>-]/);
     const direction: Direction = spec.includes('>') ? 'one way' : 'both ways';
-    return { id: spec, from, to, direction, speedFactor: 1 };
+    return { id: spec, from, to, direction, speedFactor: 1, colour: null, width: null, dash: null, shape: null };
   });
 }
 

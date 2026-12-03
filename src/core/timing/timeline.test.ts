@@ -23,12 +23,12 @@ function routeOf(specs: readonly string[], options: Options = {}) {
   const lines = specs.map((spec) => {
     const [from = '', to = ''] = spec.split(/[>-]/);
     const direction = spec.includes('>') ? ('one way' as const) : ('both ways' as const);
-    return { id: spec, from, to, direction, speedFactor: options.factors?.[spec] ?? 1 };
+    return { id: spec, from, to, direction, speedFactor: options.factors?.[spec] ?? 1, colour: null, width: null, dash: null, shape: null };
   });
   const ids = [...new Set(lines.flatMap((line) => [line.from, line.to]))];
   const points = ids.map((id, i): Point => {
     const kind = options.bends?.includes(id) ? 'bend' : 'stop';
-    return { id, x: i / 10, y: 0.5, kind, label: '', pauseMs: options.pauses?.[id] ?? 0 };
+    return { id, x: i / 10, y: 0.5, kind, label: '', pauseMs: options.pauses?.[id] ?? 0, markerStyle: null, markerSize: null, markerColour: null, markerPicture: null, markerRotation: null, markerTurn: null, labelAppearance: null, labelSize: null, labelWidth: null, labelOffsetX: null, labelOffsetY: null, labelTextColour: null, labelBackgroundColour: null, labelBackgroundOpacity: null };
   });
   const lead = { ...defaultsOf(LEAD_SETTINGS), speed: 0.1, ...options.lead };
   return { points, lines, leadStart: ids[0] ?? null, settings: { lead } };

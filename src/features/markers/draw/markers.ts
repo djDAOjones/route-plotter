@@ -83,14 +83,16 @@ function picture(
 }
 
 export const MARKER_DRAWINGS: Drawings<MarkersDrawing> = {
-  markers(context, { look, markers }, frame) {
-    const { style } = look;
-    if (style === 'none' || look.colour === CLEAR) return;
-    const source = style === 'custom' && look.image !== null ? frame.images.get(look.image) : undefined;
-    context.fillStyle = look.colour;
+  markers(context, { markers }, frame) {
     context.strokeStyle = EDGE.colour;
     context.lineWidth = EDGE.width * frame.scale;
+    // Each stop in its own look (D301): what v3 read once a waypoint (:2394–2406), read here once a marker.
     for (const marker of markers) {
+      const { look } = marker;
+      const { style } = look;
+      if (style === 'none' || look.colour === CLEAR) continue;
+      const source = style === 'custom' && look.image !== null ? frame.images.get(look.image) : undefined;
+      context.fillStyle = look.colour;
       const { x, y } = imageToCanvas(frame.bounds, marker.at);
       const size = look.size * frame.scale * marker.scale;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !(size > 0)) continue;
