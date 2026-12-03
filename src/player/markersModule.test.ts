@@ -390,3 +390,58 @@ test('a custom stop draws its own picture, handed in as asset:<id>, turned as se
   expect(pictureOf(one({ markerStyle: 'dot', markerPicture: 'pin' }))).toBe(0);
   expect(framed(one({ markerStyle: 'custom' }), 0).dots[0]).toEqual([600, 540, 8]);
 });
+
+// CORE-13 stage 7 (the owner's D302 answer): the route's markers in "the line's colour", the route's own, never a stretch's.
+test('markers set to the line’s colour take the route’s line colour, follow its change, ignore a stretch’s own; a stop’s own wins', () => {
+  // Three different colours: the route's line (#d55e00), its markers (#0072b2, ownRoute's) and each stretch's own (#cc79a7).
+  const lined = (lineColour: string, first: Partial<Route['points'][number]> = {}) => {
+    const route = ownRoute(first, {}, { colourFrom: 'line' });
+    return {
+      ...route,
+      settings: { ...route.settings, line: { ...route.settings.line, colour: lineColour } },
+      lines: route.lines.map((line) => ({ ...line, colour: '#cc79a7' })),
+    };
+  };
+  const { entries } = framed(lined('#d55e00'), 5_000);
+  expect(fillAfter(entries, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00');
+  expect(fillAfter(entries, 1320)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00');
+  // The route's line colour changed: every stop without its own follows.
+  const changed = framed(lined('#56b4e9'), 5_000).entries;
+  expect(fillAfter(changed, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#56b4e9');
+  expect(fillAfter(changed, 1320)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#56b4e9');
+  // A stop's own colour still wins; the other stop keeps the line's.
+  const own = framed(lined('#d55e00', { markerColour: '#e69f00' }), 5_000).entries;
+  expect(fillAfter(own, 600)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#e69f00');
+  expect(fillAfter(own, 1320)).toBe('fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00');
+});
+
+// CORE-13 stage 7 (the owner's D301 answer): the route's own marker picture, set once for every stop.
+test('the route’s own picture is drawn for every stop without its own; a stop’s own picture or style wins; none, a dot', () => {
+  const others = { width: 32, height: 32, close() {} };
+  const drawnWith = (route: Route) => {
+    const recorder = new Recorder();
+    const scene = { ...newScene(counter()), routes: [route] };
+    const image = { width: 400, height: 300, source };
+    const surface = () => ({ context: new Recorder(), image: source });
+    const images = new Map([['asset:pin', pin], ['asset:flag', others]]);
+    compose(recorder, { scene, sceneMs: 0, seed: 7, size: HD, image, surface, images }, CATALOGUE);
+    return recorder.take().filter((entry) => entry.startsWith('drawImage'));
+  };
+  const base = routeOf(ROW, { appearance: 'always' });
+  const plain = drawnWith(base).length;
+  const routed = (markers: Partial<Markers>, first: Partial<Route['points'][number]> = {}) => {
+    const route = routeOf(ROW, { appearance: 'always', ...markers });
+    return { ...route, points: route.points.map((point, i) => (i === 0 ? { ...point, ...first } : point)) };
+  };
+  const pictures = (route: Route) => drawnWith(route).slice(plain);
+  // Every stop the route's picture, by stop.
+  expect(pictures(routed({ style: 'custom', picture: 'pin' })).map((entry) => entry.split(' ')[1])).toEqual(['image(64x64)', 'image(64x64)']);
+  // The first stop's own picture wins; the other keeps the route's.
+  expect(pictures(routed({ style: 'custom', picture: 'pin' }, { markerPicture: 'flag' })).map((entry) => entry.split(' ')[1])).toEqual(['image(32x32)', 'image(64x64)']);
+  // The first stop's own style wins: a dot, the other the route's picture.
+  expect(pictures(routed({ style: 'custom', picture: 'pin' }, { markerStyle: 'dot' }))).toHaveLength(1);
+  // The route's picture style with no picture named: no picture, each stop a dot, as the head's own picture with none saved.
+  expect(pictures(routed({ style: 'custom' }))).toHaveLength(0);
+  // Another route style keeps the route's picture, not drawn.
+  expect(pictures(routed({ style: 'square', picture: 'pin' }))).toHaveLength(0);
+});

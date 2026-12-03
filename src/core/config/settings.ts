@@ -176,12 +176,30 @@ export const MARKER_SETTINGS = {
     description: 'How large a stop’s marker is drawn.',
   }),
   colour: colour({ default: VERMILLION, description: 'The colour of a stop’s marker.' }),
-  // CORE-13 stage 4 (D301): v3's route-wide markerStyle (v3/src/main.js:234), its four: a stop of its own may also be
-  // its own picture (POINT_FIELDS.markerStyle). Default v3's dot.
+  // CORE-13 stage 7 (the owner's D302 answer, 2 Dec 2026): the route's markers may take the route's own line colour
+  // (LINE_SETTINGS.colour), never a stretch's, as the head's "line's colour" (headColourFrom, D296). Its own choice, as
+  // headColourFrom is: `own` is the default, so a project draws as before, and `colour` keeps its value while `line`
+  // is chosen. A stop's own marker colour (POINT_FIELDS.markerColour) still wins.
+  colourFrom: choice({
+    choices: ['own', 'line'],
+    default: 'own',
+    description: 'Whether stops’ markers are drawn in the markers’ own colour or in the route’s line colour.',
+  }),
+  // CORE-13 stage 4 (D301): v3's route-wide markerStyle (v3/src/main.js:234), its four. Stage 7 (the owner's D301
+  // answer, 2 Dec 2026) adds your own picture, under the name a stop's own style gives it (POINT_FIELDS.markerStyle,
+  // `custom`), so one picture can be set once for every stop of the route. Default v3's dot.
   style: choice({
-    choices: ['dot', 'square', 'flag', 'none'],
+    choices: ['dot', 'square', 'flag', 'custom', 'none'],
     default: 'dot',
-    description: 'How a stop’s marker is drawn: a dot, a square, a flag or none.',
+    description: 'How a stop’s marker is drawn: a dot, a square, a flag, your own picture or none.',
+  }),
+  // CORE-13 stage 7 (the owner's D301 answer): the route's own marker picture, by the id of one of the project's
+  // pictures, checked at open by this declaration alone and by `checkScene` in the editor, as the head's own picture
+  // is (headPicture, D297). A stop's own picture (POINT_FIELDS.markerPicture) wins; only a stop drawn as your own
+  // picture draws it, and with none it is drawn as a dot. Kept, not drawn, under another style. New as empty.
+  picture: optional({
+    of: reference({ list: 'images', description: 'One of the project’s pictures, by its id.' }),
+    description: 'Your own picture for every stop’s marker, drawn when the marker is your own picture; empty for none.',
   }),
 };
 

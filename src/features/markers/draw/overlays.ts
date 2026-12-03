@@ -52,7 +52,7 @@ export interface PointChoices {
  */
 type LookFor = (settings: Route['settings'], stop: OwnMarker) => MarkerLook;
 
-const lookOfSettings: LookFor = (settings, stop) => lookOf(settings.markers, stop);
+const lookOfSettings: LookFor = (settings, stop) => lookOf({ ...settings.markers, lineColour: settings.line.colour }, stop);
 
 /** The ids chosen on each route, so each route's points are walked once whatever the number chosen. */
 function byRoute(refs: readonly PointRef[]): ReadonlyMap<string, ReadonlySet<string>> {

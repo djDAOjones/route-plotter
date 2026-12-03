@@ -1,15 +1,22 @@
 // CORE-04: the stops' markers, a route module (the plan's §7 and §8, P2): a marker where each stop stands, none for a
 // bend, shown as the route's appearance says. Ported from v3's renderWaypoints (RenderingService.js:2265–2486). Its
-// settings are the route's markers group, declared once in src/core/config/settings.ts. It reads no clock and keeps
-// nothing between frames.
-import { MARKER_SETTINGS } from '../../../core/config/settings';
+// settings are the route's markers group, declared once in src/core/config/settings.ts, and it reads the route's line
+// colour (stage 7, D302). It reads no clock and keeps nothing between frames.
+import { LINE_SETTINGS, MARKER_SETTINGS } from '../../../core/config/settings';
 import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
 import type { Values } from '../../../core/schema/field';
 import { lookOf, type MarkerLook } from './look';
 import { timingOf } from './timing';
 
-type Settings = Values<typeof MARKER_SETTINGS>;
+/**
+ * What the markers read: their own settings, and the route's line colour, for markers drawn in "the line's colour"
+ * (stage 7, the owner's D302 answer), as the lead reads it for its head (D296). The line colour stays declared and
+ * saved once, in LINE_SETTINGS; the markers only read it.
+ */
+const READS = { ...MARKER_SETTINGS, lineColour: LINE_SETTINGS.colour };
+
+type Settings = Values<typeof READS>;
 type Shape = RouteInput<Settings>['route']['shape'];
 
 /** Two places on the picture, from and to: the drawing measures the course's angle on the canvas, as the head's does. */
@@ -73,13 +80,13 @@ function evaluate({ settings, route, timeMs }: RouteInput<Settings>): Evaluation
   return { ok: true, value: { markers } };
 }
 
-export const MARKERS: RouteFeatureModel<typeof MARKER_SETTINGS, MarkersDrawing> = {
+export const MARKERS: RouteFeatureModel<typeof READS, MarkersDrawing> = {
   id: 'markers',
   title: 'Markers',
   description: 'A mark where each stop stands, and when it shows.',
   group: 'core',
-  settings: MARKER_SETTINGS,
-  select: (settings) => settings.markers,
+  settings: READS,
+  select: (settings) => ({ ...settings.markers, lineColour: settings.line.colour }),
   evaluate,
   // A marker shows or hides with the lead's arrivals, which the core already counts in the content's end (P3).
   end: () => null,
