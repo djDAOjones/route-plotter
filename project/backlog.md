@@ -44,7 +44,6 @@
 
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
-- [~] STACK-09 — Item C, third part: the determinism guard widened and the player's no-network check, before CORE-08 and CORE-10 — since 2026-12-01 — (from: STACK-08, 2026-12-01)
 
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 

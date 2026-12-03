@@ -16,9 +16,9 @@ The owner's decisions of 27 Nov 2026 put, before CORE-08 and CORE-10: "the deter
 
 ## Now
 
-Updated: 2026-12-01
+Updated: 2026-12-03
 
-Next step: the owner's merge (the item closes when #201 is merged).
+Next step: None.
 
 Open question: None.
 
@@ -40,3 +40,4 @@ Open question: None.
 - 2026-12-01 — Codex 201 round 4 (Codex's list for STACK-09, lines 15-17; sub-chat 201, addendum 201b): Codex's narrow rule for the bare window names is built: a chain may start at a bare `top`, `parent`, `opener` or `frames`, so `top.location.assign(e)` and `frames?.location.assign(e)` are refused, while alone the four are still no host object and the closure built whole passes; `open?.(e)` called bare is refused; three plants. Two more known false refusals are named, not narrowed: a field's own method bearing a name the list matches as a bare word, and `document.open()` with any number of arguments. Meant as the last round of text patterns: further gaps of this kind are to be named as limits.
 - 2026-12-01 — Codex 201 round 5 (Codex's list for STACK-09, lines 18-19; addendum 201c): two more limits named, no pattern changed: a route through a browser global the list does not name, used directly (`navigation.navigate(e)`), is not seen; a name merely holding a listed word next to a `$` (`e.$fetch(1)`) is refused. Each has a marker case.
 - 2026-12-01 — Codex 201 round 6 (Codex's list for STACK-09, lines 20-22; addendum 201d): words only, no pattern changed. An alias is unseen only where its kept text holds none of the listed names (`const f=fetch` is refused); a string holding URL text and a local name sharing a host object's name are named as known false refusals, with marker cases; both lists are said to be examples found so far, not complete. This ends the chase of text-pattern gaps: further ones are limits of the method.
+- 2026-12-03 — Closed (sub-chat 223, records after #201). The owner merged #201 at 11:05:14 UTC on 2 Dec 2026 as `5906e12` (head `3d44366`), on his word "Yes, merge #201" (11:05 UTC, 2 Dec 2026). Criteria checked against evidence: CI on the head green (Verify push 46837692456, pull request 46837694142), and on main after the merge Verify 46867695305 (push, `5906e12`) success, so the widened guard's cases (criteria 1 to 5), the no-network check on both builds (criterion 6) and the record checker (criterion 7) passed on the merged code; Publish 46870966211 (preview 12, `6131be1`, built from `5906e12`) and Pages 46871181554 success. The probes and red runs the criteria name are those of sub-chats 192 to 201, in the Notes above. Codex (gpt-6-astra, read-only) reviewed every round, round 7 "VERDICT: APPROVE". No criterion asks for the published page, so it was not read for this close. The owner's instructions for it still in force, verbatim: on D289 (2 Dec 2026, 07:50 UTC, by question card) "Fine as is (Recommended)". The order of 27 Nov 2026 quoted in the Intent was written on his delegation, not in his words; its third part, `src/exported/player.ts` wired to the real player, stays CORE-10's. Deferrals, named once: the build's own check in `vite.config.mjs`:29 refusing the closure built whole for the words "a video export" (Notes, 2026-12-01) stays CORE-10's; no wish line holds it, so it is put to the keeper as a finding (lane FINDING-223). No STACK-09 wish line exists.
