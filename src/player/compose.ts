@@ -2,7 +2,8 @@
 // a time, a seed, the frame's size and a few neutral extras (the picture, a further zoom and pan, overlays, a blank
 // surface); it is never told who asks, so whoever does gets the same picture of the same moment. A frame is a function
 // of the time, the scene and the seed: no clock is read, nothing random is drawn, nothing is kept from an earlier
-// frame. A module whose evaluation fails or throws draws nothing that frame; its report is passed on, never thrown.
+// frame but a frozen route's timeline (routeTimeline, CORE-15), the one a fresh build gives. A module whose evaluation
+// fails or throws draws nothing that frame; its report is passed on, never thrown.
 import { isolated, type DrawContext } from '../adapters/render/context';
 import { LAYERS, type Drawings, type Frame, type Layer } from '../adapters/render/layers';
 import type { Overlay, Screen } from '../adapters/render/overlays';
@@ -13,7 +14,7 @@ import { imageBounds, imageToCanvas, type Size } from '../core/geometry/transfor
 import { aspectOf, type ImagePoint } from '../core/geometry/units';
 import type { Scene } from '../core/model/scene';
 import { contentEndMs, type Part } from '../core/timing/sceneLength';
-import { composeTimeline, leadAt } from '../core/timing/timeline';
+import { leadAt, routeTimeline } from '../core/timing/timeline';
 import { CATALOGUE, type Catalogue } from '../features/catalogue';
 
 /** A blank surface the frame's size, and the same surface as an image to draw from: the background mask's. */
@@ -129,7 +130,7 @@ function contentStage(run: Run<ContentRequest>) {
   const { request, catalogue, scale, aspect, fail } = run;
   const { scene } = request;
   const routes = scene.routes.map((route) => {
-    const timeline = composeTimeline(route, aspect);
+    const timeline = routeTimeline(route, aspect);
     const shape = { points: route.points, lines: route.lines, leadStart: route.leadStart, marks: route.marks };
     const view = { shape, timeline };
     const modules = basesOf(route.id, catalogue.route, fail, (feature) => {
@@ -154,7 +155,8 @@ function contentStage(run: Run<ContentRequest>) {
     for (const entry of modules) endOf(route.id, entry.feature.id, entry, () => entry.feature.end(entry.basis));
   }
   for (const entry of scenes) endOf(null, entry.feature.id, entry, () => entry.feature.end(entry.basis));
-  return { routes, scenes, ended, contentEnd: contentEndMs(scene, aspect, parts) };
+  const timelines = routes.map((each) => each.timeline);
+  return { routes, scenes, ended, contentEnd: contentEndMs(scene, aspect, parts, timelines) };
 }
 
 /** When a scene's content ends, by the sum every frame of it uses; module failures are a frame's to report. */

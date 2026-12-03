@@ -7,7 +7,7 @@ import { CLOCK_SETTINGS, LEAD_SETTINGS } from '../config/settings';
 import type { Route } from '../model/scene';
 import { SAMPLE_BUDGET } from '../geometry/path';
 import { defaultsOf } from '../schema/field';
-import { composeTimeline, leadAt, scheduleLead, type Timeline } from './timeline';
+import { composeTimeline, leadAt, routeTimeline, scheduleLead, type Timeline } from './timeline';
 import { leadWalk } from './walk';
 
 type Point = Route['points'][number];
@@ -358,5 +358,42 @@ describe('a route of 2,000 points, timed end to end (INTAKE.12)', () => {
     expect(timeline.endMs).toBeCloseTo((widths / 0.2) * 1_000, 3);
     expect(end.main?.pointId).toBe('p1999');
     expect(took).toBeLessThan(1_000);
+  });
+});
+
+/** A copy of a value with everything it holds frozen, as the editor's store holds a project (src/editor/store/own.ts). */
+function frozenCopy<T>(value: T): T {
+  const copy = structuredClone(value);
+  const freeze = (each: unknown): void => {
+    if (typeof each !== 'object' || each === null) return;
+    Object.values(each).forEach(freeze);
+    Object.freeze(each);
+  };
+  freeze(copy);
+  return copy;
+}
+
+describe('each route’s timeline built once (CORE-15, stage 1)', () => {
+  it('a route frozen through gives the one timeline while it and the aspect stay; each is what a fresh build gives', () => {
+    const route = frozenCopy(routeOf(['A>B', 'B>C', 'C>D'], { pauses: { B: 500 } }));
+    const first = routeTimeline(route, 0.5);
+    expect(routeTimeline(route, 0.5)).toBe(first);
+    expect(first).toEqual(composeTimeline(route, 0.5));
+    const taller = routeTimeline(route, 0.75);
+    expect(taller).not.toBe(first);
+    expect(taller).toEqual(composeTimeline(route, 0.75));
+    // An equal route that is another object is built again: the memo goes by the object, never by what it holds.
+    expect(routeTimeline(frozenCopy(routeOf(['A>B', 'B>C', 'C>D'], { pauses: { B: 500 } })), 0.75)).not.toBe(taller);
+  });
+
+  it('a route not frozen through is built each call, so a change to what it holds is seen', () => {
+    const route = Object.freeze(routeOf(['A>B', 'B>C']));
+    const first = routeTimeline(route, 0.5);
+    expect(routeTimeline(route, 0.5)).not.toBe(first);
+    const moved = route.points[2];
+    if (moved === undefined) throw new Error('the route has three points');
+    moved.x = 0.9;
+    expect(routeTimeline(route, 0.5).places.get('C')).toEqual({ x: 0.9, y: 0.5 });
+    expect(routeTimeline(route, 0.5)).toEqual(composeTimeline(route, 0.5));
   });
 });
