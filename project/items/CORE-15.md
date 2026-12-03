@@ -140,4 +140,5 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   (PROBE-237/profile-1.txt and profile-2.txt): plain 15.8 and 16.3 ms (the line's evaluation 8.9 and 9.3 ms, the
   markers' 2.8 and 3.1, the lead's 0.7); wavy 30.6 and 31.0 ms (the wavy lead's 15.1 and 14.8 ms, the line's 9.3 and
   9.2, the markers' 3.0 and 3.6); the labels' under 0.05 ms. That Node frame is not the page's (no drawing; the page
-  measured above gave no gap over 16.8 ms), so the wavy lead and the line stay a later wish, not a stage.
+  measured above gave no gap over 16.8 ms), so the wavy lead's and the line's Node costs are recorded here as an
+  observation only; no stage or wish follows from them, since the page meets the floor.
