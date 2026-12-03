@@ -226,6 +226,12 @@ const styleOf = (route: LineStyle, own: OwnLook | undefined): LineStyle => ({
 });
 
 /**
+ * One line's style as its layer draws it, from the route's saved settings and the line's own look: the same merge
+ * `evaluate` makes, for the editor's hovered stretch (../draw/overlays.ts, CORE-13 brief 220), so the two never differ.
+ */
+export const lineStyleOf = (settings: Settings, own: OwnLook | undefined): LineStyle => styleOf(routeStyleOf(settings), own);
+
+/**
  * D273 part 2 (iii), the owner's answer of 2026-11-27 ("Appear at either end"): under `grows`, a line the lead never
  * walks shows whole once the lead has arrived at either of its ends along a walked line, and stays whole; one with
  * neither end arrived at shows nothing. The lead start is never arrived at (no walked line ends there), so a loop's

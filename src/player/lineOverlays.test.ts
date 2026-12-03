@@ -246,7 +246,7 @@ test('D208: over its glow the hovered stretch is redrawn whole as its own line: 
     expect(more, name).toHaveLength(2);
     expect(added.indexOf(line ?? ''), name).toBeLessThan(added.findIndex((call) => call.startsWith('arc ')));
     // The line's own look: its colour at full alpha, its layer's width on screen (thickness 3 × frame.scale 1 × the zoom),
-    // solid as its layer draws it (the model holds no dash yet: no lineDash), round caps and joins.
+    // solid as its layer draws it (the route's dash by default, and no look of its own: no lineDash), round caps and joins.
     const own = strokes(plain.lines)[0] ?? '';
     expect(line, name).toContain(colour);
     expect(line, name).not.toContain('globalAlpha=');
@@ -292,6 +292,38 @@ test('D208: over its glow the hovered stretch is redrawn whole as its own line: 
   const scene = sceneOf(['whole']);
   expect(strokes(both(scene, viewing, scene.routes, { hovered: null }).added)).toEqual([]);
   expect(strokes(both(scene, viewing).added)).toEqual([]);
+});
+
+test('CORE-13: the hovered stretch is redrawn in the look its layer draws it with, its own colour, width and dash over the route’s', () => {
+  // A dashed route, 3 wide; its second line holds its own colour, width and dash, all three unlike the route's.
+  const OWN = { colour: '#d55e00', width: 12, dash: 'dotted' as const };
+  const plain = sceneOf(['whole']);
+  const scene: Scene = {
+    ...plain,
+    routes: plain.routes.map((route) => ({
+      ...route,
+      settings: { ...route.settings, line: { ...route.settings.line, colour: '#0072b2', dash: 'dashed' as const } },
+      lines: route.lines.map((line, i) => (i === 1 ? { ...line, ...OWN } : line)),
+    })),
+  };
+  for (const [name, viewing] of Object.entries(VIEWINGS)) {
+    const unit = unitAt(viewing.zoom);
+    // By stretch: the line with its own look, then a line with none, which takes the route's.
+    for (const [lineAt, look] of [[1, { colour: OWN.colour, width: OWN.width, dash: [2, 6] }], [0, { colour: '#0072b2', width: 3, dash: [10, 5] }]] as const) {
+      const { plain: frame, added } = both(scene, viewing, scene.routes, { hovered: hover(scene, 'none', lineAt) });
+      const [white, , line, ...more] = strokes(added);
+      expect(more, `${name}, line ${lineAt}`).toEqual([]);
+      // The layer itself drew a stroke in that look: the redraw is its look on screen, × the zoom.
+      expect(strokes(frame.lines).some((stroke) => stroke.includes(look.colour) && widthOf(stroke) === look.width), `${name}, line ${lineAt}`).toBe(true);
+      expect(line, `${name}, line ${lineAt}`).toContain(look.colour);
+      expect(widthOf(line), `${name}, line ${lineAt}`).toBeCloseTo(look.width * viewing.zoom, 6);
+      const dash = /lineDash=([\d.,]+)/.exec(line ?? '')?.[1]?.split(',').map(Number) ?? [];
+      expect(dash.length, `${name}, line ${lineAt}`).toBe(2);
+      dash.forEach((length, i) => expect(length, `${name}, line ${lineAt}`).toBeCloseTo((look.dash[i] ?? 0) * viewing.zoom, 6));
+      // The glow is sized to that width too: white at its width + 9.
+      expect(widthOf(white), `${name}, line ${lineAt}`).toBeCloseTo(look.width * viewing.zoom + 9 * unit, 6);
+    }
+  }
 });
 
 test('the "+" sits at the hovered stretch’s middle, after the glow: radius 9, 11 with the pointer on it, none with no insert (:401–450)', () => {
