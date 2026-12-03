@@ -20,6 +20,13 @@
  * branch of its own on origin (core-06/...) is in progress too. A record this
  * cannot read gives a page that says so, never a failed publish.
  *
+ * PROG-02: each v4 item also carries its acceptance criteria from its item
+ * file, read as the ledger reads them (a line starting "- ", with the indented
+ * lines under it). "- [x] " is met; "- [ ] " and a plain bullet are not. A Done
+ * item counts every criterion met. The criteria that only say how an item is
+ * checked (progress/process-lines.json) are counted but not listed: the page
+ * sums them in one line.
+ *
  *   node scripts/publish-progress.mjs [--out <dir>]     (default dist/progress)
  */
 import { execFileSync } from 'node:child_process';
@@ -120,6 +127,68 @@ export function itemTitles(dir) {
   return titles;
 }
 
+/**
+ * An item file's acceptance criteria, each with whether it is ticked. Read as
+ * tools/ledger.mjs reads them: a criterion is a line starting "- " and the
+ * indented lines under it, joined by a space.
+ * @param {string} text an item file
+ * @returns {{ text: string, met: boolean }[]}
+ */
+export function parseCriteria(text) {
+  const criteria = [];
+  let inside = false;
+  let continues = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.trimEnd();
+    if (/^## /.test(line)) { inside = line.slice(3).trim() === 'Acceptance criteria'; continues = false; continue; }
+    if (!inside) continue;
+    if (/^- \S/.test(line)) {
+      const box = /^- \[([ xX])\] /.exec(line);
+      criteria.push({ text: box ? line.slice(6) : line.slice(2), met: box ? box[1] !== ' ' : false });
+      continues = true;
+    } else if (continues && /^\s+\S/.test(line)) criteria[criteria.length - 1].text += ' ' + line.trim();
+    else continues = false;
+  }
+  return criteria;
+}
+
+/** Each item file's acceptance criteria, by the ID in its heading. */
+export function itemCriteria(dir) {
+  const all = {};
+  if (!existsSync(dir)) return all;
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith('.md') || name.startsWith('_')) continue;
+    const text = readFileSync(join(dir, name), 'utf8');
+    const match = new RegExp(`^# (${ID}) — `).exec(text.split('\n', 1)[0].trim());
+    if (match) all[match[1]] = parseCriteria(text);
+  }
+  return all;
+}
+
+/** The process-line patterns (progress/process-lines.json's `lines`) as regular expressions. */
+export const processPatterns = lines => (lines ?? []).map(line => new RegExp(line.pattern));
+
+/**
+ * What the page shows of an item's criteria: all of them counted, the process
+ * lines summed and not listed. A Done item counts every one met. No criteria
+ * gives null.
+ * @param {{ text: string, met: boolean }[]|undefined} criteria
+ * @param {RegExp[]} patterns
+ * @param {boolean} done
+ */
+export function criteriaSummary(criteria, patterns, done = false) {
+  if (!criteria?.length) return null;
+  const marked = criteria.map(criterion => ({ text: criterion.text, met: done || criterion.met }));
+  const isProcess = criterion => patterns.some(pattern => pattern.test(criterion.text));
+  const process = marked.filter(isProcess);
+  return {
+    met: marked.filter(criterion => criterion.met).length,
+    total: marked.length,
+    shown: marked.filter(criterion => !isProcess(criterion)),
+    process: { met: process.filter(criterion => criterion.met).length, total: process.length }
+  };
+}
+
 /** A section's plain name: the first key of `sections` its heading starts with, else its heading up to its first dash. */
 export function sectionName(heading, sections = {}) {
   for (const [start, name] of Object.entries(sections)) if (heading.startsWith(start)) return name;
@@ -140,8 +209,10 @@ export function branchIds(refs) {
  * The page's data, from the record's text. Pure: `history`, `branches` and
  * `asOf` are read by the caller.
  */
-export function buildProgress({ backlog, trajectory, titles = {}, names = {}, branches = new Set(), history = [], asOf = null, commit = null }) {
+export function buildProgress({ backlog, trajectory, titles = {}, names = {}, criteria = {}, processLines = [], branches = new Set(), history = [], asOf = null, commit = null }) {
   const first = names.firstV4Phase ?? 5;
+  const patterns = processPatterns(processLines);
+  const criteriaOf = (id, status) => criteriaSummary(criteria[id], patterns, status === 'Done');
   const plain = (id, fallback) => names.items?.[id] ?? fallback ?? titles[id] ?? id;
   const open = parseBacklog(backlog);
   const shipped = parseTrajectory(trajectory);
@@ -160,7 +231,7 @@ export function buildProgress({ backlog, trajectory, titles = {}, names = {}, br
     for (const item of section.items) {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
-      into.items.push({ id: item.id, name: plain(item.id), status: 'Done', done: item.date, since: null });
+      into.items.push({ id: item.id, name: plain(item.id), status: 'Done', done: item.date, since: null, criteria: criteriaOf(item.id, 'Done') });
     }
   }
   const later = [];
@@ -171,7 +242,7 @@ export function buildProgress({ backlog, trajectory, titles = {}, names = {}, br
     const status = item.status === 'To do' && branches.has(item.id) ? 'In progress' : item.status;
     const entry = { id: item.id, name: plain(item.id, titles[item.id] ?? item.title), status, done: null, since: item.since };
     if (item.part === 'icebox') later.push({ ...entry, group: 'Parked' });
-    else if (item.phase !== null && item.phase >= first) phase(item.phase, item.group).items.push(entry);
+    else if (item.phase !== null && item.phase >= first) phase(item.phase, item.group).items.push({ ...entry, criteria: criteriaOf(item.id, status) });
     else if (item.part === 'next') later.push({ ...entry, group: 'After v4.0' });
     else otherOpen.push({ ...entry, group: sectionName(item.group, names.sections) });
   }
@@ -303,6 +374,8 @@ export function readProgress(cwd = ROOT) {
       trajectory: read('project/trajectory.md'),
       titles: itemTitles(join(cwd, 'project', 'items')),
       names: JSON.parse(read('progress/names.json')),
+      criteria: itemCriteria(join(cwd, 'project', 'items')),
+      processLines: JSON.parse(read('progress/process-lines.json')).lines,
       branches: readBranches(cwd),
       history: readHistory(cwd),
       asOf,

@@ -32,10 +32,11 @@
 
     <section class="rp-section" aria-labelledby="items-heading">
       <h2 class="rp-h2" id="items-heading">Every v4 item</h2>
+      <p class="rp-note">Open an item's criteria to see what it must do to be done, each ticked once it is met. The standard build checks every item passes are counted in one line at the end.</p>
       <div class="rp-table-wrap">
         <table class="rp-table">
           <thead>
-            <tr><th scope="col">Phase</th><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Done</th><th scope="col">Open since</th></tr>
+            <tr><th scope="col">Code</th><th scope="col">Phase</th><th scope="col">Item</th><th scope="col">Status</th><th scope="col">Done</th><th scope="col">Open since</th></tr>
           </thead>
           <tbody id="items"></tbody>
         </table>
@@ -92,6 +93,7 @@
         <li>"In progress" means the item is marked so on the backlog, or has its own branch of work open.</li>
         <li>"Needs sign-off" means the item waits on testing on real devices, such as an Android phone or a screen reader, or on the decision to declare v4.0.</li>
         <li>The chart counts everything on the backlog, including parked ideas.</li>
+        <li>Each item has acceptance criteria: what it must do to be done. A criterion is ticked once its work is merged or checked. The bar for an item in progress counts every criterion, build checks included. A done item counts all of its criteria met.</li>
         <li>This page is rebuilt from the project's record each time the app is published. Item names are reworded in plain English from that record.</li>
       </ul>
     </details>

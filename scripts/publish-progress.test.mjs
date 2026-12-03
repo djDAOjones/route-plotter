@@ -11,8 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  ROOT, PAGE_FILES, branchIds, buildProgress, checkPage, countShipped, parseBacklog, parseTrajectory, phaseNumber,
-  progressLine, readHistory, readRevision, scriptLoads, sectionName, writeProgress
+  ROOT, PAGE_FILES, branchIds, buildProgress, checkPage, countShipped, criteriaSummary, itemCriteria, parseBacklog, parseCriteria,
+  parseTrajectory, phaseNumber, processPatterns, progressLine, readHistory, readRevision, scriptLoads, sectionName, writeProgress
 } from './publish-progress.mjs';
 import { checkSite } from './publish.mjs';
 
@@ -249,4 +249,111 @@ test("history follows main's own line, so branch work counts on the day it merge
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+// PROG-02: the item code, the criteria ticked, the bar's count and the drop-down's process lines.
+const PROCESS = JSON.parse(readFileSync(join(ROOT, 'progress', 'process-lines.json'), 'utf8')).lines;
+const ITEM = (id, criteria) => `# ${id} — An item\n\n## Intent\n\nWhy.\n\n## Acceptance criteria\n\n${criteria}\n\n## Context and sources\n\n- a source\n`;
+
+test('the page has a Code column, and each v4 item carries its code', () => {
+  const html = readFileSync(join(ROOT, 'progress', 'index.html'), 'utf8');
+  assert.match(html, /<tr><th scope="col">Code<\/th><th scope="col">Phase<\/th><th scope="col">Item<\/th>/);
+  const script = readFileSync(join(ROOT, 'progress', 'progress.js'), 'utf8');
+  assert.match(script, /cell\(row, item\.id, 'rp-code'\)/, 'the code is the first cell of each row');
+  const data = buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES });
+  for (const phase of data.phases) for (const item of phase.items) assert.match(item.id, /^[A-Z]/);
+});
+
+test('criteria are read as the ledger reads them: ticked, unticked and plain bullets, with the lines under them', () => {
+  const text = ITEM('CORE-90', '- [x] One met.\n- [ ] One not.\n- A plain one,\n  carried on.\n- [X] Met in capitals.\nNot a criterion.\n');
+  assert.deepEqual(parseCriteria(text), [
+    { text: 'One met.', met: true }, { text: 'One not.', met: false },
+    { text: 'A plain one, carried on.', met: false }, { text: 'Met in capitals.', met: true }
+  ]);
+  assert.deepEqual(parseCriteria('# X-1 — t\n\n## Intent\n\n- not here\n'), []);
+});
+
+test('the count is ticked against all criteria, process lines included; a Done item counts all met', () => {
+  const criteria = parseCriteria(ITEM('CORE-90', '- [x] Draws the route.\n- [ ] Saves it.\n- Opens it.\n' +
+    "- [x] It changes only these paths: src/x/**.\n- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures."));
+  const patterns = processPatterns(PROCESS);
+  const open = criteriaSummary(criteria, patterns, false);
+  assert.equal(open.met, 2);
+  assert.equal(open.total, 5);
+  assert.deepEqual(open.shown.map(c => c.text), ['Draws the route.', 'Saves it.', 'Opens it.']);
+  assert.deepEqual(open.process, { met: 1, total: 2 });
+  const done = criteriaSummary(criteria, patterns, true);
+  assert.equal(done.met, 5);
+  assert.ok(done.shown.every(c => c.met));
+  assert.deepEqual(done.process, { met: 2, total: 2 });
+  assert.equal(criteriaSummary([], patterns), null, 'a row with no criteria has none to count');
+  assert.equal(criteriaSummary(undefined, patterns), null);
+});
+
+test('the page data gives each v4 row its criteria, Done rows all met, and a row with no item file none', () => {
+  const criteria = { 'CORE-01': [{ text: 'Draws.', met: false }], 'CORE-07': [{ text: 'Exports.', met: true }, { text: 'Plays.', met: false }] };
+  const data = buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES, criteria, processLines: PROCESS });
+  const rows = Object.fromEntries(data.phases.flatMap(phase => phase.items).map(item => [item.id, item]));
+  assert.equal(rows['CORE-01'].status, 'Done');
+  assert.equal(rows['CORE-01'].criteria.met, 1, 'Done counts all met');
+  assert.equal(rows['CORE-07'].criteria.met, 1);
+  assert.equal(rows['CORE-07'].criteria.total, 2);
+  const without = Object.values(rows).filter(item => !criteria[item.id]);
+  assert.ok(without.length > 0);
+  for (const item of without) assert.equal(item.criteria, null, item.id);
+});
+
+// Each pattern against a real criterion it hides and a real one, near it, that it must not (quoted from project/items/).
+const REAL = {
+  'gate green': ["The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.",
+    "The gate's own test that pins the command's words changes in the same pull request."],
+  'Codex review': ['Codex reviews the pull request, read-only, before the owner decides the merge.',
+    "The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4)."],
+  'ledger and v4 checks': ['`node tools/check.mjs` and `--commit HEAD` give 0 failures; `npm run check:v4` exits 0.',
+    'A fill that ignores its variable, planted, fails its check in the automated suite.'],
+  'What to try, accessibility coverage and the published page': ['Its pull request has a `## What to try` section saying in one line that nothing visible changes.',
+    "A scripted run draws a route, plays it, saves and reopens it and exports it, as the build PUB-01 may publish on the owner's call."],
+  'only these paths': ['It changes only these paths: src/features/crowd/**.',
+    'Wherever a comparison with v3 pins the old figure, it is changed with the reason written beside it.'],
+  "held lines in the plan's §16": ["Its held lines in the plan's §16 are passed or weighed, each named in the pull request.",
+    `The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).`]
+};
+
+test('each process-line pattern hides a real criterion and misses a near one', () => {
+  const all = itemCriteria(join(ROOT, 'project', 'items'));
+  const real = new Set(Object.values(all).flat().map(c => c.text));
+  assert.deepEqual(PROCESS.map(line => line.name).sort(), Object.keys(REAL).sort(), 'every pattern has its pair');
+  for (const line of PROCESS) {
+    const [hit, miss] = REAL[line.name];
+    const [pattern] = processPatterns([line]);
+    assert.ok(real.has(hit), `a real criterion: ${hit}`);
+    assert.ok(real.has(miss), `a real criterion: ${miss}`);
+    assert.match(hit, pattern, line.name);
+    assert.doesNotMatch(miss, pattern, line.name);
+  }
+});
+
+test("on the record, the open items' standard check lines are hidden and their deliverables shown", () => {
+  const data = buildProgress({
+    backlog: readFileSync(join(ROOT, 'project/backlog.md'), 'utf8'), trajectory: readFileSync(join(ROOT, 'project/trajectory.md'), 'utf8'),
+    names: NAMES, criteria: itemCriteria(join(ROOT, 'project', 'items')), processLines: PROCESS
+  });
+  const open = data.phases.flatMap(phase => phase.items).filter(item => item.status !== 'Done' && item.criteria);
+  assert.ok(open.length > 10);
+  for (const item of open) {
+    for (const c of item.criteria.shown) assert.doesNotMatch(c.text, /gpt-6-astra|`## What to try`|^It changes only these paths|held lines in the plan's §16/, item.id);
+    assert.equal(item.criteria.shown.length + item.criteria.process.total, item.criteria.total, item.id);
+  }
+  const gate04 = open.find(item => item.id === 'GATE-04');
+  if (gate04) assert.deepEqual([gate04.criteria.shown.length, gate04.criteria.process.total], [4, 3]);
+});
+
+test('the drop-down is a button that says whether it is open, its criteria are text, and the bar has its words', () => {
+  const script = readFileSync(join(ROOT, 'progress', 'progress.js'), 'utf8');
+  assert.match(script, /el\('button', \{ type: 'button', class: 'rp-toggle', 'aria-expanded': 'false', 'aria-controls': id \}\)/);
+  assert.match(script, /toggle\.setAttribute\('aria-expanded', open \? 'true' : 'false'\)/);
+  assert.match(script, /'rp-meter-bar', 'aria-hidden': 'true'/, 'the bar is drawn; its words are read');
+  assert.match(script, /criteria\.met \+ ' of ' \+ criteria\.total \+ ' met'/);
+  assert.match(script, /'build check', 'build checks'\) \+ ', ' \+ criteria\.process\.met \+ ' met'/);
+  assert.match(script, /item\.status === 'In progress' \|\| item\.status === 'Needs sign-off'/, 'the bar for items in progress or needing sign-off');
 });
