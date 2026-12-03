@@ -10,6 +10,7 @@ import { routeShape } from '../timing/shape';
 import { composeTimeline, leadAt } from '../timing/timeline';
 import { leadWalk } from '../timing/walk';
 import { SAMPLES_PER_WAVE, shapeLine, shapeSeed, swingAt, type ShapeLook } from './lineShape';
+import { item } from './item';
 import type { ImagePoint } from './units';
 
 /** A straight line across the image at y = 0.5, from x = 0.1 to x = 0.9, in `intervals` equal steps. */
@@ -112,7 +113,7 @@ type OwnShape = Route['lines'][number]['shape'];
  * straight line y = 0.5, so a shape shows as y off 0.5. The route's shape settings and each line's own shape as given;
  * saved as JSON and opened through the check at open, as a file is.
  */
-function opened(routeShape: ShapeSettings = {}, own: readonly OwnShape[] = [], xs = [0.1, 0.4, 0.6, 0.9]): Route {
+function opened(routeShape: ShapeSettings = {}, own: readonly OwnShape[] = [], xs: readonly number[] = [0.1, 0.4, 0.6, 0.9]): Route {
   let n = 0;
   const nextId = () => `id${String((n += 1))}`;
   const points = xs.map((x) => newPoint(nextId, { x, y: 0.5, kind: 'stop' }));
@@ -265,5 +266,67 @@ describe('a bad shape is refused at open, by the declarations alone, naming the 
     const route = newRoute(() => 'r');
     expect(route.settings.line).toMatchObject({ shape: 'line', amplitude: 2, frequency: 5 });
     expect(newLine(() => 'l', 'a', 'b').shape).toBeNull();
+  });
+});
+
+// Brief 220 (Codex list items 29-31 and D306): tests that tell the faults they name.
+describe('a line’s shape: placement, direction, frequency and the wave cap', () => {
+  test.each(['squiggle', 'randomised'] as const)(
+    '%s on unevenly spaced samples lies on the wave by its distance along the line, never by its index (item 29)',
+    (shape) => {
+      // Samples bunched at the start: x = 0.1 + 0.8 · (i/160)², so the share of the length is (x − 0.1) / 0.8, not i/160.
+      const uneven = Array.from({ length: 161 }, (_, i) => ({ x: 0.1 + 0.8 * (i / 160) ** 2, y: 0.5 }));
+      const swing = swingAt(shape, 5, 4242);
+      const { samples: drawn } = shapeLine(uneven, 1, look(shape), 4242);
+      drawn.forEach((p, i) => expect(p.y - 0.5).toBeCloseTo(0.02 * swing((item(uneven, i).x - 0.1) / 0.8), 12));
+      // By index the inner samples would differ, so the two placements are told apart.
+      expect(drawn.some((p, i) => Math.abs(p.y - 0.5 - 0.02 * swing(i / 160)) > 1e-3)).toBe(true);
+    },
+  );
+
+  it('a randomised both-ways line walked from either end draws the same line, its samples in the walk’s order (item 30)', () => {
+    const plain = opened({ shape: 'randomised' }, [], [0.1, 0.9]);
+    const both = { ...plain, lines: plain.lines.map((line) => ({ ...line, direction: 'both ways' as const })) };
+    const fromB = { ...both, leadStart: both.points[1]?.id ?? null };
+    const [lineId] = both.lines.map((line) => line.id);
+    const ahead = shapesOf(both).get(lineId ?? '');
+    const back = shapesOf(fromB).get(lineId ?? '');
+    expect(offLine(ahead?.samples ?? [])).toBeGreaterThan(0.005);
+    // Walked from B the line's samples run from B (the run is sampled from its own first point, so the count may
+    // differ by one): each lies on the line drawn from A, and its length is the same.
+    const near = (p: ImagePoint) => Math.min(...(ahead?.samples ?? []).map((q) => Math.hypot(q.x - p.x, q.y - p.y)));
+    expect(Math.max(...(back?.samples ?? []).map(near))).toBeLessThan(2e-3);
+    expect([back?.samples[0], back?.samples.at(-1)]).toEqual([ahead?.samples.at(-1), ahead?.samples[0]]);
+    expect(back?.lengthWidths).toBeCloseTo(ahead?.lengthWidths ?? 0, 6);
+  });
+
+  it('the route’s saved frequency is read: 2 and 8 give 2 and 8 waves on a line with samples enough for both (item 31)', () => {
+    const counts = [2, 8].map((frequency) => {
+      const route = opened({ shape: 'squiggle', frequency }, [], [0.1, 0.9]);
+      const samples = shapesOf(route).get(route.lines[0]?.id ?? '')?.samples ?? [];
+      // Under the cap: the line holds samples for more waves than asked.
+      expect(Math.floor((samples.length - 1) / SAMPLES_PER_WAVE)).toBeGreaterThan(frequency);
+      return crossings(samples);
+    });
+    expect(counts).toEqual([2 * 2 - 1, 2 * 8 - 1]);
+  });
+
+  it('D306, pinned as it stands: a line’s waves are capped by its share of the run’s samples, so moving a stop can change a neighbour', () => {
+    // At frequency 20 each line draws min(20, floor(samples / SAMPLES_PER_WAVE)) waves; the short first line is under the cap.
+    const waves = (xs: readonly number[]) => {
+      const route = opened({ shape: 'squiggle', frequency: 20 }, [], xs);
+      return route.lines.map((line, i) => {
+        const samples = shapesOf(route).get(line.id)?.samples ?? [];
+        const cap = Math.floor((samples.length - 1) / SAMPLES_PER_WAVE);
+        if (i === 0) expect(cap).toBeLessThan(20);
+        expect(crossings(samples)).toBe(2 * Math.min(20, cap) - 1);
+        return samples;
+      });
+    };
+    const [ab] = waves([0.1, 0.2, 0.3, 0.9]);
+    // Moving D alone, on the third line, changes the first line's samples, which A, B and C have not moved: the lines
+    // of one run share its sample budget (src/core/timing/shape.ts). Each line its own samples is CORE-15's (D306).
+    const [moved] = waves([0.1, 0.2, 0.3, 0.99]);
+    expect(moved).not.toEqual(ab);
   });
 });
