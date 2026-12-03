@@ -442,6 +442,10 @@ test('the routeâ€™s own picture is drawn for every stop without its own; a stopâ
   expect(pictures(routed({ style: 'custom', picture: 'pin' }, { markerStyle: 'dot' }))).toHaveLength(1);
   // The route's picture style with no picture named: no picture, each stop a dot, as the head's own picture with none saved.
   expect(pictures(routed({ style: 'custom' }))).toHaveLength(0);
+  expect(framed(routed({ style: 'custom' }), 0).dots).toEqual([[600, 540, 8], [1320, 540, 8]]);
+  // A stop of its own style your own picture, with no picture of its own, on a route of dots naming a picture: the
+  // route's picture, for that stop only (its picture its own, else the route's).
+  expect(pictures(routed({ style: 'dot', picture: 'pin' }, { markerStyle: 'custom' })).map((entry) => entry.split(' ')[1])).toEqual(['image(64x64)']);
   // Another route style keeps the route's picture, not drawn.
   expect(pictures(routed({ style: 'square', picture: 'pin' }))).toHaveLength(0);
 });
