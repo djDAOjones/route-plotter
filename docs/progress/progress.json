@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-03T15:44:05Z",
- "commit": "7ff5e09",
+ "asOf": "2026-12-03T17:23:11Z",
+ "commit": "97e365c",
  "summary": {
-  "v4Items": 45,
+  "v4Items": 46,
   "v4Done": 22,
   "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 19,
+  "v4ToDo": 20,
   "shipped": 86,
-  "open": 27
+  "open": 28
  },
  "phases": [
   {
@@ -187,6 +187,13 @@
      "status": "In progress",
      "done": null,
      "since": "2026-11-25"
+    },
+    {
+     "id": "GATE-06",
+     "name": "Tests that can fail by chance are made certain",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-03"
     },
     {
      "id": "GATE-04",
@@ -619,7 +626,7 @@
   },
   {
    "date": "2026-12-03",
-   "open": 27,
+   "open": 28,
    "shipped": 86
   }
  ]
