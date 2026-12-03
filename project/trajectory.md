@@ -8,10 +8,6 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
-## pm-skills 5.0.4 — the owner's word of 2026-12-02
-
-- REFRESH-504 — the project runs pm-skills 5.0.4, canon's tag v5.0.4 at 71967d6: the version stamp and two verbs replaced as a set (control and orchestrate made to last past a compaction), none of the project's own, the accessibility pack's four tools kept by decision, no pack, hook or setting, no signed file touched, by pull request (2026-12-02) — see decisions
-
 ## Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
 - GATE-02 — the gate sorts the accessibility pack's files as v4, runs the publishing step's own files through the gate's tests and v4's gate, not v3's suite, places the measures script with v4, and fails on `main` a site change its run's record cannot vouch for; PUB-01's live trial is in its Notes, by pull request (2026-11-19) — see decisions
@@ -27,6 +23,11 @@
 - CORE-06 — an author draws routes on v4's canvas through v3's ported pointer transaction: the pen's stops, bends, lines, forks, joins, two-way lines and loops, starts and ends marked; a point inserted, deleted, moved, duplicated, nudged and reached by its menu, a line by its menu; a point put on a fork's run joins that run (DEF-22) and a drag that moves nothing records no undo (DEF-87), by pull request (2026-11-28) — see decisions
 - CORE-17 — the preview takes its new size in the same moment the page changes, so nothing jumps after a project opens: the late second resize is gone, its size at rest and its cost during playback unchanged, by pull request (2026-12-01) — see decisions
 - CORE-16 — the settings slider is the browser's own range input on Carbon's tokens, one element, never remounted under the keyboard; no knob bubble, the owner's choice; a key pressed as the editor opens is not missed; planted faults deferred to CORE-18, by pull request (2026-12-01) — see decisions
+- CORE-13 — a saved route now holds every look v4 draws: the line's dash, wavy and randomised shapes and each stretch's own look; the lead's head and its own picture; each stop's own marker and label; the route's marker picture and line colour; the file's limits raised to save the full scene with every look set, by pull request (2026-12-03) — see decisions
+
+## pm-skills 5.0.4 — the owner's word of 2026-12-02
+
+- REFRESH-504 — the project runs pm-skills 5.0.4, canon's tag v5.0.4 at 71967d6: the version stamp and two verbs replaced as a set (control and orchestrate made to last past a compaction), none of the project's own, the accessibility pack's four tools kept by decision, no pack, hook or setting, no signed file touched, by pull request (2026-12-02) — see decisions
 
 ## The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
