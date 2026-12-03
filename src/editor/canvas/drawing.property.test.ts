@@ -1,9 +1,10 @@
 // CORE-06: what the drawing commands make, Save keeps and Open gives back (v3's authorable-is-loadable,
 // `authorableLoadable.test.js`). Any sequence of the store's drawing commands, from a route whose stops carry labels
 // and pauses, gives after every step a project that `saveProject` saves and `openProject` opens to the same project.
-// Its targets are drawn from what the route holds and now and then missing, and it proves at its end that every
-// command made a step and, keyed by command, gave every refusal it can give, so it cannot pass by refusing them all or
-// by never refusing.
+// Its targets are drawn from what the route holds and now and then missing. It runs unseeded, to keep exploring, and
+// once more from a fixed seed, where it proves that every command made a step and, keyed by command, gave every
+// refusal it can give, so it cannot pass by refusing them all or by never refusing, and that proof cannot fail by
+// chance (Codex 204, Q13).
 // v3's two boundary cases, ported by their meaning: a point authored outside the image loads again
 // (`authorableLoadable.test.js` :232: here the coordinates' own edges), and, from `networkBudget.test.js` :132, that a
 // large route takes one more point by the pen and the project reopens with it: a route of 5,000 points with 10,000
@@ -164,25 +165,68 @@ function commandFor(store: Store, intent: Intent): Command {
   }
 }
 
+/** Every drawing command the property draws, sorted: each must step at least once in the seeded run. */
+const COMMANDS: Intent['c'][] = [
+  'add',
+  'delete',
+  'deleteLine',
+  'direction',
+  'duplicate',
+  'join',
+  'kind',
+  'leadStart',
+  'mark',
+  'move',
+  'pen',
+  'reverse',
+  'split',
+  'unmark',
+];
+
+/**
+ * A seed whose 100 runs step all of `COMMANDS` and meet all of `CAN_REFUSE`. Measured on fast-check 4.10.2 (pure-rand 8.4.2), seeds 1 to
+ * 1,000: 996 cover both, 4 do not (684, 909 and 972 never meet `pen:no-such-point`; 814 steps 13 commands), so an
+ * unseeded run would fail these claims about once in 250.
+ */
+const COVERAGE_SEED = 1;
+
+/**
+ * The property: any sequence of drawing commands gives, after every step, a project that saves and opens the same.
+ * Returns which commands made a step and which `command:refusal` pairs occurred, over all its runs.
+ */
+async function roundTrips(parameters: fc.Parameters<[Intent[]]>) {
+  const stepped = new Set<Intent['c']>();
+  const refused = new Set<string>();
+  await fc.assert(
+    fc.asyncProperty(fc.array(intentOf, { minLength: 1, maxLength: 20, size: 'max' }), async (intents) => {
+      const store = storeOf(4);
+      for (const intent of intents) {
+        const outcome = store.dispatch(commandFor(store, intent));
+        if (outcome.ok && outcome.changed) stepped.add(intent.c);
+        if (!outcome.ok && outcome.refusal.why === 'refused-edit') refused.add(`${intent.c}:${outcome.refusal.refusal.refused}`);
+        const { project } = store.getState();
+        expect(await reopened(project)).toEqual({ ok: true, project });
+      }
+    }),
+    parameters,
+  );
+  return { stepped, refused };
+}
+
 describe('what the drawing commands make, Save keeps and Open gives back', () => {
   it('any sequence of drawing commands gives, after every step, a project that saves and opens the same', async () => {
-    const stepped = new Set<Intent['c']>();
-    const refused = new Set<string>();
-    await fc.assert(
-      fc.asyncProperty(fc.array(intentOf, { minLength: 1, maxLength: 20, size: 'max' }), async (intents) => {
-        const store = storeOf(4);
-        for (const intent of intents) {
-          const outcome = store.dispatch(commandFor(store, intent));
-          if (outcome.ok && outcome.changed) stepped.add(intent.c);
-          if (!outcome.ok && outcome.refusal.why === 'refused-edit') refused.add(`${intent.c}:${outcome.refusal.refusal.refused}`);
-          const { project } = store.getState();
-          expect(await reopened(project)).toEqual({ ok: true, project });
-        }
-      }),
-      { numRuns: RUNS },
-    );
+    // Unseeded: new sequences every run, so the round trip keeps exploring. What it covered is not asserted here,
+    // since nothing guarantees a given random run steps every command or meets every refusal (Codex 204, Q13).
+    await roundTrips({ numRuns: RUNS });
+  });
+
+  it(`from fast-check's seed ${String(COVERAGE_SEED)}, the same property steps every command and meets every refusal it can give`, async () => {
+    // Fixed seed, so these two claims cannot fail by chance. The seed's sequences change only when the generators above
+    // are edited or when fast-check or its pure-rand moves (both held by package-lock.json). If either claim fails
+    // here, first find whether the command or refusal can still happen at all; only if it can, pick a seed that covers.
+    const { stepped, refused } = await roundTrips({ numRuns: RUNS, seed: COVERAGE_SEED });
     // Every command made a step at least once, so the property cannot pass by refusing them all.
-    expect(stepped.size).toBe(14);
+    expect([...stepped].sort()).toEqual(COMMANDS);
     // Keyed by command: one command's `no-such-line` cannot stand in for another that never refused (Codex, CORE-06 list 5).
     expect([...refused].sort()).toEqual(CAN_REFUSE);
   });
