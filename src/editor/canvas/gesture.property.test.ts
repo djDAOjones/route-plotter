@@ -107,6 +107,24 @@ describe('the pointer’s binding over random event sequences', () => {
     const { route, ids } = world();
     // What the runs reached, so that the property is not passed by sequences that never drag.
     const reach = { committed: 0, cancelled: 0, taps: 0 };
+    // GATE-06: unseeded, 300 runs reached no commit about once in 250,000 suite runs (the chance sweep of 2026-12-03),
+    // which failed the reach checks below with no fault. One fixed sequence, run first as fast-check's example, reaches
+    // a commit, a cancel and a tap by itself (a drag of point 0 let go, a drag of point 1 cancelled, a press on nothing
+    // let go where it went down), so the checks hold whatever the random runs draw; the 300 random runs follow it.
+    const press = (at: { x: number; y: number }) => ({ pointerId: 1, primary: true, button: 0, at, modifiers: NONE });
+    const selection = { route, points: [] };
+    const REACHES_ALL: PointerInput[] = [
+      { kind: 'down', ...press({ x: 0, y: 0 }), under: { kind: 'point', route, id: ids[0] }, selection },
+      { kind: 'move', ...press({ x: 10, y: 10 }) },
+      { kind: 'up', ...press({ x: 10, y: 10 }) },
+      { kind: 'down', ...press({ x: 0, y: 0 }), under: { kind: 'point', route, id: ids[1] }, selection },
+      { kind: 'move', ...press({ x: 10, y: 10 }) },
+      { kind: 'cancel', ...press({ x: 10, y: 10 }) },
+      { kind: 'down', ...press({ x: 5, y: 5 }), under: null, selection },
+      { kind: 'up', ...press({ x: 5, y: 5 }) },
+      { kind: 'blur' },
+      { kind: 'blur' },
+    ];
     fc.assert(
       fc.property(fc.array(anInput(route, ids), { minLength: 10, maxLength: 60 }), (inputs) => {
         const { store } = world();
@@ -156,7 +174,8 @@ describe('the pointer’s binding over random event sequences', () => {
         }
         expect(tally.ends.every((count) => count === 1)).toBe(true);
       }),
-      { numRuns: 300 },
+      // fast-check counts the example among numRuns: 301 is the example and 300 random runs.
+      { numRuns: 301, examples: [[REACHES_ALL]] },
     );
     expect(reach.committed).toBeGreaterThan(0);
     expect(reach.cancelled).toBeGreaterThan(0);
