@@ -3634,7 +3634,13 @@ export default {
         const wrong = [];
         if (moving.length < 30) wrong.push(`the playing moved in only ${moving.length} of 60 frames`);
         const [[t0, v0], [t1, v1]] = [moving[0] ?? [0, 0], moving.at(-1) ?? [0, 0]];
-        const gained = ((v1 - v0) * LENGTH_MS) / 1000, clock = t1 - t0;
+        // GATE-06: the player moves at most `MAX_GAP_MS`, 100 ms, a frame (src/player/transport/transport.ts), so a
+        // frame drawn late (a busy runner, a collection) gains 100 ms however long it waited; against the raw clock one
+        // stall of about 150 ms in the sampled second failed this row with no fault. The clock counts each frame's
+        // interval up to 100 ms, as the player does. A playhead that runs slow, stops or goes back still fails.
+        const span = free.filter(([t]) => t >= t0 && t <= t1);
+        const clock = span.slice(1).reduce((sum, [t], i) => sum + Math.min(t - span[i][0], 100), 0);
+        const gained = ((v1 - v0) * LENGTH_MS) / 1000;
         if (backwards(free).length) wrong.push(`with no input the position went back: ${backwards(free).join(', ')}`);
         if (Math.abs(gained - clock) > 50) wrong.push(`with no input the position gained ${gained} ms over ${Math.round(clock)} ms of frames`);
         const at = await onTrack(page, 0.5);
