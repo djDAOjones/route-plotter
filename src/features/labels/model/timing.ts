@@ -182,8 +182,3 @@ export function fadesSetUp(times: Times): (t: number) => OpacityOf {
     };
   };
 }
-
-/** Each stop's label opacity at `t`, from 0 to 1, under a fade: the set-up and the moment in one call. */
-export function fadesOf(times: Times, t: number): OpacityOf {
-  return fadesSetUp(times)(t);
-}

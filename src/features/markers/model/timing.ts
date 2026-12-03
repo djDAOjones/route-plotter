@@ -16,7 +16,7 @@ const AT_STOP = 0.001;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** The appearances that change over time; "always" and "never" need no timing. */
-export type Timed = 'from arrival' | 'until arrival' | 'at arrival';
+type Timed = 'from arrival' | 'until arrival' | 'at arrival';
 
 type Times = Pick<Timeline, 'start' | 'lines' | 'points'>;
 type LineTime = Times['lines'][number];
@@ -222,9 +222,4 @@ export function timingSetUp(times: Times, stops: ReadonlySet<string>): (t: numbe
       return shrinking({ onMs: on.onMs, aheadMs: on.aheadMs, toStop: on.toStop, movedMs: moved[on.at] ?? 0 }, wayMs);
     };
   };
-}
-
-/** How big each stop's marker is at the moment `t`: the set-up and the moment in one call. */
-export function timingOf(times: Times, stops: ReadonlySet<string>, t: number): ScaleOf {
-  return timingSetUp(times, stops)(t);
 }
