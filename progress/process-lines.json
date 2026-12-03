@@ -3,7 +3,7 @@
   "lines": [
     { "name": "gate green", "pattern": "\\b[Gg]ate is green\\b" },
     { "name": "Codex review", "pattern": "\\bCodex(?: \\(gpt-[^)]+\\))? (?:has reviewed|reviews)\\b" },
-    { "name": "ledger and v4 checks", "pattern": "`node tools/check\\.mjs`|`npm run check:v4`" },
+    { "name": "ledger and v4 checks", "pattern": "`node tools\\/check\\.mjs`|`npm run check:v4`" },
     { "name": "What to try, accessibility coverage and the published page", "pattern": "`## What to try`" },
     { "name": "only these paths", "pattern": "^It changes only\\b" },
     { "name": "held lines in the plan's §16", "pattern": "\\bheld lines in the plan's §16\\b" }
