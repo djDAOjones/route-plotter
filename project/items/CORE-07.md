@@ -6,13 +6,13 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 
 ## Acceptance criteria
 
-- The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.
-- Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.
-- It is mounted in the shell's outline slot.
-- It changes only these paths: src/editor/outline/**.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.
+- [ ] Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.
+- [ ] It is mounted in the shell's outline slot.
+- [ ] It changes only these paths: src/editor/outline/**.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

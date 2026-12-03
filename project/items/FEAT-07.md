@@ -6,11 +6,11 @@ The owner said of crowd areas "as per your reccomendation, but the full feature 
 
 ## Acceptance criteria
 
-- Provisionally (A23): a start or finish area can be dragged off its point or set by an offset, a point on its edge allowed, rectangle or ellipse; if he picks drawn shapes too, they are added here.
-- Seeded starts and ranked places stay inside an off-point area; a project with one opens and saves unchanged.
-- It changes only these paths: src/features/crowd/**.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] Provisionally (A23): a start or finish area can be dragged off its point or set by an offset, a point on its edge allowed, rectangle or ellipse; if he picks drawn shapes too, they are added here.
+- [ ] Seeded starts and ranked places stay inside an off-point area; a project with one opens and saves unchanged.
+- [ ] It changes only these paths: src/features/crowd/**.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

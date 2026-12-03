@@ -6,13 +6,13 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 
 ## Acceptance criteria
 
-- src/exported/player.ts builds as one script with no React or Carbon inside; the page shell keeps v3's content security policy and embedding rules.
-- The player's accessibility is ported, its words matched to the glossary (UI-06.7); the export panel gains the HTML option.
-- A parity test shows the same frame in editor, video and player at the same instants (DEF-79, DEF-80); the player's on-screen sizing is tested (INTAKE.15).
-- It changes only these paths: src/exported/**, the runtime under src/player/ (not compose.ts's contract), src/adapters/html/**, src/editor/export/** and the second entry's settings in vite.config.mjs.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] src/exported/player.ts builds as one script with no React or Carbon inside; the page shell keeps v3's content security policy and embedding rules.
+- [ ] The player's accessibility is ported, its words matched to the glossary (UI-06.7); the export panel gains the HTML option.
+- [ ] A parity test shows the same frame in editor, video and player at the same instants (DEF-79, DEF-80); the player's on-screen sizing is tested (INTAKE.15).
+- [ ] It changes only these paths: src/exported/**, the runtime under src/player/ (not compose.ts's contract), src/adapters/html/**, src/editor/export/** and the second entry's settings in vite.config.mjs.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

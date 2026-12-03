@@ -6,16 +6,16 @@ The owner asked for routes and crowds to become "one thing with options" because
 
 ## Acceptance criteria
 
-- The ported engine (the plan's §15) on the route's own lines: release, pace, journey end, shares at starts and weights on lines, seeded; a two-way line's way back is not counted as a choice (DEF-77.3).
-- The crowd's traveller gives its centre at a time, for the camera.
-- Its section, per-line and per-start controls follow v3's range table and hints and CROWD-07's open findings.
-- A repeating dot's laps follow round 2's answer on DEF-95 (provisionally identical).
-- A large crowd's first walk does not block editing (CROWD-05.2).
-- One folder and one line in each catalogue (M1).
-- The DEF-12 and DEF-79 pins of v3's tests are inverted; a 5,000-dot crowd's first walk does not block editing.
-- It changes only these paths: src/features/crowd/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The ported engine (the plan's §15) on the route's own lines: release, pace, journey end, shares at starts and weights on lines, seeded; a two-way line's way back is not counted as a choice (DEF-77.3).
+- [ ] The crowd's traveller gives its centre at a time, for the camera.
+- [ ] Its section, per-line and per-start controls follow v3's range table and hints and CROWD-07's open findings.
+- [ ] A repeating dot's laps follow round 2's answer on DEF-95 (provisionally identical).
+- [ ] A large crowd's first walk does not block editing (CROWD-05.2).
+- [ ] One folder and one line in each catalogue (M1).
+- [ ] The DEF-12 and DEF-79 pins of v3's tests are inverted; a 5,000-dot crowd's first walk does not block editing.
+- [ ] It changes only these paths: src/features/crowd/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

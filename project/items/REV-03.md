@@ -6,8 +6,8 @@ Unified Pointer Events, captured group drag and cancel/no-op transactions are im
 
 ## Acceptance criteria
 
-- Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.
-- The owner's part is named on the backlog line's blocker; nothing closes without it.
+- [ ] Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.
+- [ ] The owner's part is named on the backlog line's blocker; nothing closes without it.
 
 ## Context and sources
 

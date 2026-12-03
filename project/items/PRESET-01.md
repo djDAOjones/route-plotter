@@ -6,10 +6,10 @@ The owner named v4's presets: "Map route; document reveal; signal flow; annotate
 
 ## Acceptance criteria
 
-- New route offers Blank (the core alone) and the five, each with the features and settings of the plan's §12, checked against the composed schema.
-- A test makes a route from each and checks its features.
-- It changes only these paths: src/editor/presets/**.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] New route offers Blank (the core alone) and the five, each with the features and settings of the plan's §12, checked against the composed schema.
+- [ ] A test makes a route from each and checks its features.
+- [ ] It changes only these paths: src/editor/presets/**.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

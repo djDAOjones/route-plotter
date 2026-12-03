@@ -6,16 +6,16 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Acceptance criteria
 
-- The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
-- The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
-- The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
-- The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
-- The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).
-- A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).
-- It changes only these paths: src/editor/panels/**, src/editor/lists/**, the editor parts of the core modules under src/features/, and src/features/catalogue.editor.ts.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request; UI-06's open findings are read as inputs to the panels.
-- Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
+- [ ] The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
+- [ ] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
+- [ ] The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
+- [ ] The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).
+- [ ] A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).
+- [ ] It changes only these paths: src/editor/panels/**, src/editor/lists/**, the editor parts of the core modules under src/features/, and src/features/catalogue.editor.ts.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request; UI-06's open findings are read as inputs to the panels.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

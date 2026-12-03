@@ -6,12 +6,12 @@ The slider trial (CORE-16, sub-chats 181-187) planted four faults by hand to sho
 
 ## Acceptance criteria
 
-- A faint knob, planted, fails its check in the automated suite (for example through the known-bad set's contrast rows).
-- A knob drawn away from its value, planted, fails its check in the automated suite (for example through the exported `probeThumbAt` in Playwright).
-- A fill that ignores its variable, planted, fails its check in the automated suite.
-- A bubble shown on hover or focus, planted, fails the 1.4.13 journey's timeline case (`content-on-hover-or-focus`) in the automated suite.
-- Each plant runs without a hand step, and the real slider still passes every check; the added run time is measured and stated.
-- `node tools/check.mjs` and `--commit HEAD` give 0 failures; `npm run check:v4` exits 0.
+- [ ] A faint knob, planted, fails its check in the automated suite (for example through the known-bad set's contrast rows).
+- [ ] A knob drawn away from its value, planted, fails its check in the automated suite (for example through the exported `probeThumbAt` in Playwright).
+- [ ] A fill that ignores its variable, planted, fails its check in the automated suite.
+- [ ] A bubble shown on hover or focus, planted, fails the 1.4.13 journey's timeline case (`content-on-hover-or-focus`) in the automated suite.
+- [ ] Each plant runs without a hand step, and the real slider still passes every check; the added run time is measured and stated.
+- [ ] `node tools/check.mjs` and `--commit HEAD` give 0 failures; `npm run check:v4` exits 0.
 
 ## Now
 

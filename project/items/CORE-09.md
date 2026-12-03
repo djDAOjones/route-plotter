@@ -6,14 +6,14 @@ v3's browser autosaves stay untouched (Q8). This item gives v4 autosave and reco
 
 ## Acceptance criteria
 
-- v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.
-- A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.
-- Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).
-- It changes only these paths: src/adapters/storage/** and src/editor/recovery/**.
-- A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.
+- [ ] A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.
+- [ ] Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).
+- [ ] It changes only these paths: src/adapters/storage/** and src/editor/recovery/**.
+- [ ] A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

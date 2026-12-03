@@ -6,14 +6,14 @@ The owner chose "An Add feature list (Recommended)" (Q17) and, for removing, "hi
 
 ## Acceptance criteria
 
-- One Add feature button per route and on the scene opens a searchable list grouped by purpose; an added section takes its catalogue's fixed place, is announced and receives focus; adding is one undo step.
-- Removing hides the feature for the session (Undo or adding it back restores it) and a saved project holds nothing for it; a dependant found through `refersTo` is named and the app asks first.
-- The outline gains an entry per added feature.
-- Arrival effects (v3's beacons, per stop) and Line glow (casing and glow) are modules of §8's shape, each one folder and one line in each catalogue (M1).
-- Line glow meets the owner's requirement of 2026-11-20 (D161), in his words, typed: "plain is fine, but the glow effect needs to provide a setting that has clean lines like in "casing" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade"
-- It changes only these paths: src/editor/features/**, src/features/arrival-effects/**, src/features/line-glow/** and one line each in the two catalogues.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] One Add feature button per route and on the scene opens a searchable list grouped by purpose; an added section takes its catalogue's fixed place, is announced and receives focus; adding is one undo step.
+- [ ] Removing hides the feature for the session (Undo or adding it back restores it) and a saved project holds nothing for it; a dependant found through `refersTo` is named and the app asks first.
+- [ ] The outline gains an entry per added feature.
+- [ ] Arrival effects (v3's beacons, per stop) and Line glow (casing and glow) are modules of §8's shape, each one folder and one line in each catalogue (M1).
+- [ ] Line glow meets the owner's requirement of 2026-11-20 (D161), in his words, typed: "plain is fine, but the glow effect needs to provide a setting that has clean lines like in "casing" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade"
+- [ ] It changes only these paths: src/editor/features/**, src/features/arrival-effects/**, src/features/line-glow/** and one line each in the two catalogues.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 
