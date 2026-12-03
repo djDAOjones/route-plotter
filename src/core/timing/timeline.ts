@@ -145,9 +145,10 @@ const kept = new WeakSet<Timeline>();
  * The route's timeline, as `composeTimeline` builds it, built once for a route frozen through (the editor's store holds
  * nothing else, src/editor/store/own.ts) and kept until that route or the aspect changes; a route not frozen through is
  * built each call, as before. A kept timeline is the one a fresh build would give, since nothing a frozen route holds
- * can change: no clock is read, and the memo holds only the model's plain data and what was built from it. Without it a
- * playing frame built every route's timeline twice (compose.ts and sceneLength.ts), about three quarters of a frame at
- * 10,000 stops (CORE-15's Notes, wish CORE-13.6). Every reader shares the one timeline and changes none of it.
+ * can change: no clock is read, and the memo holds only the timeline, data built from the model (maps and lists, no
+ * function). Without it a playing frame built every route's timeline twice (compose.ts and sceneLength.ts), about three
+ * quarters of a frame at 10,000 stops (CORE-15's Notes, wish CORE-13.6). Every reader shares the one timeline and
+ * changes none of it.
  */
 export function routeTimeline(route: Timed, aspect: number): Timeline {
   const held = built.get(route);
@@ -165,8 +166,10 @@ export function routeTimeline(route: Timed, aspect: number): Timeline {
  * set-up `build` gives is kept for a timeline `routeTimeline` keeps while every value read is the same (`Object.is`, in
  * the same order) and was frozen through when kept; anything else is set up afresh each call, as before. A kept set-up
  * is the one a fresh call would give, since nothing it was built from can change: no clock is read, and each keeper
- * holds only plain data built from the model, in a WeakMap by timeline, so a route no longer drawn is let go. `reads`
- * must hold everything `build` reads but the timeline: the shape's lists and the settings, by `settingsRead`.
+ * holds only what `build` makes, plain data built from the model and pure functions built from it (a timing's moment, a
+ * closure over arrays made once, which reads no clock and changes nothing), in a WeakMap by timeline, so a route no
+ * longer drawn is let go. `reads` must hold everything `build` reads but the timeline: the shape's lists and the
+ * settings, by `settingsRead`.
  */
 export function keeper<S>(): (timeline: Timeline, reads: readonly unknown[], build: () => S) => S {
   const held = new WeakMap<Timeline, { readonly reads: readonly unknown[]; readonly setUp: S }>();
