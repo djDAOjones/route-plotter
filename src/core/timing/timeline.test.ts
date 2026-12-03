@@ -396,4 +396,29 @@ describe('each route’s timeline built once (CORE-15, stage 1)', () => {
     expect(routeTimeline(route, 0.5).places.get('C')).toEqual({ x: 0.9, y: 0.5 });
     expect(routeTimeline(route, 0.5)).toEqual(composeTimeline(route, 0.5));
   });
+
+  it('the aspect is matched as Object.is matches it: NaN keeps, −0 and +0 are two, and going back to an aspect is never the other’s (Codex 224)', () => {
+    const open = routeOf(['A>B', 'B>C', 'C>D'], { pauses: { B: 500 } });
+    const raised = open.points[2];
+    if (raised === undefined) throw new Error('the route has four points');
+    raised.y = 0.9; // a leg with height, so the aspect changes the route's lengths and times
+    const route = frozenCopy(open);
+    const unknown = routeTimeline(route, Number.NaN);
+    expect(routeTimeline(route, Number.NaN)).toBe(unknown);
+    expect(unknown).toEqual(composeTimeline(route, Number.NaN));
+    const negative = routeTimeline(route, -0);
+    const positive = routeTimeline(route, 0);
+    expect(positive).not.toBe(negative);
+    expect(negative).toEqual(composeTimeline(route, -0));
+    expect(positive).toEqual(composeTimeline(route, 0));
+    // One aspect is kept: alternating rebuilds, and each build is its own aspect's, never the other's.
+    const wide = routeTimeline(route, 0.5);
+    const tall = routeTimeline(route, 2);
+    const wideAgain = routeTimeline(route, 0.5);
+    expect(wideAgain).not.toBe(tall);
+    expect(wideAgain).toEqual(composeTimeline(route, 0.5));
+    expect(wideAgain).toEqual(wide);
+    expect(routeTimeline(route, 2)).toEqual(composeTimeline(route, 2));
+    expect(composeTimeline(route, 2)).not.toEqual(composeTimeline(route, 0.5));
+  });
 });
