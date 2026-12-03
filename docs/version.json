@@ -1,18 +1,17 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.14",
-  "preview": 14,
-  "source": "3ef949634753f48117325d8061475bd3cdd74aa1",
-  "published": "2026-12-03T09:50:08Z",
+  "version": "4.0.0-preview.15",
+  "preview": 15,
+  "source": "7ff5e092faa1c2b7678bb4e79134dc9444e704b3",
+  "published": "2026-12-03T16:07:29Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "CORE-13 — a saved route now holds every look v4 draws: the line's dash, wavy and randomised shapes and each stretch's own look; the lead's head and its own picture; each stop's own marker and label; the route's marker picture and line colour; the file's limits raised to save the full scene with every look set, by pull request (2026-12-03)",
+    "STACK-09 — the determinism guard judges the features' model and draw code and the player's composer by the core's own rule, a class's `extends` and an instantiation expression now judged as values; the exported player's build, and its whole closure built as one, hold none of 29 named kinds of network request, its limits named; tests and records only, by pull request (2026-12-02)"
   ],
   "whatToTry": [
-    "Nothing new to see on screen: **no control in the editor sets these looks yet** (they come with CORE-12), so a project looks exactly as before. **The preview has no Save yet**, so you cannot save a project in it. What you can try:",
-    "1. Open the preview and click a few places on the canvas: each click places a stop, joined to the one before. Then press **Play** (or the space bar). You should see a plain line, round markers at the stops and a near-black arrow moving along, exactly as before this pull request.",
-    "2. If you have a project saved by Route Plotter v3, press **Open project** (or Cmd+O, Ctrl+O on Windows) and choose it. It is refused, with the words \"This project was saved by Route Plotter v3, which Route Plotter v4 does not open. Open it in Route Plotter v3. Nothing was opened.\" Your stops stay as they were. Press **Close**: you are back on Open project.",
-    "What the automated tests show in place of trying Save and Open yourself:",
-    "The largest project the app allows (10,000 stops and 20,000 stretches), at its defaults and with every look and every start and end mark set, saves and opens back the same."
+    "1. Open the editor and open a project with a long route (a few thousand stops), or build one.",
+    "2. Press Play. The head should move smoothly; before this change it stepped along visibly on a route of 1,000 stops or more.",
+    "3. Move a stop while paused, then play again: the route should play with the change, as before."
   ]
 }
