@@ -284,6 +284,12 @@ test('a bare box is a criterion with no words: a bare [x] is met, a bare [ ] is 
   assert.deepEqual([summary.met, summary.total], [2, 5]);
 });
 
+test('a bare box in capitals is met, and a ticked bare box takes the words on the line under it', () => {
+  assert.deepEqual(parseCriteria(ITEM('CORE-90', '- [X]\n- [x]\n  its words on the next line.\n')), [
+    { text: '', met: true }, { text: 'its words on the next line.', met: true }
+  ]);
+});
+
 test('the count is ticked against all criteria, process lines included; a Done item counts all met', () => {
   const criteria = parseCriteria(ITEM('CORE-90', '- [x] Draws the route.\n- [ ] Saves it.\n- Opens it.\n' +
     "- [x] It changes only these paths: src/x/**.\n- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures."));
@@ -342,6 +348,10 @@ test('each process-line pattern hides a real criterion and misses a near one', (
     assert.match(hit, pattern, line.name);
     assert.doesNotMatch(miss, pattern, line.name);
   }
+  // GATE-06's check line words the ledger's check its own way (Codex 230, item 1): the ledger pattern still hides it.
+  const gate06 = 'Typecheck, lint, vitest (the two property files also 20 times each), `npm run check:v4` and `node scripts/gate.mjs --lane gate` pass on the head, and `node tools/check.mjs` and `--commit` give 0 failures on every commit.';
+  assert.ok(real.has(gate06), 'GATE-06: a real criterion');
+  assert.match(gate06, processPatterns(PROCESS.filter(line => line.name === 'ledger and v4 checks'))[0]);
 });
 
 // Criteria that name the ledger's command but deliver something (Codex 228, item 1): each must be shown, not hidden.
@@ -366,7 +376,8 @@ test('a criterion that names the check command but delivers something is shown; 
     ['STACK-06', '`node tools/check.mjs` and `--commit HEAD` give 0 failures; no package changed.'],
     ['STACK-09', '`node tools/check.mjs` and `--commit HEAD` give 0 failures.'],
     ['CORE-16', 'No package added, removed or upgraded; `npm run check:v4` exits 0; `node tools/check.mjs` and `--commit HEAD` give 0 failures.'],
-    ['GATE-05', "v4's whole gate and CI are green on the head, Codex (gpt-6-astra) approves that head read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures."]]) {
+    ['GATE-05', "v4's whole gate and CI are green on the head, Codex (gpt-6-astra) approves that head read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures."],
+    ['GATE-06', 'Typecheck, lint, vitest (the two property files also 20 times each), `npm run check:v4` and `node scripts/gate.mjs --lane gate` pass on the head, and `node tools/check.mjs` and `--commit` give 0 failures on every commit.']]) {
     assert.ok(all[id].some(c => c.text === text), `${id}: a real criterion`);
     assert.deepEqual(criteriaSummary([{ text, met: false }], patterns).process, { met: 0, total: 1 }, `${id} is hidden`);
   }
@@ -383,6 +394,8 @@ test("on the record, the open items' standard check lines are hidden and their d
     for (const c of item.criteria.shown) assert.doesNotMatch(c.text, /gpt-6-astra|`## What to try`|^It changes only these paths|held lines in the plan's §16/, item.id);
     assert.equal(item.criteria.shown.length + item.criteria.process.total, item.criteria.total, item.id);
   }
+  const gate06 = open.find(item => item.id === 'GATE-06');
+  if (gate06) assert.ok(gate06.criteria.shown.every(c => !c.text.endsWith('give 0 failures on every commit.')), 'GATE-06: its check line is hidden');
   const gate04 = open.find(item => item.id === 'GATE-04');
   if (gate04) assert.deepEqual([gate04.criteria.shown.length, gate04.criteria.process.total], [4, 3]);
 });
