@@ -1,17 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.15",
-  "preview": 15,
-  "source": "7ff5e092faa1c2b7678bb4e79134dc9444e704b3",
-  "published": "2026-12-03T16:07:29Z",
+  "version": "4.0.0-preview.16",
+  "preview": 16,
+  "source": "97e365c323465b79a4c4348c93d2c5046387b27d",
+  "published": "2026-12-03T17:47:01Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-13 — a saved route now holds every look v4 draws: the line's dash, wavy and randomised shapes and each stretch's own look; the lead's head and its own picture; each stop's own marker and label; the route's marker picture and line colour; the file's limits raised to save the full scene with every look set, by pull request (2026-12-03)",
-    "STACK-09 — the determinism guard judges the features' model and draw code and the player's composer by the core's own rule, a class's `extends` and an instantiation expression now judged as values; the exported player's build, and its whole closure built as one, hold none of 29 named kinds of network request, its limits named; tests and records only, by pull request (2026-12-02)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "1. Open the editor and open a project with a long route (a few thousand stops), or build one.",
-    "2. Press Play. The head should move smoothly; before this change it stepped along visibly on a route of 1,000 stops or more.",
-    "3. Move a stop while paused, then play again: the route should play with the change, as before."
+    "Nothing changes in the app. You can see the tests pass in this pull request's Verify run; locally, `npx vitest run src/editor/canvas/gesture.property.test.ts src/core/model/commands/graph.property.test.ts` runs the two property tests."
   ]
 }

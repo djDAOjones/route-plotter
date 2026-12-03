@@ -48,6 +48,7 @@
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
 - [ ] CORE-15 — Long routes play smoothly in the editor, and the route limit and the file limit agree — since 2026-11-25 — (from: CORE-05, 2026-11-25)
+- [ ] GATE-06 — Tests that can fail by chance are made certain — since 2026-12-03 — (from: CORE-13, 2026-12-03)
 - [ ] GATE-04 — The accessibility run's port is settable — since 2026-11-24 — (from: PLAN-9, 2026-11-24)
 - [ ] CORE-14 — A label fades over half a second of the lead's moving, whatever the pauses — since 2026-11-24 — (from: PLAN-9, 2026-11-24)
 - [ ] CORE-18 — The slider's planted faults in the automated suite — since 2026-12-01 — (from: CORE-16, 2026-12-01)
