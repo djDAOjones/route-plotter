@@ -38,6 +38,12 @@
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-03 — CORE-15 — The merge `4cea2f9` on core-15/stage-2 stays as made, git's own title and no Verify line; a lane branch's merge of main is titled from now on
+**Decision:** `4cea2f9`, sub-chat 229's ordinary merge of main (`889605e`) into core-15/stage-2, keeps git's default title and has no `Verify:` line, so the record check's commit mode gives it 2 failures; it stays as made, since the owner's standing rule is that history is not rewritten (no amend, rebase or force-push), and from now on a lane branch's merge of main is titled `ID: …` with a `Verify:` line. This is D313, the orchestrator's choice; it stands unless the owner objects.
+**Rationale:** Codex 229 (item 6) found the merge failing `node tools/check.mjs --commit 4cea2f9` (title, Verify) and AGENTS.md rule 9 with rule 8 ("An exception is a decision") needs it answered before #209 merges; CI does not run the commit mode. The merge's own change is main's only: its first-parent diff is PUB-01's publish (`docs/` and the root `version.json`), nothing of CORE-15's. Rewriting it would need a force-push of a shared branch, which the owner's rule forbids. #210's like merge (`d759e30`) is answered on its own branch.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-03 — GATE-06 — Three tests that can fail by chance made certain, in one small pull request off main
 **Decision:** GATE-06 is filed and built in one small pull request off main: the gesture and graph properties' reach checks and the-echo journey's position-against-clock check are made certain, each still failing on its own planted fault, so a red Verify run means a real fault. This is D312, on the owner's word of 3 Dec 2026, his card label exact: "One small PR off main (Recommended)".
 **Rationale:** The chance sweep of 2026-12-03 (outside the repository, `route-plotter-prep/2026-12-03/CHANCE-SWEEP.md`) found each by mechanism, with two refuters each: an unseeded 300-run gesture property can reach no commit (about 1 in 250,000 a suite run); two of the graph property's keys need a two-step set-up (about 1 in 4 million); a single frame late by about 150 ms fails the-echo, whose playhead gains at most 100 ms a frame (`MAX_GAP_MS`) while the check compared it with the raw clock. The ID GATE-06 and how each test is made certain are the orchestrator's and sub-chat 227's choices, listed for the owner's review; GATE-06's Notes give each with its runs and plants. No product code changes.

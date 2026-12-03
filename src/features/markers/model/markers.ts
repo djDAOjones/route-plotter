@@ -1,13 +1,15 @@
 // CORE-04: the stops' markers, a route module (the plan's §7 and §8, P2): a marker where each stop stands, none for a
 // bend, shown as the route's appearance says. Ported from v3's renderWaypoints (RenderingService.js:2265–2486). Its
 // settings are the route's markers group, declared once in src/core/config/settings.ts, and it reads the route's line
-// colour (stage 7, D302). It reads no clock and keeps nothing between frames.
+// colour (stage 7, D302). It reads no clock; what no moment changes it sets up once for a timeline and keeps while the
+// timeline, the shape and the settings are unchanged (CORE-15 stage 2, wish CORE-04.12).
 import { LINE_SETTINGS, MARKER_SETTINGS } from '../../../core/config/settings';
 import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
+import { keeper, settingsRead } from '../../../core/timing/timeline';
 import type { Values } from '../../../core/schema/field';
 import { lookOf, type MarkerLook } from './look';
-import { timingOf } from './timing';
+import { timingSetUp, type ScaleOf } from './timing';
 
 /**
  * What the markers read: their own settings, and the route's line colour, for markers drawn in "the line's colour"
@@ -42,7 +44,7 @@ export interface MarkersDrawing {
  * Each stop's course, where v3's renderWaypoints (:2414–2427) took it from its list of waypoints: toward the point at
  * the other end of the stop's first line out, in the route's saved order of lines (on a straight route v3's next
  * waypoint, a bend counting); with no line out, on from the point its first line in comes from (v3's one before); on
- * no line, none. On a fork a stop points along its first line out. Once a frame, over the lines once.
+ * no line, none. On a fork a stop points along its first line out. Once in the set-up, over the lines once.
  */
 function coursesOf({ points, lines }: Shape): (point: Shape['points'][number]) => Course | null {
   const placeOf = new Map(points.map((point) => [point.id, { x: point.x, y: point.y }]));
@@ -61,21 +63,37 @@ function coursesOf({ points, lines }: Shape): (point: Shape['points'][number]) =
   };
 }
 
+/** What the markers set up once for a timeline, shape and settings: each stop's marker but its size, and the stops' timing. */
+interface SetUp {
+  readonly stops: readonly Omit<Marker, 'scale'>[];
+  readonly timing: (t: number) => ScaleOf;
+}
+
+/**
+ * The markers' set-up, O(points), kept while the route's timeline (the one the core keeps, `routeTimeline`), its points
+ * and lines and every setting the markers read are the same: without it a frame redid it, about 27 ms of a 52 ms frame
+ * at 10,000 stops (CORE-15's Notes, wish CORE-04.12). Only the moment's part is worked out each frame.
+ */
+const kept = keeper<SetUp>();
+
+function setUpOf(settings: Settings, route: RouteInput<Settings>['route']): SetUp {
+  const stops = route.shape.points.filter((point) => point.kind === 'stop');
+  const courseOf = coursesOf(route.shape);
+  return {
+    stops: stops.map((point) => ({ pointId: point.id, look: lookOf(settings, point), at: { x: point.x, y: point.y }, course: courseOf(point) })),
+    timing: timingSetUp(route.timeline, new Set(stops.map((point) => point.id))),
+  };
+}
+
 /** The module's evaluation, once a route a frame: the stops' markers now, each in its own look; none when the settings say never. */
 function evaluate({ settings, route, timeMs }: RouteInput<Settings>): Evaluation<MarkersDrawing> {
   const { appearance } = settings;
   if (appearance === 'never') return { ok: true, value: { markers: [] } };
-  const stops = route.shape.points.filter((point) => point.kind === 'stop');
-  const scaleOf = timingOf(route.timeline, new Set(stops.map((point) => point.id)), timeMs);
-  const courseOf = coursesOf(route.shape);
+  const reads = [route.shape.points, route.shape.lines, ...settingsRead(settings)];
+  const { stops, timing } = kept(route.timeline, reads, () => setUpOf(settings, route));
+  const scaleOf = timing(timeMs);
   const markers = stops
-    .map((point) => ({
-      pointId: point.id,
-      look: lookOf(settings, point),
-      at: { x: point.x, y: point.y },
-      scale: appearance === 'always' ? 1 : scaleOf(point.id, appearance),
-      course: courseOf(point),
-    }))
+    .map(({ pointId, look, at, course }) => ({ pointId, look, at, scale: appearance === 'always' ? 1 : scaleOf(pointId, appearance), course }))
     .filter((marker) => marker.scale > 0);
   return { ok: true, value: { markers } };
 }
