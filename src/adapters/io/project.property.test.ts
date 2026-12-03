@@ -184,8 +184,9 @@ describe('Save and Open’s properties', () => {
   it('open after save gives the same project: every drawn project saves, and opens to itself', async () => {
     // The pictures are drawn first, then the scene: a reference to them names one only when the project holds any.
     const drawn = { withPictures: 0, withoutPictures: 0 };
-    // What the draws reached of CORE-13 stages 4 and 5 (D301, D303): each stop's own marker and label field set, a stop naming the held
-    // picture, and the route's marker style other than its default.
+    // What the draws reached of CORE-13 stages 4, 5 and 7 (D301, D302, D303): each stop's own marker and label field set, a stop naming
+    // the held picture, the route's marker style other than its default, and stage 7's two route fields (the route's own
+    // marker picture naming the held picture; markers in the route's line colour).
     const reached = new Set<string>();
     await fc.assert(
       fc.asyncProperty(
@@ -196,6 +197,8 @@ describe('Save and Open’s properties', () => {
           if (!checked.ok) throw new Error('the schema refused a drawn scene');
           for (const route of checked.value.routes) {
             if (route.settings.markers.style !== 'dot') reached.add('route style');
+            if (route.settings.markers.picture === HELD_PICTURE) reached.add('route picture');
+            if (route.settings.markers.colourFrom === 'line') reached.add('route colourFrom line');
             for (const point of route.points) {
               for (const name of STOP_MARKER_FIELDS) if (point[name] !== null) reached.add(name);
               for (const name of STOP_LABEL_FIELDS) if (point[name] !== null) reached.add(name);
@@ -211,8 +214,11 @@ describe('Save and Open’s properties', () => {
     // Both kinds of project are drawn: with pictures, and with none.
     expect(drawn.withPictures).toBeGreaterThan(0);
     expect(drawn.withoutPictures).toBeGreaterThan(0);
-    // Each stop's own marker and label field is drawn set, its picture as one the project holds, and the route's style drawn.
-    expect([...reached].sort()).toEqual([...STOP_MARKER_FIELDS, ...STOP_LABEL_FIELDS, 'held picture', 'route style'].sort());
+    // Each stop's own marker and label field is drawn set, its picture as one the project holds, the route's style drawn,
+    // and stage 7's route picture and line colour drawn.
+    expect([...reached].sort()).toEqual(
+      [...STOP_MARKER_FIELDS, ...STOP_LABEL_FIELDS, 'held picture', 'route style', 'route picture', 'route colourFrom line'].sort(),
+    );
   });
 
   it('a label at its full length, of emoji and lone surrogates, saves and opens whole', async () => {
@@ -317,6 +323,54 @@ describe('the head’s own picture at Open (CORE-13 stage 3b, D297)', () => {
     const opened = await openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
     expect(opened.ok).toBe(false);
     expect(JSON.stringify(opened)).toContain('scene.routes[0].settings.lead.headPicture');
+  });
+});
+
+describe('the route’s own marker picture and line colour at Open (CORE-13 stage 7, D301, D302)', () => {
+  const naming = (picture: string) => {
+    const scene = sceneAt(32, 0);
+    const route = scene.routes[0];
+    if (route === undefined) throw new Error('no route');
+    route.settings.markers = { ...route.settings.markers, style: 'custom', picture, colourFrom: 'line' };
+    return scene;
+  };
+  const image = { id: HELD_PICTURE, type: 'image/png' as const, bytes: png(8, 8) };
+  const edited = async (edit: (text: string) => string) => {
+    const zip = await saved({ scene: naming(HELD_PICTURE), images: [image] });
+    const archive = await JSZip.loadAsync(zip);
+    const file = archive.file('project.json');
+    if (file === null) throw new Error('no project.json');
+    const text = new TextDecoder().decode(await file.async('uint8array'));
+    archive.file('project.json', new TextEncoder().encode(edit(text)));
+    return openProject(await archive.generateAsync({ type: 'uint8array' }), decodeHeader);
+  };
+
+  it('a route naming a picture the project holds, its markers in the line’s colour, saves and opens to itself', async () => {
+    const project = { scene: naming(HELD_PICTURE), images: [image] };
+    expect(await openProject(await saved(project), decodeHeader)).toEqual({ ok: true, project });
+  });
+
+  it('a route naming a picture the project does not hold is refused at Open, naming the field', async () => {
+    // The saved text with the held picture's name swapped for one the project does not hold, and nothing else changed.
+    const opened = await edited((text) => {
+      expect(text.split(`"picture":"${HELD_PICTURE}"`)).toHaveLength(2);
+      return text.replace(`"picture":"${HELD_PICTURE}"`, '"picture":"gone"');
+    });
+    expect(opened.ok).toBe(false);
+    expect(JSON.stringify(opened)).toContain('scene.routes[0].settings.markers.picture');
+  });
+
+  it('a file of the build before stage 7, its markers without colourFrom and picture, is refused at Open, naming the field', async () => {
+    // As stages 4 and 5 decided: the format is not raised for fields added within it, and a file saved before them
+    // lacks a field the declaration requires, so Open refuses it in words naming the field, never fills it in silently.
+    for (const [key, value] of [['colourFrom', '"line"'], ['picture', `"${HELD_PICTURE}"`]] as const) {
+      const opened = await edited((text) => {
+        expect(text.split(`,"${key}":${value}`)).toHaveLength(2);
+        return text.replace(`,"${key}":${value}`, '');
+      });
+      expect(opened.ok).toBe(false);
+      expect(JSON.stringify(opened)).toContain(`scene.routes[0].settings.markers.${key}`);
+    }
   });
 });
 
