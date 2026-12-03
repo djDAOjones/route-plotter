@@ -8,26 +8,34 @@ import { Recorder } from '../adapters/render/recorder';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
 import { composeTimeline, leadAt, routeTimeline, type Timeline } from '../core/timing/timeline';
 import { CATALOGUE } from '../features/catalogue';
-import { LABELS } from '../features/labels/model/labels';
-import * as fades from '../features/labels/model/timing';
-import { MARKERS } from '../features/markers/model/markers';
-import * as timing from '../features/markers/model/timing';
 import { compose, type FrameRequest } from './compose';
 
+// Only the catalogues import a feature (.dependency-cruiser.cjs): the set-ups are counted through the module mocks, and
+// the modules are read from the catalogue.
+type SetUp = (...args: never[]) => unknown;
+const setUps = vi.hoisted(() => ({ markers: vi.fn(), labels: vi.fn() }));
 vi.mock('../features/markers/model/timing', async (original) => {
-  const actual = await original<typeof timing>();
-  return { ...actual, timingSetUp: vi.fn(actual.timingSetUp) };
+  const actual = await original<{ timingSetUp: SetUp }>();
+  return { ...actual, timingSetUp: (...args: never[]) => (setUps.markers(), actual.timingSetUp(...args)) };
 });
 vi.mock('../features/labels/model/timing', async (original) => {
-  const actual = await original<typeof fades>();
-  return { ...actual, fadesSetUp: vi.fn(actual.fadesSetUp) };
+  const actual = await original<{ fadesSetUp: SetUp }>();
+  return { ...actual, fadesSetUp: (...args: never[]) => (setUps.labels(), actual.fadesSetUp(...args)) };
 });
-const markersSetUp = vi.mocked(timing.timingSetUp);
-const labelsSetUp = vi.mocked(fades.fadesSetUp);
+const markersSetUp = setUps.markers;
+const labelsSetUp = setUps.labels;
 beforeEach(() => {
   markersSetUp.mockClear();
   labelsSetUp.mockClear();
 });
+
+const moduleOf = (id: string) => {
+  const feature = CATALOGUE.route.find((each) => each.id === id);
+  if (feature === undefined) throw new Error(`the catalogue has ${id}`);
+  return feature;
+};
+const MARKERS = moduleOf('markers');
+const LABELS = moduleOf('labels');
 
 const counter = () => {
   let n = 0;
