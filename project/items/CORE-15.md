@@ -13,28 +13,30 @@ unchanged.
 
 ## Acceptance criteria
 
-- On the Mac Pro (Intel Xeon W-3223, 48 GB), by brief 96's method (the built page at 1280 by 800, one route opened by
-  Open project and played 5 s from the start, the gaps between the page's own frames): a route of 1,000 stops plays
-  at 60 frames a second, its median gap at most 16.8 ms and none over 33.4 ms (D310, the orchestrator's choice,
-  listed for the owner's review).
-- By the same method, a route of 10,000 stops, the model's limit (`src/core/config/limits.ts`), plain and with every
-  stretch wavy, has no gap over 33.4 ms, two of a 60 Hz display's frames (D310, as above).
-- The route limit and the file limit agree for counts: a scene at the model's limits (10,000 points, 20,000 lines,
-  every look set) saves and opens on the file's stated basis (ids as the app makes them, texts 40 emoji, scene
-  settings at defaults; `src/adapters/io/limits.ts`), by a test (`src/adapters/io/project.property.test.ts`).
-  Longer texts and ids, which the model allows, are outside that basis (Open question).
-- Wishes CORE-04.12, CORE-05.3, CORE-13.5 and CORE-13.6 are each met or retired with a reason on the wish list.
-- The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh
-  one, by a test; the core, the features' model and draw folders and the composer stay pure
-  (`src/core/model/purity.test.ts`).
-- The gate is green, Codex has reviewed each stage read-only, and the pull request has `## What to try`.
+- [x] On the Mac Pro (Intel Xeon W-3223, 48 GB), by brief 96's method (the built page at 1280 by 800, one route opened by
+    Open project and played 5 s from the start, the gaps between the page's own frames): a route of 1,000 stops plays
+    at 60 frames a second, its median gap at most 16.8 ms and none over 33.4 ms (D310, the orchestrator's choice,
+    listed for the owner's review).
+- [ ] By the same method, a route of 10,000 stops, the model's limit (`src/core/config/limits.ts`), plain and with every
+    stretch wavy, has no gap over 33.4 ms, two of a 60 Hz display's frames (D310, as above).
+- [x] The route limit and the file limit agree for counts: a scene at the model's limits (10,000 points, 20,000 lines,
+    every look set) saves and opens on the file's stated basis (ids as the app makes them, texts 40 emoji, scene
+    settings at defaults; `src/adapters/io/limits.ts`), by a test (`src/adapters/io/project.property.test.ts`).
+    Longer texts and ids, which the model allows, are outside that basis (Open question).
+- [ ] Wishes CORE-04.12, CORE-05.3, CORE-13.5 and CORE-13.6 are each met or retired with a reason on the wish list.
+- [ ] The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh
+    one, by a test; the core, the features' model and draw folders and the composer stay pure
+    (`src/core/model/purity.test.ts`).
+- [ ] The gate is green, Codex has reviewed each stage read-only, and the pull request has `## What to try`.
 
 ## Now
 
 Updated: 2026-12-03
 
-Next step: stage 2, the markers' and labels' set-up kept for an unchanged timeline (wish CORE-04.12), the largest
-cause left (Notes, 2026-12-03).
+Next step: stage 3, what is left, profiled in the page (the line's evaluation, the wavy lead's, the canvas's own
+drawing), to the 10,000-stop floor (D310); stage 2's probe already finds that floor met in the page (Notes,
+2026-12-03, stage 2), so stage 3 starts by measuring whether anything is left to do. CORE-15 stays `[~]` on the
+backlog.
 
 Open question: Owner: are 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000 the floors you want
 (D310)? And is the file's counted basis enough, or must a scene with longer texts (a label may hold 100,000
@@ -87,3 +89,30 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   profiled in the page (the line's evaluation, the wavy lead's, the canvas's own drawing), to the 10,000-stop floor;
   4, each shaped line its own samples (CORE-13.5), its frame cost measured, then the four wishes settled and the
   close.
+- 2026-12-03 — Stage 2, sub-chats 226 and 229 (probes in the lane, PROBE-226), wish CORE-04.12. Built: the markers
+  and the labels each set up what no moment changes (each stop's look, place and course or text, and their timing's
+  passes over the points) once for a timeline the core keeps (`routeTimeline`), and keep it in a WeakMap of plain data
+  by timeline (`keeper` in `src/core/timing/timeline.ts`) while every value they read beside it is the same
+  (`Object.is`, in order: the points, the lines for the markers, and each setting by key, `settingsRead`) and was
+  frozen through when kept; anything else is set up each call, as before. No clock is read. A moment's own work is a
+  walk over typed arrays, made only when a marker shrinks or a label fades. Tests: `src/player/keptSetUp.test.ts`
+  (frames from what is kept equal fresh ones, frozen or not, in any order of times; each module equal to a fresh one at
+  every arrival, pause and departure; set up once a route while frozen and unchanged, once a frame when not; each
+  setting the two read, and the points and the lines, changed alone on the same kept timeline at a moment the change
+  shows, never served stale; a timeline or shape not frozen through read again). Six plants, each red alone
+  (PROBE-226/plants.txt): no memo, a key on the timeline alone, the settings left out of the key, unfrozen reads kept,
+  and the markers' and labels' moment passes wrong (caught by their own timing tests and four drawn goldens, since a
+  kept and a fresh set-up share that code). Planting first showed two of 226's tests blind (the settings test changed
+  the points too; the points and lines test changed what did not show): tightened in `bf232ea`. Measured back to back
+  on the Mac Pro with other chats running (load 5.5 to 6.8), each pair twice, the before on a copy of `7ff5e09`
+  (main's code): page, frames a second (worst gap), before then after: 1,000 stops 60.0 (16.8) and 60.0 (16.8); 6,500,
+  57.2 and 58.2 (33.4) then 60.0 (16.8); 10,000, 31.5 and 32.7 (50.0, 50.1) then 60.0 (16.8); 10,000 wavy, 31.3 and
+  33.5 (50.1, 50.0) then 60.0 (16.8). Node at 10,000 stops, frozen, a frame 52.0 and 54.4 ms before, 18.3 and 17.7
+  after (markers' evaluation 27.1 to 3.6 ms, labels' 10.7 to under 0.05); wavy 66.7 and 66.8 before, 32.4 and 32.0
+  after, the rest the line's evaluation (10 ms) and the wavy lead's (15 ms). The page at 10,000 stops now has no gap
+  over 33.4 ms in this probe, though the Node frame wavy is still 32 ms: the page's frame is not yet profiled (stage
+  3). Sub-chat 226's before-run, on the same code with load 27.7, gave 23.1 frames a second at 10,000: compare only
+  pairs run back to back. Wish CORE-04.12 is met by this stage (retired at the close). Criteria ticked by D314:
+  1,000 stops at 60 frames a second, measured on main's code (`7ff5e09`, both pairs above, and stage 1's after-run);
+  the file limit's test on main (`src/adapters/io/project.property.test.ts`, CORE-13, `3ab748f`); both still under
+  the owner's Open question. The 10,000-stop floor is met on this branch only, so it stays unticked until it merges.
