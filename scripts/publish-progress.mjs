@@ -130,7 +130,8 @@ export function itemTitles(dir) {
 /**
  * An item file's acceptance criteria, each with whether it is ticked. Read as
  * tools/ledger.mjs reads them: a criterion is a line starting "- " and the
- * indented lines under it, joined by a space.
+ * indented lines under it, joined by a space. A box with nothing after it is
+ * a criterion with no words: a bare `- [x]` is met, a bare `- [ ]` is not.
  * @param {string} text an item file
  * @returns {{ text: string, met: boolean }[]}
  */
@@ -143,10 +144,13 @@ export function parseCriteria(text) {
     if (/^## /.test(line)) { inside = line.slice(3).trim() === 'Acceptance criteria'; continues = false; continue; }
     if (!inside) continue;
     if (/^- \S/.test(line)) {
-      const box = /^- \[([ xX])\] /.exec(line);
+      const box = /^- \[([ xX])\](?: |$)/.exec(line);
       criteria.push({ text: box ? line.slice(6) : line.slice(2), met: box ? box[1] !== ' ' : false });
       continues = true;
-    } else if (continues && /^\s+\S/.test(line)) criteria[criteria.length - 1].text += ' ' + line.trim();
+    } else if (continues && /^\s+\S/.test(line)) {
+      const last = criteria[criteria.length - 1];
+      last.text = last.text ? last.text + ' ' + line.trim() : line.trim();
+    }
     else continues = false;
   }
   return criteria;

@@ -10,9 +10,17 @@ The owner asked, on 2026-12-03, for more on the client progress page: a column f
 - [x] In the 26 open item files with a file (CORE-15 and GATE-06 left to their own chats), each acceptance criterion's bullet is a tick box, `- [ ] `, none ticked; no other byte changes; PM-Skills' schema and tools are unchanged.
 - [x] scripts/publish-progress.mjs counts ticked against all criteria for each v4 item, process lines included; a plain bullet reads as unticked; a Done item counts all met.
 - [x] An item in progress or needing sign-off shows a bar with its words ("4 of 9 met"); the words are the bar's text alternative.
-- [x] Each row with criteria has a button that opens a row listing its criteria as written, each with its tick; the process lines are hidden and summed in one last line ("and 3 build checks, 1 met"), matched by the patterns in progress/process-lines.json.
+- [x] Each row with criteria has a button that opens a row listing its criteria as written, each with its tick; the process lines are hidden and summed in one last line ("and 3 build checks, 1 met"), matched by the patterns in progress/process-lines.json; a criterion that only names a check command, and delivers something, is shown.
 - [x] scripts/publish-progress.test.mjs covers the column, the count (ticked, unticked, plain, Done), the process lines hidden and summed, a row with no criteria, and each pattern against a real criterion and a near miss; a planted fault for each fails it.
 - [ ] The gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Now
+
+Updated: 2026-12-03
+
+Next step: Codex reviews sub-chat 230's fixes on #210; the owner decides the merge.
+
+Open question: None.
 
 ## Context and sources
 
@@ -22,4 +30,5 @@ The owner asked, on 2026-12-03, for more on the client progress page: a column f
 
 ## Notes
 
-- 2026-12-03: the page changes at the owner's next publish; until then it is as published.
+- 2026-12-03 — the page changes at the owner's next publish; until then it is as published.
+- 2026-12-03 — Codex 228's changes (sub-chat 230). The check-command pattern hid GATE-01's record-only push, a deliverable; it now hides only a criterion that ends with the standard check statement, and GATE-01, STACK-05, STACK-06, STACK-07 and STACK-08's deliverables are shown, each checked by a test in this push (so the process-line criterion stays ticked). A bare `- [x]` is met, a bare `- [ ]` is not. The drop-down's click, `hidden` and `aria-expanded` and the bar's words are tested as rendered, by progress.js run unchanged against a small stand-in document in Node. DEF-53 and DEF-64's ninth lines are left shown: each joins a deliverable ("the pull request's tests pin the fixed behaviour") to the Codex check, and neither item is in the v4 table.

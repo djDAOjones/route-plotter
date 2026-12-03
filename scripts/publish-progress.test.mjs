@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createContext, runInContext } from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import {
   ROOT, PAGE_FILES, branchIds, buildProgress, checkPage, countShipped, criteriaSummary, itemCriteria, parseBacklog, parseCriteria,
@@ -273,6 +274,16 @@ test('criteria are read as the ledger reads them: ticked, unticked and plain bul
   assert.deepEqual(parseCriteria('# X-1 — t\n\n## Intent\n\n- not here\n'), []);
 });
 
+test('a bare box is a criterion with no words: a bare [x] is met, a bare [ ] is not', () => {
+  const text = ITEM('CORE-90', '- [x]\n- [ ]\n- [x]   \n- [ ]\n  its words on the next line.\n- [x]Not a box.\n');
+  assert.deepEqual(parseCriteria(text), [
+    { text: '', met: true }, { text: '', met: false }, { text: '', met: true },
+    { text: 'its words on the next line.', met: false }, { text: '[x]Not a box.', met: false }
+  ]);
+  const summary = criteriaSummary(parseCriteria(text), processPatterns(PROCESS));
+  assert.deepEqual([summary.met, summary.total], [2, 5]);
+});
+
 test('the count is ticked against all criteria, process lines included; a Done item counts all met', () => {
   const criteria = parseCriteria(ITEM('CORE-90', '- [x] Draws the route.\n- [ ] Saves it.\n- Opens it.\n' +
     "- [x] It changes only these paths: src/x/**.\n- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures."));
@@ -333,6 +344,34 @@ test('each process-line pattern hides a real criterion and misses a near one', (
   }
 });
 
+// Criteria that name the ledger's command but deliver something (Codex 228, item 1): each must be shown, not hidden.
+const NAMES_THE_COMMAND = {
+  'GATE-01': 'A push that changes only record files runs `node tools/check.mjs` alone.',
+  'STACK-05': 'No file outside `project/` changes; `node tools/check.mjs` and `--commit HEAD` give 0 failures, and `node tools/read.mjs` lists',
+  'STACK-06': "The preview's drawing lives in a plain TypeScript owner of the canvas,",
+  'STACK-07': '`tests/architecture/jsdoc.test.mjs` lints a fixture with v4\'s config:',
+  'STACK-08': 'Each of the six rows is claimed only by a journey whose method its catalogue entry lists,'
+};
+
+test('a criterion that names the check command but delivers something is shown; the standard check lines are hidden', () => {
+  const all = itemCriteria(join(ROOT, 'project', 'items'));
+  const patterns = processPatterns(PROCESS);
+  for (const [id, start] of Object.entries(NAMES_THE_COMMAND)) {
+    const found = all[id].filter(c => c.text.startsWith(start));
+    assert.equal(found.length, 1, `${id}: one real criterion starts ${start}`);
+    assert.match(found[0].text, /`node tools\/check\.mjs`|`npm run check:v4`/, `${id} names the command`);
+    assert.ok(criteriaSummary(found, patterns).shown.length === 1, `${id} is shown`);
+  }
+  for (const [id, text] of [['CORE-17', '`node tools/check.mjs` and `--commit HEAD` give 0 failures; `npm run check:v4` exits 0.'],
+    ['STACK-06', '`node tools/check.mjs` and `--commit HEAD` give 0 failures; no package changed.'],
+    ['STACK-09', '`node tools/check.mjs` and `--commit HEAD` give 0 failures.'],
+    ['CORE-16', 'No package added, removed or upgraded; `npm run check:v4` exits 0; `node tools/check.mjs` and `--commit HEAD` give 0 failures.'],
+    ['GATE-05', "v4's whole gate and CI are green on the head, Codex (gpt-6-astra) approves that head read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures."]]) {
+    assert.ok(all[id].some(c => c.text === text), `${id}: a real criterion`);
+    assert.deepEqual(criteriaSummary([{ text, met: false }], patterns).process, { met: 0, total: 1 }, `${id} is hidden`);
+  }
+});
+
 test("on the record, the open items' standard check lines are hidden and their deliverables shown", () => {
   const data = buildProgress({
     backlog: readFileSync(join(ROOT, 'project/backlog.md'), 'utf8'), trajectory: readFileSync(join(ROOT, 'project/trajectory.md'), 'utf8'),
@@ -356,4 +395,68 @@ test('the drop-down is a button that says whether it is open, its criteria are t
   assert.match(script, /criteria\.met \+ ' of ' \+ criteria\.total \+ ' met'/);
   assert.match(script, /'build check', 'build checks'\) \+ ', ' \+ criteria\.process\.met \+ ' met'/);
   assert.match(script, /item\.status === 'In progress' \|\| item\.status === 'Needs sign-off'/, 'the bar for items in progress or needing sign-off');
+});
+
+// The drop-down as it renders: progress.js, unchanged, run against a small stand-in for the page's document.
+class FakeNode {
+  constructor(tag, text) { this.tag = tag; this.attrs = {}; this.children = []; this.listeners = {}; this.style = {}; this.hidden = false; this.own = text ?? ''; }
+  setAttribute(key, value) { this.attrs[key] = String(value); }
+  getAttribute(key) { return key in this.attrs ? this.attrs[key] : null; }
+  appendChild(child) { this.children.push(child); return child; }
+  replaceChildren() { this.children = []; }
+  set textContent(value) { this.children = []; this.own = String(value); }
+  get textContent() { return this.own + this.children.map(child => child.textContent).join(''); }
+  addEventListener(type, listener) { (this.listeners[type] ??= []).push(listener); }
+  click() { for (const listener of this.listeners.click ?? []) listener({ type: 'click' }); }
+  *walk() { yield this; for (const child of this.children) yield* child.walk(); }
+  find(test) { for (const node of this.walk()) if (test(node)) return node; return null; }
+}
+
+async function renderPage(data) {
+  const byId = {};
+  const document = {
+    getElementById: id => (byId[id] ??= new FakeNode('div')),
+    querySelectorAll: () => ({ length: 6 }),
+    createElement: tag => new FakeNode(tag),
+    createElementNS: (ns, tag) => new FakeNode(tag),
+    createTextNode: text => new FakeNode('#text', text)
+  };
+  const fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(data) });
+  runInContext(readFileSync(join(ROOT, 'progress', 'progress.js'), 'utf8'), createContext({ document, window: {}, fetch }));
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve));
+  return byId;
+}
+
+test('rendered, a row opens and closes its criteria by its button, and an item in progress shows its bar in words', async () => {
+  const criteria = { 'CORE-07': [{ text: 'Exports `a file`.', met: true }, { text: 'Plays.', met: false },
+    { text: "The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.", met: false }],
+  'CORE-01': [{ text: 'Draws.', met: false }] };
+  const data = buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES, criteria, processLines: PROCESS });
+  const page = await renderPage(data);
+  const rows = page.items.children;
+  assert.ok(rows.length > 2, 'the table is drawn');
+  const row = rows.find(r => r.tag === 'tr' && r.children[0]?.textContent === 'CORE-07');
+  assert.ok(row, 'the row has its code first');
+  const toggle = row.find(node => node.tag === 'button');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  const more = rows[rows.indexOf(row) + 1];
+  assert.equal(more.attrs.id, toggle.getAttribute('aria-controls'), 'the button names the row it opens');
+  assert.equal(more.hidden, true, 'closed at first');
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(more.hidden, false, 'a click opens it');
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(more.hidden, true, 'a second click closes it');
+  const items = more.find(node => node.tag === 'ul').children;
+  assert.deepEqual(items.map(li => li.textContent), ['\u2713Met: Exports a file.', '\u25CBNot met yet: Plays.', 'and 1 build check, 0 met']);
+  assert.equal(items[0].find(node => node.tag === 'code').textContent, 'a file');
+  const meterText = row.find(node => node.attrs.class === 'rp-meter-text');
+  assert.equal(meterText?.textContent, '1 of 3 met', 'the bar has its words');
+  assert.equal(row.find(node => node.attrs.class === 'rp-meter-bar')?.getAttribute('aria-hidden'), 'true');
+  const done = rows.find(r => r.tag === 'tr' && r.children[0]?.textContent === 'CORE-01');
+  assert.ok(done.find(node => node.tag === 'button'), 'a Done row opens too');
+  assert.equal(done.find(node => node.attrs.class === 'rp-meter'), null, 'no bar on a Done row');
+  const bare = rows.find(r => r.tag === 'tr' && r.children[0]?.textContent && !criteria[r.children[0].textContent] && r.attrs.class !== 'rp-crit-row');
+  assert.equal(bare.find(node => node.tag === 'button'), null, 'a row with no criteria has no button');
 });
