@@ -196,6 +196,50 @@ function wrap(result: Route | EditRefusal, pen: string | null) {
   return isRefusal(result) ? result : { route: result, pen };
 }
 
+const M = { missing: true as const };
+const P = (x: number, y: number) => ({ x, y, kind: 'stop' as const });
+/**
+ * GATE-06: unseeded, the 300 runs could miss a key that needs two steps in one sequence (a mark then its unmark; a
+ * join then the same join), about once in 4 million suite runs (the chance sweep of 2026-12-03). One sequence that
+ * reaches, by itself, every refusal in CAN_REFUSE, both coordinate edges, an edit that changes nothing and a change by
+ * every edit runs first, as fast-check's example, so the reach checks below hold whatever the random runs draw; the
+ * random runs still add their own.
+ */
+const REACHES_ALL: Edit[] = [
+  { edit: 'add', place: P(LIMITS.coordinateMin, LIMITS.coordinateMax) },
+  { edit: 'add', place: P(0.5, 0.5) },
+  { edit: 'join', from: { at: 0 }, to: { at: 1 } },
+  { edit: 'join', from: { at: 0 }, to: { at: 1 } },
+  { edit: 'join', from: { at: 0 }, to: { at: 0 } },
+  { edit: 'join', from: M, to: { at: 0 } },
+  { edit: 'pen', pen: { at: 1 }, target: { place: P(0.25, 0.25) } },
+  { edit: 'pen', pen: 'kept', target: { point: M } },
+  { edit: 'direction', line: { at: 0 }, to: 'both ways' },
+  { edit: 'direction', line: M, to: 'both ways' },
+  { edit: 'reverse', line: { at: 0 } },
+  { edit: 'reverse', line: M },
+  { edit: 'leadStart', point: { at: 1 } },
+  { edit: 'leadStart', point: M },
+  { edit: 'mark', point: { at: 0 }, end: 'start' },
+  { edit: 'unmark', point: { at: 0 }, end: 'start' },
+  { edit: 'mark', point: M, end: 'start' },
+  { edit: 'unmark', point: M, end: 'start' },
+  { edit: 'kind', point: { at: 0 }, kind: 'bend' },
+  { edit: 'kind', point: M, kind: 'bend' },
+  { edit: 'move', points: [{ at: 0 }], dx: 0, dy: 0 },
+  { edit: 'move', points: [{ at: 1 }], dx: 0.125, dy: 0 },
+  { edit: 'move', points: [{ at: 0 }], dx: -2, dy: 0 },
+  { edit: 'move', points: [M], dx: 0, dy: 0 },
+  { edit: 'duplicate', points: [{ at: 1 }] },
+  { edit: 'duplicate', points: [M] },
+  { edit: 'split', line: { at: 0 }, place: P(0.75, 0.75) },
+  { edit: 'split', line: M, place: P(0.75, 0.75) },
+  { edit: 'deleteLine', line: { at: 0 } },
+  { edit: 'deleteLine', line: M },
+  { edit: 'delete', points: [{ at: 0 }] },
+  { edit: 'delete', points: [M] },
+];
+
 describe('the graph’s edits, as a property', () => {
   it('any sequence of edits gives, at every step, a refusal that changed nothing or a scene checkScene accepts', () => {
     // What the draws reached, over every run: proved at the end, so the property cannot pass by never refusing.
@@ -243,7 +287,9 @@ describe('the graph’s edits, as a property', () => {
           pen = result.pen;
         }
       }),
-      { numRuns: RUNS },
+      // The example runs first and reaches everything below by itself; fast-check counts it among numRuns, so RUNS
+      // random runs follow it.
+      { numRuns: RUNS + 1, examples: [[REACHES_ALL]] },
     );
     // Keyed by edit: one edit's `no-such-line` cannot stand in for another that never refused (Codex, CORE-06 list 5).
     expect([...reached.refusals].sort()).toEqual(CAN_REFUSE);
