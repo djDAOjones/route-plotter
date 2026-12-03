@@ -112,7 +112,7 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   and the markers' and labels' moment passes wrong (caught by their own timing tests and four drawn goldens, since a
   kept and a fresh set-up share that code). Planting first showed two of 226's tests blind (the settings test changed
   the points too; the points and lines test changed what did not show): tightened in `bf232ea`. Codex 229 asked for
-  the plants guard by guard: five more (P6a to P6e), each red alone on `e996b8f`: a set-up stored for a timeline
+  the plants guard by guard: six more (P6a to P6e, d as two), each red alone on `e996b8f`: a set-up stored for a timeline
   `routeTimeline` did not make, the frozen check made shallow, the reads' count not compared, a setting's key name
   lost, the keys' order lost, and the timeline left out of the key; against `9b273cf`'s tests four stayed green
   (PROBE-232/plants-on-old-tests.txt), each now caught by a new case. The merge `4cea2f9` keeps git's own title
