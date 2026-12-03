@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Recorder } from '../adapters/render/recorder';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
-import { composeTimeline, leadAt, routeTimeline, type Timeline } from '../core/timing/timeline';
+import { composeTimeline, keeper, leadAt, routeTimeline, settingsRead, type Timeline } from '../core/timing/timeline';
 import { CATALOGUE } from '../features/catalogue';
 import { compose, type FrameRequest } from './compose';
 
@@ -162,7 +162,7 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
     expect(labelsSetUp).toHaveBeenCalledTimes(6);
   });
 
-  test('a changed look is never served stale: each setting the markers and labels read, on the same kept timeline', () => {
+  test('a changed look is never served stale: each setting the markers and labels read, changed alone, at a moment it shows', () => {
     const route = firstOf(frozenCopy(sceneOf()));
     const timeline = routeTimeline(route, ASPECT);
     // A moment at which a marker and a label show, so each change of their look is seen.
@@ -172,22 +172,51 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
       const { markers, labels } = evaluate(route, at, timeline);
       return shows(markers) && shows(labels);
     }) ?? 0;
-    const changes: readonly Route['settings'][] = [
-      { ...route.settings, markers: { ...route.settings.markers, colour: '#123456' } },
-      { ...route.settings, markers: { ...route.settings.markers, style: 'square', size: 21 } },
-      { ...route.settings, markers: { ...route.settings.markers, colourFrom: 'line' }, line: { ...route.settings.line, colour: '#abcdef' } },
-      { ...route.settings, markers: { ...route.settings.markers, appearance: 'until arrival' } },
-      { ...route.settings, labels: { ...route.settings.labels, textColour: '#fedcba', offsetX: 7 } },
-      { ...route.settings, labels: { ...route.settings.labels, appearance: 'on' } },
+    type Settings = Route['settings'];
+    const base = route.settings;
+    const markers = (over: Partial<Settings['markers']>, from: Settings = base): Settings => ({ ...from, markers: { ...from.markers, ...over } });
+    const labels = (over: Partial<Settings['labels']>): Settings => ({ ...base, labels: { ...base.labels, ...over } });
+    // A setting that shows only with another has that other in its base: the picture under the route's own picture,
+    // the line's colour under markers in the line's colour, and markers in the line's colour under a line coloured
+    // other than the markers (by default both are vermilion).
+    const custom = markers({ style: 'custom' });
+    const fromLine = markers({ colourFrom: 'line' });
+    const lined: Settings = { ...base, line: { ...base.line, colour: '#abcdef' } };
+    const cases: readonly (readonly [string, Settings, Settings])[] = [
+      ['markers.appearance', base, markers({ appearance: 'until arrival' })],
+      ['markers.size', base, markers({ size: 13 })],
+      ['markers.colour', base, markers({ colour: '#123456' })],
+      ['markers.colourFrom', lined, markers({ colourFrom: 'line' }, lined)],
+      ['markers.style', base, markers({ style: 'square' })],
+      ['markers.picture', custom, markers({ picture: 'picture-1' }, custom)],
+      ['markers.lineColour', fromLine, { ...fromLine, line: { ...fromLine.line, colour: '#abcdef' } }],
+      ['labels.appearance', base, labels({ appearance: 'on' })],
+      ['labels.size', base, labels({ size: 24 })],
+      ['labels.width', base, labels({ width: 30 })],
+      ['labels.offsetX', base, labels({ offsetX: 7 })],
+      ['labels.offsetY', base, labels({ offsetY: -9 })],
+      ['labels.textColour', base, labels({ textColour: '#fedcba' })],
+      ['labels.backgroundColour', base, labels({ backgroundColour: '#012345' })],
+      ['labels.backgroundOpacity', base, labels({ backgroundOpacity: 0.4 })],
     ];
-    const unchanged = evaluate(route, ms, timeline);
-    for (const settings of changes) {
-      // The same kept timeline, points and lines handed in: only the settings differ, so the keeper sees them alone.
-      const changed = Object.freeze({ ...route, settings: frozenCopy(settings) });
+    // What each module reads, as it selects it: every key is one case's, and each case changes that key alone.
+    const reads = (settings: Settings): Record<string, unknown> => ({
+      ...Object.fromEntries(Object.entries(MARKERS.select(settings)).map(([key, value]) => [`markers.${key}`, value])),
+      ...Object.fromEntries(Object.entries(LABELS.select(settings)).map(([key, value]) => [`labels.${key}`, value])),
+    });
+    expect(cases.map(([name]) => name).sort()).toEqual(Object.keys(reads(base)).sort());
+    for (const [name, from, to] of cases) {
+      const [before, after] = [reads(from), reads(to)];
+      expect(Object.keys({ ...before, ...after }).filter((key) => !Object.is(before[key], after[key]))).toEqual([name]);
+      // The same kept timeline, points and lines handed in, the base first and then the change: only the one setting
+      // differs between the two, so the keeper sees it alone.
+      const at = (settings: Settings) => Object.freeze({ ...route, settings: frozenCopy(settings) });
+      const unchanged = evaluate(at(from), ms, timeline);
+      const changed = at(to);
       const kept = evaluate(changed, ms, timeline);
-      expect(kept).toEqual(evaluate(structuredClone(changed), ms));
+      expect(kept, name).toEqual(evaluate(structuredClone(changed), ms));
       // Each change shows at this moment, so a set-up served stale would be seen.
-      expect(kept).not.toEqual(unchanged);
+      expect(kept, name).not.toEqual(unchanged);
     }
   });
 
@@ -211,21 +240,44 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
       expect(kept).toEqual(evaluate(structuredClone(changed), ms, composeTimeline(route, ASPECT)));
       expect(kept).not.toEqual(unchanged);
     }
-    // Another aspect gives another kept timeline, and its own set-up.
-    expect(evaluate(route, ms, routeTimeline(route, 2))).toEqual(evaluate(structuredClone(route), ms, composeTimeline(route, 2)));
+  });
+
+  test('another aspect is another kept timeline: markers and labels whose showing hangs on the times are set up for it, never the old aspect’s', () => {
+    // The scene's first route: markers only at arrival, labels fading in and out, so both read the stops' times.
+    const route = firstOf(frozenCopy(sceneOf()));
+    const [narrow, wide] = [routeTimeline(route, ASPECT), routeTimeline(route, 2)];
+    const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+    // A moment at which both the markers and the labels differ between the two aspects.
+    const ms = [...momentsOf(route), ...momentsOf(route).map((at) => at * 1.37)].find((at) => {
+      const [one, other] = [evaluate(route, at, composeTimeline(route, ASPECT)), evaluate(route, at, composeTimeline(route, 2))];
+      return !same(one.markers, other.markers) && !same(one.labels, other.labels);
+    });
+    if (ms === undefined) throw new Error('a moment at which the aspects differ');
+    for (const [timeline, aspect, other] of [[narrow, ASPECT, 2], [wide, 2, ASPECT], [narrow, ASPECT, 2]] as const) {
+      // Kept for the other aspect just before; the set-up for this one is its own.
+      evaluate(route, ms, routeTimeline(route, other));
+      const kept = evaluate(route, ms, timeline);
+      expect(kept).toEqual(evaluate(structuredClone(route), ms, composeTimeline(route, aspect)));
+      const old = evaluate(structuredClone(route), ms, composeTimeline(route, other));
+      expect(kept.markers).not.toEqual(old.markers);
+      expect(kept.labels).not.toEqual(old.labels);
+    }
   });
 
   test('a timeline or shape not frozen through is set up each call, so a change to what it holds is seen', () => {
     const route = firstOf(sceneOf());
     const ms = momentsOf(route)[4] ?? 0;
-    // A timeline built apart is not one the core keeps: changed where it stands, it is read again.
-    const built = composeTimeline(route, ASPECT);
-    evaluate(route, ms, built);
+    // A timeline built apart is not one the core keeps, though the route and all else read are frozen through: changed
+    // where it stands, it is read again.
+    const frozen = frozenCopy(route);
+    const built = composeTimeline(frozen, ASPECT);
+    const early = evaluate(frozen, ms, built);
     const late = new Map([...built.points].map(([id, time]) => [id, { arriveMs: time.arriveMs + 900, departMs: time.departMs + 900 }]));
     Object.assign(built, { points: late });
-    expect(evaluate(route, ms, built)).toEqual(evaluate(route, ms, { ...built }));
+    const moved = evaluate(frozen, ms, built);
+    expect(moved).toEqual(evaluate(frozen, ms, { ...built }));
+    expect(moved).not.toEqual(early);
     // A kept timeline with points not frozen: a label changed where it stands is read again.
-    const frozen = frozenCopy(route);
     const timeline = routeTimeline(frozen, ASPECT);
     const points = structuredClone(frozen.points);
     const open = { ...frozen, points };
@@ -237,5 +289,38 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
     const after = evaluate(open, 0, timeline);
     expect(after).toEqual(evaluate(structuredClone(open), 0, timeline));
     expect(after).not.toEqual(before);
+    // A frozen list of points not frozen themselves: frozen at the top only, so a label changed where it stands is read
+    // again.
+    const loose = structuredClone(frozen.points);
+    Object.freeze(loose);
+    const shallow = { ...frozen, points: loose };
+    const was = evaluate(shallow, 0, timeline);
+    const first = loose[0];
+    if (first === undefined) throw new Error('the route has points');
+    first.label = 'Renamed again';
+    const now = evaluate(shallow, 0, timeline);
+    expect(now).toEqual(evaluate(structuredClone(shallow), 0, timeline));
+    expect(now).not.toEqual(was);
+  });
+
+  test('the keeper compares every value read and how many; the settings are read each key with its value, in key order', () => {
+    const route = frozenCopy(firstOf(sceneOf()));
+    const timeline = routeTimeline(route, ASPECT);
+    const keep = keeper<number>();
+    let builds = 0;
+    const build = () => ++builds;
+    const [points, lines] = [route.points, route.lines];
+    expect(keep(timeline, [points], build)).toBe(1);
+    expect(keep(timeline, [points], build)).toBe(1);
+    // One more value read after the same ones is another set-up, and one fewer again another.
+    expect(keep(timeline, [points, lines], build)).toBe(2);
+    expect(keep(timeline, [points], build)).toBe(3);
+    // The same values in the same order, under another key, are another set-up.
+    expect(keep(timeline, settingsRead({ a: 1, c: 3 }), build)).toBe(4);
+    expect(keep(timeline, settingsRead({ b: 1, c: 3 }), build)).toBe(5);
+    // The same settings with their keys in another order are the same set-up; two values swapped between keys are not.
+    expect(keep(timeline, settingsRead({ a: 1, b: 2 }), build)).toBe(6);
+    expect(keep(timeline, settingsRead({ b: 2, a: 1 }), build)).toBe(6);
+    expect(keep(timeline, settingsRead({ b: 1, a: 2 }), build)).toBe(7);
   });
 });
