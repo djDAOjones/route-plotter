@@ -25,6 +25,10 @@
 - CORE-16 — the settings slider is the browser's own range input on Carbon's tokens, one element, never remounted under the keyboard; no knob bubble, the owner's choice; a key pressed as the editor opens is not missed; planted faults deferred to CORE-18, by pull request (2026-12-01) — see decisions
 - CORE-13 — a saved route now holds every look v4 draws: the line's dash, wavy and randomised shapes and each stretch's own look; the lead's head and its own picture; each stop's own marker and label; the route's marker picture and line colour; the file's limits raised to save the full scene with every look set, by pull request (2026-12-03) — see decisions
 
+## The progress page's criteria — the owner's word of 2026-12-03
+
+- PROG-02 — the progress page shows each v4 item's code, its acceptance criteria ticked in a drop-down with the standard build checks summed in one line, and a bar of criteria met for items in progress or needing sign-off; open items' criteria are tick boxes, by pull request (2026-12-03) — see decisions
+
 ## pm-skills 5.0.4 — the owner's word of 2026-12-02
 
 - REFRESH-504 — the project runs pm-skills 5.0.4, canon's tag v5.0.4 at 71967d6: the version stamp and two verbs replaced as a set (control and orchestrate made to last past a compaction), none of the project's own, the accessibility pack's four tools kept by decision, no pack, hook or setting, no signed file touched, by pull request (2026-12-02) — see decisions

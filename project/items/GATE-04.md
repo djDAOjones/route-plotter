@@ -6,13 +6,13 @@ The accessibility run always takes port 4173 and refuses to start if it is taken
 
 ## Acceptance criteria
 
-- With nothing set, the port is 4173 and the server's command reads exactly as now.
-- With the setting given (an environment variable is the lean; no design is fixed), the preview server and the run both use that port.
-- Two runs on two ports pass side by side on one machine.
-- The gate's own test that pins the command's words changes in the same pull request.
-- It changes only these paths: vite.config.mjs, tests/a11y/project.mjs, scripts/gate.test.mjs and the record's files for this item.
-- Its pull request has a `## What to try` section saying in one line that nothing visible changes.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] With nothing set, the port is 4173 and the server's command reads exactly as now.
+- [ ] With the setting given (an environment variable is the lean; no design is fixed), the preview server and the run both use that port.
+- [ ] Two runs on two ports pass side by side on one machine.
+- [ ] The gate's own test that pins the command's words changes in the same pull request.
+- [ ] It changes only these paths: vite.config.mjs, tests/a11y/project.mjs, scripts/gate.test.mjs and the record's files for this item.
+- [ ] Its pull request has a `## What to try` section saying in one line that nothing visible changes.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

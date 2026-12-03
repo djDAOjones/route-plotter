@@ -6,12 +6,12 @@ v3's football crowd and mob parts (CROWD-08's B to G) come across into the crowd
 
 ## Acceptance criteria
 
-- The extras are ported into src/features/crowd/ with their tests under the plan's §15 rules, time coming from authored inputs only.
-- Areas are centred on their points, as in v3; placing them freely is FEAT-07.
-- If the item runs long, it splits between the areas and the rest.
-- It changes only these paths: src/features/crowd/**.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The extras are ported into src/features/crowd/ with their tests under the plan's §15 rules, time coming from authored inputs only.
+- [ ] Areas are centred on their points, as in v3; placing them freely is FEAT-07.
+- [ ] If the item runs long, it splits between the areas and the rest.
+- [ ] It changes only these paths: src/features/crowd/**.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

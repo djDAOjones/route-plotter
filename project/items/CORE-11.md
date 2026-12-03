@@ -6,11 +6,11 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 
 ## Acceptance criteria
 
-- Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.
-- The privacy notice keeps v3's disclosure wording; help uses the glossary's words only (M6).
-- It changes only these paths: src/editor/help/** and src/adapters/diagnostics/**.
-- Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.
+- [ ] The privacy notice keeps v3's disclosure wording; help uses the glossary's words only (M6).
+- [ ] It changes only these paths: src/editor/help/** and src/adapters/diagnostics/**.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

@@ -6,14 +6,14 @@ The owner said "crowd paths should be able to act as the camera" (2026-10-13). T
 
 ## Acceptance criteria
 
-- The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).
-- Its smoothing is the average of the target over a window of scene time, so play, scrub and export agree and a still view queues no frame (DEF-07, DEF-44.1, TST-09.1).
-- A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).
-- Removing what it follows names the camera first (`refersTo`).
-- One folder and one line in each catalogue (M1).
-- It changes only these paths: src/features/camera/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
-- Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).
+- [ ] Its smoothing is the average of the target over a window of scene time, so play, scrub and export agree and a still view queues no frame (DEF-07, DEF-44.1, TST-09.1).
+- [ ] A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).
+- [ ] Removing what it follows names the camera first (`refersTo`).
+- [ ] One folder and one line in each catalogue (M1).
+- [ ] It changes only these paths: src/features/camera/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
+- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

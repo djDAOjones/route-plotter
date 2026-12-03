@@ -6,7 +6,7 @@ UI-01 now contains secondary area palettes under More while keeping Marker colou
 
 ## Acceptance criteria
 
-- Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.
+- [ ] Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.
 
 ## Context and sources
 

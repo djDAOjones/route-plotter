@@ -56,18 +56,80 @@
     });
   }
 
+  // PROG-02: a criterion's words as written, its `code` spans set as code, as text.
+  function words(node, text) {
+    String(text).split('`').forEach(function (part, i) {
+      if (!part) return;
+      node.appendChild(i % 2 ? el('code', {}, part) : document.createTextNode(part));
+    });
+    return node;
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  // PROG-02: how many of an item's criteria are met, as a bar whose words are its text alternative.
+  function meter(criteria) {
+    var box = el('span', { class: 'rp-meter' });
+    var bar = el('span', { class: 'rp-meter-bar', 'aria-hidden': 'true' });
+    var fill = el('span');
+    fill.style.width = (criteria.total ? (criteria.met / criteria.total) * 100 : 0) + '%';
+    bar.appendChild(fill);
+    box.appendChild(bar);
+    box.appendChild(el('span', { class: 'rp-meter-text' }, criteria.met + ' of ' + criteria.total + ' met'));
+    return box;
+  }
+
+  // PROG-02: the drop-down's list: each criterion with its tick, the build checks summed in one last line.
+  function criteriaList(criteria) {
+    var list = el('ul', { class: 'rp-crit' });
+    criteria.shown.forEach(function (criterion) {
+      var li = el('li', { 'data-met': criterion.met ? 'true' : 'false' });
+      li.appendChild(el('span', { class: 'rp-tick', 'aria-hidden': 'true' }, criterion.met ? '\u2713' : '\u25CB'));
+      li.appendChild(el('span', { class: 'rp-sr' }, criterion.met ? 'Met: ' : 'Not met yet: '));
+      list.appendChild(words(li, criterion.text));
+    });
+    if (criteria.process.total) {
+      list.appendChild(el('li', { class: 'rp-crit-process' }, (criteria.shown.length ? 'and ' : '') +
+        plural(criteria.process.total, 'build check', 'build checks') + ', ' + criteria.process.met + ' met'));
+    }
+    return list;
+  }
+
   function drawItems(data) {
     var body = document.getElementById('items');
     body.replaceChildren();
+    var columns = document.querySelectorAll('#items-heading ~ .rp-table-wrap thead th').length || 6;
     data.phases.forEach(function (phase, index) {
       phase.items.forEach(function (item) {
         var row = el('tr');
+        cell(row, item.id, 'rp-code');
         cell(row, (index + 1) + '. ' + phase.name);
-        cell(row, item.name);
-        cell(row, '').appendChild(pill(item.status));
+        var name = el('div', { class: 'rp-name' });
+        name.appendChild(el('span', {}, item.name));
+        cell(row, '').appendChild(name);
+        var status = cell(row, '');
+        status.appendChild(pill(item.status));
         cell(row, short(item.done), 'rp-date');
         cell(row, short(item.since), 'rp-date');
         body.appendChild(row);
+        var criteria = item.criteria;
+        if (!criteria) return;
+        if (item.status === 'In progress' || item.status === 'Needs sign-off') status.appendChild(meter(criteria));
+        var id = 'criteria-' + item.id;
+        var toggle = el('button', { type: 'button', class: 'rp-toggle', 'aria-expanded': 'false', 'aria-controls': id });
+        toggle.appendChild(el('span', {}, plural(criteria.total, 'criterion', 'criteria')));
+        toggle.appendChild(el('span', { class: 'rp-sr' }, ' for ' + item.name));
+        name.appendChild(toggle);
+        var more = el('tr', { class: 'rp-crit-row', id: id });
+        more.hidden = true;
+        var all = el('td', { colspan: String(columns) });
+        all.appendChild(criteriaList(criteria));
+        more.appendChild(all);
+        body.appendChild(more);
+        toggle.addEventListener('click', function () {
+          var open = toggle.getAttribute('aria-expanded') !== 'true';
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          more.hidden = !open;
+        });
       });
     });
   }

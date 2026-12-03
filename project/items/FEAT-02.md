@@ -6,11 +6,11 @@ The annotated diagram preset needs areas that appear in sequence at stops (Q24's
 
 ## Acceptance criteria
 
-- Per stop: a circle, a rectangle or a drawn shape, with its line style and appearance over time; the drawing and editing tools rewritten as the feature's editor part.
-- One folder and one line in each catalogue (M1).
-- Its controls' half of "what the interface can author, a project can open" (the plan's §15, rule 6).
-- It changes only these paths: src/features/highlighted-areas/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] Per stop: a circle, a rectangle or a drawn shape, with its line style and appearance over time; the drawing and editing tools rewritten as the feature's editor part.
+- [ ] One folder and one line in each catalogue (M1).
+- [ ] Its controls' half of "what the interface can author, a project can open" (the plan's §15, rule 6).
+- [ ] It changes only these paths: src/features/highlighted-areas/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

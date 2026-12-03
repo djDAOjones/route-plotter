@@ -6,11 +6,11 @@ The document reveal preset uncovers "an image of a document ... step by step as 
 
 ## Acceptance criteria
 
-- Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.
-- The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).
-- One folder and one line in each catalogue (M1).
-- It changes only these paths: src/features/reveal-background/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.
+- [ ] The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).
+- [ ] One folder and one line in each catalogue (M1).
+- [ ] It changes only these paths: src/features/reveal-background/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

@@ -6,11 +6,11 @@ A label's fade is half a second on a route with no pauses and shorter on one wit
 
 ## Acceptance criteria
 
-- Under `fade in` and `fade in and out`, a label's fade lasts 500 ms of the lead's moving time, whatever the route's pauses.
-- The tests hold the review's case (500, not 312) and a route with no pauses unchanged.
-- Wherever a comparison with v3 pins the old figure, it is changed with the reason written beside it.
-- Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [ ] Under `fade in` and `fade in and out`, a label's fade lasts 500 ms of the lead's moving time, whatever the route's pauses.
+- [ ] The tests hold the review's case (500, not 312) and a route with no pauses unchanged.
+- [ ] Wherever a comparison with v3 pins the old figure, it is changed with the reason written beside it.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 

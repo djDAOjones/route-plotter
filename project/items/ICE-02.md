@@ -6,7 +6,7 @@ Import-time Okabe-Ito/UoN palette conversion. Promote only on user demand; photo
 
 ## Acceptance criteria
 
-- Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.
+- [ ] Complete the outcome in Intent within the canon line's constraints; the canon text below is the record, and the owner's notes in it stand.
 
 ## Context and sources
 

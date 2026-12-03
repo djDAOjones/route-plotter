@@ -603,12 +603,14 @@ describe('the gate as wired in this repository', () => {
     // and coverage file in project/a11y/ are v4's (A11Y), so v4's files that run and read them name
     // no record path, and the pack's own files are read here as v4's. The measures script (STACK-04)
     // cites, in a comment, the two reviews its v3 figures were counted from; it reads no record file.
+    // PROG-02: the progress page's process-line patterns spell the ledger's command to match it in
+    // item criteria; it is pattern data, not a dependency, and nothing runs or reads that path.
     const known = new Set([
       'v3/src/services/HTMLExportService.js UI-STANDARDS.md', 'v3/src/app/privacy.js project/',
       'v3/scripts/restart.sh DEV-INFRASTRUCTURE.md', 'v3/scripts/perf-harness.js DEV-INFRASTRUCTURE.md',
       'v3/package.json tools/',
       '.dependency-cruiser.cjs README.md', 'eslint.base.mjs README.md', 'vite.config.mjs README.md',
-      'scripts/measures.mjs reviews/'
+      'scripts/measures.mjs reviews/', 'progress/process-lines.json tools/'
     ]);
     const found = [];
     for (const path of tracked) {
