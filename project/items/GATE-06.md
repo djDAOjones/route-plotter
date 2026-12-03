@@ -17,7 +17,7 @@ A sweep on 2026-12-03 found tests that can fail with no bug in the code, because
 
 Updated: 2026-12-03
 
-Next step: Build the three fixes, one commit each, each with its plant.
+Next step: Codex (gpt-6-astra) reviews the pushed range read-only; the owner merges. The close (the trajectory line, the backlog line checked) follows the merge, since this pull request does not touch `project/trajectory.md`.
 
 Open question: None.
 
@@ -33,3 +33,6 @@ Open question: None.
 ## Notes
 
 - 2026-12-03 — Filed from the chance sweep of 2026-12-03 (Claude's reading, two refuters each, no diff applied). The owner chose, by card at 15:47 UTC, the label "One small PR off main (Recommended)" for the three candidates. The ID GATE-06 is the orchestrator's choice; sub-chat 227 builds it.
+- 2026-12-03 — The-echo, run on Chromium as the gate runs Playwright (its configuration and server, the journey alone by `--grep`, `--repeat-each`): 20 of 20 passed before any change. A 200 ms busy wait in one animation frame of the sampled second, from the test side only, failed it 10 of 10 ("gained 1062 ms over 1167 ms of frames": the playhead's 100 ms cap against the raw clock). The fix, as the sweep proposed: the clock sums each frame's interval up to 100 ms. After it the same stall passed 5 of 5 at each of frames 1, 2, 3, 30, 58 and 59, and with a 1,000 ms stall, and 20 of 20 passed with none. Plants in the player, each alone: advance × 0.9, failed with and without the stall; stopping at 0.5 s, and at 1.2 s, failed; going back 40 ms every 20 frames failed.
+- 2026-12-03 — The gesture property: a fixed sequence, run first as fast-check's example, chosen over the sweep's fresh rounds, which make a miss rarer, not impossible. Run alone it reaches a commit, a cancel and a tap once each; with `numRuns` 301, 301 runs ran and the example once, so 300 random runs follow it. Plants in the binding: a drag threshold no move crosses, and a drag's up giving a cancel, fail the commit reach check; a cancel input giving a finish fails the per-run cancel check.
+- 2026-12-03 — The graph property: the sweep's sequence, kept as proposed, run first as an example. Run alone it passes every reach check (all 15 refusals, both edges, an unchanged edit, a change by all 14 edits); with `numRuns` RUNS + 1, 301 runs ran and the example once. Plants in `graph.ts`: join's already-joined, or its no-such-point, given back as the route, each fails the refusals check. The runs and plants are in the lane's PROBE-227 folder.
