@@ -85,7 +85,7 @@ describe('v3’s storage', () => {
       const nextId = (() => { let n = 0; return () => `id${++n}`; })();
       const tabA = createRecovery({ store, locks, decode: decodeHeader });
       const tabB = createRecovery({ store, locks, decode: decodeHeader });
-      expect(await tabA.start('session-a')).toBe(true);
+      expect(await tabA.start('session-a')).toEqual({ ok: true });
       expect(await tabA.write({ scene: newScene(nextId), images: [] }, 1)).toEqual({ ok: true });
       await tabA.stop();
       expect((await tabB.offers()).map(({ id }) => id)).toEqual(['session-a']);

@@ -6,8 +6,9 @@ import { decodeHeader } from '../io/fixtures';
 import { saveProject } from '../io/save';
 import { openDatabase } from './indexeddb';
 import type { Store } from './indexeddb';
-import { STORES } from './names';
+import { lockName, STORES } from './names';
 import { createRecovery, RECOVERY_WORDS } from './recovery';
+import type { Locks } from './recovery';
 import { fakeIndexedDb, memoryLocks } from './standins';
 
 function scene(): Scene {
@@ -47,7 +48,7 @@ describe('recovery', () => {
     const a = tab();
     const b = tab();
     const written = scene();
-    expect(await a.start('a')).toBe(true);
+    expect(await a.start('a')).toEqual({ ok: true });
     expect(await a.write({ scene: written, images: [] }, 100)).toEqual({ ok: true });
     await a.stop();
     expect(await b.offers()).toEqual([{ kind: 'restorable', id: 'a', savedAt: 100 }]);
@@ -59,10 +60,10 @@ describe('recovery', () => {
     const { store, tab } = await browser();
     const a = tab();
     const b = tab();
-    expect(await a.start('a')).toBe(true);
+    expect(await a.start('a')).toEqual({ ok: true });
     expect(await a.write({ scene: scene(), images: [] }, 1)).toEqual({ ok: true });
     const before = await stored(store, 'a');
-    expect(await b.start('a')).toBe(false);
+    expect(await b.start('a')).toEqual({ ok: false, message: RECOVERY_WORDS.sessionTaken });
     expect(await b.offers()).toEqual([]);
     expect(await b.restore('a')).toEqual({ ok: false, message: RECOVERY_WORDS.sessionTaken });
     expect(await b.discard('a')).toEqual({ ok: false, message: RECOVERY_WORDS.sessionTaken });
@@ -79,7 +80,7 @@ describe('recovery', () => {
     await a.stop();
     const b = tab();
     expect((await b.restore('a')).ok).toBe(true);
-    expect(await a.start('a')).toBe(false);
+    expect(await a.start('a')).toEqual({ ok: false, message: RECOVERY_WORDS.sessionTaken });
     expect(await b.write({ scene: scene(), images: [] }, 2)).toEqual({ ok: true });
   });
 
@@ -137,5 +138,126 @@ describe('recovery', () => {
     await c.start('own');
     await c.write({ scene: scene(), images: [] }, 20);
     expect((await c.offers()).map(({ id }) => id)).toEqual(['early', 'late']);
+  });
+});
+
+/** Two tabs of one browser whose database notes, at each put, the key and whether its session's lock was held then. */
+async function watchedBrowser() {
+  const { store, locks } = await browser();
+  const puts: [string, boolean][] = [];
+  const watched: Store = {
+    ...store,
+    put: (name, key, value) => {
+      puts.push([key, locks.held.has(lockName(key))]);
+      return store.put(name, key, value);
+    },
+  };
+  const tab = () => createRecovery({ store: watched, locks, decode: decodeHeader });
+  return { store, locks, tab, puts };
+}
+
+describe('recovery, calls that overlap in one tab', () => {
+  it('a write begun before start of another session lands in its own session, under its lock, never in the new one', async () => {
+    const { store, locks, tab, puts } = await watchedBrowser();
+    const a = tab();
+    expect(await a.start('A')).toEqual({ ok: true });
+    const written = a.write({ scene: scene(), images: [] }, 1);
+    const started = a.start('B');
+    expect(await written).toEqual({ ok: true });
+    expect(await started).toEqual({ ok: true });
+    expect(puts).toEqual([['A', true]]);
+    expect(await stored(store, 'A')).toMatchObject({ savedAt: 1 });
+    expect(await stored(store, 'B')).toBeUndefined();
+    expect([...locks.held]).toEqual([lockName('B')]);
+  });
+
+  it('a write begun before stop lands in its own session, and the session is let go only after it', async () => {
+    const { store, locks, tab, puts } = await watchedBrowser();
+    const a = tab();
+    await a.start('A');
+    const written = a.write({ scene: scene(), images: [] }, 1);
+    const stopped = a.stop();
+    const late = a.write({ scene: scene(), images: [] }, 2);
+    expect(await written).toEqual({ ok: true });
+    await stopped;
+    expect(await late).toEqual({ ok: false, message: RECOVERY_WORDS.noSession });
+    expect(puts).toEqual([['A', true]]);
+    expect(await stored(store, 'A')).toMatchObject({ savedAt: 1 });
+    expect([...locks.held]).toEqual([]);
+    expect((await tab().offers()).map(({ id }) => id)).toEqual(['A']);
+  });
+
+  it('a write begun before a restore lands in its own session, under its lock, not in the restored one', async () => {
+    const { store, locks, tab, puts } = await watchedBrowser();
+    const other = tab();
+    await other.start('C');
+    await other.write({ scene: scene(), images: [] }, 5);
+    await other.stop();
+    const before = await stored(store, 'C');
+    const a = tab();
+    await a.start('A');
+    const written = a.write({ scene: scene(), images: [] }, 1);
+    const restored = a.restore('C');
+    expect(await written).toEqual({ ok: true });
+    expect((await restored).ok).toBe(true);
+    expect(puts).toEqual([['C', true], ['A', true]]);
+    expect(await stored(store, 'A')).toMatchObject({ savedAt: 1 });
+    expect(await stored(store, 'C')).toEqual(before);
+    expect([...locks.held]).toEqual([lockName('C')]);
+  });
+});
+
+describe('recovery, when the browser fails it', () => {
+  it('lists a record whose read is rejected as kept, with words, and goes on listing the rest', async () => {
+    const { store, locks, tab } = await browser();
+    const good = tab();
+    await good.start('good');
+    await good.write({ scene: scene(), images: [] }, 10);
+    await good.stop();
+    await store.put(STORES.sessions, 'refused', { savedAt: 5, bytes: new Uint8Array([1]) });
+    await store.put(STORES.sessions, 'refused-later', { savedAt: 7, bytes: new Uint8Array([1]) });
+    let laterReads = 0;
+    const failing: Store = {
+      ...store,
+      get: (name, key) => {
+        if (key === 'refused') return Promise.reject(new Error('The browser’s storage could not read this.'));
+        if (key === 'refused-later' && ++laterReads > 1) return Promise.reject(new Error('The browser’s storage could not read this.'));
+        return store.get(name, key);
+      },
+    };
+    const b = createRecovery({ store: failing, locks, decode: decodeHeader });
+    expect(await b.offers()).toEqual([
+      { kind: 'kept', id: 'refused', savedAt: null, message: RECOVERY_WORDS.unreadable },
+      { kind: 'kept', id: 'refused-later', savedAt: 7, message: RECOVERY_WORDS.unreadable },
+      { kind: 'restorable', id: 'good', savedAt: 10 },
+    ]);
+    expect(await b.restore('refused')).toEqual({ ok: false, message: RECOVERY_WORDS.unreadable });
+    expect((await store.keys(STORES.sessions)).sort()).toEqual(['good', 'refused', 'refused-later']);
+    expect([...locks.held]).toEqual([]);
+  });
+
+  it('answers a refused lock request in words and changes nothing, whether the request rejects or throws', async () => {
+    const { store, tab } = await browser();
+    const a = tab();
+    await a.start('kept');
+    await a.write({ scene: scene(), images: [] }, 3);
+    await a.stop();
+    const before = await stored(store, 'kept');
+    const managers: Locks[] = [
+      { request: () => Promise.reject(new DOMException('Web Locks are not allowed here.', 'SecurityError')) },
+      { request: () => { throw new TypeError('navigator.locks is not available.'); } },
+    ];
+    for (const locks of managers) {
+      const b = createRecovery({ store, locks, decode: decodeHeader });
+      const refused = { ok: false, message: RECOVERY_WORDS.locksRefused };
+      expect(await b.start('new')).toEqual(refused);
+      expect(await b.write({ scene: scene(), images: [] }, 4)).toEqual({ ok: false, message: RECOVERY_WORDS.noSession });
+      expect(await b.offers()).toEqual([{ kind: 'kept', id: 'kept', savedAt: null, message: RECOVERY_WORDS.locksRefused }]);
+      expect(await b.restore('kept')).toEqual(refused);
+      expect(await b.discard('kept')).toEqual(refused);
+      await b.stop();
+    }
+    expect(await store.keys(STORES.sessions)).toEqual(['kept']);
+    expect(await stored(store, 'kept')).toEqual(before);
   });
 });
