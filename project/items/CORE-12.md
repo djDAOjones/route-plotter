@@ -19,9 +19,9 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-03
+Updated: 2026-12-04
 
-Next step: Start once CORE-05 has merged; it may run beside CORE-06.
+Next step: Stage 1 after CORE-18; stage 3 after stages 1 and 2 (sub-chat 244's plan of seven stages).
 
 Open question: None.
 
@@ -40,3 +40,4 @@ Open question: None.
 - 2026-11-27 — Moved here from CORE-06 by D277 (provisional, stands unless the owner objects), owed from CORE-05's close, because the first setting slider arrives with these panels: DEF-42.1's page half, a setting slider being dragged rebuilds the timing at most once a frame; and the proof that a new setting gets a new Carbon slider.
 - 2026-12-03 — Three requirements from the owner's D301 answer (2 Dec 2026, by question cards: he asked "what is your opinion on best ux?" and chose "Yes, all three (Recommended)"), written into the criteria by CORE-13 stage 7 (D305): in the stop panel's Marker section (and, by the orchestrator's brief 219, not the owner's words, its Label section), an unset field shows the route's value faintly ("as route"), each field has "reset to route", and a field can be set on several selected stops at once. With Codex 206's note (Q4) that the Lead section shows the head's "line's colour" choice.
 - 2026-12-04 — D322 (the orchestrator's choice, standing unless the owner objects; listed for his review): the seventh criterion's paths are widened to add src/editor/App.tsx, src/editor/kit/, src/editor/shell/settings.ts, src/editor/store/command.ts (each with its tests), src/core/model/commands/order.ts (with its test) and scripts/measures.mjs, since filling a slot edits App.tsx, the kit has no choice or colour control, the shell's fitter fits numbers only, no command sets or clears a field on several stops or reorders, and M5 is owed in scripts/measures.mjs (sub-chat 244's plan, "What the code says first").
+- 2026-12-04 — Stage 2 of seven built (sub-chat 245), nothing mounted: the kit's `Setting` takes any kind of value; a choice (Carbon's large `Select`), a colour (swatches, the house's own on Carbon's tokens since Carbon has none, each a 44 px target with a 3:1 edge) and a switch for a setting, their logic in `src/editor/kit/choices.ts`; the shell's fitter fits any field kind; the stop fitter (`stopSetting`) shows the route's value while no selected stop holds one ("as route"), nothing while they differ, sets a field on every selected stop as one step and resets it to the route; the commands `setPointSetting` and `clearPointSetting`. Left to stages 3 to 5: the panels that mount them, "as route" shown faintly, the swatch lists and contrast measured on the page. No criterion is wholly met yet.
