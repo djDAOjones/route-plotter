@@ -148,6 +148,29 @@ describe('CORE-13.5: the memo keeps a shaped line drawn while its four stops sta
     }
   });
 
+  it('a two-way line walked the other way, its stops swapped, is drawn afresh: the way it is walked is in the key', () => {
+    // A–B walked A to B, then the same line object with A and B's places swapped and walked from B: the places walked
+    // are the same, left to right, but the line's saved orientation, and so its seed, differ.
+    const base = route('squiggle', [0.2, 0.7]);
+    const [a, b] = base.points;
+    const line = base.lines[0];
+    if (a === undefined || b === undefined || line === undefined) throw new Error('the route has two stops and a line');
+    const twoWay = { ...line, direction: 'both ways' as const };
+    const r = frozen({ ...base, lines: [twoWay] });
+    const first = drawn(r).get(line.id)?.samples;
+    const swapped = frozen({
+      ...r,
+      points: [{ ...a, x: b.x, y: b.y }, { ...b, x: a.x, y: a.y }],
+      lines: r.lines,
+      leadStart: b.id,
+    });
+    expect(leadWalk(swapped).walked.map((step) => step.from)).toEqual([b.id]);
+    const shapes = drawn(swapped);
+    expect(shapes.get(line.id)).toEqual(fresh(swapped).get(line.id));
+    expect(shapes.get(line.id)?.samples).not.toBe(first);
+    expect(shapes.get(line.id)?.samples).not.toEqual(first);
+  });
+
   it('a line not frozen is drawn afresh each time, and nothing of it is kept', () => {
     const r = route('squiggle', xs);
     const line = r.lines[0]?.id ?? '';

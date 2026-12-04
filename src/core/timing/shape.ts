@@ -133,7 +133,8 @@ type RouteLook = Partial<ShapeLook>;
  * sample yet which keeps both its authored ends. So the route's plain (run) samples never pass `budget` while it has
  * at most half as many lines, as every route the model allows has (LIMITS.lines is 20,000 against SAMPLE_BUDGET's 50,000). A point the route
  * does not hold is a fault in the caller, so it throws: a scene that has passed its open check never has one. Each
- * line's shape is its own where it holds one, else the route's; shaped lines' own samples are outside `budget` (D316); the wave size and frequency are the route's (D294).
+ * line's shape is its own where it holds one, else the route's; shaped lines' own samples are outside `budget`
+ * (D316); the wave size and frequency are the route's (D294).
  * The shape is laid from the line's saved `from` end, whichever way the lead walks it, so it is the same line either
  * way, and seeded from the line's id and its two ends' positions alone. A shaped line's samples are its own
  * (`ownSamples`, CORE-13.5, D316), so how many waves it has room for, and its wobble, change only with its own look or
