@@ -61,7 +61,17 @@
 // joins it from the selected one, and Escape clears the selection. pointer-cancellation reads the preview while a press
 // is held, after a press moved off and after a whole press (2.5.2).
 
-const ORIGIN = 'http://127.0.0.1:4173';
+// GATE-04 (D317): the run's port, 4173 unless ACCESSIBILITY_PORT names another, so two runs can pass side by side on
+// one machine. Not an A11Y_ name: tools/a11y-run.mjs's childEnv drops those, and the run's workers read this file too.
+const PORT = runPort(process.env.ACCESSIBILITY_PORT);
+function runPort(value) {
+  if (value === undefined || value === '') return 4173;
+  if (!/^\d+$/.test(value) || Number(value) < 1024 || Number(value) > 65535) {
+    throw new Error(`ACCESSIBILITY_PORT must be a whole number from 1024 to 65535, not ${JSON.stringify(value)}`);
+  }
+  return Number(value);
+}
+const ORIGIN = `http://127.0.0.1:${PORT}`;
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
 const READING = ['Route Plotter', 'Preview', 'Timeline', 'Add at least two points to a route to play.'];
@@ -1262,7 +1272,7 @@ async function tabOrder(page, tab) {
 export default {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
-  server: { command: 'npm run preview -- --port 4173 --strictPort --configLoader native', url: ORIGIN },
+  server: { command: `npm run preview -- --port ${PORT} --strictPort --configLoader native`, url: ORIGIN },
   // Source the lint step reads with the project's ESLint configuration, which imports eslint.a11y.mjs.
   lint: ['src'],
   // The house target size for SUP03, in CSS px.
