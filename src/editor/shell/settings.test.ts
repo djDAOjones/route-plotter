@@ -1,12 +1,12 @@
 // CORE-05, stage 4: the kit's slider and number field on the real store, through the shell's fitting. These are the
 // logic halves of DEF-97 and DEF-20.1 and the item's check "a slider dragged and paused makes one undo entry"; their
 // page halves (a real input, a real thumb) are stage 4's second chat's and stage 5's accessibility run.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createChoice, createColour } from '../kit/choices';
-import { createNumberField, createSlider, type Setting } from '../kit/controls';
+import { createNumberField, createSlider, type Begun, type Setting } from '../kit/controls';
 import { addRoute, removeRoute, setPointSetting, setRouteSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import { routeSetting, sceneSetting, stopSetting, WORDS } from './settings';
@@ -386,5 +386,38 @@ describe('the stop fitter: "as route", several stops, "reset to route" (CORE-12 
     const gone = stopSetting(store, route, ['gone'], 'markerSize', (each) => each.settings.markers.size);
     expect([gone.read(), gone.whose(), gone.begin()]).toEqual([undefined, undefined, { ok: false, why: WORDS.missing }]);
     expect(gone.reset()).toEqual({ ok: false, why: WORDS.missing });
+  });
+
+  it('tells a mix from "as route" and own, and fits a slider as any setting of numbers', () => {
+    const { store, route, ids, size } = setUp();
+    expectTypeOf(size).toExtend<Setting>();
+    expect(size.mixed()).toBe(false);
+    store.dispatch(setPointSetting(route, [ids[0] ?? ''], 'markerSize', 6));
+    expect(size.mixed()).toBe(true);
+    store.dispatch(setPointSetting(route, ids, 'markerSize', 6));
+    expect([size.mixed(), size.whose()]).toEqual([false, 'own']);
+  });
+
+  it('shows a stop’s picture as none while neither it nor the route has one, and still begins an edit', () => {
+    const { store, route, ids } = setUp();
+    const picture = stopSetting(store, route, ids, 'markerPicture', (each) => each.settings.markers.picture);
+    expectTypeOf<ReturnType<typeof picture.read>>().toEqualTypeOf<string | null | undefined>();
+    expectTypeOf<ReturnType<typeof picture.begin>>().toEqualTypeOf<Begun<string>>();
+    expect([picture.read(), picture.whose(), picture.mixed()]).toEqual([null, 'as route', false]);
+    const begun = picture.begin();
+    expect(begun.ok).toBe(true);
+    if (begun.ok) expect(begun.edit.cancel()).toEqual({ ok: true, changed: false });
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('shows nothing, no mix, and refuses an edit and a reset with its route removed or no stop selected', () => {
+    const { store, route, ids } = setUp();
+    const none = stopSetting(store, route, [], 'markerSize', (each) => each.settings.markers.size);
+    const kept = stopSetting(store, route, ids, 'markerSize', (each) => each.settings.markers.size);
+    store.dispatch(removeRoute(route));
+    for (const each of [none, kept]) {
+      expect([each.read(), each.whose(), each.mixed(), each.begin()]).toEqual([undefined, undefined, false, { ok: false, why: WORDS.missing }]);
+      expect(each.reset()).toEqual({ ok: false, why: WORDS.missing });
+    }
   });
 });

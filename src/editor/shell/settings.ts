@@ -11,6 +11,7 @@ import {
   setPointSetting,
   setRouteSetting,
   setSceneSetting,
+  stopsLabel,
   type Command,
   type Refusal,
   type StopOwnKey,
@@ -72,17 +73,22 @@ function fitSetting<V>(
     begin: (): Begun<V> => {
       const found = read(store.getState().project);
       if (found === undefined) return { ok: false, why: WORDS.missing };
-      const begun = store.begin(change(found).label);
-      if (!begun.ok) return { ok: false, why: wordsFor(begun.refusal) };
-      const { gesture } = begun;
-      return {
-        ok: true,
-        edit: {
-          set: (next) => resultOf(gesture.apply(change(next))),
-          commit: () => resultOf(gesture.commit()),
-          cancel: () => resultOf(gesture.cancel()),
-        },
-      };
+      return beginOn(store, change(found).label, change);
+    },
+  };
+}
+
+/** The store's gesture begun under `label`, its edit setting the value through `change`. */
+function beginOn<V>(store: Store, label: string, change: (value: V) => Command): Begun<V> {
+  const begun = store.begin(label);
+  if (!begun.ok) return { ok: false, why: wordsFor(begun.refusal) };
+  const { gesture } = begun;
+  return {
+    ok: true,
+    edit: {
+      set: (next) => resultOf(gesture.apply(change(next))),
+      commit: () => resultOf(gesture.commit()),
+      cancel: () => resultOf(gesture.cancel()),
     },
   };
 }
@@ -125,27 +131,33 @@ type Whose = 'own' | 'as route' | 'mixed';
 
 /**
  * A stop field's `Setting` over the selected stops (CORE-12 stage 2, D301): it reads each stop's own value where all
- * hold the same one, the route's (`asRoute`, read from the route each time) where none holds one, and nothing (a mix)
+ * hold the same one, what an empty field draws (`asRoute`, read each time) where none holds one, and nothing (a mix)
  * otherwise; an edit sets the field on every selected stop as one step; `reset` empties it on all of them, so each
- * shows the route's value again ("reset to route"). `whose` says which, for the panel's "as route" line.
+ * draws as an empty field does again ("reset to route"). `whose` says which, for the panel's "as route" line; `mixed`
+ * tells a mix from a stop or route gone. `V` is what an edit sets (a stop's own value, never empty); `Shown` is what
+ * `read` gives, wider where an empty field draws as nothing: a stop's picture, whose route may have none (null).
  */
-export interface StopSetting<V> extends Setting<V> {
+export interface StopSetting<V, Shown = V> extends Omit<Setting<V>, 'read' | 'mixed'> {
+  read(): Shown | undefined;
+  mixed(): boolean;
   whose(): Whose | undefined;
   reset(): Result;
 }
 
 /**
- * The fitter for one stop field over `pointIds` on the route `routeId`. `asRoute` is what the field shows when a stop
- * holds none: the route's own value, as the feature's model reads it (`lookOf` in markers and labels). Nothing to show
- * when the route or a stop is gone, or no stop is selected.
+ * The fitter for one stop field over `pointIds` on the route `routeId`. `asRoute` is what the field draws when a stop
+ * holds none, as the feature's model reads it (`lookOf` in markers and labels): the route's own value for most fields,
+ * none for a picture when the route has none, and a fixed value, not the route's, for the marker's rotation (upright)
+ * and turn (0), which the route has no setting for (markers/model/look.ts). Nothing to show when the route or a stop is
+ * gone, or no stop is selected.
  */
-export function stopSetting<K extends StopOwnKey>(
+export function stopSetting<K extends StopOwnKey, A extends Point[K] = Own<K>>(
   store: Store,
   routeId: string,
   pointIds: readonly string[],
   key: K,
-  asRoute: (route: Route) => Own<K>,
-): StopSetting<Own<K>> {
+  asRoute: (route: Route) => A,
+): StopSetting<Own<K>, Own<K> | A> {
   const found = (project: Project): { route: Route; values: Point[K][] } | undefined => {
     const route = project.scene.routes.find((each) => each.id === routeId);
     if (route === undefined || pointIds.length === 0) return undefined;
@@ -164,25 +176,23 @@ export function stopSetting<K extends StopOwnKey>(
     if (rest.some((value) => value !== first)) return 'mixed';
     return first === null ? 'as route' : 'own';
   };
-  const read = (project: Project): Own<K> | undefined => {
+  const read = (project: Project): Own<K> | A | undefined => {
     const here = found(project);
     const whose = whoseIn(project);
     if (here === undefined || whose === 'mixed') return undefined;
     const first = here.values[0];
     return first === null || first === undefined ? asRoute(here.route) : first;
   };
-  // A mix has no one value to begin from, yet a pick sets every stop; so the edit begins from the route's value.
-  const fitted = fitSetting<Own<K>>(
-    store,
-    (project) => {
-      const here = found(project);
-      return here === undefined ? undefined : (read(project) ?? asRoute(here.route));
-    },
-    (value) => setPointSetting(routeId, pointIds, key, value),
-  );
   return {
-    ...fitted,
     read: () => read(store.getState().project),
+    subscribe: (listener) => store.subscribe(listener),
+    // A mix, or a field that draws as nothing, has no one value to begin from, yet a pick sets every stop; the edit's
+    // step is named for the stops alone, so it begins wherever the stops are all there.
+    begin: (): Begun<Own<K>> =>
+      found(store.getState().project) === undefined
+        ? { ok: false, why: WORDS.missing }
+        : beginOn(store, stopsLabel(pointIds), (value: Own<K>) => setPointSetting(routeId, pointIds, key, value)),
+    mixed: () => whoseIn(store.getState().project) === 'mixed',
     whose: () => whoseIn(store.getState().project),
     reset: () => resultOf(store.dispatch(clearPointSetting(routeId, pointIds, key))),
   };

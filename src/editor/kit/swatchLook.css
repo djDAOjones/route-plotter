@@ -1,9 +1,19 @@
 /* CORE-12, stage 2: SettingColour's swatches, on Carbon's tokens. Each is a 44 px target (UI-06 B-01) whose chip has a
    2 px edge in border-inverse, 3:1 or more on Carbon's surfaces (UI-06 B-13). The radio is laid, transparent, over the
-   whole swatch, so the box pressed and the box focused are one; focus shows Carbon's focus ring round the chip. */
+   whole swatch, so the box pressed and the box focused are one.
+   Picked and focused paint apart, so a picked swatch with focus shows both: picked is a ring inside the chip (a 2 px
+   gap in the background, then 2 px of border-inverse), focus is Carbon's focus ring outside it (2 px clear, then
+   2 px of the focus token), drawn as an outline, which forced colours keep. In forced colours the chip keeps its own
+   colour (forced-color-adjust: none, else every swatch would be the same), its edge and picked ring take CanvasText
+   and Canvas, and focus takes Highlight (choiceControls.test.ts reads these rules). */
 .rp-swatches__row { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-02, 0.25rem); }
 .rp-swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
 .rp-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .rp-swatch__chip { inline-size: 32px; block-size: 32px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
-.rp-swatch input:checked + .rp-swatch__chip { outline: 2px solid var(--cds-border-inverse, #161616); outline-offset: 2px; }
-.rp-swatch input:focus-visible + .rp-swatch__chip { box-shadow: 0 0 0 2px var(--cds-background, #ffffff), 0 0 0 4px var(--cds-focus, #0f62fe); }
+.rp-swatch input:checked + .rp-swatch__chip { box-shadow: inset 0 0 0 2px var(--cds-background, #ffffff), inset 0 0 0 4px var(--cds-border-inverse, #161616); }
+.rp-swatch input:focus-visible + .rp-swatch__chip { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .rp-swatch__chip { forced-color-adjust: none; border-color: CanvasText; }
+  .rp-swatch input:checked + .rp-swatch__chip { box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px CanvasText; }
+  .rp-swatch input:focus-visible + .rp-swatch__chip { outline-color: Highlight; }
+}

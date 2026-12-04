@@ -1,7 +1,7 @@
 // CORE-12, stage 2: the choice, colour and switch logic at its limits (CORE-12 criterion 5's groundwork), on a setting
 // held in memory that counts its steps as the store does (a step only when the value changes, D170).
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, createChoice, createColour, createToggle, NOT_A_COLOUR, notAChoice } from './choices';
+import { contrastRatio, createChoice, createColour, createToggle, MIXED, NOT_A_COLOUR, NOT_AVAILABLE, notAChoice, refusalOf, unheldWords } from './choices';
 import type { Setting } from './controls';
 
 function held<V>(start: V | undefined, accept: (value: V) => boolean = () => true) {
@@ -28,6 +28,25 @@ function held<V>(start: V | undefined, accept: (value: V) => boolean = () => tru
     },
   };
   return { setting, log };
+}
+
+/** Stops that differ: nothing to show, yet a pick sets them all (the stop fitter's mix). */
+function mixed(): { setting: Setting<string>; sets: string[] } {
+  const sets: string[] = [];
+  const setting: Setting<string> = {
+    read: () => (sets.length === 0 ? undefined : sets.at(-1)),
+    mixed: () => sets.length === 0,
+    subscribe: () => () => undefined,
+    begin: () => ({
+      ok: true,
+      edit: {
+        set: (next) => (sets.push(next), { ok: true, changed: true }),
+        commit: () => ({ ok: true, changed: true }),
+        cancel: () => ({ ok: true, changed: false }),
+      },
+    }),
+  };
+  return { setting, sets };
 }
 
 const STYLES = ['dot', 'square', 'flag'] as const;
@@ -86,6 +105,28 @@ describe('a colour', () => {
     expect(colour.shown()).toEqual({ hex: '#336699', swatch: null });
   });
 
+  it('picking the colour held, in another case, keeps it as spelt and makes no step', () => {
+    const { setting, log } = held('#D55E00');
+    const colour = createColour(setting, SWATCHES);
+    expect(colour.choose('#d55e00')).toEqual({ ok: true, changed: false });
+    expect(colour.choose('#D55E00')).toEqual({ ok: true, changed: false });
+    expect(setting.read()).toBe('#D55E00');
+    expect(log.steps).toBe(0);
+  });
+
+  it('over stops that differ, a pick sets them all to it', () => {
+    const { setting, sets } = mixed();
+    expect(createColour(setting, SWATCHES).choose('#D55E00')).toEqual({ ok: true, changed: true });
+    expect(sets).toEqual(['#d55e00']);
+  });
+
+  it('says the colour in words: swatch and hex, hex alone, Mixed, or not available', () => {
+    expect(createColour(held('#D55E00').setting, SWATCHES).said()).toBe(`${SWATCHES[2]?.name ?? ''}, #d55e00`);
+    expect(createColour(held('#336699').setting, SWATCHES).said()).toBe('#336699');
+    expect(createColour(mixed().setting, SWATCHES).said()).toBe(MIXED);
+    expect(createColour(held<string>(undefined).setting, SWATCHES).said()).toBe(NOT_AVAILABLE);
+  });
+
   it('refuses anything but # and six hex digits, in words, and changes nothing', () => {
     const { setting, log } = held('#ffffff');
     const colour = createColour(setting, SWATCHES);
@@ -109,6 +150,19 @@ describe('a swatch’s edge (UI-06 B-13)', () => {
     for (const surface of ['#ffffff', '#f4f4f4', '#e8e8e8']) expect(contrastRatio('#161616', surface)).toBeGreaterThanOrEqual(3);
     // UI-06 B-13: v3's chip edge, rgba(0,0,0,.18) over #f4f4f4, was #c8c8c8, 1.52:1.
     expect(contrastRatio('#c8c8c8', '#f4f4f4')).toBeLessThan(3);
+  });
+});
+
+describe('words for none and for a refusal', () => {
+  it('says Mixed for stops that differ and Not available for nothing there', () => {
+    expect([MIXED, NOT_AVAILABLE]).toEqual(['Mixed', 'Not available']);
+    expect(unheldWords(mixed().setting)).toBe(MIXED);
+    expect(unheldWords(held<string>(undefined).setting)).toBe(NOT_AVAILABLE);
+  });
+
+  it('gives a refusal’s words and none for a change', () => {
+    expect(refusalOf({ ok: false, why: 'No.' })).toBe('No.');
+    expect(refusalOf({ ok: true, changed: false })).toBeNull();
   });
 });
 

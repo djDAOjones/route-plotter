@@ -5,6 +5,21 @@
 // the control cannot take is refused in words a field can show, and nothing changes.
 import { editOfOne, type Result, type Setting } from './controls';
 
+/** What a control says while the selected stops hold different values (UI-STANDARDS.md, multi-edit controls). */
+export const MIXED = 'Mixed';
+/** What a control says while there is nothing to show or change, such as a setting of a route since removed. */
+export const NOT_AVAILABLE = 'Not available';
+
+/** What a control says in place of a value when `setting` has none to show: a mix, or nothing there. */
+export function unheldWords(setting: Setting<unknown>): string {
+  return setting.mixed?.() === true ? MIXED : NOT_AVAILABLE;
+}
+
+/** The words a field shows for `result`: a refusal's, or none. */
+export function refusalOf(result: Result): string | null {
+  return result.ok ? null : result.why;
+}
+
 /** The words a choice shows when it is handed a word that is not one of its choices. */
 export function notAChoice(choices: readonly string[]): string {
   return `Choose one of: ${choices.join(', ')}.`;
@@ -41,19 +56,34 @@ export interface Swatch {
 export interface Colour {
   /** The colour held now and the swatch that is it (null when none is), or undefined when there is none to show. */
   shown(): { readonly hex: string; readonly swatch: Swatch | null } | undefined;
+  /** The colour in words, for the line under the swatches: its hex and swatch name, or what stands for none. */
+  said(): string;
   /** Picks `hex`: refused, changing nothing, when it is not `#` and six hex digits. */
   choose(hex: string): Result;
 }
 
 /** A colour for `setting`, offered as `swatches`; any colour the model saves may be held, a swatch or not. */
 export function createColour(setting: Setting<string>, swatches: readonly Swatch[]): Colour {
+  const same = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
+  const shown = (): ReturnType<Colour['shown']> => {
+    const hex = setting.read();
+    if (hex === undefined) return undefined;
+    return { hex, swatch: swatches.find((each) => same(each.hex, hex)) ?? null };
+  };
   return {
-    shown: () => {
-      const hex = setting.read();
-      if (hex === undefined) return undefined;
-      return { hex, swatch: swatches.find((each) => each.hex.toLowerCase() === hex.toLowerCase()) ?? null };
+    shown,
+    said: () => {
+      const now = shown();
+      if (now === undefined) return unheldWords(setting);
+      return now.swatch === null ? now.hex.toLowerCase() : `${now.swatch.name}, ${now.hex.toLowerCase()}`;
     },
-    choose: (hex) => (HEX.test(hex) ? editOfOne(setting, hex.toLowerCase()) : { ok: false, why: NOT_A_COLOUR }),
+    // The colour held, in whatever case, picked again is kept as it is spelt, so it is no step (D170); a mix holds
+    // none, so a pick sets every stop.
+    choose: (hex) => {
+      if (!HEX.test(hex)) return { ok: false, why: NOT_A_COLOUR };
+      const held = setting.read();
+      return editOfOne(setting, held !== undefined && same(held, hex) ? held : hex.toLowerCase());
+    },
   };
 }
 

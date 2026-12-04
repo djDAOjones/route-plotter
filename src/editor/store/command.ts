@@ -159,6 +159,11 @@ function changeStops<K extends StopOwnKey>(
   };
 }
 
+/** The undo step's name for setting a field on `pointIds`, whatever the value (the stop fitter begins its edit on it). */
+export function stopsLabel(pointIds: readonly string[]): string {
+  return pointIds.length > 1 ? 'Change the selected stops' : 'Change the stop';
+}
+
 /** One stop field set to the stop's own `value` on every one of `pointIds` (the selected stops), as one undo step. */
 export function setPointSetting<K extends StopOwnKey>(
   routeId: string,
@@ -166,7 +171,7 @@ export function setPointSetting<K extends StopOwnKey>(
   key: K,
   value: NonNullable<Point[K]>,
 ): Command {
-  return changeStops(pointIds.length > 1 ? 'Change the selected stops' : 'Change the stop', routeId, pointIds, key, value);
+  return changeStops(stopsLabel(pointIds), routeId, pointIds, key, value);
 }
 
 /** One stop field emptied on every one of `pointIds`, so each shows the route's value again ("reset to route"). */

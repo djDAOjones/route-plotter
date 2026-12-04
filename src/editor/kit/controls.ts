@@ -122,6 +122,8 @@ export interface Setting<V = number> {
    * a colour, or on and off for a switch.
    */
   read(): V | undefined;
+  /** True when there is none to show because the selected stops hold different values (a stop's field only). */
+  mixed?(): boolean;
   begin(): Begun<V>;
   /** Calls `listener` after any change that may have changed the value held; gives back the call that stops it. */
   subscribe(listener: () => void): () => void;

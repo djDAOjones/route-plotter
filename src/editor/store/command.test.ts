@@ -217,7 +217,7 @@ describe('a stop field set or cleared on the selected stops (CORE-12 stage 2, D3
     const { project, route, ids } = threeStops();
     const store = storeOf(project);
     const before = store.getState();
-    expect(store.dispatch(setPointSetting(route, [ids[0], 'gone'], 'markerSize', 20))).toEqual({
+    expect(store.dispatch(setPointSetting(route, [ids[0], 'gone'], 'markerSize', 12))).toEqual({
       ok: false,
       refusal: { why: 'missing', what: 'point gone' },
     });
@@ -225,7 +225,7 @@ describe('a stop field set or cleared on the selected stops (CORE-12 stage 2, D3
       ok: false,
       refusal: { why: 'missing', what: 'route nowhere' },
     });
-    expect(store.dispatch(setPointSetting(route, [], 'markerSize', 20))).toEqual({
+    expect(store.dispatch(setPointSetting(route, [], 'markerSize', 12))).toEqual({
       ok: false,
       refusal: { why: 'missing', what: 'a selected stop' },
     });

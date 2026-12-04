@@ -5,7 +5,7 @@
 // never changes with the value or a reason (UI-06 B-06, J-21). A refused pick is shown as Carbon's error text.
 import { Select, SelectItem } from '@carbon/react';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { createChoice } from './choices';
+import { createChoice, unheldWords } from './choices';
 import type { Setting } from './controls';
 
 export interface SettingChoiceProps<C extends string> {
@@ -40,7 +40,7 @@ export function SettingChoice<C extends string>({ id, labelText, setting, choice
         setProblem(result.ok ? null : result.why);
       }}
     >
-      {held === undefined ? <SelectItem value="" text="Mixed" disabled /> : null}
+      {held === undefined ? <SelectItem value="" text={unheldWords(setting)} disabled /> : null}
       {choices.map((each) => (
         <SelectItem key={each.value} value={each.value} text={each.text} />
       ))}
