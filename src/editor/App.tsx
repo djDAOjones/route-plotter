@@ -20,6 +20,7 @@
 // built here", with its link to GitHub) is gone, nothing in its place, and the preview takes the height left.
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Lists } from './lists/Lists';
 import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
 import { listenForKeys, MAC } from './shell/keydown';
@@ -74,6 +75,7 @@ export function App() {
     <Frame
       open={<OpenButton opener={pageSession().opener} />}
       notice={<OpenNotice opener={noticeOpener} />}
+      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
       help={
         <Button
           id="help"

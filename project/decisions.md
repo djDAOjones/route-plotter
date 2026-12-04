@@ -26,6 +26,12 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-04 — CORE-12 — The route list and the points list are the house's own listboxes on Carbon's tokens
+**Decision:** The route list (select; move by drag or by Alt with an arrow key) and the points list (select one, a run or several; F2 renames a stop) are the house's own listboxes in `src/editor/lists/` on Carbon's tokens, with Carbon's `Button` and `TextInput`. A route is called by its place ("Route 2"). This is D325, sub-chat 252's choice, standing unless the owner objects.
+**Rationale:** Carbon has no sortable list and no multi-select listbox: its `StructuredList` selects one row by radio and its `ContainedList` has no selection, so neither can move a route or select a run of points (the app-opinion digest asks for the reason in the code and the record; `Lists.tsx` names it). A route name needs a field in `src/core/`, outside stage 1's paths; until then no route row renames by any means, so J-13's parity holds.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-04 — CORE-12 — The paths criterion widened to the shell, kit, store, App.tsx, the order command and the measures
 **Decision:** CORE-12's seventh criterion adds `src/editor/App.tsx`, `src/editor/kit/`, `src/editor/shell/settings.ts`, `src/editor/store/command.ts` (each with its tests), `src/core/model/commands/order.ts` (with its test) and `scripts/measures.mjs` to the paths it may change, since the panels cannot be built inside the paths first written. This is D322, the orchestrator's choice, standing unless the owner objects.
 **Rationale:** Sub-chat 244's staging plan (lane `PLAN-244-core-12-stages.md`, "What the code says first", from `6467cee`): filling a shell slot edits `src/editor/App.tsx`; `shell/settings.ts` fits number settings only; the kit has no choice or colour control; no command sets or clears a field on several stops, or reorders routes or points; M5 is owed in `scripts/measures.mjs` (line 238). The alternative, a separate item for the kit and fitters, costs a filing and a gate for no gain. Orchestrator 103 took the plan's recommendation (brief 245); the item's words are amended with a Notes line.
