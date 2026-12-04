@@ -25,6 +25,11 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-04 — CORE-12 — The paths criterion widened to the shell, kit, store, App.tsx, the order command and the measures
+**Decision:** CORE-12's seventh criterion adds `src/editor/App.tsx`, `src/editor/kit/`, `src/editor/shell/settings.ts`, `src/editor/store/command.ts` (each with its tests), `src/core/model/commands/order.ts` (with its test) and `scripts/measures.mjs` to the paths it may change, since the panels cannot be built inside the paths first written. This is D322, the orchestrator's choice, standing unless the owner objects.
+**Rationale:** Sub-chat 244's staging plan (lane `PLAN-244-core-12-stages.md`, "What the code says first", from `6467cee`): filling a shell slot edits `src/editor/App.tsx`; `shell/settings.ts` fits number settings only; the kit has no choice or colour control; no command sets or clears a field on several stops, or reorders routes or points; M5 is owed in `scripts/measures.mjs` (line 238). The alternative, a separate item for the kit and fitters, costs a filing and a gate for no gain. Orchestrator 103 took the plan's recommendation (brief 245); the item's words are amended with a Notes line.
+**Supersedes:** none
+**Deferred:** none
 
 ## 2026-12-04 — CORE-09 — Its paths criterion widens to what autosave and recovery need
 **Decision:** CORE-09's paths criterion now also names `vite.config.mjs` (one test line for `src/adapters/storage/`), `src/editor/store/store.ts` and `src/editor/App.tsx` (stage 2's autosave hears the store and starts with the editor) and `tests/a11y/` (stage 3's real-browser test that v3's saved data is untouched), since without the test line the storage's tests never run in CI and the unused-code check fails. This is D327, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
@@ -602,7 +607,6 @@ On his tick "Archive one more decision" the oldest live entry moves to the archi
 
 **Deferred:** none
 
-
 ## 2026-11-12 — V31-REFRESH-3 — The project takes pm-next v3.1 as the lab builds it after Phase 15: six tools and the intake verb replaced, the record kept
 
 **Decision:** the project runs pm-next v3.1 at PM-Skills lab 8d4e029 from the commit carrying this entry: brief, check, find, ledger, structure and view replaced and verbs/intake.md replaced, as v3.1's set — because the owner released the round on 2026-11-11 ("lets do all the planned steps") and the project's first-month test ended on 2026-11-02.
@@ -614,7 +618,6 @@ On his tick "Archive one more decision" the oldest live entry moves to the archi
 **Supersedes:** 2026-11-05 — V31-REFRESH — The project takes pm-next v3.1 as the lab now builds it: tools and verbs replaced as a set, the record kept
 
 **Deferred:** none
-
 
 ## 2026-11-05 — V31-REFRESH — The project takes pm-next v3.1 as the lab now builds it: tools and verbs replaced as a set, the record kept
 

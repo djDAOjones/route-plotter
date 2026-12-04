@@ -16,15 +16,18 @@ const server = process.env.A11Y_SERVER ? JSON.parse(process.env.A11Y_SERVER) : n
 // The project's server runs from the project's root, as the project runs it; Playwright would otherwise use this folder.
 const root = process.env.A11Y_ROOT || process.cwd();
 const declared: { name: string; stands: string }[] = process.env.A11Y_PROJECTS ? JSON.parse(process.env.A11Y_PROJECTS) : [{ name: 'chromium', stands: 'standard' }];
+// CORE-18: the slider's planted faults (plants.spec.ts) are styled for Chromium's range parts (::-webkit-slider-*), so
+// they run in the standard Chromium project alone; the engines' re-runs and touch leave them out.
+const PLANTS = ['plants.spec.ts'];
 const projects = declared.map((p) => (p.name === 'touch'
   ? { name: 'touch', testMatch: ['adaptation.spec.ts', 'journeys.spec.ts'], use: { ...devices['Pixel 7'], browserName: 'chromium' as const } }
   : p.name === 'firefox'
-    ? { name: 'firefox', use: { browserName: 'firefox' as const, launchOptions: { firefoxUserPrefs: { 'accessibility.tabfocus': 7 } } } }
-    : { name: p.name, use: { browserName: p.name as 'chromium' | 'webkit' } }));
+    ? { name: 'firefox', testIgnore: PLANTS, use: { browserName: 'firefox' as const, launchOptions: { firefoxUserPrefs: { 'accessibility.tabfocus': 7 } } } }
+    : { name: p.name, ...(p.name === 'webkit' ? { testIgnore: PLANTS } : {}), use: { browserName: p.name as 'chromium' | 'webkit' } }));
 
 export default defineConfig({
   testDir: '.',
-  testMatch: process.env.A11Y_SAMPLE ? ['sample.spec.ts'] : process.env.A11Y_KNOWN_BAD ? ['known-bad/known-bad.spec.ts'] : ['states.spec.ts', 'keyboard.spec.ts', 'adaptation.spec.ts', 'journeys.spec.ts'],
+  testMatch: process.env.A11Y_SAMPLE ? ['sample.spec.ts'] : process.env.A11Y_KNOWN_BAD ? ['known-bad/known-bad.spec.ts'] : ['states.spec.ts', 'keyboard.spec.ts', 'adaptation.spec.ts', 'journeys.spec.ts', ...PLANTS],
   outputDir: join(run, 'output'),
   reporter: [['list'], ['json', { outputFile: join(run, 'playwright.json') }]],
   updateSnapshots: 'none',
