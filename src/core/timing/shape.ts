@@ -160,10 +160,11 @@ export function routeShape(
     run.lines.forEach((lineId, k) => {
       const [from, to] = [item(path.knots, k), item(path.knots, k + 1)];
       const lengthWidths = last > 0 ? ((to - from) / last) * path.length : 0;
-      const samples = [item(ends, k), ...path.points.slice(from + 1, to), item(ends, k + 1)];
       const line = saved.get(lineId);
       const shape = line?.shape ?? routeLook?.shape ?? 'line';
       if (!line || shape === 'line') {
+        // A plain line's samples are its share of the run's; a shaped line's are its own, so it copies none of them.
+        const samples = [item(ends, k), ...path.points.slice(from + 1, to), item(ends, k + 1)];
         shapes.set(lineId, { samples, lengthWidths });
         return;
       }
