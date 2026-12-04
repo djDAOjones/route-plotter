@@ -42,7 +42,10 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   const state = useSyncExternalStore(subscribe, () => store.getState());
   const routes = state.project.scene.routes;
   const list = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{ id: string; from: number; at: number | null; moved: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; at: number | null; moved: boolean; y: number } | null>(null);
+  // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
+  // the press was moved off it or dragged; such a press is abandoned or a move, never a selection.
+  const abandoned = useRef(false);
   const focusRow = (index: number) => {
     list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
@@ -87,6 +90,10 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               tabIndex={selected || (state.selection.route === null && index === 0) ? 0 : -1}
               className={`rp-list-row${lands ? ' rp-list-row--lands' : ''}${drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''}`}
               onClick={() => {
+                if (abandoned.current) {
+                  abandoned.current = false;
+                  return;
+                }
                 if (!selected) store.select({ route: route.id, points: [] });
               }}
               onKeyDown={(event) => {
@@ -107,21 +114,28 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
-                setDrag({ id: route.id, from: index, at: index, moved: false });
+                abandoned.current = false;
+                setDrag({ id: route.id, from: index, at: index, moved: false, y: event.clientY });
               }}
               onPointerMove={(event) => {
                 if (drag?.id !== route.id) return;
+                // A hand's tremor in a click (under 4 px) is not a drag.
+                if (!drag.moved && Math.abs(event.clientY - drag.y) < 4) return;
                 setDrag({ ...drag, at: placeAt(event), moved: true });
               }}
               onPointerUp={(event) => {
                 if (drag?.id !== route.id) return;
                 const to = placeAt(event);
+                const row = event.currentTarget.getBoundingClientRect();
+                const off = event.clientX < row.left || event.clientX > row.right || event.clientY < row.top || event.clientY > row.bottom;
                 setDrag(null);
+                abandoned.current = drag.moved || off;
                 if (!drag.moved) return;
                 if (to === null) announce('Route not moved: dropped outside the list');
                 else move(route.id, to);
               }}
               onPointerCancel={() => {
+                abandoned.current = true;
                 setDrag(null);
               }}
             >
@@ -129,10 +143,9 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 ⋮⋮
               </span>
               {routeName(index)}
-              <span className="cds--visually-hidden">, {route.points.length === 1 ? '1 point' : `${String(route.points.length)} points`}</span>
-              <span aria-hidden="true" className="rp-list-count">
-                {route.points.length}
-              </span>
+              {/* The count in words, shown and in brackets so its number is not heard run into the route's: a visually hidden
+                  span clipped its own text under text spacing (1.4.12). */}
+              <span className="rp-list-count">{route.points.length === 1 ? '(1 point)' : `(${String(route.points.length)} points)`}</span>
             </div>
           );
         })}
