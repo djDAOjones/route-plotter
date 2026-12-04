@@ -26,6 +26,12 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-04 — CORE-09 — Its paths criterion widens to what autosave and recovery need
+**Decision:** CORE-09's paths criterion now also names `vite.config.mjs` (one test line for `src/adapters/storage/`), `src/editor/store/store.ts` and `src/editor/App.tsx` (stage 2's autosave hears the store and starts with the editor) and `tests/a11y/` (stage 3's real-browser test that v3's saved data is untouched), since without the test line the storage's tests never run in CI and the unused-code check fails. This is D327, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** Vitest's `include` named `src/adapters/io` and `src/adapters/render` but not `src/adapters/storage`, so CI would skip the adapter's 12 tests and knip would call its six files unused (lane FINDING-250). CORE-03, CORE-04 and CORE-05 each added their own include line the same way. The other option, a separate item for one line, adds a filing and a gate for no gain. It costs nothing to change later: it only names where the code may go. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on".
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-04 — CORE-09 — CORE-09 starts now, ahead of its late place in Phase 7, stage 1 first
 **Decision:** CORE-09 (autosave and recovery in v4's own storage) starts now, in stages, its first the storage adapter with nothing on screen, although the plan places it late in Phase 7, because nothing blocks it (CORE-03 and CORE-05 merged long ago) and every other open item waits on CORE-12, which is in review. This is D326, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
 **Rationale:** The plan put CORE-09 late while v4's storage was the least settled; the owner settled it on 2026-11-19 (round 1, Q3: "open to reccomendation but no backwards compatibility needed"), so its lateness no longer buys anything. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on". The stages are in the lane's PLAN-250; stage 1 holds no screen and no control, so it adds nothing to the accessibility run.
