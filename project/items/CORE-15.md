@@ -35,7 +35,7 @@ Updated: 2026-12-04
 
 Next step: the frames criterion awaits a ruling (lane `FINDING-240b-core-15-frames-criterion.md`): its three named
 checks hold, but D316 changes how a wavy or randomised line is drawn; once it is ruled, tick it and close CORE-15
-(backlog line out, trajectory line in). CORE-15 stays open on the backlog.
+(backlog line out, trajectory line in).
 
 Open question: Owner: are 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000 the floors you want
 (D310)? And is the file's counted basis enough, or must a scene with longer texts (a label may hold 100,000
@@ -181,6 +181,6 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   Verify on `707306a`, push run 47260618381: success. Fifth criterion (the frames) left unticked, two facts stated:
   no drawn golden changed in any of the four pull requests' first-parent diffs, a kept frame equals a fresh one by
   test (stage 2's `src/player/keptSetUp.test.ts`, stage 4's memo tests in `src/core/timing/shape.test.ts`) and the
-  purity test runs in every Verify; but stage 4 changes how a wavy or randomised line is drawn (D316, the owner's
+  purity test runs in the v4 Verify lanes; but stage 4 changes how a wavy or randomised line is drawn (D316, the owner's
   choice), so "the frames drawn are unchanged" does not hold for shaped lines, which no golden draws. Whether the
   criterion is met is a ruling, not a tick; so CORE-15 is not closed here.
