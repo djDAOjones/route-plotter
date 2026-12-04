@@ -27,10 +27,10 @@
 
 
 ## 2026-12-04 — CORE-12 — The route list and the points list are the house's own listboxes on Carbon's tokens
-**Decision:** The route list (select; move by drag or by Alt with an arrow key; the route order is the drawing order) and the points list (select one, a run with Shift, add or take away one with Ctrl or Command; F2 or a double-click renames a stop) are the house's own `listbox` controls in `src/editor/lists/`, styled on Carbon's tokens, with Carbon's `Button` and `TextInput` inside them. Routes hold no name, so a route is called by its place ("Route 2") and has no rename until the model gives it one. This is D325, sub-chat 252's choice, standing unless the owner objects.
-**Rationale:** Carbon has no sortable list and no multi-select listbox: its `StructuredList` selects one row by radio and its `ContainedList` has no selection, so neither can move a route or select a run of points (the app-opinion digest asks for the reason in the code and the record; `Lists.tsx` names it). A route name needs a field in `src/core/`, outside stage 1's paths.
+**Decision:** The route list (select; move by drag or by Alt with an arrow key) and the points list (select one, a run or several; F2 renames a stop) are the house's own listboxes in `src/editor/lists/` on Carbon's tokens, with Carbon's `Button` and `TextInput`. A route is called by its place ("Route 2"). This is D325, sub-chat 252's choice, standing unless the owner objects.
+**Rationale:** Carbon has no sortable list and no multi-select listbox: its `StructuredList` selects one row by radio and its `ContainedList` has no selection, so neither can move a route or select a run of points (the app-opinion digest asks for the reason in the code and the record; `Lists.tsx` names it). A route name needs a field in `src/core/`, outside stage 1's paths; until then no route row renames by any means, so J-13's parity holds.
 **Supersedes:** none
-**Deferred:** a name for a route, and with it F2 on the route list (UI-06 J-13's parity holds meanwhile: no route row renames by any means).
+**Deferred:** none
 
 ## 2026-12-04 — CORE-12 — The paths criterion widened to the shell, kit, store, App.tsx, the order command and the measures
 **Decision:** CORE-12's seventh criterion adds `src/editor/App.tsx`, `src/editor/kit/`, `src/editor/shell/settings.ts`, `src/editor/store/command.ts` (each with its tests), `src/core/model/commands/order.ts` (with its test) and `scripts/measures.mjs` to the paths it may change, since the panels cannot be built inside the paths first written. This is D322, the orchestrator's choice, standing unless the owner objects.
