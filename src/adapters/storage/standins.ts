@@ -4,9 +4,12 @@
 import type { Opener } from './indexeddb';
 import type { Locks } from './recovery';
 
-/** One browser's lock manager: the tabs of a test share it, as the tabs of one origin share `navigator.locks`. */
-export function memoryLocks(): Locks & { readonly held: ReadonlySet<string>; readonly asked: readonly string[] } {
-  const held = new Set<string>();
+/**
+ * One browser's lock manager: the tabs of a test share it, as the tabs of one origin share `navigator.locks`. `seeded`
+ * names locks another page (v3, say) already holds and never lets go in the test: each is held from the start.
+ */
+export function memoryLocks(seeded: readonly string[] = []): Locks & { readonly held: ReadonlySet<string>; readonly asked: readonly string[] } {
+  const held = new Set<string>(seeded);
   const asked: string[] = [];
   return {
     held,

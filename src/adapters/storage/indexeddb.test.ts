@@ -71,13 +71,19 @@ function v3LocalStorage() {
   return { storage, entries, calls };
 }
 
+/** The Web Locks v3 holds while a tab of it keeps an image: `routePlotter_recoveryImages:<key>`, one per image key
+ * (v3/src/config/constants.js:154, v3/src/services/RecoveryImageStore.js:386). */
+const v3Lock = (key: string) => `routePlotter_recoveryImages:${key}`;
+
 describe('v3’s storage', () => {
-  it('is never read, changed or deleted: its keys, image database and locks are byte for byte as seeded', async () => {
+  it('is never read, changed or deleted: its keys and image database are byte for byte as seeded, and its held locks are still held and never asked for', async () => {
     const v3Images = { images: { 'a:1': new Uint8Array([137, 80, 78, 71]), 'b:2': new Uint8Array([255, 216]) } };
+    const v3Locks = Object.keys(v3Images.images).map(v3Lock);
     const browser = fakeIndexedDb({ routePlotter_recoveryImages: v3Images });
     const local = v3LocalStorage();
     const before = new Map(local.entries);
-    const locks = memoryLocks();
+    const locks = memoryLocks(v3Locks);
+    expect([...locks.held].sort()).toEqual([...v3Locks].sort());
     const saved = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
     Object.defineProperty(globalThis, 'localStorage', { value: local.storage, configurable: true });
     try {
@@ -101,6 +107,8 @@ describe('v3’s storage', () => {
     expect(local.entries).toEqual(before);
     expect(locks.asked.length).toBeGreaterThan(0);
     expect(locks.asked.filter((name) => !name.startsWith('route-plotter-v4.') || name.startsWith(V3_PREFIX))).toEqual([]);
+    expect(locks.asked.filter((name) => v3Locks.includes(name))).toEqual([]);
+    expect([...locks.held].sort()).toEqual([...v3Locks].sort());
     expect(browser.opened).toEqual([DATABASE]);
     expect(browser.deleted).toEqual([]);
     const images = browser.databases.get('routePlotter_recoveryImages')?.stores.get('images');
