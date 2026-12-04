@@ -26,6 +26,12 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-04 — CORE-09 — CORE-09 starts now, ahead of its late place in Phase 7, stage 1 first
+**Decision:** CORE-09 (autosave and recovery in v4's own storage) starts now, in stages, its first the storage adapter with nothing on screen, although the plan places it late in Phase 7, because nothing blocks it (CORE-03 and CORE-05 merged long ago) and every other open item waits on CORE-12, which is in review. This is D326, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** The plan put CORE-09 late while v4's storage was the least settled; the owner settled it on 2026-11-19 (round 1, Q3: "open to reccomendation but no backwards compatibility needed"), so its lateness no longer buys anything. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on". The stages are in the lane's PLAN-250; stage 1 holds no screen and no control, so it adds nothing to the accessibility run.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-04 — CORE-15 — The frames criterion excepts the wavy and randomised lines D316 redraws
 **Decision:** CORE-15's fifth acceptance criterion now begins "The frames drawn are unchanged, except where D316 changes how a wavy or randomised line is drawn, by the owner's choice", the rest as written, since D316 redraws shaped lines on purpose. This is D319, the orchestrator's choice, standing unless the owner objects.
 **Rationale:** The rest of the criterion, unchanged: "no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh one, by a test; the core, the features' model and draw folders and the composer stay pure (`src/core/model/purity.test.ts`)". The criterion was written before D316. The owner chose D316 at 00:23 UTC on 4 Dec 2026 by card, his label exact: "Build it, with a memo (Recommended)"; that option has each wavy or randomised line take its own samples, so its waves stay put, and the frames drawn for such a line differ from before. Sub-chat 240 found the criterion's first words false for shaped lines while its three named checks hold (lane FINDING-240b); orchestrator 102 ruled option A, an amendment (lane ANSWER-102-FINDING-240b). It loosens nothing for plain lines: no drawn golden changed in the four stages' first-parent diffs, a kept frame equals a fresh one by test, and the purity test still runs.
