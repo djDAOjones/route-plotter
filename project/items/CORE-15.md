@@ -24,7 +24,8 @@ unchanged.
     settings at defaults; `src/adapters/io/limits.ts`), by a test (`src/adapters/io/project.property.test.ts`).
     Longer texts and ids, which the model allows, are outside that basis (Open question).
 - [x] Wishes CORE-04.12, CORE-05.3, CORE-13.5 and CORE-13.6 are each met or retired with a reason on the wish list.
-- [ ] The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh
+- [x] The frames drawn are unchanged, except where D316 changes how a wavy or randomised line is drawn, by the owner's
+    choice (D319): no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh
     one, by a test; the core, the features' model and draw folders and the composer stay pure
     (`src/core/model/purity.test.ts`).
 - [x] The gate is green, Codex has reviewed each stage read-only, and the pull request has `## What to try`.
@@ -33,13 +34,9 @@ unchanged.
 
 Updated: 2026-12-04
 
-Next step: the frames criterion awaits a ruling (lane `FINDING-240b-core-15-frames-criterion.md`): its three named
-checks hold, but D316 changes how a wavy or randomised line is drawn; once it is ruled, tick it and close CORE-15
-(backlog line out, trajectory line in).
+Next step: None.
 
-Open question: Owner: are 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000 the floors you want
-(D310)? And is the file's counted basis enough, or must a scene with longer texts (a label may hold 100,000
-characters) save too (Notes, 2026-12-03, Codex 224)?
+Open question: None.
 
 ## Context and sources
 
@@ -184,3 +181,10 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   purity test runs in the v4 Verify lanes; but stage 4 changes how a wavy or randomised line is drawn (D316, the owner's
   choice), so "the frames drawn are unchanged" does not hold for shaped lines, which no golden draws. Whether the
   criterion is met is a ruling, not a tick; so CORE-15 is not closed here.
+- 2026-12-04 — Closed (sub-chat 236, records on #218). The fifth criterion amended by D319 (orchestrator 102's ruling
+  on lane FINDING-240b, after the owner's D316 card "Build it, with a memo (Recommended)") and ticked (D314): the
+  first-parent diffs of #208 (`7ff5e09`), #209 (`2190fbf`), #213 (`a2c42c7`) and #214 (`707306a`) change no drawn
+  golden; a kept frame equals a fresh one by test, stage 2's `src/player/keptSetUp.test.ts` and stage 4's memo tests
+  in `src/core/timing/shape.test.ts`; the purity test runs in the v4 Verify lanes. Every criterion is now met. The
+  owner's two review questions (the floors, D310; the file's counted basis, Codex 224) stay in D310 and the Notes of
+  2026-12-03 for his review; they block nothing.
