@@ -81,3 +81,77 @@ describe('CORE-13.5: a shaped line’s samples are its own', () => {
     expect(ownSamples([{ x: 0.3, y: 0.3 }, { x: 0.3, y: 0.3 }], 0, 1)).toHaveLength(2);
   });
 });
+
+describe('CORE-13.5: the memo keeps a shaped line drawn while its four stops stay put (D316)', () => {
+  /** `value` frozen through, as the editor's store holds a project. */
+  const frozen = <T>(value: T): T => {
+    if (typeof value === 'object' && value !== null) {
+      Object.values(value).forEach(frozen);
+      Object.freeze(value);
+    }
+    return value;
+  };
+  /** `r` with its `index`th stop moved by `dx`: a new stop and points list, the same line objects, as a drag gives. */
+  const moved = (r: Route, index: number, dx: number): Route =>
+    frozen({ ...r, points: r.points.map((p, i) => (i === index ? { ...p, x: p.x + dx } : p)) });
+  /** A fresh drawing of `r`'s lines: a copy, not frozen, so nothing is kept or read from the memo. */
+  const fresh = (r: Route) => routeShape(structuredClone(r), leadWalk(r), 0.75);
+  const drawn = (r: Route) => routeShape(r, leadWalk(r), 0.75);
+  const xs = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+
+  test.each(['squiggle', 'randomised'] as const)('%s: a kept line equals a fresh one, and a second drawing keeps every line', (shape) => {
+    const r = frozen(route(shape, xs));
+    const first = drawn(r);
+    const second = drawn(r);
+    const again = fresh(r);
+    for (const line of r.lines) {
+      expect(second.get(line.id)?.samples).toBe(first.get(line.id)?.samples);
+      expect(second.get(line.id)).toEqual(again.get(line.id));
+      expect(Object.isFrozen(second.get(line.id)?.samples)).toBe(true);
+    }
+  });
+
+  test.each(['squiggle', 'randomised'] as const)('%s: a moved stop draws afresh exactly the lines that read it', (shape) => {
+    const r = frozen(route(shape, xs));
+    const before = drawn(r);
+    // The fifth stop (index 4) is read by lines 2 to 5: the stop after line 2's end, line 3's end, line 4's start and
+    // the stop before line 5's start. Lines 0, 1 and 6 do not read it.
+    const after = moved(r, 4, 0.03);
+    const shapes = drawn(after);
+    const again = fresh(after);
+    r.lines.forEach((line, k) => {
+      const samples = shapes.get(line.id)?.samples;
+      expect(shapes.get(line.id)).toEqual(again.get(line.id));
+      if (k >= 2 && k <= 5) expect(samples, `line ${String(k)}`).not.toBe(before.get(line.id)?.samples);
+      else expect(samples, `line ${String(k)}`).toBe(before.get(line.id)?.samples);
+    });
+  });
+
+  it('a change of the route’s look, or of the aspect, draws every line afresh', () => {
+    const r = frozen(route('squiggle', xs));
+    const before = drawn(r);
+    const looks = [{ amplitude: 4 }, { frequency: 7 }, { shape: 'randomised' as const }];
+    const others = looks.map((look) => frozen({ ...r, settings: { ...r.settings, line: { ...r.settings.line, ...look } } }));
+    for (const other of others) {
+      // Each look drawn straight after the route's own, so only the one value changed differs from what is kept.
+      drawn(r);
+      const [shapes, again] = [drawn(other), fresh(other)];
+      for (const line of r.lines) {
+        expect(shapes.get(line.id)).toEqual(again.get(line.id));
+        expect(shapes.get(line.id)?.samples).not.toBe(before.get(line.id)?.samples);
+      }
+    }
+    drawn(r);
+    const wider = routeShape(r, leadWalk(r), 0.5);
+    for (const line of r.lines) {
+      expect(wider.get(line.id)).toEqual(routeShape(structuredClone(r), leadWalk(r), 0.5).get(line.id));
+    }
+  });
+
+  it('a line not frozen is drawn afresh each time, and nothing of it is kept', () => {
+    const r = route('squiggle', xs);
+    const line = r.lines[0]?.id ?? '';
+    expect(drawn(r).get(line)?.samples).not.toBe(drawn(r).get(line)?.samples);
+    expect(Object.isFrozen(drawn(r).get(line)?.samples)).toBe(false);
+  });
+});

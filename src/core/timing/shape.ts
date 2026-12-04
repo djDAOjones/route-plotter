@@ -101,6 +101,24 @@ export function ownSamples(ends: readonly ImagePoint[], k: number, aspect: numbe
   return samples;
 }
 
+/** A shaped line as it was drawn, and every value its drawing read, in order. */
+interface Drawn {
+  readonly reads: readonly unknown[];
+  readonly samples: readonly ImagePoint[];
+  readonly stretch: number;
+}
+
+/**
+ * Each shaped line as last drawn (CORE-13.5's memo, D316), by its saved line: a frozen line, as the editor's store holds
+ * every line (src/editor/store/own.ts), and keeps the same object while another stop moves. A line is drawn afresh
+ * unless every value its drawing reads is the same (`Object.is`, in the same order): the aspect, the way it is walked,
+ * its id, its look, and its four stops' places (its two ends, whose places also seed it, and the stop on each side of
+ * them, `undefined` where there is none), the only points `ownSamples` reads. So a drag of one stop draws afresh only
+ * the lines whose four stops hold it, and a kept line is the one a fresh drawing would give: no clock or random is
+ * read, and its samples are frozen, so no reader can change them. A WeakMap, so a line no longer held is let go.
+ */
+const drawnLines = new WeakMap<object, Drawn>();
+
 /** The route's own shape, wave size and frequency; a route given without them (as some timing tests are) is plain. */
 type RouteLook = Partial<ShapeLook>;
 
@@ -150,11 +168,23 @@ export function routeShape(
         return;
       }
       const forward = item(run.points, k) === line.from;
+      const [before, start, end, after] = [ends[k - 1], item(ends, k), item(ends, k + 1), ends[k + 2]];
+      const reads = [aspect, forward, line.id, shape, amplitude, frequency, before?.x, before?.y, start.x, start.y];
+      reads.push(end.x, end.y, after?.x, after?.y);
+      const was = drawnLines.get(line);
+      if (was !== undefined && was.reads.length === reads.length && was.reads.every((read, i) => Object.is(read, reads[i]))) {
+        shapes.set(lineId, { samples: was.samples, lengthWidths: lengthWidths * was.stretch });
+        return;
+      }
       const seed = shapeSeed(line.id, placeOf(line.from), placeOf(line.to));
       const look = { shape, amplitude, frequency };
       const own = ownSamples(ends, k, aspect);
       const drawn = shapeLine(forward ? own : [...own].reverse(), aspect, look, seed);
       const shaped = forward ? drawn.samples : [...drawn.samples].reverse();
+      if (Object.isFrozen(line)) {
+        for (const sample of shaped) Object.freeze(sample);
+        drawnLines.set(line, { reads, samples: Object.freeze(shaped), stretch: drawn.stretch });
+      }
       shapes.set(lineId, { samples: shaped, lengthWidths: lengthWidths * drawn.stretch });
     });
   }
