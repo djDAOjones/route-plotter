@@ -128,3 +128,54 @@ export function movePoint(routeId: string, pointId: string, at: Pick<Point, 'x' 
       }),
   };
 }
+
+/**
+ * The stop's own fields that are empty unless set (D301, D303): the marker's and the label's. Empty means as the route
+ * for each but the marker's rotation and turn, which have no route value: empty is upright (`fixed`) and a turn of 0
+ * (look.ts). CORE-12 stage 2: the stop panel sets one of them on every selected stop, or clears it back to empty.
+ */
+export type StopOwnKey = {
+  [K in keyof Point]-?: null extends Point[K] ? (K extends `marker${string}` | `label${string}` ? K : never) : never;
+}[keyof Point];
+
+/** `key` set to `value` (a stop's own value) or emptied (`null`, as the route) on each of `pointIds` on one route. */
+function changeStops<K extends StopOwnKey>(
+  label: string,
+  routeId: string,
+  pointIds: readonly string[],
+  key: K,
+  value: Point[K],
+): Command {
+  return {
+    label,
+    apply: (current) =>
+      changeRoute(current, routeId, (route) => {
+        if (pointIds.length === 0) return { why: 'missing', what: 'a selected stop' };
+        const wanted = new Set(pointIds);
+        const found = route.points.filter((point) => wanted.has(point.id));
+        const lost = pointIds.find((id) => !found.some((point) => point.id === id));
+        if (lost !== undefined) return { why: 'missing', what: `point ${lost}` };
+        return { ...route, points: route.points.map((point) => (wanted.has(point.id) ? withKey(point, key, value) : point)) };
+      }),
+  };
+}
+
+/** The undo step's name for setting a field on `pointIds`, whatever the value (the stop fitter begins its edit on it). */
+export function stopsLabel(pointIds: readonly string[]): string {
+  return pointIds.length > 1 ? 'Change the selected stops' : 'Change the stop';
+}
+
+/** One stop field set to the stop's own `value` on every one of `pointIds` (the selected stops), as one undo step. */
+export function setPointSetting<K extends StopOwnKey>(
+  routeId: string,
+  pointIds: readonly string[],
+  key: K,
+  value: NonNullable<Point[K]>,
+): Command {
+  return changeStops(stopsLabel(pointIds), routeId, pointIds, key, value);
+}
+
+/** One stop field emptied on every one of `pointIds` ("reset to route"): the route's value again, or upright and 0. */
+export function clearPointSetting<K extends StopOwnKey>(routeId: string, pointIds: readonly string[], key: K): Command {
+  return changeStops('Reset to route', routeId, pointIds, key, null);
+}

@@ -102,23 +102,29 @@ export type Result = { readonly ok: true; readonly changed: boolean } | { readon
  * was set as one step, none when the value ends as it began; `cancel` puts back what was held at the begin. Either of
  * `commit` and `cancel` ends the edit, taken or refused.
  */
-interface Edit {
-  set(value: number): Result;
+interface Edit<V = number> {
+  set(value: V): Result;
   commit(): Result;
   cancel(): Result;
 }
 
 /** A begun edit, or why none could begin (another change in progress; the setting no longer there). */
-export type Begun = { readonly ok: true; readonly edit: Edit } | { readonly ok: false; readonly why: string };
+export type Begun<V = number> = { readonly ok: true; readonly edit: Edit<V> } | { readonly ok: false; readonly why: string };
 
 /**
  * What a control is handed: the value held, read each time it is asked; how to begin an edit of it; and how a page
  * learns that it may have changed, so that it asks again.
  */
-export interface Setting {
-  /** The value held now; undefined when there is none to show, such as a setting of a route since removed. */
-  read(): number | undefined;
-  begin(): Begun;
+export interface Setting<V = number> {
+  /**
+   * The value held now; undefined when there is none to show, such as a setting of a route since removed, or stops
+   * that hold different values (CORE-12 stage 2). `V` is a number for a slider or a number field, a word for a choice,
+   * a colour, or on and off for a switch.
+   */
+  read(): V | undefined;
+  /** True when there is none to show because the selected stops hold different values (a stop's field only). */
+  mixed?(): boolean;
+  begin(): Begun<V>;
   /** Calls `listener` after any change that may have changed the value held; gives back the call that stops it. */
   subscribe(listener: () => void): () => void;
 }
@@ -328,7 +334,7 @@ export function createSlider(setting: Setting, scale: Scale = IDENTITY): Slider 
 }
 
 /** One edit begun, set to `value` and committed; a refused set is cancelled. */
-function editOfOne(setting: Setting, value: number): Result {
+export function editOfOne<V>(setting: Setting<V>, value: V): Result {
   const begun = setting.begin();
   if (!begun.ok) return { ok: false, why: begun.why };
   const set = begun.edit.set(value);
