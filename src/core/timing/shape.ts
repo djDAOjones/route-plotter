@@ -86,8 +86,9 @@ export function ownSamples(ends: readonly ImagePoint[], k: number, aspect: numbe
   const near = ends.slice(first, Math.min(ends.length, k + 3));
   const [start, end] = [item(ends, k), item(ends, k + 1)];
   const tall = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
-  // The curve is drawn at a density its own straight length asks for, so a short line costs few samples (a route of
-  // 10,000 short shaped lines builds as fast as before); its own, so it reads nothing beyond these four points.
+  // The curve is drawn at a density its own straight length asks for, so a short line costs few samples; its own, so
+  // it reads nothing beyond these four points. A first build is slower than before: 255 to 263 ms against about 100 at
+  // 10,000 wavy stops, measured on the Mac Pro, the cost D316 accepts.
   const asked = Math.min(OWN_SAMPLES, Math.ceil(widthsBetween(start, end, tall) / SAMPLE_SPACING));
   const path = calculatePath(near, aspect, Math.max(near.length, 3 * (asked + 2)));
   const [from, to] = [item(path.knots, k - first), item(path.knots, k - first + 1)];
@@ -116,6 +117,10 @@ interface Drawn {
  * them, `undefined` where there is none), the only points `ownSamples` reads. So a drag of one stop draws afresh only
  * the lines whose four stops hold it, and a kept line is the one a fresh drawing would give: no clock or random is
  * read, and its samples are frozen, so no reader can change them. A WeakMap, so a line no longer held is let go.
+ * It keeps any frozen line it draws, also one in a route the core keeps no timeline for (a route not frozen through)
+ * or one drawn by a direct `composeTimeline` call: this is the memo's own rule, not the timeline keeper's. It holds
+ * nothing longer than the line it is keyed on and compares what it reads by value, so such an entry is still the
+ * drawing a fresh one would give.
  */
 const drawnLines = new WeakMap<object, Drawn>();
 
@@ -125,10 +130,10 @@ type RouteLook = Partial<ShapeLook>;
 /**
  * Each line's samples and length. A run of `n` lines may hold `budget × n / lines` samples, never fewer than its
  * points: its curve is sampled within that share less `n − 1`, room for a line whose slice of the curve is a single
- * sample yet which keeps both its authored ends. So the route never passes `budget` while it has at most half as many
- * lines, as every route the model allows has (LIMITS.lines is 20,000 against SAMPLE_BUDGET's 50,000). A point the route
+ * sample yet which keeps both its authored ends. So the route's plain (run) samples never pass `budget` while it has
+ * at most half as many lines, as every route the model allows has (LIMITS.lines is 20,000 against SAMPLE_BUDGET's 50,000). A point the route
  * does not hold is a fault in the caller, so it throws: a scene that has passed its open check never has one. Each
- * line's shape is its own where it holds one, else the route's; the wave size and frequency are the route's (D294).
+ * line's shape is its own where it holds one, else the route's; shaped lines' own samples are outside `budget` (D316); the wave size and frequency are the route's (D294).
  * The shape is laid from the line's saved `from` end, whichever way the lead walks it, so it is the same line either
  * way, and seeded from the line's id and its two ends' positions alone. A shaped line's samples are its own
  * (`ownSamples`, CORE-13.5, D316), so how many waves it has room for, and its wobble, change only with its own look or

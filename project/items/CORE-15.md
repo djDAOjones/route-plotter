@@ -144,16 +144,23 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   observation only; no stage or wish follows from them, since the page meets the floor.
 - 2026-12-04 — Stage 4, sub-chats 238 and 239 (probes in the lane, PROBE-238 and PROBE-239), wish CORE-13.5, D316
   (the owner's choice by card, "Build it, with a memo (Recommended)", superseding D306). Built: each wavy or randomised
-  line takes its own samples of its piece of the curve, from its four stops alone, at most 1,000 by its own length, so
-  its waves stay put when another stop moves or lines are added; shaped lines leave the shared 50,000 budget, plain
+  line takes its own samples of its piece of the curve, from its four stops alone, by its own length, at most 1,000
+  spaces, 1,001 samples, a line, so its waves stay put when a stop outside its four moves or a line is added beyond
+  them (a line added at either end of the route gives the old end line a new neighbour, so that one line may change); shaped lines leave the shared 50,000 budget, plain
   lines keep it; a memo keeps each shaped line as drawn while its four stops, look, direction and the aspect are the
-  same (`src/core/timing/shape.ts`). Tests in `src/core/timing/shape.test.ts` (238's six; five for the memo: kept equals
+  same (`src/core/timing/shape.ts`). The memo is its own, not the timeline keeper's: it also keeps a frozen line in a
+  route the core keeps no timeline for, or drawn by a direct `composeTimeline` call; a WeakMap keyed on frozen lines,
+  it holds nothing longer than the line and compares what it reads by value, so a kept line equals a fresh one. Tests in `src/core/timing/shape.test.ts` (238's six; six for the memo: kept equals
   fresh, a moved stop redraws exactly the lines that read it); plants P1 to P12 each red alone, P13 (direction left
   out of the memo's key) survives since the four stops' order implies it (PROBE-239/plants.txt). No drawn golden
-  changes. Node, one timeline on the Mac Pro, back to back with main `a2c42c7`, four passes (PROBE-239/drag.txt): a drag
-  (one stop moved) at 10,000 wavy stops 88.3 to 96.9 ms, mean 93.5, against main's drag 89.2 to 92.2 (mean 90.7) and
-  main's build 99.5 to 102.3 (mean 100.6); at 1,000 wavy a drag 46.1 to 55.6 ms against main's 67.7 to 70.3; a first
-  build (opening) at 10,000 wavy 255 to 263 ms against main's 100, the cost D316 accepts. Wishes settled, their lines
+  changes. Node, `composeTimeline` alone timed, on the Mac Pro, back to back with main `a2c42c7` (PROBE-239/drag.txt);
+  a "drag" is one stop moved from the same `base` scene each time, so not one continuous drag. The final build is
+  passes 3 and 4 (passes 1 and 2 ran before `30cb62e` moved the slice): a drag at 10,000 wavy stops 88.3 and 95.8 ms,
+  mean about 92.1, against main's 91.5 and 89.7 in the same passes (89.2 to 92.2 over all four); main's build 99.5 to
+  102.3; at 1,000 wavy a drag 46.1 and 55.6 ms against main's 70.3 and 69.3; a first build (opening) at 10,000 wavy
+  255.1 and 263.3 ms against main's about 100, the cost D316 accepts. The page runs measure playback, not dragging.
+  `b4ce79d` was amended locally before its push: nothing pushed was rewritten, but it breaks the no-amend rule; an
+  exception, left as made, with no further rewriting. Wishes settled, their lines
   deleted from the wish list: CORE-04.12 met by stage 2's memo (#209, `2190fbf`); CORE-05.3 met by stage 1 (#208,
   `7ff5e09`: the limits agree, a full scene saves and opens) and stage 3 (#213, `a2c42c7`: 10,000 stops open and play
   at 60 frames a second); CORE-13.6 met by stage 1 (#208: each route's timeline built once a frame); CORE-13.5 met by
