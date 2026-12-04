@@ -28,6 +28,7 @@
 - GATE-04 — the accessibility run's port is settable: `ACCESSIBILITY_PORT` gives the preview server and the run another port, so two runs pass side by side on one machine; with nothing set it is 4173 and the server's command is as before; a value that is not a port stops the run naming the setting, by pull request (2026-12-04) — see decisions
 - CORE-15 — long routes play smoothly in the editor: 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000, plain or wavy, in four stages; each wavy or randomised line keeps its own samples while its stops stay put (D316); the route limit and the file limit agree, by pull request (2026-12-04) — see decisions
 - CORE-14 — a label fades over half a second of the lead's moving, whatever the pauses: the fade is worked on the walk's moving time (D318), so a straight route's label fades over 500 ms with or without pauses, the review's walk 500 ms where v3 gave 312, and a route with no pause as before, by pull request (2026-12-04) — see decisions
+- CORE-18 — the slider's four planted faults run in every accessibility check and must each fail: a faint knob, a knob drawn away from its value, a fill that ignores its variable and a bubble shown on hover or focus, each a known-bad test that lets the run pass only while it fails for its own fault, and the real slider passes the same checks; about 34 s of test time added; nothing in the app changed, by pull request (2026-12-04) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 
