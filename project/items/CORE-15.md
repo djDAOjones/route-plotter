@@ -24,22 +24,19 @@ unchanged.
     settings at defaults; `src/adapters/io/limits.ts`), by a test (`src/adapters/io/project.property.test.ts`).
     Longer texts and ids, which the model allows, are outside that basis (Open question).
 - [x] Wishes CORE-04.12, CORE-05.3, CORE-13.5 and CORE-13.6 are each met or retired with a reason on the wish list.
-- [ ] The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh
+- [x] The frames drawn are unchanged, except where D316 changes how a wavy or randomised line is drawn, by the owner's
+    choice (D319): no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh
     one, by a test; the core, the features' model and draw folders and the composer stay pure
     (`src/core/model/purity.test.ts`).
-- [ ] The gate is green, Codex has reviewed each stage read-only, and the pull request has `## What to try`.
+- [x] The gate is green, Codex has reviewed each stage read-only, and the pull request has `## What to try`.
 
 ## Now
 
 Updated: 2026-12-04
 
-Next step: the close, a records chat after stage 4's pull request merges: the frames criterion (stage 4 changes how a
-wavy line draws, by D316; no drawn golden changes, every golden being plain) and the gate, Codex and What-to-try
-criterion. CORE-15 stays `[~]` on the backlog.
+Next step: None.
 
-Open question: Owner: are 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000 the floors you want
-(D310)? And is the file's counted basis enough, or must a scene with longer texts (a label may hold 100,000
-characters) save too (Notes, 2026-12-03, Codex 224)?
+Open question: None.
 
 ## Context and sources
 
@@ -172,3 +169,22 @@ characters) save too (Notes, 2026-12-03, Codex 224)?
   `7ff5e09`: the limits agree, a full scene saves and opens) and stage 3 (#213, `a2c42c7`: 10,000 stops open and play
   at 60 frames a second); CORE-13.6 met by stage 1 (#208: each route's timeline built once a frame); CORE-13.5 met by
   this stage's pull request. The wishes criterion is ticked by D314; the frames criterion is left for the close.
+- 2026-12-04 — The close's records, sub-chat 240 (lane `FINDING-240b-core-15-frames-criterion.md`), after #214 merged
+  as `707306a`. Sixth criterion ticked (D314): each stage merged by pull request with `## What to try` in its body and
+  Verify green, and each reviewed read-only by Codex (gpt-6-astra) to APPROVE on its merged head: stage 1 #208
+  (`7ff5e09`, head `2a0eb87`; Codex 224 CHANGES, 225 APPROVE), stage 2 #209 (`2190fbf`, head `08e7047`; 229 CHANGES,
+  232 and 233 APPROVE), stage 3 #213 (`a2c42c7`, head `050a99d`; 237 CHANGES, 237b APPROVE), stage 4 #214 (`707306a`,
+  head `56f3866`; Verify push 47257444682 and pull request 47257447980 success; 239 CHANGES, 237c APPROVE); main's
+  Verify on `707306a`, push run 47260618381: success. Fifth criterion (the frames) left unticked, two facts stated:
+  no drawn golden changed in any of the four pull requests' first-parent diffs, a kept frame equals a fresh one by
+  test (stage 2's `src/player/keptSetUp.test.ts`, stage 4's memo tests in `src/core/timing/shape.test.ts`) and the
+  purity test runs in the v4 Verify lanes; but stage 4 changes how a wavy or randomised line is drawn (D316, the owner's
+  choice), so "the frames drawn are unchanged" does not hold for shaped lines, which no golden draws. Whether the
+  criterion is met is a ruling, not a tick; so CORE-15 is not closed here.
+- 2026-12-04 — Closed (sub-chat 236, records on #218). The fifth criterion amended by D319 (orchestrator 102's ruling
+  on lane FINDING-240b, after the owner's D316 card "Build it, with a memo (Recommended)") and ticked (D314): the
+  first-parent diffs of #208 (`7ff5e09`), #209 (`2190fbf`), #213 (`a2c42c7`) and #214 (`707306a`) change no drawn
+  golden; a kept frame equals a fresh one by test, stage 2's `src/player/keptSetUp.test.ts` and stage 4's memo tests
+  in `src/core/timing/shape.test.ts`; the purity test runs in the v4 Verify lanes. Every criterion is now met. The
+  owner's two review questions (the floors, D310; the file's counted basis, Codex 224) stay in D310 and the Notes of
+  2026-12-03 for his review; they block nothing.

@@ -26,6 +26,7 @@
 - CORE-13 — a saved route now holds every look v4 draws: the line's dash, wavy and randomised shapes and each stretch's own look; the lead's head and its own picture; each stop's own marker and label; the route's marker picture and line colour; the file's limits raised to save the full scene with every look set, by pull request (2026-12-03) — see decisions
 - GATE-06 — three tests that could fail by chance are certain, so a red Verify run means a real fault: the gesture and graph properties each run first a fixed sequence that reaches every case they check, and the-echo journey counts each frame up to 100 ms, as the player does; each still fails on its planted fault; no product code changed, by pull request (2026-12-03) — see decisions
 - GATE-04 — the accessibility run's port is settable: `ACCESSIBILITY_PORT` gives the preview server and the run another port, so two runs pass side by side on one machine; with nothing set it is 4173 and the server's command is as before; a value that is not a port stops the run naming the setting, by pull request (2026-12-04) — see decisions
+- CORE-15 — long routes play smoothly in the editor: 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000, plain or wavy, in four stages; each wavy or randomised line keeps its own samples while its stops stay put (D316); the route limit and the file limit agree, by pull request (2026-12-04) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 
