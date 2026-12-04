@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-04T05:19:00Z",
- "commit": "61147c3",
+ "asOf": "2026-12-04T14:47:59Z",
+ "commit": "9b1090a",
  "summary": {
   "v4Items": 46,
-  "v4Done": 25,
-  "v4InProgress": 0,
+  "v4Done": 26,
+  "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 18,
-  "shipped": 90,
-  "open": 25
+  "v4ToDo": 16,
+  "shipped": 91,
+  "open": 24
  },
  "phases": [
   {
@@ -961,11 +961,11 @@
     {
      "id": "CORE-14",
      "name": "Labels fade smoothly as the route plays",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-24",
+     "status": "Done",
+     "done": "2026-12-04",
+     "since": null,
      "criteria": {
-      "met": 3,
+      "met": 5,
       "total": 5,
       "shown": [
        {
@@ -982,7 +982,7 @@
        }
       ],
       "process": {
-       "met": 0,
+       "met": 2,
        "total": 2
       }
      }
@@ -994,32 +994,32 @@
      "done": null,
      "since": "2026-12-01",
      "criteria": {
-      "met": 0,
+      "met": 6,
       "total": 6,
       "shown": [
        {
         "text": "A faint knob, planted, fails its check in the automated suite (for example through the known-bad set's contrast rows).",
-        "met": false
+        "met": true
        },
        {
         "text": "A knob drawn away from its value, planted, fails its check in the automated suite (for example through the exported `probeThumbAt` in Playwright).",
-        "met": false
+        "met": true
        },
        {
         "text": "A fill that ignores its variable, planted, fails its check in the automated suite.",
-        "met": false
+        "met": true
        },
        {
         "text": "A bubble shown on hover or focus, planted, fails the 1.4.13 journey's timeline case (`content-on-hover-or-focus`) in the automated suite.",
-        "met": false
+        "met": true
        },
        {
         "text": "Each plant runs without a hand step, and the real slider still passes every check; the added run time is measured and stated.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 1,
        "total": 1
       }
      }
@@ -1027,7 +1027,7 @@
     {
      "id": "CORE-12",
      "name": "The core panels and the points list",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1903,8 +1903,8 @@
   },
   {
    "date": "2026-12-04",
-   "open": 25,
-   "shipped": 90
+   "open": 24,
+   "shipped": 91
   }
  ]
 }

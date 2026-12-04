@@ -1,17 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.21",
-  "preview": 21,
-  "source": "61147c325517ded8319e0d8289703f848aa36d98",
-  "published": "2026-12-04T05:34:27Z",
+  "version": "4.0.0-preview.22",
+  "preview": 22,
+  "source": "9b1090a224555fa004e804377584ee71f06da0b4",
+  "published": "2026-12-04T15:09:44Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-15 — long routes play smoothly in the editor: 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000, plain or wavy, in four stages; each wavy or randomised line keeps its own samples while its stops stay put (D316); the route limit and the file limit agree, by pull request (2026-12-04)"
+    "CORE-14 — a label fades over half a second of the lead's moving, whatever the pauses: the fade is worked on the walk's moving time (D318), so a straight route's label fades over 500 ms with or without pauses, the review's walk 500 ms where v3 gave 312, and a route with no pause as before, by pull request (2026-12-04)"
   ],
   "whatToTry": [
-    "This can't be tried by hand yet. The editor has no panels for setting a stop's pause or a label's look until CORE-12 brings them. Until then the tests and the drawn goldens show the change:",
-    "`src/features/labels/model/timing.test.ts`: the review's walk now fades over 500 ms, not 312.",
-    "`src/player/goldens/grows.txt` and `trail.txt`: the frames drawn on a route with a pause.",
-    "Once CORE-12's panels are in, try a route with a long pause at a middle stop and labels set to Fade in. The label after the pause should fade in over about half a second, the same as on a route without pauses."
+    "Nothing is on screen yet: this pull request builds parts that later stages mount. The published page should look and work exactly as before. Stage 3 shows the scene panel (Background, Timing, Export), stage 4 the route panel (Line and Lead), stage 5 the stop panel (Marker, Label, Pause), where \"as route\", several stops at once and \"reset to route\" can be tried."
   ]
 }
