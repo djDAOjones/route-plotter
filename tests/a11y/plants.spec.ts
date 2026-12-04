@@ -3,11 +3,13 @@
 // every page the test opens (nothing in src/ changes), and the suite's own check runs on the planted page: the
 // contrast rows of the shell state, the late-echo journey (whose `thumbAt` reads the knob and the fill from a
 // screenshot) and the 1.4.13 journey. Each test is a known-bad test: it carries `a11y-expect: fail`, which the report
-// reads as proof of the harness that never credits or fails a criterion, and Playwright's own `test.fail()`, so the run
-// stays green only while every plant fails. A test fails only through `settle`, and only when the plant's own row
-// fails with the plant's own words; an error, a timeout, or a failure for another reason makes the test pass instead,
-// and the report then fails the run ("known-bad test passed"), so a plant can never pass by breaking. The real slider
-// passes the same checks in the same run (states.spec.ts, journeys.spec.ts), each unplanted.
+// reads as proof of the harness that never credits or fails a criterion. Playwright's own `test.fail()` is set only
+// once the plant's own row has failed with the plant's own words, just before `settle` fails the test; until then the
+// test is expected to pass. So an error in planting or checking, the plant's style missing from the page, or a failure
+// for another reason ends the test as a pass, and the report then fails the run ("known-bad test passed"); a test that
+// runs out of time stays timed out, an unexpected result whose nonzero exit from Playwright fails the run. A plant can
+// never pass by breaking. The real slider passes the same checks in the same run (states.spec.ts, journeys.spec.ts),
+// each unplanted.
 import type { Page } from '@playwright/test';
 import { contrastRows, details, expect, open, project, settle, tab, test, type Rows, type State } from './helpers';
 import * as projectModule from './project.mjs';
@@ -79,21 +81,25 @@ const PLANTS: { name: string; method: string; row: string; css: string; check: (
 
 for (const p of PLANTS) {
   test(`plant: ${p.name}`, { annotation: [...details(p.method, [p.row]).annotation, { type: 'a11y-expect', description: 'fail' }] }, async ({ page }, testInfo) => {
-    test.fail(true, `CORE-18: a planted fault (${p.name}); it must fail ${p.row}`);
-    await plant(page, p.css);
+    // Not the plant's failure, whatever the cause: the test passes, so the report fails the run as a known-bad test
+    // that passed.
+    const notCaught = (description: string) => { testInfo.annotations.push({ type: 'plant-not-caught', description }); };
     let rows: Rows;
-    try { rows = await p.check(page); } catch (e) {
-      // Not the plant's failure: the test passes, so the report fails the run as a known-bad test that passed.
-      testInfo.annotations.push({ type: 'plant-not-caught', description: `the check errored: ${String(e).split('\n')[0]}` });
-      return;
+    try {
+      await plant(page, p.css);
+      rows = await p.check(page);
+      if (!(await page.locator('style[data-plant="CORE-18"]').count())) return notCaught('the plant\'s style was not on the page');
+    } catch (e) {
+      return notCaught(`planting or checking errored: ${String(e).split('\n')[0]}`);
     }
     const own = rows[p.row];
     const why = p.knob ? String(thumbAt?.why ?? '') : '';
     if (own?.state !== 'fail' || !p.words.test(own.reason) || (p.knob && !p.knob.test(why))) {
-      testInfo.annotations.push({ type: 'plant-not-caught', description: `${p.row} ${own?.state ?? 'not recorded'}: ${own?.reason ?? ''}${p.knob ? `; thumbAt: ${why}` : ''}` });
-      return;
+      return notCaught(`${p.row} ${own?.state ?? 'not recorded'}: ${own?.reason ?? ''}${p.knob ? `; thumbAt: ${why}` : ''}`);
     }
     if (p.knob) testInfo.annotations.push({ type: 'plant-thumbAt', description: why });
+    // The plant's own failure is seen: only now is the test expected to fail, and `settle` fails it.
+    test.fail(true, `CORE-18: a planted fault (${p.name}); it must fail ${p.row}`);
     await settle(testInfo, rows);
   });
 }
