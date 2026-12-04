@@ -4,14 +4,14 @@
 // contrast rows of the shell state, the late-echo journey (whose `thumbAt` reads the knob and the fill from a
 // screenshot) and the 1.4.13 journey. Each test is a known-bad test: it carries `a11y-expect: fail`, which the report
 // reads as proof of the harness that never credits or fails a criterion. Playwright's own `test.fail()` is set only
-// once the plant's own row has failed with the plant's own words, just before `settle` fails the test; until then the
-// test is expected to pass. So an error in planting or checking, the plant's style missing from the page, or a failure
-// for another reason ends the test as a pass, and the report then fails the run ("known-bad test passed"); a test that
-// runs out of time stays timed out, an unexpected result whose nonzero exit from Playwright fails the run. A plant can
-// never pass by breaking. The real slider passes the same checks in the same run (states.spec.ts, journeys.spec.ts),
-// each unplanted.
+// once the plant's own row has failed with the plant's own words and the rows are attached, just before the test's
+// last assertion fails it; until then the test is expected to pass. So an error in planting, checking or reporting,
+// the plant's style missing from the page, or a failure for another reason ends the test as a pass, and the report
+// then fails the run ("known-bad test passed"); a test that runs out of time stays timed out, an unexpected result
+// whose nonzero exit from Playwright fails the run. A plant can never pass by breaking. The real slider passes the
+// same checks in the same run (states.spec.ts, journeys.spec.ts), each unplanted.
 import type { Page } from '@playwright/test';
-import { contrastRows, details, expect, open, project, settle, tab, test, type Rows, type State } from './helpers';
+import { contrastRows, details, expect, open, project, tab, test, type Rows, type State } from './helpers';
 import * as projectModule from './project.mjs';
 
 // The drawn-thumb check the late-echo journey calls, exported by project.mjs; it keeps its last observation's words
@@ -98,8 +98,16 @@ for (const p of PLANTS) {
       return notCaught(`${p.row} ${own?.state ?? 'not recorded'}: ${own?.reason ?? ''}${p.knob ? `; thumbAt: ${why}` : ''}`);
     }
     if (p.knob) testInfo.annotations.push({ type: 'plant-thumbAt', description: why });
-    // The plant's own failure is seen: only now is the test expected to fail, and `settle` fails it.
+    // The rows are reported as `settle` reports them (helpers.ts), but before the test is marked, so an error in
+    // reporting is not the plant's failure either.
+    try {
+      await testInfo.attach('a11y-rows', { body: JSON.stringify(rows), contentType: 'application/json' });
+    } catch (e) {
+      return notCaught(`reporting errored: ${String(e).split('\n')[0]}`);
+    }
+    // The plant's own failure is seen and reported: only now is the test expected to fail, and the same assertion
+    // `settle` makes fails it on the plant's own row.
     test.fail(true, `CORE-18: a planted fault (${p.name}); it must fail ${p.row}`);
-    await settle(testInfo, rows);
+    expect(Object.entries(rows).filter(([, r]) => r.state === 'fail').map(([id, r]) => `${id}: ${r.reason}`), 'rows failing').toEqual([]);
   });
 }
