@@ -2281,7 +2281,7 @@ restore
 beginPath
 restore
 restore
-# halfway through Middle’s label fading in: 2813 ms of 9305
+# halfway through Middle’s label fading in: 2711 ms of 9305
 resetTransform
 clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
 save
@@ -2581,17 +2581,7 @@ lineTo 972.017 497.999 @ 1 0 0 1 0 0
 lineTo 974.279 499.786 @ 1 0 0 1 0 0
 lineTo 976.544 501.569 @ 1 0 0 1 0 0
 lineTo 978.811 503.349 @ 1 0 0 1 0 0
-lineTo 981.08 505.126 @ 1 0 0 1 0 0
-lineTo 983.352 506.9 @ 1 0 0 1 0 0
-lineTo 985.628 508.669 @ 1 0 0 1 0 0
-lineTo 987.907 510.433 @ 1 0 0 1 0 0
-lineTo 990.188 512.192 @ 1 0 0 1 0 0
-lineTo 992.474 513.947 @ 1 0 0 1 0 0
-lineTo 994.764 515.694 @ 1 0 0 1 0 0
-lineTo 997.059 517.435 @ 1 0 0 1 0 0
-lineTo 999.358 519.168 @ 1 0 0 1 0 0
-lineTo 1001.663 520.893 @ 1 0 0 1 0 0
-lineTo 1003.586 522.32 @ 1 0 0 1 0 0
+lineTo 979.626 503.987 @ 1 0 0 1 0 0
 stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=3 lineCap=round lineJoin=round
 beginPath
 restore
@@ -2602,7 +2592,7 @@ arc 528 756 8 0 6.283 clockwise @ 1 0 0 1 0 0
 fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
 stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
 beginPath
-arc 1032 540 6.349 0 6.283 clockwise @ 1 0 0 1 0 0
+arc 1032 540 0.026 0 6.283 clockwise @ 1 0 0 1 0 0
 fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
 stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
 beginPath
@@ -2610,15 +2600,15 @@ restore
 save
 beginPath
 save
-translate 1003.586 522.32
-rotate 0.644
+translate 979.626 503.987
+rotate 0.667
 beginPath
-moveTo 8 0 @ 0.8 0.601 -0.601 0.8 1003.586 522.32
-lineTo -4 4 @ 0.8 0.601 -0.601 0.8 1003.586 522.32
-lineTo -2 0 @ 0.8 0.601 -0.601 0.8 1003.586 522.32
-lineTo -4 -4 @ 0.8 0.601 -0.601 0.8 1003.586 522.32
-closePath @ 0.8 0.601 -0.601 0.8 1003.586 522.32
-fill | @ 0.8 0.601 -0.601 0.8 1003.586 522.32 | fillStyle=#111111
+moveTo 8 0 @ 0.786 0.619 -0.619 0.786 979.626 503.987
+lineTo -4 4 @ 0.786 0.619 -0.619 0.786 979.626 503.987
+lineTo -2 0 @ 0.786 0.619 -0.619 0.786 979.626 503.987
+lineTo -4 -4 @ 0.786 0.619 -0.619 0.786 979.626 503.987
+closePath @ 0.786 0.619 -0.619 0.786 979.626 503.987
+fill | @ 0.786 0.619 -0.619 0.786 979.626 503.987 | fillStyle=#111111
 restore
 beginPath
 restore
@@ -2654,9 +2644,9 @@ quadraticCurveTo 1002 556.4 1002 552.4 @ 1 0 0 1 0 0
 lineTo 1002 527.6 @ 1 0 0 1 0 0
 quadraticCurveTo 1002 523.6 1006 523.6 @ 1 0 0 1 0 0
 closePath @ 1 0 0 1 0 0
-fill | @ 1 0 0 1 0 0 | fillStyle=#ffffff globalAlpha=0.743
+fill | @ 1 0 0 1 0 0 | fillStyle=#ffffff globalAlpha=0.744
 restore
-fillText "Middle" 1032 540 | @ 1 0 0 1 0 0 | fillStyle=#1a1a1a font=16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif textAlign=center textBaseline=middle globalAlpha=0.874
+fillText "Middle" 1032 540 | @ 1 0 0 1 0 0 | fillStyle=#1a1a1a font=16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif textAlign=center textBaseline=middle globalAlpha=0.875
 restore
 beginPath
 restore

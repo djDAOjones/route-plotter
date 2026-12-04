@@ -135,18 +135,18 @@ const FADE_MS = 500;
 
 /**
  * Two moments of the stop labelled "Middle", from the scene's own timeline: halfway through its pause, and halfway
- * through its label fading in. The fade is v3's 500 ms as a share of the base timeline, the lead's walk with its pauses
- * in, so on one straight route its window is 500 ms × the walk's moving time ÷ the walk's whole time, ending at the
- * arrival; halfway through it the label is cubicOut(½) = 0.875 solid.
+ * through its label fading in. The fade is 500 ms of the lead's moving whatever the pauses (D203, CORE-14): on one
+ * straight route a window of 500 moving ms, ending at the arrival (v3's was 500 ms × the walk's moving time ÷ its whole
+ * time, the pauses in, shorter on this walk); halfway through it the label is cubicOut(½) = 0.875 solid. CORE-14 changed
+ * two goldens on purpose: this moment in grows.txt moves from 2,813 to 2,711 ms, and in trail.txt, whose walk pauses,
+ * Middle's and End's labels begin fading in at two of its five moments, the longer window reaching back to them.
  */
 function middleMoments(scene: Scene, { contentEndMs, timeline }: Timing): Moment[] {
   const middle = scene.routes[0]?.points.find((point) => point.label === 'Middle');
   const at = middle === undefined ? undefined : timeline.points.get(middle.id);
-  const startAt = timeline.start === null ? undefined : timeline.points.get(timeline.start);
-  if (at === undefined || startAt === undefined) throw new Error('grows has no stop "Middle" on its timeline');
+  if (at === undefined) throw new Error('grows has no stop "Middle" on its timeline');
   expect(at.departMs - at.arriveMs, 'the lead pauses at Middle').toBeGreaterThan(0);
-  const movingMs = timeline.lines.reduce((sum, line) => sum + line.arriveMs - line.departMs, 0);
-  const windowMs = (FADE_MS * movingMs) / (timeline.endMs - startAt.arriveMs);
+  const windowMs = FADE_MS;
   const shownAt = (contentMs: number) => Math.round(sceneTime(scene.settings.clock, contentEndMs, contentMs));
   return [
     { name: 'inside the pause at Middle', sceneMs: shownAt((at.arriveMs + at.departMs) / 2) },
