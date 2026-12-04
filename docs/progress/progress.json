@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-04T03:37:48Z",
- "commit": "707306a",
+ "asOf": "2026-12-04T05:19:00Z",
+ "commit": "61147c3",
  "summary": {
   "v4Items": 46,
-  "v4Done": 24,
-  "v4InProgress": 1,
+  "v4Done": 25,
+  "v4InProgress": 0,
   "v4SignOff": 3,
   "v4ToDo": 18,
-  "shipped": 89,
-  "open": 26
+  "shipped": 90,
+  "open": 25
  },
  "phases": [
   {
@@ -924,11 +924,11 @@
     {
      "id": "CORE-15",
      "name": "Long routes play smoothly, and the route and file limits agree",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-25",
+     "status": "Done",
+     "done": "2026-12-04",
+     "since": null,
      "criteria": {
-      "met": 4,
+      "met": 6,
       "total": 6,
       "shown": [
        {
@@ -948,12 +948,12 @@
         "met": true
        },
        {
-        "text": "The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh one, by a test; the core, the features' model and draw folders and the composer stay pure (`src/core/model/purity.test.ts`).",
-        "met": false
+        "text": "The frames drawn are unchanged, except where D316 changes how a wavy or randomised line is drawn, by the owner's choice (D319): no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh one, by a test; the core, the features' model and draw folders and the composer stay pure (`src/core/model/purity.test.ts`).",
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 1,
        "total": 1
       }
      }
@@ -961,24 +961,24 @@
     {
      "id": "CORE-14",
      "name": "Labels fade smoothly as the route plays",
-     "status": "In progress",
+     "status": "To do",
      "done": null,
      "since": "2026-11-24",
      "criteria": {
-      "met": 0,
+      "met": 3,
       "total": 5,
       "shown": [
        {
         "text": "Under `fade in` and `fade in and out`, a label's fade lasts 500 ms of the lead's moving time, whatever the route's pauses.",
-        "met": false
+        "met": true
        },
        {
         "text": "The tests hold the review's case (500, not 312) and a route with no pauses unchanged.",
-        "met": false
+        "met": true
        },
        {
         "text": "Wherever a comparison with v3 pins the old figure, it is changed with the reason written beside it.",
-        "met": false
+        "met": true
        }
       ],
       "process": {
@@ -1903,8 +1903,8 @@
   },
   {
    "date": "2026-12-04",
-   "open": 26,
-   "shipped": 89
+   "open": 25,
+   "shipped": 90
   }
  ]
 }
