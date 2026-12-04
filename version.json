@@ -1,18 +1,17 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.18",
-  "preview": 18,
-  "source": "920e7b752304bc6df0aa8cae2b758578573259ae",
-  "published": "2026-12-03T23:26:16Z",
+  "version": "4.0.0-preview.20",
+  "preview": 20,
+  "source": "707306ac56ab45b97a7de4e3f5a176ecd59c4f68",
+  "published": "2026-12-04T04:01:53Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "GATE-06 — three tests that could fail by chance are certain, so a red Verify run means a real fault: the gesture and graph properties each run first a fixed sequence that reaches every case they check, and the-echo journey counts each frame up to 100 ms, as the player does; each still fails on its planted fault; no product code changed, by pull request (2026-12-03)",
-    "PROG-02 — the progress page shows each v4 item's code, its acceptance criteria ticked in a drop-down with the standard build checks summed in one line, and a bar of criteria met for items in progress or needing sign-off; open items' criteria are tick boxes, by pull request (2026-12-03)"
+    "GATE-04 — the accessibility run's port is settable: `ACCESSIBILITY_PORT` gives the preview server and the run another port, so two runs pass side by side on one machine; with nothing set it is 4173 and the server's command is as before; a value that is not a port stops the run naming the setting, by pull request (2026-12-04)"
   ],
   "whatToTry": [
-    "The live page changes only at your next publish, so until then the screenshots show it. They are in the lane, in `PROBE-228/shots/`:",
-    "`progress-real-1280.png` and `progress-real-375.png`: the page from today's record, with GATE-04's criteria open. Nothing is ticked yet, so every bar reads \"0 of n met\".",
-    "`progress-illustration-1280.png` and `progress-illustration-375.png`: the same page with three of CORE-15's criteria ticked by hand in a scratch copy, to show the bar and the ticks. This copy is not in the pull request.",
-    "After your next publish: open https://djdaojones.github.io/route-plotter/progress/, find a row such as GATE-04, and press its \"7 criteria\" button (or Tab to it and press Enter). The list opens below the row. Press it again to close it."
+    "1. Open a route with several stops and set its line to wavy.",
+    "2. Drag one stop. Only the lines touching that stop, and the next line on each side, change their waves; every other line keeps its waves exactly.",
+    "3. Add a stop at the far end. The existing lines keep their waves, except the one that was last, which gains a neighbour and may change.",
+    "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
   ]
 }

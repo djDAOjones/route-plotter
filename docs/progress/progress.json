@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-03T23:15:24Z",
- "commit": "920e7b7",
+ "asOf": "2026-12-04T03:37:48Z",
+ "commit": "707306a",
  "summary": {
   "v4Items": 46,
-  "v4Done": 23,
+  "v4Done": 24,
   "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 19,
-  "shipped": 88,
-  "open": 27
+  "v4ToDo": 18,
+  "shipped": 89,
+  "open": 26
  },
  "phases": [
   {
@@ -889,13 +889,46 @@
      }
     },
     {
+     "id": "GATE-04",
+     "name": "The accessibility test run's port can be set",
+     "status": "Done",
+     "done": "2026-12-04",
+     "since": null,
+     "criteria": {
+      "met": 7,
+      "total": 7,
+      "shown": [
+       {
+        "text": "With nothing set, the port is 4173 and the server's command reads exactly as now.",
+        "met": true
+       },
+       {
+        "text": "With the setting given (an environment variable is the lean; no design is fixed), the preview server and the run both use that port.",
+        "met": true
+       },
+       {
+        "text": "Two runs on two ports pass side by side on one machine.",
+        "met": true
+       },
+       {
+        "text": "The gate's own test that pins the command's words changes in the same pull request.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 3,
+       "total": 3
+      }
+     }
+    },
+    {
      "id": "CORE-15",
      "name": "Long routes play smoothly, and the route and file limits agree",
-     "status": "In progress",
+     "status": "To do",
      "done": null,
      "since": "2026-11-25",
      "criteria": {
-      "met": 2,
+      "met": 4,
       "total": 6,
       "shown": [
        {
@@ -904,7 +937,7 @@
        },
        {
         "text": "By the same method, a route of 10,000 stops, the model's limit (`src/core/config/limits.ts`), plain and with every stretch wavy, has no gap over 33.4 ms, two of a 60 Hz display's frames (D310, as above).",
-        "met": false
+        "met": true
        },
        {
         "text": "The route limit and the file limit agree for counts: a scene at the model's limits (10,000 points, 20,000 lines, every look set) saves and opens on the file's stated basis (ids as the app makes them, texts 40 emoji, scene settings at defaults; `src/adapters/io/limits.ts`), by a test (`src/adapters/io/project.property.test.ts`). Longer texts and ids, which the model allows, are outside that basis (Open question).",
@@ -912,7 +945,7 @@
        },
        {
         "text": "Wishes CORE-04.12, CORE-05.3, CORE-13.5 and CORE-13.6 are each met or retired with a reason on the wish list.",
-        "met": false
+        "met": true
        },
        {
         "text": "The frames drawn are unchanged: no drawn golden changes, and a frame drawn from what a stage keeps equals a fresh one, by a test; the core, the features' model and draw folders and the composer stay pure (`src/core/model/purity.test.ts`).",
@@ -926,42 +959,9 @@
      }
     },
     {
-     "id": "GATE-04",
-     "name": "The accessibility test run's port can be set",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-24",
-     "criteria": {
-      "met": 0,
-      "total": 7,
-      "shown": [
-       {
-        "text": "With nothing set, the port is 4173 and the server's command reads exactly as now.",
-        "met": false
-       },
-       {
-        "text": "With the setting given (an environment variable is the lean; no design is fixed), the preview server and the run both use that port.",
-        "met": false
-       },
-       {
-        "text": "Two runs on two ports pass side by side on one machine.",
-        "met": false
-       },
-       {
-        "text": "The gate's own test that pins the command's words changes in the same pull request.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 3
-      }
-     }
-    },
-    {
      "id": "CORE-14",
      "name": "Labels fade smoothly as the route plays",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-24",
      "criteria": {
@@ -1900,6 +1900,11 @@
    "date": "2026-12-03",
    "open": 27,
    "shipped": 88
+  },
+  {
+   "date": "2026-12-04",
+   "open": 26,
+   "shipped": 89
   }
  ]
 }

@@ -9,10 +9,11 @@
 // (v3 summed every stop into one seed, :176–180); the swing is across the curve in image widths, so it is as tall
 // whichever way the line runs (v3 swung by a share of each axis, :234); and the randomised line is v4's own, a smooth
 // curve eased through 2 × frequency seeded points, where v3 shook every point of the line by its own value
-// (:278–290); the owner chose to keep v4's smooth curve on 3 Dec 2026 (D307). A line's waves and wobble are not its own
-// alone (D306): the waves are capped at floor(samples / SAMPLES_PER_WAVE), and a line's samples are its share of its
-// run's, so moving a stop elsewhere in the run, or adding lines to the route, can change a line's waves, and its
-// randomised wobble with them. Each line its own samples is CORE-15's.
+// (:278–290); the owner chose to keep v4's smooth curve on 3 Dec 2026 (D307). The waves are capped at
+// floor(samples / SAMPLES_PER_WAVE), and a shaped line's samples are its own (CORE-13.5, D316, replacing D306): its piece
+// of the curve, drawn from its two ends and the stop on each side, sampled apart from its run
+// (src/core/timing/shape.ts, `ownSamples`), so moving another stop of the run, or adding lines, leaves its waves and
+// wobble as they were.
 import { item } from './item';
 import { widthsBetween, type ImagePoint } from './units';
 
