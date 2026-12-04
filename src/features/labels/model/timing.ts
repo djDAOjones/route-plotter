@@ -1,7 +1,7 @@
 // CORE-04 stage 5b-2: how solid a stop's label is under `fade in` and `fade in and out`, from the plan's P2 alone: when the lead walks each
 // line and the pauses it takes. Ported from v3's getTextVisibility (v3/src/services/TextLabelService.js:319–405), as
 // renderLabel hands it its figures (v3/src/services/RenderingService.js:2536–2556): the lead's progress along the path
-// against the stop's, which stands still in a pause, and a fade of 500 ms as a share of the base timeline. Progress
+// against the stop's, which stands still in a pause, and a fade of 500 ms as a share of the walk's moving time (D203). Progress
 // times the way's moving time is the lead's moving ms, which v4's timeline holds as each line's depart and arrive, so
 // the fade is worked in content ms. It reads no clock: every point's figures are worked out in one pass each way over the
 // points, in the order the core's timing reaches them, once for a timeline (the labels keep it while the timeline is
@@ -9,10 +9,10 @@
 // opacity is then read off them. Written for the labels alone: one feature never reaches another's code (D148).
 import type { Timeline } from '../../../core/timing/timeline';
 
-/** v3's TEXT_LABEL.FADE_DURATION (v3/src/config/constants.js:410), a share of the base timeline. */
+/** v3's TEXT_LABEL.FADE_DURATION (v3/src/config/constants.js:410), a share of the walk's moving time (D203). */
 const FADE_MS = 500;
 
-/** v3's base timeline when there is none (RenderingService.js:2546). */
+/** v3's base timeline when there is none (RenderingService.js:2546): here, a walk with no moving time. */
 const NO_BASE_MS = 10_000;
 
 /** v3's first stop: one whose progress is at most this share of the way (TextLabelService.js:341). */
@@ -140,6 +140,23 @@ function movedOf(steps: readonly Step[], t: number): Float64Array {
   return moved;
 }
 
+/**
+ * The walk's moving time: the base timeline less its pauses, the ms in which some line of the walk is being walked. On
+ * one straight route it is the sum of the lines; on a fork, the ways walked side by side count once, and a join's
+ * wait for its latest line in is moving on that line, not a pause. Once for a timeline: its lines sorted by departure.
+ */
+function movingOf(times: Times): number {
+  const spans = times.lines.map((line) => [line.departMs, line.arriveMs] as const).sort(([a], [b]) => a - b);
+  let movingMs = 0;
+  let reachedMs = -Infinity;
+  for (const [departMs, arriveMs] of spans) {
+    const fromMs = Math.max(departMs, reachedMs);
+    if (arriveMs > fromMs) movingMs += arriveMs - fromMs;
+    reachedMs = Math.max(reachedMs, arriveMs);
+  }
+  return movingMs;
+}
+
 /** A stop's label opacity at a moment, from 0 to 1, under a fade. */
 export type OpacityOf = (pointId: string, fade: Fade) => number;
 
@@ -152,10 +169,10 @@ export function fadesSetUp(times: Times): (t: number) => OpacityOf {
   const { into, outs } = linesOf(times);
   const order = orderOf(times, outs);
   const { still, forward, backward } = stillOf(times, into, outs, order);
-  // v3's base timeline: the lead's own walk, its pauses in (v3/src/utils/branchTiming.js:107), what the scene waits
-  // for after it out (RenderingService.js:2543–2546).
-  const startMs = times.start === null ? 0 : (times.points.get(times.start)?.arriveMs ?? 0);
-  const baseMs = times.endMs - startMs > 0 ? times.endMs - startMs : NO_BASE_MS;
+  // v3's base timeline was the lead's own walk with its pauses in (v3/src/utils/branchTiming.js:107), so a pause shortened
+  // every fade: 312 ms on a 10-second walk with 6 seconds of pauses. The owner chose 500 ms of the lead's moving whatever
+  // the pauses (D203, CORE-14), read as the walk's moving time alone (D318): a route with no pause is as v3 drew it.
+  const baseMs = movingOf(times) || NO_BASE_MS;
   return (t) => {
     let passes: { readonly walked: Float64Array; readonly moved: Float64Array } | undefined;
     return (pointId, fade) => {

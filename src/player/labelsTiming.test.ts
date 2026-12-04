@@ -2,7 +2,9 @@
 // the composer and the recorder. Each figure marked "v3" is its frozen getTextVisibility (TextLabelService.js:319–428)
 // run in a scratch script outside the repository on the same walk: v3's progress the lead's moving ms on the stop's
 // way over the way's moving ms, the stop's progress its moving ms back over the same, and the base timeline the lead's
-// own walk, its pauses in. A fade is 500 ms of that base timeline, so 500 moving ms on a row with no pause.
+// own walk, its pauses in. A fade is 500 ms of that base timeline, so 500 moving ms on a row with no pause. CORE-14
+// (D203): the owner chose 500 ms of the lead's moving whatever the pauses, so the base is now the walk's moving time (D318),
+// its pauses out; v3's figure stands on a walk with no pause, and each walk with one says the new figure beside v3's.
 import { afterEach, expect, test, vi } from 'vitest';
 import { Recorder } from '../adapters/render/recorder';
 import { newLine, newPoint, newRoute, newScene, type Route } from '../core/model/scene';
@@ -87,22 +89,24 @@ test('“fade in”: hidden before the window, easing in over the last 500 movin
   expect(opacities('ABC', ROW, ROW_AT, 3_000, 'off')).toEqual({ A: 0, B: 0, C: 0 });
 });
 
-test('“fade in”: whole over a pause, which stands still, the base timeline counting it', () => {
-  // B pauses 1 s: base 5 s, way 4 s moving, so a window of 400 moving ms (v3: 500 ms of a 5 s base).
+test('“fade in”: whole over a pause, which stands still, the base timeline leaving it out (D203)', () => {
+  // B pauses 1 s: way and moving base 4 s, so a window of 500 moving ms. v3's 5 s base counted the pause, a 400 ms
+  // window; the owner chose 500 ms of the lead's moving whatever the pauses (D203, CORE-14).
   const walk: Walked[] = [
     ['A', 'B', 0, 2_000],
     ['B', 'C', 3_000, 5_000],
   ];
   const reached: Reached = { A: [0, 0], B: [2_000, 3_000], C: [5_000, 5_000] };
   const at = (t: number) => opacities('ABC', walk, reached, t, 'fade in');
-  // v3: B whole in its pause; C 0 at 4,500 (500 moving ms to go) and 0.578125 at 4,700.
+  // B whole in its pause; C 0 at 4,500 (500 moving ms to go) and 0.784 at 4,700 (v3's 0.578125 was a 400 ms window).
   expect(at(2_500).B).toBe(1);
   expect(at(4_500).C).toBe(0);
-  expect(at(4_700).C).toBeCloseTo(0.578125, 9);
+  expect(at(4_700).C).toBeCloseTo(0.784, 9);
 });
 
 test('“fade in”: a stop closer after another than the fade starts in the other’s pause, and holds still there', () => {
-  // A→B 2 s, B pauses 1 s, B→C 200 ms, C→D 2 s: base 5.2 s, way 4.2 s. C is 200 moving ms on from B.
+  // A→B 2 s, B pauses 1 s, B→C 200 ms, C→D 2 s: way and moving base 4.2 s (v3's base 5.2 s, the pause in), so a
+  // window of 500 moving ms (D203). C is 200 moving ms on from B.
   const walk: Walked[] = [
     ['A', 'B', 0, 2_000],
     ['B', 'C', 3_000, 3_200],
@@ -110,10 +114,11 @@ test('“fade in”: a stop closer after another than the fade starts in the oth
   ];
   const reached: Reached = { A: [0, 0], B: [2_000, 3_000], C: [3_200, 3_200], D: [5_200, 5_200] };
   const c = (t: number) => opacities('ABCD', walk, reached, t, 'fade in').C;
-  // v3: 0.8785375 all through B's pause (progress stands still), 0.9848172 at 3,100, whole at 3,200.
-  expect(c(2_000)).toBeCloseTo(0.8785375229456858, 9);
-  expect(c(2_500)).toBeCloseTo(0.8785375229456858, 9);
-  expect(c(3_100)).toBeCloseTo(0.9848171903682107, 9);
+  // 0.936 all through B's pause (progress stands still), 0.992 at 3,100, whole at 3,200 (v3, its window shortened by
+  // the pause to 403.8 ms: 0.8785375 and 0.9848172).
+  expect(c(2_000)).toBeCloseTo(0.936, 9);
+  expect(c(2_500)).toBeCloseTo(0.936, 9);
+  expect(c(3_100)).toBeCloseTo(0.992, 9);
   expect(c(3_200)).toBe(1);
 });
 
@@ -159,14 +164,15 @@ test('“fade in and out”: in as “fade in”, whole over a pause, out over t
   expect(b).toEqual([expect.closeTo(0.875, 9), 1, expect.closeTo(0.25, 9), expect.closeTo(0.04, 9), 0]);
   // C, the last stop: in (0.875 at 3,750), then whole, and still whole once the lead has finished (v3's fallback).
   expect([3_750, 4_000, 9_000].map((t) => at(t).C)).toEqual([expect.closeTo(0.875, 9), 1, 1]);
-  // B pauses 1 s (base 5 s, a 400 ms window): whole in its pause, 0.25 at 3,200, 200 moving ms on.
+  // B pauses 1 s (moving base 4 s, a 500 ms window; v3's 5 s base, a 400 ms window, gave 0.25): whole in its pause,
+  // 0.36 at 3,200, 200 moving ms on (D203).
   const paused: Reached = { A: [0, 0], B: [2_000, 3_000], C: [5_000, 5_000] };
   const walk: Walked[] = [
     ['A', 'B', 0, 2_000],
     ['B', 'C', 3_000, 5_000],
   ];
   expect(opacities('ABC', walk, paused, 2_500, 'fade in and out').B).toBe(1);
-  expect(opacities('ABC', walk, paused, 3_200, 'fade in and out').B).toBeCloseTo(0.25, 9);
+  expect(opacities('ABC', walk, paused, 3_200, 'fade in and out').B).toBeCloseTo(0.36, 9);
   // The join's walk: J out on to D, 0.25 at 3,250; B (way 3 s by J, window 375 ms) 0.2177778 at 1,200 and gone by
   // 2,000, its line in to J arrived and the lead waiting there, as v3's progress stands.
   const join: Walked[] = [
@@ -184,7 +190,8 @@ test('“fade in and out”: in as “fade in”, whole over a pause, out over t
 });
 
 test('“fade in and out”: a stop closer after another than the fade, each in and out over the other', () => {
-  // The close walk of “fade in” (base 5.2 s, way 4.2 s): at 3,300, C 100 moving ms past, B 300 (v3).
+  // The close walk of “fade in” (way and moving base 4.2 s, a 500 ms window, D203): at 3,300, C 100 moving ms past,
+  // B 300: 0.64 and 0.16 (v3, its 5.2 s base counting B's pause: 0.5660771 and 0.0661224).
   const walk: Walked[] = [
     ['A', 'B', 0, 2_000],
     ['B', 'C', 3_000, 3_200],
@@ -192,8 +199,8 @@ test('“fade in and out”: a stop closer after another than the fade, each in 
   ];
   const reached: Reached = { A: [0, 0], B: [2_000, 3_000], C: [3_200, 3_200], D: [5_200, 5_200] };
   const at = opacities('ABCD', walk, reached, 3_300, 'fade in and out');
-  expect(at.C).toBeCloseTo(0.5660770975056686, 9);
-  expect(at.B).toBeCloseTo(0.06612244897959142, 9);
+  expect(at.C).toBeCloseTo(0.64, 9);
+  expect(at.B).toBeCloseTo(0.16, 9);
 });
 
 /** `count` stops in a row, s0 to s9999 for 10,000, each labelled, the lead starting at s0, fading in. */

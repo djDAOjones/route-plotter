@@ -1,15 +1,17 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.19",
-  "preview": 19,
-  "source": "e2ce6dca1728b80353320e8c874981fb77a81768",
-  "published": "2026-12-04T03:29:24Z",
+  "version": "4.0.0-preview.20",
+  "preview": 20,
+  "source": "707306ac56ab45b97a7de4e3f5a176ecd59c4f68",
+  "published": "2026-12-04T04:01:53Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "GATE-04 — the accessibility run's port is settable: `ACCESSIBILITY_PORT` gives the preview server and the run another port, so two runs pass side by side on one machine; with nothing set it is 4173 and the server's command is as before; a value that is not a port stops the run naming the setting, by pull request (2026-12-04)"
   ],
   "whatToTry": [
-    "Nothing visible changes: the app and the live site are exactly as before.",
+    "1. Open a route with several stops and set its line to wavy.",
+    "2. Drag one stop. Only the lines touching that stop, and the next line on each side, change their waves; every other line keeps its waves exactly.",
+    "3. Add a stop at the far end. The existing lines keep their waves, except the one that was last, which gains a neighbour and may change.",
     "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
   ]
 }
