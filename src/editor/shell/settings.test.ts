@@ -5,7 +5,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
-import { createChoice, createColour } from '../kit/choices';
+import { createChoice, createColour, heldOf, heldWords } from '../kit/choices';
 import { createNumberField, createSlider, type Begun, type Setting } from '../kit/controls';
 import { addRoute, removeRoute, setPointSetting, setRouteSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
@@ -414,10 +414,32 @@ describe('the stop fitter: "as route", several stops, "reset to route" (CORE-12 
     const { store, route, ids } = setUp();
     const none = stopSetting(store, route, [], 'markerSize', (each) => each.settings.markers.size);
     const kept = stopSetting(store, route, ids, 'markerSize', (each) => each.settings.markers.size);
+    expect(store.getState().project.scene.routes.map((each) => each.id)).toEqual([route]);
+    expect([none.read(), none.whose(), none.mixed(), none.begin()]).toEqual([undefined, undefined, false, { ok: false, why: WORDS.missing }]);
+    expect(none.reset()).toEqual({ ok: false, why: WORDS.missing });
+    expect(store.getState().undo).toBeNull();
     store.dispatch(removeRoute(route));
     for (const each of [none, kept]) {
       expect([each.read(), each.whose(), each.mixed(), each.begin()]).toEqual([undefined, undefined, false, { ok: false, why: WORDS.missing }]);
       expect(each.reset()).toEqual({ ok: false, why: WORDS.missing });
     }
+  });
+
+  it('gives a control a new snapshot when a mix ends or comes back while the value reads as none (remove the route, undo)', () => {
+    const { store, route, ids, size } = setUp();
+    store.dispatch(setPointSetting(route, [ids[0] ?? ''], 'markerSize', 6));
+    const snapshot = heldOf(size);
+    const mixed = snapshot();
+    expect([mixed, heldWords(mixed)]).toEqual([{ value: undefined, mixed: true }, 'Mixed']);
+    expect(snapshot()).toBe(mixed);
+    store.dispatch(removeRoute(route));
+    const gone = snapshot();
+    expect(gone).not.toBe(mixed);
+    expect([gone, heldWords(gone)]).toEqual([{ value: undefined, mixed: false }, 'Not available']);
+    expect(snapshot()).toBe(gone);
+    store.undo();
+    const back = snapshot();
+    expect(back).not.toBe(gone);
+    expect([back, heldWords(back)]).toEqual([{ value: undefined, mixed: true }, 'Mixed']);
   });
 });

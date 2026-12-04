@@ -9,7 +9,7 @@
 // is, or a mix, which leaves every swatch unpicked, is never shown as nothing (the house’s UI standards, palette controls).
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import './swatchLook.css';
-import { createColour, refusalOf, type Swatch } from './choices';
+import { createColour, heldOf, refusalOf, type Swatch } from './choices';
 import type { Setting } from './controls';
 
 export interface SettingColourProps {
@@ -26,8 +26,8 @@ export interface SettingColourProps {
 export function SettingColour({ id, labelText, setting, swatches, help }: SettingColourProps) {
   const colour = useMemo(() => createColour(setting, swatches), [setting, swatches]);
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
-  const read = useCallback(() => setting.read(), [setting]);
-  useSyncExternalStore(subscribe, read, read);
+  const read = useMemo(() => heldOf(setting), [setting]);
+  const held = useSyncExternalStore(subscribe, read, read);
   const [problem, setProblem] = useState<string | null>(null);
   const shown = colour.shown();
   const valueId = `${id}-value`;
@@ -38,7 +38,7 @@ export function SettingColour({ id, labelText, setting, swatches, help }: Settin
     <fieldset
       id={id}
       className="cds--fieldset rp-swatches"
-      disabled={shown === undefined && setting.mixed?.() !== true}
+      disabled={held.value === undefined && !held.mixed}
       aria-describedby={describedBy.join(' ') || undefined}>
       <legend className="cds--label">{labelText}</legend>
       <div className="rp-swatches__row">

@@ -5,7 +5,7 @@
 // never changes with the value or a reason (UI-06 B-06, J-21). A refused pick is shown as Carbon's error text.
 import { Select, SelectItem } from '@carbon/react';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { createChoice, unheldWords } from './choices';
+import { createChoice, heldOf, heldWords } from './choices';
 import type { Setting } from './controls';
 
 export interface SettingChoiceProps<C extends string> {
@@ -23,8 +23,9 @@ export interface SettingChoiceProps<C extends string> {
 export function SettingChoice<C extends string>({ id, labelText, setting, choices, help }: SettingChoiceProps<C>) {
   const choice = useMemo(() => createChoice(setting, choices.map((each) => each.value)), [setting, choices]);
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
-  const read = useCallback(() => setting.read(), [setting]);
-  const held = useSyncExternalStore(subscribe, read, read);
+  const read = useMemo(() => heldOf(setting), [setting]);
+  const now = useSyncExternalStore(subscribe, read, read);
+  const held = now.value;
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <Select
@@ -40,7 +41,7 @@ export function SettingChoice<C extends string>({ id, labelText, setting, choice
         setProblem(result.ok ? null : result.why);
       }}
     >
-      {held === undefined ? <SelectItem value="" text={unheldWords(setting)} disabled /> : null}
+      {held === undefined ? <SelectItem value="" text={heldWords(now)} disabled /> : null}
       {choices.map((each) => (
         <SelectItem key={each.value} value={each.value} text={each.text} />
       ))}

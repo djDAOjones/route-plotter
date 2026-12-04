@@ -130,8 +130,9 @@ export function movePoint(routeId: string, pointId: string, at: Pick<Point, 'x' 
 }
 
 /**
- * The stop's own fields that are empty unless set, and empty means as the route (D301, D303): the marker's and the
- * label's. CORE-12 stage 2: the stop panel sets one of them on every selected stop, or clears it back to the route.
+ * The stop's own fields that are empty unless set (D301, D303): the marker's and the label's. Empty means as the route
+ * for each but the marker's rotation and turn, which have no route value: empty is upright (`fixed`) and a turn of 0
+ * (look.ts). CORE-12 stage 2: the stop panel sets one of them on every selected stop, or clears it back to empty.
  */
 export type StopOwnKey = {
   [K in keyof Point]-?: null extends Point[K] ? (K extends `marker${string}` | `label${string}` ? K : never) : never;
@@ -174,7 +175,7 @@ export function setPointSetting<K extends StopOwnKey>(
   return changeStops(stopsLabel(pointIds), routeId, pointIds, key, value);
 }
 
-/** One stop field emptied on every one of `pointIds`, so each shows the route's value again ("reset to route"). */
+/** One stop field emptied on every one of `pointIds` ("reset to route"): the route's value again, or upright and 0. */
 export function clearPointSetting<K extends StopOwnKey>(routeId: string, pointIds: readonly string[], key: K): Command {
   return changeStops('Reset to route', routeId, pointIds, key, null);
 }

@@ -15,6 +15,32 @@ export function unheldWords(setting: Setting<unknown>): string {
   return setting.mixed?.() === true ? MIXED : NOT_AVAILABLE;
 }
 
+/** What a control draws from: the value held, and whether there is none because the selected stops differ. */
+export interface Held<V> {
+  readonly value: V | undefined;
+  readonly mixed: boolean;
+}
+
+/**
+ * A page's snapshot of `setting` (for React's `useSyncExternalStore`): the same object while the value and the mix stay
+ * as they were, a new one when either changes. A selection that becomes or stops being a mix while its value still
+ * reads as none (its route removed, or that undone) is a change, so the control draws "Mixed" or "Not available" anew.
+ */
+export function heldOf<V>(setting: Setting<V>): () => Held<V> {
+  let last: Held<V> | undefined;
+  return () => {
+    const value = setting.read();
+    const mixed = setting.mixed?.() === true;
+    if (last === undefined || !Object.is(last.value, value) || last.mixed !== mixed) last = { value, mixed };
+    return last;
+  };
+}
+
+/** What a control says in place of a value when its snapshot `held` has none: a mix, or nothing there. */
+export function heldWords(held: Held<unknown>): string {
+  return held.mixed ? MIXED : NOT_AVAILABLE;
+}
+
 /** The words a field shows for `result`: a refusal's, or none. */
 export function refusalOf(result: Result): string | null {
   return result.ok ? null : result.why;

@@ -143,3 +143,13 @@ describe('a swatch picked and focused (swatchLook.css)', () => {
     expect(rule('.rp-swatch input:focus-visible + .rp-swatch__chip', true)).toMatch(/outline-color: Highlight/);
   });
 });
+
+describe('the choice, colour and switch draw from one snapshot of the value and the mix', () => {
+  it('each subscribes with heldOf, so a mix that ends or comes back with no value to show redraws it', () => {
+    for (const file of ['SettingChoice.tsx', 'SettingColour.tsx', 'SettingSwitch.tsx']) {
+      const text = readText(new URL(file, import.meta.url));
+      expect(text, file).toMatch(/useMemo\(\(\) => heldOf\(setting\), \[setting\]\)/);
+      expect(text, file).not.toMatch(/setting\.read\(\)|setting\.mixed/);
+    }
+  });
+});

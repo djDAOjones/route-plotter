@@ -3,7 +3,7 @@
 // none to show it says so in place of "On"/"Off" ("Mixed" for stops that differ, a press then sets them all; "Not
 // available", held, when there is nothing to change), never Off; a refused press shows the refusal's words.
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { createToggle, refusalOf, unheldWords } from './choices';
+import { createToggle, heldOf, heldWords, refusalOf } from './choices';
 import type { Setting } from './controls';
 import { Switch } from './Switch';
 
@@ -19,10 +19,11 @@ export interface SettingSwitchProps {
 export function SettingSwitch({ id, labelText, help, setting }: SettingSwitchProps) {
   const toggle = useMemo(() => createToggle(setting), [setting]);
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
-  const read = useCallback(() => setting.read(), [setting]);
-  const on = useSyncExternalStore(subscribe, read, read);
+  const read = useMemo(() => heldOf(setting), [setting]);
+  const held = useSyncExternalStore(subscribe, read, read);
+  const on = held.value;
   const [problem, setProblem] = useState<string | null>(null);
-  const state = on === undefined ? unheldWords(setting) : undefined;
+  const state = on === undefined ? heldWords(held) : undefined;
   return (
     <Switch
       id={id}
@@ -30,7 +31,7 @@ export function SettingSwitch({ id, labelText, help, setting }: SettingSwitchPro
       help={help}
       on={on === true}
       state={state}
-      disabled={on === undefined && setting.mixed?.() !== true}
+      disabled={on === undefined && !held.mixed}
       problem={problem}
       onChange={(next) => setProblem(refusalOf(toggle.set(next)))}
     />
