@@ -16,11 +16,12 @@ const stop = (x: number) => ({ x, y: 0.5, kind: 'stop' as const });
 function threeRoutes() {
   const ids = counter('r');
   const scene = newScene(ids);
-  const routes = [scene.routes[0], newRoute(ids), newRoute(ids)];
-  const points = [newPoint(ids, stop(0.1)), newPoint(ids, stop(0.5)), newPoint(ids, stop(0.9))];
-  const first = { ...routes[0], points, leadStart: points[0].id };
-  const project: Project = { scene: { ...scene, routes: [first, routes[1], routes[2]] }, images: [] };
-  return { store: createStore({ project, nextId: counter('new') }), ids: [first.id, routes[1].id, routes[2].id], points: first.points.map((p) => p.id) };
+  const [a, b, c] = [newPoint(ids, stop(0.1)), newPoint(ids, stop(0.5)), newPoint(ids, stop(0.9))];
+  const first = { ...newRoute(ids), points: [a, b, c], leadStart: a.id };
+  const [second, third] = [newRoute(ids), newRoute(ids)];
+  const project: Project = { scene: { ...scene, routes: [first, second, third] }, images: [] };
+  const store = createStore({ project, nextId: counter('new') });
+  return { store, ids: [first.id, second.id, third.id] as const, points: [a.id, b.id, c.id] as const };
 }
 
 const press = { key: '', alt: false, shift: false, command: false };
@@ -53,7 +54,7 @@ describe('renaming a stop', () => {
   it('sets its label as one step, and makes none for the same label', () => {
     const { store, ids, points } = threeRoutes();
     expect(store.dispatch(renameStop(ids[0], points[0], 'Market'))).toEqual({ ok: true, changed: true });
-    expect(store.getState().project.scene.routes[0].points[0].label).toBe('Market');
+    expect(store.getState().project.scene.routes[0]?.points[0]?.label).toBe('Market');
     expect(store.dispatch(renameStop(ids[0], points[0], 'Market'))).toEqual({ ok: true, changed: false });
     expect(store.dispatch(renameStop(ids[0], 'gone', 'x')).ok).toBe(false);
   });

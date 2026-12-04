@@ -99,7 +99,8 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 event.stopPropagation();
                 if (key.act === 'move') move(route.id, key.to);
                 else {
-                  store.select({ route: routes[key.to].id, points: [] });
+                  const next = routes[key.to];
+                  if (next !== undefined) store.select({ route: next.id, points: [] });
                   focusRow(key.to);
                 }
               }}
@@ -160,6 +161,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   };
   const startRename = (index: number) => {
     const point = route.points[index];
+    if (point === undefined) return;
     if (point.kind !== 'stop') {
       announce('A bend has no label. Make it a stop to give it one.');
       return;
@@ -248,7 +250,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                   store.select(clickSelect(state.selection, route.id, order, point.id, { shift: false, command: key.select === 'toggle' }));
                 } else {
                   const id = order[key.to];
-                  if (key.select !== 'none') {
+                  if (key.select !== 'none' && id !== undefined) {
                     store.select(clickSelect(state.selection, route.id, order, id, { shift: key.select === 'extend', command: false }));
                   }
                   focusRow(key.to);

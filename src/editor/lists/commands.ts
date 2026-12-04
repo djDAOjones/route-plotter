@@ -10,11 +10,11 @@ export function moveRoute(routeId: string, to: number): Command {
     label: 'Move route',
     apply: (current): Current | Refusal => {
       const scene = current.project.scene;
-      const from = scene.routes.findIndex((route) => route.id === routeId);
-      if (from < 0) return { why: 'missing', what: `route ${routeId}` };
+      const moving = scene.routes.find((route) => route.id === routeId);
+      if (moving === undefined) return { why: 'missing', what: `route ${routeId}` };
       if (!Number.isInteger(to) || to < 0 || to >= scene.routes.length) return { why: 'missing', what: `place ${String(to + 1)}` };
       const routes = scene.routes.filter((route) => route.id !== routeId);
-      routes.splice(to, 0, scene.routes[from]);
+      routes.splice(to, 0, moving);
       return { project: { ...current.project, scene: { ...scene, routes } }, selection: current.selection };
     },
   };
