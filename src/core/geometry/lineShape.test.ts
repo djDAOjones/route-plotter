@@ -6,7 +6,7 @@
 // by the declarations alone, naming the field.
 import { describe, expect, it, test } from 'vitest';
 import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../model/scene';
-import { routeShape } from '../timing/shape';
+import { ownSamples, routeShape } from '../timing/shape';
 import { composeTimeline, leadAt } from '../timing/timeline';
 import { leadWalk } from '../timing/walk';
 import { SAMPLES_PER_WAVE, shapeLine, shapeSeed, swingAt, type ShapeLook } from './lineShape';
@@ -140,7 +140,8 @@ describe('each shape reached from a saved setting', () => {
       if (!drawn || !before) throw new Error('no shape');
       expect(offLine(before.samples)).toBe(0);
       expect(offLine(drawn.samples)).toBeGreaterThan(0.005);
-      expect(drawn.samples).toHaveLength(before.samples.length);
+      // Its samples are its own (CORE-13.5, D316), room for the route's five waves, not its share of the run's.
+      expect(Math.floor((drawn.samples.length - 1) / SAMPLES_PER_WAVE)).toBeGreaterThanOrEqual(5);
       expect([drawn.samples[0], drawn.samples.at(-1)]).toEqual([before.samples[0], before.samples.at(-1)]);
       expect(drawn.lengthWidths).toBeGreaterThan(before.lengthWidths);
     }
@@ -187,13 +188,14 @@ describe('each shape reached from a saved setting', () => {
 
   it('each line is shaped from its own seed: its id and its two saved ends, never its place in the route', () => {
     const route = opened({ shape: 'randomised' });
-    const plain = shapesOf(opened());
     const at = (id: string) => route.points.find((p) => p.id === id) ?? { x: Number.NaN, y: Number.NaN };
-    for (const line of route.lines) {
+    route.lines.forEach((line, k) => {
       const seed = shapeSeed(line.id, at(line.from), at(line.to));
-      const expected = shapeLine(plain.get(line.id)?.samples ?? [], 0.75, look('randomised'), seed).samples;
+      // The run is the route's points in order; the shaped line takes its own samples of its piece (CORE-13.5, D316).
+      const own = ownSamples(route.points.map((p) => ({ x: p.x, y: p.y })), k, 0.75);
+      const expected = shapeLine(own, 0.75, look('randomised'), seed).samples;
       expect(shapesOf(route).get(line.id)?.samples).toEqual(expected);
-    }
+    });
   });
 
   it('moving one stop re-seeds only the lines touching it', () => {
@@ -317,7 +319,7 @@ describe('a line’s shape: placement, direction, frequency and the wave cap', (
     expect(counts).toEqual([2 * 2 - 1, 2 * 8 - 1]);
   });
 
-  it('D306, pinned as it stands: a line’s waves are capped by its share of the run’s samples, so moving a stop can change a neighbour', () => {
+  it('CORE-13.5 (D316, replacing D306): a line’s waves are capped by its own samples, so moving a stop two lines on changes it not', () => {
     // At frequency 20 each line draws min(20, floor(samples / SAMPLES_PER_WAVE)) waves; the short first line is under the cap.
     const waves = (xs: readonly number[]) => {
       const route = opened({ shape: 'squiggle', frequency: 20 }, [], xs);
@@ -330,9 +332,9 @@ describe('a line’s shape: placement, direction, frequency and the wave cap', (
       });
     };
     const [ab] = waves([0.1, 0.2, 0.3, 0.9]);
-    // Moving D alone, on the third line, changes the first line's samples, which A, B and C have not moved: the lines
-    // of one run share its sample budget (src/core/timing/shape.ts). Each line its own samples is CORE-15's (D306).
+    // Moving D alone, on the third line, leaves the first line's samples as they were: its piece of the curve is drawn
+    // from A, B and C alone, and sampled on its own (src/core/timing/shape.ts, `ownSamples`).
     const [moved] = waves([0.1, 0.2, 0.3, 0.99]);
-    expect(moved).not.toEqual(ab);
+    expect(moved).toEqual(ab);
   });
 });
