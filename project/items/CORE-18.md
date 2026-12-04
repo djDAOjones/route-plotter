@@ -11,13 +11,13 @@ The slider trial (CORE-16, sub-chats 181-187) planted four faults by hand to sho
 - [x] A fill that ignores its variable, planted, fails its check in the automated suite.
 - [x] A bubble shown on hover or focus, planted, fails the 1.4.13 journey's timeline case (`content-on-hover-or-focus`) in the automated suite.
 - [x] Each plant runs without a hand step, and the real slider still passes every check; the added run time is measured and stated.
-- [ ] `node tools/check.mjs` and `--commit HEAD` give 0 failures; `npm run check:v4` exits 0.
+- [x] `node tools/check.mjs` and `--commit HEAD` give 0 failures; `npm run check:v4` exits 0.
 
 ## Now
 
 Updated: 2026-12-04
 
-Next step: Built in a draft pull request (sub-chat 243, branch `core-18/build`); the last criterion is ticked once `npm run check:v4` and CI pass on it. After the owner merges it, a records chat closes the item (backlog and trajectory).
+Next step: Built in a draft pull request (sub-chats 243 and 246, branch `core-18/build`); every criterion is ticked (`npm run check:v4` exit 0 at 7e41f9e). Codex reviews sub-chat 246's changes; after the owner merges it, a records chat closes the item (backlog and trajectory).
 
 Open question: None.
 
