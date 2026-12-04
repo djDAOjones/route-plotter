@@ -15,7 +15,10 @@ function walkOf(lines: readonly (readonly [string, string, number, number])[], p
   });
 }
 
-/** B's window under `fade in`, to the ms: from the last moment it is hidden to its arrival. */
+/**
+ * B's window under `fade in` in whole elapsed ms: from the last whole ms it is hidden to its arrival. So v3's 312.5 ms
+ * window on the review's walk reads as 313, and a window of 500 reads as 500.
+ */
 const windowOf = (fades: ReturnType<typeof walkOf>, arriveMs: number) => {
   let hiddenMs = arriveMs - 1;
   while (hiddenMs > 0 && fades(hiddenMs)('B', 'fade in') > 0) hiddenMs -= 1;
@@ -60,9 +63,12 @@ test('a route with no pauses fades as before: 500 ms on a row, a fork’s shorte
   expect(windowOf(fork, 1_000)).toBe(200);
 });
 
-test('on a fork a pause still changes nothing: the ways walked side by side count once, the pause not at all', () => {
-  // The fork above with 3 s at C: the lead still moves on B's way while C waits, so only the 2 s when it moves nowhere
-  // is a pause (C's last 2 s, after D). B's window stays 200 ms of its 2 s way, as with no pause.
+test('on a fork, a pause the other way waits out after this way ends leaves this way’s window as it was', () => {
+  // The fork above with 3 s at C: D is reached at 2,000 and C waits from 4,000 to 7,000, so all 3 s are idle, out of the
+  // moving base (5 s, as with no pause), and B's window stays 200 ms of its 2 s way. What this fixture proves is that
+  // this fork stays at 200 ms, not that no pause on a fork can change a window: a pause that moves one way's lines
+  // against the other's changes how far they overlap, and so the moving base (D318's consequence for forks; with 4 s at
+  // B, B→D walks 5,000 to 6,000, the base grows to 6 s and B's window is 166⅔ ms).
   const fork = walkOf(
     [
       ['A', 'B', 0, 1_000],
