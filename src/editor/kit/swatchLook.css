@@ -1,0 +1,9 @@
+/* CORE-12, stage 2: SettingColour's swatches, on Carbon's tokens. Each is a 44 px target (UI-06 B-01) whose chip has a
+   2 px edge in border-inverse, 3:1 or more on Carbon's surfaces (UI-06 B-13). The radio is laid, transparent, over the
+   whole swatch, so the box pressed and the box focused are one; focus shows Carbon's focus ring round the chip. */
+.rp-swatches__row { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-02, 0.25rem); }
+.rp-swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
+.rp-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rp-swatch__chip { inline-size: 32px; block-size: 32px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
+.rp-swatch input:checked + .rp-swatch__chip { outline: 2px solid var(--cds-border-inverse, #161616); outline-offset: 2px; }
+.rp-swatch input:focus-visible + .rp-swatch__chip { box-shadow: 0 0 0 2px var(--cds-background, #ffffff), 0 0 0 4px var(--cds-focus, #0f62fe); }
