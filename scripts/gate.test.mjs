@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, posix, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import {
   LANES, RECORD, ROOT, V3, V4, V4_BUDGET_SECONDS,
@@ -671,8 +672,9 @@ describe('the gate as wired in this repository', () => {
     // Each check measures the shell settled, drawn and with its fonts loaded (wish STACK-03.6), and offline.
     assert.match(project, /setup: settled,/);
     assert.match(project, /await offline\(\{ page \}\);\n\s+await page\.locator\('header h1'\)\.waitFor\(\);/);
-    // Vite's native config loader: its default bundles the configuration into node_modules/.vite-temp first.
-    assert.match(project, /command: 'npm run preview -- --port 4173 --strictPort --configLoader native'/);
+    // Vite's native config loader: its default bundles the configuration into node_modules/.vite-temp first. GATE-04:
+    // the port is the run's own, 4173 unless ACCESSIBILITY_PORT names another (the run's port, below, proves the words).
+    assert.match(project, /command: `npm run preview -- --port \$\{PORT\} --strictPort --configLoader native`/);
     // The routed document stays out of the live site's folder.
     assert.ok(tracked.includes('project/a11y/accessibility.md'));
     assert.ok(!tracked.some(path => /^docs\/(accessibility|extended)\.md$/.test(path)));
@@ -754,6 +756,55 @@ describe('the gate as wired in this repository', () => {
     const [pages] = stepRunning('git diff --exit-code');
     assert.match(pages, /run: git diff --exit-code -- docs version\.json v3\/version\.json\n/);
     assert.ok(!/\bif:/.test(pages), 'the Pages proof runs unconditionally');
+  });
+});
+
+// GATE-04: the accessibility run's port is settable, 4173 when nothing is set, so two runs can pass side by side.
+describe("the accessibility run's port (GATE-04)", () => {
+  // The project's declarations as the run reads them, in a fresh Node with the given environment: the port is read
+  // once, when the file is loaded, so each case needs its own process.
+  const declared = (port) => {
+    const env = { ...process.env };
+    delete env.ACCESSIBILITY_PORT;
+    if (port !== undefined) env.ACCESSIBILITY_PORT = port;
+    const url = JSON.stringify(pathToFileURL(join(ROOT, 'tests/a11y/project.mjs')).href);
+    const code = `const p = (await import(${url})).default; process.stdout.write(JSON.stringify({ baseURL: p.baseURL, server: p.server }));`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { env, encoding: 'utf8' });
+    return r.status === 0 ? { ...JSON.parse(r.stdout), status: 0 } : { status: r.status, stderr: r.stderr };
+  };
+  const NOW = 'npm run preview -- --port 4173 --strictPort --configLoader native';
+
+  test("with nothing set, the port is 4173 and the server's command reads exactly as before", () => {
+    for (const port of [undefined, '']) {
+      const { status, baseURL, server } = declared(port);
+      assert.equal(status, 0);
+      assert.equal(server.command, NOW);
+      assert.equal(server.url, 'http://127.0.0.1:4173');
+      assert.equal(baseURL, 'http://127.0.0.1:4173');
+    }
+  });
+
+  test('with ACCESSIBILITY_PORT set, the preview server and the run both use that port', () => {
+    const { status, baseURL, server } = declared('4321');
+    assert.equal(status, 0);
+    assert.equal(server.command, NOW.replace('--port 4173', '--port 4321'));
+    assert.equal(server.url, 'http://127.0.0.1:4321');
+    assert.equal(baseURL, 'http://127.0.0.1:4321');
+  });
+
+  test('a setting that is no port is refused, with words that name it', () => {
+    for (const port of ['abc', '4321x', '-1', '80', '1023', '65536', '4.5']) {
+      const { status, stderr } = declared(port);
+      assert.notEqual(status, 0, port);
+      assert.match(stderr, /ACCESSIBILITY_PORT must be a whole number from 1024 to 65535/, port);
+    }
+  });
+
+  test("the setting reaches the run's workers, which read the same declarations", async () => {
+    // tools/a11y-run.mjs hands Playwright an environment without its own A11Y_ names; the port's name must survive it.
+    const { childEnv } = await import('../tools/a11y-run.mjs');
+    assert.equal(childEnv({ ACCESSIBILITY_PORT: '4321', A11Y_ROOT: '/x' }).ACCESSIBILITY_PORT, '4321');
+    assert.match(readFileSync(join(ROOT, 'tests/a11y/project.mjs'), 'utf8'), /runPort\(process\.env\.ACCESSIBILITY_PORT\)/);
   });
 });
 
