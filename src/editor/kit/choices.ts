@@ -5,7 +5,7 @@
 // the control cannot take is refused in words a field can show, and nothing changes.
 import { editOfOne, type Result, type Setting } from './controls';
 
-/** What a control says while the selected stops hold different values (UI-STANDARDS.md, multi-edit controls). */
+/** What a control says while the selected stops hold different values (the house’s UI standards, multi-edit controls). */
 export const MIXED = 'Mixed';
 /** What a control says while there is nothing to show or change, such as a setting of a route since removed. */
 export const NOT_AVAILABLE = 'Not available';

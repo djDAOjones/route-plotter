@@ -6,7 +6,7 @@
 // keeps its edge (UI-06 B-13; measured in choices.test.ts). The group's name is its legend; "as route" or a reason is
 // the line under it, tied by `aria-describedby` (UI-06 B-06, J-21). The colour held is said in words under the swatches
 // (its swatch's name and hex, its hex alone when it is no swatch, "Mixed" for stops that differ), so a colour no swatch
-// is, or a mix, which leaves every swatch unpicked, is never shown as nothing (UI-STANDARDS.md, palette controls).
+// is, or a mix, which leaves every swatch unpicked, is never shown as nothing (the house’s UI standards, palette controls).
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import './swatchLook.css';
 import { createColour, refusalOf, type Swatch } from './choices';
