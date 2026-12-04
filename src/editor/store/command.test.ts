@@ -5,7 +5,16 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { LIMITS } from '../../core/config/limits';
-import { addRoute, movePoint, removeRoute, setRouteSetting, setSceneSetting, type Command } from './command';
+import {
+  addRoute,
+  clearPointSetting,
+  movePoint,
+  removeRoute,
+  setPointSetting,
+  setRouteSetting,
+  setSceneSetting,
+  type Command,
+} from './command';
 import { createStore, type Store } from './store';
 
 function counter(prefix: string): IdSource {
@@ -135,5 +144,91 @@ describe('the project never depends on the order of its edits (DEF-10)', () => {
     expect(JSON.stringify(Object.keys(forward.getState().project.scene.routes[0]?.settings.line ?? {}))).toBe(
       JSON.stringify(Object.keys(project.scene.routes[0]?.settings.line ?? {})),
     );
+  });
+});
+
+/** Three stops on one route, none with its own marker or label values. */
+function threeStops(): { project: Project; route: string; ids: [string, string, string] } {
+  const nextId = counter('seed');
+  const [a, b, c] = [0.2, 0.5, 0.8].map((x) => newPoint(nextId, { x, y: 0.5, kind: 'stop' as const }));
+  if (a === undefined || b === undefined || c === undefined) throw new Error('three stops');
+  const route = { ...newRoute(nextId), points: [a, b, c], leadStart: a.id };
+  return { project: { scene: { ...newScene(nextId), routes: [route] }, images: [] }, route: route.id, ids: [a.id, b.id, c.id] };
+}
+
+describe('a stop field set or cleared on the selected stops (CORE-12 stage 2, D301)', () => {
+  const stops = (store: Store) => store.getState().project.scene.routes.flatMap((route) => route.points);
+
+  it('sets one field on several stops as one undo step, leaving the others and every other field', () => {
+    const { project, route, ids } = threeStops();
+    const store = storeOf(project);
+    const first = store.getState().project;
+    expect(store.dispatch(setPointSetting(route, [ids[0], ids[2]], 'markerSize', 12))).toEqual({ ok: true, changed: true });
+    expect(stops(store).map((point) => point.markerSize)).toEqual([12, null, 12]);
+    expect(stops(store)[0]).toEqual({ ...first.scene.routes[0]?.points[0], markerSize: 12 });
+    expect(store.getState().undo).toBe('Change the selected stops');
+    expect(store.undo()).toEqual({ ok: true, changed: true });
+    expect(store.getState().project).toBe(first);
+  });
+
+  it('names a single stop’s step as one stop', () => {
+    const { project, route, ids } = threeStops();
+    const store = storeOf(project);
+    store.dispatch(setPointSetting(route, [ids[1]], 'labelTextColour', '#336699'));
+    expect(stops(store)[1]?.labelTextColour).toBe('#336699');
+    expect(store.getState().undo).toBe('Change the stop');
+  });
+
+  it('clears mixed values back to the route, as one step named "Reset to route"', () => {
+    const { project, route, ids } = threeStops();
+    const store = storeOf(project);
+    store.dispatch(setPointSetting(route, [ids[0]], 'markerStyle', 'square'));
+    store.dispatch(setPointSetting(route, [ids[1]], 'markerStyle', 'flag'));
+    const mixed = store.getState().project;
+    expect(store.dispatch(clearPointSetting(route, ids, 'markerStyle'))).toEqual({ ok: true, changed: true });
+    expect(stops(store).map((point) => point.markerStyle)).toEqual([null, null, null]);
+    expect(store.getState().undo).toBe('Reset to route');
+    store.undo();
+    expect(store.getState().project).toBe(mixed);
+  });
+
+  it('a clear where nothing is set changes nothing and makes no step', () => {
+    const { project, route, ids } = threeStops();
+    const store = storeOf(project);
+    expect(store.dispatch(clearPointSetting(route, ids, 'labelSize'))).toEqual({ ok: true, changed: false });
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('refuses a value outside the field’s range, naming it, and changes nothing', () => {
+    const { project, route, ids } = threeStops();
+    const store = storeOf(project);
+    const before = store.getState();
+    expect(store.dispatch(setPointSetting(route, ids, 'labelSize', 49))).toMatchObject({
+      ok: false,
+      refusal: {
+        why: 'invalid',
+        problems: [0, 1, 2].map((n) => ({ path: `routes[0].points[${String(n)}].labelSize`, rule: 'range' })),
+      },
+    });
+    expect(store.getState()).toBe(before);
+  });
+
+  it('refuses a stop or route not there, and an empty selection, changing nothing', () => {
+    const { project, route, ids } = threeStops();
+    const store = storeOf(project);
+    const before = store.getState();
+    expect(store.dispatch(setPointSetting(route, [ids[0], 'gone'], 'markerSize', 20))).toEqual({
+      ok: false,
+      refusal: { why: 'missing', what: 'point gone' },
+    });
+    expect(store.dispatch(clearPointSetting('nowhere', ids, 'markerSize'))).toEqual({
+      ok: false,
+      refusal: { why: 'missing', what: 'route nowhere' },
+    });
+    expect(store.dispatch(setPointSetting(route, [], 'markerSize', 20))).toEqual({
+      ok: false,
+      refusal: { why: 'missing', what: 'a selected stop' },
+    });
+    expect(store.getState()).toBe(before);
   });
 });
