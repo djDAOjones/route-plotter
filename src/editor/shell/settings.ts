@@ -121,7 +121,7 @@ type Point = Route['points'][number];
 type Own<K extends StopOwnKey> = NonNullable<Point[K]>;
 
 /** Whose value a stop field shows over the selected stops: each stop's own (all the same), the route's, or a mix. */
-export type Whose = 'own' | 'as route' | 'mixed';
+type Whose = 'own' | 'as route' | 'mixed';
 
 /**
  * A stop field's `Setting` over the selected stops (CORE-12 stage 2, D301): it reads each stop's own value where all
