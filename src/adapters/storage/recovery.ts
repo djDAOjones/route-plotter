@@ -17,12 +17,12 @@ export interface Locks {
 }
 
 /** What a tab may do with a session no live tab holds. */
-export type Offer =
+type Offer =
   | { readonly kind: 'restorable'; readonly id: string; readonly savedAt: number }
   | { readonly kind: 'kept'; readonly id: string; readonly savedAt: number | null; readonly message: string };
 
-export type Answer = { readonly ok: true } | { readonly ok: false; readonly message: string };
-export type Restored = { readonly ok: true; readonly project: Project } | { readonly ok: false; readonly message: string };
+type Answer = { readonly ok: true } | { readonly ok: false; readonly message: string };
+type Restored = { readonly ok: true; readonly project: Project } | { readonly ok: false; readonly message: string };
 
 export const RECOVERY_WORDS = {
   noSession: 'This tab has no session to save into yet, so nothing was saved.',
