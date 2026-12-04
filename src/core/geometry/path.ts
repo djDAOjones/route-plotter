@@ -9,7 +9,8 @@ import type { ImagePoint } from './units';
 /** v3's curve settings (v3/src/config/constants.js:83–84) and its spacing of 2 thousandths (PathCalculator.js:93). */
 const PER_SEGMENT = 100;
 const TENSION = 0.1;
-const SPACING = 0.002;
+/** The spacing between samples, in image widths, before corners make them dense: v3's 2 thousandths. */
+export const SAMPLE_SPACING = 0.002;
 
 /**
  * The most samples one run may hold, before and after spacing (INTAKE.12). It is above the most points a scene may
@@ -87,7 +88,7 @@ export function calculatePath(points: readonly ImagePoint[], aspect: number, bud
     table[i] = item(table, i - 1) + Math.hypot(b.x - a.x, b.y - a.y) / slowing(item(bends, i));
   }
   const total = item(table, rough.length - 1);
-  const count = Math.max(1, Math.min(Math.max(rough.length, Math.floor(total / SPACING)), budget - 1));
+  const count = Math.max(1, Math.min(Math.max(rough.length, Math.floor(total / SAMPLE_SPACING)), budget - 1));
   const out: ImagePoint[] = [];
   for (let i = 0; i <= count; i += 1) {
     const target = total > 0 ? (i / count) * total : 0;
