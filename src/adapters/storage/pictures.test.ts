@@ -1,0 +1,179 @@
+// CORE-09 stage 2b (D331): a session's pictures in the `images` store, written only when they change, read back with
+// the session's record through Open, and deleted with it. Tested with stage 1's stand-ins.
+import JSZip from 'jszip/dist/jszip.min.js';
+import { describe, expect, it } from 'vitest';
+import { newScene } from '../../core/model/scene';
+import type { Scene } from '../../core/model/scene';
+import type { Project } from '../io/format';
+import { decodeHeader, png } from '../io/fixtures';
+import type { Decode } from '../io/images';
+import { saveProject } from '../io/save';
+import { openDatabase } from './indexeddb';
+import type { Store } from './indexeddb';
+import { STORES } from './names';
+import type { StoreName } from './names';
+import { createRecovery, RECOVERY_WORDS } from './recovery';
+import { fakeIndexedDb, memoryLocks } from './standins';
+
+function scene(): Scene {
+  let next = 0;
+  return newScene(() => `id${++next}`);
+}
+
+/** A project holding `pictures`, each a PNG header of the size given, under its own id. */
+const withPictures = (...sizes: readonly (readonly [number, number])[]): Project => ({
+  scene: scene(),
+  images: sizes.map(([width, height], index) => ({ id: `picture${index + 1}`, type: 'image/png' as const, bytes: png(width, height) })),
+});
+
+/** Tabs of one browser whose database notes each put by store, and whose tabs decode with `decode`. */
+async function browser(decode: Decode = decodeHeader) {
+  const store = await openDatabase(fakeIndexedDb().factory);
+  const locks = memoryLocks();
+  const puts: [StoreName, string][] = [];
+  const watched: Store = {
+    ...store,
+    put: (name, key, value) => {
+      puts.push([name, key]);
+      return store.put(name, key, value);
+    },
+  };
+  const tab = () => createRecovery({ store: watched, locks, decode });
+  const picturePuts = () => puts.filter(([name]) => name === STORES.images).length;
+  return { store, locks, tab, picturePuts };
+}
+
+describe('recovery, pictures in their own store (D331)', () => {
+  it('keeps the record free of pictures: project.json exactly as Save writes it, each picture once in `images`', async () => {
+    const { store, tab } = await browser();
+    const project = withPictures([40, 30], [20, 10]);
+    const a = tab();
+    await a.start('a');
+    expect(await a.write(project, 1)).toEqual({ ok: true });
+    const saved = await saveProject(project, decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    const fromSave = await (await JSZip.loadAsync(saved.bytes)).file('project.json')?.async('uint8array');
+    const record = await store.get(STORES.sessions, 'a');
+    expect(record).toMatchObject({ savedAt: 1, json: fromSave });
+    expect(record).not.toHaveProperty('bytes');
+    expect(await store.keys(STORES.images)).toHaveLength(2);
+  });
+
+  it('does not write an unchanged picture again, even as a copy of its bytes, and writes a changed one', async () => {
+    const { store, tab, picturePuts } = await browser();
+    const a = tab();
+    await a.start('a');
+    const first = withPictures([40, 30]);
+    await a.write(first, 1);
+    expect(picturePuts()).toBe(1);
+    const copied = { scene: scene(), images: first.images.map((image) => ({ ...image, bytes: new Uint8Array(image.bytes) })) };
+    expect(await a.write(copied, 2)).toEqual({ ok: true });
+    expect(picturePuts()).toBe(1);
+    expect(await a.write(withPictures([41, 30]), 3)).toEqual({ ok: true });
+    expect(picturePuts()).toBe(2);
+    // The picture replaced is no longer referred to, so it is not left behind.
+    expect(await store.keys(STORES.images)).toHaveLength(1);
+  });
+
+  it('restores through Open the same project, pictures included, in another tab once the first lets it go', async () => {
+    const { tab, picturePuts } = await browser();
+    const project = withPictures([40, 30], [20, 10]);
+    const a = tab();
+    await a.start('a');
+    await a.write(project, 7);
+    await a.stop();
+    const b = tab();
+    expect(await b.offers()).toEqual([{ kind: 'restorable', id: 'a', savedAt: 7 }]);
+    const restored = await b.restore('a');
+    expect(restored.ok && restored.project).toEqual(project);
+    // The restoring tab holds the session's pictures already, so its next write of them writes none again.
+    const before = picturePuts();
+    expect(await b.write(project, 8)).toEqual({ ok: true });
+    expect(picturePuts()).toBe(before);
+  });
+
+  it('still restores a session stage 1 wrote as a whole project file', async () => {
+    const { store, tab } = await browser();
+    const project = withPictures([40, 30]);
+    const saved = await saveProject(project, decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    await store.put(STORES.sessions, 'old', { savedAt: 3, bytes: saved.bytes });
+    const restored = await tab().restore('old');
+    expect(restored.ok && restored.project).toEqual(project);
+  });
+
+  it('keeps, and says so in words, a session whose picture is missing or no longer matches what was written', async () => {
+    const { store, tab } = await browser();
+    const a = tab();
+    await a.start('missing');
+    await a.write(withPictures([40, 30]), 1);
+    await a.stop();
+    await a.start('changed');
+    await a.write(withPictures([20, 10]), 2);
+    await a.stop();
+    const [missingKey, changedKey] = (await store.keys(STORES.images)).sort((x, y) => (x.includes('missing') ? -1 : y.includes('missing') ? 1 : 0));
+    await store.delete(STORES.images, missingKey ?? '');
+    await store.put(STORES.images, changedKey ?? '', png(21, 10));
+    const b = tab();
+    expect(await b.offers()).toEqual([
+      { kind: 'kept', id: 'missing', savedAt: 1, message: RECOVERY_WORDS.picturesUnreadable },
+      { kind: 'kept', id: 'changed', savedAt: 2, message: RECOVERY_WORDS.picturesUnreadable },
+    ]);
+    expect(await b.restore('missing')).toEqual({ ok: false, message: RECOVERY_WORDS.picturesUnreadable });
+    expect(await b.restore('changed')).toEqual({ ok: false, message: RECOVERY_WORDS.picturesUnreadable });
+    expect((await store.keys(STORES.sessions)).sort()).toEqual(['changed', 'missing']);
+  });
+
+  it('Discard deletes the session’s pictures with its record', async () => {
+    const { store, tab } = await browser();
+    const a = tab();
+    await a.start('a');
+    await a.write(withPictures([40, 30], [20, 10]), 1);
+    await a.stop();
+    expect(await tab().discard('a')).toEqual({ ok: true });
+    expect(await store.keys(STORES.sessions)).toEqual([]);
+    expect(await store.keys(STORES.images)).toEqual([]);
+  });
+
+  it('two sessions holding the same picture each keep their own, so discarding one leaves the other whole', async () => {
+    const { store, tab } = await browser();
+    const project = withPictures([40, 30]);
+    for (const id of ['a', 'b']) {
+      const t = tab();
+      await t.start(id);
+      await t.write(project, 1);
+      await t.stop();
+    }
+    expect(await store.keys(STORES.images)).toHaveLength(2);
+    const c = tab();
+    expect(await c.discard('a')).toEqual({ ok: true });
+    const restored = await c.restore('b');
+    expect(restored.ok && restored.project).toEqual(project);
+  });
+
+  it('a listing deletes the pictures of a session with no record that no tab holds, never those of one a tab holds', async () => {
+    const { store, tab } = await browser();
+    const bytes = png(40, 30);
+    await store.put(STORES.images, JSON.stringify(['gone', 'abc']), bytes);
+    await store.put(STORES.images, JSON.stringify(['live', 'abc']), bytes);
+    await store.put(STORES.images, 'not recovery’s', bytes);
+    const live = tab();
+    await live.start('live');
+    await tab().offers();
+    expect((await store.keys(STORES.images)).sort()).toEqual([JSON.stringify(['live', 'abc']), 'not recovery’s'].sort());
+  });
+
+  it('writes nothing for a picture that will not decode, naming it by its place in the project', async () => {
+    const refuseSecond: Decode = (bytes, type) => (bytes.byteLength > 0 && bytes[19] === 20 ? Promise.resolve(null) : decodeHeader(bytes, type));
+    const { store, tab, picturePuts } = await browser(refuseSecond);
+    const a = tab();
+    await a.start('a');
+    await a.write(withPictures([40, 30]), 1);
+    const before = await store.get(STORES.sessions, 'a');
+    const answer = await a.write(withPictures([40, 30], [20, 10]), 2);
+    expect(answer.ok).toBe(false);
+    expect(!answer.ok && answer.message).toContain('images[1]');
+    expect(await store.get(STORES.sessions, 'a')).toEqual(before);
+    expect(picturePuts()).toBe(1);
+  });
+});
