@@ -8,6 +8,10 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## pm-skills 5.1.0 — the owner's word of 2026-12-05
+
+- REFRESH-510 — the project runs pm-skills 5.1.0, canon's tag v5.1.0 at bf9cd61: eight files replaced, the landing and drive tools and the drive verb added, the control verb removed, the accessibility pack's four tools kept by decision, no signed file touched; GitHub's merge settings set for the landing on the owner's yes, `main` left unprotected, by pull request (2026-12-05) — see decisions
+
 ## Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
 - GATE-02 — the gate sorts the accessibility pack's files as v4, runs the publishing step's own files through the gate's tests and v4's gate, not v3's suite, places the measures script with v4, and fails on `main` a site change its run's record cannot vouch for; PUB-01's live trial is in its Notes, by pull request (2026-11-19) — see decisions
