@@ -2,7 +2,10 @@
    row keeps a mark beyond colour (its edge) and in forced colours takes Highlight. */
 .rp-lists { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); }
 .rp-list-heading { font-size: var(--cds-heading-compact-01-font-size, 0.875rem); font-weight: 600; margin: 0; }
-.rp-list { display: flex; flex-direction: column; }
+/* 2.4.12 (sub-chat 258): rows stand 1 px apart. Abutting, a row on a fractional offset (Stop 1 at y 350.34, 44 tall)
+   met the next at 394.34, and the hit test at its last half pixel rounded onto the next row: the focused row read as
+   partly under it (PROBE-258/checks/probe-focus2.log). The gap shows the list's own background, a hairline between. */
+.rp-list { display: flex; flex-direction: column; gap: 1px; }
 .rp-list-row {
   display: flex; align-items: center; gap: var(--cds-spacing-03, 0.5rem); min-height: 44px;
   padding: 0 var(--cds-spacing-04, 0.75rem); border-left: 4px solid transparent; cursor: pointer;
