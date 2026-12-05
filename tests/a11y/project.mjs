@@ -543,11 +543,15 @@ const penMarksRead = (c, [first, second, when]) => {
     // The way arrow (D275; brief 151), two thirds along from the first tap, pointing to the second: 9 places along by
     // 2 to 4 px each side of the line, where the 2-wide guide never reaches; of those the route's hue at alpha 200 or
     // more, red over blue by more than 100 (routeHue alone lets the white edge's rgb(255, 254, 254) through: probed,
-    // PROBE-151/probe-3.txt), is the arrow's fill inside its white edge, the most opaque its pixel.
+    // PROBE-151/probe-3.txt), is the arrow's fill inside its white edge, the most opaque its pixel and, among equally
+    // opaque, the strongest hue (red over blue): at 1280 by 800 with the lists (CORE-12, sub-chat 258; canvas 777 px)
+    // the first opaque one met was the fill blended into its white edge, rgb(220, 122, 45), while the fill itself,
+    // rgb(213, 94, 0), stood two places on (PROBE-258/checks/probe-arrow2.log). A faint fill still fails: planted
+    // #e9967a reads 2.10:1 (PROBE-258/plants/arrow-faint.log).
     const [ax, ay] = [qx + ((px - qx) * 2) / 3, qy + ((py - qy) * 2) / 3];
     const fills = [];
     for (let s = -4; s <= 4; s += 1) for (const d of [-4, -3, -2, 2, 3, 4]) { const p = at(ax + ux * s - uy * d, ay + uy * s + ux * d); if (routeHue(p) && p[3] >= 200 && p[0] - p[2] > 100) fills.push(p); }
-    const fill = fills.reduce((best, p) => (p[3] > best[3] ? p : best), [0, 0, 0, 0]);
+    const fill = fills.reduce((best, p) => (p[3] > best[3] || (p[3] === best[3] && p[0] - p[2] > best[0] - best[2]) ? p : best), [0, 0, 0, 0]);
     return { bg: `rgb(${bg.join(', ')})`, pixel, hued: hued.length, bare, ratio: hued.length && bare ? ratio(pixel) : NaN, arrow: { pixel: fill, hued: fills.length, ratio: fills.length ? ratio(fill) : NaN } };
   }
   let line = [0, 0, 0, 0];
@@ -566,6 +570,13 @@ const PEN_DRAWN_ASIDE = [{
   count: 1,
   reason: "the user's own picture and routes in their own colours, as the export will draw them, are still set aside (1.4.11, essential); measured are only the editor's own marks at the default settings (the guide's line where only it draws, its way arrow, the line, both points, the selected point's ring) on the plain background with no picture, each against the box's own background",
   measure: async ({ page }) => {
+    // CORE-12 (sub-chat 258): the state is opened again before the marks are read. The state-cue check runs first and
+    // leaves its last press in place: with the points list it selects each unselected option in turn, so it ended with
+    // Stop 1 selected and the ring round the first point (probed, PROBE-258/checks/probe-ring.log), and the ring read on
+    // the second point's ray found nothing (0.00:1). Opened again, the second point is selected as the taps left it.
+    const self = PROJECT.states.find((s) => s.name === 'pen-drawn');
+    await page.goto(self.path);
+    await self.setup({ page });
     await page.getByRole('button', { name: 'Skip to start' }).click();
     await twoFrames(page);
     const guide = await page.locator(CANVAS).evaluate(penMarksRead, [...TAPS, 'start']);
@@ -1269,7 +1280,7 @@ async function tabOrder(page, tab) {
   return { order, problems };
 }
 
-export default {
+const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
   server: { command: `npm run preview -- --port ${PORT} --strictPort --configLoader native`, url: ORIGIN },
@@ -5115,3 +5126,5 @@ export default {
     },
   },
 };
+
+export default PROJECT;
