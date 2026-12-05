@@ -47,9 +47,11 @@ lines from HEAD. Finish the record before checking and committing.
    Run `node tools/check.mjs --commit HEAD`: declaration shapes cannot
    prove execution. Then generate `node tools/view.mjs`, so the status
    site names this commit; the post-commit hook does it where installed.
-7. Push as the Push line says: by default the harness pushes to the
-   project's origin, never to an upstream the project does not own.
-   Report a pending push if it fails or Network blocks it. In a
+7. Land as the Push line says: `node tools/land.mjs check <ID>`, then
+   `node tools/land.mjs land <ID>`. Act on each one's last line: fix a
+   refusal and run both again; call a pending landing again; leave the
+   owner's to him, that line in your last message. Push or merge no
+   other way, never to an upstream the project does not own. In a
    session the owner-started runner opened, the runner pushes instead,
    between sessions, after its checks.
 
