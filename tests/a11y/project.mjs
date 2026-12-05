@@ -1458,15 +1458,18 @@ export default {
         if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
         await twoFrames(page);
         const empty = await pixels(page);
-        // CORE-12 (sub-chat 256): the preview's box is read before each tap, as a person aims where the preview stands
-        // now. Where the Points region stands above the preview (320 px wide, portrait), the first tap adds a route row
-        // and its first point's row, and the preview moves down; a box read once put the second tap off the canvas.
+        // CORE-12 (sub-chat 256): the preview is brought into view and its box read before each tap, as a person
+        // scrolls to it and aims where it stands now. Where the Points region stands above the preview (320 px wide,
+        // portrait), the first tap adds a route row and its first point's row and the preview moves down, at 320 by
+        // 640 below the window; a box read once put the second tap off the canvas. The page goes back to its top after.
         for (const [fx, fy] of TAPS) {
+          await page.locator(PREVIEW).scrollIntoViewIfNeeded();
           const box = await page.locator(PREVIEW).boundingBox();
           await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
           await twoFrames(page);
         }
         if ((await pixels(page)).hash === empty.hash) throw new Error('two taps on the preview drew nothing');
+        await page.evaluate(() => window.scrollTo(0, 0));
         const fades = await page.locator('#play-pause').evaluate((el) => getComputedStyle(el).transitionProperty);
         if (/\b(all|background(-color)?)\b/.test(fades)) throw new Error(`Play's background fades as it is enabled (${fades})`);
         await page.mouse.click(1, 1);
