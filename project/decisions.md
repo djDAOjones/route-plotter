@@ -25,10 +25,21 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-
 ## 2026-12-04 — CORE-12 — The paths criterion widened to the shell, kit, store, App.tsx, the order command and the measures
 **Decision:** CORE-12's seventh criterion adds `src/editor/App.tsx`, `src/editor/kit/`, `src/editor/shell/settings.ts`, `src/editor/store/command.ts` (each with its tests), `src/core/model/commands/order.ts` (with its test) and `scripts/measures.mjs` to the paths it may change, since the panels cannot be built inside the paths first written. This is D322, the orchestrator's choice, standing unless the owner objects.
 **Rationale:** Sub-chat 244's staging plan (lane `PLAN-244-core-12-stages.md`, "What the code says first", from `6467cee`): filling a shell slot edits `src/editor/App.tsx`; `shell/settings.ts` fits number settings only; the kit has no choice or colour control; no command sets or clears a field on several stops, or reorders routes or points; M5 is owed in `scripts/measures.mjs` (line 238). The alternative, a separate item for the kit and fitters, costs a filing and a gate for no gain. Orchestrator 103 took the plan's recommendation (brief 245); the item's words are amended with a Notes line.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-04 — CORE-09 — Its paths criterion widens to what autosave and recovery need
+**Decision:** CORE-09's paths criterion now also names `vite.config.mjs` (one test line for `src/adapters/storage/`), `src/editor/store/store.ts` and `src/editor/App.tsx` (stage 2's autosave hears the store and starts with the editor) and `tests/a11y/` (stage 3's real-browser test that v3's saved data is untouched), since without the test line the storage's tests never run in CI and the unused-code check fails. This is D327, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** Vitest's `include` named `src/adapters/io` and `src/adapters/render` but not `src/adapters/storage`, so CI would skip the adapter's 12 tests and knip would call its six files unused (lane FINDING-250). CORE-03, CORE-04 and CORE-05 each added their own include line the same way. The other option, a separate item for one line, adds a filing and a gate for no gain. It costs nothing to change later: it only names where the code may go. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on".
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-04 — CORE-09 — CORE-09 starts now, ahead of its late place in Phase 7, stage 1 first
+**Decision:** CORE-09 (autosave and recovery in v4's own storage) starts now, in stages, its first the storage adapter with nothing on screen, although the plan places it late in Phase 7, because nothing blocks it (CORE-03 and CORE-05 merged long ago) and every other open item waits on CORE-12, which is in review. This is D326, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** The plan put CORE-09 late while v4's storage was the least settled; the owner settled it on 2026-11-19 (round 1, Q3: "open to reccomendation but no backwards compatibility needed"), so its lateness no longer buys anything. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on". The stages are in the lane's PLAN-250; stage 1 holds no screen and no control, so it adds nothing to the accessibility run.
 **Supersedes:** none
 **Deferred:** none
 
@@ -596,7 +607,6 @@ On his tick "Archive one more decision" the oldest live entry moves to the archi
 
 **Deferred:** none
 
-
 ## 2026-11-12 — V31-REFRESH-3 — The project takes pm-next v3.1 as the lab builds it after Phase 15: six tools and the intake verb replaced, the record kept
 
 **Decision:** the project runs pm-next v3.1 at PM-Skills lab 8d4e029 from the commit carrying this entry: brief, check, find, ledger, structure and view replaced and verbs/intake.md replaced, as v3.1's set — because the owner released the round on 2026-11-11 ("lets do all the planned steps") and the project's first-month test ended on 2026-11-02.
@@ -608,7 +618,6 @@ On his tick "Archive one more decision" the oldest live entry moves to the archi
 **Supersedes:** 2026-11-05 — V31-REFRESH — The project takes pm-next v3.1 as the lab now builds it: tools and verbs replaced as a set, the record kept
 
 **Deferred:** none
-
 
 ## 2026-11-05 — V31-REFRESH — The project takes pm-next v3.1 as the lab now builds it: tools and verbs replaced as a set, the record kept
 

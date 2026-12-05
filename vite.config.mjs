@@ -97,10 +97,13 @@ const editor = {
     // in Node, since they touch no page (the draw recorder stands in for a canvas); without them knip calls them unused.
     // CORE-05, provisional under grant G3 (D169): the editor's store and its other page-free logic run here too, in Node,
     // with no jsdom; what needs a page is proved by the accessibility run. Without them its tests would never run.
+    // CORE-09 (D327): v4's browser storage runs here too, in Node, its database and locks handed in as stand-ins; without
+    // it its tests would never run and knip would call it unused.
     include: [
       'src/core/**/*.test.ts',
       'src/adapters/io/**/*.test.ts',
       'src/adapters/render/**/*.test.ts',
+      'src/adapters/storage/**/*.test.ts',
       'src/player/**/*.test.ts',
       'src/features/**/*.test.ts',
       'src/editor/**/*.test.ts',
