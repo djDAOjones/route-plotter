@@ -1383,7 +1383,7 @@ export default {
         functions: [
           { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, OPEN); } },
           // With the notice showing, the window 320 px wide (put back after): Tab from the document's start through every
-          // control, seven by name and in order, and at each the pack's grid of hit tests across the focused control
+          // control, eight by name and in order, and at each the pack's grid of hit tests across the focused control
           // (focusStep in helpers.ts, its 2.4.12 evidence), each finding the control, a part of it or an ancestor. Three
           // differences from the pack's measure, ruled by orchestrator 28 (CONTINUE-83, B) for this keep only, since at
           // 320 px a control flush with the window's edge, or a pixel or two under the fold, finds nothing there:
@@ -1393,13 +1393,15 @@ export default {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the seven controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the eight controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
                 await page.setViewportSize({ width: 320, height: size.height });
                 const key = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'; // the pack's tabKey
-                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline'];
+                // CORE-12 (sub-chat 256): the route list's one row joined the walk, after the notice's Close and before the
+                // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
+                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline'];
                 const walked = [], problems = [], edges = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
@@ -1456,8 +1458,11 @@ export default {
         if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
         await twoFrames(page);
         const empty = await pixels(page);
-        const box = await page.locator(PREVIEW).boundingBox();
+        // CORE-12 (sub-chat 256): the preview's box is read before each tap, as a person aims where the preview stands
+        // now. Where the Points region stands above the preview (320 px wide, portrait), the first tap adds a route row
+        // and its first point's row, and the preview moves down; a box read once put the second tap off the canvas.
         for (const [fx, fy] of TAPS) {
+          const box = await page.locator(PREVIEW).boundingBox();
           await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
           await twoFrames(page);
         }
