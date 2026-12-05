@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-04T14:47:59Z",
- "commit": "9b1090a",
+ "asOf": "2026-12-05T08:29:07Z",
+ "commit": "898663e",
  "summary": {
   "v4Items": 46,
-  "v4Done": 26,
+  "v4Done": 27,
   "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 16,
-  "shipped": 91,
-  "open": 24
+  "v4ToDo": 15,
+  "shipped": 92,
+  "open": 23
  },
  "phases": [
   {
@@ -990,9 +990,9 @@
     {
      "id": "CORE-18",
      "name": "The slider's planted faults in the automated suite",
-     "status": "To do",
-     "done": null,
-     "since": "2026-12-01",
+     "status": "Done",
+     "done": "2026-12-04",
+     "since": null,
      "criteria": {
       "met": 6,
       "total": 6,
@@ -1903,8 +1903,8 @@
   },
   {
    "date": "2026-12-04",
-   "open": 24,
-   "shipped": 91
+   "open": 23,
+   "shipped": 92
   }
  ]
 }

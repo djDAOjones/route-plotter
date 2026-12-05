@@ -1,14 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.22",
-  "preview": 22,
-  "source": "9b1090a224555fa004e804377584ee71f06da0b4",
-  "published": "2026-12-04T15:09:44Z",
+  "version": "4.0.0-preview.23",
+  "preview": 23,
+  "source": "898663ef71261a3c0a3f6709b78414906503431e",
+  "published": "2026-12-05T08:49:52Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-14 — a label fades over half a second of the lead's moving, whatever the pauses: the fade is worked on the walk's moving time (D318), so a straight route's label fades over 500 ms with or without pauses, the review's walk 500 ms where v3 gave 312, and a route with no pause as before, by pull request (2026-12-04)"
+    "CORE-18 — the slider's four planted faults run in every accessibility check and must each fail: a faint knob, a knob drawn away from its value, a fill that ignores its variable and a bubble shown on hover or focus, each a known-bad test that lets the run pass only while it fails for its own fault, and the real slider passes the same checks; about 34 s of test time added; nothing in the app changed, by pull request (2026-12-04)"
   ],
   "whatToTry": [
-    "Nothing is on screen yet: this pull request builds parts that later stages mount. The published page should look and work exactly as before. Stage 3 shows the scene panel (Background, Timing, Export), stage 4 the route panel (Line and Lead), stage 5 the stop panel (Marker, Label, Pause), where \"as route\", several stops at once and \"reset to route\" can be tried."
+    "Nothing is on screen yet: this pull request builds the storage that later stages use, and nothing calls it. The published page should look and work exactly as before, and your v3 autosaves are untouched. Stage 2 makes v4 save your work as you go; stage 3 offers to bring it back when you open v4 again."
   ]
 }
