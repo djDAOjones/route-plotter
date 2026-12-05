@@ -78,7 +78,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   }
   return (
     <>
-      <div ref={list} role="listbox" aria-label="Routes" aria-describedby="route-list-help" className="rp-list">
+      <div ref={list} id="route-list" role="listbox" aria-labelledby="route-list-heading" aria-describedby="route-list-help" className="rp-list">
         {routes.map((route, index) => {
           const selected = state.selection.route === route.id;
           const lands = drag !== null && drag.moved && drag.at === index && drag.from !== index;
@@ -200,7 +200,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const at = Math.min(focused, route.points.length - 1);
   return (
     <>
-      <div ref={list} role="listbox" aria-label="Points" aria-multiselectable="true" aria-describedby="points-list-help" className="rp-list">
+      <div ref={list} id="points-list" role="listbox" aria-labelledby="points-list-heading" aria-multiselectable="true" aria-describedby="points-list-help" className="rp-list">
         {route.points.map((point, index) => {
           const selected = state.selection.route === route.id && state.selection.points.includes(point.id);
           const name = pointName(point.kind, index, point.label);
@@ -289,9 +289,14 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
 export function Lists(props: ListsProps) {
   return (
     <div className="rp-lists">
-      <h3 className="rp-list-heading">Routes</h3>
+      {/* Each list is named by its visible heading, so the label read is the one seen (3.3.2). */}
+      <h3 id="route-list-heading" className="rp-list-heading">
+        Routes
+      </h3>
       <RouteList {...props} />
-      <h3 className="rp-list-heading">Points</h3>
+      <h3 id="points-list-heading" className="rp-list-heading">
+        Points
+      </h3>
       <PointsList {...props} />
     </div>
   );

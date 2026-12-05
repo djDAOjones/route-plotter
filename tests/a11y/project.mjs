@@ -74,12 +74,46 @@ function runPort(value) {
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
-const READING = ['Route Plotter', 'Preview', 'Timeline', 'Add at least two points to a route to play.'];
-const FOCUS = ['button "Open project"', 'button "Help"', 'application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"']; // CORE-16: the range input's name carries its value
+// CORE-12 stage 1 (brief 259, decided by orchestrator 103): READING and FOCUS are sequences, read in turn. Each runs top
+// to bottom on its own; each next one stands wholly below the one before (the banner over the page) or wholly to its
+// right (at 1280 wide the Points column, then the Preview column beside it: the left column is read first, as the DOM
+// and Tab already go).
+const READING = [
+  ['Route Plotter'],
+  ['Points', 'Routes', 'The first route is drawn first', 'Points', 'Select a route to see its points.'],
+  ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
+];
+const FOCUS = [
+  ['button "Open project"', 'button "Help"'],
+  ['option "Route 1 (0 points)"'],
+  ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
+];
+// Where each item of the sequences stands: within its sequence below the one before; a sequence's first item below the
+// whole sequence before or to the right of it. The problems, each naming the two items.
+function inSequences(seqs, boxes, names) {
+  const problems = [];
+  let at = 0;
+  seqs.forEach((seq, k) => {
+    const mine = boxes.slice(at, at + seq.length);
+    if (k > 0 && mine.length) {
+      const prev = boxes.slice(at - seqs[k - 1].length, at), first = mine[0];
+      const bottom = Math.max(...prev.map((b) => b.bottom)), right = Math.max(...prev.map((b) => b.right));
+      if (!(first.top >= bottom - 1 || first.left >= right - 1)) problems.push(`${names[at]} stands neither below nor to the right of ${names[at - 1]}'s sequence, which is met first`);
+    }
+    mine.forEach((b, i) => { const a = mine[i - 1]; if (a && (b.top < a.top - 1 || (Math.abs(b.top - a.top) <= 1 && b.left < a.left))) problems.push(`${names[at + i]} sits above or before ${names[at + i - 1]}, which is met first`); });
+    at += seq.length;
+  });
+  return problems;
+}
 const ROUTES = [{ path: '/', title: 'Route Plotter' }];
 // The shell's one status region, and the words the editor's keys say in it (the editor's transport's own, WORDS).
 const STATUS = '[role=status]';
 const said = async (page) => (await page.locator(STATUS).textContent()) ?? '';
+// CORE-12 stage 1: the route list, its rows, its help line, and the Points column's line while no route is chosen.
+const ROUTE_LIST = '#route-list';
+const ROUTE_OPTION = '#route-list [role=option]';
+const ROUTE_HELP = 'The first route is drawn first, under the rest. Drag a route, or press Alt with an arrow key, to change the order.';
+const NO_ROUTE = 'Select a route to see its points.';
 const SKIPPED_TO_START = 'Skipped to start';
 const SKIPPED_TO_END = 'Skipped to end';
 // What the status region says after an edit (CORE-06, brief 134, ruling CV; D263's answer, "Yes, every edit", in D268's
@@ -1264,7 +1298,7 @@ const named = async (locator) => (await locator.ariaSnapshot()).split('\n')[0].r
 // Tab from a fresh open until focus leaves the page or comes round: each control met, by role and name, and where it
 // sits; the problems against the reviewed order (2.4.3).
 async function tabOrder(page, tab) {
-  const order = [], tops = [];
+  const order = [], boxes = [];
   for (let i = 0; i < 40; i++) {
     await tab();
     const focused = page.locator(':focus');
@@ -1272,11 +1306,12 @@ async function tabOrder(page, tab) {
     const name = await named(focused);
     if (order.includes(name)) break;
     order.push(name);
-    tops.push((await focused.boundingBox())?.y ?? 0);
+    const b = (await focused.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    boxes.push({ top: b.y, left: b.x, bottom: b.y + b.height, right: b.x + b.width });
   }
-  const problems = [];
-  if (JSON.stringify(order) !== JSON.stringify(FOCUS)) problems.push(`Tab meets ${JSON.stringify(order)}, reviewed ${JSON.stringify(FOCUS)}`);
-  tops.forEach((t, i) => { if (i && t < tops[i - 1] - 1) problems.push(`${order[i]} sits above ${order[i - 1]}, which Tab meets first`); });
+  const problems = [], flat = FOCUS.flat();
+  if (JSON.stringify(order) !== JSON.stringify(flat)) problems.push(`Tab meets ${JSON.stringify(order)}, reviewed ${JSON.stringify(flat)}`);
+  else problems.push(...inSequences(FOCUS, boxes, order));
   return { order, problems };
 }
 
@@ -1868,12 +1903,12 @@ const PROJECT = {
         await open('shell');
         const blocks = await page.evaluate(() => [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, dt, dd, th, td, caption, figcaption, blockquote, pre, label, legend')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })
-          .map((e) => { const r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, ' ').trim(), top: r.top, left: r.left }; }));
-        const reading = [];
-        if (blocks.length !== READING.length) reading.push(`${blocks.length} text block(s), reviewed ${READING.length}: ${blocks.map((b) => JSON.stringify(b.text.slice(0, 30))).join(', ')}`);
-        blocks.forEach((b, i) => { if (READING[i] !== undefined && !b.text.startsWith(READING[i])) reading.push(`block ${i + 1} reads ${JSON.stringify(b.text.slice(0, 40))}, reviewed ${JSON.stringify(READING[i])}`); });
-        blocks.forEach((b, i) => { const a = blocks[i - 1]; if (a && (b.top < a.top - 1 || (Math.abs(b.top - a.top) <= 1 && b.left < a.left))) reading.push(`block ${i + 1} sits above or before block ${i} on screen`); });
-        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, top to bottom on screen`);
+          .map((e) => { const r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, ' ').trim(), top: r.top, left: r.left, bottom: r.bottom, right: r.right }; }));
+        const reading = [], flat = READING.flat();
+        if (blocks.length !== flat.length) reading.push(`${blocks.length} text block(s), reviewed ${flat.length}: ${blocks.map((b) => JSON.stringify(b.text.slice(0, 30))).join(', ')}`);
+        blocks.forEach((b, i) => { if (flat[i] !== undefined && !b.text.startsWith(flat[i])) reading.push(`block ${i + 1} reads ${JSON.stringify(b.text.slice(0, 40))}, reviewed ${JSON.stringify(flat[i])}`); });
+        if (!reading.length) reading.push(...inSequences(READING, blocks, blocks.map((b, i) => `block ${i + 1} (${JSON.stringify(b.text.slice(0, 20))})`)));
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it), each top to bottom on screen, each next below or to the right of the one before`);
 
         const { order, problems: focus } = await tabOrder(page, tab);
         const opens = await page.locator(OPENS).count();
@@ -2055,6 +2090,34 @@ const PROJECT = {
             if ((await now()) !== before) bad.push('one Undo did not take the point away: the press was not one step');
             if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
             else done.push(`${name} (the pen's tap: nothing drawn or said on the down, nothing left or said by a press moved off, one point and one undo step on the up, saying "${POINT_ADDED}")`);
+            continue;
+          }
+          if (await control.evaluate((e, s) => e.matches(s), ROUTE_OPTION)) {
+            // 2.5.2 (CORE-12): a route in the route list is chosen on the up-event. Nothing is chosen or said on the
+            // down; a press moved off the row sideways and released is abandoned (no route chosen, nothing said); the
+            // whole press chooses it, and the Points column then shows that route (its own line, not NO_ROUTE).
+            const box = await control.boundingBox();
+            const x = box.x + box.width / 2, y = box.y + box.height / 2;
+            const bad = [];
+            const now = async () => ({ chosen: await control.getAttribute('aria-selected'), none: await page.getByText(NO_ROUTE, { exact: true }).count(), words: await said(page) });
+            const rest = await now();
+            if (rest.chosen !== 'false' || rest.none !== 1 || rest.words !== '') bad.push(`at rest it reads ${JSON.stringify(rest)}, not unchosen under "${NO_ROUTE}" with nothing said`);
+            await pointer.down(x, y);
+            await page.waitForTimeout(250);
+            const down = await now();
+            if (JSON.stringify(down) !== JSON.stringify(rest)) bad.push(`the down acted: ${JSON.stringify(down)}`);
+            await pointer.move(box.x + box.width + 60, y);
+            await pointer.up();
+            await page.waitForTimeout(400);
+            const off = await now();
+            if (JSON.stringify(off) !== JSON.stringify(rest)) bad.push(`a press moved off it and released still acted: ${JSON.stringify(off)}`);
+            await pointer.down(x, y);
+            await pointer.up();
+            await page.waitForTimeout(400);
+            const whole = await now();
+            if (whole.chosen !== 'true' || whole.none !== 0 || whole.words !== '') bad.push(`a whole press read ${JSON.stringify(whole)}, not the route chosen and its points shown, nothing said`);
+            if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
+            else done.push(`${name} (nothing chosen or said on the down, nothing by a press moved off, the route chosen and its points shown on the up)`);
             continue;
           }
           if (!href && !isHelp && !skip && !offPlay && !isOpen) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
@@ -2547,12 +2610,17 @@ const PROJECT = {
       rows: ['3.3.5', '4.1.3'],
       run: async ({ page, open, record }) => {
         await open('shell');
-        const rest = await shownFields(page).evaluateAll((all, s) => all.map((e) => e.matches(s)), TIMELINE);
+        const rest = await shownFields(page).evaluateAll((all, [t, r]) => all.map((e) => (e.matches(t) ? 'timeline' : e.matches(r) ? 'routes' : 'other')), [TIMELINE, ROUTE_LIST]);
         await helpButton(page).click();
         await helpDialog(page).waitFor();
         const inHelp = await helpDialog(page).locator(FIELDS).filter({ visible: true }).evaluateAll((all, s) => all.map((e) => e.matches(s)), SWITCH);
         const fields = rest.length + inHelp.length;
-        const onlySwitch = rest.length === 1 && rest[0] && inHelp.length === 1 && inHelp[0];
+        const onlySwitch = [...rest].sort().join() === 'routes,timeline' && inHelp.length === 1 && inHelp[0];
+        // CORE-12: the route list's help, the line under it, visible and tied to it by aria-describedby.
+        const routeHelp = await page.locator(ROUTE_LIST).evaluate((e) => {
+          const id = e.getAttribute('aria-describedby'), el = id ? document.getElementById(id) : null;
+          return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').replace(/\s+/g, ' ').trim() : '';
+        });
         const helpText = await singleKeys(page).evaluate((e) => {
           const id = e.getAttribute('aria-describedby'), el = id ? document.getElementById(id) : null;
           return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').trim() : '';
@@ -2571,14 +2639,15 @@ const PROJECT = {
           return { label: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '', ends };
         });
         const fieldProblems = [
-          !onlySwitch && `${fields} field(s); the shell has two, the timeline and the switch in Help: write the check that reaches each other one's help`,
+          !onlySwitch && `${fields} field(s); the shell has three, the route list, the timeline and the switch in Help: write the check that reaches each other one's help`,
+          routeHelp !== ROUTE_HELP && `the route list's help reads ${JSON.stringify(routeHelp)}, not ${JSON.stringify(ROUTE_HELP)}, visible and tied to it by aria-describedby`,
           !helpText && 'the switch has no visible help tied to it by aria-describedby',
           !(await play.isDisabled()) && 'Play is not disabled with nothing to play',
           reason !== NOTHING_TO_PLAY && `Play's description reads ${JSON.stringify(reason)}, not ${JSON.stringify(NOTHING_TO_PLAY)}, visible`,
           playName !== 'button "Play" [disabled]' && `Play is named ${playName}: the reason belongs in its description, not its name`,
           (timeline.label !== 'Timeline' || timeline.ends.join(' ') !== '0:00 0:02') && `the timeline's visible label and times read ${JSON.stringify(timeline)}, not "Timeline" with 0:00 and 0:02`,
         ].filter(Boolean);
-        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's two fields have their help: the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}`);
+        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's three fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}`);
         await open('shell');
         const live = await page.locator(LIVE).count();
         const statuses = await page.locator(STATUS).count();
@@ -2694,7 +2763,7 @@ const PROJECT = {
         await page.keyboard.press('Enter');
         await helpDialog(page).waitFor();
         const settings = atRest + await helpDialog(page).locator(FIELDS).filter({ visible: true }).count();
-        if (settings !== 2) context.push(`${settings} setting(s); the shell has two, the timeline and the switch in Help: write the check for any other`);
+        if (settings !== 3 || (await page.locator(ROUTE_LIST).count()) !== 1) context.push(`${settings} setting(s); the shell has three, the route list, the timeline and the switch in Help: write the check for any other`);
         await singleKeys(page).focus();
         for (const want of ['false', 'true']) {
           await page.keyboard.press('Space');
@@ -2702,7 +2771,20 @@ const PROJECT = {
           if (page.url() !== start || page.context().pages().length !== pages) context.push('turning the switch changed the page or opened a window');
           if (!(await helpDialog(page).isVisible()) || !(await focusIs(page, SWITCH))) context.push('turning the switch closed Help or moved focus');
         }
-        record('3.2.2', !context.length, context.length ? context.join('; ') : 'the shell\'s two settings change no context: the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch)');
+        // CORE-12: the route list, the third setting. Its keys choose a route and change no context: ArrowDown (the choice
+        // follows focus), Space, Enter, Home and End on Route 1 choose it and the Points column shows it; the page, its
+        // windows and focus on the row stay, and Help stays shut. Help is closed first: its dialog is modal.
+        await page.keyboard.press('Escape');
+        await open('shell');
+        const route = page.locator(ROUTE_OPTION).first();
+        await route.focus();
+        for (const key of ['ArrowDown', 'Space', 'Enter', 'Home', 'End']) {
+          await page.keyboard.press(key);
+          await page.waitForTimeout(150);
+          if (page.url() !== start || page.context().pages().length !== pages || (await helpDialog(page).isVisible()) || !(await route.evaluate((e) => e === document.activeElement))) context.push(`${key} on the route list changed the page, opened a window or Help, or moved focus`);
+          if ((await route.getAttribute('aria-selected')) !== 'true' || (await page.getByText(NO_ROUTE, { exact: true }).count()) !== 0) context.push(`${key} on the route list did not leave Route 1 chosen with its points shown`);
+        }
+        record('3.2.2', !context.length, context.length ? context.join('; ') : 'the shell\'s three settings change no context: the route list, whose ArrowDown, Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch)');
         await open('shell');
         await page.waitForTimeout(3000);
         const idle = page.url() === start && page.context().pages().length === pages;
@@ -3566,6 +3648,9 @@ const PROJECT = {
           'input[type=file]': (f) => f.hidden && f.tabIndex === -1 && f.opener === 'Open project',
           '#single-keys': (f) => f.role === 'switch' && switchName.startsWith('switch "Single-key shortcuts"') && switchShown === 1,
           '#timeline': (f) => (f.role === 'slider' || (f.tag === 'input' && f.type === 'range')) && f.labelledBy === 'Timeline', // CORE-16: the range input
+          // CORE-12: each list named by its visible heading over it, tied by aria-labelledby; neither takes typed text.
+          '#route-list': (f) => f.role === 'listbox' && f.labelledBy === 'Routes',
+          '#points-list': (f) => f.role === 'listbox' && f.labelledBy === 'Points',
         };
         const purpose = [], labels = [], found = new Set();
         if (!asked) purpose.push('no "Replace your route?" dialog showed over the drawn route'), labels.push('no "Replace your route?" dialog showed over the drawn route');
@@ -3588,7 +3673,7 @@ const PROJECT = {
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
         record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open and with "Replace your route?" open (${list}): none carries an autocomplete purpose and none takes typed text, so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"`);
       },
     },
     {
@@ -5121,7 +5206,7 @@ const PROJECT = {
   records: {
     date: '2026-11-22',
     rows: {
-      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in).' },
+      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in). CORE-12 stage 1 (2026-12-05) changed the shell again: the Points column beside the preview, with the route list and the points list; READING and FOCUS became sequences read in turn (the banner, the Points column, the Preview column to its right), reviewed by orchestrator 103 (brief 259), and the journeys for the two lists written (1.3.2, 1.3.5, 2.4.3, 2.5.2, 3.2.2, 3.3.2, 3.3.5), each with a plant red alone.' },
       P10: { state: 'pass', note: 'no open finding: the first run\'s one product failure, a shell with no control for the focus test, was fixed by its progress link and retested in the same run (STACK-03, pull request #178, which shows both runs); a failure stays a failure until fixed' },
     },
   },
