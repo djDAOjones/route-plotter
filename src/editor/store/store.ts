@@ -125,7 +125,7 @@ export interface Stepped {
 }
 
 /** What `heed` hears: a step, as `stepped` hears it, or a project opened (the project the store now holds). */
-export type Heard = Stepped | { readonly kind: 'open'; readonly project: Project };
+type Heard = Stepped | { readonly kind: 'open'; readonly project: Project };
 
 export interface StoreOptions {
   readonly project: Project;

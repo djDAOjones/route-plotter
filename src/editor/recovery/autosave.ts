@@ -26,7 +26,7 @@ export const AUTOSAVE_WORDS = {
 } as const;
 
 /** What the shell and stage 3 read: whether the project changed since it was opened or saved, and any problem. */
-export interface AutosaveState {
+interface AutosaveState {
   /** Changed since the project was opened or last saved to file (DEF-66). */
   readonly changed: boolean;
   /** Why changes are not being kept in the browser, in words a user can read; null while they are. */
@@ -44,7 +44,7 @@ export interface Autosave {
 }
 
 /** The part of the browser's timers autosave uses. */
-export interface Timer<Handle> {
+interface Timer<Handle> {
   set(call: () => void, ms: number): Handle;
   clear(handle: Handle): void;
 }
