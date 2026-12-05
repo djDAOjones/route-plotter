@@ -83,6 +83,10 @@
 
 - [ ] AI-01 — AI-editable saves — since 2026-10-15
 
+**The 5.1.0 trial — the owner's word of 2026-12-05; kept out of Current, where a blocked line would stop a drive opening the next phase**
+
+- [!] TRIAL-01 — The first week of landing and driving, read against two measures: owner stops and chats per shipped item — since 2026-12-05 — blocked: the week itself, seven days from the first drive's first run; then the reading, put to the owner
+
 ## Icebox
 
 - [ ] REV-07 — CI maturity · Engineering maturity — since 2026-10-01
