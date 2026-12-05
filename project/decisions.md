@@ -26,6 +26,12 @@
      owner's word, as the rules file says. -->
 
 
+## 2026-12-05 — CORE-12 — The shared state-cue check pins the control it pressed; Space and Enter select a route row
+**Decision:** `stateCues` in `tests/a11y/helpers.ts` marks the control it found (`data-a11y-cue`) and reads it by that mark, so a control whose activation changes the state its selector names (an option selected, a radio checked) is still measured instead of waited for until the test times out; and Space or Enter on a focused route row selects that route, as in the points list. This is D330, orchestrator 103's ruling on sub-chat 254's finding, standing unless the owner objects.
+**Rationale:** `STATEFUL` names unselected states (`[aria-selected=false]`, `:not(:checked)`); the check re-ran the locator on every read, so once its click selected the shell's one route row nothing matched and contrast and forced colours timed out at 60 s (1.4.1, 1.4.3, 1.4.6, 1.4.11, the plant "a faint knob"; lane `FINDING-254-state-cue-selector.md`). The mark changes no threshold and passes nothing the check failed before: each iteration reloads the state, which clears it. Without Space and Enter the check reached a route row by click alone, and a keyboard user had no key that selects without moving focus. Plant: the unpinned line back, the timeout returns (lane `PROBE-256/plants/`).
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-04 — CORE-12 — The route list and the points list are the house's own listboxes on Carbon's tokens
 **Decision:** The route list (select; move by drag or by Alt with an arrow key) and the points list (select one, a run or several; F2 renames a stop) are the house's own listboxes in `src/editor/lists/` on Carbon's tokens, with Carbon's `Button` and `TextInput`. A route is called by its place ("Route 2"). This is D325, sub-chat 252's choice, standing unless the owner objects.
 **Rationale:** Carbon has no sortable list and no multi-select listbox: its `StructuredList` selects one row by radio and its `ContainedList` has no selection, so neither can move a route or select a run of points (the app-opinion digest asks for the reason in the code and the record; `Lists.tsx` names it). A route name needs a field in `src/core/`, outside stage 1's paths; until then no route row renames by any means, so J-13's parity holds.

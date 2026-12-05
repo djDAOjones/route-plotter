@@ -105,7 +105,9 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 event.preventDefault();
                 event.stopPropagation();
                 if (key.act === 'move') move(route.id, key.to);
-                else {
+                else if (key.act === 'select') {
+                  if (!selected) store.select({ route: route.id, points: [] });
+                } else {
                   const next = routes[key.to];
                   if (next !== undefined) store.select({ route: next.id, points: [] });
                   focusRow(key.to);

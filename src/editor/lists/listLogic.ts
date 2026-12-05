@@ -29,8 +29,9 @@ export interface Press {
   readonly command: boolean;
 }
 
-/** What a key does on the route list's row `at` of `count`: focus another row, move this route there, or nothing. */
-export type RouteKey = { readonly act: 'focus' | 'move'; readonly to: number } | null;
+/** What a key does on the route list's row `at` of `count`: focus (and select) another row, select this one (Space,
+ *  Enter, as in the points list), move this route there, or nothing. */
+export type RouteKey = { readonly act: 'focus' | 'move' | 'select'; readonly to: number } | null;
 
 /** The route list's answer to `press` on row `at` of `count`. */
 export function routeKey(press: Press, at: number, count: number): RouteKey {
@@ -43,6 +44,7 @@ export function routeKey(press: Press, at: number, count: number): RouteKey {
   if (step !== 0) return { act: 'focus', to: Math.min(count - 1, Math.max(0, at + step)) };
   if (press.key === 'Home') return { act: 'focus', to: 0 };
   if (press.key === 'End') return { act: 'focus', to: count - 1 };
+  if (press.key === ' ' || press.key === 'Enter') return { act: 'select', to: at };
   return null;
 }
 

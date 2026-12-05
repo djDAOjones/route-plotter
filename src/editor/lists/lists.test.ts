@@ -73,6 +73,9 @@ describe('the route list', () => {
     expect(routeKey({ ...press, key: 'ArrowDown' }, 2, 3)).toEqual({ act: 'focus', to: 2 });
     expect(routeKey({ ...press, key: 'End' }, 0, 3)).toEqual({ act: 'focus', to: 2 });
     expect(routeKey({ ...press, key: 'Home' }, 2, 3)).toEqual({ act: 'focus', to: 0 });
+    expect(routeKey({ ...press, key: ' ' }, 1, 3)).toEqual({ act: 'select', to: 1 });
+    expect(routeKey({ ...press, key: 'Enter' }, 2, 3)).toEqual({ act: 'select', to: 2 });
+    expect(routeKey({ ...press, key: 'Enter', command: true }, 2, 3)).toBeNull();
   });
   it('drops on the row under the pointer, and nowhere outside the list', () => {
     const rows = [{ top: 0, bottom: 44 }, { top: 44, bottom: 88 }, { top: 88, bottom: 132 }];
