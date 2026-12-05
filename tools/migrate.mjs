@@ -119,7 +119,7 @@ function record(files, at = null) { // at: reads one file of the installation at
   const text = at ? (p) => { const b = at(p); if (!b) return ''; try { return utf8.decode(b); } catch { return ''; } } : read;
   const bytes = at ? (p) => at(p) || Buffer.alloc(0) : (p) => readFileSync(join(root, p));
   const all = (t, re) => [...active(t).matchAll(re)];
-  const open = all(text('project/backlog.md'), new RegExp(`^- \\[( |~|!)\\] (${ID}) — .+? — since (${DATE})(?: — \\(from: (${ID}, ${DATE})\\))?(?: — blocked: (.+))?$`, 'gm'))
+  const open = all(text('project/backlog.md'), new RegExp(`^- \\[( |~|!)\\] (${ID}) — .+? — since (${DATE})(?: — \\(from: (${ID}, ${DATE})\\))?(?: — plan: owner)?(?: — blocked: (.+))?$`, 'gm'))
     .map((m) => ({ id: m[2], mark: m[1], since: m[3], from: m[4] || '', blocked: m[5] || '', ...(UP ? { line: m[0] } : {}) })); // the title may be trimmed; mark, date, provenance and the blocker stay; the upgrade keeps the whole line
   const shipped = all(text('project/trajectory.md'), new RegExp(`^- (?:${ID}|RECALL) — .+$`, 'gm')).map((m) => m[0]); // shipped and RECALL lines, verbatim
   const entries = (t) => t.replace(/\r\n/g, '\n').split(/^(?=## )/m).filter((b) => new RegExp(`^## ${DATE} — ${ID} — `).test(b)).map((b) => b.trim());

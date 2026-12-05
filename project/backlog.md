@@ -42,12 +42,13 @@
 
 ### pm-skills 5.0.4 — the owner's word of 2026-12-02 — CLOSED 2026-12-02
 
+### pm-skills 5.1.0 — the owner's word of 2026-12-05 — CLOSED 2026-12-05
+
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
 
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
-- [ ] CORE-18 — The slider's planted faults in the automated suite — since 2026-12-01 — (from: CORE-16, 2026-12-01)
 - [ ] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-07 — The scene outline — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-08 — Video export: the core works end to end — since 2026-11-18 — (from: PLAN-6, 2026-11-18)

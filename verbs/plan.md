@@ -39,10 +39,17 @@ direction.
 
 ## Step 5 — Execute the phase
 
-When the owner authorises execution, the session may run the phase's
-items in order to the phase close or to the first line that needs the
-owner, closing each item as the close verb says. An owner-started
-runner, `node tools/run.mjs`, may carry the run across sessions: it starts
+When the owner authorises execution, the session drives: it reads
+`verbs/drive.md`, then and only then, and runs the backlog in this
+chat as that verb says, item after item, each closed as the close
+verb says and landed, until only the owner's lines remain. A plan he
+asks for is still confirmed by him first, and built when he asks.
+
+A session the runner started does not drive, and lands nothing: it
+runs the phase's items in order on the branch it was started on,
+closing each as the close verb says, to the phase close or to the
+first line that needs the owner. An owner-started runner,
+`node tools/run.mjs`, may carry the run across sessions: it starts
 each next session only from a close whose one Session-end line is
 continue, or once as a retry after a session that ended without a
 valid close, and stops at the first line that needs the owner.

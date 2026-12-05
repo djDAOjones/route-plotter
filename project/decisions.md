@@ -25,6 +25,17 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-05 — REFRESH-510 — GitHub's merge settings set for the landing on the owner's yes; main left unprotected, since protection would refuse the publishing step
+**Decision:** On the owner's yes of 2026-12-05 the repository's merge settings are as 5.1.0's landing wants them: auto-merge allowed, rebase merges off, a squash's title and message taken from the pull request, a merged branch deleted; merge commits and squashes stay allowed. `main` stays unprotected, because the protection `setup` would ask for requires checks that never report on a pull request and would refuse the publishing step's push.
+**Rationale:** His words, typed in canon's chat on 2026-12-05 when asked "Do you give your yes for Route Plotter's GitHub set-up?": "full yes, proceed". `node tools/land.mjs setup`, run without `--apply` on a rehearsal of the refresh, printed five changes and the protection it would ask for: required checks `report-build-status`, `deploy`, `build` and `pm-skills/checked`, strict, administrators included. Read at source the same day: the first three are GitHub Pages' deployment runs, which passed on main's head 0246833 and report on no pull request's head (pull request 225's head carries `test-and-build` alone), so every pull request would wait on them for ever; and `publish.yml` pushes `docs/` and `version.json` to `main` through `scripts/publish.mjs`, which the tool does not see, since it looks for `git push` in the workflow file's own text, so it would not have left protection out as specification 3.30 says it does for a workflow that pushes. So `--apply` was not run: the five merge settings were set by the request the tool itself makes (`PATCH repos/djDAOjones/route-plotter`), read back as set, and protection read back as absent. Before: `allow_auto_merge` false, `allow_rebase_merge` true, `squash_merge_commit_title` COMMIT_OR_PR_TITLE, `squash_merge_commit_message` COMMIT_MESSAGES, `delete_branch_on_merge` false; to undo, set them back in the repository's settings on GitHub. For sessions: a merged pull request's branch is now deleted on GitHub, restorable from the pull request's page, and a rebase merge is refused. With `main` unprotected the landing tool holds the conditions itself once the profile says what a landing waits for; `test-and-build` is the one check that reports on a pull request. Wish line REFRESH-510.2 holds the protection; the tool's fault is canon's to mend and is reported there.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-05 — REFRESH-510 — The project takes pm-skills 5.1.0 by the refresh route: eight files replaced, three added, the control verb removed, the record kept
+**Decision:** The project runs pm-skills 5.1.0, build bf9cd61 (the tag v5.1.0 of canon), from 5.0.4 (71967d6), by the release's refresh route: eight files replaced, `tools/land.mjs`, `tools/drive.mjs` and `verbs/drive.md` added, `verbs/control.md` removed; the accessibility pack's four tools kept by decision; AGENTS.md, CLAUDE.md and every file under project/ untouched by the refresh. Because canon's AUTO-FIELD has Route Plotter take 5.1.0 first, on the owner's word of 2026-12-05.
+**Rationale:** The owner's words, typed in canon's chat on 2026-12-05: "full yes, proceed", his answer when asked for his yes to this repository's GitHub set-up under canon's item AUTO-FIELD, whose first criterion has the project run 5.1.0 by the refresh. The route: 5.1.0's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a checkout of canon at the tag v5.1.0 outside the repository, rehearsed first on a throwaway copy of `main` (0246833), where it refused no file. Replaced: `tools/VERSION`, `tools/brief.mjs`, `tools/harness.mjs`, `tools/ledger.mjs`, `tools/migrate.mjs`, `verbs/close.md`, `verbs/intake.md`, `verbs/plan.md`. What 5.1.0 brings: a closed item may land itself by `node tools/land.mjs check <ID>` and `land <ID>` (the close verb's step 7), and one chat may run the backlog item after item by `verbs/drive.md` and `tools/drive.mjs`; the release says neither has run on a real project. What does not change yet in how this project works: the profile holds no `- Landing checks:` line, so `land` pushes nothing and stops for the owner; the rules file's "the owner orders each merge" stands as signed; the settings are not regenerated; Next is not reviewed, so no drive opens a phase from it. Those are the owner's, by 5.1.0's Upgrade actions 2 to 4, and are wish line REFRESH-510.1. The control verb leaves: when read on 2026-12-05 at 17:29 UTC no Claude or Codex process on the owner's Mac had a Route Plotter checkout as its working folder, and the record's recent entries name an orchestrator, whose verb the refresh does not touch. No signed file changes. Rollback: `git revert --no-edit` of the refresh commit, or revert the pull request's merge commit; the GitHub settings are a separate entry.
+**Supersedes:** 2026-12-02 — REFRESH-504 — The project takes pm-skills 5.0.4 by the refresh route: 3 files replaced, the record kept
+**Deferred:** none
 
 ## 2026-12-05 — CORE-12 — The shared state-cue check pins the control it pressed; Space and Enter select a route row
 **Decision:** `stateCues` in `tests/a11y/helpers.ts` marks the control it found (`data-a11y-cue`) and reads it by that mark, so a control whose activation changes the state its selector names (an option selected, a radio checked) is still measured instead of waited for until the test times out; and Space or Enter on a focused route row selects that route, as in the points list. This is D330, orchestrator 103's ruling on sub-chat 254's finding, standing unless the owner objects.
@@ -41,6 +52,18 @@
 ## 2026-12-04 — CORE-12 — The paths criterion widened to the shell, kit, store, App.tsx, the order command and the measures
 **Decision:** CORE-12's seventh criterion adds `src/editor/App.tsx`, `src/editor/kit/`, `src/editor/shell/settings.ts`, `src/editor/store/command.ts` (each with its tests), `src/core/model/commands/order.ts` (with its test) and `scripts/measures.mjs` to the paths it may change, since the panels cannot be built inside the paths first written. This is D322, the orchestrator's choice, standing unless the owner objects.
 **Rationale:** Sub-chat 244's staging plan (lane `PLAN-244-core-12-stages.md`, "What the code says first", from `6467cee`): filling a shell slot edits `src/editor/App.tsx`; `shell/settings.ts` fits number settings only; the kit has no choice or colour control; no command sets or clears a field on several stops, or reorders routes or points; M5 is owed in `scripts/measures.mjs` (line 238). The alternative, a separate item for the kit and fitters, costs a filing and a gate for no gain. Orchestrator 103 took the plan's recommendation (brief 245); the item's words are amended with a Notes line.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-04 — CORE-09 — Its paths criterion widens to what autosave and recovery need
+**Decision:** CORE-09's paths criterion now also names `vite.config.mjs` (one test line for `src/adapters/storage/`), `src/editor/store/store.ts` and `src/editor/App.tsx` (stage 2's autosave hears the store and starts with the editor) and `tests/a11y/` (stage 3's real-browser test that v3's saved data is untouched), since without the test line the storage's tests never run in CI and the unused-code check fails. This is D327, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** Vitest's `include` named `src/adapters/io` and `src/adapters/render` but not `src/adapters/storage`, so CI would skip the adapter's 12 tests and knip would call its six files unused (lane FINDING-250). CORE-03, CORE-04 and CORE-05 each added their own include line the same way. The other option, a separate item for one line, adds a filing and a gate for no gain. It costs nothing to change later: it only names where the code may go. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on".
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-04 — CORE-09 — CORE-09 starts now, ahead of its late place in Phase 7, stage 1 first
+**Decision:** CORE-09 (autosave and recovery in v4's own storage) starts now, in stages, its first the storage adapter with nothing on screen, although the plan places it late in Phase 7, because nothing blocks it (CORE-03 and CORE-05 merged long ago) and every other open item waits on CORE-12, which is in review. This is D326, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** The plan put CORE-09 late while v4's storage was the least settled; the owner settled it on 2026-11-19 (round 1, Q3: "open to reccomendation but no backwards compatibility needed"), so its lateness no longer buys anything. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on". The stages are in the lane's PLAN-250; stage 1 holds no screen and no control, so it adds nothing to the accessibility run.
 **Supersedes:** none
 **Deferred:** none
 
@@ -608,7 +631,6 @@ On his tick "Archive one more decision" the oldest live entry moves to the archi
 
 **Deferred:** none
 
-
 ## 2026-11-12 — V31-REFRESH-3 — The project takes pm-next v3.1 as the lab builds it after Phase 15: six tools and the intake verb replaced, the record kept
 
 **Decision:** the project runs pm-next v3.1 at PM-Skills lab 8d4e029 from the commit carrying this entry: brief, check, find, ledger, structure and view replaced and verbs/intake.md replaced, as v3.1's set — because the owner released the round on 2026-11-11 ("lets do all the planned steps") and the project's first-month test ended on 2026-11-02.
@@ -620,7 +642,6 @@ On his tick "Archive one more decision" the oldest live entry moves to the archi
 **Supersedes:** 2026-11-05 — V31-REFRESH — The project takes pm-next v3.1 as the lab now builds it: tools and verbs replaced as a set, the record kept
 
 **Deferred:** none
-
 
 ## 2026-11-05 — V31-REFRESH — The project takes pm-next v3.1 as the lab now builds it: tools and verbs replaced as a set, the record kept
 

@@ -76,8 +76,12 @@ old contents are merged into the installed file by hand.
    existing rulebooks, every guess marked and any migration-only
    constraint carrying `until:`; the profile's Push line (the harness
    pushes to origin after every close unless the owner records
-   otherwise), Network line, Session line (350k unless the owner
-   records another) and Budget line. Whether or not the flag is on,
+   otherwise), Network line, Landing checks line (`none`, or the
+   checks a landing waits for, each name in backticks; `node
+   tools/land.mjs setup` shows what passes on GitHub), Session line
+   (350k unless the owner records another) and Budget line. Where the
+   Harness line names both Claude Code and Codex, follow "Model
+   policy" below. Whether or not the flag is on,
    every initialisation keeps dependency folders outside OneDrive:
    where the repository sits in a synced folder, install them
    elsewhere or exclude them from sync, and say where in the profile.
@@ -262,3 +266,18 @@ moving its document first, by its own decision.
   alternative in sentences with every guess marked [guess], then the
   Updated line, keeping the mark line. Add the By-task row as the rules template's comment
   gives it; then `node tools/check.mjs` and `node tools/view.mjs`.
+
+## Model policy — where both harnesses are named
+
+Where the profile's Harness line names both Claude Code and Codex and
+the project keeps no project/model-policy.md, copy
+`<source>/model-policy/model-policy.md` from the source distribution
+to that path: its opening comment removed, its heading naming the
+project, its table as it stands unless the owner changes it. Add the
+rules file's By-task row,
+`| briefing a session or second model; any close | project/model-policy.md | 300 | the owner signs the policy |`.
+Leave its Signed line unsigned: the owner signs the policy, as he
+signs the profile, and until he does the checker warns on every run
+(specification 3.31). A policy the project already keeps is kept as
+it is. Where one harness is named, nothing is copied and no row is
+added.

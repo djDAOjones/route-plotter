@@ -39,6 +39,10 @@
 // records `current`, and Undo puts it back), a selection keeps the project object, and a gesture that ends as it began
 // puts back the object it found; so Undo back to the baseline gives the baseline itself (pinned in store.test.ts). Two
 // steps that return the route by hand to the opened shape read as changed: the safe side, the route is asked about.
+//
+// CORE-09 stage 2 (D327): `heed` is the one subscription autosave needs. It hears each step `stepped` hears, in the
+// same place, and each successful Open; never a selection, the transport's slice, a gesture's begin, moves or cancel,
+// nor anything refused or that ended as it began. Any number may heed; each is called as a subscriber is.
 import type { Project } from '../../adapters/io/format';
 import { checkScene, type IdSource } from '../../core/model/scene';
 import { AT_START, FASTEST, SLOWEST, type Playback, type PlaybackHolder } from '../../player/transport/transport';
@@ -105,6 +109,8 @@ export interface Store extends PlaybackHolder {
   open(project: Project): Outcome;
   /** Whether the project held differs from the one the store started with or last opened (D276 (a)). */
   changed(): boolean;
+  /** Calls `listener` after each step made, undone or redone, and each project opened; gives back the call that stops it. */
+  heed(listener: (heard: Heard) => void): () => void;
 }
 
 /**
@@ -117,6 +123,9 @@ export interface Stepped {
   readonly after: Current;
   readonly kind: 'commit' | 'undo' | 'redo';
 }
+
+/** What `heed` hears: a step, as `stepped` hears it, or a project opened (the project the store now holds). */
+type Heard = Stepped | { readonly kind: 'open'; readonly project: Project };
 
 export interface StoreOptions {
   readonly project: Project;
@@ -182,6 +191,7 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
   let opened: Opened | null = null;
   let playback = AT_START;
   const listeners = new Set<{ readonly call: () => void }>();
+  const heeders = new Set<{ readonly call: (heard: Heard) => void }>();
 
   const stateNow = (): StoreState =>
     Object.freeze({
@@ -216,12 +226,23 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
     }
   }
 
-  /** Tells `stepped`, given, of one step, after the subscribers have been told of the change. */
+  /** Tells those that heed of a step or an Open, after the subscribers have been told of the change. */
+  function tellHeeders(told: Heard): void {
+    for (const heeder of [...heeders]) {
+      heard(() => {
+        heeder.call(told);
+      });
+    }
+  }
+
+  /** Tells `stepped`, given, of one step, after the subscribers have been told of the change; then those that heed. */
   function tell(step: Stepped): void {
-    if (stepped === undefined) return;
-    heard(() => {
-      stepped(step);
-    });
+    if (stepped !== undefined) {
+      heard(() => {
+        stepped(step);
+      });
+    }
+    tellHeeders(step);
   }
 
   /** Runs `command` on what is now and checks what it gives; changes `current` only when both hold. */
@@ -348,8 +369,16 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
       baseline = project;
       playback = AT_START;
       publish();
+      tellHeeders({ kind: 'open', project });
       return { ok: true, changed: true };
     },
     changed: () => (opened?.before.project ?? current.project) !== baseline,
+    heed: (call) => {
+      const heeder = { call };
+      heeders.add(heeder);
+      return () => {
+        heeders.delete(heeder);
+      };
+    },
   };
 }

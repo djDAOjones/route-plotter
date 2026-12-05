@@ -1,17 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.21",
-  "preview": 21,
-  "source": "61147c325517ded8319e0d8289703f848aa36d98",
-  "published": "2026-12-04T05:34:27Z",
+  "version": "4.0.0-preview.23",
+  "preview": 23,
+  "source": "898663ef71261a3c0a3f6709b78414906503431e",
+  "published": "2026-12-05T08:49:52Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-15 — long routes play smoothly in the editor: 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000, plain or wavy, in four stages; each wavy or randomised line keeps its own samples while its stops stay put (D316); the route limit and the file limit agree, by pull request (2026-12-04)"
+    "CORE-18 — the slider's four planted faults run in every accessibility check and must each fail: a faint knob, a knob drawn away from its value, a fill that ignores its variable and a bubble shown on hover or focus, each a known-bad test that lets the run pass only while it fails for its own fault, and the real slider passes the same checks; about 34 s of test time added; nothing in the app changed, by pull request (2026-12-04)"
   ],
   "whatToTry": [
-    "This can't be tried by hand yet. The editor has no panels for setting a stop's pause or a label's look until CORE-12 brings them. Until then the tests and the drawn goldens show the change:",
-    "`src/features/labels/model/timing.test.ts`: the review's walk now fades over 500 ms, not 312.",
-    "`src/player/goldens/grows.txt` and `trail.txt`: the frames drawn on a route with a pause.",
-    "Once CORE-12's panels are in, try a route with a long pause at a middle stop and labels set to Fade in. The label after the pause should fade in over about half a second, the same as on a route without pauses."
+    "Nothing is on screen yet: this pull request builds the storage that later stages use, and nothing calls it. The published page should look and work exactly as before, and your v3 autosaves are untouched. Stage 2 makes v4 save your work as you go; stage 3 offers to bring it back when you open v4 again."
   ]
 }

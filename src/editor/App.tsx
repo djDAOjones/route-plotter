@@ -18,9 +18,14 @@
 // drawer.
 // CORE-06 (D209, the owner's "Remove and enlarge"): the paragraph that stood above the preview ("Version 4 is being
 // built here", with its link to GitHub) is gone, nothing in its place, and the preview takes the height left.
+// CORE-09 stage 2: autosave starts with the editor and stops with it, a new session for each page, so every step the
+// store makes is kept in v4's own browser storage (src/editor/recovery/). Nothing of it is drawn yet: stage 3 offers
+// recovery and shows the changed mark and any problem.
 import { Button } from '@carbon/react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Lists } from './lists/Lists';
+import { browserRecovery, startAutosave } from './recovery/autosave';
+import { decode } from './shell/decode';
 import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
 import { listenForKeys, MAC } from './shell/keydown';
@@ -58,6 +63,23 @@ const noticeOpener: OpenProps['opener'] = {
 export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const autosave = startAutosave({
+      store: pageSession().store,
+      recovery: browserRecovery(decode),
+      id: crypto.randomUUID(),
+      now: () => Date.now(),
+      timer: {
+        set: (call, ms) => setTimeout(call, ms),
+        clear: (handle) => {
+          clearTimeout(handle);
+        },
+      },
+    });
+    return () => {
+      void autosave.stop();
+    };
+  }, []);
   useLayoutEffect(
     () =>
       listenForKeys(

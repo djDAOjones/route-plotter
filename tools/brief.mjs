@@ -11,7 +11,7 @@
 // never matches its own wish IDs (ID.N) or a longer ID it prefixes (ID-X).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ID, DATE, WISH_ID, WISH_LINE, active, sections, field, decisionEntries, words } from './ledger.mjs';
+import { ID, WISH_ID, WISH_LINE, active, sections, field, decisionEntries, words, backlogItem } from './ledger.mjs';
 
 export const BUDGET = 600;
 const args = process.argv.slice(2);
@@ -30,13 +30,13 @@ const token = new RegExp(`(?<![\\p{L}\\p{N}_.-])${query}(?![\\p{L}\\p{N}_-]|\\.[
 
 // The backlog line, by the checker's grammar (ledger.mjs inspect), with its milestone and phase.
 const backlog = read('backlog.md', true);
-const itemRe = new RegExp(`^- \\[( |~|!)\\] (${ID}) — (.+?) — since (${DATE})(?: — \\(from: (${ID}), (${DATE})\\))?(?: — blocked: (.+))?$`, 'u');
+
 const hits = []; let milestone = '', phase = '';
 for (const [i, line] of backlog.split('\n').entries()) {
   let m;
   if ((m = line.match(/^## (.+)$/))) { milestone = m[1].trim(); phase = ''; }
   else if ((m = line.match(/^### (.+)$/))) phase = m[1].trim();
-  else if ((m = line.match(itemRe)) && m[2] === query) hits.push({ line: line.trim(), at: i + 1, mark: m[1], blocked: m[7] || '', milestone, phase });
+  else if ((m = backlogItem(line)) && m.id === query) hits.push({ line: line.trim(), at: i + 1, mark: m.mark, blocked: m.blocked, milestone, phase });
   else if (!m && new RegExp(`^- \\[.\\] ${query} — `, 'u').test(line)) hits.push({ line: line.trim(), at: i + 1, unparsed: true, milestone, phase });
 }
 const shippedLine = read('trajectory.md').split('\n').find((l) => l.startsWith(`- ${query} — `));
