@@ -958,7 +958,22 @@ async function flipByKeyboard(page) {
 // (PROBE-141/run-snap): "Point actions" in document.body, its items in order with their states. "Set lead start" is
 // off, its reason beside it, as the lead already starts at the first point (D267 (a)); a separator stands before
 // Delete. The rest of the page is as pen-drawn's snapshot has it, behind the menu.
+// CORE-12 stage 1: the Points column as each state shows it, above the preview in the reading order (reviewed from the
+// page's own tree, 6 Dec 2026). The points list's help is left out: its words name Command or Ctrl by platform.
+const pointsColumn = (route, { selected = false, points = null } = {}) => [
+  '  - region "Points":',
+  '    - heading "Points" [level=2]',
+  '    - heading "Routes" [level=3]',
+  '    - listbox "Routes":',
+  `      - option "${route}"${selected ? ' [selected]' : ''}`,
+  `    - paragraph: ${ROUTE_HELP}`,
+  '    - heading "Points" [level=3]',
+  ...(points ? ['    - listbox "Points":', ...points.map(([n, on]) => `      - option "${n}"${on ? ' [selected]' : ''}`)] : ['    - paragraph: Select a route to see its points.']),
+];
 const POINT_MENU_OPEN = [
+  // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
+  '- main:',
+  ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', true], ['Stop 2', false]] }),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',
@@ -1340,6 +1355,7 @@ const PROJECT = {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (0 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1408,6 +1424,7 @@ const PROJECT = {
         '    - img "Error"',
         `    - text: Could not open ${LONG_NAME} ${NOT_A_PROJECT}`,
         '    - button "Close"',
+        ...pointsColumn('Route 1 (0 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1422,8 +1439,15 @@ const PROJECT = {
         '  - status',
       ].join('\n'),
       dialogs: [],
-      // Nothing here draws motion: the notice stands until it is closed.
-      interactions: [],
+      // Nothing here draws motion: the notice stands until it is closed. Choosing the route is the one state change
+      // (CORE-12 stage 1): its row reads as selected and the points list offers Add point, as reviewed below.
+      interactions: [
+        {
+          name: 'choose the route by a click',
+          run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
+          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (0 points)" [selected]', '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":', '    - button "Play" [disabled]'].join('\n'),
+        },
+      ],
       keeps: {
         content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle'],
         functions: [
@@ -1534,6 +1558,7 @@ const PROJECT = {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1610,6 +1635,7 @@ const PROJECT = {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (2 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1631,6 +1657,12 @@ const PROJECT = {
         { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); } },
         { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); } },
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
+        // CORE-12 stage 1: choosing the opened route selects its row and lists its two stops, none selected.
+        {
+          name: 'choose the route by a click',
+          run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
+          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (2 points)" [selected]', '    - listbox "Points":', '      - option "Stop 1"', '      - option "Stop 2"'].join('\n'),
+        },
       ],
       keeps: {
         content: ['h1', PREVIEW],
@@ -1697,6 +1729,7 @@ const PROJECT = {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (2 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',

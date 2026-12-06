@@ -19,9 +19,9 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-04
+Updated: 2026-12-06
 
-Next step: stage 1's accessibility entries and its pull request's checks (sub-chat 252's hand-over), then stage 3 next; stage 6 records D324.
+Next step: stage 3 of sub-chat 244's seven, after stages 1 and 2; stage 6 records D324.
 
 Open question: None.
 
@@ -48,3 +48,4 @@ Open question: None.
 - 2026-12-05 — Stage 1's accessibility, continued (sub-chat 256): D330 (the shared state-cue check pins the control it pressed; Space and Enter select a route row); a list row's focus ring is drawn inside it, where the next row had painted over the theme's outer ring (2.4.13); the pen-drawn setup reads the preview's place before each tap, since the lists above it at 320 px and in portrait move it down; the 320 px walk meets the route row. The journeys are left.
 - 2026-12-05 — Stage 1's accessibility, two faults closed (sub-chat 258): D330's plant ran red alone (the unpinned state-cue check times out); the pen-drawn measure opens its state again (the cue check had left Stop 1 selected, so the ring read 0.00:1) and reads the way arrow's own fill, not its blend into the white edge (3.52:1; a faint planted fill fails at 2.10:1); list rows stand 1 px apart, so a focused row no longer reads as partly under the next (2.4.12). The journeys (pointer, forms, keyboard 3.2.2 and 2.4.3, order 1.3.2), P09 and coverage.json are left for the next chat.
 - 2026-12-05 — Stage 1's journeys (sub-chat 259): the two lists named by their visible headings (aria-labelledby); READING and FOCUS read as sequences (the banner, the Points column, the Preview column beside it), decided by orchestrator 103; journeys for 1.3.2, 1.3.5, 2.4.3, 2.5.2 (a route chosen on the up-event), 3.2.2 (the route list's keys change no context), 3.3.2 and 3.3.5 (its help), seven plants red alone (lane PROBE-259/plants).
+- 2026-12-06 — Stage 1 finished in the drive: the reviewed ARIA snapshots of the five states list the Points column as the page shows it (its region and headings, the routes list and its route, its help, and in pen-drawn the points list with Stop 2 selected), the point menu's snapshot lists the two lists as the menu leaves them (Stop 1 selected), and refused-long-name and project-open each review choosing the route by a click (its row selected; Add point, or the two stops), since a route row is a stateful control (4.1.2); read from the page's own tree, the points list's help left out since its words name Command or Ctrl by platform. The owner's instructions for this item in force: "Widen grant to stages" (2026-12-06), so each stage lands by `node tools/land.mjs land CORE-12`; none other is recorded.
