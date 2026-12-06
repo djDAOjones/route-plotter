@@ -23,12 +23,13 @@ has this reading.
 
 ## Now
 
-Updated: 2026-12-05
+Updated: 2026-12-06
 
-Next step: The owner merges this item's pull request and adds the
-settings' lines the landing needs (wish line REFRESH-510.1); then
-the first drive, and its first run's date is noted here as the
-week's start.
+Week's start: 2026-12-06, the first drive's first run (`node
+tools/drive.mjs start` at main 428ebb4); the week runs seven days, to 2026-12-13.
+
+Next step: The week runs; at its end the two measures are counted
+and put to the owner beside the baseline.
 
 Open question: Owner: where Route Plotter's chats of 2026-11-21 to
 2026-12-04 are kept, since the Mac this was written on holds none,
