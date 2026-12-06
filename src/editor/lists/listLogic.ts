@@ -1,9 +1,10 @@
 // CORE-12 stage 1: what the route list and the points list decide, apart from the page, so it is proved in Node.
 // Routes hold no name yet, so a route is called by its place ("Route 2"); a point by its kind and place, and a stop's
-// label after it. The route list moves a route by Alt with an arrow key, or by dragging its row; a drop outside the
-// list changes nothing. The points list selects: a click or an arrow key selects one point, Shift extends a run from
-// the anchor, Ctrl (Command on a Mac) with a click or Space adds or takes away one. Points are not reordered here
-// (stage 6, after the owner's answer D324).
+// label after it. The route list moves a route by Alt with an arrow key, by dragging its row, or by the buttons "Move
+// route up" and "Move route down" under it (the single-pointer way, 2.5.7); a drop outside the list changes nothing.
+// The points list selects: a click or an arrow key selects one point, Shift extends a run from the anchor, Ctrl
+// (Command on a Mac) with a click or Space adds or takes away one. Points are not reordered here (stage 6, after the
+// owner's answer D324).
 import type { Selection } from '../store/selection';
 
 /** A route's name in the lists: its place in the drawing order, from 1. */
@@ -46,6 +47,25 @@ export function routeKey(press: Press, at: number, count: number): RouteKey {
   if (press.key === 'End') return { act: 'focus', to: count - 1 };
   if (press.key === ' ' || press.key === 'Enter') return { act: 'select', to: at };
   return null;
+}
+
+/** Whether "Move route up" and "Move route down" are off for the selected route at `at` (-1 for none) of `count`, and
+ *  the words that say why while either is (2.5.7's single-pointer way to reorder; the reason describes the button that
+ *  is off, as Play's does). */
+export function moveOff(at: number, count: number): { readonly up: boolean; readonly down: boolean; readonly why: string | null } {
+  if (count <= 1) return { up: true, down: true, why: 'With one route, there is no order to change.' };
+  if (at < 0 || at >= count) return { up: true, down: true, why: 'Select a route to move it.' };
+  if (at === 0) return { up: true, down: false, why: `${routeName(at)} is drawn first, so it cannot move up.` };
+  if (at === count - 1) return { up: false, down: true, why: `${routeName(at)} is drawn last, so it cannot move down.` };
+  return { up: false, down: false, why: null };
+}
+
+/** What a key does in the rename field: save, cancel, or nothing. While an input method composes text (`composing`:
+ *  the event's isComposing, or its key code 229), Enter picks a candidate and Escape drops the composition, so neither
+ *  is the field's (the app opinion: editor keys stand down during composition). */
+export function renameKey(key: string, composing: boolean): 'save' | 'cancel' | null {
+  if (composing) return null;
+  return key === 'Enter' ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
 /** The row the dragged route lands on, from the rows' top and bottom edges and the pointer; null outside the list. */

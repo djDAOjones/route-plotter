@@ -19,10 +19,12 @@
 .rp-list-row[aria-selected='true'] { background: var(--cds-layer-selected-01); border-left-color: var(--cds-border-interactive); }
 .rp-list-row--dragged { opacity: 0.6; }
 .rp-list-row--lands { box-shadow: inset 0 2px 0 var(--cds-border-interactive); }
-.rp-list-row--renaming { cursor: auto; padding: var(--cds-spacing-02, 0.25rem) var(--cds-spacing-04, 0.75rem); }
 .rp-list-grip { color: var(--cds-icon-secondary); cursor: grab; }
 .rp-list-count { margin-left: auto; color: var(--cds-text-secondary); }
 .rp-list-help, .rp-list-empty p { color: var(--cds-text-secondary); font-size: var(--cds-helper-text-01-font-size, 0.75rem); margin: 0; }
+/* The route list's two move buttons (2.5.7), Carbon's default 48 px height; apart by Carbon's spacing-05, as the play
+   bar's are, so neither's edge is hit by the other at a fractional pixel (2.4.12). They wrap at 320 px. */
+.rp-list-moves { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
 .rp-list-empty { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); align-items: flex-start; }
 @media (forced-colors: active) {
   .rp-list-row[aria-selected='true'] { border-left-color: Highlight; forced-color-adjust: none; background: Canvas; color: CanvasText; }

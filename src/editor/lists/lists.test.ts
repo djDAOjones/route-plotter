@@ -4,7 +4,7 @@ import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createStore } from '../store/store';
 import { moveRoute, renameStop } from './commands';
-import { clickSelect, dropPlace, movedWords, pointKey, pointName, routeKey, routeName } from './listLogic';
+import { clickSelect, dropPlace, moveOff, movedWords, pointKey, pointName, renameKey, routeKey, routeName } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -77,6 +77,14 @@ describe('the route list', () => {
     expect(routeKey({ ...press, key: 'Enter' }, 2, 3)).toEqual({ act: 'select', to: 2 });
     expect(routeKey({ ...press, key: 'Enter', command: true }, 2, 3)).toBeNull();
   });
+  it('turns "Move route up" off at the top and "Move route down" at the bottom, both with none chosen or one route, and says why', () => {
+    expect(moveOff(1, 3)).toEqual({ up: false, down: false, why: null });
+    expect(moveOff(0, 3)).toEqual({ up: true, down: false, why: 'Route 1 is drawn first, so it cannot move up.' });
+    expect(moveOff(2, 3)).toEqual({ up: false, down: true, why: 'Route 3 is drawn last, so it cannot move down.' });
+    expect(moveOff(-1, 3)).toEqual({ up: true, down: true, why: 'Select a route to move it.' });
+    expect(moveOff(0, 1)).toEqual({ up: true, down: true, why: 'With one route, there is no order to change.' });
+    expect(moveOff(-1, 1)).toEqual({ up: true, down: true, why: 'With one route, there is no order to change.' });
+  });
   it('drops on the row under the pointer, and nowhere outside the list', () => {
     const rows = [{ top: 0, bottom: 44 }, { top: 44, bottom: 88 }, { top: 88, bottom: 132 }];
     expect(dropPlace(rows, true, 50)).toBe(1);
@@ -108,5 +116,13 @@ describe('the points list', () => {
     expect(pointKey({ ...press, key: ' ', command: true }, 1, 3)).toEqual({ act: 'select', select: 'toggle' });
     expect(pointKey({ ...press, key: 'F2' }, 1, 3)).toEqual({ act: 'rename' });
     expect(pointKey({ ...press, key: 'ArrowUp', alt: true }, 1, 3)).toBeNull();
+  });
+  it('saves a rename by Enter and cancels it by Escape, neither while an input method composes', () => {
+    expect(renameKey('Enter', false)).toBe('save');
+    expect(renameKey('Escape', false)).toBe('cancel');
+    expect(renameKey('a', false)).toBeNull();
+    // Composing: the event's isComposing, or key code 229 (a key the input method took), as the field reads them.
+    expect(renameKey('Enter', true)).toBeNull();
+    expect(renameKey('Escape', true)).toBeNull();
   });
 });

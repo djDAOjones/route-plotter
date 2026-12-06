@@ -4,13 +4,13 @@
 // ContainedList has no selection), so these are the house's own on Carbon's tokens and its Button, for the reason D325
 // records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case (B-15).
 import { Button, TextInput } from '@carbon/react';
-import { useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Announce } from '../kit/announce';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
-import { clickSelect, dropPlace, movedWords, pointKey, pointName, routeKey, routeName, type Press } from './listLogic';
+import { clickSelect, dropPlace, moveOff, movedWords, pointKey, pointName, renameKey, routeKey, routeName, type Press } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -42,6 +42,8 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   const state = useSyncExternalStore(subscribe, () => store.getState());
   const routes = state.project.scene.routes;
   const list = useRef<HTMLDivElement>(null);
+  const up = useRef<HTMLButtonElement>(null);
+  const down = useRef<HTMLButtonElement>(null);
   const [drag, setDrag] = useState<{ id: string; from: number; at: number | null; moved: boolean; y: number } | null>(null);
   // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
   // the press was moved off it or dragged; such a press is abandoned or a move, never a selection.
@@ -49,13 +51,15 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   const focusRow = (index: number) => {
     list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
-  const move = (id: string, to: number) => {
+  // A drag or Alt with an arrow leaves focus on the moved route's row. A button keeps it, unless the move turned that
+  // button off (the route now at that end): a disabled button cannot hold focus, so it goes to the moved route's row.
+  const move = (id: string, to: number, pressed?: { readonly current: HTMLButtonElement | null }) => {
     const outcome = store.dispatch(moveRoute(id, to));
     if (!outcome.ok) announce(refused('move the route'));
     else if (outcome.changed) {
       announce(movedWords(to, routes.length));
       requestAnimationFrame(() => {
-        focusRow(to);
+        if (pressed === undefined || pressed.current?.disabled !== false) focusRow(to);
       });
     }
   };
@@ -76,6 +80,12 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
       </div>
     );
   }
+  const at = routes.findIndex((route) => route.id === state.selection.route);
+  const off = moveOff(at, routes.length);
+  const moveBy = (step: -1 | 1, pressed: { readonly current: HTMLButtonElement | null }) => {
+    const route = routes[at];
+    if (route !== undefined) move(route.id, at + step, pressed);
+  };
   return (
     <>
       <div ref={list} id="route-list" role="listbox" aria-labelledby="route-list-heading" aria-describedby="route-list-help" className="rp-list">
@@ -153,8 +163,42 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
         })}
       </div>
       <p id="route-list-help" className="rp-list-help">
-        The first route is drawn first, under the rest. Drag a route, or press Alt with an arrow key, to change the order.
+        The first route is drawn first, under the rest. Drag a route, press Alt with an arrow key, or use Move route up
+        and Move route down, to change the order.
       </p>
+      {/* 2.5.7: the single-pointer way to reorder, acting on the selected route, each move as a drag's or a key's. A
+          button that is off keeps its name and is described by the line under the two, as Play is (UI-06 J-21). */}
+      <div className="rp-list-moves">
+        <Button
+          ref={up}
+          id="move-route-up"
+          kind="secondary"
+          disabled={off.up}
+          aria-describedby={off.up ? 'route-move-reason' : undefined}
+          onClick={() => {
+            moveBy(-1, up);
+          }}
+        >
+          Move route up
+        </Button>
+        <Button
+          ref={down}
+          id="move-route-down"
+          kind="secondary"
+          disabled={off.down}
+          aria-describedby={off.down ? 'route-move-reason' : undefined}
+          onClick={() => {
+            moveBy(1, down);
+          }}
+        >
+          Move route down
+        </Button>
+      </div>
+      {off.why !== null && (
+        <p id="route-move-reason" className="rp-list-help">
+          {off.why}
+        </p>
+      )}
     </>
   );
 }
@@ -166,6 +210,11 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const [focused, setFocused] = useState(0);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  // Focus moves into the rename field once, as it opens; a stable callback, so a redraw while it is open never pulls
+  // focus back from wherever the user has moved it.
+  const focusOnOpen = useCallback((input: HTMLInputElement | null) => {
+    input?.focus();
+  }, []);
   if (route === undefined) {
     return <p className="rp-list-help">Select a route to see its points.</p>;
   }
@@ -189,55 +238,42 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       <div className="rp-list-empty">
         <p>
           No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture, then
-          move it with the arrow keys.
+          move it with the arrow keys on the preview.
         </p>
-        <Button kind="tertiary" size="md" onClick={() => store.dispatch(addPoint(route.id, { x: 0.5, y: 0.5, kind: 'stop' }))}>
+        <Button
+          kind="tertiary"
+          size="md"
+          onClick={() => {
+            // The button gives way to the list: focus goes to the new stop's row, selected, rather than to the page.
+            const outcome = store.dispatch(addPoint(route.id, { x: 0.5, y: 0.5, kind: 'stop' }));
+            if (!outcome.ok) {
+              announce(refused('add the point'));
+              return;
+            }
+            requestAnimationFrame(() => {
+              focusRow(0);
+            });
+          }}
+        >
           Add point
         </Button>
       </div>
     );
   }
   const at = Math.min(focused, route.points.length - 1);
+  const renamed = route.points.findIndex((point) => point.id === renaming);
+  const finishRename = (index: number) => {
+    setRenaming(null);
+    requestAnimationFrame(() => {
+      focusRow(index);
+    });
+  };
   return (
     <>
       <div ref={list} id="points-list" role="listbox" aria-labelledby="points-list-heading" aria-multiselectable="true" aria-describedby="points-list-help" className="rp-list">
         {route.points.map((point, index) => {
           const selected = state.selection.route === route.id && state.selection.points.includes(point.id);
           const name = pointName(point.kind, index, point.label);
-          if (renaming === point.id) {
-            return (
-              <div key={point.id} className="rp-list-row rp-list-row--renaming">
-                <TextInput
-                  id={`rename-${point.id}`}
-                  labelText={`Label for ${pointName(point.kind, index, '')}`}
-                  size="sm"
-                  ref={(input: HTMLInputElement | null) => {
-                    input?.focus();
-                  }}
-                  value={draft}
-                  onChange={(event) => {
-                    setDraft(event.target.value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      const outcome = store.dispatch(renameStop(route.id, point.id, draft));
-                      if (!outcome.ok) {
-                        announce('That label is too long. Shorten it and press Enter again.');
-                        return;
-                      }
-                      if (outcome.changed) announce('Stop renamed');
-                    } else if (event.key !== 'Escape') return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    setRenaming(null);
-                    requestAnimationFrame(() => {
-                      focusRow(index);
-                    });
-                  }}
-                />
-              </div>
-            );
-          }
           return (
             <div
               key={point.id}
@@ -277,6 +313,37 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           );
         })}
       </div>
+      {/* 4.1.2: the rename field stands under the list, never inside it, so the listbox holds options only. */}
+      {renamed >= 0 && (
+        <TextInput
+          key={renaming}
+          ref={focusOnOpen}
+          id="stop-rename"
+          labelText={`Rename ${pointName('stop', renamed, '')}`}
+          helperText="Enter saves the label; Escape leaves it as it was."
+          size="lg"
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            const point = route.points[renamed];
+            const act = renameKey(event.key, event.nativeEvent.isComposing || event.keyCode === 229);
+            if (act === null || point === undefined) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (act === 'save') {
+              const outcome = store.dispatch(renameStop(route.id, point.id, draft));
+              if (!outcome.ok) {
+                announce('That label is too long. Shorten it and press Enter again.');
+                return;
+              }
+              if (outcome.changed) announce('Stop renamed');
+            }
+            finishRename(renamed);
+          }}
+        />
+      )}
       <p id="points-list-help" className="rp-list-help">
         Shift with a click or an arrow key selects a run; {mac ? 'Command' : 'Ctrl'} with a click or Space adds or takes
         away one. F2 or a double-click renames a stop.
