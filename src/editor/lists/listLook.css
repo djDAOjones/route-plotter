@@ -9,8 +9,15 @@
 .rp-list-row {
   display: flex; align-items: center; gap: var(--cds-spacing-03, 0.5rem); min-height: 44px;
   padding: 0 var(--cds-spacing-04, 0.75rem); border-left: 4px solid transparent; cursor: pointer;
-  color: var(--cds-text-primary); background: var(--cds-layer-01); touch-action: none;
+  color: var(--cds-text-primary); background: var(--cds-layer-01);
 }
+/* 1.4.10 (Codex round 2): a row's name wraps anywhere, so a stop's label with no space in it (up to 100,000 characters)
+   stays inside the Points column at 320 px; min-width 0 lets the flex item shrink below its longest word. */
+.rp-list-name { min-width: 0; overflow-wrap: anywhere; }
+/* A route row is the drag's handle: the browser sends a touch's moves to the page only where it pans nothing, so touch
+   panning is off there alone (the Move buttons reorder without dragging). A point row has no drag, so a swipe that
+   starts on it scrolls the page. */
+#route-list .rp-list-row { touch-action: none; }
 .rp-list-row:hover { background: var(--cds-layer-hover-01); }
 /* 2.4.12, 2.4.13: the theme's ring stands 2 px outside a control (theme.scss), where the next row, painted after it,
    covers its lower edge. A row's ring is drawn inside it instead, 3 px wide, so no neighbour paints over any of it.

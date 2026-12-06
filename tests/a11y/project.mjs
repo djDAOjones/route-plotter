@@ -125,6 +125,8 @@ const SELECT_TO_MOVE = 'Select a route to move it.';
 const MOVED_FIRST = 'Route moved to place 1 of 2, now Route 1, drawn first, under the others';
 const MOVED_LAST = 'Route moved to place 2 of 2, now Route 2, drawn last, over the others';
 const NOT_MOVED = 'Route not moved: dropped outside the list';
+// ... or a drag abandoned by Escape (Codex round 2, finding 1).
+const DRAG_CANCELLED = 'Route not moved: the drag was cancelled';
 // The route list's rows as read, each its name and [selected] when chosen.
 const routeRows = async (page) => (await page.locator(ROUTE_LIST).ariaSnapshot()).split('\n').map((l) => /option "([^"]*)"( \[selected\])?/.exec(l)).filter(Boolean).map((m) => `${m[1]}${m[2] ? ' [selected]' : ''}`);
 // The points list's rows as read, the same way.
@@ -135,6 +137,44 @@ const pointRows = async (page) => (await page.locator(POINTS_LIST).ariaSnapshot(
 const RENAME = '#stop-rename';
 const RENAMED = 'Stop renamed';
 const RENAME_HELP = 'Enter saves the label; Escape leaves it as it was.';
+// Codex round 2, finding 2 (1.4.10): Stop 1 given a label of 600 characters with no space (the model takes up to
+// 100,000), by F2 and Enter; true when its words wrap inside its row, the row stands inside the points list, the list
+// inside the window, and the page has no sideways scroll.
+const LONG_LABEL = 'W'.repeat(600);
+const longLabelWraps = async (page) => {
+  const row = page.locator(POINT_OPTION).first();
+  await row.focus();
+  await page.keyboard.press('F2');
+  await page.locator(RENAME).fill(LONG_LABEL);
+  await page.keyboard.press('Enter');
+  if (!(await page.waitForFunction(([s, l]) => !!document.querySelector(s)?.textContent?.includes(l), [POINT_OPTION, LONG_LABEL], { timeout: 3000 }).then(() => true, () => false))) return false;
+  return row.evaluate((e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const words = range.getBoundingClientRect(), box = e.getBoundingClientRect(), list = e.parentElement.getBoundingClientRect();
+    return words.right <= box.right + 1 && box.right <= list.right + 1 && list.right <= window.innerWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
+  });
+};
+// Codex round 2, finding 3: a point row has no drag, so it leaves touch panning on. In Chromium, a touch swipe up
+// from Stop 1's row (CDP's synthesised scroll gesture, a touch source, which meets touch-action as a finger does) at
+// 320 by 640 scrolls the page at least 50 px (the window put back after); Firefox and WebKit have no synthesised touch
+// here, so there the row's computed touch-action is read, and must be auto.
+const swipeFromPointRow = async (page) => {
+  const row = page.locator(POINT_OPTION).first();
+  if (page.context().browser()?.browserType().name() !== 'chromium') return (await row.evaluate((e) => getComputedStyle(e).touchAction)) === 'auto';
+  const was = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  try {
+    await row.scrollIntoViewIfNeeded();
+    const b = await row.boundingBox(), before = await page.evaluate(() => window.scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), yDistance: -200, gestureSourceType: 'touch', speed: 800 });
+    await cdp.detach();
+    return await page.waitForFunction((y) => window.scrollY >= y + 50, before, { timeout: 2000 }).then(() => true, () => false);
+  } finally {
+    if (was) await page.setViewportSize(was);
+  }
+};
 // The centre of a locator's box, where a press lands.
 const centreOf = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 // One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
@@ -1655,6 +1695,9 @@ const PROJECT = {
         functions: [
           // Brief 114 (Codex line 24): each mark read where only it draws, at the route's end (marksDrawn).
           { name: 'at the route\'s end, both points and their line are drawn where tapped', run: async ({ page }) => { const m = await marksDrawn(page); return m.first && m.second && m.line; } },
+          // CORE-12 stage 1, Codex round 2 (findings 2 and 3): a long unbroken label wraps; a swipe on a point row scrolls.
+          { name: 'a stop\'s label of 600 characters with no space wraps inside the Points column', run: ({ page }) => longLabelWraps(page) },
+          { name: 'a swipe that starts on a point row scrolls the page', run: ({ page }) => swipeFromPointRow(page) },
         ],
       },
     },
@@ -5319,8 +5362,11 @@ const PROJECT = {
       // released does nothing, a whole press reads the drag's rows and says the drag's words, and focus, the button now
       // off, is on the moved route's row; one Undo puts it back. (3) A drag of Route 2 released outside the list says
       // NOT_MOVED and changes nothing. (4) Route 1 chosen, "Move route down" pressed reads MOVED_ROWS with Route 2 chosen
-      // and says MOVED_LAST; one Undo puts it back. Planted faults (kept outside the code) turn it red alone: "Move route
-      // up" moving nothing; the button moving on its press's down.
+      // and says MOVED_LAST; one Undo puts it back. (5) Codex round 2, finding 1: with Route 1 chosen, Route 2's row
+      // pressed and dragged onto Route 1's, Escape pressed and the press released outside the list reads TWO_ROUTES with
+      // Route 1 still chosen and says DRAG_CANCELLED: the abandoned press neither moves nor selects. Planted faults (kept
+      // outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its press's down;
+      // Escape ending the drag without abandoning the press.
       name: 'route-order-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -5376,8 +5422,19 @@ const PROJECT = {
         await press(page.locator(MOVE_DOWN));
         if (!(await comesToWords(page, MOVED_LAST)) || !same(await routeRows(page), chosen(MOVED_ROWS, 1))) wrong.push(`with Route 1 chosen, "Move route down" read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 1))} and "${MOVED_LAST}"`);
         if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`one Undo after "Move route down" read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+        // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection.
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
+        const route1 = await rows.nth(0).boundingBox();
+        await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
+        await page.keyboard.press('Escape');
+        await pointer.move(off.x, off.y);
+        await pointer.up();
+        const escapedSaid = await comesToWords(page, DRAG_CANCELLED);
+        await page.waitForTimeout(400);
+        const escaped = await routeRows(page);
+        if (!same(escaped, chosen(TWO_ROUTES, 0)) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${DRAG_CANCELLED}"`);
         record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}"; one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
-        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, abandoned by Escape and released outside the list says "${DRAG_CANCELLED}", moves nothing and leaves Route 1 chosen`);
       },
     },
     {
@@ -5573,7 +5630,9 @@ const PROJECT = {
       // 2.4.3 (CORE-12 stage 1, Codex round 1, finding 3): focus after Add point. In the shell, Route 1's row focused and
       // chosen by Space; Tab meets "Add point" (the move buttons are off); Enter on it adds a stop, and focus is on the
       // new stop's row, "Stop 1", chosen, in the points list, never on the page; Tab from there meets the preview, and
-      // Shift+Tab comes back to the row. A planted fault (kept outside the code) turns it red alone: focus not moved.
+      // Shift+Tab comes back to the row. Planted faults (kept outside the code) turn it red alone: focus not moved; the
+      // new point a bend, its row named "Bend 1" (Codex round 2, finding 5: the rows were never compared, a negation
+      // bound before the comparison).
       name: 'add-point-focus',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -5589,7 +5648,7 @@ const PROJECT = {
           await page.keyboard.press('Enter');
           const onStop = await page.waitForFunction((s) => document.activeElement?.matches(s) && document.activeElement.getAttribute('aria-selected') === 'true', `${POINT_OPTION}:first-child`, { timeout: 2000 }).then(() => true, () => false);
           const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
-          if (!onStop || !JSON.stringify(await pointRows(page)) === JSON.stringify(['Stop 1 [selected]'])) wrong.push(`after Enter on "Add point" focus was on ${JSON.stringify(at)} and the list read ${JSON.stringify(await pointRows(page))}, not on the new stop's row, chosen`);
+          if (!onStop || JSON.stringify(await pointRows(page)) !== JSON.stringify(['Stop 1 [selected]'])) wrong.push(`after Enter on "Add point" focus was on ${JSON.stringify(at)} and the list read ${JSON.stringify(await pointRows(page))}, not on the new stop's row, chosen`);
           else {
             await page.keyboard.press('Tab');
             if (!(await focusOn(page, PREVIEW))) wrong.push('Tab from the new stop\'s row did not meet the preview');
@@ -5622,7 +5681,7 @@ const PROJECT = {
   records: {
     date: '2026-11-22',
     rows: {
-      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in). CORE-12 stage 1 (2026-12-05) changed the shell again: the Points column beside the preview, with the route list and the points list; READING and FOCUS became sequences read in turn (the banner, the Points column, the Preview column to its right), reviewed by orchestrator 103 (brief 259), and the journeys for the two lists written (1.3.2, 1.3.5, 2.4.3, 2.5.2, 3.2.2, 3.3.2, 3.3.5), each with a plant red alone. After Codex\'s round 1 (2026-12-06) the route list gained two move buttons under its help, the single-pointer way to reorder, and the stop\'s rename field moved out of the points list to stand under it; the snapshots, READING and the journeys that meet them were broadened in the same change, and six journeys written (route-order-by-pointer, route-order-by-keys, points-select-by-pointer, points-select-by-keys, stop-rename, add-point-focus), each with a plant red alone.' },
+      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in). CORE-12 stage 1 (2026-12-05) changed the shell again: the Points column beside the preview, with the route list and the points list; READING and FOCUS became sequences read in turn (the banner, the Points column, the Preview column to its right), reviewed by orchestrator 103 (brief 259), and the journeys for the two lists written (1.3.2, 1.3.5, 2.4.3, 2.5.2, 3.2.2, 3.3.2, 3.3.5), each with a plant red alone. After Codex\'s round 1 (2026-12-06) the route list gained two move buttons under its help, the single-pointer way to reorder, and the stop\'s rename field moved out of the points list to stand under it; the snapshots, READING and the journeys that meet them were broadened in the same change, and six journeys written (route-order-by-pointer, route-order-by-keys, points-select-by-pointer, points-select-by-keys, stop-rename, add-point-focus), each with a plant red alone. After Codex\'s round 2 (2026-12-06) Escape abandons a route\'s press, row names wrap anywhere, only route rows set touch-action none and the empty states\' buttons are 48 px; route-order-by-pointer gained a step and pen-drawn two kept functions (a 600-character label with no space; a touch swipe from a point row), each with a plant red alone.' },
       P10: { state: 'pass', note: 'no open finding: the first run\'s one product failure, a shell with no control for the focus test, was fixed by its progress link and retested in the same run (STACK-03, pull request #178, which shows both runs); a failure stays a failure until fixed' },
     },
   },

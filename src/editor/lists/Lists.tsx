@@ -4,7 +4,7 @@
 // ContainedList has no selection), so these are the house's own on Carbon's tokens and its Button, for the reason D325
 // records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case (B-15).
 import { Button, TextInput } from '@carbon/react';
-import { useCallback, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Announce } from '../kit/announce';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
@@ -48,6 +48,28 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
   // the press was moved off it or dragged; such a press is abandoned or a move, never a selection.
   const abandoned = useRef(false);
+  const held = useRef<{ readonly row: HTMLElement; readonly pointer: number } | null>(null);
+  // 2.5.2 (Codex round 2): Escape while a route is pressed abandons the press, wherever focus is (a touch press moves
+  // none): the row lets the pointer go, and the click that may follow selects nothing and moves nothing. An open drag
+  // owns Escape before the selection (shell/keydown.ts), so the page's listener never hears it.
+  useEffect(() => {
+    if (drag === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      const press = held.current;
+      if (press?.row.hasPointerCapture(press.pointer) === true) press.row.releasePointerCapture(press.pointer);
+      held.current = null;
+      abandoned.current = true;
+      if (drag.moved) announce('Route not moved: the drag was cancelled');
+      setDrag(null);
+    };
+    addEventListener('keydown', onKey, true);
+    return () => {
+      removeEventListener('keydown', onKey, true);
+    };
+  }, [drag, announce]);
   const focusRow = (index: number) => {
     list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
@@ -74,7 +96,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     return (
       <div className="rp-list-empty">
         <p>No routes yet. Press Add route to start one, then add its points.</p>
-        <Button kind="tertiary" size="md" onClick={() => store.dispatch(addRoute())}>
+        <Button kind="tertiary" size="lg" onClick={() => store.dispatch(addRoute())}>
           Add route
         </Button>
       </div>
@@ -108,10 +130,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               }}
               onKeyDown={(event) => {
                 const key = routeKey(pressOf(event, mac), index, routes.length);
-                if (key === null) {
-                  if (event.key === 'Escape' && drag !== null) setDrag(null);
-                  return;
-                }
+                if (key === null) return;
                 event.preventDefault();
                 event.stopPropagation();
                 if (key.act === 'move') move(route.id, key.to);
@@ -126,6 +145,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
+                held.current = { row: event.currentTarget, pointer: event.pointerId };
                 abandoned.current = false;
                 setDrag({ id: route.id, from: index, at: index, moved: false, y: event.clientY });
               }}
@@ -141,6 +161,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 const row = event.currentTarget.getBoundingClientRect();
                 const off = event.clientX < row.left || event.clientX > row.right || event.clientY < row.top || event.clientY > row.bottom;
                 setDrag(null);
+                held.current = null;
                 abandoned.current = drag.moved || off;
                 if (!drag.moved) return;
                 if (to === null) announce('Route not moved: dropped outside the list');
@@ -148,13 +169,14 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               }}
               onPointerCancel={() => {
                 abandoned.current = true;
+                held.current = null;
                 setDrag(null);
               }}
             >
               <span className="rp-list-grip" aria-hidden="true">
                 ⋮⋮
               </span>
-              {routeName(index)}
+              <span className="rp-list-name">{routeName(index)}</span>
               {/* The count in words, shown and in brackets so its number is not heard run into the route's: a visually hidden
                   span clipped its own text under text spacing (1.4.12). */}
               <span className="rp-list-count">{route.points.length === 1 ? '(1 point)' : `(${String(route.points.length)} points)`}</span>
@@ -242,7 +264,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
         </p>
         <Button
           kind="tertiary"
-          size="md"
+          size="lg"
           onClick={() => {
             // The button gives way to the list: focus goes to the new stop's row, selected, rather than to the page.
             const outcome = store.dispatch(addPoint(route.id, { x: 0.5, y: 0.5, kind: 'stop' }));
@@ -308,7 +330,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                 }
               }}
             >
-              {name}
+              <span className="rp-list-name">{name}</span>
             </div>
           );
         })}
