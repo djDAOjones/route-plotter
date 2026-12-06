@@ -181,7 +181,13 @@ const swipeFromPointRow = async (page) => {
     await row.scrollIntoViewIfNeeded();
     const b = await row.boundingBox(), before = await page.evaluate(() => window.scrollY);
     const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), yDistance: -200, gestureSourceType: 'touch', speed: 800 });
+    // A finger's own touches, by the same CDP input as the journeys' fingers (Input.dispatchTouchEvent), which reach the
+    // page's scrolling on Linux's headless shell as on macOS's; Input.synthesizeScrollGesture's touch scrolled nothing
+    // in CI's Linux run (scroll 0 before and after, the page 1331 px tall in a 640 px window).
+    const x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    for (let i = 1; i <= 10; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 20 * i, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await cdp.detach();
     if (await page.waitForFunction((y) => window.scrollY >= y + 50, before, { timeout: 2000 }).then(() => true, () => false)) return true;
     // Where the swipe went, first, within the 80 characters a kept function's failure shows: the page's scroll before
@@ -279,20 +285,27 @@ const dropCueShown = async (page, way) => {
   const rows = page.locator(ROUTE_OPTION);
   const [fromAt, ontoAt, edge, depth] = way === 'up' ? [1, 0, 'top', 1 / 4] : [0, 1, 'bottom', 3 / 4];
   const from = await centreOf(rows.nth(fromAt)), onto = await rows.nth(ontoAt).boundingBox();
+  // TEMPORARY (CI probe): count the pointer events the page hears during the press, to learn why CI's Linux run sees
+  // no cue for a move down where every run on macOS does.
+  await page.evaluate(() => { const c = { down: 0, move: 0, up: 0, cancel: 0, lost: 0, got: 0, click: 0 }; window.__dc = c; for (const [t, k] of [['pointerdown', 'down'], ['pointermove', 'move'], ['pointerup', 'up'], ['pointercancel', 'cancel'], ['lostpointercapture', 'lost'], ['gotpointercapture', 'got'], ['click', 'click']]) document.addEventListener(t, () => { c[k] += 1; }, true); });
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (let i = 1; i <= 6; i += 1) await page.mouse.move(from.x, from.y + ((onto.y + onto.height * depth - from.y) * i) / 6);
-  const lands = await rows.nth(ontoAt).evaluate((e, c) => e.classList.contains(c), `rp-list-row--lands-${edge}`);
+  // The list draws the cue on its next render, which a slower machine (CI's Linux run) has not reached the moment the
+  // last move resolves: wait for it, up to 2 s, rather than read it at once.
+  const lands = await page.waitForFunction(([i, c]) => document.querySelectorAll('#route-list [role=option]')[i]?.classList.contains(c), [ontoAt, `rp-list-row--lands-${edge}`], { timeout: 2000 }).then(() => true, () => false);
   // Where the drag stood, for a failure's first 80 characters: the press and pointer's y, the two rows' and the list's
   // top and bottom, the window's height and scroll.
   const at = await page.evaluate(() => { const r = (e) => (e ? `${Math.round(e.getBoundingClientRect().top)}-${Math.round(e.getBoundingClientRect().bottom)}` : '?'); const o = [...document.querySelectorAll('#route-list [role=option]')]; return `${o.map(r).join(',')} L${r(document.querySelector('#route-list'))} ih${window.innerHeight} sy${Math.round(window.scrollY)}`; });
-  const where = `${Math.round(from.y)}>${Math.round(onto.y + onto.height * depth)} ${at}`;
+  const heard = await page.evaluate(() => { const c = window.__dc, o = [...document.querySelectorAll('#route-list [role=option]')]; return `d${c.down}m${c.move}u${c.up}x${c.cancel}l${c.lost}g${c.got}k${c.click} ${o.map((e) => [...e.classList].filter((k) => k.startsWith('rp-list-row--')).map((k) => k.slice(13)).join('+') || '-').join(',')} f${document.activeElement?.id || document.activeElement?.tagName}`; });
+  const where = `${heard} ${Math.round(from.y)}>${Math.round(onto.y + onto.height * depth)} ${at}`;
   const box = await rows.nth(ontoAt).boundingBox();
   const band = async (at) => {
     const y = at === 'top' ? Math.ceil(box.y) : Math.floor(box.y + box.height) - 10;
     const png = (await page.screenshot({ clip: { x: box.x, y, width: box.width, height: 10 } })).toString('base64');
     return page.evaluate(LANDS, [png, at]);
   };
+  console.log(`CI-PROBE ${way} lands=${lands} ${where}`); // TEMPORARY (CI probe)
   return { edge, lands, where, shown: await band(edge), other: await band(edge === 'top' ? 'bottom' : 'top') };
 };
 // One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
