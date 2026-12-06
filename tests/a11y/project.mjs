@@ -183,7 +183,11 @@ const swipeFromPointRow = async (page) => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2), yDistance: -200, gestureSourceType: 'touch', speed: 800 });
     await cdp.detach();
-    return await page.waitForFunction((y) => window.scrollY >= y + 50, before, { timeout: 2000 }).then(() => true, () => false);
+    if (await page.waitForFunction((y) => window.scrollY >= y + 50, before, { timeout: 2000 }).then(() => true, () => false)) return true;
+    // Where the swipe went, first, within the 80 characters a kept function's failure shows: the page's scroll before
+    // and after, its scroll height against the window's, and the row's top.
+    const now = await page.evaluate(() => [Math.round(window.scrollY), document.documentElement.scrollHeight, window.innerHeight]);
+    throw new Error(`y ${Math.round(before)}>${now[0]} sh ${now[1]} ih ${now[2]} row ${Math.round(b.y)}`);
   } finally {
     if (was) await page.setViewportSize(was);
   }
@@ -279,13 +283,17 @@ const dropCueShown = async (page, way) => {
   await page.mouse.down();
   for (let i = 1; i <= 6; i += 1) await page.mouse.move(from.x, from.y + ((onto.y + onto.height * depth - from.y) * i) / 6);
   const lands = await rows.nth(ontoAt).evaluate((e, c) => e.classList.contains(c), `rp-list-row--lands-${edge}`);
+  // Where the drag stood, for a failure's first 80 characters: the press and pointer's y, the two rows' and the list's
+  // top and bottom, the window's height and scroll.
+  const at = await page.evaluate(() => { const r = (e) => (e ? `${Math.round(e.getBoundingClientRect().top)}-${Math.round(e.getBoundingClientRect().bottom)}` : '?'); const o = [...document.querySelectorAll('#route-list [role=option]')]; return `${o.map(r).join(',')} L${r(document.querySelector('#route-list'))} ih${window.innerHeight} sy${Math.round(window.scrollY)}`; });
+  const where = `${Math.round(from.y)}>${Math.round(onto.y + onto.height * depth)} ${at}`;
   const box = await rows.nth(ontoAt).boundingBox();
   const band = async (at) => {
     const y = at === 'top' ? Math.ceil(box.y) : Math.floor(box.y + box.height) - 10;
     const png = (await page.screenshot({ clip: { x: box.x, y, width: box.width, height: 10 } })).toString('base64');
     return page.evaluate(LANDS, [png, at]);
   };
-  return { edge, lands, shown: await band(edge), other: await band(edge === 'top' ? 'bottom' : 'top') };
+  return { edge, lands, where, shown: await band(edge), other: await band(edge === 'top' ? 'bottom' : 'top') };
 };
 // One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
 const undoOnce = async (page) => {
@@ -1631,7 +1639,7 @@ const PROJECT = {
               const cue = await dropCueShown(page, way);
               await page.mouse.move(away.x, away.y, { steps: 4 });
               await page.mouse.up();
-              if (!cue.lands || cue.shown.on * 2 < cue.shown.of || cue.other.on * 10 >= cue.other.of) bad.push(`a move ${way}: the destination ${cue.lands ? 'marked' : 'not marked'} on its ${cue.edge} edge, that edge at 3:1 in ${cue.shown.on} of ${cue.shown.of} columns, the other in ${cue.other.on} of ${cue.other.of}`);
+              if (!cue.lands || cue.shown.on * 2 < cue.shown.of || cue.other.on * 10 >= cue.other.of) bad.push(`${way} ${cue.where}; a move ${way}: the destination ${cue.lands ? 'marked' : 'not marked'} on its ${cue.edge} edge, that edge at 3:1 in ${cue.shown.on} of ${cue.shown.of} columns, the other in ${cue.other.on} of ${cue.other.of}`);
             }
             if (bad.length) throw new Error(bad.join('; '));
             return (await routeRows(page)).join() === TWO_ROUTES.join();
