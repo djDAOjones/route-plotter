@@ -125,8 +125,6 @@ const SELECT_TO_MOVE = 'Select a route to move it.';
 const MOVED_FIRST = 'Route moved to place 1 of 2, now Route 1, drawn first, under the others';
 const MOVED_LAST = 'Route moved to place 2 of 2, now Route 2, drawn last, over the others';
 const NOT_MOVED = 'Route not moved: dropped outside the list';
-// ... or a drag abandoned by Escape (Codex round 2, finding 1).
-const DRAG_CANCELLED = 'Route not moved: the drag was cancelled';
 // The route list's rows as read, each its name and [selected] when chosen.
 const routeRows = async (page) => (await page.locator(ROUTE_LIST).ariaSnapshot()).split('\n').map((l) => /option "([^"]*)"( \[selected\])?/.exec(l)).filter(Boolean).map((m) => `${m[1]}${m[2] ? ' [selected]' : ''}`);
 // The points list's rows as read, the same way.
@@ -229,33 +227,60 @@ const inkChecks = async (checks) => {
   }
   return { short, read };
 };
+// Codex round 5, finding 3: `checks`, as inkChecks takes them, read with colours forced, in a light and then a dark
+// system scheme (Chromium's forced Canvas white, then black), the page's media put back after; the shortfalls and the
+// readings as inkChecks gives them, each named by its scheme.
+const forcedInk = async (page, checks) => {
+  const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  const short = [], read = [];
+  try {
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+      const m = await inkChecks(checks);
+      short.push(...m.short.map((w) => `with colours forced (${scheme}), ${w}`));
+      read.push(`forced ${scheme}: ${m.read.join(', ')}`);
+    }
+  } finally {
+    await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+  }
+  return { short, read };
+};
 // Codex round 4, finding 3: the drop destination's cue, read from the pixels as drawn, so a cue forced colours drops
-// (a box-shadow) reads as none. While a route is dragged over another's row, a band 10 px tall at that row's top is
-// taken; across the row (its 4 px edge and 8 px each end left out), the pixel half a pixel below the top against the
-// one 8 px below it, the row's own background over the glyphs' line; true when at least half the columns differ there
-// by 3:1. The press is held on return.
-const LANDS = async ([png]) => {
+// (a box-shadow) reads as none. A band 10 px tall at the row's top (`edge` 'top') or bottom ('bottom') is taken; across
+// the row (its 4 px edge and 8 px each end left out), the pixel half a pixel inside that edge against the one 8 px
+// further in, the row's own background beside the glyphs' line; the columns that differ there by 3:1, of those read.
+const LANDS = async ([png, edge]) => {
   const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
   const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
   const { width: w, height: h, data } = g.getImageData(0, 0, img.width, img.height), scale = h / 10;
   const lum = (i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(data[i]) + 0.7152 * f(data[i + 1]) + 0.0722 * f(data[i + 2]); };
   const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  const top = Math.floor(0.5 * scale), under = Math.floor(8 * scale), x0 = Math.ceil(12 * scale), x1 = Math.floor(w - 8 * scale);
+  const [line, under] = edge === 'top' ? [Math.floor(0.5 * scale), Math.floor(8 * scale)] : [Math.floor(9.5 * scale), Math.floor(1.5 * scale)];
+  const x0 = Math.ceil(12 * scale), x1 = Math.floor(w - 8 * scale);
   let on = 0;
-  for (let x = x0; x < x1; x++) if (ratio(lum((top * w + x) * 4), lum((under * w + x) * 4)) >= 3) on++;
+  for (let x = x0; x < x1; x++) if (ratio(lum((line * w + x) * 4), lum((under * w + x) * 4)) >= 3) on++;
   return { on, of: x1 - x0 };
 };
-const dropCueShown = async (page) => {
+// Codex round 5, finding 4: the cue for a move up and for a move down. In the journeys' project with a second route
+// (two rows), `way` 'up' drags Route 2's row by the mouse onto Route 1's upper quarter, where the route will stand
+// above Route 1, and 'down' Route 1's onto Route 2's lower quarter, where it will stand below Route 2; the press is
+// held on return. The destination row carries the class for that edge, and its two edges are read from the pixels:
+// `shown` the edge the route will stand against, `other` the opposite one, which must stay plain.
+const dropCueShown = async (page, way) => {
   const rows = page.locator(ROUTE_OPTION);
-  const from = await centreOf(rows.nth(1)), onto = await rows.nth(0).boundingBox();
+  const [fromAt, ontoAt, edge, depth] = way === 'up' ? [1, 0, 'top', 1 / 4] : [0, 1, 'bottom', 3 / 4];
+  const from = await centreOf(rows.nth(fromAt)), onto = await rows.nth(ontoAt).boundingBox();
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (let i = 1; i <= 6; i += 1) await page.mouse.move(from.x, from.y + ((onto.y + onto.height / 4 - from.y) * i) / 6);
-  const lands = await rows.nth(0).evaluate((e) => e.classList.contains('rp-list-row--lands'));
-  const box = await rows.nth(0).boundingBox();
-  const png = (await page.screenshot({ clip: { x: box.x, y: Math.ceil(box.y), width: box.width, height: 10 } })).toString('base64');
-  const seen = await page.evaluate(LANDS, [png]);
-  return { lands, ...seen };
+  for (let i = 1; i <= 6; i += 1) await page.mouse.move(from.x, from.y + ((onto.y + onto.height * depth - from.y) * i) / 6);
+  const lands = await rows.nth(ontoAt).evaluate((e, c) => e.classList.contains(c), `rp-list-row--lands-${edge}`);
+  const box = await rows.nth(ontoAt).boundingBox();
+  const band = async (at) => {
+    const y = at === 'top' ? Math.ceil(box.y) : Math.floor(box.y + box.height) - 10;
+    const png = (await page.screenshot({ clip: { x: box.x, y, width: box.width, height: 10 } })).toString('base64');
+    return page.evaluate(LANDS, [png, at]);
+  };
+  return { edge, lands, shown: await band(edge), other: await band(edge === 'top' ? 'bottom' : 'top') };
 };
 // One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
 const undoOnce = async (page) => {
@@ -1585,18 +1610,26 @@ const PROJECT = {
           // Every word of Help reachable by scrolling its region, in both switch states, here and at a doubled root font.
           { name: "help's words reachable", run: ({ page }) => helpWordsReachable(page) },
           // Codex round 4, finding 3: where a dragged route will land is shown under every adaptation, forced colours
-          // (which drop the box-shadow that marks it elsewhere) among them. The journeys' project with a second route
-          // opened, Route 2's row dragged by the mouse onto Route 1's upper half and held: Route 1's row is the drop
-          // destination and its top edge is drawn at 3:1 against the row in at least half its columns (dropCueShown).
-          // Escape and the release after leave nothing moved. A planted fault (kept outside the code) turns it red
-          // alone: the forced-colours rule for the destination left out.
+          // (which drop the box-shadow that marks it elsewhere) among them. Round 5, finding 4: on the edge the route
+          // will stand against, for a move each way. The journeys' project with a second route opened; Route 2's row
+          // dragged by the mouse onto Route 1's upper quarter and held: Route 1's row is the destination, its top edge
+          // drawn at 3:1 against the row in at least half its columns and its bottom edge in under a tenth
+          // (dropCueShown); then Route 1's onto Route 2's lower quarter: Route 2's bottom edge drawn, its top plain.
+          // Each press is carried outside the list and released there, so nothing moves. Planted faults (kept outside
+          // the code) turn it red alone: the forced-colours rule for the destination left out; the line on the top
+          // edge for a move down.
           { name: 'show where a dragged route lands', run: async ({ page }) => {
             if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
-            const cue = await dropCueShown(page);
-            await page.keyboard.press('Escape');
-            await page.mouse.up();
-            if (!cue.lands || cue.on * 2 < cue.of) throw new Error(`destination ${cue.lands ? 'marked' : 'not marked'}, its top edge at 3:1 in ${cue.on} of ${cue.of} columns`);
-            return true;
+            const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+            const bad = [];
+            for (const way of ['up', 'down']) {
+              const cue = await dropCueShown(page, way);
+              await page.mouse.move(away.x, away.y, { steps: 4 });
+              await page.mouse.up();
+              if (!cue.lands || cue.shown.on * 2 < cue.shown.of || cue.other.on * 10 >= cue.other.of) bad.push(`a move ${way}: the destination ${cue.lands ? 'marked' : 'not marked'} on its ${cue.edge} edge, that edge at 3:1 in ${cue.shown.on} of ${cue.shown.of} columns, the other in ${cue.other.on} of ${cue.other.of}`);
+            }
+            if (bad.length) throw new Error(bad.join('; '));
+            return (await routeRows(page)).join() === TWO_ROUTES.join();
           } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return (await said(page)) === SKIPPED_TO_START; } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await said(page)) === SKIPPED_TO_END; } },
@@ -5463,22 +5496,31 @@ const PROJECT = {
       // it."; Route 2 chosen by a press, "Move route up" is on and "Move route down" off, described by "Route 2 is drawn
       // last, so it cannot move down.". (1) The drag: Route 2's row pressed, dragged onto Route 1's and released there
       // reads MOVED_ROWS (the moved route chosen) and says MOVED_FIRST; one Undo puts TWO_ROUTES back. While it is held
-      // (Codex round 4, finding 5), the dragged row's name and count are at 7:1 and its outline at 3:1 (INK). (2) "Move route
+      // (Codex round 4, finding 5), the dragged row's name and count are at 7:1 and its outline at 3:1 (INK); Codex round
+      // 5, finding 3: so too with colours forced, in a light and a dark scheme (forcedInk), with the destination's
+      // name and count; and after the Undo, Route 2's row chosen and focused and its stop's row chosen, each name and
+      // the route's count at 7:1 with colours forced. (2) "Move route
       // up": a press held does nothing (order and status as before), a press moved off to the column's heading and
       // released does nothing, a whole press reads the drag's rows and says the drag's words, and focus, the button now
       // off, is on the moved route's row; one Undo puts it back. (3) A drag of Route 2 released outside the list says
       // NOT_MOVED and changes nothing. (4) Route 1 chosen, "Move route down" pressed reads MOVED_ROWS with Route 2 chosen
-      // and says MOVED_LAST; one Undo puts it back. (5) Codex round 2, finding 1: with Route 1 chosen, Route 2's row
-      // pressed and dragged onto Route 1's, Escape pressed and the press released outside the list reads TWO_ROUTES with
-      // Route 1 still chosen and says DRAG_CANCELLED: the abandoned press neither moves nor selects. (6) Codex round 3,
+      // and says MOVED_LAST; one Undo puts it back. (5) Codex round 2, finding 1, as round 5's finding 5 leaves it (the
+      // drag takes no Escape of its own, CORE-12.A5): with Route 1 chosen, Route 2's row pressed and dragged onto Route
+      // 1's, Escape pressed (the shell's: it clears the selection) and the press released outside the list reads
+      // TWO_ROUTES with none chosen and says NOT_MOVED: the release neither moves nor selects. Route 1 is chosen again
+      // by a press. (6) Codex round 3,
       // finding 1, in Chromium by its own touch events (CDP), each finger its own pointerId: one finger drags Route 1's
       // row, Route 1 chosen, onto Route 2's and holds it; a second presses the dragged row, is carried onto Route 2's and
       // lifts; a third taps Route 2's row, not chosen, and a pen taps it too, as Chromium sends no click for a further
       // finger's tap (Codex round 4, finding 4: a tap on the chosen route chose nothing anew, so proved nothing); after each, TWO_ROUTES with Route 1 chosen and nothing said; then the first, carried
-      // outside the list and lifted, says NOT_MOVED: the drag stayed the first finger's. Planted faults (kept outside the
-      // code) turn it red alone: "Move route up" moving nothing; the button moving on its press's down; Escape ending the
-      // drag without abandoning the press; any pointer's down taking the press over; a click while a press is held
-      // choosing its route; the dragged row's count at the old opacity.
+      // outside the list and lifted, says NOT_MOVED: the drag stayed the first finger's. (7) Codex round 5, finding 2, the
+      // order the pen's tap in (6) left out: a finger presses Route 1's row and holds it still, a pen presses Route 2's
+      // row, the finger lifts, and then the pen: TWO_ROUTES with Route 1 chosen; and again with the finger dragging Route
+      // 1 out of the list before it lifts (NOT_MOVED said): the pen, ignored from its down, chose nothing on its release.
+      // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
+      // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
+      // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
+      // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route.
       name: 'route-order-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -5509,10 +5551,19 @@ const PROJECT = {
           ? await inkChecks([["the dragged row's name", held.locator('.rp-list-name'), null, 7], ["the dragged row's point count", held.locator('.rp-list-count'), null, 7], ["the dragged row's outline", held, 'outline', 3]])
           : { short: ["Route 2's row, pressed and dragged, did not carry its drag state"], read: [] };
         wrong.push(...heldInk.short);
+        // Codex round 5, finding 3: the same while held, and the destination's words, with colours forced.
+        const heldForced = await forcedInk(page, [["the dragged, chosen row's name", held.locator('.rp-list-name'), null, 7], ["the dragged, chosen row's point count", held.locator('.rp-list-count'), null, 7], ["the dragged row's outline", held, 'outline', 3], ["the destination's name", rows.nth(0).locator('.rp-list-name'), null, 7], ["the destination's point count", rows.nth(0).locator('.rp-list-count'), null, 7]]);
+        wrong.push(...heldForced.short);
         await pointer.up();
         const dragged = await routeRows(page), draggedSaid = await comesToWords(page, MOVED_FIRST);
         if (!same(dragged, chosen(MOVED_ROWS, 0)) || !draggedSaid) wrong.push(`the drag of Route 2 onto Route 1 read ${JSON.stringify(dragged)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 0))} and "${MOVED_FIRST}"`);
         if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`one Undo after the drag read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 1))}`);
+        // Codex round 5, finding 3: Route 2's row chosen and focused, and its stop's row chosen, with colours forced.
+        await press(page.locator(POINT_OPTION).first());
+        await rows.nth(1).focus();
+        const chosenForced = await forcedInk(page, [["the chosen, focused route's name", rows.nth(1).locator('.rp-list-name'), null, 7], ["the chosen, focused route's point count", rows.nth(1).locator('.rp-list-count'), null, 7], ["the chosen stop's name", page.locator(`${POINT_OPTION}[aria-selected=true] .rp-list-name`), null, 7]]);
+        wrong.push(...chosenForced.short);
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 1)) || !same(await pointRows(page), ['Stop 1 [selected]'])) wrong.push(`Route 2's stop chosen by a press read ${JSON.stringify(await routeRows(page))} and ${JSON.stringify(await pointRows(page))}`);
         // (2) "Move route up" by a press: nothing on the down, nothing by a press moved off, the move on the up.
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
         const up = page.locator(MOVE_UP), at = await centreOf(up), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
@@ -5541,17 +5592,22 @@ const PROJECT = {
         await press(page.locator(MOVE_DOWN));
         if (!(await comesToWords(page, MOVED_LAST)) || !same(await routeRows(page), chosen(MOVED_ROWS, 1))) wrong.push(`with Route 1 chosen, "Move route down" read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 1))} and "${MOVED_LAST}"`);
         if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`one Undo after "Move route down" read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
-        // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection.
+        // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection. The
+        // drag takes no Escape of its own (round 5, finding 5): the shell's clears the selection, and the drag stays
+        // held until the release outside the list abandons it.
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
         const route1 = await rows.nth(0).boundingBox();
         await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
         await page.keyboard.press('Escape');
         await pointer.move(off.x, off.y);
         await pointer.up();
-        const escapedSaid = await comesToWords(page, DRAG_CANCELLED);
+        const escapedSaid = await comesToWords(page, NOT_MOVED);
         await page.waitForTimeout(400);
         const escaped = await routeRows(page);
-        if (!same(escaped, chosen(TWO_ROUTES, 0)) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${DRAG_CANCELLED}"`);
+        if (!same(escaped, TWO_ROUTES) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(TWO_ROUTES)} and "${NOT_MOVED}"`);
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the abandoned drag');
+        await press(rows.nth(0));
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
         // (6) Codex round 3, finding 1: a second finger while the first holds a drag, by Chromium's own touch events.
         let fingers = 'not run: this engine has no synthesised touch here';
         if (page.context().browser()?.browserType().name() === 'chromium') {
@@ -5591,11 +5647,31 @@ const PROJECT = {
           const keptSaid = await comesToWords(page, NOT_MOVED);
           const kept = await routeRows(page);
           if (!same(kept, chosen(TWO_ROUTES, 0)) || !keptSaid) cancel.push(`the first finger, lifted outside the list after the others, read ${JSON.stringify(kept)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${NOT_MOVED}": the drag was not still the first finger's`);
+          // (7) Codex round 5, finding 2: a pen pressed on Route 2's row while a finger holds Route 1's press, the finger
+          // lifted first and the pen after: the pen's down was ignored, so its click chooses nothing. Once with the
+          // finger held still on Route 1's row, once with it dragged out of the list.
+          const pen = (type) => cdp.send('Input.dispatchMouseEvent', { type, x: r2.x, y: r2.y, button: 'left', clickCount: 1, pointerType: 'pen' });
+          for (const dragged of [false, true]) {
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the pen');
+            await touch('touchStart', [first(r1)]);
+            await pen('mousePressed');
+            if (dragged) {
+              for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first({ x: r1.x, y: r1.y + ((off.y - r1.y) * i) / 6 })]);
+              await touch('touchMove', [first(off)]);
+            }
+            await touch('touchEnd', []);
+            if (dragged && !(await comesToWords(page, NOT_MOVED))) cancel.push(`the finger dragged out of the list and lifted, a pen down on Route 2, said ${JSON.stringify(await said(page))}, not "${NOT_MOVED}"`);
+            await page.waitForTimeout(150);
+            await pen('mouseReleased');
+            await page.waitForTimeout(300);
+            const after = await routeRows(page);
+            if (!same(after, chosen(TWO_ROUTES, 0))) cancel.push(`a pen pressed on Route 2's row while a finger held Route 1's ${dragged ? 'drag' : 'press'}, and released after the finger lifted, read ${JSON.stringify(after)}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}: the ignored pen chose`);
+          }
           await cdp.detach();
-          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"`;
+          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing`;
         }
-        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}" (while held, ${heldInk.read.join(', ')}); one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
-        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, abandoned by Escape and released outside the list says "${DRAG_CANCELLED}", moves nothing and leaves Route 1 chosen; ${fingers}`);
+        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}" (while held, ${heldInk.read.join(', ')}; ${heldForced.read.join('; ')}; chosen and focused, ${chosenForced.read.join('; ')}); one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, held through the shell's Escape (which cleared the selection) and released outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${fingers}`);
       },
     },
     {
@@ -5757,9 +5833,11 @@ const PROJECT = {
       // the field and the error with it, the name unchanged and focus on the row; the error's words are at 7:1 and the
       // refused field's outline at 3:1 (INK; Codex round 4, finding 5). A held route drag leaves the field its Escape
       // (Codex round 4, finding 1; the step's own words below). A double-click on Stop 2's row opens
-      // "Rename Stop 2", focused; Escape gives focus back to that row. Planted faults (kept outside the code) turn it red
-      // alone: the composition check left out; the refusal announced with no error under the field; the drag's Escape
-      // listener taking every Escape; the error's words in the theme's #da1e28 (5.0:1).
+      // "Rename Stop 2", focused; Escape gives focus back to that row. Codex round 5: the error's words and the row are at
+      // 7:1 with colours forced, in a light and a dark scheme (finding 3); a draft does not come back in a project opened
+      // again (finding 1; the step's own words below). Planted faults (kept outside the code) turn it red alone: the
+      // composition check left out; the refusal announced with no error under the field; the error's words in the
+      // theme's #da1e28 (5.0:1); the rename kept across an Open.
       name: 'stop-rename',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -5811,8 +5889,10 @@ const PROJECT = {
             // and the refused field's outline, as drawn while it holds focus, at 3:1 (INK).
             if (refused && clear === 'a shorter label') {
               const errorInk = await inkChecks([['the error under the field', page.locator('.rp-lists .cds--form-requirement').filter({ hasText: TOO_LONG }), null, 7], ["the refused field's outline", field, 'outline', 3]]);
-              wrong.push(...errorInk.short);
-              refusedInk = errorInk.read.join(', ');
+              // Codex round 5, finding 3: the error's words with colours forced too, and the stop's row the field renames.
+              const errorForced = await forcedInk(page, [['the error under the field', page.locator('.rp-lists .cds--form-requirement').filter({ hasText: TOO_LONG }), null, 7], ["the renamed stop's row", rows.nth(0).locator('.rp-list-name'), null, 7]]);
+              wrong.push(...errorInk.short, ...errorForced.short);
+              refusedInk = [...errorInk.read, ...errorForced.read].join(', ');
             }
             if (clear === 'Escape') {
               await page.keyboard.press('Escape');
@@ -5835,8 +5915,8 @@ const PROJECT = {
           // isComposing (dispatched on the field) is the input method's: the field stays open with "Market", the drag
           // held and nothing said. Then Escape: the field takes it and closes, focus on Stop 1's row, the name unchanged,
           // the drag still held and nothing said. The finger, carried outside the list and lifted, abandons the drag:
-          // NOT_MOVED. A planted fault (kept outside the code) turns it red alone: the drag's Escape listener taking every
-          // Escape.
+          // NOT_MOVED. Since round 5 (finding 5, CORE-12.A5) the drag takes no Escape of its own, so this step keeps
+          // what the field owns: its Escape, and its input method's.
           if (page.context().browser()?.browserType().name() === 'chromium') {
             const route = page.locator(ROUTE_OPTION).first(), held = () => route.evaluate((e) => e.classList.contains('rp-list-row--dragged'));
             const cdp = await page.context().newCDPSession(page);
@@ -5873,7 +5953,36 @@ const PROJECT = {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(150);
         if ((await field.count()) || !(await onRow(1))) wrong.push('Escape in the field a double-click opened did not close it and give focus back to Stop 2\'s row');
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `a stop is renamed by keys alone: F2 on its row opens "Rename Stop 1" under the points list, outside it, focused; while composing, Enter (isComposing, or key code 229) and Escape (isComposing) leave it open and change nothing; Enter saves ("Stop 1, Market", "Stop renamed" said, focus back on the row), Escape cancels with focus back on the row, and one Undo takes the label away; a label of 100,001 characters is refused with "${TOO_LONG}" shown under the field, tied to it by aria-errormessage and aria-invalid, the label unchanged, the error gone once the text is short enough or Escape closes the field (${refusedInk}); ${heldDrag}; a double-click opens it too and Escape gives focus back to the row`);
+        // Codex round 5, finding 1: a rename never outlives its project. In the shell, the journeys' project with a second
+        // route opened; Route 1's row chosen by Space, F2 on Stop 1's row and "Draft" typed; the same project opened again
+        // (a copy: every id the same) with the draft pending; Route 1 chosen again by Space: no rename field, no "Draft"
+        // anywhere, Stop 1's row unchanged, and Enter there saves nothing. A planted fault (kept outside the code) turns
+        // it red alone: the rename kept across the Open, by its stop's id.
+        let carried = 'not reached';
+        await open('shell');
+        const routeRow = page.locator(ROUTE_OPTION).first();
+        const drafted = () => page.evaluate(() => [...document.querySelectorAll('input, textarea')].some((e) => e.value.includes('Draft')));
+        if (!(await openTwoRoutes(page))) wrong.push('the journeys\' project with a second route was not opened');
+        else {
+          await routeRow.focus();
+          await page.keyboard.press('Space');
+          await rows.nth(0).focus();
+          await page.keyboard.press('F2');
+          await page.keyboard.type('Draft');
+          if (!(await field.isVisible()) || (await field.inputValue()) !== 'Draft') wrong.push('F2 on Stop 1 of the opened project did not open the field with "Draft" typed');
+          else if (!(await openTwoRoutes(page))) wrong.push('the same project, opened again with a draft pending, did not open');
+          else {
+            await routeRow.focus();
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(150);
+            const back = await field.count(), shown = await drafted(), first = await name0();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(150);
+            if (back || shown || first !== 'Stop 1' || (await name0()) !== 'Stop 1') wrong.push(`with "Draft" pending, the same project opened again and Route 1 chosen: the field ${back ? 'came back' : 'stayed closed'}, "Draft" ${shown ? 'shown' : 'gone'}, Stop 1's row ${JSON.stringify(first)} and after Enter ${JSON.stringify(await name0())}`);
+            else carried = 'with "Draft" pending, the same project opened again (the same ids) and Route 1 chosen showed no field and no draft, and Enter saved nothing';
+          }
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `a stop is renamed by keys alone: F2 on its row opens "Rename Stop 1" under the points list, outside it, focused; while composing, Enter (isComposing, or key code 229) and Escape (isComposing) leave it open and change nothing; Enter saves ("Stop 1, Market", "Stop renamed" said, focus back on the row), Escape cancels with focus back on the row, and one Undo takes the label away; a label of 100,001 characters is refused with "${TOO_LONG}" shown under the field, tied to it by aria-errormessage and aria-invalid, the label unchanged, the error gone once the text is short enough or Escape closes the field (${refusedInk}); ${heldDrag}; a double-click opens it too and Escape gives focus back to the row; ${carried}`);
       },
     },
     {

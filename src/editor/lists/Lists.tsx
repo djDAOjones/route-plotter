@@ -11,7 +11,7 @@ import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { chooseRoute, clickSelect, dragTakesEscape, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName, type Press } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, renameStands, routeClick, routeKey, routeName, type Press, type RenameOn } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -36,29 +36,6 @@ const pressOf = (event: Held, mac: boolean): Press => ({
   command: mac ? event.metaKey : event.ctrlKey,
 });
 
-/** Input types that take no typed text, and the roles that do, as shell/keydown.ts reads a field that types. */
-const UNTYPED = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);
-const TYPING = 'textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]';
-
-/** Where an Escape fell, for a held route drag (Codex round 4, finding 1): whether the key's target or the focused
- *  element takes typed text, as shell/keydown.ts's placeOf reads it, and whether either stands in an open dialog (a
- *  native one with `open`, or Carbon's Modal while its outer box `is-visible`). */
-function escapePlace(...where: readonly (EventTarget | null)[]): { readonly typing: boolean; readonly dialog: boolean } {
-  const els = where.filter((each): each is Element => each instanceof Element);
-  const typing = els.some(
-    (el) => (el instanceof HTMLInputElement && !UNTYPED.has(el.type)) || (el instanceof HTMLElement && el.isContentEditable) || el.closest(TYPING) !== null,
-  );
-  const dialog = els.some((el) => {
-    const native = el.closest('dialog');
-    if (native instanceof HTMLDialogElement && native.open) return true;
-    const modal = el.closest('[aria-modal="true"]');
-    if (modal === null) return false;
-    const carbon = modal.closest('.cds--modal');
-    return carbon === null || carbon.classList.contains('is-visible');
-  });
-  return { typing, dialog };
-}
-
 /** A refusal's words for the announcer. */
 const refused = (what: string): string => `Could not ${what}: try again, or press Undo if something changed.`;
 
@@ -68,10 +45,14 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   const list = useRef<HTMLDivElement>(null);
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
-  const [drag, setDrag] = useState<{ id: string; from: number; at: number | null; moved: boolean; y: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; at: ReturnType<typeof dropPlace>; moved: boolean; y: number } | null>(null);
   // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
-  // the press was moved off it or dragged; such a press is abandoned or a move, never a selection.
-  const abandoned = useRef(false);
+  // the press was moved off it or dragged; such a press is abandoned or a move, never a selection. Codex round 5,
+  // finding 2: kept by pointer, as is a pointer whose down was ignored while another held the press (`ignored`, from
+  // its down to its up or cancel): each one's click is owed nothing (`spent`, with the time of its up; routeClick), so
+  // a pen pressed during a touch drag and lifted after it chooses nothing. A press taken anew forgets what was owed.
+  const spent = useRef(new Map<number, number>());
+  const ignored = useRef(new Set<number>());
   const held = useRef<{ readonly row: HTMLElement; readonly pointer: number } | null>(null);
   // Codex round 3, finding 1: the pointer that holds the press, while its row still holds it (a row taken out of the
   // page, or a capture lost with no release heard, holds nothing, so the next press is not refused for ever).
@@ -83,29 +64,9 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     const next = chooseRoute(state.selection, id);
     if (next !== null) store.select(next);
   };
-  // 2.5.2 (Codex round 2): Escape while a route is pressed abandons the press, wherever focus is (a touch press moves
-  // none): the row lets the pointer go, and the click that may follow selects nothing and moves nothing. An open drag
-  // owns Escape before the selection (shell/keydown.ts), so the page's listener never hears it. Codex round 4, finding
-  // 1: text entry, composition and a dialog own it first (dragTakesEscape), so a touch drag held while the rename
-  // field has focus leaves that field its Escape and its input method the key; the drag stays held.
-  useEffect(() => {
-    if (drag === null) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (!dragTakesEscape(event.key, event.isComposing || event.keyCode === 229, escapePlace(event.target, document.activeElement))) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const press = held.current;
-      if (press?.row.hasPointerCapture(press.pointer) === true) press.row.releasePointerCapture(press.pointer);
-      held.current = null;
-      abandoned.current = true;
-      if (drag.moved) announce('Route not moved: the drag was cancelled');
-      setDrag(null);
-    };
-    addEventListener('keydown', onKey, true);
-    return () => {
-      removeEventListener('keydown', onKey, true);
-    };
-  }, [drag, announce]);
+  // Codex round 5, finding 5 (the app opinion: one shortcut dispatcher): a held drag takes no key of its own. The
+  // shell's Escape does what it does anywhere (clears the selection), and the drag stays held: a release outside the
+  // list abandons it (2.5.2), and only a release on the list moves the route (CORE-12.A5).
   const focusRow = (index: number) => {
     list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
@@ -126,7 +87,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   const placeAt = (event: PointerEvent) => {
     const box = list.current?.getBoundingClientRect();
     const inside = box !== undefined && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    return dropPlace(rows(), inside, event.clientY);
+    return dropPlace(rows(), inside, event.clientY, drag?.from ?? 0);
   };
   if (routes.length === 0) {
     return (
@@ -164,22 +125,24 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
       <div ref={list} id="route-list" role="listbox" aria-labelledby="route-list-heading" aria-describedby="route-list-help" className="rp-list">
         {routes.map((route, index) => {
           const selected = state.selection.route === route.id;
-          const lands = drag !== null && drag.moved && drag.at === index && drag.from !== index;
+          // Codex round 5, finding 4: the line is drawn on the edge the route will stand against, from the same answer
+          // as the move's place (dropPlace), so it is above the row on a move up and below it on a move down.
+          const lands = drag !== null && drag.moved && drag.at?.to === index ? drag.at.edge : null;
           return (
             <div
               key={route.id}
               role="option"
               aria-selected={selected}
               tabIndex={selected || (state.selection.route === null && index === 0) ? 0 : -1}
-              className={`rp-list-row${lands ? ' rp-list-row--lands' : ''}${drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''}`}
-              onClick={() => {
-                if (abandoned.current) {
-                  abandoned.current = false;
-                  return;
-                }
-                // A click while a press is held is another pointer's (a second finger's): it chooses nothing.
-                if (holding() !== null) return;
-                choose(route.id);
+              className={`rp-list-row${lands !== null ? ` rp-list-row--lands rp-list-row--lands-${lands}` : ''}${drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''}`}
+              onClick={(event) => {
+                // A click whose pointer is owed nothing (an abandoned press, a drag, an ignored pointer) and one while
+                // another pointer holds a press choose nothing (routeClick). A click with no pointerId (an older
+                // MouseEvent, or Chromium's -1 for a click no pointer made) answers for an owed one just before it.
+                const native: Event = event.nativeEvent;
+                const click = routeClick(native instanceof globalThis.PointerEvent && native.pointerId >= 0 ? native.pointerId : null, holding(), spent.current, event.timeStamp);
+                if (click.spend !== null) spent.current.delete(click.spend);
+                if (click.choose) choose(route.id);
               }}
               onKeyDown={(event) => {
                 const key = routeKey(pressOf(event, mac), index, routes.length);
@@ -195,11 +158,16 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 }
               }}
               onPointerDown={(event) => {
-                if (event.button !== 0 || !pressOwns(holding(), event.pointerId, 'down')) return;
+                if (event.button !== 0) return;
+                if (!pressOwns(holding(), event.pointerId, 'down')) {
+                  ignored.current.add(event.pointerId);
+                  return;
+                }
                 event.currentTarget.setPointerCapture(event.pointerId);
                 held.current = { row: event.currentTarget, pointer: event.pointerId };
-                abandoned.current = false;
-                setDrag({ id: route.id, from: index, at: index, moved: false, y: event.clientY });
+                spent.current.clear();
+                ignored.current.delete(event.pointerId);
+                setDrag({ id: route.id, from: index, at: { to: index, edge: null }, moved: false, y: event.clientY });
               }}
               onPointerMove={(event) => {
                 if (drag?.id !== route.id || !pressOwns(held.current?.pointer ?? null, event.pointerId, 'move')) return;
@@ -208,20 +176,28 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 setDrag({ ...drag, at: placeAt(event), moved: true });
               }}
               onPointerUp={(event) => {
+                if (ignored.current.delete(event.pointerId)) {
+                  spent.current.set(event.pointerId, event.timeStamp);
+                  return;
+                }
                 if (drag?.id !== route.id || !pressOwns(held.current?.pointer ?? null, event.pointerId, 'up')) return;
                 const to = placeAt(event);
                 const row = event.currentTarget.getBoundingClientRect();
                 const off = event.clientX < row.left || event.clientX > row.right || event.clientY < row.top || event.clientY > row.bottom;
                 setDrag(null);
                 held.current = null;
-                abandoned.current = drag.moved || off;
+                if (drag.moved || off) spent.current.set(event.pointerId, event.timeStamp);
                 if (!drag.moved) return;
                 if (to === null) announce('Route not moved: dropped outside the list');
-                else move(route.id, to);
+                else move(route.id, to.to);
               }}
               onPointerCancel={(event) => {
+                if (ignored.current.delete(event.pointerId)) {
+                  spent.current.set(event.pointerId, event.timeStamp);
+                  return;
+                }
                 if (!pressOwns(held.current?.pointer ?? null, event.pointerId, 'cancel')) return;
-                abandoned.current = true;
+                spent.current.set(event.pointerId, event.timeStamp);
                 held.current = null;
                 setDrag(null);
               }}
@@ -283,11 +259,25 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const route = state.project.scene.routes.find((each) => each.id === state.selection.route);
   const list = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(0);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [draft, setDraft] = useState('');
-  // Codex round 3, finding 3: a refused label's error, shown under the field by Carbon's own invalid state (tied to it
-  // by aria-describedby, aria-invalid set) until the text is short enough again or the field closes.
-  const [problem, setProblem] = useState<string | null>(null);
+  // Codex round 5, finding 1: the store's Opens, counted, so a rename belongs to one opening of one project; a copy
+  // opened with the same ids is another opening.
+  const [opening, setOpening] = useState(0);
+  useEffect(
+    () =>
+      store.heed((heard) => {
+        if (heard.kind === 'open') setOpening((count) => count + 1);
+      }),
+    [store],
+  );
+  // The open rename: its stop (RenameOn), the text typed, and (Codex round 3, finding 3) a refused label's error, shown
+  // under the field by Carbon's own invalid state (tied to it by aria-describedby, aria-invalid set) until the text is
+  // short enough again or the field closes. One value, so closing it drops the draft and the error with it.
+  const [rename, setRename] = useState<{ readonly on: RenameOn; readonly draft: string; readonly problem: string | null } | null>(null);
+  // Codex round 5, finding 1: a rename that no longer stands (another project opened, another route chosen, its stop
+  // gone, by an Undo or a Redo too) is closed as the list is drawn (React's state adjusted while rendering), never
+  // kept to come back with its old draft.
+  const stands = renameStands(rename?.on ?? null, opening, route);
+  if (rename !== null && !stands) setRename(null);
   // Focus moves into the rename field once, as it opens; a stable callback, so a redraw while it is open never pulls
   // focus back from wherever the user has moved it.
   const focusOnOpen = useCallback((input: HTMLInputElement | null) => {
@@ -308,9 +298,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       announce('A bend has no label. Make it a stop to give it one.');
       return;
     }
-    setDraft(point.label);
-    setProblem(null);
-    setRenaming(point.id);
+    setRename({ on: { opening, route: route.id, point: point.id }, draft: point.label, problem: null });
   };
   if (route.points.length === 0) {
     return (
@@ -340,10 +328,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     );
   }
   const at = Math.min(focused, route.points.length - 1);
-  const renamed = route.points.findIndex((point) => point.id === renaming);
+  const renamed = stands && rename !== null ? route.points.findIndex((point) => point.id === rename.on.point) : -1;
   const finishRename = (index: number) => {
-    setRenaming(null);
-    setProblem(null);
+    setRename(null);
     requestAnimationFrame(() => {
       focusRow(index);
     });
@@ -394,20 +381,20 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
         })}
       </div>
       {/* 4.1.2: the rename field stands under the list, never inside it, so the listbox holds options only. */}
-      {renamed >= 0 && (
+      {renamed >= 0 && rename !== null && (
         <TextInput
-          key={renaming}
+          key={`${String(rename.on.opening)} ${rename.on.point}`}
           ref={focusOnOpen}
           id="stop-rename"
           labelText={`Rename ${pointName('stop', renamed, '')}`}
           helperText="Enter saves the label; Escape leaves it as it was."
           size="lg"
-          value={draft}
-          invalid={problem !== null}
-          invalidText={problem ?? undefined}
+          value={rename.draft}
+          invalid={rename.problem !== null}
+          invalidText={rename.problem ?? undefined}
           onChange={(event) => {
-            setDraft(event.target.value);
-            if (problem !== null && labelProblem(event.target.value.length, LIMITS.textLength) === null) setProblem(null);
+            const draft = event.target.value;
+            setRename((now) => now && { ...now, draft, problem: now.problem !== null && labelProblem(draft.length, LIMITS.textLength) === null ? null : now.problem });
           }}
           onKeyDown={(event) => {
             const point = route.points[renamed];
@@ -416,10 +403,10 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             event.preventDefault();
             event.stopPropagation();
             if (act === 'save') {
-              const outcome = store.dispatch(renameStop(route.id, point.id, draft));
+              const outcome = store.dispatch(renameStop(route.id, point.id, rename.draft));
               if (!outcome.ok) {
-                const words = labelProblem(draft.length, LIMITS.textLength);
-                setProblem(words);
+                const words = labelProblem(rename.draft.length, LIMITS.textLength);
+                setRename({ ...rename, problem: words });
                 announce(words ?? refused('rename the stop'));
                 return;
               }

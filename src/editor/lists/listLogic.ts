@@ -59,7 +59,7 @@ export function chooseRoute(selection: Selection, id: string): Selection | null 
 /** Whether a pointer event on the route list's rows belongs to the press (Codex round 3, finding 1). While one
  *  pointer holds a press (`held`, its pointerId), only that pointer's moves, release and cancel do, and another
  *  pointer's down, move, release or cancel is ignored, so a second finger can neither take the drag over nor finish
- *  or abandon it; with none held, only a down does, and starts one. */
+ *  or abandon it (its click is swallowed: routeClick); with none held, only a down does, and starts one. */
 export function pressOwns(held: number | null, pointer: number, kind: 'down' | 'move' | 'up' | 'cancel'): boolean {
   return kind === 'down' ? held === null : held === pointer;
 }
@@ -89,20 +89,59 @@ export function renameKey(key: string, composing: boolean): 'save' | 'cancel' | 
   return key === 'Enter' ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
-/** Whether a held route drag takes an Escape (Codex round 4, finding 1). Text entry, composition and a dialog come
- *  first (the app opinion, as shell/keydown.ts's dispatch has it): while an input method composes (`composing`: the
- *  event's isComposing, or its key code 229), while the key's target or the focused element is a field that takes
- *  typed text (`typing`), or while either stands in an open dialog (`dialog`), the Escape is theirs and the drag stays
- *  held; a release outside the list still abandons it. */
-export function dragTakesEscape(key: string, composing: boolean, place: { readonly typing: boolean; readonly dialog: boolean }): boolean {
-  return key === 'Escape' && !composing && !place.typing && !place.dialog;
+/** How long after its up a pointer's owed click is waited for, in ms, by a click that carries no pointerId: a tap's
+ *  click follows its touchend within about 300 ms, a mouse's or a pen's at once. */
+export const OWED_FOR = 1000;
+
+/** What a click on a route's row does (Codex round 5, finding 2): `pointer` is the click's pointerId where the browser
+ *  gives one (a PointerEvent click from a pointer), null where it does not (an older MouseEvent, or a click with no
+ *  pointer behind it: an assistive technology's, a script's); `held`, the pointer holding a press; `owed`, the pointers
+ *  whose click is owed nothing, each with the time of the up or cancel that put it there: a press abandoned or ended as
+ *  a drag, and a pointer whose down was ignored while another held the press. A click by an owed pointer is swallowed
+ *  and its pointer taken off; one with no pointerId answers so for the first pointer owed within OWED_FOR before `at`,
+ *  and chooses after that; a click while a press is held is another pointer's and chooses nothing; any other chooses.
+ *  Kept by pointer, so one pointer's release never answers for another's click. */
+export function routeClick(pointer: number | null, held: number | null, owed: ReadonlyMap<number, number>, at: number): { readonly choose: boolean; readonly spend: number | null } {
+  const spend = pointer !== null ? (owed.has(pointer) ? pointer : null) : ([...owed].find(([, when]) => at - when <= OWED_FOR)?.[0] ?? null);
+  if (spend !== null) return { choose: false, spend };
+  return { choose: held === null, spend: null };
 }
 
-/** The row the dragged route lands on, from the rows' top and bottom edges and the pointer; null outside the list. */
-export function dropPlace(rows: readonly { readonly top: number; readonly bottom: number }[], inside: boolean, y: number): number | null {
+/** Where a route dragged from row `from` lands (Codex round 5, finding 4), from the rows' top and bottom edges and the
+ *  pointer: the place `to` it takes (the row under the pointer, the last below them; moveRoute's `to`) and the edge of
+ *  that row where the drop's line is drawn, the one the route will stand against: its top when the route moves up,
+ *  its bottom when it moves down, none on its own row. Null outside the list. One answer for both, so the line and
+ *  the move cannot disagree. */
+export function dropPlace(
+  rows: readonly { readonly top: number; readonly bottom: number }[],
+  inside: boolean,
+  y: number,
+  from: number,
+): { readonly to: number; readonly edge: 'top' | 'bottom' | null } | null {
   if (!inside || rows.length === 0) return null;
   const found = rows.findIndex((row) => y < row.bottom);
-  return found < 0 ? rows.length - 1 : found;
+  const to = found < 0 ? rows.length - 1 : found;
+  return { to, edge: to < from ? 'top' : to > from ? 'bottom' : null };
+}
+
+/** The stop a rename is open on (Codex round 5, finding 1): the project's opening it began in (the store's Opens counted
+ *  by the list), its route and its stop. */
+export interface RenameOn {
+  readonly opening: number;
+  readonly route: string;
+  readonly point: string;
+}
+
+/** Whether an open rename still stands: begun in this opening of the project (`opening`), on the route chosen now
+ *  (`route`, undefined with none), whose points still hold its stop as a stop. Otherwise it is closed, its draft and
+ *  error with it: another project opened (even a copy with the same ids), another route chosen, or the stop taken
+ *  away or made a bend (an Undo or a Redo among them). */
+export function renameStands(
+  on: RenameOn | null,
+  opening: number,
+  route: { readonly id: string; readonly points: readonly { readonly id: string; readonly kind: 'stop' | 'bend' }[] } | undefined,
+): boolean {
+  return on !== null && route !== undefined && on.opening === opening && on.route === route.id && route.points.some((point) => point.id === on.point && point.kind === 'stop');
 }
 
 /** The points selected after a click on `id` (the route's points in order `order`), with the keys held. */

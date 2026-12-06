@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createStore } from '../store/store';
+import { addPoint } from '../canvas/commands';
 import { moveRoute, renameStop } from './commands';
-import { chooseRoute, clickSelect, dragTakesEscape, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, OWED_FOR, renameKey, renameStands, routeClick, routeKey, routeName } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -108,9 +109,41 @@ describe('the route list', () => {
   });
   it('drops on the row under the pointer, and nowhere outside the list', () => {
     const rows = [{ top: 0, bottom: 44 }, { top: 44, bottom: 88 }, { top: 88, bottom: 132 }];
-    expect(dropPlace(rows, true, 50)).toBe(1);
-    expect(dropPlace(rows, true, 200)).toBe(2);
-    expect(dropPlace(rows, false, 50)).toBeNull();
+    expect(dropPlace(rows, true, 50, 0)?.to).toBe(1);
+    expect(dropPlace(rows, true, 200, 0)?.to).toBe(2);
+    expect(dropPlace(rows, false, 50, 0)).toBeNull();
+  });
+  it('draws the drop line on the edge the moved route will stand against, from the move\'s own place (Codex round 5, finding 4)', () => {
+    const rows = [{ top: 0, bottom: 44 }, { top: 44, bottom: 88 }, { top: 88, bottom: 132 }];
+    // Down: Route 1 onto Route 2 lands after it, so the line is under Route 2; up: Route 3 onto Route 2, over it.
+    expect(dropPlace(rows, true, 70, 0)).toEqual({ to: 1, edge: 'bottom' });
+    expect(dropPlace(rows, true, 50, 2)).toEqual({ to: 1, edge: 'top' });
+    expect(dropPlace(rows, true, 20, 0)).toEqual({ to: 0, edge: null });
+    // The place is the one moveRoute is given: the route then stands on that side of the row the line was drawn on.
+    for (const [from, y] of [[0, 70], [0, 120], [2, 50], [2, 10], [1, 120], [1, 10]] as const) {
+      const { store, ids } = threeRoutes();
+      const at = dropPlace(rows, true, y, from);
+      if (at === null || at.edge === null) throw new Error('no drop');
+      const target = ids[at.to];
+      store.dispatch(moveRoute(ids[from], at.to));
+      const now = order(store);
+      expect(now.indexOf(ids[from]) - now.indexOf(target ?? '')).toBe(at.edge === 'top' ? -1 : 1);
+    }
+  });
+  it("swallows each pointer's owed click by its own pointerId, and one while a press is held (Codex round 5, finding 2)", () => {
+    const none = new Map<number, number>();
+    expect(routeClick(1, null, none, 0)).toEqual({ choose: true, spend: null });
+    // Another pointer's click while one holds the press chooses nothing.
+    expect(routeClick(3, 2, none, 0)).toEqual({ choose: false, spend: null });
+    // A touch drag (2) and an ignored pen (3), both released: the pen's click is spent by its own id, whichever came
+    // first, however late, and a later mouse click (1) owed nothing still chooses.
+    const owed = new Map([[2, 100], [3, 200]]);
+    expect(routeClick(3, null, owed, 5000)).toEqual({ choose: false, spend: 3 });
+    expect(routeClick(1, null, new Map([[2, 100]]), 150)).toEqual({ choose: true, spend: null });
+    // A click with no pointerId answers for the first owed within OWED_FOR of it, and for none after.
+    expect(routeClick(null, null, new Map([[3, 200]]), 200 + OWED_FOR)).toEqual({ choose: false, spend: 3 });
+    expect(routeClick(null, null, new Map([[3, 200]]), 201 + OWED_FOR)).toEqual({ choose: true, spend: null });
+    expect(routeClick(null, null, none, 0)).toEqual({ choose: true, spend: null });
   });
 });
 
@@ -152,13 +185,33 @@ describe('the points list', () => {
     expect(renameKey('Escape', true)).toBeNull();
   });
 
-  it('a held route drag takes Escape only when no text entry, composition or dialog has it (Codex round 4)', () => {
-    const free = { typing: false, dialog: false };
-    expect(dragTakesEscape('Escape', false, free)).toBe(true);
-    expect(dragTakesEscape('Enter', false, free)).toBe(false);
-    // Composing (isComposing, or key code 229), a field that takes typed text, and an open dialog each keep the key.
-    expect(dragTakesEscape('Escape', true, free)).toBe(false);
-    expect(dragTakesEscape('Escape', false, { typing: true, dialog: false })).toBe(false);
-    expect(dragTakesEscape('Escape', false, { typing: false, dialog: true })).toBe(false);
+  it('keeps a rename only for its own opening, route and stop, through the store (Codex round 5, finding 1)', () => {
+    const { store, ids, points } = threeRoutes();
+    const route = () => store.getState().project.scene.routes.find((each) => each.id === store.getState().selection.route);
+    store.select({ route: ids[0], points: [] });
+    const on = { opening: 0, route: ids[0], point: points[1] };
+    expect(renameStands(on, 0, route())).toBe(true);
+    expect(renameStands(null, 0, route())).toBe(false);
+    // Another opening of the same project (a copy: the same ids), with the same route then chosen: closed.
+    const copy = store.getState().project;
+    expect(store.open(copy).ok).toBe(true);
+    expect(renameStands(on, 0, route())).toBe(false);
+    store.select({ route: ids[0], points: [] });
+    expect(renameStands(on, 1, route())).toBe(false);
+    expect(renameStands({ ...on, opening: 1 }, 1, route())).toBe(true);
+    // Another route chosen.
+    store.select({ route: ids[1], points: [] });
+    expect(renameStands({ ...on, opening: 1 }, 1, route())).toBe(false);
+    // Its stop taken away by an Undo, and not brought back by the Redo after it.
+    store.select({ route: ids[0], points: [] });
+    const added = store.dispatch(addPoint(ids[0], { x: 0.3, y: 0.3, kind: 'stop' }));
+    expect(added.ok).toBe(true);
+    const fresh = route()?.points.at(-1)?.id ?? '';
+    const onFresh = { opening: 1, route: ids[0], point: fresh };
+    expect(renameStands(onFresh, 1, route())).toBe(true);
+    expect(store.undo().ok).toBe(true);
+    expect(renameStands(onFresh, 1, route())).toBe(false);
+    // A bend has no label: a stop made a bend no longer stands.
+    expect(renameStands({ ...onFresh, point: points[1] }, 1, { id: ids[0], points: [{ id: points[1], kind: 'bend' }] })).toBe(false);
   });
 });
