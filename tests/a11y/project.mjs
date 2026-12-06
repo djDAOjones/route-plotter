@@ -125,6 +125,11 @@ const SELECT_TO_MOVE = 'Select a route to move it.';
 const MOVED_FIRST = 'Route moved to place 1 of 2, now Route 1, drawn first, under the others';
 const MOVED_LAST = 'Route moved to place 2 of 2, now Route 2, drawn last, over the others';
 const NOT_MOVED = 'Route not moved: dropped outside the list';
+// Codex round 6 (listLogic.ts's listChanged, heldSaid and moveOff): a drag released after the list changed under it,
+// Alt with an arrow key while a press is held, and the line that says why both move buttons are off meanwhile.
+const LIST_CHANGED = 'Route not moved: the route list changed during the drag';
+const HELD_SAID = 'Route not moved: a route is pressed or dragged. Release it first.';
+const HELD_WHY = 'A route is pressed or dragged, so these buttons are off until it is released.';
 // The route list's rows as read, each its name and [selected] when chosen.
 const routeRows = async (page) => (await page.locator(ROUTE_LIST).ariaSnapshot()).split('\n').map((l) => /option "([^"]*)"( \[selected\])?/.exec(l)).filter(Boolean).map((m) => `${m[1]}${m[2] ? ' [selected]' : ''}`);
 // The points list's rows as read, the same way.
@@ -5517,10 +5522,18 @@ const PROJECT = {
       // order the pen's tap in (6) left out: a finger presses Route 1's row and holds it still, a pen presses Route 2's
       // row, the finger lifts, and then the pen: TWO_ROUTES with Route 1 chosen; and again with the finger dragging Route
       // 1 out of the list before it lifts (NOT_MOVED said): the pen, ignored from its down, chose nothing on its release.
+      // Codex round 6: (8) with a finger holding Route 1's drag, both move buttons off and described by HELD_WHY, a pen's
+      // tap on "Move route down" and Alt+Down move nothing (finding 2); (9) on a fresh page, a drag held across an Open of
+      // the same project, and one across an Undo, moves nothing when lifted over the list and says LIST_CHANGED (finding
+      // 1), and one whose capture is lost is given up; (10) a cancelled touch owes no click, an owed click is spent on its own row alone, and a keydown forgets it:
+      // rows activated with no pointer are chosen (finding 3).
       // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
       // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
       // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
-      // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route.
+      // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route; and
+      // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is; a press kept across
+      // an Open; a press kept across an Undo; a press kept when its capture is lost; a cancel owing a click; an owed click
+      // spent on any row; a keydown not forgetting it.
       name: 'route-order-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -5667,8 +5680,126 @@ const PROJECT = {
             const after = await routeRows(page);
             if (!same(after, chosen(TWO_ROUTES, 0))) cancel.push(`a pen pressed on Route 2's row while a finger held Route 1's ${dragged ? 'drag' : 'press'}, and released after the finger lifted, read ${JSON.stringify(after)}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}: the ignored pen chose`);
           }
+          // (8) Codex round 6, finding 2: Route 1 chosen and its row focused, a finger drags it onto Route 2's lower half
+          // and holds it: both move buttons are off, described by HELD_WHY; a pen's tap on "Move route down" and Alt with
+          // ArrowDown on the focused row move nothing (the key says HELD_SAID); the finger, carried outside the list and
+          // lifted, says NOT_MOVED and moves nothing; then "Move route down" is on again.
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the held drag');
+          await rows.nth(0).focus();
+          const downAt = await centreOf(page.locator(MOVE_DOWN));
+          await touch('touchStart', [first(r1)]);
+          for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first(along(i))]);
+          const whileHeld = await moveButtons(page);
+          if (!whileHeld.up.off || !whileHeld.down.off || whileHeld.up.why !== HELD_WHY || whileHeld.down.why !== HELD_WHY) cancel.push(`while a finger held Route 1's drag the move buttons read ${JSON.stringify(whileHeld)}, not both off and described by "${HELD_WHY}"`);
+          for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x: downAt.x, y: downAt.y, button: 'left', clickCount: 1, pointerType: 'pen' });
+          await page.waitForTimeout(300);
+          if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) cancel.push(`a pen's tap on "Move route down" while a finger held Route 1's drag read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+          // The pen's press on the button, off, took focus from the row, so it is given back before the key.
+          await rows.nth(0).focus();
+          await page.keyboard.press('Alt+ArrowDown');
+          const keySaid = await comesToWords(page, HELD_SAID);
+          if (!same(await routeRows(page), chosen(TWO_ROUTES, 0)) || !keySaid) cancel.push(`Alt+Down on Route 1's row while a finger held its drag read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${HELD_SAID}"`);
+          await touch('touchMove', [first(off)]);
+          await touch('touchEnd', []);
+          const heldOut = await comesToWords(page, NOT_MOVED);
+          await page.waitForTimeout(300);
+          const afterHeld = await moveButtons(page);
+          if (!same(await routeRows(page), chosen(TWO_ROUTES, 0)) || !heldOut || afterHeld.down.off) cancel.push(`the finger that held Route 1's drag, lifted outside the list, read ${JSON.stringify(await routeRows(page))}, said ${JSON.stringify(await said(page))} and left "Move route down" ${afterHeld.down.off ? 'off' : 'on'}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}, "${NOT_MOVED}" and on`);
           await cdp.detach();
-          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing`;
+          // (9) Codex round 6, finding 1, on a fresh page: a finger drags Route 1 onto Route 2's lower half and holds it;
+          // the same project is opened again (a copy: every id the same); the finger, lifted there over the list, moves
+          // nothing and says LIST_CHANGED. Then Route 1 chosen and moved down by its button (MOVED_ROWS), a finger drags
+          // the first row onto the second and holds it, one Undo puts TWO_ROUTES back, and the finger lifted over the list
+          // moves nothing and says LIST_CHANGED.
+          await open('shell');
+          let changed = 'not reached';
+          if (!(await openTwoRoutes(page))) cancel.push('the journeys\' project was not opened for the held drag across an Open');
+          else {
+            const cdp2 = await page.context().newCDPSession(page);
+            const off2 = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+            const touch2 = (type, points) => cdp2.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+            const holdOnto = async () => {
+              const a = await centreOf(rows.nth(0)), b = await rows.nth(1).boundingBox();
+              const to = { x: a.x, y: b.y + (b.height * 3) / 4 };
+              await touch2('touchStart', [{ ...a, id: 0 }]);
+              for (let i = 1; i <= 6; i += 1) await touch2('touchMove', [{ x: a.x, y: a.y + ((to.y - a.y) * i) / 6, id: 0 }]);
+              return to;
+            };
+            const lift = async (to, what, rowsNow) => {
+              await touch2('touchMove', [{ x: to.x, y: to.y - 2, id: 0 }]);
+              await touch2('touchEnd', []);
+              const words = await comesToWords(page, LIST_CHANGED);
+              await page.waitForTimeout(300);
+              const now = await routeRows(page);
+              if (!same(now, rowsNow) || !words) cancel.push(`${what}, the finger lifted over the list read ${JSON.stringify(now)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(rowsNow)} and "${LIST_CHANGED}": the drag outlived the list it began in`);
+            };
+            const to = await holdOnto();
+            if (!(await rows.nth(0).evaluate((e) => e.classList.contains('rp-list-row--dragged')))) cancel.push("the finger's press on Route 1's row did not drag it before the Open");
+            if (!(await openTwoRoutes(page))) cancel.push('the same project, opened again with a drag held, did not open');
+            else {
+              if (await page.locator('.rp-list-row--dragged').count()) cancel.push('a route\'s row still showed as dragged after another project opened');
+              await lift(to, 'with a drag held across an Open of the same project', TWO_ROUTES);
+            }
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Open');
+            await press(rows.nth(0));
+            await press(page.locator(MOVE_DOWN));
+            if (!(await comesToWords(page, MOVED_LAST))) cancel.push(`"Move route down" before the drag held across an Undo said ${JSON.stringify(await said(page))}`);
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the drag held across an Undo');
+            const to2 = await holdOnto();
+            if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) cancel.push(`one Undo with a drag held read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+            else await lift(to2, 'with a drag held across an Undo', chosen(TWO_ROUTES, 0));
+            // Codex round 6, the drag's own review: a capture lost with no release heard gives the drag up. A finger
+            // holds Route 1's drag over Route 2 and the row's capture is let go from the page: the row no longer shows as
+            // dragged, "Move route down" is on again, and the finger, lifted over the list, moves nothing.
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Undo');
+            // The browser lets go of a capture at the pointer's next event, so the finger moves once before the read.
+            await page.evaluate(() => document.addEventListener('pointerdown', (e) => { window.__pressed = e.pointerId; }, { capture: true, once: true }));
+            const to3 = await holdOnto();
+            await page.evaluate(() => { const e = document.querySelector('.rp-list-row--dragged'); if (e?.hasPointerCapture(window.__pressed)) e.releasePointerCapture(window.__pressed); });
+            await touch2('touchMove', [{ x: to3.x, y: to3.y - 2, id: 0 }]);
+            await page.waitForTimeout(200);
+            const lostDragged = await page.locator('.rp-list-row--dragged').count(), lostButtons = await moveButtons(page);
+            await touch2('touchEnd', []);
+            await page.waitForTimeout(300);
+            if (lostDragged || lostButtons.down.off || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) cancel.push(`with Route 1's drag held and its capture lost, a row ${lostDragged ? 'still showed' : 'no longer showed'} as dragged, "Move route down" was ${lostButtons.down.off ? 'off' : 'on'}, and the finger lifted over the list read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+            // (10) Codex round 6, finding 3: a press cancelled owes no click. Route 2 chosen; a finger presses Route 1's
+            // row and the touch is cancelled; Route 1's row activated as an assistive technology does (element.click(),
+            // no pointerId) is chosen; then the same on Route 1 again, and Route 2's row so activated is chosen. A finger
+            // drags Route 2 out of the list (NOT_MOVED; its click owed on Route 2's row alone) and at once Route 1's row
+            // so activated is chosen; a finger drags Route 2 out again, a key is pressed (Shift), and Route 2's row so
+            // activated is chosen: a keydown forgets what was owed.
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Undo');
+            await press(rows.nth(1));
+            const activate = async (i, after, what) => {
+              await rows.nth(i).evaluate((e) => e.click());
+              await page.waitForTimeout(150);
+              const now = await routeRows(page);
+              if (!same(now, chosen(TWO_ROUTES, i))) cancel.push(`${what}, Route ${i + 1}'s row activated with no pointer (element.click()) read ${JSON.stringify(now)}, not ${JSON.stringify(chosen(TWO_ROUTES, i))}: ${after}`);
+            };
+            for (const i of [0, 1]) {
+              const c = await centreOf(rows.nth(0));
+              await touch2('touchStart', [{ ...c, id: 0 }]);
+              await touch2('touchCancel', []);
+              await activate(i, 'a cancelled press swallowed it', `after a touch on Route 1's row was cancelled (Route ${2 - i} chosen)`);
+            }
+            const outOf = async (i) => {
+              const c = await centreOf(rows.nth(i));
+              await touch2('touchStart', [{ ...c, id: 0 }]);
+              for (let k = 1; k <= 6; k += 1) await touch2('touchMove', [{ x: c.x, y: c.y + ((off2.y - c.y) * k) / 6, id: 0 }]);
+              await touch2('touchMove', [{ ...off2, id: 0 }]);
+              await touch2('touchEnd', []);
+            };
+            await outOf(1);
+            await activate(0, "the drag's owed click was spent on another row", 'just after a touch drag of Route 2 out of the list');
+            if (!(await comesToWords(page, NOT_MOVED))) cancel.push(`a touch drag of Route 2 out of the list said ${JSON.stringify(await said(page))}, not "${NOT_MOVED}"`);
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag out of the list');
+            await outOf(1);
+            await page.keyboard.press('Shift');
+            await activate(1, 'a keydown did not forget the click owed', 'after a touch drag of Route 2 out of the list and a press of Shift');
+            await cdp2.detach();
+            changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's`;
+          }
+          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing; while a finger held Route 1's drag both move buttons were off, described by "${HELD_WHY}", and a pen's tap on "Move route down" and Alt+Down moved nothing ("${HELD_SAID}" said), the finger lifted outside saying "${NOT_MOVED}"; ${changed}`;
         }
         record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}" (while held, ${heldInk.read.join(', ')}; ${heldForced.read.join('; ')}; chosen and focused, ${chosenForced.read.join('; ')}); one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
         record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, held through the shell's Escape (which cleared the selection) and released outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${fingers}`);

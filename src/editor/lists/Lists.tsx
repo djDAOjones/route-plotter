@@ -11,7 +11,7 @@ import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, renameStands, routeClick, routeKey, routeName, type Press, type RenameOn } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, renameKey, renameStands, routeClick, routeKey, routeName, type Owed, type Press, type PressOn, type RenameOn } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -36,6 +36,25 @@ const pressOf = (event: Held, mac: boolean): Press => ({
   command: mac ? event.metaKey : event.ctrlKey,
 });
 
+/** Where a dragged route would land (dropPlace), null outside the list. */
+type Drop = ReturnType<typeof dropPlace>;
+
+/** A press held on a route's row: its pointer and row, the route and its place, where the press began (`y`), the list
+ *  it began in (PressOn), whether it is a drag yet and where it would land. */
+interface Hold {
+  readonly pointer: number;
+  readonly row: HTMLElement;
+  readonly id: string;
+  readonly from: number;
+  readonly y: number;
+  readonly on: PressOn;
+  readonly moved: boolean;
+  readonly at: Drop;
+}
+
+/** The routes' ids in the store's order now. */
+const orderOf = (store: Store): string[] => store.getState().project.scene.routes.map((route) => route.id);
+
 /** A refusal's words for the announcer. */
 const refused = (what: string): string => `Could not ${what}: try again, or press Undo if something changed.`;
 
@@ -45,21 +64,70 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   const list = useRef<HTMLDivElement>(null);
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
-  const [drag, setDrag] = useState<{ id: string; from: number; at: ReturnType<typeof dropPlace>; moved: boolean; y: number } | null>(null);
+  // What the list draws of a held press: the route pressed, where it would land, and whether it is a drag yet. The
+  // press itself (Hold) is kept in a ref, so each handler reads it as it is now, never as the last drawing left it.
+  const [drag, setDrag] = useState<{ readonly id: string; readonly at: Drop; readonly moved: boolean } | null>(null);
+  const hold = useRef<Hold | null>(null);
+  // Codex round 6, finding 1: the store's Opens, counted (as the points list counts them for a rename), so a press
+  // belongs to one opening of one project and one order of its routes (PressOn; pressStands).
+  const opening = useRef(0);
   // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
-  // the press was moved off it or dragged; such a press is abandoned or a move, never a selection. Codex round 5,
-  // finding 2: kept by pointer, as is a pointer whose down was ignored while another held the press (`ignored`, from
-  // its down to its up or cancel): each one's click is owed nothing (`spent`, with the time of its up; routeClick), so
-  // a pen pressed during a touch drag and lifted after it chooses nothing. A press taken anew forgets what was owed.
-  const spent = useRef(new Map<number, number>());
-  const ignored = useRef(new Set<number>());
-  const held = useRef<{ readonly row: HTMLElement; readonly pointer: number } | null>(null);
+  // the press was moved off it or dragged; such a press is abandoned or a move, never a selection. Codex round 6,
+  // finding 3: each such click is owed nothing by its own pointer and row (Owed; routeClick), forgotten at the next
+  // pointerdown or keydown anywhere or once it lapses; a cancel owes none. `loose`: the pointers down whose press
+  // counts for nothing (one ignored while another held the press, from its down; one whose press was abandoned), each
+  // with the row it pressed and what its release says, so its up owes that row's click wherever it rises.
+  const owed = useRef<readonly Owed<HTMLElement>[]>([]);
+  const loose = useRef(new Map<number, { readonly row: HTMLElement; readonly says: string | null }>());
   // Codex round 3, finding 1: the pointer that holds the press, while its row still holds it (a row taken out of the
   // page, or a capture lost with no release heard, holds nothing, so the next press is not refused for ever).
   const holding = (): number | null => {
-    const press = held.current;
+    const press = hold.current;
     return press !== null && press.row.isConnected && press.row.hasPointerCapture(press.pointer) ? press.pointer : null;
   };
+  // A held press given up: drawn no more, its pointer's capture let go, and the pointer loose until it rises (its
+  // click then owed nothing; `says`, if any, said then: a drag's, never a still press's). Codex round 6: another project opened or the list changed
+  // under it (heed, below), its capture lost with no release heard, or its pointer pressing again with its up unheard.
+  const abandon = useCallback((says: string | null) => {
+    const press = hold.current;
+    if (press === null) return;
+    hold.current = null;
+    setDrag(null);
+    loose.current.set(press.pointer, { row: press.row, says });
+    if (press.row.hasPointerCapture(press.pointer)) press.row.releasePointerCapture(press.pointer);
+  }, []);
+  useEffect(
+    () =>
+      store.heed((heard) => {
+        if (heard.kind === 'open') opening.current += 1;
+        const press = hold.current;
+        if (press !== null && !pressStands(press.on, opening.current, orderOf(store))) abandon(press.moved ? listChanged : null);
+      }),
+    [store, abandon],
+  );
+  useEffect(() => {
+    const forget = () => {
+      owed.current = [];
+    };
+    const rise = (event: globalThis.PointerEvent) => {
+      const was = loose.current.get(event.pointerId);
+      if (was === undefined) return;
+      loose.current.delete(event.pointerId);
+      if (event.type !== 'pointerup') return;
+      owed.current = owe(owed.current, event.pointerId, was.row, event.timeStamp);
+      if (was.says !== null) announce(was.says);
+    };
+    document.addEventListener('pointerdown', forget, true);
+    document.addEventListener('keydown', forget, true);
+    document.addEventListener('pointerup', rise, true);
+    document.addEventListener('pointercancel', rise, true);
+    return () => {
+      document.removeEventListener('pointerdown', forget, true);
+      document.removeEventListener('keydown', forget, true);
+      document.removeEventListener('pointerup', rise, true);
+      document.removeEventListener('pointercancel', rise, true);
+    };
+  }, [announce]);
   const choose = (id: string) => {
     const next = chooseRoute(state.selection, id);
     if (next !== null) store.select(next);
@@ -84,10 +152,10 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   };
   const rows = () =>
     [...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((row) => row.getBoundingClientRect());
-  const placeAt = (event: PointerEvent) => {
+  const placeAt = (event: PointerEvent, from: number) => {
     const box = list.current?.getBoundingClientRect();
     const inside = box !== undefined && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    return dropPlace(rows(), inside, event.clientY, drag?.from ?? 0);
+    return dropPlace(rows(), inside, event.clientY, from);
   };
   if (routes.length === 0) {
     return (
@@ -115,10 +183,12 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     );
   }
   const at = routes.findIndex((route) => route.id === state.selection.route);
-  const off = moveOff(at, routes.length);
+  // Codex round 6, finding 2: while a pointer holds a route's press, the buttons are off and say why, and neither they
+  // nor Alt with an arrow key change the order.
+  const off = moveOff(at, routes.length, drag !== null);
   const moveBy = (step: -1 | 1, pressed: { readonly current: HTMLButtonElement | null }) => {
     const route = routes[at];
-    if (route !== undefined) move(route.id, at + step, pressed);
+    if (route !== undefined && hold.current === null) move(route.id, at + step, pressed);
   };
   return (
     <>
@@ -127,7 +197,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
           const selected = state.selection.route === route.id;
           // Codex round 5, finding 4: the line is drawn on the edge the route will stand against, from the same answer
           // as the move's place (dropPlace), so it is above the row on a move up and below it on a move down.
-          const lands = drag !== null && drag.moved && drag.at?.to === index ? drag.at.edge : null;
+          const lands = drag?.moved === true && drag.at?.to === index ? drag.at.edge : null;
           return (
             <div
               key={route.id}
@@ -136,12 +206,13 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               tabIndex={selected || (state.selection.route === null && index === 0) ? 0 : -1}
               className={`rp-list-row${lands !== null ? ` rp-list-row--lands rp-list-row--lands-${lands}` : ''}${drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''}`}
               onClick={(event) => {
-                // A click whose pointer is owed nothing (an abandoned press, a drag, an ignored pointer) and one while
-                // another pointer holds a press choose nothing (routeClick). A click with no pointerId (an older
-                // MouseEvent, or Chromium's -1 for a click no pointer made) answers for an owed one just before it.
+                // A click owed nothing on this row (an abandoned press, a drag, an ignored pointer) and one while another
+                // pointer holds a press choose nothing (routeClick). A click with no pointerId (an older MouseEvent, or
+                // Chromium's -1 for a click no pointer made) answers only for one owed on this same row, just before.
                 const native: Event = event.nativeEvent;
-                const click = routeClick(native instanceof globalThis.PointerEvent && native.pointerId >= 0 ? native.pointerId : null, holding(), spent.current, event.timeStamp);
-                if (click.spend !== null) spent.current.delete(click.spend);
+                const click = routeClick(native instanceof globalThis.PointerEvent && native.pointerId >= 0 ? native.pointerId : null, event.currentTarget, holding(), owed.current, event.timeStamp);
+                const spend = click.spend;
+                if (spend !== null) owed.current = owed.current.filter((each) => each !== spend);
                 if (click.choose) choose(route.id);
               }}
               onKeyDown={(event) => {
@@ -149,7 +220,10 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 if (key === null) return;
                 event.preventDefault();
                 event.stopPropagation();
-                if (key.act === 'move') move(route.id, key.to);
+                if (key.act === 'move') {
+                  if (hold.current === null) move(route.id, key.to);
+                  else announce(heldSaid);
+                }
                 else if (key.act === 'select') choose(route.id);
                 else {
                   const next = routes[key.to];
@@ -159,47 +233,61 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               }}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
+                // A press whose end was never heard (its pointer down again, or its row no longer holding it) is given
+                // up before this one is weighed, so a lost release cannot refuse every later press (Codex round 6).
+                const stale = hold.current;
+                if (stale !== null && (stale.pointer === event.pointerId || holding() === null)) abandon(null);
                 if (!pressOwns(holding(), event.pointerId, 'down')) {
-                  ignored.current.add(event.pointerId);
+                  loose.current.set(event.pointerId, { row: event.currentTarget, says: null });
                   return;
                 }
-                event.currentTarget.setPointerCapture(event.pointerId);
-                held.current = { row: event.currentTarget, pointer: event.pointerId };
-                spent.current.clear();
-                ignored.current.delete(event.pointerId);
-                setDrag({ id: route.id, from: index, at: { to: index, edge: null }, moved: false, y: event.clientY });
+                const row = event.currentTarget;
+                row.setPointerCapture(event.pointerId);
+                loose.current.delete(event.pointerId);
+                // The buttons turn off while the press is held (Codex round 6, finding 2): one that had focus gives it
+                // to the pressed row, as a mouse's press does, rather than to the page.
+                if (document.activeElement !== null && (document.activeElement === up.current || document.activeElement === down.current)) row.focus();
+                const order = orderOf(store);
+                const from = order.indexOf(route.id);
+                const at = { to: from, edge: null };
+                hold.current = { pointer: event.pointerId, row, id: route.id, from, y: event.clientY, on: { opening: opening.current, order }, moved: false, at };
+                setDrag({ id: route.id, at, moved: false });
               }}
               onPointerMove={(event) => {
-                if (drag?.id !== route.id || !pressOwns(held.current?.pointer ?? null, event.pointerId, 'move')) return;
+                const press = hold.current;
+                if (press?.id !== route.id || !pressOwns(press.pointer, event.pointerId, 'move')) return;
                 // A hand's tremor in a click (under 4 px) is not a drag.
-                if (!drag.moved && Math.abs(event.clientY - drag.y) < 4) return;
-                setDrag({ ...drag, at: placeAt(event), moved: true });
+                if (!press.moved && Math.abs(event.clientY - press.y) < 4) return;
+                const next = { ...press, at: placeAt(event, press.from), moved: true };
+                hold.current = next;
+                setDrag({ id: next.id, at: next.at, moved: true });
               }}
               onPointerUp={(event) => {
-                if (ignored.current.delete(event.pointerId)) {
-                  spent.current.set(event.pointerId, event.timeStamp);
-                  return;
-                }
-                if (drag?.id !== route.id || !pressOwns(held.current?.pointer ?? null, event.pointerId, 'up')) return;
-                const to = placeAt(event);
-                const row = event.currentTarget.getBoundingClientRect();
-                const off = event.clientX < row.left || event.clientX > row.right || event.clientY < row.top || event.clientY > row.bottom;
+                const press = hold.current;
+                if (press?.id !== route.id || !pressOwns(press.pointer, event.pointerId, 'up')) return;
+                const to = placeAt(event, press.from);
+                const box = press.row.getBoundingClientRect();
+                const off = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+                hold.current = null;
                 setDrag(null);
-                held.current = null;
-                if (drag.moved || off) spent.current.set(event.pointerId, event.timeStamp);
-                if (!drag.moved) return;
-                if (to === null) announce('Route not moved: dropped outside the list');
-                else move(route.id, to.to);
+                if (press.moved || off) owed.current = owe(owed.current, event.pointerId, press.row, event.timeStamp);
+                if (!press.moved) return;
+                if (!pressStands(press.on, opening.current, orderOf(store))) announce(listChanged);
+                else if (to === null) announce('Route not moved: dropped outside the list');
+                else move(press.id, to.to);
               }}
               onPointerCancel={(event) => {
-                if (ignored.current.delete(event.pointerId)) {
-                  spent.current.set(event.pointerId, event.timeStamp);
-                  return;
-                }
-                if (!pressOwns(held.current?.pointer ?? null, event.pointerId, 'cancel')) return;
-                spent.current.set(event.pointerId, event.timeStamp);
-                held.current = null;
+                // A cancel brings no click, so it owes none (Codex round 6, finding 3).
+                const press = hold.current;
+                if (press === null || !pressOwns(press.pointer, event.pointerId, 'cancel')) return;
+                hold.current = null;
                 setDrag(null);
+              }}
+              onLostPointerCapture={(event) => {
+                // The capture lost with no release or cancel heard (the browser took the pointer, the row left the
+                // page): the press is given up, not left to refuse every later one.
+                const press = hold.current;
+                if (press !== null && press.pointer === event.pointerId && press.row === event.currentTarget) abandon(null);
               }}
             >
               <span className="rp-list-grip" aria-hidden="true">

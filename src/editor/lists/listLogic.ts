@@ -64,12 +64,37 @@ export function pressOwns(held: number | null, pointer: number, kind: 'down' | '
   return kind === 'down' ? held === null : held === pointer;
 }
 
-/** Whether "Move route up" and "Move route down" are off for the selected route at `at` (-1 for none) of `count`, and
- *  the words that say why while either is (2.5.7's single-pointer way to reorder; the reason describes the button that
+/** What a held press on a route's row remembers of the list it began in (Codex round 6, finding 1): the project's
+ *  opening (the store's Opens counted by the list) and the routes' order, by id. */
+export interface PressOn {
+  readonly opening: number;
+  readonly order: readonly string[];
+}
+
+/** Whether a held press still stands: the same opening of the project, the routes in the same order. Otherwise the
+ *  list changed under it (another project opened, even a copy with the same ids; an Undo or a Redo; a move by keys or
+ *  a button; a route added or taken away, the pressed one among them), so it is abandoned and its release moves
+ *  nothing (the words: listChanged). */
+export function pressStands(on: PressOn, opening: number, order: readonly string[]): boolean {
+  return on.opening === opening && on.order.length === order.length && on.order.every((id, index) => id === order[index]);
+}
+
+/** What the status region says when a drag abandoned because the list changed under it is released. */
+export const listChanged = 'Route not moved: the route list changed during the drag';
+
+/** What the status region says when Alt with an arrow key would move a route while a press is held (Codex round 6,
+ *  finding 2): nothing else changes the order until the press ends. */
+export const heldSaid = 'Route not moved: a route is pressed or dragged. Release it first.';
+
+/** Whether "Move route up" and "Move route down" are off for the selected route at `at` (-1 for none) of `count`,
+ *  `held` while a pointer holds a route's press, and the words that say why while either is (2.5.7's single-pointer way to reorder; the reason describes the button that
  *  is off, as Play's does). */
-export function moveOff(at: number, count: number): { readonly up: boolean; readonly down: boolean; readonly why: string | null } {
+export function moveOff(at: number, count: number, held = false): { readonly up: boolean; readonly down: boolean; readonly why: string | null } {
   if (count <= 1) return { up: true, down: true, why: 'With one route, there is no order to change.' };
   if (at < 0 || at >= count) return { up: true, down: true, why: 'Select a route to move it.' };
+  // Codex round 6, finding 2: while a pointer holds a route's press, nothing else changes the order, so both are off
+  // and say why; another pointer's press on either does nothing.
+  if (held) return { up: true, down: true, why: 'A route is pressed or dragged, so these buttons are off until it is released.' };
   if (at === 0) return { up: true, down: false, why: `${routeName(at)} is drawn first, so it cannot move up.` };
   if (at === count - 1) return { up: false, down: true, why: `${routeName(at)} is drawn last, so it cannot move down.` };
   return { up: false, down: false, why: null };
@@ -89,20 +114,34 @@ export function renameKey(key: string, composing: boolean): 'save' | 'cancel' | 
   return key === 'Enter' ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
-/** How long after its up a pointer's owed click is waited for, in ms, by a click that carries no pointerId: a tap's
- *  click follows its touchend within about 300 ms, a mouse's or a pen's at once. */
+/** How long after its up a pointer's owed click is waited for, in ms: a tap's click follows its touchend within about
+ *  300 ms, a mouse's or a pen's at once. */
 export const OWED_FOR = 1000;
 
-/** What a click on a route's row does (Codex round 5, finding 2): `pointer` is the click's pointerId where the browser
- *  gives one (a PointerEvent click from a pointer), null where it does not (an older MouseEvent, or a click with no
- *  pointer behind it: an assistive technology's, a script's); `held`, the pointer holding a press; `owed`, the pointers
- *  whose click is owed nothing, each with the time of the up or cancel that put it there: a press abandoned or ended as
- *  a drag, and a pointer whose down was ignored while another held the press. A click by an owed pointer is swallowed
- *  and its pointer taken off; one with no pointerId answers so for the first pointer owed within OWED_FOR before `at`,
- *  and chooses after that; a click while a press is held is another pointer's and chooses nothing; any other chooses.
- *  Kept by pointer, so one pointer's release never answers for another's click. */
-export function routeClick(pointer: number | null, held: number | null, owed: ReadonlyMap<number, number>, at: number): { readonly choose: boolean; readonly spend: number | null } {
-  const spend = pointer !== null ? (owed.has(pointer) ? pointer : null) : ([...owed].find(([, when]) => at - when <= OWED_FOR)?.[0] ?? null);
+/** A click owed nothing (Codex round 5, finding 2; round 6, finding 3): the pointer whose up put it there, the row its
+ *  click can land on (the one it pressed: the click goes to what its down and up share), and the time of that up. Only
+ *  an up puts one there (owe): a cancel brings no click, so it owes none. The list forgets every one at the next
+ *  pointerdown or keydown anywhere, and each lapses OWED_FOR after its up. */
+export interface Owed<Row> {
+  readonly pointer: number;
+  readonly row: Row;
+  readonly at: number;
+}
+
+/** The clicks owed after pointer `pointer` rose at `at` from a press on `row` that must choose nothing (abandoned,
+ *  dragged, moved off its row, or ignored while another held the press): any it owed before replaced. */
+export function owe<Row>(owed: readonly Owed<Row>[], pointer: number, row: Row, at: number): Owed<Row>[] {
+  return [...owed.filter((each) => each.pointer !== pointer), { pointer, row, at }];
+}
+
+/** What a click on route row `row` does: `pointer` is the click's pointerId where the browser gives one (a
+ *  PointerEvent click from a pointer), null where it does not (an older MouseEvent, or a click with no pointer behind
+ *  it: an assistive technology's, a key's, a script's); `held`, the pointer holding a press; `owed`, the clicks owed
+ *  nothing. A click spends the one owed for this very row within OWED_FOR, by its own pointer, or (with no pointerId)
+ *  by whichever pointer owes it, and chooses nothing; a click on another row, or after the debt lapsed, spends none.
+ *  Otherwise a click while a press is held is another pointer's and chooses nothing, and any other chooses. */
+export function routeClick<Row>(pointer: number | null, row: Row, held: number | null, owed: readonly Owed<Row>[], at: number): { readonly choose: boolean; readonly spend: Owed<Row> | null } {
+  const spend = owed.find((each) => each.row === row && at - each.at <= OWED_FOR && (pointer === null || each.pointer === pointer)) ?? null;
   if (spend !== null) return { choose: false, spend };
   return { choose: held === null, spend: null };
 }

@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createStore } from '../store/store';
+import { addRoute } from '../store/command';
 import { addPoint } from '../canvas/commands';
 import { moveRoute, renameStop } from './commands';
-import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, OWED_FOR, renameKey, renameStands, routeClick, routeKey, routeName } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, OWED_FOR, renameKey, renameStands, routeClick, routeKey, routeName, type Owed } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -130,20 +131,69 @@ describe('the route list', () => {
       expect(now.indexOf(ids[from]) - now.indexOf(target ?? '')).toBe(at.edge === 'top' ? -1 : 1);
     }
   });
-  it("swallows each pointer's owed click by its own pointerId, and one while a press is held (Codex round 5, finding 2)", () => {
-    const none = new Map<number, number>();
-    expect(routeClick(1, null, none, 0)).toEqual({ choose: true, spend: null });
+  it('owes a click only for an up, tied to its pointer and its row, spent by the first click there (Codex round 6, finding 3)', () => {
+    const [one, two] = [{ name: 'Route 1' }, { name: 'Route 2' }];
+    const none: readonly Owed<typeof one>[] = [];
+    expect(routeClick(1, one, null, none, 0)).toEqual({ choose: true, spend: null });
     // Another pointer's click while one holds the press chooses nothing.
-    expect(routeClick(3, 2, none, 0)).toEqual({ choose: false, spend: null });
-    // A touch drag (2) and an ignored pen (3), both released: the pen's click is spent by its own id, whichever came
-    // first, however late, and a later mouse click (1) owed nothing still chooses.
-    const owed = new Map([[2, 100], [3, 200]]);
-    expect(routeClick(3, null, owed, 5000)).toEqual({ choose: false, spend: 3 });
-    expect(routeClick(1, null, new Map([[2, 100]]), 150)).toEqual({ choose: true, spend: null });
-    // A click with no pointerId answers for the first owed within OWED_FOR of it, and for none after.
-    expect(routeClick(null, null, new Map([[3, 200]]), 200 + OWED_FOR)).toEqual({ choose: false, spend: 3 });
-    expect(routeClick(null, null, new Map([[3, 200]]), 201 + OWED_FOR)).toEqual({ choose: true, spend: null });
-    expect(routeClick(null, null, none, 0)).toEqual({ choose: true, spend: null });
+    expect(routeClick(3, two, 2, none, 0)).toEqual({ choose: false, spend: null });
+    // An up owes its click on the row it pressed; a later up of the same pointer replaces it, another's stands beside.
+    const owed = owe(owe(owe(none, 2, one, 100), 3, two, 150), 2, two, 200);
+    expect(owed).toEqual([{ pointer: 3, row: two, at: 150 }, { pointer: 2, row: two, at: 200 }]);
+    // Its own pointer's click on its own row spends it and chooses nothing; on another row it spends nothing and
+    // chooses (no press held), and so does a click owed nothing.
+    expect(routeClick(3, two, null, owed, 300)).toEqual({ choose: false, spend: { pointer: 3, row: two, at: 150 } });
+    expect(routeClick(3, one, null, owed, 300)).toEqual({ choose: true, spend: null });
+    expect(routeClick(1, two, null, owed, 300)).toEqual({ choose: true, spend: null });
+    // A click with no pointerId (an assistive technology's, a key's) spends one owed on its own row only, never on
+    // another, and none once it lapsed (OWED_FOR after its up); a lapsed one owed by its own pointer is not spent either.
+    const pen = owe(none, 3, two, 200);
+    expect(routeClick(null, two, null, pen, 200 + OWED_FOR)).toEqual({ choose: false, spend: pen[0] });
+    expect(routeClick(null, one, null, pen, 210)).toEqual({ choose: true, spend: null });
+    expect(routeClick(null, two, null, pen, 201 + OWED_FOR)).toEqual({ choose: true, spend: null });
+    expect(routeClick(3, two, null, pen, 201 + OWED_FOR)).toEqual({ choose: true, spend: null });
+    // The list forgets every one at the next pointerdown or keydown, and a cancel owes none: with nothing owed, the
+    // click an assistive technology sends just after a cancelled press chooses, on any row.
+    expect(routeClick(null, one, null, none, 210)).toEqual({ choose: true, spend: null });
+    expect(routeClick(null, two, null, none, 210)).toEqual({ choose: true, spend: null });
+  });
+  it('turns both move buttons off while a press is held, and says why (Codex round 6, finding 2)', () => {
+    const why = 'A route is pressed or dragged, so these buttons are off until it is released.';
+    for (const at of [0, 1, 2]) expect(moveOff(at, 3, true)).toEqual({ up: true, down: true, why });
+    // With none chosen or one route, the reason that already holds stands.
+    expect(moveOff(-1, 3, true).why).toBe('Select a route to move it.');
+    expect(moveOff(0, 1, true).why).toBe('With one route, there is no order to change.');
+    expect(moveOff(1, 3, false)).toEqual({ up: false, down: false, why: null });
+    expect(heldSaid).toBe('Route not moved: a route is pressed or dragged. Release it first.');
+  });
+  it('keeps a press only for its own opening and order of routes, through the store (Codex round 6, finding 1)', () => {
+    const { store, ids } = threeRoutes();
+    const on = { opening: 0, order: order(store) };
+    expect(pressStands(on, 0, order(store))).toBe(true);
+    // Another opening of the same project (a copy: the same ids, the same order).
+    expect(store.open(store.getState().project).ok).toBe(true);
+    expect(pressStands(on, 1, order(store))).toBe(false);
+    const fresh = { opening: 1, order: order(store) };
+    // A move by keys or a button, and the Undo and Redo after it.
+    expect(store.dispatch(moveRoute(ids[2], 0)).ok).toBe(true);
+    expect(pressStands(fresh, 1, order(store))).toBe(false);
+    const moved = { opening: 1, order: order(store) };
+    expect(store.undo().ok).toBe(true);
+    expect(pressStands(moved, 1, order(store))).toBe(false);
+    expect(pressStands(fresh, 1, order(store))).toBe(true);
+    expect(store.redo().ok).toBe(true);
+    expect(pressStands(fresh, 1, order(store))).toBe(false);
+    expect(store.undo().ok).toBe(true);
+    // A route added, then taken away by an Undo, the pressed one among them.
+    expect(store.dispatch(addRoute()).ok).toBe(true);
+    const added = { opening: 1, order: order(store) };
+    expect(pressStands(fresh, 1, order(store))).toBe(false);
+    expect(store.undo().ok).toBe(true);
+    expect(pressStands(added, 1, order(store))).toBe(false);
+    // A step that leaves the order as it was (a point added) keeps the press.
+    expect(store.dispatch(addPoint(ids[1], { x: 0.3, y: 0.3, kind: 'stop' })).ok).toBe(true);
+    expect(pressStands(fresh, 1, order(store))).toBe(true);
+    expect(listChanged).toBe('Route not moved: the route list changed during the drag');
   });
 });
 
