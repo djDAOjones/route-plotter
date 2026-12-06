@@ -1,14 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.24",
-  "preview": 24,
-  "source": "449bc5c8cddb3a8835333d380b356da0627883d7",
-  "published": "2026-12-05T23:17:10Z",
+  "version": "4.0.0-preview.25",
+  "preview": 25,
+  "source": "c254a9d5ff10d328c4083a888f6975d124e6e029",
+  "published": "2026-12-06T01:33:43Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "REFRESH-510 — the project runs pm-skills 5.1.0, canon's tag v5.1.0 at bf9cd61: eight files replaced, the landing and drive tools and the drive verb added, the control verb removed, the accessibility pack's four tools kept by decision, no signed file touched; GitHub's merge settings set for the landing on the owner's yes, `main` left unprotected, by pull request (2026-12-05)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing to see yet. Open the published editor, change a few settings, undo one: the page should look and behave exactly as before. v3's own autosaves are untouched. (Stage 3 will let you reload and get your work back.)"
+    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
   ]
 }
