@@ -5526,14 +5526,18 @@ const PROJECT = {
       // tap on "Move route down" and Alt+Down move nothing (finding 2); (9) on a fresh page, a drag held across an Open of
       // the same project, and one across an Undo, moves nothing when lifted over the list and says LIST_CHANGED (finding
       // 1), and one whose capture is lost is given up; (10) a cancelled touch owes no click, an owed click is spent on its own row alone, and a keydown forgets it:
-      // rows activated with no pointer are chosen (finding 3).
+      // rows activated with no pointer are chosen (finding 3). Codex round 7: (11) a drag held across an Undo that leaves
+      // the routes' order as it was (a stop renamed just before, then undone) moves nothing when lifted over the list and
+      // says LIST_CHANGED (finding 1); (12) a touch drag of Route 1 released on its own row, then Route 1's row activated
+      // with no pointer at once, is chosen (finding 2).
       // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
       // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
       // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
       // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route; and
       // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is; a press kept across
       // an Open; a press kept across an Undo; a press kept when its capture is lost; a cancel owing a click; an owed click
-      // spent on any row; a keydown not forgetting it.
+      // spent on any row; a keydown not forgetting it; and (round 7) a press kept across an Undo that keeps the order; a
+      // click with no pointer spending a click owed on its own row.
       name: 'route-order-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -5796,8 +5800,36 @@ const PROJECT = {
             await outOf(1);
             await page.keyboard.press('Shift');
             await activate(1, 'a keydown did not forget the click owed', 'after a touch drag of Route 2 out of the list and a press of Shift');
+            // (11) Codex round 7, finding 1: Route 1 chosen, its first stop renamed (F2, "Gate", Enter: one step); a finger
+            // drags Route 1 onto Route 2's lower half and holds it; one Undo takes the label back, the routes' order as it
+            // was; the finger, lifted there over the list, moves nothing and says LIST_CHANGED.
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the drag held across an Undo of a rename');
+            await press(rows.nth(0));
+            const stop1 = page.locator(POINT_OPTION).first();
+            await stop1.focus();
+            await page.keyboard.press('F2');
+            await page.locator(RENAME).fill('Gate');
+            await page.keyboard.press('Enter');
+            if (!(await comesToWords(page, RENAMED)) || !(await stop1.textContent())?.includes('Gate')) cancel.push(`Stop 1 of Route 1, renamed "Gate" before the drag held across an Undo, read ${JSON.stringify(await stop1.textContent())} and said ${JSON.stringify(await said(page))}`);
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the rename before the drag held across its Undo');
+            const to4 = await holdOnto();
+            if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0)) || (await stop1.textContent())?.includes('Gate')) cancel.push(`one Undo of the rename with a drag held read ${JSON.stringify(await routeRows(page))} and Stop 1 ${JSON.stringify(await stop1.textContent())}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and the label gone`);
+            else await lift(to4, 'with a drag held across an Undo that kept the routes\' order', chosen(TWO_ROUTES, 0));
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Undo of a rename');
+            await activate(1, 'a click with no pointer was swallowed on another row', 'after the drag across an Undo of a rename');
+            // (12) Codex round 7, finding 2: Route 2 chosen; a finger drags Route 1's row down within it and lifts there
+            // (Chromium sends a moved touch no click, so the click it owes stays owed); at once Route 1's row activated
+            // as an assistive technology does (element.click(), no pointer) is chosen.
+            {
+              const r = await rows.nth(0).boundingBox();
+              const c = { x: r.x + r.width / 2, y: r.y + 4 };
+              await touch2('touchStart', [{ ...c, id: 0 }]);
+              for (let k = 1; k <= 4; k += 1) await touch2('touchMove', [{ x: c.x, y: c.y + ((r.height - 10) * k) / 4, id: 0 }]);
+              await touch2('touchEnd', []);
+              await activate(0, 'its click was swallowed as the one the drag owed', "just after a touch drag of Route 1 lifted on its own row (Route 2 chosen)");
+            }
             await cdp2.detach();
-            changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's`;
+            changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's; a drag held across an Undo of a stop's rename, the routes' order kept, lifted over the list moved nothing and said "${LIST_CHANGED}"; just after a touch drag of Route 1 lifted on its own row, Route 1's row activated with no pointer was chosen`;
           }
           fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing; while a finger held Route 1's drag both move buttons were off, described by "${HELD_WHY}", and a pen's tap on "Move route down" and Alt+Down moved nothing ("${HELD_SAID}" said), the finger lifted outside saying "${NOT_MOVED}"; ${changed}`;
         }

@@ -6,7 +6,7 @@ import { createStore } from '../store/store';
 import { addRoute } from '../store/command';
 import { addPoint } from '../canvas/commands';
 import { moveRoute, renameStop } from './commands';
-import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, OWED_FOR, renameKey, renameStands, routeClick, routeKey, routeName, type Owed } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, OWED_FOR, clickPointer, watchPress, renameKey, renameStands, routeClick, routeKey, routeName, type Owed } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -145,13 +145,16 @@ describe('the route list', () => {
     expect(routeClick(3, two, null, owed, 300)).toEqual({ choose: false, spend: { pointer: 3, row: two, at: 150 } });
     expect(routeClick(3, one, null, owed, 300)).toEqual({ choose: true, spend: null });
     expect(routeClick(1, two, null, owed, 300)).toEqual({ choose: true, spend: null });
-    // A click with no pointerId (an assistive technology's, a key's) spends one owed on its own row only, never on
-    // another, and none once it lapsed (OWED_FOR after its up); a lapsed one owed by its own pointer is not spent either.
+    // Its own pointer spends one owed within OWED_FOR after its up, never once it lapsed.
     const pen = owe(none, 3, two, 200);
-    expect(routeClick(null, two, null, pen, 200 + OWED_FOR)).toEqual({ choose: false, spend: pen[0] });
-    expect(routeClick(null, one, null, pen, 210)).toEqual({ choose: true, spend: null });
-    expect(routeClick(null, two, null, pen, 201 + OWED_FOR)).toEqual({ choose: true, spend: null });
+    expect(routeClick(3, two, null, pen, 200 + OWED_FOR)).toEqual({ choose: false, spend: pen[0] });
     expect(routeClick(3, two, null, pen, 201 + OWED_FOR)).toEqual({ choose: true, spend: null });
+    // Codex round 7, finding 2: a click no pointer made (an assistive technology's, a key's, a script's) is owed
+    // nothing, so it spends none and chooses, on the very row and at the very moment a pointer owes, and even while
+    // another pointer holds a press.
+    expect(routeClick(null, two, null, pen, 200)).toEqual({ choose: true, spend: null });
+    expect(routeClick(null, one, null, pen, 210)).toEqual({ choose: true, spend: null });
+    expect(routeClick(null, two, 4, pen, 210)).toEqual({ choose: true, spend: null });
     // The list forgets every one at the next pointerdown or keydown, and a cancel owes none: with nothing owed, the
     // click an assistive technology sends just after a cancelled press chooses, on any row.
     expect(routeClick(null, one, null, none, 210)).toEqual({ choose: true, spend: null });
@@ -166,33 +169,74 @@ describe('the route list', () => {
     expect(moveOff(1, 3, false)).toEqual({ up: false, down: false, why: null });
     expect(heldSaid).toBe('Route not moved: a route is pressed or dragged. Release it first.');
   });
-  it('keeps a press only for its own opening and order of routes, through the store (Codex round 6, finding 1)', () => {
-    const { store, ids } = threeRoutes();
-    const on = { opening: 0, order: order(store) };
-    expect(pressStands(on, 0, order(store))).toBe(true);
-    // Another opening of the same project (a copy: the same ids, the same order).
-    expect(store.open(store.getState().project).ok).toBe(true);
-    expect(pressStands(on, 1, order(store))).toBe(false);
-    const fresh = { opening: 1, order: order(store) };
-    // A move by keys or a button, and the Undo and Redo after it.
-    expect(store.dispatch(moveRoute(ids[2], 0)).ok).toBe(true);
-    expect(pressStands(fresh, 1, order(store))).toBe(false);
-    const moved = { opening: 1, order: order(store) };
+  it('tells a click no pointer made from a pointer\'s own, by its pointerId and type (Codex round 7, finding 2)', () => {
+    // A pointer's click carries its pointerId and type: Chromium's mouse is 1, Firefox's 0, a touch or pen its own.
+    expect(clickPointer({ pointerId: 1, pointerType: 'mouse' })).toBe(1);
+    expect(clickPointer({ pointerId: 0, pointerType: 'mouse' })).toBe(0);
+    expect(clickPointer({ pointerId: 7, pointerType: 'touch' })).toBe(7);
+    expect(clickPointer({ pointerId: 3, pointerType: 'pen' })).toBe(3);
+    // A key's, a script's click() or an assistive technology's: -1 and no type; an older MouseEvent: neither.
+    expect(clickPointer({ pointerId: -1, pointerType: '' })).toBeNull();
+    expect(clickPointer({ pointerId: 0, pointerType: '' })).toBeNull();
+    expect(clickPointer({})).toBeNull();
+  });
+  it('keeps a press only while the store holds the project it found, through the store (Codex round 6, finding 1; round 7, finding 1)', () => {
+    const { store, ids, points } = threeRoutes();
+    let found: Project | null = null;
+    let lost = 0;
+    const stop = watchPress(store, () => found, () => {
+      lost += 1;
+      found = null;
+    });
+    const press = () => {
+      found = store.getState().project;
+    };
+    // With no press held, a change abandons nothing.
+    expect(store.dispatch(renameStop(ids[0], points[0], 'Gate')).ok).toBe(true);
+    expect(lost).toBe(0);
+    // A selection keeps the project, so it keeps the press; so does a gesture opened and cancelled with no move.
+    press();
+    store.select({ route: ids[1], points: [] });
+    const still = store.begin('Nothing');
+    if (!still.ok) throw new Error('begin refused');
+    still.gesture.cancel();
+    expect(lost).toBe(0);
+    expect(pressStands(found ?? store.getState().project, store.getState().project)).toBe(true);
+    // A stop renamed then undone: the routes keep their order, and the press is lost at the rename.
+    expect(store.dispatch(renameStop(ids[0], points[1], 'Market')).ok).toBe(true);
+    expect(lost).toBe(1);
+    // An Undo alone, an Undo that leaves the route order as it was.
+    press();
     expect(store.undo().ok).toBe(true);
-    expect(pressStands(moved, 1, order(store))).toBe(false);
-    expect(pressStands(fresh, 1, order(store))).toBe(true);
+    expect(order(store)).toEqual([...ids]);
+    expect(lost).toBe(2);
+    // A Redo.
+    press();
     expect(store.redo().ok).toBe(true);
-    expect(pressStands(fresh, 1, order(store))).toBe(false);
-    expect(store.undo().ok).toBe(true);
-    // A route added, then taken away by an Undo, the pressed one among them.
+    expect(lost).toBe(3);
+    // A gesture's move, before any commit.
+    press();
+    const moving = store.begin('Move point');
+    if (!moving.ok) throw new Error('begin refused');
+    expect(moving.gesture.apply(renameStop(ids[0], points[2], 'Quay')).ok).toBe(true);
+    expect(lost).toBe(4);
+    moving.gesture.cancel();
+    // Another opening of the very project held: the same object back, so heard, not compared.
+    press();
+    expect(store.open(store.getState().project).ok).toBe(true);
+    expect(order(store)).toEqual([...ids]);
+    expect(lost).toBe(5);
+    // A move by keys or a button, and a route added.
+    press();
+    expect(store.dispatch(moveRoute(ids[2], 0)).ok).toBe(true);
+    press();
     expect(store.dispatch(addRoute()).ok).toBe(true);
-    const added = { opening: 1, order: order(store) };
-    expect(pressStands(fresh, 1, order(store))).toBe(false);
+    expect(lost).toBe(7);
+    // Once stopped, it watches nothing.
+    stop();
+    press();
     expect(store.undo().ok).toBe(true);
-    expect(pressStands(added, 1, order(store))).toBe(false);
-    // A step that leaves the order as it was (a point added) keeps the press.
-    expect(store.dispatch(addPoint(ids[1], { x: 0.3, y: 0.3, kind: 'stop' })).ok).toBe(true);
-    expect(pressStands(fresh, 1, order(store))).toBe(true);
+    expect(lost).toBe(7);
     expect(listChanged).toBe('Route not moved: the route list changed during the drag');
   });
 });

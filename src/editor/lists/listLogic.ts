@@ -5,7 +5,9 @@
 // The points list selects: a click or an arrow key selects one point, Shift extends a run from the anchor, Ctrl
 // (Command on a Mac) with a click or Space adds or takes away one. Points are not reordered here (stage 6, after the
 // owner's answer D324).
+import type { Project } from '../../adapters/io/format';
 import type { Selection } from '../store/selection';
+import type { Store } from '../store/store';
 
 /** A route's name in the lists: its place in the drawing order, from 1. */
 export const routeName = (index: number): string => `Route ${String(index + 1)}`;
@@ -64,19 +66,32 @@ export function pressOwns(held: number | null, pointer: number, kind: 'down' | '
   return kind === 'down' ? held === null : held === pointer;
 }
 
-/** What a held press on a route's row remembers of the list it began in (Codex round 6, finding 1): the project's
- *  opening (the store's Opens counted by the list) and the routes' order, by id. */
-export interface PressOn {
-  readonly opening: number;
-  readonly order: readonly string[];
-}
+/** Whether a held press on a route's row still stands (Codex round 7, finding 1): the store holds the very project
+ *  object the press found. A step, an Undo, a Redo or a gesture's move makes a new object, whatever it touches; a
+ *  selection or the transport keeps it. An Open may hand back the object it was given, so it is heard, not compared
+ *  (watchPress). */
+export const pressStands = (found: Project, now: Project): boolean => found === now;
 
-/** Whether a held press still stands: the same opening of the project, the routes in the same order. Otherwise the
- *  list changed under it (another project opened, even a copy with the same ids; an Undo or a Redo; a move by keys or
- *  a button; a route added or taken away, the pressed one among them), so it is abandoned and its release moves
- *  nothing (the words: listChanged). */
-export function pressStands(on: PressOn, opening: number, order: readonly string[]): boolean {
-  return on.opening === opening && on.order.length === order.length && on.order.every((id, index) => id === order[index]);
+/** Watches `store` for the press `found` gives (the project it found, or null with none held) and calls `lost` at the
+ *  first change to the project while one is held (Codex round 7, finding 1): at each change the store reports whose
+ *  project is not the one the press found, and at every step made, undone or redone and every Open heeded, so neither
+ *  an Open of the same project nor a change undone within one report slips by. The drag's own move comes after its
+ *  press has ended, and its drawing is the list's, never the store's. Gives back the call that stops watching. */
+export function watchPress(store: Pick<Store, 'getState' | 'subscribe' | 'heed'>, found: () => Project | null, lost: () => void): () => void {
+  const check = (always: boolean) => {
+    const press = found();
+    if (press !== null && (always || !pressStands(press, store.getState().project))) lost();
+  };
+  const quit = store.subscribe(() => {
+    check(false);
+  });
+  const deaf = store.heed(() => {
+    check(true);
+  });
+  return () => {
+    quit();
+    deaf();
+  };
 }
 
 /** What the status region says when a drag abandoned because the list changed under it is released. */
@@ -134,14 +149,22 @@ export function owe<Row>(owed: readonly Owed<Row>[], pointer: number, row: Row, 
   return [...owed.filter((each) => each.pointer !== pointer), { pointer, row, at }];
 }
 
-/** What a click on route row `row` does: `pointer` is the click's pointerId where the browser gives one (a
- *  PointerEvent click from a pointer), null where it does not (an older MouseEvent, or a click with no pointer behind
- *  it: an assistive technology's, a key's, a script's); `held`, the pointer holding a press; `owed`, the clicks owed
- *  nothing. A click spends the one owed for this very row within OWED_FOR, by its own pointer, or (with no pointerId)
- *  by whichever pointer owes it, and chooses nothing; a click on another row, or after the debt lapsed, spends none.
- *  Otherwise a click while a press is held is another pointer's and chooses nothing, and any other chooses. */
+/** The pointer behind a click, from its pointerId and pointerType (Codex round 7, finding 2), or null for a click no
+ *  pointer made. Chromium, Firefox (from 129) and WebKit (from 18.2) send clicks as PointerEvents: a pointer's carries
+ *  its own pointerId and type (Firefox's mouse is pointer 0), while a click from a key, a script's click() or an
+ *  assistive technology carries -1 and an empty type, and an older MouseEvent carries neither. */
+export function clickPointer(click: { readonly pointerId?: number; readonly pointerType?: string }): number | null {
+  return click.pointerId !== undefined && click.pointerId >= 0 && click.pointerType !== undefined && click.pointerType !== '' ? click.pointerId : null;
+}
+
+/** What a click on route row `row` does: `pointer` is the pointer behind it (clickPointer), null for none; `held`, the
+ *  pointer holding a press; `owed`, the clicks owed nothing. A click spends the one owed for this very row within
+ *  OWED_FOR by its own pointer, and chooses nothing; a click on another row, after the debt lapsed, or by another
+ *  pointer spends none. Otherwise a pointer's click while a press is held is another pointer's and chooses nothing.
+ *  A click no pointer made (a key's, a script's, an assistive technology's) is never owed, so it always chooses. */
 export function routeClick<Row>(pointer: number | null, row: Row, held: number | null, owed: readonly Owed<Row>[], at: number): { readonly choose: boolean; readonly spend: Owed<Row> | null } {
-  const spend = owed.find((each) => each.row === row && at - each.at <= OWED_FOR && (pointer === null || each.pointer === pointer)) ?? null;
+  if (pointer === null) return { choose: true, spend: null };
+  const spend = owed.find((each) => each.row === row && at - each.at <= OWED_FOR && each.pointer === pointer) ?? null;
   if (spend !== null) return { choose: false, spend };
   return { choose: held === null, spend: null };
 }

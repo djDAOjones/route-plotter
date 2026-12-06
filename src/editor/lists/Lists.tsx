@@ -8,10 +8,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Po
 import type { Announce } from '../kit/announce';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
+import type { Project } from '../../adapters/io/format';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, renameKey, renameStands, routeClick, routeKey, routeName, type Owed, type Press, type PressOn, type RenameOn } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, renameKey, renameStands, clickPointer, routeClick, routeKey, routeName, watchPress, type Owed, type Press, type RenameOn } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -40,14 +41,14 @@ const pressOf = (event: Held, mac: boolean): Press => ({
 type Drop = ReturnType<typeof dropPlace>;
 
 /** A press held on a route's row: its pointer and row, the route and its place, where the press began (`y`), the list
- *  it began in (PressOn), whether it is a drag yet and where it would land. */
+ *  it began in (`found`, the project the store held: pressStands), whether it is a drag yet and where it would land. */
 interface Hold {
   readonly pointer: number;
   readonly row: HTMLElement;
   readonly id: string;
   readonly from: number;
   readonly y: number;
-  readonly on: PressOn;
+  readonly found: Project;
   readonly moved: boolean;
   readonly at: Drop;
 }
@@ -68,9 +69,6 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   // press itself (Hold) is kept in a ref, so each handler reads it as it is now, never as the last drawing left it.
   const [drag, setDrag] = useState<{ readonly id: string; readonly at: Drop; readonly moved: boolean } | null>(null);
   const hold = useRef<Hold | null>(null);
-  // Codex round 6, finding 1: the store's Opens, counted (as the points list counts them for a rename), so a press
-  // belongs to one opening of one project and one order of its routes (PressOn; pressStands).
-  const opening = useRef(0);
   // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
   // the press was moved off it or dragged; such a press is abandoned or a move, never a selection. Codex round 6,
   // finding 3: each such click is owed nothing by its own pointer and row (Owed; routeClick), forgotten at the next
@@ -87,7 +85,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   };
   // A held press given up: drawn no more, its pointer's capture let go, and the pointer loose until it rises (its
   // click then owed nothing; `says`, if any, said then: a drag's, never a still press's). Codex round 6: another project opened or the list changed
-  // under it (heed, below), its capture lost with no release heard, or its pointer pressing again with its up unheard.
+  // under it (watchPress, below), its capture lost with no release heard, or its pointer pressing again with its up unheard.
   const abandon = useCallback((says: string | null) => {
     const press = hold.current;
     if (press === null) return;
@@ -96,13 +94,17 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     loose.current.set(press.pointer, { row: press.row, says });
     if (press.row.hasPointerCapture(press.pointer)) press.row.releasePointerCapture(press.pointer);
   }, []);
+  // Codex round 7, finding 1: any change to the project while a press is held, whatever it touches, abandons the press
+  // at once (watchPress).
   useEffect(
     () =>
-      store.heed((heard) => {
-        if (heard.kind === 'open') opening.current += 1;
-        const press = hold.current;
-        if (press !== null && !pressStands(press.on, opening.current, orderOf(store))) abandon(press.moved ? listChanged : null);
-      }),
+      watchPress(
+        store,
+        () => hold.current?.found ?? null,
+        () => {
+          abandon(hold.current?.moved === true ? listChanged : null);
+        },
+      ),
     [store, abandon],
   );
   useEffect(() => {
@@ -207,10 +209,11 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               className={`rp-list-row${lands !== null ? ` rp-list-row--lands rp-list-row--lands-${lands}` : ''}${drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''}`}
               onClick={(event) => {
                 // A click owed nothing on this row (an abandoned press, a drag, an ignored pointer) and one while another
-                // pointer holds a press choose nothing (routeClick). A click with no pointerId (an older MouseEvent, or
-                // Chromium's -1 for a click no pointer made) answers only for one owed on this same row, just before.
+                // pointer holds a press choose nothing (routeClick). A click no pointer made (pointerId -1 and no type, or
+                // an older MouseEvent: a key's, a script's, an assistive technology's) owes nothing and always chooses
+                // (Codex round 7, finding 2: clickPointer).
                 const native: Event = event.nativeEvent;
-                const click = routeClick(native instanceof globalThis.PointerEvent && native.pointerId >= 0 ? native.pointerId : null, event.currentTarget, holding(), owed.current, event.timeStamp);
+                const click = routeClick(native instanceof globalThis.PointerEvent ? clickPointer(native) : null, event.currentTarget, holding(), owed.current, event.timeStamp);
                 const spend = click.spend;
                 if (spend !== null) owed.current = owed.current.filter((each) => each !== spend);
                 if (click.choose) choose(route.id);
@@ -250,7 +253,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 const order = orderOf(store);
                 const from = order.indexOf(route.id);
                 const at = { to: from, edge: null };
-                hold.current = { pointer: event.pointerId, row, id: route.id, from, y: event.clientY, on: { opening: opening.current, order }, moved: false, at };
+                hold.current = { pointer: event.pointerId, row, id: route.id, from, y: event.clientY, found: store.getState().project, moved: false, at };
                 setDrag({ id: route.id, at, moved: false });
               }}
               onPointerMove={(event) => {
@@ -272,7 +275,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 setDrag(null);
                 if (press.moved || off) owed.current = owe(owed.current, event.pointerId, press.row, event.timeStamp);
                 if (!press.moved) return;
-                if (!pressStands(press.on, opening.current, orderOf(store))) announce(listChanged);
+                if (!pressStands(press.found, store.getState().project)) announce(listChanged);
                 else if (to === null) announce('Route not moved: dropped outside the list');
                 else move(press.id, to.to);
               }}
