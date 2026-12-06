@@ -137,6 +137,16 @@ const pointRows = async (page) => (await page.locator(POINTS_LIST).ariaSnapshot(
 const RENAME = '#stop-rename';
 const RENAMED = 'Stop renamed';
 const RENAME_HELP = 'Enter saves the label; Escape leaves it as it was.';
+// Codex round 3, finding 3: a label over the model's 100,000 characters is refused, and the field shows why under it
+// (listLogic.ts's labelProblem), tied to it as Carbon's invalid state ties it: aria-invalid, and aria-errormessage
+// naming the words under the field (Carbon 1.x's TextInput; its helper text, by aria-describedby, gives way to them).
+const TOO_LONG = 'That label is too long: a label holds at most 100,000 characters. Shorten it and press Enter again.';
+// The rename field's error as the page shows it: aria-invalid, and the visible words of what it names as its error
+// message or its description.
+const renameError = (page) => page.locator(RENAME).evaluate((e) => ({
+  invalid: e.getAttribute('aria-invalid') === 'true',
+  shown: `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((n) => n && n.getBoundingClientRect().height > 0).map((n) => (n.textContent ?? '').trim()),
+}));
 // Codex round 2, finding 2 (1.4.10): Stop 1 given a label of 600 characters with no space (the model takes up to
 // 100,000), by F2 and Enter; true when its words wrap inside its row, the row stands inside the points list, the list
 // inside the window, and the page has no sideways scroll.
@@ -177,6 +187,48 @@ const swipeFromPointRow = async (page) => {
 };
 // The centre of a locator's box, where a press lands.
 const centreOf = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+// Codex round 3, finding 2: the contrast check's moment of a route row dragged, its press held (helpers.ts, moments).
+// In the shell, Route 1's row pressed by the mouse and moved 12 px down, still over it: the row carries its drag
+// state, or the reach throws. Its marks: the row's outline, what alone shows the drag, against the row's own
+// background and against the list's behind it, each the nearest opaque background. Escape and the release after.
+const ROUTE_DRAGGED = {
+  name: 'Route 1 dragged, the press held',
+  reach: async ({ page }) => {
+    const row = page.locator(ROUTE_OPTION).first(), c = await centreOf(row);
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.mouse.move(c.x, c.y + 6, { steps: 2 });
+    await page.mouse.move(c.x, c.y + 12, { steps: 2 });
+    if (!(await row.evaluate((e) => e.classList.contains('rp-list-row--dragged')))) throw new Error("the press did not drag Route 1's row");
+    return row.evaluate((e) => {
+      const parse = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
+      const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const opaque = (n) => { for (; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c[3] === 1) return c; } return [255, 255, 255, 1]; };
+      const s = getComputedStyle(e), line = parse(s.outlineColor);
+      if (s.outlineStyle === 'none' || parseFloat(s.outlineWidth) < 1 || !line || line[3] < 1) return [{ mark: `the dragged row's outline (${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor})`, ratio: NaN }];
+      const own = opaque(e), behind = opaque(e.parentElement);
+      return [[`its own background rgb(${own.slice(0, 3).join(', ')})`, own], [`the list's behind it rgb(${behind.slice(0, 3).join(', ')})`, behind]].map(([what, bg]) => ({ mark: `the dragged row's ${s.outlineWidth} outline ${s.outlineColor} against ${what}`, ratio: ratio(line, bg) }));
+    });
+  },
+  leave: async ({ page }) => { await page.keyboard.press('Escape'); await page.mouse.up(); },
+};
+// Codex round 3, finding 3: the contrast check's moment of a refused label. In pen-drawn, F2 on Stop 1's row, a label
+// of 100,001 characters filled and Enter pressed: the field stays open, aria-invalid, and shows TOO_LONG under it, or
+// the reach throws. It returns no mark: what shows the moment is the error's words, read with the page's text.
+const RENAME_REFUSED = {
+  name: "Stop 1's rename refused, its error shown",
+  reach: async ({ page }) => {
+    await page.locator(POINT_OPTION).first().focus();
+    await page.keyboard.press('F2');
+    await page.locator(RENAME).fill('x'.repeat(100_001));
+    await page.keyboard.press('Enter');
+    const shown = await page.waitForFunction(() => document.querySelector('#stop-rename')?.getAttribute('aria-invalid') === 'true', undefined, { timeout: 2000 }).then(() => true, () => false);
+    const error = shown ? await renameError(page) : { invalid: false, shown: [] };
+    if (!error.invalid || !error.shown.includes(TOO_LONG)) throw new Error(`the refused label showed ${JSON.stringify(error)}, not "${TOO_LONG}" under the field`);
+    return [];
+  },
+};
 // One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
 const undoOnce = async (page) => {
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
@@ -1450,6 +1502,8 @@ const PROJECT = {
       path: '/',
       setAside: PREVIEW_ASIDE,
       setup: settled,
+      // Codex round 3, finding 2: the contrast check reads the page again while Route 1's row is dragged.
+      moments: [ROUTE_DRAGGED],
       snapshot: [
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
@@ -1624,6 +1678,8 @@ const PROJECT = {
       name: 'pen-drawn',
       path: '/',
       setAside: PEN_DRAWN_ASIDE,
+      // Codex round 3, finding 3: the contrast check reads the page again while a refused label's error shows.
+      moments: [RENAME_REFUSED],
       setup: async ({ page }) => {
         await settled({ page });
         if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
@@ -5364,9 +5420,13 @@ const PROJECT = {
       // NOT_MOVED and changes nothing. (4) Route 1 chosen, "Move route down" pressed reads MOVED_ROWS with Route 2 chosen
       // and says MOVED_LAST; one Undo puts it back. (5) Codex round 2, finding 1: with Route 1 chosen, Route 2's row
       // pressed and dragged onto Route 1's, Escape pressed and the press released outside the list reads TWO_ROUTES with
-      // Route 1 still chosen and says DRAG_CANCELLED: the abandoned press neither moves nor selects. Planted faults (kept
-      // outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its press's down;
-      // Escape ending the drag without abandoning the press.
+      // Route 1 still chosen and says DRAG_CANCELLED: the abandoned press neither moves nor selects. (6) Codex round 3,
+      // finding 1, in Chromium by its own touch events (CDP), each finger its own pointerId: one finger drags Route 2's
+      // row onto Route 1's and holds it; a second presses the dragged row, is carried onto Route 1's and lifts; a third
+      // taps Route 1's row; after each, TWO_ROUTES with Route 1 chosen and nothing said; then the first, carried outside
+      // the list and lifted, says NOT_MOVED: the drag stayed the first finger's. Planted faults (kept outside the code)
+      // turn it red alone: "Move route up" moving nothing; the button moving on its press's down; Escape ending the
+      // drag without abandoning the press; any pointer's down taking the press over.
       name: 'route-order-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -5433,8 +5493,43 @@ const PROJECT = {
         await page.waitForTimeout(400);
         const escaped = await routeRows(page);
         if (!same(escaped, chosen(TWO_ROUTES, 0)) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${DRAG_CANCELLED}"`);
+        // (6) Codex round 3, finding 1: a second finger while the first holds a drag, by Chromium's own touch events.
+        let fingers = 'not run: this engine has no synthesised touch here';
+        if (page.context().browser()?.browserType().name() === 'chromium') {
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the cancelled drag');
+          const cdp = await page.context().newCDPSession(page);
+          const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+          const r1 = await centreOf(rows.nth(0)), r2 = await centreOf(rows.nth(1)), box1 = await rows.nth(0).boundingBox();
+          const onto = { x: r2.x, y: box1.y + box1.height / 4 }, along = (i) => ({ x: r2.x, y: r2.y + ((onto.y - r2.y) * i) / 6 });
+          const first = (p) => ({ ...p, id: 0 });
+          const unchanged = async (what) => {
+            await page.waitForTimeout(300);
+            const now = await routeRows(page), words = await said(page);
+            if (!same(now, chosen(TWO_ROUTES, 0)) || words !== '') cancel.push(`${what} read ${JSON.stringify(now)} and said ${JSON.stringify(words)}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and nothing: a second finger acted on the first's drag`);
+          };
+          // The first finger presses Route 2's row and drags it onto Route 1's upper half, and holds it there.
+          await touch('touchStart', [first(r2)]);
+          for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first(along(i))]);
+          // A second finger presses the dragged row too, is carried onto Route 1's and lifts there: no move.
+          await touch('touchStart', [first(onto), { ...r2, id: 1 }]);
+          for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first(onto), { ...along(i), id: 1 }]);
+          await touch('touchEnd', [{ ...onto, id: 1 }]);
+          await unchanged('a second finger on the dragged row, carried onto Route 1 and lifted');
+          // A third presses Route 1's row and lifts: it neither takes the drag over nor chooses anything.
+          await touch('touchStart', [first(onto), { ...r1, id: 2 }]);
+          await touch('touchEnd', [{ ...r1, id: 2 }]);
+          await unchanged("a third finger's tap on Route 1's row");
+          // The first, still holding the drag, carried outside the list and lifted: its drop, refused there.
+          await touch('touchMove', [first(off)]);
+          await touch('touchEnd', []);
+          const keptSaid = await comesToWords(page, NOT_MOVED);
+          const kept = await routeRows(page);
+          if (!same(kept, chosen(TWO_ROUTES, 0)) || !keptSaid) cancel.push(`the first finger, lifted outside the list after the others, read ${JSON.stringify(kept)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${NOT_MOVED}": the drag was not still the first finger's`);
+          await cdp.detach();
+          fingers = `with one finger holding Route 2's drag over Route 1, a second finger pressing the dragged row and lifting over Route 1, and a third tapping Route 1's row, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"`;
+        }
         record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}"; one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
-        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, abandoned by Escape and released outside the list says "${DRAG_CANCELLED}", moves nothing and leaves Route 1 chosen`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, abandoned by Escape and released outside the list says "${DRAG_CANCELLED}", moves nothing and leaves Route 1 chosen; ${fingers}`);
       },
     },
     {
@@ -5538,8 +5633,10 @@ const PROJECT = {
       // 2 chosen), its row focused: Shift+Up moves focus to Stop 1 and chooses both; Down chooses Stop 2 alone; the
       // platform's command key (Cmd on a Mac, Ctrl elsewhere) with Up moves focus to Stop 1 and chooses nothing new;
       // with Space it adds Stop 1, and again takes it away; Space alone chooses Stop 1 alone; Shift+End chooses the run
-      // to the end. The list's help names that key as the platform does ("Command" on a Mac, "Ctrl" elsewhere). A planted
-      // fault (kept outside the code) turns it red alone: Ctrl or Command with Space choosing one, not adding it.
+      // to the end. Codex round 3, finding 4: then Up, Down, Home and End on Route 1's row (the one route, chosen) keep
+      // both stops chosen and focus on the row. The list's help names that key as the platform does ("Command" on a Mac,
+      // "Ctrl" elsewhere). Planted faults (kept outside the code) turn it red alone: Ctrl or Command with Space choosing
+      // one, not adding it; an arrow that lands on the chosen route choosing it again with no points.
       name: 'points-select-by-keys',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -5564,10 +5661,20 @@ const PROJECT = {
           if (!same(await pointRows(page), want)) wrong.push(`${key} read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(want)}`);
           if (!(await rows.nth(at).evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} focus was not on Stop ${at + 1}'s row`);
         }
+        // Codex round 3, finding 4: the one route, already chosen, its row focused: Up (on the first row), Down (on the
+        // last), Home and End each land on it, and keep both stops chosen and focus on the row.
+        const both = ['Stop 1 [selected]', 'Stop 2 [selected]'], route = page.locator(ROUTE_OPTION).first();
+        await route.focus();
+        for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End']) {
+          await page.keyboard.press(key);
+          await page.waitForTimeout(100);
+          if (!same(await pointRows(page), both)) wrong.push(`${key} on Route 1's row, the route already chosen, read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(both)}: it cleared the chosen points`);
+          if (!(await route.evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} on Route 1's row focus was not on it`);
+        }
         const word = process.platform === 'darwin' ? 'Command' : 'Ctrl';
         const help = await page.locator(POINTS_LIST).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
         if (!help.includes(`${word} with a click or Space`)) wrong.push(`the points list's help reads ${JSON.stringify(help)}, not naming ${word}`);
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; the help names ${word}`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`);
       },
     },
     {
@@ -5578,9 +5685,12 @@ const PROJECT = {
       // Escape carrying isComposing (each dispatched on the field, as Playwright has no input method) leave the field
       // open with "Market" in it, the row's name and the status unchanged. Enter then saves: the field closes, the row
       // reads "Stop 1, Market", focus is on it and "Stop renamed" is said. F2 again, " Square" typed and Escape: the field
-      // closes, the name unchanged, focus on the row. One Undo reads "Stop 1" again. A double-click on Stop 2's row opens
-      // "Rename Stop 2", focused; Escape gives focus back to that row. A planted fault (kept outside the code) turns it
-      // red alone: the composition check left out.
+      // closes, the name unchanged, focus on the row. One Undo reads "Stop 1" again. Codex round 3, finding 3: F2, a label
+      // of 100,001 characters and Enter leave the field open and focused, aria-invalid, TOO_LONG shown under it as its
+      // error message, said, and the row's name unchanged; "Market" filled clears the error; refused again, Escape closes
+      // the field and the error with it, the name unchanged and focus on the row. A double-click on Stop 2's row opens
+      // "Rename Stop 2", focused; Escape gives focus back to that row. Planted faults (kept outside the code) turn it red
+      // alone: the composition check left out; the refusal announced with no error under the field.
       name: 'stop-rename',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -5616,6 +5726,32 @@ const PROJECT = {
           await page.waitForTimeout(150);
           if ((await field.count()) || (await name0()) !== 'Stop 1, Market' || !(await onRow(0))) wrong.push(`Escape did not cancel: the field ${(await field.count()) ? 'stayed' : 'closed'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it`);
           if (!(await undoOnce(page)) || (await name0()) !== 'Stop 1') wrong.push(`one Undo read ${JSON.stringify(await name0())}, not "Stop 1"`);
+          // Codex round 3, finding 3: a label of 100,001 characters refused, the error visible under the field and tied
+          // to it, cleared by a label short enough again; refused again, cleared as Escape closes the field.
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
+          for (const clear of ['a shorter label', 'Escape']) {
+            await rows.nth(0).focus();
+            await page.keyboard.press('F2');
+            await field.fill('x'.repeat(100_001));
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(150);
+            const refused = (await field.count()) ? await renameError(page) : null;
+            if (!refused || !(await focusOn(page, RENAME)) || !refused.invalid || !refused.shown.includes(TOO_LONG) || (await name0()) !== 'Stop 1' || !(await comesToWords(page, TOO_LONG))) wrong.push(`Enter with a label of 100,001 characters (before ${clear}): the field ${refused ? `stayed, aria-invalid ${refused.invalid}, describing it ${JSON.stringify(refused.shown.map((t) => t.slice(0, 80)))}` : 'closed'}, focus ${(await focusOn(page, RENAME)) ? '' : 'not '}in it, the row read ${JSON.stringify(await name0())}, the status ${JSON.stringify((await said(page)).slice(0, 80))}; not open with "${TOO_LONG}" shown under it and the label unchanged`);
+            if (clear === 'Escape') {
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+              const left = await page.evaluate(([w, st]) => [...document.querySelectorAll('body *')].some((n) => n.children.length === 0 && !n.closest(st) && n.textContent?.trim() === w && n.getBoundingClientRect().height > 0), [TOO_LONG, STATUS]);
+              if ((await field.count()) || left || (await name0()) !== 'Stop 1' || !(await onRow(0))) wrong.push(`Escape after the refusal: the field ${(await field.count()) ? 'stayed' : 'closed'}, the error ${left ? 'still shown' : 'gone'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it`);
+            } else {
+              await field.fill('Market');
+              await page.waitForTimeout(150);
+              const after = await renameError(page);
+              if (after.invalid || after.shown.includes(TOO_LONG)) wrong.push(`a label short enough again left the field ${JSON.stringify(after)}: the error stayed`);
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+            }
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the refusal');
+          }
         }
         const second = await centreOf(rows.nth(1));
         await page.mouse.dblclick(second.x, second.y);
@@ -5623,7 +5759,7 @@ const PROJECT = {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(150);
         if ((await field.count()) || !(await onRow(1))) wrong.push('Escape in the field a double-click opened did not close it and give focus back to Stop 2\'s row');
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'a stop is renamed by keys alone: F2 on its row opens "Rename Stop 1" under the points list, outside it, focused; while composing, Enter (isComposing, or key code 229) and Escape (isComposing) leave it open and change nothing; Enter saves ("Stop 1, Market", "Stop renamed" said, focus back on the row), Escape cancels with focus back on the row, and one Undo takes the label away; a double-click opens it too and Escape gives focus back to the row');
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `a stop is renamed by keys alone: F2 on its row opens "Rename Stop 1" under the points list, outside it, focused; while composing, Enter (isComposing, or key code 229) and Escape (isComposing) leave it open and change nothing; Enter saves ("Stop 1, Market", "Stop renamed" said, focus back on the row), Escape cancels with focus back on the row, and one Undo takes the label away; a label of 100,001 characters is refused with "${TOO_LONG}" shown under the field, tied to it by aria-errormessage and aria-invalid, the label unchanged, the error gone once the text is short enough or Escape closes the field; a double-click opens it too and Escape gives focus back to the row`);
       },
     },
     {

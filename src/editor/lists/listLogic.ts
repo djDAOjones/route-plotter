@@ -49,6 +49,21 @@ export function routeKey(press: Press, at: number, count: number): RouteKey {
   return null;
 }
 
+/** The selection a choice of route `id` makes: that route, none of its points chosen; or null when it is the route
+ *  already chosen, so a click, Space, Enter or an arrow key that lands on it (Up on the first row, Down on the last)
+ *  keeps the points chosen on it (Codex round 3, finding 4). */
+export function chooseRoute(selection: Selection, id: string): Selection | null {
+  return selection.route === id ? null : { route: id, points: [] };
+}
+
+/** Whether a pointer event on the route list's rows belongs to the press (Codex round 3, finding 1). While one
+ *  pointer holds a press (`held`, its pointerId), only that pointer's moves, release and cancel do, and another
+ *  pointer's down, move, release or cancel is ignored, so a second finger can neither take the drag over nor finish
+ *  or abandon it; with none held, only a down does, and starts one. */
+export function pressOwns(held: number | null, pointer: number, kind: 'down' | 'move' | 'up' | 'cancel'): boolean {
+  return kind === 'down' ? held === null : held === pointer;
+}
+
 /** Whether "Move route up" and "Move route down" are off for the selected route at `at` (-1 for none) of `count`, and
  *  the words that say why while either is (2.5.7's single-pointer way to reorder; the reason describes the button that
  *  is off, as Play's does). */
@@ -58,6 +73,12 @@ export function moveOff(at: number, count: number): { readonly up: boolean; read
   if (at === 0) return { up: true, down: false, why: `${routeName(at)} is drawn first, so it cannot move up.` };
   if (at === count - 1) return { up: false, down: true, why: `${routeName(at)} is drawn last, so it cannot move down.` };
   return { up: false, down: false, why: null };
+}
+
+/** The visible error under the rename field for a label of `length` characters the store refused, or null when the
+ *  label is within `max` (Codex round 3, finding 3: what happened and what to do next, tied to the field). */
+export function labelProblem(length: number, max: number): string | null {
+  return length > max ? `That label is too long: a label holds at most ${max.toLocaleString('en-GB')} characters. Shorten it and press Enter again.` : null;
 }
 
 /** What a key does in the rename field: save, cancel, or nothing. While an input method composes text (`composing`:

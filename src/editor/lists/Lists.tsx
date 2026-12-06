@@ -10,7 +10,8 @@ import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
-import { clickSelect, dropPlace, moveOff, movedWords, pointKey, pointName, renameKey, routeKey, routeName, type Press } from './listLogic';
+import { LIMITS } from '../../core/config/limits';
+import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName, type Press } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -49,6 +50,16 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   // the press was moved off it or dragged; such a press is abandoned or a move, never a selection.
   const abandoned = useRef(false);
   const held = useRef<{ readonly row: HTMLElement; readonly pointer: number } | null>(null);
+  // Codex round 3, finding 1: the pointer that holds the press, while its row still holds it (a row taken out of the
+  // page, or a capture lost with no release heard, holds nothing, so the next press is not refused for ever).
+  const holding = (): number | null => {
+    const press = held.current;
+    return press !== null && press.row.isConnected && press.row.hasPointerCapture(press.pointer) ? press.pointer : null;
+  };
+  const choose = (id: string) => {
+    const next = chooseRoute(state.selection, id);
+    if (next !== null) store.select(next);
+  };
   // 2.5.2 (Codex round 2): Escape while a route is pressed abandons the press, wherever focus is (a touch press moves
   // none): the row lets the pointer go, and the click that may follow selects nothing and moves nothing. An open drag
   // owns Escape before the selection (shell/keydown.ts), so the page's listener never hears it.
@@ -126,7 +137,9 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                   abandoned.current = false;
                   return;
                 }
-                if (!selected) store.select({ route: route.id, points: [] });
+                // A click while a press is held is another pointer's (a second finger's): it chooses nothing.
+                if (holding() !== null) return;
+                choose(route.id);
               }}
               onKeyDown={(event) => {
                 const key = routeKey(pressOf(event, mac), index, routes.length);
@@ -134,29 +147,28 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 event.preventDefault();
                 event.stopPropagation();
                 if (key.act === 'move') move(route.id, key.to);
-                else if (key.act === 'select') {
-                  if (!selected) store.select({ route: route.id, points: [] });
-                } else {
+                else if (key.act === 'select') choose(route.id);
+                else {
                   const next = routes[key.to];
-                  if (next !== undefined) store.select({ route: next.id, points: [] });
+                  if (next !== undefined) choose(next.id);
                   focusRow(key.to);
                 }
               }}
               onPointerDown={(event) => {
-                if (event.button !== 0) return;
+                if (event.button !== 0 || !pressOwns(holding(), event.pointerId, 'down')) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 held.current = { row: event.currentTarget, pointer: event.pointerId };
                 abandoned.current = false;
                 setDrag({ id: route.id, from: index, at: index, moved: false, y: event.clientY });
               }}
               onPointerMove={(event) => {
-                if (drag?.id !== route.id) return;
+                if (drag?.id !== route.id || !pressOwns(held.current?.pointer ?? null, event.pointerId, 'move')) return;
                 // A hand's tremor in a click (under 4 px) is not a drag.
                 if (!drag.moved && Math.abs(event.clientY - drag.y) < 4) return;
                 setDrag({ ...drag, at: placeAt(event), moved: true });
               }}
               onPointerUp={(event) => {
-                if (drag?.id !== route.id) return;
+                if (drag?.id !== route.id || !pressOwns(held.current?.pointer ?? null, event.pointerId, 'up')) return;
                 const to = placeAt(event);
                 const row = event.currentTarget.getBoundingClientRect();
                 const off = event.clientX < row.left || event.clientX > row.right || event.clientY < row.top || event.clientY > row.bottom;
@@ -167,7 +179,8 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 if (to === null) announce('Route not moved: dropped outside the list');
                 else move(route.id, to);
               }}
-              onPointerCancel={() => {
+              onPointerCancel={(event) => {
+                if (!pressOwns(held.current?.pointer ?? null, event.pointerId, 'cancel')) return;
                 abandoned.current = true;
                 held.current = null;
                 setDrag(null);
@@ -232,6 +245,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const [focused, setFocused] = useState(0);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  // Codex round 3, finding 3: a refused label's error, shown under the field by Carbon's own invalid state (tied to it
+  // by aria-describedby, aria-invalid set) until the text is short enough again or the field closes.
+  const [problem, setProblem] = useState<string | null>(null);
   // Focus moves into the rename field once, as it opens; a stable callback, so a redraw while it is open never pulls
   // focus back from wherever the user has moved it.
   const focusOnOpen = useCallback((input: HTMLInputElement | null) => {
@@ -253,6 +269,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       return;
     }
     setDraft(point.label);
+    setProblem(null);
     setRenaming(point.id);
   };
   if (route.points.length === 0) {
@@ -286,6 +303,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const renamed = route.points.findIndex((point) => point.id === renaming);
   const finishRename = (index: number) => {
     setRenaming(null);
+    setProblem(null);
     requestAnimationFrame(() => {
       focusRow(index);
     });
@@ -345,8 +363,11 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           helperText="Enter saves the label; Escape leaves it as it was."
           size="lg"
           value={draft}
+          invalid={problem !== null}
+          invalidText={problem ?? undefined}
           onChange={(event) => {
             setDraft(event.target.value);
+            if (problem !== null && labelProblem(event.target.value.length, LIMITS.textLength) === null) setProblem(null);
           }}
           onKeyDown={(event) => {
             const point = route.points[renamed];
@@ -357,7 +378,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             if (act === 'save') {
               const outcome = store.dispatch(renameStop(route.id, point.id, draft));
               if (!outcome.ok) {
-                announce('That label is too long. Shorten it and press Enter again.');
+                const words = labelProblem(draft.length, LIMITS.textLength);
+                setProblem(words);
+                announce(words ?? refused('rename the stop'));
                 return;
               }
               if (outcome.changed) announce('Stop renamed');

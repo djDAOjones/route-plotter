@@ -4,7 +4,7 @@ import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createStore } from '../store/store';
 import { moveRoute, renameStop } from './commands';
-import { clickSelect, dropPlace, moveOff, movedWords, pointKey, pointName, renameKey, routeKey, routeName } from './listLogic';
+import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -85,6 +85,27 @@ describe('the route list', () => {
     expect(moveOff(0, 1)).toEqual({ up: true, down: true, why: 'With one route, there is no order to change.' });
     expect(moveOff(-1, 1)).toEqual({ up: true, down: true, why: 'With one route, there is no order to change.' });
   });
+  it('keeps the chosen points when a key or a click lands on the route already chosen (Codex round 3, finding 4)', () => {
+    const { store, ids, points } = threeRoutes();
+    store.select({ route: ids[0], points: [points[1], points[2]] });
+    // Up on the first row clamps to it, as Down on the last does: the choice is the route already chosen.
+    const up = routeKey({ ...press, key: 'ArrowUp' }, 0, 3);
+    expect(up).toEqual({ act: 'focus', to: 0 });
+    expect(chooseRoute(store.getState().selection, ids[up?.to ?? -1] ?? '')).toBeNull();
+    expect(chooseRoute(store.getState().selection, ids[0])).toBeNull();
+    expect(chooseRoute(store.getState().selection, ids[1])).toEqual({ route: ids[1], points: [] });
+    expect(chooseRoute({ route: null, points: [] }, ids[0])).toEqual({ route: ids[0], points: [] });
+  });
+  it('lets only the pointer that holds a press move, finish or abandon it (Codex round 3, finding 1)', () => {
+    // None held: a down starts a press; nothing else belongs to one.
+    expect(pressOwns(null, 1, 'down')).toBe(true);
+    for (const kind of ['move', 'up', 'cancel'] as const) expect(pressOwns(null, 1, kind)).toBe(false);
+    // Pointer 1 holds it: a second pointer's down cannot take it over, nor its move, release or cancel touch it.
+    for (const kind of ['down', 'move', 'up', 'cancel'] as const) expect(pressOwns(1, 2, kind)).toBe(false);
+    // The holder's own move, release and cancel do; its own second down (none is sent) starts nothing.
+    for (const kind of ['move', 'up', 'cancel'] as const) expect(pressOwns(1, 1, kind)).toBe(true);
+    expect(pressOwns(1, 1, 'down')).toBe(false);
+  });
   it('drops on the row under the pointer, and nowhere outside the list', () => {
     const rows = [{ top: 0, bottom: 44 }, { top: 44, bottom: 88 }, { top: 88, bottom: 132 }];
     expect(dropPlace(rows, true, 50)).toBe(1);
@@ -116,6 +137,11 @@ describe('the points list', () => {
     expect(pointKey({ ...press, key: ' ', command: true }, 1, 3)).toEqual({ act: 'select', select: 'toggle' });
     expect(pointKey({ ...press, key: 'F2' }, 1, 3)).toEqual({ act: 'rename' });
     expect(pointKey({ ...press, key: 'ArrowUp', alt: true }, 1, 3)).toBeNull();
+  });
+  it('says what is wrong with a label too long, and nothing for one within the limit (Codex round 3, finding 3)', () => {
+    expect(labelProblem(100_001, 100_000)).toBe('That label is too long: a label holds at most 100,000 characters. Shorten it and press Enter again.');
+    expect(labelProblem(100_000, 100_000)).toBeNull();
+    expect(labelProblem(0, 100_000)).toBeNull();
   });
   it('saves a rename by Enter and cancels it by Escape, neither while an input method composes', () => {
     expect(renameKey('Enter', false)).toBe('save');

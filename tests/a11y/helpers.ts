@@ -60,7 +60,7 @@ export const test = base.extend<{ a11yBrowser: void }>({
 });
 export { expect };
 
-export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
+export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; moments?: { name: string; reach: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]>; leave?: (a: { page: Page }) => Promise<void> }[]; snapshot?: string; snapshotRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
 export async function open(page: Page, state: State) {
   await page.goto(state.path);
   if (state.setup) await state.setup({ page });
@@ -483,6 +483,28 @@ export async function contrastRows(page: Page, state: State): Promise<Rows> {
     }
     measuredWords.push(read.map((m) => `${m?.mark} ${Number.isFinite(m?.ratio) ? short(m.ratio) : String(m?.ratio)}:1`).join(', '));
   }
+  // CORE-12 (Codex round 3, findings 2 and 3): a state may declare moments it passes through that no reading above
+  // meets: a route row dragged while the press is held, a refused label's error under its field. Each is reached
+  // afresh, after every other reading, and the page's text read again as it stands then, each piece named with the
+  // moment, for 1.4.3 and 1.4.6; the marks its reach returns (what alone shows the moment) are held to 3:1 for 1.4.11
+  // as a measure's are. A reach checks that it got there and throws if not; a moment that throws fails 1.4.11, so a
+  // moment never reached is never a pass.
+  const momentText: typeof text = [], momentWords: string[] = [];
+  for (const m of state.moments ?? []) {
+    try {
+      await open(page, state);
+      const marks = await m.reach({ page });
+      const again = await contrastPairs(page, declared.map((d) => d.selector));
+      momentText.push(...again.text.map((t) => ({ ...t, el: `${t.el} (${m.name})` })));
+      unresolved.push(...again.unresolved);
+      for (const k of marks) {
+        if (!Number.isFinite(k.ratio)) measureFails.push(`moment "${m.name}": ${k.mark} gave no ratio (${String(k.ratio)})`);
+        else if (k.ratio < 3) measureFails.push(`moment "${m.name}": ${k.mark} ${short(k.ratio)}:1, under 3:1`);
+      }
+      momentWords.push(`${m.name}: its text read again (${again.text.length} piece(s))${marks.length ? `, ${marks.map((k) => `${k.mark} ${short(k.ratio)}:1`).join(', ')}` : ''}`);
+      if (m.leave) await m.leave({ page });
+    } catch (e) { measureFails.push(`moment "${m.name}": its reach threw: ${String((e as Error)?.message ?? e).split('\n')[0].slice(0, 160)}`); }
+  }
   // Declarations without a measure read as before; one with a measure says its marks were measured, the rest of the
   // graphic still set aside with its reason.
   const anyMeasured = measuredWords.some(Boolean);
@@ -491,10 +513,10 @@ export async function contrastRows(page: Page, state: State): Promise<Rows> {
   const open1411 = [...graphicsUnresolved, ...cues.unresolved];
   const rows: Rows = {
     // contrast.mjs judges the text: what WCAG exempts set aside, a text shadow measured or a review, no pair not run.
-    '1.4.3': textRow(text, 4.5, 3, unresolved),
-    '1.4.11': fail1411.length ? verdict(fail1411, '') : open1411.length ? { state: 'not_run', reason: `unresolved: ${open1411.slice(0, 5).join('; ')}` } : { state: 'pass', reason: `${boundaries.length + native.length} boundary(ies), ${graphics.length} graphic(s) and ${cues.measured} state cue(s) at 3:1${asideWords}` },
+    '1.4.3': textRow([...text, ...momentText], 4.5, 3, unresolved),
+    '1.4.11': fail1411.length ? verdict(fail1411, '') : open1411.length ? { state: 'not_run', reason: `unresolved: ${open1411.slice(0, 5).join('; ')}` } : { state: 'pass', reason: `${boundaries.length + native.length} boundary(ies), ${graphics.length} graphic(s) and ${cues.measured} state cue(s) at 3:1${asideWords}${momentWords.length ? `; moments: ${momentWords.join('; ')}` : ''}` },
   };
-  if (AAA) rows['1.4.6'] = textRow(text, 7, 4.5, unresolved);
+  if (AAA) rows['1.4.6'] = textRow([...text, ...momentText], 7, 4.5, unresolved);
   return rows;
 }
 

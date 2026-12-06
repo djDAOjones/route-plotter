@@ -64,6 +64,7 @@ export function declarations(project, cat) {
     if (s.snapshot !== undefined && typeof s.snapshot !== 'string') throw new InputError(`state ${s.name}: snapshot must be the reviewed ARIA snapshot text`);
     for (const d of s.dialogs ?? []) if (!isObj(d) || typeof d.name !== 'string' || typeof d.opener !== 'string') throw new InputError(`state ${s.name}: each dialog needs a name and an opener selector`);
     if (!(s.interactions === undefined || (Array.isArray(s.interactions) && s.interactions.every((i) => isObj(i) && text(i.name) && typeof i.run === 'function' && (i.snapshot === undefined || text(i.snapshot)))))) throw new InputError(`state ${s.name}: interactions must list { name, run, snapshot? } with a run function`);
+    if (!(s.moments === undefined || (Array.isArray(s.moments) && s.moments.every((m) => isObj(m) && text(m.name) && typeof m.reach === 'function' && (m.leave === undefined || typeof m.leave === 'function'))))) throw new InputError(`state ${s.name}: moments must list { name, reach, leave? } with a reach function`);
     const k = s.keeps, selectors = (v) => v === undefined || (Array.isArray(v) && v.every(text));
     if (k !== undefined && !(isObj(k) && selectors(k.content) && selectors(k.cues) && (k.functions === undefined || (Array.isArray(k.functions) && k.functions.every((fn) => isObj(fn) && text(fn.name) && typeof fn.run === 'function'))))) throw new InputError(`state ${s.name}: keeps must be { content?: [selectors], cues?: [selectors], functions?: [{ name, run }] }`);
   }
