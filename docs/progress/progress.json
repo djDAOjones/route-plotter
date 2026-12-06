@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-05T22:52:44Z",
- "commit": "449bc5c",
+ "asOf": "2026-12-06T01:28:40Z",
+ "commit": "c254a9d",
  "summary": {
   "v4Items": 46,
   "v4Done": 27,
-  "v4InProgress": 1,
+  "v4InProgress": 2,
   "v4SignOff": 3,
-  "v4ToDo": 15,
+  "v4ToDo": 14,
   "shipped": 93,
-  "open": 23
+  "open": 24
  },
  "phases": [
   {
@@ -1159,7 +1159,7 @@
     {
      "id": "CORE-09",
      "name": "Autosave and recovery",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1721,6 +1721,14 @@
    "group": "After v4.0"
   },
   {
+   "id": "TRIAL-01",
+   "name": "the first week of landing and driving, read against two measures",
+   "status": "Needs sign-off",
+   "done": null,
+   "since": "2026-12-05",
+   "group": "After v4.0"
+  },
+  {
    "id": "REV-07",
    "name": "Build and test pipeline maturity",
    "status": "To do",
@@ -1909,6 +1917,11 @@
   {
    "date": "2026-12-05",
    "open": 23,
+   "shipped": 93
+  },
+  {
+   "date": "2026-12-06",
+   "open": 24,
    "shipped": 93
   }
  ]
