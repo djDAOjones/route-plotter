@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-05T08:29:07Z",
- "commit": "898663e",
+ "asOf": "2026-12-05T22:52:44Z",
+ "commit": "449bc5c",
  "summary": {
   "v4Items": 46,
   "v4Done": 27,
   "v4InProgress": 1,
   "v4SignOff": 3,
   "v4ToDo": 15,
-  "shipped": 92,
+  "shipped": 93,
   "open": 23
  },
  "phases": [
@@ -1163,7 +1163,7 @@
      "done": null,
      "since": "2026-11-18",
      "criteria": {
-      "met": 0,
+      "met": 1,
       "total": 8,
       "shown": [
        {
@@ -1176,7 +1176,7 @@
        },
        {
         "text": "Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).",
-        "met": false
+        "met": true
        },
        {
         "text": "A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.",
@@ -1633,16 +1633,16 @@
  "otherOpen": [],
  "otherWork": [
   {
+   "name": "Project tooling updates",
+   "items": 8,
+   "started": "2026-10-21",
+   "finished": "2026-12-05"
+  },
+  {
    "name": "The progress page's criteria",
    "items": 1,
    "started": "2026-12-03",
    "finished": "2026-12-03"
-  },
-  {
-   "name": "Project tooling updates",
-   "items": 7,
-   "started": "2026-10-21",
-   "finished": "2026-12-02"
   },
   {
    "name": "The full PM-Skills suite on v4",
@@ -1905,6 +1905,11 @@
    "date": "2026-12-04",
    "open": 23,
    "shipped": 92
+  },
+  {
+   "date": "2026-12-05",
+   "open": 23,
+   "shipped": 93
   }
  ]
 }
