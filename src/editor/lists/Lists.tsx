@@ -11,7 +11,7 @@ import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName, type Press } from './listLogic';
+import { chooseRoute, clickSelect, dragTakesEscape, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName, type Press } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -35,6 +35,29 @@ const pressOf = (event: Held, mac: boolean): Press => ({
   shift: event.shiftKey,
   command: mac ? event.metaKey : event.ctrlKey,
 });
+
+/** Input types that take no typed text, and the roles that do, as shell/keydown.ts reads a field that types. */
+const UNTYPED = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);
+const TYPING = 'textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]';
+
+/** Where an Escape fell, for a held route drag (Codex round 4, finding 1): whether the key's target or the focused
+ *  element takes typed text, as shell/keydown.ts's placeOf reads it, and whether either stands in an open dialog (a
+ *  native one with `open`, or Carbon's Modal while its outer box `is-visible`). */
+function escapePlace(...where: readonly (EventTarget | null)[]): { readonly typing: boolean; readonly dialog: boolean } {
+  const els = where.filter((each): each is Element => each instanceof Element);
+  const typing = els.some(
+    (el) => (el instanceof HTMLInputElement && !UNTYPED.has(el.type)) || (el instanceof HTMLElement && el.isContentEditable) || el.closest(TYPING) !== null,
+  );
+  const dialog = els.some((el) => {
+    const native = el.closest('dialog');
+    if (native instanceof HTMLDialogElement && native.open) return true;
+    const modal = el.closest('[aria-modal="true"]');
+    if (modal === null) return false;
+    const carbon = modal.closest('.cds--modal');
+    return carbon === null || carbon.classList.contains('is-visible');
+  });
+  return { typing, dialog };
+}
 
 /** A refusal's words for the announcer. */
 const refused = (what: string): string => `Could not ${what}: try again, or press Undo if something changed.`;
@@ -62,11 +85,13 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   };
   // 2.5.2 (Codex round 2): Escape while a route is pressed abandons the press, wherever focus is (a touch press moves
   // none): the row lets the pointer go, and the click that may follow selects nothing and moves nothing. An open drag
-  // owns Escape before the selection (shell/keydown.ts), so the page's listener never hears it.
+  // owns Escape before the selection (shell/keydown.ts), so the page's listener never hears it. Codex round 4, finding
+  // 1: text entry, composition and a dialog own it first (dragTakesEscape), so a touch drag held while the rename
+  // field has focus leaves that field its Escape and its input method the key; the drag stays held.
   useEffect(() => {
     if (drag === null) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (!dragTakesEscape(event.key, event.isComposing || event.keyCode === 229, escapePlace(event.target, document.activeElement))) return;
       event.preventDefault();
       event.stopPropagation();
       const press = held.current;
@@ -107,7 +132,22 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     return (
       <div className="rp-list-empty">
         <p>No routes yet. Press Add route to start one, then add its points.</p>
-        <Button kind="tertiary" size="lg" onClick={() => store.dispatch(addRoute())}>
+        <Button
+          kind="tertiary"
+          size="lg"
+          onClick={() => {
+            // Codex round 4, finding 2: the button gives way to the list, so focus goes to the new route's row, chosen,
+            // as Add point's does to its stop's, rather than to the page.
+            const outcome = store.dispatch(addRoute());
+            if (!outcome.ok) {
+              announce(refused('add the route'));
+              return;
+            }
+            requestAnimationFrame(() => {
+              list.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')?.focus();
+            });
+          }}
+        >
           Add route
         </Button>
       </div>

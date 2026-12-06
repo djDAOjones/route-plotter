@@ -89,6 +89,15 @@ export function renameKey(key: string, composing: boolean): 'save' | 'cancel' | 
   return key === 'Enter' ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
+/** Whether a held route drag takes an Escape (Codex round 4, finding 1). Text entry, composition and a dialog come
+ *  first (the app opinion, as shell/keydown.ts's dispatch has it): while an input method composes (`composing`: the
+ *  event's isComposing, or its key code 229), while the key's target or the focused element is a field that takes
+ *  typed text (`typing`), or while either stands in an open dialog (`dialog`), the Escape is theirs and the drag stays
+ *  held; a release outside the list still abandons it. */
+export function dragTakesEscape(key: string, composing: boolean, place: { readonly typing: boolean; readonly dialog: boolean }): boolean {
+  return key === 'Escape' && !composing && !place.typing && !place.dialog;
+}
+
 /** The row the dragged route lands on, from the rows' top and bottom edges and the pointer; null outside the list. */
 export function dropPlace(rows: readonly { readonly top: number; readonly bottom: number }[], inside: boolean, y: number): number | null {
   if (!inside || rows.length === 0) return null;

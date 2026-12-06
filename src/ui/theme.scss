@@ -25,11 +25,6 @@
   // --interactive-01, tokens.css:101, is --uon-blue (tokens.css:14): the timeline's focused knob (timelineLook.css)
   // is drawn in it, on white 1.05 / 0.0897 = 11.7:1 against the 3:1 a control's state needs (Carbon's #0f62fe was 5.0).
   interactive: #003a65,
-  // CORE-12 (Codex round 3, finding 3): an error's words under a field (Carbon's invalidText, its form requirement)
-  // are text, so 7:1. Carbon's red 60, #da1e28, is 1.05 / 0.2100 = 5.0:1 on white; its red 70, #a2191f (L 0.0848), is
-  // 1.05 / 0.1348 = 7.8:1 on white and 0.9547 / 0.1348 = 7.1:1 on layer-01's #f4f4f4. The field's own red edge and
-  // icon (support-error) stay Carbon's: a control's boundary needs 3:1.
-  text-error: #a2191f,
 )));
 @use '@carbon/react/scss/reset';
 @use '@carbon/react/scss/fonts/sans' as plex;

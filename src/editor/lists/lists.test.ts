@@ -4,7 +4,7 @@ import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createStore } from '../store/store';
 import { moveRoute, renameStop } from './commands';
-import { chooseRoute, clickSelect, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName } from './listLogic';
+import { chooseRoute, clickSelect, dragTakesEscape, dropPlace, labelProblem, moveOff, movedWords, pointKey, pointName, pressOwns, renameKey, routeKey, routeName } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -150,5 +150,15 @@ describe('the points list', () => {
     // Composing: the event's isComposing, or key code 229 (a key the input method took), as the field reads them.
     expect(renameKey('Enter', true)).toBeNull();
     expect(renameKey('Escape', true)).toBeNull();
+  });
+
+  it('a held route drag takes Escape only when no text entry, composition or dialog has it (Codex round 4)', () => {
+    const free = { typing: false, dialog: false };
+    expect(dragTakesEscape('Escape', false, free)).toBe(true);
+    expect(dragTakesEscape('Enter', false, free)).toBe(false);
+    // Composing (isComposing, or key code 229), a field that takes typed text, and an open dialog each keep the key.
+    expect(dragTakesEscape('Escape', true, free)).toBe(false);
+    expect(dragTakesEscape('Escape', false, { typing: true, dialog: false })).toBe(false);
+    expect(dragTakesEscape('Escape', false, { typing: false, dialog: true })).toBe(false);
   });
 });
