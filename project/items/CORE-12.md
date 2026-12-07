@@ -76,3 +76,9 @@ Open question: None.
   into core-12/stage-1 (the parking notice and his answer), main's copy of
   the record kept, with stage 1's own CI decision, Notes line and Now put
   back; round 8 of the second check is next, of nine.
+- 2026-12-07 — Stage 1 after Codex's round 8: a route's drop counts only
+  where the list itself is under the pointer, so a release over Help's
+  dialog, opened during the drag, moves nothing; a Shift run starts at a
+  fixed anchor, so Shift the other way shrinks it; F2 again on the stop
+  being renamed goes back to its field, the draft kept. Round 9, the last
+  the owner granted, is next.

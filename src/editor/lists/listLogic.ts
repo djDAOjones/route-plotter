@@ -2,7 +2,7 @@
 // Routes hold no name yet, so a route is called by its place ("Route 2"); a point by its kind and place, and a stop's
 // label after it. The route list moves a route by Alt with an arrow key, by dragging its row, or by the buttons "Move
 // route up" and "Move route down" under it (the single-pointer way, 2.5.7); a drop outside the list changes nothing.
-// The points list selects: a click or an arrow key selects one point, Shift extends a run from the anchor, Ctrl
+// The points list selects: a click or an arrow key selects one point, Shift makes a run from the anchor, Ctrl
 // (Command on a Mac) with a click or Space adds or takes away one. Points are not reordered here (stage 6, after the
 // owner's answer D324).
 import type { Project } from '../../adapters/io/format';
@@ -206,20 +206,39 @@ export function renameStands(
   return on !== null && route !== undefined && on.opening === opening && on.route === route.id && route.points.some((point) => point.id === on.point && point.kind === 'stop');
 }
 
-/** The points selected after a click on `id` (the route's points in order `order`), with the keys held. */
-export function clickSelect(selection: Selection, routeId: string, order: readonly string[], id: string, press: Pick<Press, 'shift' | 'command'>): Selection {
+/** Where a Shift run starts: the point last chosen without Shift on route `route`, and the points selected beside it
+ *  then (`base`), which every run from it keeps. A run is always the anchor's to the point now chosen, never the last
+ *  run's end to it, so Shift with the other arrow shrinks it again (Codex round 8, finding 2). */
+export interface Anchor {
+  readonly route: string;
+  readonly point: string;
+  readonly base: readonly string[];
+}
+
+/** The anchor a choice without Shift leaves: the point chosen, beside what it left selected; Shift leaves it as it was. */
+export function anchorAfter(anchor: Anchor | null, selection: Selection, id: string, shift: boolean): Anchor | null {
+  if (shift || selection.route === null) return anchor;
+  return { route: selection.route, point: id, base: selection.points.filter((each) => each !== id) };
+}
+
+/** The points selected after a click on `id` (the route's points in order `order`), with the keys held. `anchor`,
+ *  where it still stands (its route chosen, its point still selected), is where a Shift run starts; else the point
+ *  picked last. */
+export function clickSelect(selection: Selection, routeId: string, order: readonly string[], id: string, press: Pick<Press, 'shift' | 'command'>, anchor: Anchor | null = null): Selection {
   const mine = selection.route === routeId ? selection.points : [];
   if (press.command) {
     const points = mine.includes(id) ? mine.filter((each) => each !== id) : [...mine, id];
     return { route: routeId, points };
   }
-  const anchor = mine.at(-1);
-  if (press.shift && anchor !== undefined) {
-    const from = order.indexOf(anchor);
+  const held = anchor !== null && anchor.route === routeId && mine.includes(anchor.point) ? anchor : null;
+  const start = held?.point ?? mine.at(-1);
+  if (press.shift && start !== undefined) {
+    const from = order.indexOf(start);
     const to = order.indexOf(id);
     if (from >= 0 && to >= 0) {
       const run = from <= to ? order.slice(from, to + 1) : order.slice(to, from + 1).reverse();
-      return { route: routeId, points: [...mine.filter((each) => !run.includes(each)), ...run.filter((each) => each !== id), id] };
+      const kept = held === null ? mine : held.base.filter((each) => order.includes(each));
+      return { route: routeId, points: [...kept.filter((each) => !run.includes(each)), ...run.filter((each) => each !== id), id] };
     }
   }
   return { route: routeId, points: [id] };

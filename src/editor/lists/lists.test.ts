@@ -6,7 +6,7 @@ import { createStore } from '../store/store';
 import { addRoute } from '../store/command';
 import { addPoint } from '../canvas/commands';
 import { moveRoute, renameStop } from './commands';
-import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, OWED_FOR, clickPointer, watchPress, renameKey, renameStands, routeClick, routeKey, routeName, type Owed } from './listLogic';
+import { anchorAfter, chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, OWED_FOR, clickPointer, watchPress, renameKey, renameStands, routeClick, routeKey, routeName, type Owed } from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -256,6 +256,29 @@ describe('the points list', () => {
     expect(clickSelect(two, 'r', ids, 'b', { shift: false, command: true }).points).toEqual(['d']);
     expect(clickSelect(one, 'r', ids, 'd', { shift: true, command: false }).points).toEqual(['b', 'c', 'd']);
     expect(clickSelect({ route: 'other', points: ['x'] }, 'r', ids, 'a', { shift: true, command: false }).points).toEqual(['a']);
+  });
+  it('runs Shift from a fixed anchor, so the other way shrinks the run, and keeps what was chosen beside the anchor (Codex round 8)', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const plain = { shift: false, command: false }, shift = { shift: true, command: false }, command = { shift: false, command: true };
+    const step = (now: { sel: { route: string | null; points: readonly string[] }; anchor: ReturnType<typeof anchorAfter> }, id: string, press: typeof plain) => {
+      const sel = clickSelect(now.sel, 'r', ids, id, press, now.anchor);
+      return { sel, anchor: anchorAfter(now.anchor, sel, id, press.shift) };
+    };
+    const a = step({ sel: { route: null, points: [] }, anchor: null }, 'a', plain);
+    expect(a.anchor).toEqual({ route: 'r', point: 'a', base: [] });
+    const toC = step(a, 'c', shift);
+    expect(toC.sel.points).toEqual(['a', 'b', 'c']);
+    expect(toC.anchor).toEqual(a.anchor);
+    expect(step(toC, 'b', shift).sel.points).toEqual(['a', 'b']);
+    expect(step(step(toC, 'b', shift), 'a', shift).sel.points).toEqual(['a']);
+    // Ctrl adds d and makes it the anchor, keeping the run beside it; a Shift run from d keeps that base.
+    const d = step(toC, 'd', command);
+    expect(d.sel.points).toEqual(['a', 'b', 'c', 'd']);
+    expect(d.anchor).toEqual({ route: 'r', point: 'd', base: ['a', 'b', 'c'] });
+    expect(step(d, 'c', shift).sel.points).toEqual(['a', 'b', 'd', 'c']);
+    // An anchor no longer selected (the selection changed elsewhere) gives way to the point picked last.
+    expect(clickSelect({ route: 'r', points: ['c'] }, 'r', ids, 'd', shift, a.anchor).points).toEqual(['c', 'd']);
+    expect(clickSelect({ route: 'r', points: ['a'] }, 'r', ids, 'b', shift, { route: 'other', point: 'a', base: [] }).points).toEqual(['a', 'b']);
   });
   it('moves with the arrows, extends with Shift, toggles with Ctrl and Space, renames by F2', () => {
     expect(pointKey({ ...press, key: 'ArrowDown' }, 0, 3)).toEqual({ act: 'focus', to: 1, select: 'one' });

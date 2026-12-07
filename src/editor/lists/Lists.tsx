@@ -12,7 +12,7 @@ import type { Project } from '../../adapters/io/format';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, renameKey, renameStands, clickPointer, routeClick, routeKey, routeName, watchPress, type Owed, type Press, type RenameOn } from './listLogic';
+import { anchorAfter, chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, renameKey, renameStands, clickPointer, routeClick, routeKey, routeName, watchPress, type Anchor, type Owed, type Press, type RenameOn } from './listLogic';
 import './listLook.css';
 
 export interface ListsProps {
@@ -156,7 +156,11 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     [...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((row) => row.getBoundingClientRect());
   const placeAt = (event: PointerEvent, from: number) => {
     const box = list.current?.getBoundingClientRect();
-    const inside = box !== undefined && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    // Codex round 8, finding 1: inside the list's box and over the list itself, not a dialog over it (Help, opened by
+    // its key while the press is held): the captured row hears the release wherever it is, so the page is asked
+    // what the pointer is over.
+    const over = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(event.clientX, event.clientY) : null;
+    const inside = box !== undefined && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom && over !== null && list.current?.contains(over) === true;
     return dropPlace(rows(), inside, event.clientY, from);
   };
   if (routes.length === 0) {
@@ -376,9 +380,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   if (rename !== null && !stands) setRename(null);
   // Focus moves into the rename field once, as it opens; a stable callback, so a redraw while it is open never pulls
   // focus back from wherever the user has moved it.
+  const field = useRef<HTMLInputElement | null>(null);
   const focusOnOpen = useCallback((input: HTMLInputElement | null) => {
+    field.current = input;
     input?.focus();
   }, []);
+  // Where a Shift run starts (Codex round 8, finding 2): set by a choice without Shift, kept by one with it.
+  const anchor = useRef<Anchor | null>(null);
   if (route === undefined) {
     return <p className="rp-list-help">Select a route to see its points.</p>;
   }
@@ -394,7 +402,18 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       announce('A bend has no label. Make it a stop to give it one.');
       return;
     }
+    // Codex round 8, finding 3: F2 again on the stop being renamed goes back to its field, the draft kept; the field is
+    // the same one, so its focus-on-open does not run again.
+    if (rename !== null && stands && rename.on.point === point.id) {
+      field.current?.focus();
+      return;
+    }
     setRename({ on: { opening, route: route.id, point: point.id }, draft: point.label, problem: null });
+  };
+  const choose = (id: string, press: Pick<Press, 'shift' | 'command'>) => {
+    const next = clickSelect(state.selection, route.id, order, id, press, anchor.current);
+    store.select(next);
+    anchor.current = anchorAfter(anchor.current, next, id, press.shift);
   };
   if (route.points.length === 0) {
     return (
@@ -448,7 +467,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                 setFocused(index);
               }}
               onClick={(event) => {
-                store.select(clickSelect(state.selection, route.id, order, point.id, pressOf(event, mac)));
+                choose(point.id, pressOf(event, mac));
                 setFocused(index);
               }}
               onDoubleClick={() => {
@@ -461,11 +480,11 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                 event.stopPropagation();
                 if (key.act === 'rename') startRename(index);
                 else if (key.act === 'select') {
-                  store.select(clickSelect(state.selection, route.id, order, point.id, { shift: false, command: key.select === 'toggle' }));
+                  choose(point.id, { shift: false, command: key.select === 'toggle' });
                 } else {
                   const id = order[key.to];
                   if (key.select !== 'none' && id !== undefined) {
-                    store.select(clickSelect(state.selection, route.id, order, id, { shift: key.select === 'extend', command: false }));
+                    choose(id, { shift: key.select === 'extend', command: false });
                   }
                   focusRow(key.to);
                 }

@@ -5549,15 +5549,16 @@ const PROJECT = {
       // rows activated with no pointer are chosen (finding 3). Codex round 7: (11) a drag held across an Undo that leaves
       // the routes' order as it was (a stop renamed just before, then undone) moves nothing when lifted over the list and
       // says LIST_CHANGED (finding 1); (12) a touch drag of Route 1 released on its own row, then Route 1's row activated
-      // with no pointer at once, is chosen (finding 2).
+      // with no pointer at once, is chosen (finding 2). Codex round 8: (13) a drag held while Help is opened by its key,
+      // lifted where the dialog covers Route 2's row, moves nothing and says NOT_MOVED (finding 1).
       // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
       // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
       // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
       // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route; and
       // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is; a press kept across
       // an Open; a press kept across an Undo; a press kept when its capture is lost; a cancel owing a click; an owed click
-      // spent on any row; a keydown not forgetting it; and (round 7) a press kept across an Undo that keeps the order; a
-      // click with no pointer spending a click owed on its own row.
+      // spent on any row; a keydown not forgetting it; (round 7) a press kept across an Undo that keeps the order; a
+      // click with no pointer spending a click owed on its own row; and (round 8) a drop read by the list's box alone.
       name: 'route-order-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -5848,6 +5849,23 @@ const PROJECT = {
               await touch2('touchEnd', []);
               await activate(0, 'its click was swallowed as the one the drag owed', "just after a touch drag of Route 1 lifted on its own row (Route 2 chosen)");
             }
+            // (13) Codex round 8, finding 1: Route 1 chosen; a finger holds Route 1's drag over Route 2, Help is opened by
+            // its key, and the finger, lifted where Help's dialog covers Route 2's row, moves nothing and says NOT_MOVED;
+            // Help is closed by Escape.
+            {
+              if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the drag under Help');
+              const to4 = await holdOnto();
+              await page.keyboard.press('?');
+              const helpOpen = await helpDialog(page).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
+              await touch2('touchMove', [{ x: to4.x, y: to4.y - 2, id: 0 }]);
+              await touch2('touchEnd', []);
+              const words = await comesToWords(page, NOT_MOVED);
+              await page.waitForTimeout(300);
+              const now = await routeRows(page);
+              if (!helpOpen || !same(now, chosen(TWO_ROUTES, 0)) || !words) cancel.push(`with Route 1's drag held over Route 2 and Help ${helpOpen ? 'opened by its key' : 'not opened by its key'}, the finger lifted under the dialog read ${JSON.stringify(now)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${NOT_MOVED}": a route moved behind a dialog`);
+              await page.keyboard.press('Escape');
+              await helpDialog(page).waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
+            }
             await cdp2.detach();
             changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's; a drag held across an Undo of a stop's rename, the routes' order kept, lifted over the list moved nothing and said "${LIST_CHANGED}"; just after a touch drag of Route 1 lifted on its own row, Route 1's row activated with no pointer was chosen`;
           }
@@ -5958,10 +5976,11 @@ const PROJECT = {
       // 2 chosen), its row focused: Shift+Up moves focus to Stop 1 and chooses both; Down chooses Stop 2 alone; the
       // platform's command key (Cmd on a Mac, Ctrl elsewhere) with Up moves focus to Stop 1 and chooses nothing new;
       // with Space it adds Stop 1, and again takes it away; Space alone chooses Stop 1 alone; Shift+End chooses the run
-      // to the end. Codex round 3, finding 4: then Up, Down, Home and End on Route 1's row (the one route, chosen) keep
+      // to the end; Shift+Up then shrinks the run to Stop 1 and Shift+Down grows it again (Codex round 8, finding 2). Codex round 3, finding 4: then Up, Down, Home and End on Route 1's row (the one route, chosen) keep
       // both stops chosen and focus on the row. The list's help names that key as the platform does ("Command" on a Mac,
       // "Ctrl" elsewhere). Planted faults (kept outside the code) turn it red alone: Ctrl or Command with Space choosing
-      // one, not adding it; an arrow that lands on the chosen route choosing it again with no points.
+      // one, not adding it; an arrow that lands on the chosen route choosing it again with no points; a run from the
+      // point picked last, not the anchor.
       name: 'points-select-by-keys',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -5979,6 +5998,10 @@ const PROJECT = {
           [`${COMMAND}+Space`, 0, ['Stop 1', 'Stop 2 [selected]']],
           ['Space', 0, ['Stop 1 [selected]', 'Stop 2']],
           ['Shift+End', 1, ['Stop 1 [selected]', 'Stop 2 [selected]']],
+          // Codex round 8, finding 2: a run is the anchor's (Stop 1, chosen by Space) to the point now, so Shift the
+          // other way shrinks it, and Shift back grows it again.
+          ['Shift+ArrowUp', 0, ['Stop 1 [selected]', 'Stop 2']],
+          ['Shift+ArrowDown', 1, ['Stop 1 [selected]', 'Stop 2 [selected]']],
         ];
         for (const [key, at, want] of steps) {
           await page.keyboard.press(key);
@@ -6009,8 +6032,8 @@ const PROJECT = {
       // keydown of Enter carrying isComposing, one of Enter with key code 229 (a key the input method took) and one of
       // Escape carrying isComposing (each dispatched on the field, as Playwright has no input method) leave the field
       // open with "Market" in it, the row's name and the status unchanged. Enter then saves: the field closes, the row
-      // reads "Stop 1, Market", focus is on it and "Stop renamed" is said. F2 again, " Square" typed and Escape: the field
-      // closes, the name unchanged, focus on the row. One Undo reads "Stop 1" again. Codex round 3, finding 3: F2, a label
+      // reads "Stop 1, Market", focus is on it and "Stop renamed" is said. F2 again, " Square" typed; back on the row, F2 again
+      // goes to the field, focused, the draft kept (Codex round 8, finding 3); Escape: the field closes, the name unchanged, focus on the row. One Undo reads "Stop 1" again. Codex round 3, finding 3: F2, a label
       // of 100,001 characters and Enter leave the field open and focused, aria-invalid, TOO_LONG shown under it as its
       // error message, said, and the row's name unchanged; "Market" filled clears the error; refused again, Escape closes
       // the field and the error with it, the name unchanged and focus on the row; the error's words are at 7:1 and the
@@ -6053,6 +6076,14 @@ const PROJECT = {
           if ((await field.count()) || (await name0()) !== 'Stop 1, Market' || !(await onRow(0)) || !(await comesToWords(page, RENAMED))) wrong.push(`Enter did not save: the field ${(await field.count()) ? 'stayed' : 'closed'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it, the status ${JSON.stringify(await said(page))}`);
           await page.keyboard.press('F2');
           await page.keyboard.type(' Square');
+          // Codex round 8, finding 3: back on Stop 1's row with the draft unsaved, F2 again goes to the field, focused,
+          // the draft kept.
+          const draft = await field.inputValue();
+          await rows.nth(0).focus();
+          await page.keyboard.press('F2');
+          await page.waitForTimeout(150);
+          const back = (await field.count()) ? await field.evaluate((e) => ({ value: e.value, focused: e === document.activeElement })) : null;
+          if (draft === 'Market' || back === null || back.value !== draft || !back.focused) wrong.push(`F2 again on Stop 1's row, its rename open with ${JSON.stringify(draft)} unsaved, left ${back === null ? 'no field' : `the field holding ${JSON.stringify(back.value)}, ${back.focused ? 'focused' : 'not focused'}`}`);
           await page.keyboard.press('Escape');
           await page.waitForTimeout(150);
           if ((await field.count()) || (await name0()) !== 'Stop 1, Market' || !(await onRow(0))) wrong.push(`Escape did not cancel: the field ${(await field.count()) ? 'stayed' : 'closed'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it`);
