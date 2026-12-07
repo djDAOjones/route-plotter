@@ -19,9 +19,9 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-06
+Updated: 2026-12-07
 
-Next step: None until the owner answers.
+Next step: None until the owner answers the park's question (grant further checks, change the item, or drop it), asked of him once this notice is on main.
 
 Open question: Owner: Seven rounds of the second check ended without an
 approval. Grant further checks, change the item, or drop it?
@@ -67,4 +67,4 @@ approval. Grant further checks, change the item, or drop it?
   touch-swipe keep uses the fingers' own touch events. GitHub's Verify
   workflow passed at 48a2d67 on both runs (47727000084, push, and
   47727005149, pull request, 7 Dec 2026). Any further check is of that head.
-  The owner's authority to merge this notice is the decision of this date.
+  The owner merges this notice himself, the decision of this date.
