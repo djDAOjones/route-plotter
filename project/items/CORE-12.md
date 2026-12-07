@@ -62,9 +62,9 @@ approval. Grant further checks, change the item, or drop it?
   without an approval; its work is on core-12/stage-1 at 248926c, and
   nothing of it has shipped.
 - 2026-12-07 — Since the park, core-12/stage-1 has moved on from the kept
-  checkpoint 248926c to 48a2d67, three commits outside it that make PR #222's
-  Linux CI green: a route row selects no text and starts no native drag, and
-  the touch-swipe keep uses the fingers' own touch events. Any further check
-  is of that head. This notice is merged by the drive's landing tool on the
-  owner's word, "Drive merges it (Recommended)" (outside chat, about 01:50
-  UTC, 7 Dec 2026).
+  checkpoint 248926c to 48a2d67, three commits outside it for PR #222's
+  Linux CI: a route row selects no text and starts no native drag, and the
+  touch-swipe keep uses the fingers' own touch events. GitHub's Verify
+  workflow passed at 48a2d67 on both runs (47727000084, push, and
+  47727005149, pull request, 7 Dec 2026). Any further check is of that head.
+  The owner's authority to merge this notice is the decision of this date.
