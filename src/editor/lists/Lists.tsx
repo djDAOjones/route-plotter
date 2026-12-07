@@ -2,7 +2,8 @@
 // CORE-07's outline: sub-chat 244's plan, "Orchestrator's choice" 2). Each is a listbox of options whose decisions are
 // listLogic.ts's. Carbon has no sortable list and no multi-select listbox (its StructuredList selects one row by radio;
 // ContainedList has no selection), so these are the house's own on Carbon's tokens and its Button, for the reason D325
-// records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case (B-15).
+// records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case
+// (B-15).
 import { Button, TextInput } from '@carbon/react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Announce } from '../kit/announce';
@@ -12,9 +13,39 @@ import type { Project } from '../../adapters/io/format';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { anchorAfter, chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, renameKey, renameStands, clickPointer, routeClick, routeKey, routeName, watchPress, type Anchor, type Owed, type Press, type RenameOn } from './listLogic';
+import {
+  anchorAfter,
+  anchorFor,
+  chooseRoute,
+  clickSelect,
+  dropPlace,
+  heldSaid,
+  labelProblem,
+  listChanged,
+  moveOff,
+  movedWords,
+  owe,
+  pointKey,
+  pointName,
+  pressOwns,
+  pressStands,
+  renameKey,
+  renameStands,
+  clickPointer,
+  routeClick,
+  routeKey,
+  routeName,
+  watchPress,
+  type Anchor,
+  type Owed,
+  type Press,
+  type RenameOn,
+} from './listLogic';
 import './listLook.css';
 
+/** What the lists are given: the editor's store, its subscription (the shell's, so the lists read the same moments as
+ *  the rest of the page), the announcer that speaks into the shell's one status region, and whether the platform's
+ *  command key is Command (a Mac) or Ctrl, for the points list's help and keys. */
 export interface ListsProps {
   readonly store: Store;
   readonly subscribe: (listener: () => void) => () => void;
@@ -60,7 +91,12 @@ const orderOf = (store: Store): string[] => store.getState().project.scene.route
 const refused = (what: string): string => `Could not ${what}: try again, or press Undo if something changed.`;
 
 function RouteList({ store, subscribe, announce, mac }: ListsProps) {
-  const state = useSyncExternalStore(subscribe, () => store.getState());
+  // Astra's check after round 8, finding 1: the project and the selection alone, each kept by the store from one change
+  // to the next, so a playback frame, which changes neither, draws no list again.
+  const state = {
+    project: useSyncExternalStore(subscribe, () => store.getState().project),
+    selection: useSyncExternalStore(subscribe, () => store.getState().selection),
+  };
   const routes = state.project.scene.routes;
   const list = useRef<HTMLDivElement>(null);
   const up = useRef<HTMLButtonElement>(null);
@@ -84,8 +120,10 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     return press !== null && press.row.isConnected && press.row.hasPointerCapture(press.pointer) ? press.pointer : null;
   };
   // A held press given up: drawn no more, its pointer's capture let go, and the pointer loose until it rises (its
-  // click then owed nothing; `says`, if any, said then: a drag's, never a still press's). Codex round 6: another project opened or the list changed
-  // under it (watchPress, below), its capture lost with no release heard, or its pointer pressing again with its up unheard.
+  // click then owed nothing; `says`, if any, said then: a drag's, never a still press's). Codex round 6: another
+  // project opened or the list changed
+  // under it (watchPress, below), its capture lost with no release heard, or its pointer pressing again with its up
+  // unheard.
   const abandon = useCallback((says: string | null) => {
     const press = hold.current;
     if (press === null) return;
@@ -153,14 +191,23 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     }
   };
   const rows = () =>
-    [...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((row) => row.getBoundingClientRect());
+    [...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((row) =>
+      row.getBoundingClientRect(),
+    );
   const placeAt = (event: PointerEvent, from: number) => {
     const box = list.current?.getBoundingClientRect();
     // Codex round 8, finding 1: inside the list's box and over the list itself, not a dialog over it (Help, opened by
     // its key while the press is held): the captured row hears the release wherever it is, so the page is asked
     // what the pointer is over.
-    const over = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(event.clientX, event.clientY) : null;
-    const inside = box !== undefined && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom && over !== null && list.current?.contains(over) === true;
+    const over =
+      typeof document.elementFromPoint === 'function' ? document.elementFromPoint(event.clientX, event.clientY) : null;
+    const inBox =
+      box !== undefined &&
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    const inside = inBox && over !== null && list.current?.contains(over) === true;
     return dropPlace(rows(), inside, event.clientY, from);
   };
   if (routes.length === 0) {
@@ -198,7 +245,14 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   };
   return (
     <>
-      <div ref={list} id="route-list" role="listbox" aria-labelledby="route-list-heading" aria-describedby="route-list-help" className="rp-list">
+      <div
+        ref={list}
+        id="route-list"
+        role="listbox"
+        aria-labelledby="route-list-heading"
+        aria-describedby="route-list-help"
+        className="rp-list"
+      >
         {routes.map((route, index) => {
           const selected = state.selection.route === route.id;
           // Codex round 5, finding 4: the line is drawn on the edge the route will stand against, from the same answer
@@ -210,14 +264,24 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               role="option"
               aria-selected={selected}
               tabIndex={selected || (state.selection.route === null && index === 0) ? 0 : -1}
-              className={`rp-list-row${lands !== null ? ` rp-list-row--lands rp-list-row--lands-${lands}` : ''}${drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''}`}
+              className={`rp-list-row${lands !== null ? ` rp-list-row--lands rp-list-row--lands-${lands}` : ''}${
+                drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''
+              }`}
               onClick={(event) => {
-                // A click owed nothing on this row (an abandoned press, a drag, an ignored pointer) and one while another
-                // pointer holds a press choose nothing (routeClick). A click no pointer made (pointerId -1 and no type, or
+                // A click owed nothing on this row (an abandoned press, a drag, an ignored pointer) and one while
+                // another
+                // pointer holds a press choose nothing (routeClick). A click no pointer made (pointerId -1 and no type,
+                // or
                 // an older MouseEvent: a key's, a script's, an assistive technology's) owes nothing and always chooses
                 // (Codex round 7, finding 2: clickPointer).
                 const native: Event = event.nativeEvent;
-                const click = routeClick(native instanceof globalThis.PointerEvent ? clickPointer(native) : null, event.currentTarget, holding(), owed.current, event.timeStamp);
+                const click = routeClick(
+                  native instanceof globalThis.PointerEvent ? clickPointer(native) : null,
+                  event.currentTarget,
+                  holding(),
+                  owed.current,
+                  event.timeStamp,
+                );
                 const spend = click.spend;
                 if (spend !== null) owed.current = owed.current.filter((each) => each !== spend);
                 if (click.choose) choose(route.id);
@@ -258,11 +322,21 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 loose.current.delete(event.pointerId);
                 // The buttons turn off while the press is held (Codex round 6, finding 2): one that had focus gives it
                 // to the pressed row, as a mouse's press does, rather than to the page.
-                if (document.activeElement !== null && (document.activeElement === up.current || document.activeElement === down.current)) row.focus();
+                const active = document.activeElement;
+                if (active !== null && (active === up.current || active === down.current)) row.focus();
                 const order = orderOf(store);
                 const from = order.indexOf(route.id);
                 const at = { to: from, edge: null };
-                hold.current = { pointer: event.pointerId, row, id: route.id, from, y: event.clientY, found: store.getState().project, moved: false, at };
+                hold.current = {
+                  pointer: event.pointerId,
+                  row,
+                  id: route.id,
+                  from,
+                  y: event.clientY,
+                  found: store.getState().project,
+                  moved: false,
+                  at,
+                };
                 setDrag({ id: route.id, at, moved: false });
               }}
               onPointerMove={(event) => {
@@ -279,7 +353,18 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 if (press?.id !== route.id || !pressOwns(press.pointer, event.pointerId, 'up')) return;
                 const to = placeAt(event, press.from);
                 const box = press.row.getBoundingClientRect();
-                const off = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+                // The extra check after round 8, finding 1: off the row too where something else is over it (Help,
+                // opened during the press), so a still press released on the dialog chooses nothing behind it.
+                const over =
+                  typeof document.elementFromPoint === 'function'
+                    ? document.elementFromPoint(event.clientX, event.clientY)
+                    : null;
+                const outside =
+                  event.clientX < box.left ||
+                  event.clientX > box.right ||
+                  event.clientY < box.top ||
+                  event.clientY > box.bottom;
+                const off = outside || over === null || !press.row.contains(over);
                 hold.current = null;
                 setDrag(null);
                 if (press.moved || off) owed.current = owe(owed.current, event.pointerId, press.row, event.timeStamp);
@@ -299,23 +384,28 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 // The capture lost with no release or cancel heard (the browser took the pointer, the row left the
                 // page): the press is given up, not left to refuse every later one.
                 const press = hold.current;
-                if (press !== null && press.pointer === event.pointerId && press.row === event.currentTarget) abandon(null);
+                if (press !== null && press.pointer === event.pointerId && press.row === event.currentTarget) {
+                  abandon(null);
+                }
               }}
             >
               <span className="rp-list-grip" aria-hidden="true">
                 ⋮⋮
               </span>
               <span className="rp-list-name">{routeName(index)}</span>
-              {/* The count in words, shown and in brackets so its number is not heard run into the route's: a visually hidden
+              {/* The count in words, shown and in brackets so its number is not heard run into the route's: a visually
+                  hidden
                   span clipped its own text under text spacing (1.4.12). */}
-              <span className="rp-list-count">{route.points.length === 1 ? '(1 point)' : `(${String(route.points.length)} points)`}</span>
+              <span className="rp-list-count">
+                {route.points.length === 1 ? '(1 point)' : `(${String(route.points.length)} points)`}
+              </span>
             </div>
           );
         })}
       </div>
       <p id="route-list-help" className="rp-list-help">
-        The first route is drawn first, under the rest. Drag a route, press Alt with an arrow key, or use Move route up
-        and Move route down, to change the order.
+        In each layer, the lines or the labels for example, the first route is drawn first, under the rest. Drag a
+        route, press Alt with an arrow key, or use Move route up and Move route down, to change the order.
       </p>
       {/* 2.5.7: the single-pointer way to reorder, acting on the selected route, each move as a drag's or a key's. A
           button that is off keeps its name and is described by the line under the two, as Play is (UI-06 J-21). */}
@@ -355,7 +445,12 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
 }
 
 function PointsList({ store, subscribe, announce, mac }: ListsProps) {
-  const state = useSyncExternalStore(subscribe, () => store.getState());
+  // Astra's check after round 8, finding 1: the project and the selection alone, each kept by the store from one change
+  // to the next, so a playback frame, which changes neither, draws no list again.
+  const state = {
+    project: useSyncExternalStore(subscribe, () => store.getState().project),
+    selection: useSyncExternalStore(subscribe, () => store.getState().selection),
+  };
   const route = state.project.scene.routes.find((each) => each.id === state.selection.route);
   const list = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(0);
@@ -372,7 +467,11 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   // The open rename: its stop (RenameOn), the text typed, and (Codex round 3, finding 3) a refused label's error, shown
   // under the field by Carbon's own invalid state (tied to it by aria-describedby, aria-invalid set) until the text is
   // short enough again or the field closes. One value, so closing it drops the draft and the error with it.
-  const [rename, setRename] = useState<{ readonly on: RenameOn; readonly draft: string; readonly problem: string | null } | null>(null);
+  const [rename, setRename] = useState<{
+    readonly on: RenameOn;
+    readonly draft: string;
+    readonly problem: string | null;
+  } | null>(null);
   // Codex round 5, finding 1: a rename that no longer stands (another project opened, another route chosen, its stop
   // gone, by an Undo or a Redo too) is closed as the list is drawn (React's state adjusted while rendering), never
   // kept to come back with its old draft.
@@ -408,18 +507,28 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       field.current?.focus();
       return;
     }
+    // The extra check after round 8, finding 3: another stop's rename with an unsaved draft is not dropped; focus goes
+    // back to its field, and the words say how to finish it.
+    const open = rename !== null && stands ? route.points.findIndex((each) => each.id === rename.on.point) : -1;
+    if (rename !== null && open >= 0 && rename.draft !== route.points[open]?.label) {
+      field.current?.focus();
+      const name = pointName('stop', open, '');
+      announce(`Finish renaming ${name} first: Enter saves it; Escape or Cancel rename leaves it as it was.`);
+      return;
+    }
     setRename({ on: { opening, route: route.id, point: point.id }, draft: point.label, problem: null });
   };
   const choose = (id: string, press: Pick<Press, 'shift' | 'command'>) => {
-    const next = clickSelect(state.selection, route.id, order, id, press, anchor.current);
-    store.select(next);
-    anchor.current = anchorAfter(anchor.current, next, id, press.shift);
+    const held = anchorFor(anchor.current, state.selection, route.id, opening, press.shift);
+    store.select(clickSelect(state.selection, route.id, order, id, press, held));
+    anchor.current = anchorAfter(held, store.getState().selection, route.id, opening, id, press.shift);
   };
   if (route.points.length === 0) {
     return (
       <div className="rp-list-empty">
         <p>
-          No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture, then
+          No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture,
+          then
           move it with the arrow keys on the preview.
         </p>
         <Button
@@ -443,6 +552,8 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     );
   }
   const at = Math.min(focused, route.points.length - 1);
+  // One look-up a row, not a search of the selection each (astra's finding 1: 10,000 points chosen).
+  const picked = new Set(state.selection.route === route.id ? state.selection.points : []);
   const renamed = stands && rename !== null ? route.points.findIndex((point) => point.id === rename.on.point) : -1;
   const finishRename = (index: number) => {
     setRename(null);
@@ -452,9 +563,17 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   };
   return (
     <>
-      <div ref={list} id="points-list" role="listbox" aria-labelledby="points-list-heading" aria-multiselectable="true" aria-describedby="points-list-help" className="rp-list">
+      <div
+        ref={list}
+        id="points-list"
+        role="listbox"
+        aria-labelledby="points-list-heading"
+        aria-multiselectable="true"
+        aria-describedby="points-list-help"
+        className="rp-list"
+      >
         {route.points.map((point, index) => {
-          const selected = state.selection.route === route.id && state.selection.points.includes(point.id);
+          const selected = picked.has(point.id);
           const name = pointName(point.kind, index, point.label);
           return (
             <div
@@ -509,7 +628,11 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           invalidText={rename.problem ?? undefined}
           onChange={(event) => {
             const draft = event.target.value;
-            setRename((now) => now && { ...now, draft, problem: now.problem !== null && labelProblem(draft.length, LIMITS.textLength) === null ? null : now.problem });
+            setRename((now) => {
+              if (now === null) return now;
+              const fits = labelProblem(draft.length, LIMITS.textLength) === null;
+              return { ...now, draft, problem: now.problem !== null && fits ? null : now.problem };
+            });
           }}
           onKeyDown={(event) => {
             const point = route.points[renamed];
@@ -531,6 +654,20 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           }}
         />
       )}
+      {/* The extra check after round 8, finding 3: a way to cancel that needs no Escape key, for an on-screen keyboard
+          with none. It is under the field, so the field's help, Enter and Escape, still comes first. */}
+      {renamed >= 0 && rename !== null && (
+        <Button
+          id="stop-rename-cancel"
+          kind="ghost"
+          size="lg"
+          onClick={() => {
+            finishRename(renamed);
+          }}
+        >
+          Cancel rename
+        </Button>
+      )}
       <p id="points-list-help" className="rp-list-help">
         Shift with a click or an arrow key selects a run; {mac ? 'Command' : 'Ctrl'} with a click or Space adds or takes
         away one. F2 or a double-click renames a stop.
@@ -539,10 +676,65 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   );
 }
 
+/** Where focus goes when the element that held it in the lists is taken away (an Undo of Add point or Add route, a
+ *  rename's stop gone): in the part it was in, the row that takes Tab, else that part's first row, else its first
+ *  button on; the points' part falls back to the routes'. `points` is whether the lost element followed the Points
+ *  heading. */
+function keepFocus(root: HTMLElement, points: boolean): void {
+  const heading = root.querySelector('#points-list-heading');
+  const inPart = (each: Element, mine: boolean) =>
+    heading === null || mine === Boolean(heading.compareDocumentPosition(each) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const first = (selector: string, mine: boolean) =>
+    [...root.querySelectorAll<HTMLElement>(selector)].find(
+      (each) => inPart(each, mine) && !each.hasAttribute('disabled'),
+    );
+  const find = (mine: boolean) =>
+    first('[role="option"][tabindex="0"]', mine) ?? first('[role="option"]', mine) ?? first('button', mine);
+  (points ? (find(true) ?? find(false)) : find(false))?.focus();
+}
+
 /** The Points region's content: the route list over the selected route's points. */
 export function Lists(props: ListsProps) {
+  const root = useRef<HTMLDivElement>(null);
+  // The extra check after round 8, finding 4 (2.4.3): an element of the lists that held focus and is taken away leaves
+  // focus on the page; it is put back in the lists, in the part it was in. Focus moved away by the user is never
+  // pulled back: only a lost element no longer in the page, with focus on the page's body, is acted on.
+  useEffect(() => {
+    const at = root.current;
+    if (at === null) return;
+    let held: { readonly element: Element; readonly points: boolean } | null = null;
+    const heading = () => at.querySelector('#points-list-heading');
+    const onIn = (event: FocusEvent) => {
+      const element = event.target;
+      if (!(element instanceof Element)) return;
+      const h = heading();
+      const after = h !== null && Boolean(h.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+      held = { element, points: after };
+    };
+    const onOut = (event: FocusEvent) => {
+      const element = event.target;
+      if (!(element instanceof Element)) return;
+      if (event.relatedTarget instanceof Node && !at.contains(event.relatedTarget)) held = null;
+      else queueMicrotask(() => {
+        if (held?.element === element && element.isConnected && !at.contains(document.activeElement)) held = null;
+      });
+    };
+    const watch = new MutationObserver(() => {
+      if (held === null || held.element.isConnected) return;
+      if (document.activeElement !== null && document.activeElement !== document.body) return;
+      keepFocus(at, held.points);
+    });
+    at.addEventListener('focusin', onIn);
+    at.addEventListener('focusout', onOut);
+    watch.observe(at, { childList: true, subtree: true });
+    return () => {
+      at.removeEventListener('focusin', onIn);
+      at.removeEventListener('focusout', onOut);
+      watch.disconnect();
+    };
+  }, []);
   return (
-    <div className="rp-lists">
+    <div ref={root} className="rp-lists">
       {/* Each list is named by its visible heading, so the label read is the one seen (3.3.2). */}
       <h3 id="route-list-heading" className="rp-list-heading">
         Routes

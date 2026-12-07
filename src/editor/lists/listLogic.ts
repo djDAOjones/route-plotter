@@ -20,10 +20,17 @@ export function pointName(kind: 'stop' | 'bend', index: number, label: string): 
 
 /** What the announcer says after a route moved: its new name and where it is drawn. */
 export function movedWords(to: number, count: number): string {
-  const where = to === 0 ? 'drawn first, under the others' : to === count - 1 ? 'drawn last, over the others' : 'drawn between the others';
+  const where =
+    to === 0
+      ? 'drawn first in each layer, under the others'
+      : to === count - 1
+        ? 'drawn last in each layer, over the others'
+        : 'drawn between the others in each layer';
   return `Route moved to place ${String(to + 1)} of ${String(count)}, now ${routeName(to)}, ${where}`;
 }
 
+/** A key or a click as the lists read it: the key's name (`KeyboardEvent.key`; empty for a click) and the modifiers
+ *  held, the platform's command key folded into `command`. */
 export interface Press {
   readonly key: string;
   readonly alt: boolean;
@@ -77,7 +84,11 @@ export const pressStands = (found: Project, now: Project): boolean => found === 
  *  project is not the one the press found, and at every step made, undone or redone and every Open heeded, so neither
  *  an Open of the same project nor a change undone within one report slips by. The drag's own move comes after its
  *  press has ended, and its drawing is the list's, never the store's. Gives back the call that stops watching. */
-export function watchPress(store: Pick<Store, 'getState' | 'subscribe' | 'heed'>, found: () => Project | null, lost: () => void): () => void {
+export function watchPress(
+  store: Pick<Store, 'getState' | 'subscribe' | 'heed'>,
+  found: () => Project | null,
+  lost: () => void,
+): () => void {
   const check = (always: boolean) => {
     const press = found();
     if (press !== null && (always || !pressStands(press, store.getState().project))) lost();
@@ -102,23 +113,35 @@ export const listChanged = 'Route not moved: the route list changed during the d
 export const heldSaid = 'Route not moved: a route is pressed or dragged. Release it first.';
 
 /** Whether "Move route up" and "Move route down" are off for the selected route at `at` (-1 for none) of `count`,
- *  `held` while a pointer holds a route's press, and the words that say why while either is (2.5.7's single-pointer way to reorder; the reason describes the button that
+ *  `held` while a pointer holds a route's press, and the words that say why while either is (2.5.7's single-pointer way
+ * to reorder; the reason describes the button that
  *  is off, as Play's does). */
-export function moveOff(at: number, count: number, held = false): { readonly up: boolean; readonly down: boolean; readonly why: string | null } {
+export function moveOff(
+  at: number,
+  count: number,
+  held = false,
+): { readonly up: boolean; readonly down: boolean; readonly why: string | null } {
   if (count <= 1) return { up: true, down: true, why: 'With one route, there is no order to change.' };
   if (at < 0 || at >= count) return { up: true, down: true, why: 'Select a route to move it.' };
   // Codex round 6, finding 2: while a pointer holds a route's press, nothing else changes the order, so both are off
   // and say why; another pointer's press on either does nothing.
-  if (held) return { up: true, down: true, why: 'A route is pressed or dragged, so these buttons are off until it is released.' };
+  if (held) {
+    const why = 'A route is pressed or dragged, so these buttons are off until it is released.';
+    return { up: true, down: true, why };
+  }
   if (at === 0) return { up: true, down: false, why: `${routeName(at)} is drawn first, so it cannot move up.` };
-  if (at === count - 1) return { up: false, down: true, why: `${routeName(at)} is drawn last, so it cannot move down.` };
+  if (at === count - 1) {
+    return { up: false, down: true, why: `${routeName(at)} is drawn last, so it cannot move down.` };
+  }
   return { up: false, down: false, why: null };
 }
 
 /** The visible error under the rename field for a label of `length` characters the store refused, or null when the
  *  label is within `max` (Codex round 3, finding 3: what happened and what to do next, tied to the field). */
 export function labelProblem(length: number, max: number): string | null {
-  return length > max ? `That label is too long: a label holds at most ${max.toLocaleString('en-GB')} characters. Shorten it and press Enter again.` : null;
+  if (length <= max) return null;
+  const most = max.toLocaleString('en-GB');
+  return `That label is too long: a label holds at most ${most} characters. Shorten it and press Enter again.`;
 }
 
 /** What a key does in the rename field: save, cancel, or nothing. While an input method composes text (`composing`:
@@ -154,7 +177,9 @@ export function owe<Row>(owed: readonly Owed<Row>[], pointer: number, row: Row, 
  *  its own pointerId and type (Firefox's mouse is pointer 0), while a click from a key, a script's click() or an
  *  assistive technology carries -1 and an empty type, and an older MouseEvent carries neither. */
 export function clickPointer(click: { readonly pointerId?: number; readonly pointerType?: string }): number | null {
-  return click.pointerId !== undefined && click.pointerId >= 0 && click.pointerType !== undefined && click.pointerType !== '' ? click.pointerId : null;
+  const { pointerId, pointerType } = click;
+  const made = pointerId !== undefined && pointerId >= 0 && pointerType !== undefined && pointerType !== '';
+  return made ? pointerId : null;
 }
 
 /** What a click on route row `row` does: `pointer` is the pointer behind it (clickPointer), null for none; `held`, the
@@ -162,7 +187,13 @@ export function clickPointer(click: { readonly pointerId?: number; readonly poin
  *  OWED_FOR by its own pointer, and chooses nothing; a click on another row, after the debt lapsed, or by another
  *  pointer spends none. Otherwise a pointer's click while a press is held is another pointer's and chooses nothing.
  *  A click no pointer made (a key's, a script's, an assistive technology's) is never owed, so it always chooses. */
-export function routeClick<Row>(pointer: number | null, row: Row, held: number | null, owed: readonly Owed<Row>[], at: number): { readonly choose: boolean; readonly spend: Owed<Row> | null } {
+export function routeClick<Row>(
+  pointer: number | null,
+  row: Row,
+  held: number | null,
+  owed: readonly Owed<Row>[],
+  at: number,
+): { readonly choose: boolean; readonly spend: Owed<Row> | null } {
   if (pointer === null) return { choose: true, spend: null };
   const spend = owed.find((each) => each.row === row && at - each.at <= OWED_FOR && each.pointer === pointer) ?? null;
   if (spend !== null) return { choose: false, spend };
@@ -186,7 +217,8 @@ export function dropPlace(
   return { to, edge: to < from ? 'top' : to > from ? 'bottom' : null };
 }
 
-/** The stop a rename is open on (Codex round 5, finding 1): the project's opening it began in (the store's Opens counted
+/** The stop a rename is open on (Codex round 5, finding 1): the project's opening it began in (the store's Opens
+ *  counted
  *  by the list), its route and its stop. */
 export interface RenameOn {
   readonly opening: number;
@@ -201,36 +233,78 @@ export interface RenameOn {
 export function renameStands(
   on: RenameOn | null,
   opening: number,
-  route: { readonly id: string; readonly points: readonly { readonly id: string; readonly kind: 'stop' | 'bend' }[] } | undefined,
+  route:
+    | { readonly id: string; readonly points: readonly { readonly id: string; readonly kind: 'stop' | 'bend' }[] }
+    | undefined,
 ): boolean {
-  return on !== null && route !== undefined && on.opening === opening && on.route === route.id && route.points.some((point) => point.id === on.point && point.kind === 'stop');
+  if (on === null || route === undefined || on.opening !== opening || on.route !== route.id) return false;
+  return route.points.some((point) => point.id === on.point && point.kind === 'stop');
 }
 
 /** Where a Shift run starts: the point last chosen without Shift on route `route`, and the points selected beside it
  *  then (`base`), which every run from it keeps. A run is always the anchor's to the point now chosen, never the last
- *  run's end to it, so Shift with the other arrow shrinks it again (Codex round 8, finding 2). */
+ *  run's end to it, so Shift with the other arrow shrinks it again (Codex round 8, finding 2). It stands only in the
+ *  opening it was set in and while the selection is the one the list last left (`after`): a selection made elsewhere
+ *  (the preview, an Undo) or a project opened again, even with the same ids, sets it aside. */
 export interface Anchor {
   readonly route: string;
   readonly point: string;
   readonly base: readonly string[];
+  readonly after: readonly string[];
+  readonly opening: number;
 }
 
-/** The anchor a choice without Shift leaves: the point chosen, beside what it left selected; Shift leaves it as it was. */
-export function anchorAfter(anchor: Anchor | null, selection: Selection, id: string, shift: boolean): Anchor | null {
-  if (shift || selection.route === null) return anchor;
-  return { route: selection.route, point: id, base: selection.points.filter((each) => each !== id) };
+const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, i) => id === b[i]);
+
+/** The anchor a choice works from: the list's own where it still stands; else, for Shift, the point picked last, beside
+ *  the rest of the selection (the extra check after round 8: a selection the preview made, or one after Ctrl). */
+export function anchorFor(
+  anchor: Anchor | null,
+  selection: Selection,
+  routeId: string,
+  opening: number,
+  shift: boolean,
+): Anchor | null {
+  const mine = selection.route === routeId ? selection.points : [];
+  const stands = anchor !== null && anchor.opening === opening && anchor.route === routeId;
+  if (stands && sameIds(anchor.after, mine)) return anchor;
+  const last = mine.at(-1);
+  if (!shift || last === undefined) return null;
+  return { route: routeId, point: last, base: mine.filter((each) => each !== last), after: mine, opening };
 }
 
-/** The points selected after a click on `id` (the route's points in order `order`), with the keys held. `anchor`,
- *  where it still stands (its route chosen, its point still selected), is where a Shift run starts; else the point
- *  picked last. */
-export function clickSelect(selection: Selection, routeId: string, order: readonly string[], id: string, press: Pick<Press, 'shift' | 'command'>, anchor: Anchor | null = null): Selection {
+/** The anchor a choice leaves: Shift keeps the one it ran from; any other choice sets it at the point chosen, beside
+ *  what it left selected, even where Ctrl took that point away. `selection` is what the store holds after it. */
+export function anchorAfter(
+  held: Anchor | null,
+  selection: Selection,
+  routeId: string,
+  opening: number,
+  id: string,
+  shift: boolean,
+): Anchor | null {
+  const after = selection.route === routeId ? selection.points : [];
+  if (shift) return held === null ? null : { ...held, after };
+  return { route: routeId, point: id, base: after.filter((each) => each !== id), after, opening };
+}
+
+/** The points selected after a click on `id` (the route's points in order `order`), with the keys held. `anchor`
+ *  (anchorFor's), where it is on this route, is where a Shift run starts; else the point picked last. */
+export function clickSelect(
+  selection: Selection,
+  routeId: string,
+  order: readonly string[],
+  id: string,
+  press: Pick<Press, 'shift' | 'command'>,
+  anchor: Anchor | null = null,
+): Selection {
   const mine = selection.route === routeId ? selection.points : [];
   if (press.command) {
     const points = mine.includes(id) ? mine.filter((each) => each !== id) : [...mine, id];
     return { route: routeId, points };
   }
-  const held = anchor !== null && anchor.route === routeId && mine.includes(anchor.point) ? anchor : null;
+  const held = anchor !== null && anchor.route === routeId && order.includes(anchor.point) ? anchor : null;
   const start = held?.point ?? mine.at(-1);
   if (press.shift && start !== undefined) {
     const from = order.indexOf(start);
@@ -238,7 +312,8 @@ export function clickSelect(selection: Selection, routeId: string, order: readon
     if (from >= 0 && to >= 0) {
       const run = from <= to ? order.slice(from, to + 1) : order.slice(to, from + 1).reverse();
       const kept = held === null ? mine : held.base.filter((each) => order.includes(each));
-      return { route: routeId, points: [...kept.filter((each) => !run.includes(each)), ...run.filter((each) => each !== id), id] };
+      const others = kept.filter((each) => !run.includes(each));
+      return { route: routeId, points: [...others, ...run.filter((each) => each !== id), id] };
     }
   }
   return { route: routeId, points: [id] };

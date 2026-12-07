@@ -6,7 +6,32 @@ import { createStore } from '../store/store';
 import { addRoute } from '../store/command';
 import { addPoint } from '../canvas/commands';
 import { moveRoute, renameStop } from './commands';
-import { anchorAfter, chooseRoute, clickSelect, dropPlace, heldSaid, labelProblem, listChanged, moveOff, movedWords, owe, pointKey, pointName, pressOwns, pressStands, OWED_FOR, clickPointer, watchPress, renameKey, renameStands, routeClick, routeKey, routeName, type Owed } from './listLogic';
+import {
+  anchorAfter,
+  anchorFor,
+  chooseRoute,
+  clickSelect,
+  dropPlace,
+  heldSaid,
+  labelProblem,
+  listChanged,
+  moveOff,
+  movedWords,
+  owe,
+  pointKey,
+  pointName,
+  pressOwns,
+  pressStands,
+  OWED_FOR,
+  clickPointer,
+  watchPress,
+  renameKey,
+  renameStands,
+  routeClick,
+  routeKey,
+  routeName,
+  type Owed,
+} from './listLogic';
 
 const counter = (prefix: string): IdSource => {
   let n = 0;
@@ -27,7 +52,8 @@ function threeRoutes() {
 }
 
 const press = { key: '', alt: false, shift: false, command: false };
-const order = (store: ReturnType<typeof threeRoutes>['store']) => store.getState().project.scene.routes.map((r) => r.id);
+const order = (store: ReturnType<typeof threeRoutes>['store']) =>
+  store.getState().project.scene.routes.map((r) => r.id);
 
 describe('moving a route', () => {
   it('moves it to the place asked, the others in their order, as one undo step', () => {
@@ -65,8 +91,11 @@ describe('renaming a stop', () => {
 describe('the route list', () => {
   it('names routes by place and says where a moved route is drawn', () => {
     expect(routeName(1)).toBe('Route 2');
-    expect(movedWords(0, 3)).toBe('Route moved to place 1 of 3, now Route 1, drawn first, under the others');
-    expect(movedWords(2, 3)).toMatch(/drawn last, over the others$/);
+    expect(movedWords(0, 3)).toBe(
+      'Route moved to place 1 of 3, now Route 1, drawn first in each layer, under the others',
+    );
+    expect(movedWords(2, 3)).toMatch(/drawn last in each layer, over the others$/);
+    expect(movedWords(1, 3)).toMatch(/drawn between the others in each layer$/);
   });
   it('moves by Alt with an arrow, never past either end, and focuses by the arrows, Home and End', () => {
     expect(routeKey({ ...press, key: 'ArrowUp', alt: true }, 1, 3)).toEqual({ act: 'move', to: 0 });
@@ -79,7 +108,8 @@ describe('the route list', () => {
     expect(routeKey({ ...press, key: 'Enter' }, 2, 3)).toEqual({ act: 'select', to: 2 });
     expect(routeKey({ ...press, key: 'Enter', command: true }, 2, 3)).toBeNull();
   });
-  it('turns "Move route up" off at the top and "Move route down" at the bottom, both with none chosen or one route, and says why', () => {
+  it('turns "Move route up" off at the top and "Move route down" at the bottom, both with none chosen or one route, ' +
+    'and says why', () => {
     expect(moveOff(1, 3)).toEqual({ up: false, down: false, why: null });
     expect(moveOff(0, 3)).toEqual({ up: true, down: false, why: 'Route 1 is drawn first, so it cannot move up.' });
     expect(moveOff(2, 3)).toEqual({ up: false, down: true, why: 'Route 3 is drawn last, so it cannot move down.' });
@@ -87,7 +117,8 @@ describe('the route list', () => {
     expect(moveOff(0, 1)).toEqual({ up: true, down: true, why: 'With one route, there is no order to change.' });
     expect(moveOff(-1, 1)).toEqual({ up: true, down: true, why: 'With one route, there is no order to change.' });
   });
-  it('keeps the chosen points when a key or a click lands on the route already chosen (Codex round 3, finding 4)', () => {
+  it('keeps the chosen points when a key or a click lands on the route already chosen (Codex round 3, finding ' +
+    '4)', () => {
     const { store, ids, points } = threeRoutes();
     store.select({ route: ids[0], points: [points[1], points[2]] });
     // Up on the first row clamps to it, as Down on the last does: the choice is the route already chosen.
@@ -114,7 +145,8 @@ describe('the route list', () => {
     expect(dropPlace(rows, true, 200, 0)?.to).toBe(2);
     expect(dropPlace(rows, false, 50, 0)).toBeNull();
   });
-  it('draws the drop line on the edge the moved route will stand against, from the move\'s own place (Codex round 5, finding 4)', () => {
+  it('draws the drop line on the edge the moved route will stand against, from the move\'s own place (Codex round 5, ' +
+    'finding 4)', () => {
     const rows = [{ top: 0, bottom: 44 }, { top: 44, bottom: 88 }, { top: 88, bottom: 132 }];
     // Down: Route 1 onto Route 2 lands after it, so the line is under Route 2; up: Route 3 onto Route 2, over it.
     expect(dropPlace(rows, true, 70, 0)).toEqual({ to: 1, edge: 'bottom' });
@@ -131,7 +163,8 @@ describe('the route list', () => {
       expect(now.indexOf(ids[from]) - now.indexOf(target ?? '')).toBe(at.edge === 'top' ? -1 : 1);
     }
   });
-  it('owes a click only for an up, tied to its pointer and its row, spent by the first click there (Codex round 6, finding 3)', () => {
+  it('owes a click only for an up, tied to its pointer and its row, spent by the first click there (Codex round 6, ' +
+    'finding 3)', () => {
     const [one, two] = [{ name: 'Route 1' }, { name: 'Route 2' }];
     const none: readonly Owed<typeof one>[] = [];
     expect(routeClick(1, one, null, none, 0)).toEqual({ choose: true, spend: null });
@@ -169,7 +202,8 @@ describe('the route list', () => {
     expect(moveOff(1, 3, false)).toEqual({ up: false, down: false, why: null });
     expect(heldSaid).toBe('Route not moved: a route is pressed or dragged. Release it first.');
   });
-  it('tells a click no pointer made from a pointer\'s own, by its pointerId and type (Codex round 7, finding 2)', () => {
+  it('tells a click no pointer made from a pointer\'s own, by its pointerId and type (Codex round 7, finding ' +
+    '2)', () => {
     // A pointer's click carries its pointerId and type: Chromium's mouse is 1, Firefox's 0, a touch or pen its own.
     expect(clickPointer({ pointerId: 1, pointerType: 'mouse' })).toBe(1);
     expect(clickPointer({ pointerId: 0, pointerType: 'mouse' })).toBe(0);
@@ -180,7 +214,8 @@ describe('the route list', () => {
     expect(clickPointer({ pointerId: 0, pointerType: '' })).toBeNull();
     expect(clickPointer({})).toBeNull();
   });
-  it('keeps a press only while the store holds the project it found, through the store (Codex round 6, finding 1; round 7, finding 1)', () => {
+  it('keeps a press only while the store holds the project it found, through the store (Codex round 6, finding 1; ' +
+    'round 7, finding 1)', () => {
     const { store, ids, points } = threeRoutes();
     let found: Project | null = null;
     let lost = 0;
@@ -255,41 +290,75 @@ describe('the points list', () => {
     expect(two.points).toEqual(['b', 'd']);
     expect(clickSelect(two, 'r', ids, 'b', { shift: false, command: true }).points).toEqual(['d']);
     expect(clickSelect(one, 'r', ids, 'd', { shift: true, command: false }).points).toEqual(['b', 'c', 'd']);
-    expect(clickSelect({ route: 'other', points: ['x'] }, 'r', ids, 'a', { shift: true, command: false }).points).toEqual(['a']);
+    const other = { route: 'other', points: ['x'] };
+    expect(clickSelect(other, 'r', ids, 'a', { shift: true, command: false }).points).toEqual(['a']);
   });
-  it('runs Shift from a fixed anchor, so the other way shrinks the run, and keeps what was chosen beside the anchor (Codex round 8)', () => {
+  it('runs Shift from a fixed anchor, so the other way shrinks the run, and keeps what was chosen beside the anchor ' +
+    '(Codex round 8 and the check after it)', () => {
     const ids = ['a', 'b', 'c', 'd'];
-    const plain = { shift: false, command: false }, shift = { shift: true, command: false }, command = { shift: false, command: true };
-    const step = (now: { sel: { route: string | null; points: readonly string[] }; anchor: ReturnType<typeof anchorAfter> }, id: string, press: typeof plain) => {
-      const sel = clickSelect(now.sel, 'r', ids, id, press, now.anchor);
-      return { sel, anchor: anchorAfter(now.anchor, sel, id, press.shift) };
+    type Now = { sel: { route: string | null; points: readonly string[] }; anchor: ReturnType<typeof anchorAfter> };
+    const plain = { shift: false, command: false };
+    const shift = { shift: true, command: false };
+    const command = { shift: false, command: true };
+    const step = (now: Now, id: string, press: typeof plain, opening = 0): Now => {
+      const held = anchorFor(now.anchor, now.sel, 'r', opening, press.shift);
+      const sel = clickSelect(now.sel, 'r', ids, id, press, held);
+      return { sel, anchor: anchorAfter(held, sel, 'r', opening, id, press.shift) };
     };
     const a = step({ sel: { route: null, points: [] }, anchor: null }, 'a', plain);
-    expect(a.anchor).toEqual({ route: 'r', point: 'a', base: [] });
+    expect(a.anchor).toEqual({ route: 'r', point: 'a', base: [], after: ['a'], opening: 0 });
     const toC = step(a, 'c', shift);
     expect(toC.sel.points).toEqual(['a', 'b', 'c']);
-    expect(toC.anchor).toEqual(a.anchor);
     expect(step(toC, 'b', shift).sel.points).toEqual(['a', 'b']);
     expect(step(step(toC, 'b', shift), 'a', shift).sel.points).toEqual(['a']);
     // Ctrl adds d and makes it the anchor, keeping the run beside it; a Shift run from d keeps that base.
     const d = step(toC, 'd', command);
     expect(d.sel.points).toEqual(['a', 'b', 'c', 'd']);
-    expect(d.anchor).toEqual({ route: 'r', point: 'd', base: ['a', 'b', 'c'] });
     expect(step(d, 'c', shift).sel.points).toEqual(['a', 'b', 'd', 'c']);
-    // An anchor no longer selected (the selection changed elsewhere) gives way to the point picked last.
-    expect(clickSelect({ route: 'r', points: ['c'] }, 'r', ids, 'd', shift, a.anchor).points).toEqual(['c', 'd']);
-    expect(clickSelect({ route: 'r', points: ['a'] }, 'r', ids, 'b', shift, { route: 'other', point: 'a', base: [] }).points).toEqual(['a', 'b']);
+    // Ctrl taking c away still makes c the anchor: Shift to d runs c to d beside what stayed.
+    const off = step(toC, 'c', command);
+    expect(off.sel.points).toEqual(['a', 'b']);
+    expect(step(off, 'd', shift).sel.points).toEqual(['a', 'b', 'c', 'd']);
+    // A selection the list did not make (the preview's b): the first Shift runs from b, and Shift back shrinks to b.
+    const preview: Now = { sel: { route: 'r', points: ['b'] }, anchor: a.anchor };
+    const up = step(preview, 'a', shift);
+    expect(up.sel.points).toEqual(['b', 'a']);
+    expect(step(up, 'b', shift).sel.points).toEqual(['b']);
+    // A selection made elsewhere sets the old base aside (astra's case: a, then c by Ctrl, then c alone on the
+    // preview).
+    const ac = step(step({ sel: { route: null, points: [] }, anchor: null }, 'a', plain), 'c', command);
+    expect(step({ sel: { route: 'r', points: ['c'] }, anchor: ac.anchor }, 'd', shift).sel.points).toEqual(['c', 'd']);
+    // A project opened again, even with the same ids, sets the anchor aside.
+    expect(anchorFor(a.anchor, a.sel, 'r', 1, true)).toEqual({
+      route: 'r',
+      point: 'a',
+      base: [],
+      after: ['a'],
+      opening: 1,
+    });
+    expect(anchorFor(a.anchor, a.sel, 'r', 1, false)).toBeNull();
   });
   it('moves with the arrows, extends with Shift, toggles with Ctrl and Space, renames by F2', () => {
     expect(pointKey({ ...press, key: 'ArrowDown' }, 0, 3)).toEqual({ act: 'focus', to: 1, select: 'one' });
-    expect(pointKey({ ...press, key: 'ArrowDown', shift: true }, 0, 3)).toEqual({ act: 'focus', to: 1, select: 'extend' });
-    expect(pointKey({ ...press, key: 'ArrowUp', command: true }, 1, 3)).toEqual({ act: 'focus', to: 0, select: 'none' });
+    expect(pointKey({ ...press, key: 'ArrowDown', shift: true }, 0, 3)).toEqual({
+      act: 'focus',
+      to: 1,
+      select: 'extend',
+    });
+    expect(pointKey({ ...press, key: 'ArrowUp', command: true }, 1, 3)).toEqual({
+      act: 'focus',
+      to: 0,
+      select: 'none',
+    });
     expect(pointKey({ ...press, key: ' ', command: true }, 1, 3)).toEqual({ act: 'select', select: 'toggle' });
     expect(pointKey({ ...press, key: 'F2' }, 1, 3)).toEqual({ act: 'rename' });
     expect(pointKey({ ...press, key: 'ArrowUp', alt: true }, 1, 3)).toBeNull();
   });
-  it('says what is wrong with a label too long, and nothing for one within the limit (Codex round 3, finding 3)', () => {
-    expect(labelProblem(100_001, 100_000)).toBe('That label is too long: a label holds at most 100,000 characters. Shorten it and press Enter again.');
+  it('says what is wrong with a label too long, and nothing for one within the limit (Codex round 3, finding ' +
+    '3)', () => {
+    expect(labelProblem(100_001, 100_000)).toBe(
+      'That label is too long: a label holds at most 100,000 characters. Shorten it and press Enter again.',
+    );
     expect(labelProblem(100_000, 100_000)).toBeNull();
     expect(labelProblem(0, 100_000)).toBeNull();
   });
@@ -304,7 +373,8 @@ describe('the points list', () => {
 
   it('keeps a rename only for its own opening, route and stop, through the store (Codex round 5, finding 1)', () => {
     const { store, ids, points } = threeRoutes();
-    const route = () => store.getState().project.scene.routes.find((each) => each.id === store.getState().selection.route);
+    const route = () =>
+      store.getState().project.scene.routes.find((each) => each.id === store.getState().selection.route);
     store.select({ route: ids[0], points: [] });
     const on = { opening: 0, route: ids[0], point: points[1] };
     expect(renameStands(on, 0, route())).toBe(true);
@@ -329,6 +399,7 @@ describe('the points list', () => {
     expect(store.undo().ok).toBe(true);
     expect(renameStands(onFresh, 1, route())).toBe(false);
     // A bend has no label: a stop made a bend no longer stands.
-    expect(renameStands({ ...onFresh, point: points[1] }, 1, { id: ids[0], points: [{ id: points[1], kind: 'bend' }] })).toBe(false);
+    const bend = { id: ids[0], points: [{ id: points[1], kind: 'bend' as const }] };
+    expect(renameStands({ ...onFresh, point: points[1] }, 1, bend)).toBe(false);
   });
 });

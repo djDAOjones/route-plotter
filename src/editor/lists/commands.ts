@@ -1,6 +1,7 @@
 // CORE-12 stage 1: the lists' own commands, beside the canvas's makers (sub-chat 244's plan, "Orchestrator's choice" 2;
 // D322's widened seventh criterion). Moving a route changes the scene's route order, which is the drawing order: the
-// first route is drawn first, under the rest. Renaming a stop sets its label. Each is one undo step and keeps the
+// first route is drawn first, under the rest, in each layer. Renaming a stop sets its label. Each is one undo step and
+// keeps the
 // selection; a move or a rename that changes nothing makes no step, as the store finds the project the same.
 import type { Command, Current, Refusal } from '../store/command';
 
@@ -12,7 +13,9 @@ export function moveRoute(routeId: string, to: number): Command {
       const scene = current.project.scene;
       const moving = scene.routes.find((route) => route.id === routeId);
       if (moving === undefined) return { why: 'missing', what: `route ${routeId}` };
-      if (!Number.isInteger(to) || to < 0 || to >= scene.routes.length) return { why: 'missing', what: `place ${String(to + 1)}` };
+      if (!Number.isInteger(to) || to < 0 || to >= scene.routes.length) {
+        return { why: 'missing', what: `place ${String(to + 1)}` };
+      }
       const routes = scene.routes.filter((route) => route.id !== routeId);
       routes.splice(to, 0, moving);
       return { project: { ...current.project, scene: { ...scene, routes } }, selection: current.selection };

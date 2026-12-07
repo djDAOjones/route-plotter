@@ -1,5 +1,5 @@
-/* CORE-12 stage 1: the lists' look on Carbon's tokens. Each row is a 44 px target; focus is a ring inside it; a selected
-   row keeps a mark beyond colour (its edge), whose colour in forced colours is Highlight. */
+/* CORE-12 stage 1: the lists' look on Carbon's tokens. Each row is a 44 px target; focus is a ring inside it; a
+   selected row keeps a mark beyond colour (its edge), whose colour in forced colours is Highlight. */
 .rp-lists { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); }
 .rp-list-heading { font-size: var(--cds-heading-compact-01-font-size, 0.875rem); font-weight: 600; margin: 0; }
 /* 2.4.12 (sub-chat 258): rows stand 1 px apart. Abutting, a row on a fractional offset (Stop 1 at y 350.34, 44 tall)
@@ -24,13 +24,19 @@
 /* 2.4.12, 2.4.13: the theme's ring stands 2 px outside a control (theme.scss), where the next row, painted after it,
    covers its lower edge. A row's ring is drawn inside it instead, 3 px wide, so no neighbour paints over any of it.
    The theme's rule carries !important, so this one must too, and outranks it by one more class. */
-.rp-lists .rp-list-row:focus-visible { outline: 3px solid var(--cds-focus) !important; outline-offset: -3px !important; }
-.rp-list-row[aria-selected='true'] { background: var(--cds-layer-selected-01); border-left-color: var(--cds-border-interactive); }
+.rp-lists .rp-list-row:focus-visible {
+  outline: 3px solid var(--cds-focus) !important;
+  outline-offset: -3px !important;
+}
+.rp-list-row[aria-selected='true'] {
+  background: var(--cds-layer-selected-01);
+  border-left-color: var(--cds-border-interactive);
+}
 /* Codex round 3, finding 2: the dragged row keeps its text at full strength (opacity dimmed the name and the count,
    the count's #393939 to about 3.5:1). It is marked as Carbon marks a thing being dragged (its coachmark's
    --is-dragging: a 2 px outline in background-inverse), drawn inside the row as its focus ring is, so no neighbour
-   covers it: #393939 on the hovered row's #e8e8e8 is 9.4:1, on a selected row's #e0e0e0 8.8:1, on white 11.6:1. The focus ring, blue and
-   3 px, still outranks it while the row has focus. */
+   covers it: #393939 on the hovered row's #e8e8e8 is 9.4:1, on a selected row's #e0e0e0 8.8:1, on white 11.6:1. The
+   focus ring, blue and 3 px, still outranks it while the row has focus. */
 .rp-list-row--dragged { outline: 2px solid var(--cds-background-inverse); outline-offset: -2px; }
 /* Codex round 5, finding 4: the drop's line on the edge the route will stand against (dropPlace): the row's top on a
    move up, its bottom on a move down. */
@@ -45,7 +51,11 @@
 .rp-lists .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
 .rp-list-grip { color: var(--cds-icon-secondary); cursor: grab; }
 .rp-list-count { margin-left: auto; color: var(--cds-text-secondary); }
-.rp-list-help, .rp-list-empty p { color: var(--cds-text-secondary); font-size: var(--cds-helper-text-01-font-size, 0.75rem); margin: 0; }
+.rp-list-help, .rp-list-empty p {
+  color: var(--cds-text-secondary);
+  font-size: var(--cds-helper-text-01-font-size, 0.75rem);
+  margin: 0;
+}
 /* The route list's two move buttons (2.5.7), Carbon's default 48 px height; apart by Carbon's spacing-05, as the play
    bar's are, so neither's edge is hit by the other at a fractional pixel (2.4.12). They wrap at 320 px. */
 .rp-list-moves { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
@@ -64,5 +74,10 @@
      border on a box of its own so the row neither grows nor shifts under the pointer. */
   .rp-list-row--lands { position: relative; }
   .rp-list-row--lands-top::before { content: ''; position: absolute; inset: 0 0 auto; border-top: 2px solid Highlight; }
-  .rp-list-row--lands-bottom::before { content: ''; position: absolute; inset: auto 0 0; border-bottom: 2px solid Highlight; }
+  .rp-list-row--lands-bottom::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    border-bottom: 2px solid Highlight;
+  }
 }

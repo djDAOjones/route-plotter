@@ -82,3 +82,8 @@ Open question: None.
   fixed anchor, so Shift the other way shrinks it; F2 again on the stop
   being renamed goes back to its field, the draft kept. Round 9, the last
   the owner granted, is next.
+- 2026-12-07 — Before round 9, on the owner's word "ask codex for every
+  finding, not just the top few", an extra read-only check of bfd7de7,
+  uncounted, on gpt-6.2-sol and gpt-6-astra ("try both"); sol, finding
+  more, is kept for the drive's extra checks. Its fixes are in the decision
+  of this date; round 9 is next, on the head that carries them.
