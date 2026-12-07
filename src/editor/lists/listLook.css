@@ -17,7 +17,9 @@
 /* A route row is the drag's handle: the browser sends a touch's moves to the page only where it pans nothing, so touch
    panning is off there alone (the Move buttons reorder without dragging). A point row has no drag, so a swipe that
    starts on it scrolls the page. */
-#route-list .rp-list-row { touch-action: none; }
+/* Nor does a mouse's drag from a route row select text: a selection left across the rows would be dragged by the
+   browser from the next press inside it, which cancels the pointer and so the route's drag (CI's Linux run). */
+#route-list .rp-list-row { touch-action: none; user-select: none; }
 .rp-list-row:hover { background: var(--cds-layer-hover-01); }
 /* 2.4.12, 2.4.13: the theme's ring stands 2 px outside a control (theme.scss), where the next row, painted after it,
    covers its lower edge. A row's ring is drawn inside it instead, 3 px wide, so no neighbour paints over any of it.

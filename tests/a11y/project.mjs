@@ -285,9 +285,6 @@ const dropCueShown = async (page, way) => {
   const rows = page.locator(ROUTE_OPTION);
   const [fromAt, ontoAt, edge, depth] = way === 'up' ? [1, 0, 'top', 1 / 4] : [0, 1, 'bottom', 3 / 4];
   const from = await centreOf(rows.nth(fromAt)), onto = await rows.nth(ontoAt).boundingBox();
-  // TEMPORARY (CI probe): count the pointer events the page hears during the press, to learn why CI's Linux run sees
-  // no cue for a move down where every run on macOS does.
-  await page.evaluate(() => { const c = { down: 0, move: 0, up: 0, cancel: 0, lost: 0, got: 0, click: 0 }; window.__dc = c; for (const [t, k] of [['pointerdown', 'down'], ['pointermove', 'move'], ['pointerup', 'up'], ['pointercancel', 'cancel'], ['lostpointercapture', 'lost'], ['gotpointercapture', 'got'], ['click', 'click']]) document.addEventListener(t, () => { c[k] += 1; }, true); });
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   for (let i = 1; i <= 6; i += 1) await page.mouse.move(from.x, from.y + ((onto.y + onto.height * depth - from.y) * i) / 6);
@@ -297,15 +294,13 @@ const dropCueShown = async (page, way) => {
   // Where the drag stood, for a failure's first 80 characters: the press and pointer's y, the two rows' and the list's
   // top and bottom, the window's height and scroll.
   const at = await page.evaluate(() => { const r = (e) => (e ? `${Math.round(e.getBoundingClientRect().top)}-${Math.round(e.getBoundingClientRect().bottom)}` : '?'); const o = [...document.querySelectorAll('#route-list [role=option]')]; return `${o.map(r).join(',')} L${r(document.querySelector('#route-list'))} ih${window.innerHeight} sy${Math.round(window.scrollY)}`; });
-  const heard = await page.evaluate(() => { const c = window.__dc, o = [...document.querySelectorAll('#route-list [role=option]')]; return `d${c.down}m${c.move}u${c.up}x${c.cancel}l${c.lost}g${c.got}k${c.click} ${o.map((e) => [...e.classList].filter((k) => k.startsWith('rp-list-row--')).map((k) => k.slice(13)).join('+') || '-').join(',')} f${document.activeElement?.id || document.activeElement?.tagName}`; });
-  const where = `${heard} ${Math.round(from.y)}>${Math.round(onto.y + onto.height * depth)} ${at}`;
+  const where = `${Math.round(from.y)}>${Math.round(onto.y + onto.height * depth)} ${at}`;
   const box = await rows.nth(ontoAt).boundingBox();
   const band = async (at) => {
     const y = at === 'top' ? Math.ceil(box.y) : Math.floor(box.y + box.height) - 10;
     const png = (await page.screenshot({ clip: { x: box.x, y, width: box.width, height: 10 } })).toString('base64');
     return page.evaluate(LANDS, [png, at]);
   };
-  console.log(`CI-PROBE ${way} lands=${lands} ${where}`); // TEMPORARY (CI probe)
   return { edge, lands, where, shown: await band(edge), other: await band(edge === 'top' ? 'bottom' : 'top') };
 };
 // One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
@@ -1647,6 +1642,10 @@ const PROJECT = {
           { name: 'show where a dragged route lands', run: async ({ page }) => {
             if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
             const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+            // No text drag from a route row (CI's Linux run): the browser's drag of a selection there cancels the
+            // pointer, and with it the route's drag, so a row neither starts a native drag nor selects text.
+            const handle = await page.locator(ROUTE_OPTION).first().evaluate((e) => ({ kept: e.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true })), select: getComputedStyle(e).userSelect }));
+            if (handle.kept || handle.select !== 'none') throw new Error(`a route row ${handle.kept ? 'starts a native drag' : 'cancels a native drag'}, user-select ${handle.select}`);
             const bad = [];
             for (const way of ['up', 'down']) {
               const cue = await dropCueShown(page, way);

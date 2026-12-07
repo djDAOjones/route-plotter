@@ -234,6 +234,11 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                   focusRow(key.to);
                 }
               }}
+              onDragStart={(event) => {
+                // The row is the route drag's own handle: the browser's drag of a text selection that reaches it would
+                // cancel the pointer two moves in and lose the drag (CI's Linux run, a move down after a drag up).
+                event.preventDefault();
+              }}
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 // A press whose end was never heard (its pointer down again, or its row no longer holding it) is given
