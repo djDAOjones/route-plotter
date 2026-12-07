@@ -21,10 +21,9 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 Updated: 2026-12-07
 
-Next step: None until the owner answers the park's question (grant further checks, change the item, or drop it), asked of him once this notice is on main.
+Next step: Stage 1's work on core-12/stage-1, at 48a2d67 with main merged in, goes to the landing tool for round 8 of its second check; the owner's two further checks make nine rounds in all.
 
-Open question: Owner: Seven rounds of the second check ended without an
-approval. Grant further checks, change the item, or drop it?
+Open question: None.
 
 ## Context and sources
 
@@ -68,3 +67,7 @@ approval. Grant further checks, change the item, or drop it?
   workflow passed at 48a2d67 on both runs (47727000084, push, and
   47727005149, pull request, 7 Dec 2026). Any further check is of that head.
   The owner merges this notice himself, the decision of this date.
+- 2026-12-07 — The owner's answer to the park, whose notice is on main as
+  74d324d: "Grant two more checks" (the drive chat, about 12:15 UTC).
+  Stage 1's second check has two rounds past its seven. The landing tool
+  lands this answer, his word of this date, in its decision entry.
