@@ -719,10 +719,17 @@ export function Lists(props: ListsProps) {
         if (held?.element === element && element.isConnected && !at.contains(document.activeElement)) held = null;
       });
     };
+    // A frame later, after the lists' own moves (Add point's and Add route's, each a frame on): acting at once let a
+    // Tab land between this and theirs, which then pulled focus back (add-point-focus in CI's Linux run).
+    const lost = () =>
+      held !== null &&
+      !held.element.isConnected &&
+      (document.activeElement === null || document.activeElement === document.body);
     const watch = new MutationObserver(() => {
-      if (held === null || held.element.isConnected) return;
-      if (document.activeElement !== null && document.activeElement !== document.body) return;
-      keepFocus(at, held.points);
+      if (!lost()) return;
+      requestAnimationFrame(() => {
+        if (held !== null && lost()) keepFocus(at, held.points);
+      });
     });
     at.addEventListener('focusin', onIn);
     at.addEventListener('focusout', onOut);

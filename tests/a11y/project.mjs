@@ -6299,7 +6299,7 @@ const PROJECT = {
             // The extra check after round 8, finding 4: an Undo, focus on the new stop's row, takes the row away; focus
             // goes to "Add point" again, never to the page.
             else if (!(await page.locator(POINT_OPTION).first().focus().then(() => page.keyboard.press(UNDO)).then(() => comesToWords(page, 'Undo')))) wrong.push('Undo after Add point did nothing');
-            else if (!(await add.evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push(`after Undo of Add point, focus on the new stop's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add point"`);
+            else if (!(await add.evaluate((e) => new Promise((done) => { const end = Date.now() + 2000; const look = () => (e === document.activeElement || Date.now() > end ? done(e === document.activeElement) : requestAnimationFrame(look)); look(); })).catch(() => false))) wrong.push(`after Undo of Add point, focus on the new stop's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add point"`);
           }
         }
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add point", met by Tab after the chosen route, adds a stop and moves focus to its row, "Stop 1", chosen, in the points list; Tab then meets the preview and Shift+Tab comes back to the row');
@@ -6333,7 +6333,7 @@ const PROJECT = {
             await page.locator(ROUTE_OPTION).first().focus();
             await page.keyboard.press(UNDO);
             if (!(await comesToWords(page, 'Undo'))) wrong.push('Undo after Add route did nothing');
-            else if (!(await add.evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push(`after Undo of Add route, focus on the new route's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add route"`);
+            else if (!(await add.evaluate((e) => new Promise((done) => { const end = Date.now() + 2000; const look = () => (e === document.activeElement || Date.now() > end ? done(e === document.activeElement) : requestAnimationFrame(look)); look(); })).catch(() => false))) wrong.push(`after Undo of Add route, focus on the new route's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add route"`);
           }
         }
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in the route list, never to the page; Tab from there meets "Add point"');
