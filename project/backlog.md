@@ -49,7 +49,7 @@
 
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
-- [ ] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [!] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18) — blocked: seven rounds of the second check without an approval, parked 2026-12-06; its work is on core-12/stage-1 at 248926c9cb1bf09de1330643130a3d7da4ce022e
 - [ ] CORE-07 — The scene outline — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-08 — Video export: the core works end to end — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-10 — HTML export and the exported player — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
