@@ -192,10 +192,11 @@ export function roomProblem(why: string): string {
 
 /** What a key does in the rename field: save, cancel, or nothing. While an input method composes text (`composing`:
  *  the event's isComposing, or its key code 229), Enter picks a candidate and Escape drops the composition, so neither
- *  is the field's (the app opinion: editor keys stand down during composition). */
-export function renameKey(key: string, composing: boolean): 'save' | 'cancel' | null {
+ *  is the field's (the app opinion: editor keys stand down during composition). Enter with Shift (`shift`) is
+ *  the text area's own, a new line in the label (round 2 of the count begun again, finding 2). */
+export function renameKey(key: string, composing: boolean, shift = false): 'save' | 'cancel' | null {
   if (composing) return null;
-  return key === 'Enter' ? 'save' : key === 'Escape' ? 'cancel' : null;
+  return key === 'Enter' && !shift ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
 /** How long after its up a pointer's owed click is waited for, in ms: a tap's click follows its touchend within about

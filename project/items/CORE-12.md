@@ -94,3 +94,7 @@ Open question: None.
 - 2026-12-08 — Round 1 of the count begun again asked that a rename be
   measured as Save writes it, escapes included; done, in the decision of
   this date.
+- 2026-12-08 — Round 2 of that count: Select all on the preview no longer
+  keeps the list's old anchor, the rename field is a text area that keeps
+  a label's line breaks, Tab leaves the route list from a moved row, and a
+  focused row's drag shows; in the decision of this date.

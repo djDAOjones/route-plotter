@@ -4,7 +4,7 @@
 // ContainedList has no selection), so these are the house's own on Carbon's tokens and its Button, for the reason D325
 // records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case
 // (B-15).
-import { Button, TextInput } from '@carbon/react';
+import { Button, TextArea } from '@carbon/react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import type { Announce } from '../kit/announce';
 import { addPoint } from '../canvas/commands';
@@ -106,6 +106,10 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   // What the list draws of a held press: the route pressed, where it would land, and whether it is a drag yet. The
   // press itself (Hold) is kept in a ref, so each handler reads it as it is now, never as the last drawing left it.
   const [drag, setDrag] = useState<{ readonly id: string; readonly at: Drop; readonly moved: boolean } | null>(null);
+  // Round 2 of the count begun again, finding 3: while a row has focus it is the list's one tab stop, so Tab leaves
+  // the list from it, even where another row is the chosen one (a drag of a route not chosen focuses the moved row).
+  // With focus outside the list, the tab stop is the chosen route's row, or the first, as the listbox pattern has it.
+  const [focusedRoute, setFocusedRoute] = useState<string | null>(null);
   const hold = useRef<Hold | null>(null);
   // 2.5.2: the row holds the pointer while pressed (for the drag), so the browser sends the click to the row even when
   // the press was moved off it or dragged; such a press is abandoned or a move, never a selection. Codex round 6,
@@ -254,6 +258,11 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
         aria-labelledby="route-list-heading"
         aria-describedby="route-list-help"
         className="rp-list"
+        onBlur={(event) => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+            setFocusedRoute(null);
+          }
+        }}
       >
         {routes.map((route, index) => {
           const selected = state.selection.route === route.id;
@@ -265,7 +274,18 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
               key={route.id}
               role="option"
               aria-selected={selected}
-              tabIndex={selected || (state.selection.route === null && index === 0) ? 0 : -1}
+              tabIndex={
+                (
+                  focusedRoute !== null && routes.some((each) => each.id === focusedRoute)
+                    ? route.id === focusedRoute
+                    : selected || (state.selection.route === null && index === 0)
+                )
+                  ? 0
+                  : -1
+              }
+              onFocus={() => {
+                setFocusedRoute(route.id);
+              }}
               className={`rp-list-row${lands !== null ? ` rp-list-row--lands rp-list-row--lands-${lands}` : ''}${
                 drag?.id === route.id && drag.moved ? ' rp-list-row--dragged' : ''
               }`}
@@ -483,8 +503,8 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   if (rename !== null && !stands) setRename(null);
   // Focus moves into the rename field once, as it opens; a stable callback, so a redraw while it is open never pulls
   // focus back from wherever the user has moved it.
-  const field = useRef<HTMLInputElement | null>(null);
-  const focusOnOpen = useCallback((input: HTMLInputElement | null) => {
+  const field = useRef<HTMLTextAreaElement | null>(null);
+  const focusOnOpen = useCallback((input: HTMLTextAreaElement | null) => {
     field.current = input;
     input?.focus();
   }, []);
@@ -575,6 +595,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
         aria-multiselectable="true"
         aria-describedby="points-list-help"
         className="rp-list"
+        onBlur={(event) => {
+          // Round 2 of the count begun again, finding 1: focus gone to another part of the page (the preview, whose
+          // Select all may make the very selection the list left, the same object) sets the list's anchor aside, so
+          // a Shift run then starts at the selection's last point. Within the lists (the rename field) it stands.
+          const to = event.relatedTarget;
+          if (to instanceof Element && to.closest('.rp-lists') === null) anchor.current = null;
+        }}
       >
         {route.points.map((point, index) => {
           const selected = picked.has(point.id);
@@ -620,15 +647,17 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           );
         })}
       </div>
-      {/* 4.1.2: the rename field stands under the list, never inside it, so the listbox holds options only. */}
+      {/* 4.1.2: the rename field stands under the list, never inside it, so the listbox holds options only. Round 2 of
+          the count begun again, finding 2: a text area, as a label may hold line breaks (the scene allows them, and a
+          one-line field would drop them from a label opened with them); Enter saves, Shift+Enter starts a line. */}
       {renamed >= 0 && rename !== null && (
-        <TextInput
+        <TextArea
           key={`${String(rename.on.opening)} ${rename.on.point}`}
           ref={focusOnOpen}
           id="stop-rename"
           labelText={`Rename ${pointName('stop', renamed, '')}`}
-          helperText="Enter saves the label; Escape leaves it as it was."
-          size="lg"
+          helperText="Enter saves the label; Shift+Enter starts a new line; Escape leaves it as it was."
+          rows={2}
           value={rename.draft}
           invalid={rename.problem !== null}
           invalidText={rename.problem ?? undefined}
@@ -642,7 +671,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           }}
           onKeyDown={(event) => {
             const point = route.points[renamed];
-            const act = renameKey(event.key, event.nativeEvent.isComposing || event.keyCode === 229);
+            const act = renameKey(event.key, event.nativeEvent.isComposing || event.keyCode === 229, event.shiftKey);
             if (act === null || point === undefined) return;
             event.preventDefault();
             event.stopPropagation();

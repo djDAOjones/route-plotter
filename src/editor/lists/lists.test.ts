@@ -377,6 +377,9 @@ describe('the points list', () => {
   });
   it('saves a rename by Enter and cancels it by Escape, neither while an input method composes', () => {
     expect(renameKey('Enter', false)).toBe('save');
+    // Round 2 of the count begun again, finding 2: Shift+Enter is the text area's, a new line in the label.
+    expect(renameKey('Enter', false, true)).toBeNull();
+    expect(renameKey('Escape', false, true)).toBe('cancel');
     expect(renameKey('Escape', false)).toBe('cancel');
     expect(renameKey('a', false)).toBeNull();
     // Composing: the event's isComposing, or key code 229 (a key the input method took), as the field reads them.

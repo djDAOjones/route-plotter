@@ -139,7 +139,7 @@ const pointRows = async (page) => (await page.locator(POINTS_LIST).ariaSnapshot(
 // The stop's rename field (finding 2): under the points list, outside the listbox.
 const RENAME = '#stop-rename';
 const RENAMED = 'Stop renamed';
-const RENAME_HELP = 'Enter saves the label; Escape leaves it as it was.';
+const RENAME_HELP = 'Enter saves the label; Shift+Enter starts a new line; Escape leaves it as it was.';
 // Codex round 3, finding 3: a label over the model's 100,000 characters is refused, and the field shows why under it
 // (listLogic.ts's labelProblem), tied to it as Carbon's invalid state ties it: aria-invalid, and aria-errormessage
 // naming the words under the field (Carbon 1.x's TextInput; its helper text, by aria-describedby, gives way to them).
@@ -3977,7 +3977,8 @@ const PROJECT = {
           '#route-list': (f) => f.role === 'listbox' && f.labelledBy === 'Routes',
           '#points-list': (f) => f.role === 'listbox' && f.labelledBy === 'Points',
           // Codex round 1: the rename field, a text input named by its visible label over it.
-          '#stop-rename': (f) => f.tag === 'input' && f.labelledBy === 'Rename Stop 1',
+          // A text area since round 2 of the count begun again (a label may hold line breaks).
+          '#stop-rename': (f) => f.tag === 'textarea' && f.labelledBy === 'Rename Stop 1',
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
         const notTheirs = { '#stop-rename': "a stop's label on the user's route, not a detail about the user" };
@@ -6028,6 +6029,121 @@ const PROJECT = {
       },
     },
     {
+      // 2.4.3 (CORE-12 stage 1, round 2 of the count begun again, finding 3): Tab after a drag of a route not chosen.
+      // In the shell, the journeys' project with a second route opened (TWO_ROUTES): Route 1 chosen by a press; Route
+      // 2's row dragged above it. Focus is on the moved row, not chosen, and Tab from it leaves the list rather than
+      // stopping on the chosen row. A planted fault (the tab stop on the chosen row alone) turns it red.
+      name: 'route-tab-after-drag',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.4.3', false, 'the journeys\' project with a second route was not opened'); return; }
+        const one = await centreOf(rows.nth(0));
+        await pointer.down(one.x, one.y);
+        await pointer.up();
+        await page.waitForTimeout(150);
+        const two = await centreOf(rows.nth(1));
+        const top = await rows.nth(0).boundingBox();
+        const to = { x: two.x, y: top.y + top.height / 4 };
+        await pointer.down(two.x, two.y);
+        for (let i = 1; i <= 6; i += 1) await pointer.move(two.x, two.y + ((to.y - two.y) * i) / 6);
+        await pointer.up();
+        await page.waitForTimeout(300);
+        const order = await routeRows(page);
+        // Routes are named by place: the moved route, of one point, is now Route 1, and the chosen one Route 2.
+        if (JSON.stringify(order) !== JSON.stringify(['Route 1 (1 point)', 'Route 2 (2 points) [selected]'])) wrong.push(`Route 2 dragged above Route 1, chosen, read ${JSON.stringify(order)}`);
+        else {
+          const onMoved = await rows.nth(0).evaluate((e) => e === document.activeElement);
+          if (!onMoved) wrong.push('after the drag focus was not on the moved row, now Route 1');
+          await page.keyboard.press('Tab');
+          const at = await page.evaluate((r) => (document.activeElement?.matches(r) ? document.activeElement.textContent : null), ROUTE_OPTION);
+          if (at !== null) wrong.push(`Tab from the moved row stopped on ${JSON.stringify(at)}, a row of the route list, not past it`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Route 2, not chosen, dragged above Route 1, chosen: focus is on the moved row, and Tab from it leaves the route list');
+      },
+    },
+    {
+      // 2.5.7 (CORE-12 stage 1, round 2 of the count begun again, finding 4): a row dragged while its focus ring shows.
+      // In the shell, the journeys' project with a second route opened: Route 1's row focused by ArrowUp from Route 2's
+      // (its ring shown, :focus-visible), then pressed and moved down within itself. Its outline turns double (6 px,
+      // two lines), in normal colours and forced, so the drag shows; the press then leaves the list and is let go, which
+      // moves nothing. A planted fault (the focus ring alone) turns it red.
+      name: 'route-drag-ring-on-focus',
+      method: 'j-pointer',
+      rows: ['2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        for (const forced of [false, true]) {
+          await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+          await open('shell');
+          if (!(await openTwoRoutes(page))) { wrong.push('the journeys\' project with a second route was not opened'); break; }
+          await rows.nth(1).focus();
+          await page.keyboard.press('ArrowUp');
+          await page.waitForTimeout(100);
+          const one = await centreOf(rows.nth(0));
+          const box = await rows.nth(0).boundingBox();
+          await pointer.down(one.x, one.y);
+          for (let i = 1; i <= 4; i += 1) await pointer.move(one.x, one.y + (box.height / 3) * (i / 4));
+          await page.waitForTimeout(100);
+          const look = await rows.nth(0).evaluate((e) => ({ ring: e.matches(':focus-visible'), dragged: e.classList.contains('rp-list-row--dragged'), style: getComputedStyle(e).outlineStyle, width: getComputedStyle(e).outlineWidth }));
+          const list = await page.locator(ROUTE_LIST).boundingBox();
+          await pointer.move(list.x + list.width + 40, one.y);
+          await pointer.up();
+          await page.waitForTimeout(200);
+          const where = forced ? 'with colours forced' : 'in normal colours';
+          if (!look.ring || !look.dragged) wrong.push(`${where}: Route 1's row, focused by ArrowUp and pressed and moved, read ${JSON.stringify(look)}: not a dragged row with its ring shown`);
+          else if (look.style !== 'double' || look.width !== '6px') wrong.push(`${where}: Route 1's row dragged with its ring shown had a ${look.width} ${look.style} outline, not 6px double: the drag did not show`);
+        }
+        await page.emulateMedia({ forcedColors: 'none' });
+        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : 'a route row dragged while its focus ring shows turns its ring double (6 px, two lines), in normal and forced colours, so the drag shows; let go outside the list, it moves nothing');
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, round 2 of the count begun again, finding 2): a label of more than one line. In
+      // pen-drawn, Stop 1's row focused: F2 opens "Rename Stop 1", a text area; "North", Shift+Enter, "Gate" and Enter
+      // save the label on two lines; F2 again holds "North\nGate"; the caret at its end, "s" and Enter keep the line break
+      // ("North\nGates"). A planted fault (a one-line field) turns it red.
+      name: 'stop-rename-lines',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const field = page.locator(RENAME);
+        const row = page.locator(POINT_OPTION).first();
+        await open('pen-drawn');
+        await row.focus();
+        await page.keyboard.press('F2');
+        if (!(await field.isVisible())) { record('2.1.1', false, 'F2 on Stop 1 did not open the rename field'); return; }
+        await page.keyboard.type('North');
+        await page.keyboard.press('Shift+Enter');
+        await page.keyboard.type('Gate');
+        const typed = await field.inputValue();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(150);
+        if (typed !== 'North\nGate' || (await field.count())) wrong.push(`"North", Shift+Enter, "Gate" held ${JSON.stringify(typed)} and Enter ${(await field.count()) ? 'left the field open' : 'closed it'}`);
+        await row.focus();
+        await page.keyboard.press('F2');
+        const opened = (await field.count()) ? await field.inputValue() : null;
+        if (opened !== 'North\nGate') wrong.push(`F2 again held ${JSON.stringify(opened)}, not "North\\nGate"`);
+        else {
+          await field.evaluate((e) => e.setSelectionRange(e.value.length, e.value.length));
+          await page.keyboard.type('s');
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          await row.focus();
+          await page.keyboard.press('F2');
+          const kept = (await field.count()) ? await field.inputValue() : null;
+          if (kept !== 'North\nGates') wrong.push(`an "s" added at the end and saved left ${JSON.stringify(kept)}, not "North\\nGates": the edit dropped the line break`);
+          await page.keyboard.press('Escape');
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'a stop\'s label on two lines by keys alone: Shift+Enter starts a line in the rename field, Enter saves "North\\nGate", and an edit saved later keeps the line break ("North\\nGates")');
+      },
+    },
+    {
       // 2.5.2 (CORE-12 stage 1, Codex round 1, finding 4): the points list's selection by the pointer adapter alone. In
       // pen-drawn (Stop 2 chosen): a press held on Stop 1 chooses nothing, a press moved off to the column's heading and
       // released chooses nothing, and a whole press chooses Stop 1 alone; Shift with a press on Stop 2 chooses both (a
@@ -6113,6 +6229,16 @@ const PROJECT = {
           if (!same(await pointRows(page), want)) wrong.push(`${key} read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(want)}`);
           if (!(await rows.nth(at).evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} focus was not on Stop ${at + 1}'s row`);
         }
+        // Round 2 of the count begun again, finding 1: both stops chosen by the list (its anchor Stop 1), then Select all
+        // on the preview makes the very same selection; Shift+Up from Stop 2 then runs from Stop 2, the preview's last,
+        // and keeps both, where the list's old anchor would leave Stop 1 alone.
+        await page.locator(PREVIEW).focus();
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.waitForTimeout(100);
+        await rows.nth(1).focus();
+        await page.keyboard.press('Shift+ArrowUp');
+        await page.waitForTimeout(100);
+        if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`after Select all on the preview, Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's old anchor, not the preview's last point, started the run`);
         // Codex round 3, finding 4: the one route, already chosen, its row focused: Up (on the first row), Down (on the
         // last), Home and End each land on it, and keep both stops chosen and focus on the row.
         const both = ['Stop 1 [selected]', 'Stop 2 [selected]'], route = page.locator(ROUTE_OPTION).first();

@@ -38,6 +38,13 @@
    covers it: #393939 on the hovered row's #e8e8e8 is 9.4:1, on a selected row's #e0e0e0 8.8:1, on white 11.6:1. The
    focus ring, blue and 3 px, still outranks it while the row has focus. */
 .rp-list-row--dragged { outline: 2px solid var(--cds-background-inverse); outline-offset: -2px; }
+/* Round 2 of the count begun again, finding 4: a row dragged while its focus ring shows changed nothing, the ring
+   outranking the drag's outline, in forced colours too. Its ring turns double: two lines of the focus colour, each
+   2 px, 6 px in all, drawn inside the row as the ring is; a style forced colours keeps, still past 2.4.13's 2 px. */
+.rp-lists .rp-list-row--dragged:focus-visible {
+  outline: 6px double var(--cds-focus) !important;
+  outline-offset: -6px !important;
+}
 /* Codex round 5, finding 4: the drop's line on the edge the route will stand against (dropPlace): the row's top on a
    move up, its bottom on a move down. */
 .rp-list-row--lands-top { box-shadow: inset 0 2px 0 var(--cds-border-interactive); }
@@ -48,7 +55,8 @@
    on layer-01's #f4f4f4. The field's red edge and icon (support-error) stay Carbon's: a boundary needs 3:1 (5.0:1).
    The theme-wide colour is wish CORE-12.2. Carbon's rule is .cds--text-input__field-wrapper[data-invalid] ~
    .cds--form-requirement (_form.scss), so this one names the same and the list's class before it. */
-.rp-lists .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
+.rp-lists .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement,
+.rp-lists .cds--text-area__wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
 .rp-list-grip { color: var(--cds-icon-secondary); cursor: grab; }
 .rp-list-count { margin-left: auto; color: var(--cds-text-secondary); }
 .rp-list-help, .rp-list-empty p {
