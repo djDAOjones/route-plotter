@@ -8,6 +8,10 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## pm-skills 5.1.2 — the owner's word of 2026-12-08
+
+- REFRESH-512 — the project runs pm-skills 5.1.2, canon's tag v5.1.2 at e379b2e: seven files replaced (the landing, drive, ledger and check tools, the close and drive verbs, the stamp), the accessibility pack's four tools kept by decision, nothing under project/ written, by pull request (2026-12-08) — see decisions
+
 ## pm-skills 5.1.0 — the owner's word of 2026-12-05
 
 - REFRESH-510 — the project runs pm-skills 5.1.0, canon's tag v5.1.0 at bf9cd61: eight files replaced, the landing and drive tools and the drive verb added, the control verb removed, the accessibility pack's four tools kept by decision, no signed file touched; GitHub's merge settings set for the landing on the owner's yes, `main` left unprotected, by pull request (2026-12-05) — see decisions
