@@ -82,11 +82,16 @@ const READING = [
   ['Route Plotter'],
   ['Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
   ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
+  // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
+  ['Settings', 'Background', 'Show image', 'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length', 'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
 ];
 const FOCUS = [
   ['button "Open project"', 'button "Help"'],
   ['option "Route 1 (0 points)"'],
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
+  // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
+  // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
+  ['switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"', 'slider "Frames a second": "25"'],
 ];
 // Where each item of the sequences stands: within its sequence below the one before; a sequence's first item below the
 // whole sequence before or to the right of it. The problems, each naming the two items.
@@ -1581,7 +1586,11 @@ async function tabOrder(page, tab) {
     if (order.includes(name)) break;
     order.push(name);
     const b = (await focused.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-    boxes.push({ top: b.y, left: b.x, bottom: b.y + b.height, right: b.x + b.width });
+    // CORE-12 stage 3: with the scene panel the shell is taller than the run's window, and Tab scrolls it (Width took
+    // focus under the fold, so its box in the window read above Hold at end's, taken before the scroll). A box is
+    // where the control stands on the page: the window's scroll is added. A page that does not scroll reads as before.
+    const [sx, sy] = await page.evaluate(() => [scrollX, scrollY]);
+    boxes.push({ top: b.y + sy, left: b.x + sx, bottom: b.y + sy + b.height, right: b.x + sx + b.width });
   }
   const problems = [], flat = FOCUS.flat();
   if (JSON.stringify(order) !== JSON.stringify(flat)) problems.push(`Tab meets ${JSON.stringify(order)}, reviewed ${JSON.stringify(flat)}`);
@@ -2229,7 +2238,7 @@ const PROJECT = {
         if (blocks.length !== flat.length) reading.push(`${blocks.length} text block(s), reviewed ${flat.length}: ${blocks.map((b) => JSON.stringify(b.text.slice(0, 30))).join(', ')}`);
         blocks.forEach((b, i) => { if (flat[i] !== undefined && !b.text.startsWith(flat[i])) reading.push(`block ${i + 1} reads ${JSON.stringify(b.text.slice(0, 40))}, reviewed ${JSON.stringify(flat[i])}`); });
         if (!reading.length) reading.push(...inSequences(READING, blocks, blocks.map((b, i) => `block ${i + 1} (${JSON.stringify(b.text.slice(0, 20))})`)));
-        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it), each top to bottom on screen, each next below or to the right of the one before`);
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it, the scene panel's Settings and Export), each top to bottom on screen, each next below or to the right of the one before`);
 
         const { order, problems: focus } = await tabOrder(page, tab);
         const opens = await page.locator(OPENS).count();
