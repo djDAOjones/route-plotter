@@ -1070,7 +1070,13 @@ async function playKeyOnScene(page, key, twice) {
   await page.keyboard.press(key);
   return (await comesToWords(page, PAUSED)) && (await isNamed(page, 'Play', button)) && focusOn(page, PLAY);
 }
-const alerts = (page) => page.locator('[role=alert]');
+// CORE-12 stage 3 (hand-over 266's finding 5): Carbon's `TextInput` always draws an empty `<span role="alert"
+// aria-live="assertive">` for its character counter (TextInput.js; no prop turns it off), so a page with a number field
+// holds one for each field. An alert, to these journeys, is any `role=alert` but those spans; the journey
+// field-counter-alerts-stay-empty checks that the spans are Carbon's, one a field, and never hold a word.
+const COUNTER_ALERT = '.cds--text-input__counter-alert';
+const ALERT = `[role=alert]:not(${COUNTER_ALERT})`;
+const alerts = (page) => page.locator(ALERT);
 // J or L on "Open project" (brief 76's ruling 4: they do what they do on any button). The journeys' project opened by
 // a press of the button (for J, a press on the timeline's track then puts the position at its middle), focus put back
 // on the button and, before the key, a reader started in the page that writes down at every frame the position
@@ -2981,7 +2987,9 @@ const PROJECT = {
         ].filter(Boolean);
         record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's three fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}`);
         await open('shell');
-        const live = await page.locator(LIVE).count();
+        // Carbon's empty counter spans (COUNTER_ALERT) are live regions of the number fields' own, checked by the
+        // journey field-counter-alerts-stay-empty; the shell's one live region is counted apart from them.
+        const live = (await page.locator(LIVE).count()) - (await page.locator(COUNTER_ALERT).count());
         const statuses = await page.locator(STATUS).count();
         const atRest = await said(page);
         const changes = await page.evaluate(() => new Promise((done) => {
@@ -5517,11 +5525,11 @@ const PROJECT = {
         const wrong = [];
         await choose(page, TEXT_FILE);
         if (!(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('the text file showed no alert');
-        await page.evaluate(([s, w]) => {
+        await page.evaluate(([s, w, a]) => {
           const r = document.querySelector(s);
           window.__alertsAtOpened = null;
-          new MutationObserver(() => { if (r.textContent === w && window.__alertsAtOpened === null) window.__alertsAtOpened = document.querySelectorAll('[role=alert]').length; }).observe(r, { childList: true, characterData: true, subtree: true });
-        }, [STATUS, OPENED]);
+          new MutationObserver(() => { if (r.textContent === w && window.__alertsAtOpened === null) window.__alertsAtOpened = document.querySelectorAll(a).length; }).observe(r, { childList: true, characterData: true, subtree: true });
+        }, [STATUS, OPENED, ALERT]);
         await choose(page, await projectFile());
         if (!(await saysOpened(page))) wrong.push(`the status region never said "${OPENED}"`);
         const atOpened = await page.evaluate(() => window.__alertsAtOpened);
@@ -6692,6 +6700,38 @@ const PROJECT = {
         if (!lists.length || panel.length !== 3) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and three`);
         else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
         record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
+      },
+    },
+    {
+      // 4.1.3 (CORE-12 stage 3, hand-over 266's finding 5): Carbon's counter spans. Each number field (Carbon's
+      // `TextInput`) draws an empty `<span role="alert" aria-live="assertive">`; the journeys leave those out of what
+      // they call an alert (ALERT), so this journey holds them to that: in the shell there is one in each text field's
+      // own wrapper and nowhere else, each empty and with no child; after a refusal (Width cleared, then Enter) the
+      // field is marked invalid, its error text is shown and tied to it (Carbon's aria-errormessage), every span is still
+      // empty, and no alert shows, so the refusal is said once, by the field. A planted fault (the field's error
+      // drawn as an alert) turns it red alone.
+      name: 'field-counter-alerts-stay-empty',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const spans = () => page.locator(COUNTER_ALERT).evaluateAll((all) => all.map((e) => ({ own: !!e.closest('.cds--text-input__field-wrapper')?.querySelector('input.cds--text-input'), text: e.textContent, children: e.childNodes.length })));
+        const fields = await page.locator('input.cds--text-input').count();
+        const atRest = await spans();
+        if (!fields || atRest.length !== fields || atRest.some((s) => !s.own)) wrong.push(`the shell showed ${fields} text field(s) and ${atRest.length} counter span(s), ${atRest.filter((s) => s.own).length} in a field's own wrapper: not one for each field`);
+        if (atRest.some((s) => s.text !== '' || s.children)) wrong.push(`at rest the counter spans read ${JSON.stringify(atRest.map((s) => s.text))}, not empty`);
+        const width = page.locator('#export-width');
+        await width.fill('');
+        await page.keyboard.press('Enter');
+        const refused = await page.waitForFunction(() => document.getElementById('export-width')?.getAttribute('aria-invalid') === 'true', null, { timeout: 2000 }).then(() => true, () => false);
+        const error = await width.evaluate((e) => `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(' ').filter(Boolean).map((id) => document.getElementById(id)).filter((d) => d && d.getBoundingClientRect().height > 0).map((d) => d.textContent.trim()).join(' '));
+        if (!refused || !error) wrong.push(`Width cleared and Enter pressed: the field ${refused ? 'was' : 'was not'} marked invalid and its tied, shown error read ${JSON.stringify(error)}`);
+        const after = await spans();
+        if (after.length !== atRest.length || after.some((s) => s.text !== '' || s.children)) wrong.push(`after the refusal the counter spans read ${JSON.stringify(after.map((s) => s.text))}, not empty`);
+        const shown = await alerts(page).count();
+        if (shown) wrong.push(`${shown} alert(s) showed after the field's refusal: its error is the field's own, read with it, and is said once`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `Carbon's ${atRest.length} counter spans stand one in each text field's own wrapper, empty at rest and empty after a refusal; Width's refusal is its own error text, shown and tied to it by aria-errormessage or aria-describedby (${JSON.stringify(error)}), and no alert shows`);
       },
     },
   ],
