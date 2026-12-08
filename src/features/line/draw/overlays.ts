@@ -123,18 +123,40 @@ function trace(context: DrawContext, runs: readonly Place[][]): void {
   }
 }
 
-/** The guide: one stroke of the route's runs, with every style it uses set here and put back after. */
-function guide(context: DrawContext, runs: readonly Place[][], colour: string, unit: number, look: typeof GUIDE | typeof LEFT_OUT = GUIDE): void {
+/** A stroke's look on screen: its width and each dash length in screen pixels. */
+interface Look {
+  readonly colour: string;
+  readonly alpha: number;
+  readonly width: number;
+  readonly dash: readonly number[];
+  readonly cap: 'round' | 'butt';
+}
+
+/** The guide's look on screen, or `LEFT_OUT`'s: the route's colour, the width and each dash length by `unit`. */
+function guideLook(colour: string, unit: number, look: typeof GUIDE | typeof LEFT_OUT = GUIDE): Look {
+  return { colour, alpha: look.alpha, width: look.width * unit, dash: look.dash.map((length) => length * unit), cap: look.cap };
+}
+
+/**
+ * One stroke of the runs in a look, with every style it uses set here and put back after: the guide's, and the stretch
+ * redrawn over its glow as its own line (D208).
+ */
+function strokeIn(context: DrawContext, runs: readonly Place[][], look: Look): void {
   own(context, () => {
     context.globalAlpha = look.alpha;
-    context.setLineDash(look.dash.map((length) => length * unit));
+    context.setLineDash([...look.dash]);
     context.lineCap = look.cap;
     context.lineJoin = 'round';
-    context.lineWidth = look.width * unit;
-    context.strokeStyle = colour;
+    context.lineWidth = look.width;
+    context.strokeStyle = look.colour;
     trace(context, runs);
     context.stroke();
   });
+}
+
+/** The guide: one stroke of the route's runs. */
+function guide(context: DrawContext, runs: readonly Place[][], colour: string, unit: number, look: typeof GUIDE | typeof LEFT_OUT = GUIDE): void {
+  strokeIn(context, runs, guideLook(colour, unit, look));
 }
 
 /** The glow: v3's two strokes along the stretch, wider than the line on screen, with every style it uses set here and put back after. */
@@ -151,20 +173,6 @@ function glow(context: DrawContext, runs: readonly Place[][], width: number, uni
   });
 }
 
-/** The stretch redrawn over its glow as its own line (D208), with every style it uses set here and put back after. */
-function redraw(context: DrawContext, runs: readonly Place[][], look: { colour: string; alpha: number; width: number; dash: readonly number[]; cap: 'round' | 'butt' }): void {
-  own(context, () => {
-    context.globalAlpha = look.alpha;
-    context.setLineDash([...look.dash]);
-    context.lineCap = look.cap;
-    context.lineJoin = 'round';
-    context.lineWidth = look.width;
-    context.strokeStyle = look.colour;
-    trace(context, runs);
-    context.stroke();
-  });
-}
-
 /** The hovered stretch as the frame holds it: its runs on screen and the line's width there; null where it draws nothing. */
 function stretchOf(hovered: HoveredLine, frame: Frame, screen: Screen, unit: number) {
   const route = screen.routes.get(hovered.routeId);
@@ -174,9 +182,9 @@ function stretchOf(hovered: HoveredLine, frame: Frame, screen: Screen, unit: num
   // The line's own look over the route's, as its layer draws it (CORE-13); a hidden line's guide keeps the route's colour.
   const style = lineStyleOf(route.settings.line, route.shape.lines.find((line) => line.id === hovered.lineId));
   const width = hidden ? GUIDE.width * unit : style.width * frame.scale * screen.zoom;
-  const look = hidden
-    ? { colour: route.settings.line.colour, alpha: GUIDE.alpha, width, dash: GUIDE.dash.map((length) => length * unit), cap: 'butt' as const }
-    : { colour: style.colour, alpha: 1, width, dash: DASHES[style.dash].map((length) => length * frame.scale * screen.zoom), cap: 'round' as const };
+  const look: Look = hidden
+    ? guideLook(route.settings.line.colour, unit)
+    : { colour: style.colour, alpha: 1, width, dash: DASHES[style.dash].map((length) => length * frame.scale * screen.zoom), cap: 'round' };
   const runs = runsOf(samples, screen);
   return runs.length > 0 && Number.isFinite(width) && width > 0 ? { runs, width, samples, look } : null;
 }
@@ -225,7 +233,7 @@ export function lineOverlay(routeIds: readonly string[], { hovered = null }: Lin
     const stretch = hovered === null ? null : stretchOf(hovered, frame, screen, unit);
     if (stretch === null || hovered === null) return;
     glow(context, stretch.runs, stretch.width, unit);
-    redraw(context, stretch.runs, stretch.look);
+    strokeIn(context, stretch.runs, stretch.look);
     if (hovered.plus === 'none') return;
     const middle = pointAt(stretch.samples, 0.5);
     const at = middle === null ? null : screen.place(middle);
