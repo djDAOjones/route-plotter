@@ -6826,6 +6826,53 @@ const PROJECT = {
         record('2.4.12', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
       },
     },
+    {
+      // 2.4.3 (CORE-12 stage 3, hand-over 266's finding 7): the Fixed length field's hand-over. The field is shown only
+      // while the scene's length is fixed, so it can go while it holds focus; then focus goes to "Scene length", the
+      // control that says why, never to the page. With focus in the field no key of the editor's undoes the choice
+      // (a typing field keeps every chord but Open project, as stage 1's rename field does: CORE-12.A14), so the one
+      // way it goes under focus is another project opened under it. A project with a fixed length opened; Tab from
+      // "Scene length" puts focus in the field, which reads the project's 1200000; Undo's chord there, with nothing
+      // typed, leaves the field, its value, the choice and focus as they were; then Open project's chord and the
+      // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
+      // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
+      // planted fault (no hand-over as the field goes) turns it red alone.
+      name: 'fixed-length-hand-over',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const FIELD = '#clock-fixed-length';
+        const LENGTH = '#clock-length';
+        const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        await page.locator(LENGTH).focus();
+        await tab();
+        const inField = await at();
+        if (inField.focus !== 'clock-fixed-length' || inField.field !== String(LONG_MS) || inField.length !== 'fixed') wrong.push(`Tab from "Scene length" read ${JSON.stringify(inField)}: not focus in the Fixed length field, reading ${LONG_MS}, with the length fixed`);
+        await page.keyboard.press(UNDO);
+        await twoFrames(page);
+        const undone = await at();
+        if (JSON.stringify(undone) !== JSON.stringify(inField)) wrong.push(`Undo's chord in the field, with nothing typed, read ${JSON.stringify(undone)}: the field keeps every chord but Open project, so nothing should have changed`);
+        const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+        await page.keyboard.press(OPEN_KEY);
+        const c = await chooser;
+        if (!c) wrong.push('Open project\'s chord, pressed in the field, opened no file chooser');
+        else {
+          await c.setFiles(await projectFile());
+          const gone = await page.waitForFunction((f) => !document.querySelector(f), FIELD, { timeout: 6000 }).then(() => true, () => false);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          if (!gone || asked) wrong.push(`with the journeys' project chosen the Fixed length field ${gone ? 'went' : 'stayed'} and ${asked} question(s) showed: not gone, unasked`);
+          const after = await at();
+          if (after.focus !== 'clock-length' || after.length !== 'from content') wrong.push(`as the field went, focus was on "${after.focus}" and "Scene length" read ${JSON.stringify(after.length)}: not on "Scene length", reading "from content"`);
+          await tab();
+          const next = await at();
+          if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"`);
+      },
+    },
   ],
   // Extended depth (stage 4), read by `npm run a11y:extended`: VoiceOver journeys through Guidepup (each a state, the rows
   // it claims among those listing vo, steps of { next }, { previous }, { act }, { interact }, { stopInteracting },
