@@ -44,9 +44,7 @@
 
 ### pm-skills 5.1.0 — the owner's word of 2026-12-05 — CLOSED 2026-12-05
 
-### pm-skills 5.1.2 — the owner's word of 2026-12-08
-
-- [~] REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh — since 2026-12-08
+### pm-skills 5.1.2 — the owner's word of 2026-12-08 — CLOSED 2026-12-08
 
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
