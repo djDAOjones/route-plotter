@@ -51,8 +51,11 @@ export const unitAt = (zoom: number): number => Math.min(zoom, 3);
 
 const finite = (...values: readonly number[]) => values.every((value) => Number.isFinite(value));
 
-/** Draw with every style the shape uses set from the canvas's own defaults, and put back what was there after. */
-function own(context: DrawContext, draw: () => void): void {
+/**
+ * Draw with every style the shape uses set from the canvas's own defaults, and put back what was there after. A
+ * feature's own overlays draw through it too (src/features/line/draw/overlays.ts), so each holds this one frame.
+ */
+export function own(context: DrawContext, draw: () => void): void {
   context.save();
   try {
     context.globalAlpha = 1;

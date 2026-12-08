@@ -52,7 +52,7 @@
 // v3's size 7 and edge 1.5 by unitAt(screen.zoom), as the marks are (D274), in the route's colour at full alpha.
 import type { DrawContext } from '../../../adapters/render/context';
 import type { Frame } from '../../../adapters/render/layers';
-import { plusHandle, unitAt, wayArrow, type Overlay, type Place, type Screen } from '../../../adapters/render/overlays';
+import { own, plusHandle, unitAt, wayArrow, type Overlay, type Place, type Screen } from '../../../adapters/render/overlays';
 import { pointAt } from '../../../core/geometry/path';
 import type { ImagePoint } from '../../../core/geometry/units';
 import { lineStyleOf } from '../model/line';
@@ -125,67 +125,44 @@ function trace(context: DrawContext, runs: readonly Place[][]): void {
 
 /** The guide: one stroke of the route's runs, with every style it uses set here and put back after. */
 function guide(context: DrawContext, runs: readonly Place[][], colour: string, unit: number, look: typeof GUIDE | typeof LEFT_OUT = GUIDE): void {
-  context.save();
-  try {
+  own(context, () => {
     context.globalAlpha = look.alpha;
-    context.globalCompositeOperation = 'source-over';
     context.setLineDash(look.dash.map((length) => length * unit));
-    context.lineDashOffset = 0;
     context.lineCap = look.cap;
     context.lineJoin = 'round';
     context.lineWidth = look.width * unit;
     context.strokeStyle = colour;
-    context.beginPath();
     trace(context, runs);
     context.stroke();
-  } finally {
-    context.beginPath();
-    context.restore();
-  }
+  });
 }
 
 /** The glow: v3's two strokes along the stretch, wider than the line on screen, with every style it uses set here and put back after. */
 function glow(context: DrawContext, runs: readonly Place[][], width: number, unit: number): void {
-  context.save();
-  try {
-    context.globalAlpha = 1;
-    context.globalCompositeOperation = 'source-over';
-    context.setLineDash([]);
-    context.lineDashOffset = 0;
+  own(context, () => {
     context.lineCap = 'round';
     context.lineJoin = 'round';
-    context.beginPath();
     trace(context, runs);
     for (const { colour, wider } of GLOW) {
       context.strokeStyle = colour;
       context.lineWidth = width + wider * unit;
       context.stroke();
     }
-  } finally {
-    context.beginPath();
-    context.restore();
-  }
+  });
 }
 
 /** The stretch redrawn over its glow as its own line (D208), with every style it uses set here and put back after. */
 function redraw(context: DrawContext, runs: readonly Place[][], look: { colour: string; alpha: number; width: number; dash: readonly number[]; cap: 'round' | 'butt' }): void {
-  context.save();
-  try {
+  own(context, () => {
     context.globalAlpha = look.alpha;
-    context.globalCompositeOperation = 'source-over';
     context.setLineDash([...look.dash]);
-    context.lineDashOffset = 0;
     context.lineCap = look.cap;
     context.lineJoin = 'round';
     context.lineWidth = look.width;
     context.strokeStyle = look.colour;
-    context.beginPath();
     trace(context, runs);
     context.stroke();
-  } finally {
-    context.beginPath();
-    context.restore();
-  }
+  });
 }
 
 /** The hovered stretch as the frame holds it: its runs on screen and the line's width there; null where it draws nothing. */
