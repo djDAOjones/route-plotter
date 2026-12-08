@@ -69,3 +69,4 @@ so the baseline for chats could not be counted.
   record, and what a week below ten means. His words gave the
   window, the count and a stop's meaning; the two measures are
   canon's, from its item AUTO-FIELD.
+- 2026-12-08 — From this day the trial runs on pm-skills 5.1.2 (REFRESH-512, #233), the second check on Codex gpt-6-astra at max effort; before it, 5.1.0 and gpt-6.2-sol at the default effort, so readings before and after are not one series.
