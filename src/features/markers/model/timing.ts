@@ -4,6 +4,7 @@
 // which v4's timeline holds as each line's depart and arrive. It reads no clock: every point's figures are worked out
 // in one pass each way over the points, in the order the core's timing reaches them, once for a timeline (the markers
 // keep it while the timeline is unchanged, CORE-15 stage 2), and each stop's scale at a moment is then read off them.
+import { durationOf, linesOf, orderOf, type LineTime, type Outs } from '../../../core/timing/order';
 import type { Timeline } from '../../../core/timing/timeline';
 
 /** v3's WAYPOINT_ANIM: a grow of 0.25 s, held between 1% and 8% of the way's moving time; no overshoot. */
@@ -19,10 +20,6 @@ const easeOut = (t: number) => 1 - (1 - t) ** 3;
 type Timed = 'from arrival' | 'until arrival' | 'at arrival';
 
 type Times = Pick<Timeline, 'start' | 'lines' | 'points'>;
-type LineTime = Times['lines'][number];
-type Outs = ReadonlyMap<string, readonly LineTime[]>;
-
-const durationOf = (line: LineTime) => line.arriveMs - line.departMs;
 
 /** What a stop's walk on meets: a next stop, or a branch's end, no moving time on. */
 const AT_A_STOP = { aheadMs: 0, toStop: true };
@@ -46,41 +43,6 @@ interface Ahead {
   readonly toStop: boolean;
   /** The moving time since the lead left it, on along its first lines out: a pause stands still. */
   readonly movedMs: number;
-}
-
-/** Each point's lines: the one the lead arrives by (at a join the latest in, as its own arrival is), and those out. */
-function linesOf(times: Times) {
-  const into = new Map<string, LineTime>();
-  const outs = new Map<string, LineTime[]>();
-  for (const line of times.lines) {
-    if (!into.has(line.to) && line.arriveMs === times.points.get(line.to)?.arriveMs) into.set(line.to, line);
-    const out = outs.get(line.from);
-    if (out === undefined) outs.set(line.from, [line]);
-    else out.push(line);
-  }
-  return { into, outs };
-}
-
-/**
- * The points in the order the core's timing reaches them, each after every line into it (as `pass` in
- * src/core/timing/timeline.ts), whatever the walk's depth-first order of lines: so a join comes after its every line
- * in, and what follows it after the join. A point on a loop, which the core never times, is left out.
- */
-function orderOf(times: Times, outs: Outs): string[] {
-  const waiting = new Map<string, number>();
-  for (const line of times.lines) waiting.set(line.to, (waiting.get(line.to) ?? 0) + 1);
-  const ends = new Set([...times.points.keys(), ...times.lines.map((line) => line.from)]);
-  const ready = [...ends].filter((id) => !waiting.has(id));
-  const order: string[] = [];
-  for (let at = ready.pop(); at !== undefined; at = ready.pop()) {
-    order.push(at);
-    for (const line of outs.get(at) ?? []) {
-      const left = (waiting.get(line.to) ?? 1) - 1;
-      waiting.set(line.to, left);
-      if (left === 0) ready.push(line.to);
-    }
-  }
-  return order;
 }
 
 /** Forward over the points: each one's moving time back, and the stop before it, from the point it is reached from. */

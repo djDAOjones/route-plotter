@@ -6,8 +6,10 @@
 // the fade is worked in content ms. It reads no clock: every point's figures are worked out in one pass each way over the
 // points, in the order the core's timing reaches them, once for a timeline (the labels keep it while the timeline is
 // unchanged, CORE-15 stage 2); at a moment, how far the lead has walked is one more pass each way, and each stop's
-// opacity is then read off them. Written for the labels alone: one feature never reaches another's code (D148).
+// opacity is then read off them. Written for the labels alone: one feature never reaches another's code (D148). Only
+// each point's lines and the points' order are the core's (src/core/timing/order.ts), as for the markers (CORE-04.11).
 import { cubicOut, quadIn } from '../../../core/geometry/easing';
+import { durationOf, linesOf, orderOf, type LineTime, type Outs } from '../../../core/timing/order';
 import type { Timeline } from '../../../core/timing/timeline';
 
 /** v3's TEXT_LABEL.FADE_DURATION (v3/src/config/constants.js:410), a share of the walk's moving time (D203). */
@@ -26,48 +28,9 @@ const fadeOut = (pastMs: number, windowMs: number) => (pastMs >= windowMs ? 0 : 
 export type Fade = 'fade in' | 'fade in and out';
 
 type Times = Pick<Timeline, 'start' | 'lines' | 'points' | 'endMs'>;
-type LineTime = Times['lines'][number];
-type Outs = ReadonlyMap<string, readonly LineTime[]>;
-
-const durationOf = (line: LineTime) => line.arriveMs - line.departMs;
 
 /** How far into a line the lead is at `t`, in moving ms: none before it departs, the whole line once it arrives. */
 const intoLine = (line: LineTime, t: number) => Math.min(Math.max(0, t - line.departMs), durationOf(line));
-
-/** Each point's lines: the one the lead arrives by (at a join the latest in, as its own arrival is), and those out. */
-function linesOf(times: Times) {
-  const into = new Map<string, LineTime>();
-  const outs = new Map<string, LineTime[]>();
-  for (const line of times.lines) {
-    if (!into.has(line.to) && line.arriveMs === times.points.get(line.to)?.arriveMs) into.set(line.to, line);
-    const out = outs.get(line.from);
-    if (out === undefined) outs.set(line.from, [line]);
-    else out.push(line);
-  }
-  return { into, outs };
-}
-
-/**
- * The points in the order the core's timing reaches them, each after every line into it (as `pass` in
- * src/core/timing/timeline.ts), whatever the walk's depth-first order of lines: so a join comes after its every line
- * in, and what follows it after the join. A point on a loop, which the core never times, is left out.
- */
-function orderOf(times: Times, outs: Outs): string[] {
-  const waiting = new Map<string, number>();
-  for (const line of times.lines) waiting.set(line.to, (waiting.get(line.to) ?? 0) + 1);
-  const ends = new Set([...times.points.keys(), ...times.lines.map((line) => line.from)]);
-  const ready = [...ends].filter((id) => !waiting.has(id));
-  const order: string[] = [];
-  for (let at = ready.pop(); at !== undefined; at = ready.pop()) {
-    order.push(at);
-    for (const line of outs.get(at) ?? []) {
-      const left = (waiting.get(line.to) ?? 1) - 1;
-      waiting.set(line.to, left);
-      if (left === 0) ready.push(line.to);
-    }
-  }
-  return order;
-}
 
 /** What a pass over the points reads at a moment: a point's line, and the place of the point at that line's other end. */
 interface Step {
