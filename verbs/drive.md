@@ -18,8 +18,8 @@ holds every choice and count; act on its last line.
    and `node tools/land.mjs land <ID>`. Land's exit 0: `next`. 2: fix,
    close again, check and land. 3: wait by one bounded background
    command, or check again if the base moved; then land again. 4: a
-   stop that is the item's parks it (step 5), by `rounds` after seven
-   rounds, otherwise by its question; one that is the project's, a
+   stop that is the item's parks it (step 5), by `rounds` when rounds
+   end, otherwise by its question; one that is the project's, a
    missing `- Landing checks:` line or an owner-operated landing,
    ends the run. 5: the same command once more, then step 8.
 4. **A choice.** Inside the item's criteria, and undone by a later

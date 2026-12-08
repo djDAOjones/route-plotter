@@ -9,8 +9,8 @@
 // answer, never a choice at the call (the table is in 3.30).
 // check needs no network and writes to no remote: a clean tree, no path of it marked for Git not to look at, whose close
 // commit is titled `ID: summary`, moved onto a
-// work branch, land/<id>, where it was made on the default branch itself; origin's default branch, read again where this
-// shell reaches origin and as last fetched where it does not, merged in where it is not in the branch; no stale
+// work branch, land/<id>, where it was made on the default branch itself; origin's default branch, its name and its tip
+// read again where this shell reaches origin and as last known where it does not, merged in where it is not in the branch; no stale
 // Session-end line; no credential shape on a line added by any commit the landing would publish; then the profile's gate,
 // the checker and the commit check on the landing commit as it will be built, with HEAD and the tree unchanged after
 // them. It writes a pass in Git's common directory naming item, close commit, head, tree, base, method and gate: the
@@ -18,7 +18,8 @@
 // land reads origin and refuses unless the pass names the head and tree it finds and the base origin has now; a moved
 // base sends the session back to check, so no check is carried from one tree to another. Then:
 //   * the Push line owner-operated, or a Network line that does not reach origin: nothing is written, the owner lands;
-//   * `- Landing: owner-operated` in the profile: the branch is pushed and its pull request opened, and the owner lands;
+//   * `- Landing: owner-operated` in the profile: the branch is pushed, its pull request opened where origin is GitHub,
+//     and the owner lands;
 //   * an origin that is not GitHub: the landing commit is built on the checked base and pushed, a fast-forward;
 //     a name reached by SSH is first resolved by the SSH client Git would run, asked as Git would reach it, with the
 //     URL's user and port, so an alias of GitHub is GitHub;
@@ -43,7 +44,13 @@
 // hooks, CI workflows, a new dependency, or another ecosystem's manifest or lock is pushed, checked and left as an open
 // pull request for the owner; a credential shape on an added line stops before anything is written to a remote.
 // Where the Harness line names both harnesses, land starts the model that did not do the work, read-only, and needs its
-// approval: the client's own model, or the one a `- Second model:` line of the rules file names for that client. Only the
+// approval: the client's own model, or the one a `- Second model:` line of the rules file names for that client, Codex's
+// at the effort the line names where it names one. Its brief
+// names the round, asks for every finding in the one answer, and says what blocks a landing: only what in ordinary use
+// could lose work, publish a secret, claim "shipped" falsely or cross the floor, or what a rule the project's record has
+// adopted, and that applies to the change, says in so many words blocks; anything else is a named limit, which
+// holds nothing, and a report is printed whatever its verdict, for the session to record them. No round is reserved
+// for a head whose CI has already failed on GitHub. Only the
 // answer's last two lines are read, the verdict and the floor, and a verdict on the record for a head stands: a revise
 // is said again, never asked about again, and the record is read again before a verdict is acted on and once more
 // before the merge is armed or the commit pushed. The rounds are kept on origin, under
@@ -58,13 +65,15 @@
 // What this is not: a security boundary. The statuses it posts are this session's own declaration, as `Verify:` is; the
 // firm guards are GitHub's required checks, where the plan allows them, and the checks this tool runs itself.
 // setup prints what it would change on GitHub so that GitHub holds the conditions, and changes it only with --apply;
-// and the profile's Landing checks line as what passed on the default branch suggests it. That line is the owner's to
-// write: the tool never writes the profile.
+// it protects the default branch only with --protect as well, and only from the profile's own Landing checks line.
+// Where the profile has no such line it prints one as what passed on the default branch suggests it. That line is the
+// owner's to write: the tool never writes the profile.
 // It never forces a push: the one lease it takes guards the deletion of the work branch at the head that landed.
 // A notice (3.31) is a record-only commit on a branch park/<id>: one built by tools/drive.mjs parks an item for the
 // owner, its line marked `[!]`, and one the session writes carries his answer back. With --notice, check and land hold it to the item's own
 // record (its backlog line, its file, its decision entries, its wish lines, a backlog line those entries defer to) and
-// land it by a squash under a record of its own, refs/pm-skills/notice/<ID>, with its own pass and its own rounds, so
+// land it by a squash under a record of its own, refs/pm-skills/notice/<ID>, with its own pass, a narrower brief, which
+// asks only what the owner or a session would act on, and its own rounds, each notice's counted from its own event, so
 // the item's landing record and its count are never touched. Before a parking notice's branch is pushed, land withdraws
 // any merge armed on a pull request of the item's work branch, reads every commit that branch's push would publish for
 // the shape of a credential, and pushes exactly the checkpoint the drive recorded, never forced, reading it back. The
@@ -96,6 +105,7 @@ import { backlogItem, decisionBlocks, decisionEntries, field, fieldLines, ID, ke
 
 const USAGE = 'usage: node tools/land.mjs [--root <dir>] check <ID> [--notice] | land <ID> [--notice] [--wait <seconds>] [--by claude|codex] | setup [--apply] [--protect]';
 const SEVEN = 7, [STATUS_CHECKED, STATUS_LANDING] = LANDING_STATUSES;
+const LIMITS = 'a limit that report names holds nothing and asks for no code: write each into the record as a line, once this has landed';
 const CHECKS_LINE = 'the profile\'s Landing checks line must read "- Landing checks: none", or name each check in backticks, "- Landing checks: `<name>`, `<name>`", once';
 const POLL_MS = Number(process.env.PM_LAND_POLL_MS) || 15000, REVIEW_MS = (Number(process.env.PM_LAND_REVIEW_SECONDS) || 2700) * 1000;
 let ending = null; // what a call that stops must still do before it says why: land sets it while a merge may be armed
@@ -306,27 +316,68 @@ function record(id, kind = 'land') {
 // ---- the second model, started here, read-only, briefed from the record
 function brief(id, x) {
   const item = existsSync(join(root, 'project/items', `${id}.md`)) ? `the item's file, project/items/${id}.md (its acceptance criteria and Notes)` : `the item's line in project/backlog.md, or its entries in project/decisions.md`;
+  // A notice is a message to the owner, not the item's work: its check is of the facts he or a session would act on,
+  // the authority it rests on among them, not of the whole change against every routed document, and its bar is
+  // whether either would be misled.
+  const task = x.notice ? `Check these facts against the record in this checkout, and nothing else; the item's work is not under review:
+- the notice says nothing of ${id} has shipped that has not;
+- its mark, its blocker, its question and what it says comes next say what the record holds now, answers already given
+  among it, and the owner can answer what is still asked from the notice alone;
+- whatever words or authority of the owner's it rests on, a park as much as an answer, are given as they stand, and it
+  allows no more than those words and a standing grant do: who may merge this notice or a later answer, what is
+  unmarked, what a session does next, and how many further checks are granted, by a line \`Further checks: <n>\` in the
+  message above. Leave for further checks is no approval of the work.
+Report every finding you can show, in this one answer. Say what is wrong and where; do not rewrite the notice.
+
+The bar: a finding blocks only where the owner, or a session acting on the notice, would be misled on one of these
+facts: say who, and what they would then do that the record does not support. The notice's wording, its style and what
+else it might have said are no findings. Anything else that is real is a named limit: it holds no landing and asks for
+no change.`
+    : `Check the whole change against the item's criteria, the Always rules and each routed document, and finish that reading
+before you answer. Then report every finding you can show, in this one answer: there is no limit on their number, so do
+not pick a ranked few, stop once you have enough for a revise, or keep one for another round. Say what is wrong and
+where; do not rewrite the work.
+
+The bar: a finding blocks only where ordinary use could lose work, publish a secret, claim "shipped" falsely or cross the
+floor, or where a rule the project's record has adopted, and that applies to this change, says in so many words that
+its breach blocks; an exception the record holds applies too. Where the work has a user interface, use by keyboard
+alone, by assistive technology, in forced colours and while composing text is ordinary use. "Shipped" is claimed
+falsely where ordinary use would show an acceptance criterion unmet, or where a false claim that something is done,
+verified or authorised would mislead the owner or another session on whether this change meets what it must to land:
+name what is unmet, and the decision the claim would change. Anything else that is real, a breach of a criterion, a
+rule or a standard among it, is a named limit: it holds no landing and asks for no code.`;
   return `# The second model's check before ${id} lands
 
 You are the second model: another model did this work, and it lands on the project's default branch only if you approve.
 Read-only: change nothing, in this checkout or anywhere. Work from the record, not from any chat.
 
+This is round ${x.round} of ${x.of}. The count is context, never a reason for a verdict: apply the same bar in every round.
+Hold nothing back for a later round, and soften nothing because the rounds are running out: where the last round still
+finds something that blocks, say so, and the tool ends the landing. No report of an earlier round is shown to you.
+
 Read, in this checkout${x.prefix ? `, under ${x.prefix}` : ''}:
 - ${item};
-- the Always section of project/rules.md, and its By-task table: read every document the table routes for this change;
+- ${x.notice ? `what the record says of who may merge this notice or act on it: the owner's standing grants and the rules on it, in
+  project/rules.md, project/decisions.md and any document they route, those clauses alone` : 'the Always section of project/rules.md, and its By-task table: read every document the table routes for this change'};
 - the change itself: \`git diff ${x.B}..${x.H}\`, and the files it touches where the diff alone does not show enough.
 
-${x.notice ? `This change is a notice, not the item's work: it parks ${id} for the owner, or records his answer to an earlier park.
-It may change only the item's backlog line, its file, its own decision entries, its wish lines and a backlog line those
-entries defer to. Check that it claims nothing shipped, and that the line's mark, its blocker and the question say what
-the record supports.
+${x.notice ? `This change is a notice, not the item's work: a message to the owner, which parks ${id} for him or records his answer
+to an earlier park. The tool has already held it to the item's own record, its backlog line, its file, its decision
+entries and its wish lines, and to where the item's unfinished work is kept.
 
 ` : ''}The landing commit will carry this message, on tree ${x.T} over base ${x.B}, by a ${x.method === 'merge' ? 'merge commit' : 'squash'}:
 
 ${x.message.split('\n').map((l) => `    ${l}`).join('\n')}
 
-Check the change against the item's criteria, the Always rules and each routed document. Say what is wrong and where,
-most serious first; do not rewrite the work. Approve only work you would let land as it is.
+${task}
+
+Write the report in two sections:
+- Blocking findings: each one that meets the bar, with where it is and ${x.notice ? 'who would be misled, and into what' : 'either the ordinary use that meets it and the harm, or the rule that makes it blocking, quoted'}; or "None".
+- Named limits: each other real finding, one line, with where it is and what it does; or "None". The session writes
+  these into the record after the landing.
+
+Answer revise only where a blocking finding needs a change; otherwise approve. A change that crosses the floor is the
+owner's to land, however good the work: say so on the Floor line, which an approval does not set aside.
 
 End your answer with exactly two lines, and nothing after them:
 - the first, \`Verdict: approve\` or \`Verdict: revise\`; anything but a plain approve is read as revise;
@@ -337,21 +388,21 @@ End your answer with exactly two lines, and nothing after them:
 // The reviewer is a process of its own, apart from the call that started it: `__review` is that process, and the call
 // that reads its result may be a later one.
 const round = (dir, n) => ({ brief: join(dir, `round-${n}-brief.md`), report: join(dir, `round-${n}.md`), result: join(dir, `round-${n}.json`), pid: join(dir, `round-${n}.pid`) });
-function startReview(reviewer, model, text, dir, n) {
+function startReview(reviewer, model, effort, text, dir, n) {
   const f = round(dir, n);
   for (const old of [f.report, f.result, f.pid]) { try { unlinkSync(old); } catch { /* no earlier round of this number */ } }
   writeFileSync(f.brief, text);
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '__review', dir, String(n), reviewer, top, ...(model ? [model] : [])], { detached: true, stdio: 'ignore', env });
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), '__review', dir, String(n), reviewer, top, ...(model ? [model, ...(effort ? [effort] : [])] : [])], { detached: true, stdio: 'ignore', env });
   writeFileSync(f.pid, String(child.pid)); child.unref();
 }
-function runReview(dir, n, reviewer, model) { // the model is the client's own unless the rules file names one; Codex says which it ran
+function runReview(dir, n, reviewer, model, effort) { // the model, and Codex's effort, are the client's own unless the rules file names them; Codex says what it ran
   const f = round(dir, n), text = readFileSync(f.brief, 'utf8'), ask = 'Follow the brief on stdin exactly. Read-only: change nothing.';
   const r = reviewer === 'codex'
-    ? run('codex', ['exec', '-s', 'read-only', '--skip-git-repo-check', '--color', 'never', ...(model ? ['-m', model] : []), '-C', top, '-o', f.report, ask], { input: text, timeout: REVIEW_MS })
+    ? run('codex', ['exec', '-s', 'read-only', '--skip-git-repo-check', '--color', 'never', ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort="${effort}"`] : []), '-C', top, '-o', f.report, ask], { input: text, timeout: REVIEW_MS })
     : run('claude', ['-p', '--permission-mode', 'plan', ...(model ? ['--model', model] : []), ask], { input: text, timeout: REVIEW_MS });
   if (!r.missing && reviewer !== 'codex') writeFileSync(f.report, r.out);
-  const ran = reviewer === 'codex' ? r.err.match(/^model:\s*(\S+)/m)?.[1] || '' : '';
-  writeFileSync(`${f.result}.tmp`, JSON.stringify({ missing: r.missing, status: r.status, timedOut: r.timedOut, model: ran, err: r.err.trim() ? last(r.err) : '' })); renameSync(`${f.result}.tmp`, f.result);
+  const said = (what) => reviewer === 'codex' ? r.err.match(new RegExp(`^${what}:\\s*(\\S+)`, 'm'))?.[1] || '' : '', ran = said('model');
+  writeFileSync(`${f.result}.tmp`, JSON.stringify({ missing: r.missing, status: r.status, timedOut: r.timedOut, model: ran, effort: said('reasoning effort'), err: r.err.trim() ? last(r.err) : '' })); renameSync(`${f.result}.tmp`, f.result);
   return 0;
 }
 // The result is kept until its verdict or release has reached origin (forget), so a push that fails loses no round.
@@ -372,7 +423,7 @@ function readReview(dir, n) { // null while the reviewer runs
   const said = v === 'approve' ? 'approve' : v ? 'revise' : '', floor = fl === 'no' ? 'no' : fl ? 'yes' : '';
   // A client that failed is not believed when it approves; one that failed before any verdict has checked nothing.
   const failed = !!r.status || r.timedOut;
-  return { report: f.report, out, model: r.model || '', silent: failed && !said, verdict: failed && said === 'approve' ? '' : said, floor, why: `${r.timedOut ? 'it ran out of time' : `exit ${r.status}`}${r.err ? `: ${r.err}` : ''}` };
+  return { report: f.report, out, model: r.model || '', effort: r.effort || '', silent: failed && !said, verdict: failed && said === 'approve' ? '' : said, floor, why: `${r.timedOut ? 'it ran out of time' : `exit ${r.status}`}${r.err ? `: ${r.err}` : ''}` };
 }
 
 // ---- CI on GitHub (3.30). Nothing is inferred: what a head must show is declared, by the profile's Landing checks line
@@ -501,7 +552,7 @@ function begin(id, step) {
   const gate = field(profile, 'Gate').match(/`([^`]+)`/)?.[1];
   if (!gate) stop(2, 'the profile\'s Gate line names no command in backticks, so nothing can be checked');
   const models = secondModels(fieldLines(rules, 'Second model'));
-  if (!models) stop(2, 'a Second model line of the rules file must read "- Second model: claude <model>" or "- Second model: codex <model>", one line a client');
+  if (!models) stop(2, 'a Second model line of the rules file must read "- Second model: claude <model>" or "- Second model: codex <model>", one line a client, Codex\'s with or without an effort word after the model');
   const x = { id, prefix, dir, branch, clean, landing, waits, gate, models, runState, noteRun, parkOf, notePark, notice: !!opt.notice, github: onGitHub(o.site), host: o.site, slug: o.slug, method: !opt.notice && mergeCommitFor(rules, id) ? 'merge' : 'squash', both: /claude/i.test(field(profile, 'Harness')) && /codex/i.test(field(profile, 'Harness')) };
   // The close commit: the newest on the branch that is not a merge of the base; and the landing message built from its own.
   x.close = (B) => {
@@ -530,13 +581,18 @@ function begin(id, step) {
 // ---- check: the project's own gate and the checker on the tree to land; it needs no network and writes to no remote
 function check(id) {
   const x = begin(id, 'check');
+  // Origin's default branch is read afresh where this shell reaches origin, since the owner may have changed it on
+  // GitHub since this checkout last learned it; where origin is out of reach, the checkout's last knowledge stands.
+  const asked = run('git', ['ls-remote', '--symref', 'origin', 'HEAD'], { timeout: 30000, env: { GIT_TERMINAL_PROMPT: '0' } });
+  const told = asked.status ? '' : asked.out.match(/^ref: refs\/heads\/(\S+)\tHEAD$/m)?.[1] || '';
   const head = git('symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD').out.trim().replace(/^origin\//, '');
   const known = ['main', 'master'].filter((b) => git('rev-parse', '-q', '--verify', `refs/remotes/origin/${b}`).status === 0);
-  const base = head || (known.length === 1 ? known[0] : '');
-  if (!base || git('rev-parse', '-q', '--verify', `refs/remotes/origin/${base}`).status) stop(2, `this checkout does not know origin's default branch: run \`node tools/land.mjs land ${id}${x.notice ? ' --notice' : ''}\` once, which reads it from origin, then check`);
+  const base = told || head || (known.length === 1 ? known[0] : '');
+  if (!base || (!told && git('rev-parse', '-q', '--verify', `refs/remotes/origin/${base}`).status)) stop(2, `this checkout does not know origin's default branch: run \`node tools/land.mjs land ${id}${x.notice ? ' --notice' : ''}\` once, which reads it from origin, then check`);
   const baseRef = `refs/remotes/origin/${base}`;
   // Read again where this shell reaches origin; where it does not, the last fetch stands, and land says if the base moved.
   const fresh = run('git', ['fetch', '-q', 'origin', `+refs/heads/${base}:${baseRef}`], { timeout: 30000, env: { GIT_TERMINAL_PROMPT: '0' } }).status === 0, seen = fresh ? '' : ' as last fetched, origin being out of reach from this shell';
+  if (told && told !== head && fresh) git('remote', 'set-head', 'origin', told); // once its branch is fetched, so Git takes it
   const B = must('read the base', 'rev-parse', baseRef);
   let c = x.close(B);
   if (!c) { const L = x.branch === base ? '' : x.merged(B, must('read HEAD', 'rev-parse', 'HEAD')); say(L ? `${id} is already on origin's ${base}, as ${short(L)}: \`node tools/land.mjs land ${id}${x.notice ? ' --notice' : ''}\` finishes its cleanup` : `nothing to check: HEAD is already on origin's ${base}${seen}`); return 0; }
@@ -770,6 +826,9 @@ function land(id) {
     const L = branch === base ? '' : x.merged(B, H);
     if (L && must('read the landed tree', 'rev-parse', `${L}^{tree}`) !== T) stop(5, unchecked(L));
     if (L) return cleanup(L, 'found already there');
+    // Nothing lands from here, so a merge armed on this head is withdrawn as at any other end: a pull request of this
+    // branch that the owner retargeted to another branch would otherwise merge it there.
+    if (branch !== base) { readArmed(); ending = null; disarmAll(true, `there is nothing to land: this head is already on origin's ${base}`); }
     say(`nothing to land: HEAD is already on origin's ${base}`); return 0;
   }
   const again = `run \`node tools/land.mjs check ${id}${flag}\` again, then land`;
@@ -882,34 +941,39 @@ function land(id) {
 
   let approval = null, name = '', stillApproved = () => {};
   if (both) {
-    const by = author(), reviewer = by === 'claude' ? 'codex' : 'claude', want = x.models[reviewer] || '';
-    const called = (model) => `${reviewer === 'codex' ? 'Codex' : 'Claude'}${model ? ` ${model}` : ''}`, posted = (ok, text) => { if (github) status(H, STATUS_CHECKED, ok ? 'success' : 'failure', text); };
+    const by = author(), reviewer = by === 'claude' ? 'codex' : 'claude', want = x.models[reviewer] || '', effort = reviewer === 'codex' ? x.models.effort || '' : '';
+    const called = (model) => `${reviewer === 'codex' ? 'Codex' : 'Claude'}${model ? ` ${model}` : ''}${effort ? ` at ${effort} effort` : ''}`, posted = (ok, text) => { if (github) status(H, STATUS_CHECKED, ok ? 'success' : 'failure', text); };
     const floored = (report, answered) => stop(4, `the second check by ${name} approves ${id} but ${answered ? 'says it crosses the floor' : 'did not answer whether it crosses the floor'} (${report}): the owner lands it${pr ? ` from ${pr.html_url}` : ''}`);
     // A round is spent unless it was given back or ended in a plain approval; with the last of them spent, a call says
     // at once that the item is parked, and asks for no further fix that no round is left to check.
     // An answer notice on record may grant the item's own landing further rounds (3.31): its seven and those.
     const ROUNDS = SEVEN + (notice ? 0 : [...new Map(record(id, 'notice').load().events.filter((e) => e.t === 'landed' && e.kind === 'answer').map((e) => [e.of, e.grant || 0])).values()].reduce((n, g) => n + g, 0)); // each answer's grant once, however often its landing was written
-    const parks = notice ? `${ROUNDS} rounds of the second check have ended without an approval of ${what}: the run ends, and the owner reads the reports and removes the record (${rec.reset}) to begin the count again`
-      : `${ROUNDS} rounds of the second check have ended without an approval of ${id}: park it with a [!] line and its question for the owner, who grants further checks in his answer or removes the record (${rec.reset}) to begin the count again`;
+    const parks = notice ? `${ROUNDS} rounds of the second check have ended without an approval of ${what}: the run ends, and the owner reads the reports and lands the notice himself${pr ? `, from ${pr.html_url}` : ''}; put right after this, it is still his to land, its rounds spent`
+      : `${ROUNDS} rounds of the second check have ended without an approval of ${id}: park it with a [!] line and its question for the owner, who grants further checks in his answer, by a line "Further checks: <n>", from 1 to 99, in the message of the notice that records it, or lands ${id} himself`;
     const spentIn = (events) => (r) => { const d = events.find((e) => (e.t === 'verdict' || e.t === 'release') && e.n === r.n); return !d || (d.t === 'verdict' && !(d.verdict === 'approve' && d.floor === 'no')); };
+    // The rounds that count. A notice's are its own, those reserved since its own event on the record: a park that
+    // spent its seven leaves the owner's answer seven of its own, and a notice carried on keeps the ones it has spent.
+    const counted = (events) => events.slice(notice ? Math.max(0, events.lastIndexOf(noticeOf(events).open)) : 0).filter((e) => e.t === 'reserve');
     const asks = (nth, where, over) => { const said = `the second check by ${name} asks for changes to ${id} (round ${nth} of ${ROUNDS}; its report is ${where})`; return over ? stop(4, `${said}, and ${parks}`) : stop(2, `${said}: ${notice ? 'put the notice right on its branch, then check and land it with --notice' : 'fix, close again, then check and land'}`); };
     name = called(want);
     const key = createHash('sha256').update(JSON.stringify([id, B, H, T, method, c.message(verify)])).digest('hex').slice(0, 16);
     // The verdict that stands on origin's record for this very head, tree, base and message, whichever clone asked for it;
     // it is not asked for again. A revise comes first, then an approval that flagged the floor, then a plain approval,
     // whatever their order: two clones that raced cannot land on the kinder of two answers. What the verdict's own call
-    // may have failed to deliver is delivered again: the status, and the report where it is here. `fresh` is the round
+    // may have failed to deliver is delivered again: the status, and the report where it is here, a refusal's findings
+    // and, once in a call that reuses it, an approval's, whose limits are the session's to record. `fresh` is the round
     // this call has just recorded, whose findings it has already printed; `hold` leaves a plain approval unread while a
     // round of this checkout's own is still to be read, and never a refusal.
     const standing = (events, { fresh = 0, again = false, hold = false } = {}) => {
       const sameKey = events.filter((e) => e.t === 'verdict' && e.key === key), approved = sameKey.filter((e) => e.verdict === 'approve');
       const asked = sameKey.filter((e) => e.verdict === 'revise').pop(), flagged = approved.filter((e) => e.floor !== 'no').pop(), said = asked || flagged || approved.pop();
       if (!said || (hold && said !== asked && said !== flagged)) return null;
-      name = said.name || name; const at = said.round || said.n, report = round(x.dir, said.n).report, mine = said.n === fresh;
+      name = said.name || name; const at = said.round || said.n, report = round(x.dir, said.n).report, mine = said.n === fresh, here = existsSync(report) ? readFileSync(report, 'utf8').trim() : '';
       if (said === asked) {
-        const here = existsSync(report) ? readFileSync(report, 'utf8').trim() : ''; if (here && !mine) console.log(here);
-        posted(false, `${name}: revise, round ${at} of ${ROUNDS}`); asks(at, here ? `above and in ${report}` : 'in the clone that ran it', events.filter((e) => e.t === 'reserve').filter(spentIn(events)).length >= ROUNDS);
+        if (here && !mine) console.log(here);
+        posted(false, `${name}: revise, round ${at} of ${ROUNDS}`); asks(at, here ? `above and in ${report}` : 'in the clone that ran it', counted(events).filter(spentIn(events)).length >= ROUNDS);
       }
+      if (here && !mine && !again) { console.log(here); say(LIMITS); }
       if (said === flagged) { posted(false, `${name}: approve, round ${at} of ${ROUNDS}; floor flagged or not answered`); floored(report, !!said.floor); }
       if (!again) { posted(true, `${name}: approve, round ${at} of ${ROUNDS}`); say(mine ? `the second check by ${name}: approve, round ${at} of ${ROUNDS}` : `the second check by ${name} already approved this head and tree, round ${at}`); }
       return { round: at, of: ROUNDS };
@@ -921,7 +985,7 @@ function land(id) {
       const open = notice ? noticeOf(events).open : events.find((e) => e.t === 'open'); // a notice's own event names who made it
       if (!open) { rec.append(tip, { t: 'open', v: 1, id, c: c.C, by }); continue; }
       if (open.by !== by) stop(2, `${id}'s landing was begun by ${open.by}, and ${by} cannot carry it on: the model that did the work is never its own second check; the owner removes the record (${rec.reset}) to begin again`);
-      const done = (n) => events.find((e) => (e.t === 'verdict' || e.t === 'release') && e.n === n), reserves = events.filter((e) => e.t === 'reserve'), isSpent = spentIn(events), spent = reserves.filter(isSpent).length;
+      const done = (n) => events.find((e) => (e.t === 'verdict' || e.t === 'release') && e.n === n), reserves = events.filter((e) => e.t === 'reserve'), own = counted(events), isSpent = spentIn(events), spent = own.filter(isSpent).length;
       // A round this checkout started for this very head, and has not recorded, is read: a call cut short lost nothing.
       // It is read before an approval on the record is reused: its answer may be the revise another clone's approval lacks.
       // A refusal on the record waits for nothing.
@@ -929,20 +993,29 @@ function land(id) {
       if ((approval = standing(events, { fresh, hold: !!mine }))) break;
       // Every round but a plain approval is spent: a revise, no verdict, a floor flagged, and one begun and never reported.
       if (!mine && spent >= ROUNDS) stop(4, parks);
-      const n = mine ? mine.n : Math.max(0, ...reserves.map((r) => r.n)) + 1, nth = mine ? reserves.filter((r) => r.n <= n && isSpent(r)).length : spent + 1;
+      const n = mine ? mine.n : Math.max(0, ...reserves.map((r) => r.n)) + 1, nth = mine ? own.filter((r) => r.n <= n && isSpent(r)).length : spent + 1;
       if (!mine) {
+        // CI that has already failed on this head refuses it before a round is reserved: no answer of the reviewer's
+        // could land the head, so none is asked for. A check still running holds no reviewer back and is waited for below;
+        // a merge armed on the head is withdrawn at this read as at any that finds one running, before the reviewer starts.
+        if (github) {
+          const s = ci(H, waits); if (s.failed) stop(2, `CI failed on the head of ${id}: ${s.failed}`);
+          if (s.waiting) { readArmed(); ending = null; disarmAll(true, `CI has not passed on this head (${s.waiting})`); ending = atEnd; }
+        }
         tip = rec.append(tip, { t: 'reserve', n, key, b: B, h: H, tree: T }); if (!tip) continue;
-        startReview(reviewer, want, brief(id, { B, H, T, method, prefix: x.prefix, notice, message: c.message(verify) }), x.dir, n);
+        startReview(reviewer, want, effort, brief(id, { B, H, T, method, prefix: x.prefix, notice, message: c.message(verify), round: nth, of: ROUNDS }), x.dir, n);
         say(`the second check by ${name}, round ${nth} of ${ROUNDS}, has started`);
       }
       let r; while (!(r = readReview(x.dir, n))) { if (Date.now() >= deadline) stop(3, `the second check by ${name}, round ${nth} of ${ROUNDS}, is still running: land again to read its verdict`); pause(); }
-      // The model the rules file names is the one that must have answered. Codex says which it ran, and saying nothing
-      // is no answer; Claude Code does not say, so there the name asked for is all there is.
+      // The model the rules file names is the one that must have answered, at the effort it names if it names one. Codex
+      // says what it ran, and saying nothing is no answer; Claude Code does not say, so there the name asked for is all there is.
       if (!r.missing && !r.silent && want && reviewer === 'codex' && r.model !== want) r = { silent: true, why: r.model ? `it ran ${r.model}, not ${want} as the rules file's Second model line asks` : `it did not say which model it ran, and the rules file's Second model line asks for ${want}` };
+      else if (!r.missing && !r.silent && effort && r.effort !== effort) r = { silent: true, why: r.effort ? `it reasoned at ${r.effort} effort, not ${effort} as the rules file's Second model line asks` : `it did not say what effort it reasoned at, and the rules file's Second model line asks for ${effort}` };
       if (r.missing || r.silent) { rec.add({ t: 'release', n }); forget(x.dir, n); stop(5, r.missing ? `the second model's client, ${reviewer}, is not on this machine's PATH, so ${id} cannot be checked: nothing weaker is tried` : `the second model's client, ${reviewer}, failed before any verdict (${r.why}), so ${id} is not checked and no round was spent: nothing weaker is tried`); }
       name = called(r.model || want);
       rec.add({ t: 'verdict', n, round: nth, key, verdict: r.verdict || 'none', floor: r.floor, name }); forget(x.dir, n);
-      if (r.verdict !== 'approve' && r.out.trim()) console.log(r.out.trim()); // the findings first: no failure after this loses them
+      if (r.out.trim()) console.log(r.out.trim()); // the report first, an approval's too, which may name limits: no failure after this loses the findings
+      if (r.verdict === 'approve') say(LIMITS); // said for an approval that flags the floor too, which the owner lands
       if (!r.verdict) { posted(false, `${name}: no verdict, round ${nth} of ${ROUNDS}`); const said = `the second check by ${name} gave no usable verdict (round ${nth} of ${ROUNDS}, spent; ${r.report})`; if (nth >= ROUNDS) stop(4, `${said}, and ${parks}`); stop(5, `${said}: land again`); }
       // The record is read again before this verdict is acted on: another clone's, recorded for the same head while this
       // reviewer ran, takes its place in the order above.
@@ -965,7 +1038,7 @@ function land(id) {
       // still running: it is read for and withdrawn at every such read, before any wait, since another clone may arm
       // the head between two of them, and armed again below only once nothing that has reported is left running. A
       // withdrawal GitHub refuses ends the call there.
-      readArmed(); ending = null; disarmAll(true, 'a check that has reported on this head is still running'); ending = atEnd;
+      readArmed(); ending = null; disarmAll(true, `CI has not passed on this head (${s.waiting})`); ending = atEnd;
       if (Date.now() >= deadline) stop(3, `CI has not passed on the head of ${id} (${s.waiting}): land again to carry on`);
       pause();
     }
@@ -1054,18 +1127,27 @@ function setup() {
   if (!change.length) say('the repository\'s merge settings are already as the landing wants them');
   if (opt.apply && change.length) { const r = api('change the repository\'s settings', `repos/${slug}`, { method: 'PATCH', fields: Object.fromEntries(change), quiet: true }); if (r.failed) say(`GitHub refuses the merge settings: ${r.failed}`); }
   // What a landing waits for is the profile's to say. Where it says nothing yet, what passed on the default branch's
-  // head is shown as the line the owner might write: a suggestion for him, never read by a landing. GitHub is asked to
-  // require the same names, so the profile and the protection say one thing.
+  // head is shown as the line the owner might write: a suggestion for him, never read by a landing and never asked of
+  // GitHub, since a check that reports on no pull request (a deployment's, say) would hold every one for ever. GitHub is
+  // asked to require the profile's own names alone, so the profile and the protection say one thing; and protection is
+  // asked for only with --protect, since a workflow or a script it runs may push to the default branch, which protection
+  // would refuse, and the tool reads only a workflow file's own text.
   const passed = () => [...new Set([...all('list the check runs', `repos/${slug}/commits/${seg(base)}/check-runs`, 'check_runs').filter((c) => c.conclusion === 'success').map((c) => c.name),
     ...all('read the commit statuses', `repos/${slug}/commits/${seg(base)}/status`, 'statuses').filter((s) => s.state === 'success' && !LANDING_STATUSES.includes(s.context)).map((s) => s.context)])];
   const names = waits || passed(), tick = (n) => `\`${n}\``, line = `- Landing checks: ${names.map(tick).join(', ') || 'none'}`;
   say(waits ? `the profile says what a landing waits for: ${line}` : `the profile does not say what a landing waits for, which it must wherever GitHub holds no required checks on ${base}. What passed on ${base}'s head suggests this line, the owner's to write and to change where it is not so, since a check that never reports on a pull request's head would hold every landing: ${line}`);
-  const contexts = [...names, ...(both ? [STATUS_CHECKED] : [])];
-  say(`${base}'s required checks ${opt.apply ? 'asked for' : 'would be'}: ${contexts.map(tick).join(', ') || 'none'} (${waits ? 'the profile\'s line' : `what passed on ${base}'s head`}${both ? ', and the second model\'s status' : ''}); strict, administrators included, no force push, no deletion, no review required`);
   const pushers = git('ls-tree', '-r', '-z', '--name-only', `origin/${base}`, '--', '.github/workflows/').out.split('\0').filter(Boolean).filter((f) => /\bgit\s+push\b/.test(git('show', `origin/${base}:${f}`).out));
-  if (pushers.length) say(`${pushers.join(', ')} pushes from a workflow: protection on ${base} would refuse that push${opt.protect ? '' : ', so protection is left out; change the workflow first, or pass --protect'}`);
+  if (pushers.length) say(`${pushers.join(', ')} pushes from a workflow: protection on ${base} would refuse that push${opt.protect ? '' : '; change the workflow first'}`);
+  if (!waits) {
+    say('protection is left out: GitHub is asked to require only the checks the profile\'s line names, and the profile names none yet');
+    if (!opt.apply) say('nothing was changed: run it again with --apply, on the owner\'s word for this repository');
+    return 0;
+  }
+  const contexts = [...waits, ...(both ? [STATUS_CHECKED] : [])], asking = opt.apply && opt.protect;
+  say(`${base}'s required checks ${asking ? 'asked for' : 'would be'}: ${contexts.map(tick).join(', ') || 'none'} (the profile's line${both ? ', and the second model\'s status' : ''}); strict, administrators included, no force push, no deletion, no review required`);
   if (!contexts.length) say(`there is no check to require, so protection would hold nothing: ${base} is left unprotected and the tool holds the conditions itself`);
-  else if (opt.apply && (!pushers.length || opt.protect)) {
+  else if (!opt.protect) say(`protection is left out unless --protect is given, on the owner's word once no workflow, and no script one runs, pushes to ${base}: the tool reads a workflow file's own text for \`git push\`, never a script it calls`);
+  else if (opt.apply) {
     const input = JSON.stringify({ required_status_checks: { strict: true, contexts }, enforce_admins: true, required_pull_request_reviews: null, restrictions: null, allow_force_pushes: false, allow_deletions: false });
     const r = gh(['api', '-X', 'PUT', `repos/${slug}/branches/${seg(base)}/protection`, '--input', '-'], { input });
     if (r.status) say(/upgrade|403/i.test(r.err + r.out) ? `GitHub refuses branch protection on this repository's plan (${first(r.err || r.out)}): nothing changes there, and the tool holds the conditions itself` : `GitHub refuses the protection: ${first(r.err || r.out)}`);
@@ -1077,7 +1159,7 @@ function setup() {
 
 try {
   const [command, id] = words, two = words.length === 2;
-  if (command === '__review' && words.length >= 5) { top = words[4]; process.exit(runReview(words[1], Number(words[2]), words[3], words[5] || '')); }
+  if (command === '__review' && words.length >= 5) { top = words[4]; process.exit(runReview(words[1], Number(words[2]), words[3], words[5] || '', words[6] || '')); }
   process.exitCode = command === 'check' && two ? check(id) : command === 'land' && two ? land(id) : command === 'setup' && words.length === 1 ? setup() : stop(2, USAGE);
 } catch (e) {
   if (!(e instanceof Stop)) throw e;

@@ -7,7 +7,7 @@
 // lines; `--verbose` prints them all (5.0.1, the efficiency review's F2: 280–406 words on a clean pass, twice per close, its
 // smallest fix as the owner took it). `--audit-prose` prints the hints it asks for.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inspect, options, appCommitWarning, ID, removedLineFlags, SESSION_END, sessionEndLines, wishChanges, reusedWishIds, wishIds } from './ledger.mjs';
 const MODEL_POLICY = 'project/model-policy.md';
@@ -34,12 +34,13 @@ try {
   };
   const working = Object.fromEntries(Object.entries(LEDGER).map(([k, p]) => { try { return [k, readFileSync(join(args.root, p), 'utf8')]; } catch { return [k, '']; } }));
   // V31-WISH-IDS: for the reuse check, every line the wish list ever held and every commit message up to a revision, and
-  // the archived decisions and item files on disk
+  // the archived decisions and item files as that revision holds them, not as the change under check leaves them on
+  // disk: an item file that names the wish its own change adds is no earlier use of the number.
   const history = (rev, before, after) => {
     if (!wishIds(after.wish).some((id) => !wishIds(before.wish).includes(id))) return '';
     let out = '';
     try { out += git('log', '--format=%B', rev) + git('log', '-p', '--format=', rev, '--', LEDGER.wish); } catch { /* no history */ }
-    for (const dir of ['project', 'project/items']) { try { for (const f of readdirSync(join(args.root, dir)).filter((n) => /^decisions-.*\.md$|^[^_].*\.md$/.test(n) && (dir !== 'project' || n.startsWith('decisions-')))) out += '\n' + readFileSync(join(args.root, dir, f), 'utf8'); } catch { /* none */ } }
+    try { for (const f of git('ls-tree', '-z', '--name-only', '--full-name', rev, 'project/', 'project/items/').split('\0').filter((n) => /(?:^|\/)project\/(?:decisions-[^/]*|items\/[^_/][^/]*)\.md$/.test(n))) out += '\n' + git('show', `${rev}:${f}`); } catch { /* none at that revision */ }
     return out;
   };
   const wishNotes = (label, before, after, message, rev) => {
