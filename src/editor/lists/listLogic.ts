@@ -5,7 +5,9 @@
 // The points list selects: a click or an arrow key selects one point, Shift makes a run from the anchor, Ctrl
 // (Command on a Mac) with a click or Space adds or takes away one. Points are not reordered here (stage 6, after the
 // owner's answer D324).
-import type { Project } from '../../adapters/io/format';
+import { FORMAT_VERSION, type Project } from '../../adapters/io/format';
+import { treeProblem } from '../../adapters/io/json';
+import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
 
@@ -144,6 +146,33 @@ export function labelProblem(length: number, max: number): string | null {
   return `That label is too long: a label holds at most ${most} characters. Shorten it and press Enter again.`;
 }
 
+/** Why Save could not write `project`, by its own measures of what it writes (save.ts): project.json's bytes, and
+ *  Open's limits on its texts in all and its values; null where it could. Only the file Save writes is measured: the
+ *  scene, and each picture by its id and type, never its bytes. Round 9, finding 4: a rename that would pass them is
+ *  refused in its field, rather than leaving a project Save refuses. */
+export function saveRoom(project: Project): string | null {
+  const file = {
+    app: 'route-plotter',
+    format: 'v4',
+    version: FORMAT_VERSION,
+    scene: project.scene,
+    images: project.images.map(({ id, type }) => ({ id, type })),
+  };
+  const text = JSON.stringify(file);
+  const most = ARCHIVE_LIMITS.projectJsonBytes;
+  if (new TextEncoder().encode(text).byteLength > most) {
+    return `its routes and settings would need more than ${String(most / 1024 / 1024)} MB`;
+  }
+  const problem = treeProblem(JSON.parse(text));
+  return problem?.reason === 'too-large' ? problem.why : null;
+}
+
+/** The visible error under the rename field for a label that would leave the project too large to save (`why`,
+ *  saveRoom's), with what to do next. */
+export function roomProblem(why: string): string {
+  return `That label would make the project too large to save: ${why}. Shorten it and press Enter again.`;
+}
+
 /** What a key does in the rename field: save, cancel, or nothing. While an input method composes text (`composing`:
  *  the event's isComposing, or its key code 229), Enter picks a candidate and Escape drops the composition, so neither
  *  is the field's (the app opinion: editor keys stand down during composition). */
@@ -250,12 +279,12 @@ export interface Anchor {
   readonly route: string;
   readonly point: string;
   readonly base: readonly string[];
-  readonly after: readonly string[];
+  /** The store's selection the list left: the anchor stands only while the store holds this very object, which it
+   *  keeps while the selection's value is unchanged. Round 9, finding 2: the same points picked again elsewhere (the
+   *  preview) are a new selection, whose last pick, not the list's old anchor, starts a Shift run. */
+  readonly made: Selection;
   readonly opening: number;
 }
-
-const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((id, i) => id === b[i]);
 
 /** The anchor a choice works from: the list's own where it still stands; else, for Shift, the point picked last, beside
  *  the rest of the selection (the extra check after round 8: a selection the preview made, or one after Ctrl). */
@@ -268,10 +297,10 @@ export function anchorFor(
 ): Anchor | null {
   const mine = selection.route === routeId ? selection.points : [];
   const stands = anchor !== null && anchor.opening === opening && anchor.route === routeId;
-  if (stands && sameIds(anchor.after, mine)) return anchor;
+  if (stands && anchor.made === selection) return anchor;
   const last = mine.at(-1);
   if (!shift || last === undefined) return null;
-  return { route: routeId, point: last, base: mine.filter((each) => each !== last), after: mine, opening };
+  return { route: routeId, point: last, base: mine.filter((each) => each !== last), made: selection, opening };
 }
 
 /** The anchor a choice leaves: Shift keeps the one it ran from; any other choice sets it at the point chosen, beside
@@ -285,8 +314,8 @@ export function anchorAfter(
   shift: boolean,
 ): Anchor | null {
   const after = selection.route === routeId ? selection.points : [];
-  if (shift) return held === null ? null : { ...held, after };
-  return { route: routeId, point: id, base: after.filter((each) => each !== id), after, opening };
+  if (shift) return held === null ? null : { ...held, made: selection };
+  return { route: routeId, point: id, base: after.filter((each) => each !== id), made: selection, opening };
 }
 
 /** The points selected after a click on `id` (the route's points in order `order`), with the keys held. `anchor`

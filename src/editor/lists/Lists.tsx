@@ -11,7 +11,7 @@ import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Project } from '../../adapters/io/format';
 import type { Store } from '../store/store';
-import { moveRoute, renameStop } from './commands';
+import { moveRoute, renameStop, withStopLabel } from './commands';
 import { LIMITS } from '../../core/config/limits';
 import {
   anchorAfter,
@@ -34,7 +34,9 @@ import {
   clickPointer,
   routeClick,
   routeKey,
+  roomProblem,
   routeName,
+  saveRoom,
   watchPress,
   type Anchor,
   type Owed,
@@ -287,6 +289,8 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
                 if (click.choose) choose(route.id);
               }}
               onKeyDown={(event) => {
+                // Round 9, finding 3: an input method composing owns the key (STACK-06), as in the shell's dispatcher.
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                 const key = routeKey(pressOf(event, mac), index, routes.length);
                 if (key === null) return;
                 event.preventDefault();
@@ -593,6 +597,8 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                 startRename(index);
               }}
               onKeyDown={(event) => {
+                // Round 9, finding 3: an input method composing owns the key (STACK-06), as in the shell's dispatcher.
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                 const key = pointKey(pressOf(event, mac), index, route.points.length);
                 if (key === null) return;
                 event.preventDefault();
@@ -641,6 +647,21 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             event.preventDefault();
             event.stopPropagation();
             if (act === 'save') {
+              // Round 9, finding 4: a label longer, in bytes, than the one it replaces may take the project past what
+              // Save writes; such a label is refused here, with why, rather than leaving a project Save refuses.
+              const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+              // A label past the length limit is the store's to refuse, with its own words (labelProblem).
+              const measured =
+                labelProblem(rename.draft.length, LIMITS.textLength) === null &&
+                bytes(rename.draft) > bytes(point.label);
+              const next = measured ? withStopLabel(store.getState().project, route.id, point.id, rename.draft) : null;
+              const room = next === null || 'why' in next ? null : saveRoom(next);
+              if (room !== null) {
+                const words = roomProblem(room);
+                setRename({ ...rename, problem: words });
+                announce(words);
+                return;
+              }
               const outcome = store.dispatch(renameStop(route.id, point.id, rename.draft));
               if (!outcome.ok) {
                 const words = labelProblem(rename.draft.length, LIMITS.textLength);
@@ -677,9 +698,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
 }
 
 /** Where focus goes when the element that held it in the lists is taken away (an Undo of Add point or Add route, a
- *  rename's stop gone): in the part it was in, the row that takes Tab, else that part's first row, else its first
- *  button on; the points' part falls back to the routes'. `points` is whether the lost element followed the Points
- *  heading. */
+ *  rename's stop gone) or turned off (a Move button, the selection cleared by Escape): in the part it was in, the row
+ *  that takes Tab, else that part's first row, else its first button on; the points' part falls back to the routes'.
+ *  `points` is whether the lost element followed the Points heading. */
 function keepFocus(root: HTMLElement, points: boolean): void {
   const heading = root.querySelector('#points-list-heading');
   const inPart = (each: Element, mine: boolean) =>
@@ -716,14 +737,17 @@ export function Lists(props: ListsProps) {
       if (!(element instanceof Element)) return;
       if (event.relatedTarget instanceof Node && !at.contains(event.relatedTarget)) held = null;
       else queueMicrotask(() => {
-        if (held?.element === element && element.isConnected && !at.contains(document.activeElement)) held = null;
+        // Round 9, finding 1: a button turned off under focus (Escape clearing the selection under "Move route up") is
+        // lost, not left, so it is kept.
+        const gone = !element.isConnected || element.hasAttribute('disabled');
+        if (held?.element === element && !gone && !at.contains(document.activeElement)) held = null;
       });
     };
     // A frame later, after the lists' own moves (Add point's and Add route's, each a frame on): acting at once let a
     // Tab land between this and theirs, which then pulled focus back (add-point-focus in CI's Linux run).
     const lost = () =>
       held !== null &&
-      !held.element.isConnected &&
+      (!held.element.isConnected || held.element.hasAttribute('disabled')) &&
       (document.activeElement === null || document.activeElement === document.body);
     const watch = new MutationObserver(() => {
       if (!lost()) return;
@@ -733,7 +757,7 @@ export function Lists(props: ListsProps) {
     });
     at.addEventListener('focusin', onIn);
     at.addEventListener('focusout', onOut);
-    watch.observe(at, { childList: true, subtree: true });
+    watch.observe(at, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
     return () => {
       at.removeEventListener('focusin', onIn);
       at.removeEventListener('focusout', onOut);

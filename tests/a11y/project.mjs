@@ -5969,6 +5969,65 @@ const PROJECT = {
       },
     },
     {
+      // 2.4.3 (CORE-12 stage 1, round 9, finding 1): a Move button turned off under focus. In the shell, the journeys'
+      // project with a second route opened (TWO_ROUTES); Route 2 chosen by Space on its row; Tab meets "Move route up";
+      // Escape there clears the selection (the shell's), which turns the button off. Focus goes to a route's row within
+      // two seconds, never to the page. A planted fault (the lists' keeper blind to a button turned off) turns it red.
+      name: 'move-button-escape-focus',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.4.3', false, 'the journeys\' project with a second route was not opened'); return; }
+        await rows.nth(1).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        if (!(await focusOn(page, MOVE_UP))) wrong.push('Tab from Route 2\'s row, chosen, did not meet "Move route up"');
+        else {
+          await page.keyboard.press('Escape');
+          const off = await page.locator(MOVE_UP).isDisabled();
+          const back = await page.waitForFunction((r) => !!document.activeElement?.matches(r), ROUTE_OPTION, { timeout: 2000 }).then(() => true, () => false);
+          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
+          if (!off) wrong.push('Escape on "Move route up", Route 2 chosen, did not turn the button off');
+          if (!back) wrong.push(`Escape on "Move route up" turned it off and left focus on ${JSON.stringify(at)}, not a route's row`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Escape on "Move route up", Route 2 chosen, clears the selection and turns the button off; focus goes to a route\'s row, never the page');
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, round 9, finding 3): the lists' keys stand down while an input method composes, as the
+      // shell's dispatcher does (STACK-06). On a focused row, Route 1's in the shell and Stop 1's in pen-drawn (Stop 2
+      // chosen), a keydown of Enter, Space or ArrowDown carrying isComposing, and one of Enter with key code 229, each
+      // dispatched on the row as Playwright has no input method, changes no selection or focus and is not prevented.
+      // A planted fault (a row's handler without the guard) turns it red.
+      name: 'list-keys-compose',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const keys = [['Enter carrying isComposing', { key: 'Enter', isComposing: true }], ['Space carrying isComposing', { key: ' ', isComposing: true }], ['ArrowDown carrying isComposing', { key: 'ArrowDown', isComposing: true }], ['Enter with key code 229', { key: 'Enter', keyCode: 229 }]];
+        const press = (row, init) => row.evaluate((e, i) => !e.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...i })), init);
+        const lists = [['shell', ROUTE_OPTION, routeRows], ['pen-drawn', POINT_OPTION, pointRows]];
+        for (const [state, option, read] of lists) {
+          await open(state);
+          if (state === 'shell' && !(await openTwoRoutes(page))) { wrong.push('the journeys\' project with a second route was not opened'); continue; }
+          const row = page.locator(option).first();
+          await row.focus();
+          const before = await read(page);
+          for (const [what, init] of keys) {
+            const prevented = await press(row, init);
+            await page.waitForTimeout(150);
+            const after = await read(page);
+            const still = await row.evaluate((e) => e === document.activeElement);
+            if (prevented || JSON.stringify(after) !== JSON.stringify(before) || !still) wrong.push(`${what} on ${state === 'shell' ? 'Route 1' : 'Stop 1'}'s row acted while composing: ${prevented ? 'prevented, ' : ''}the list read ${JSON.stringify(after)}, not ${JSON.stringify(before)}${still ? '' : ', focus moved'}`);
+          }
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'on a route\'s row and a stop\'s, Enter, Space and ArrowDown carrying isComposing, and Enter with key code 229, are the input method\'s: no selection or focus changes and none is prevented');
+      },
+    },
+    {
       // 2.5.2 (CORE-12 stage 1, Codex round 1, finding 4): the points list's selection by the pointer adapter alone. In
       // pen-drawn (Stop 2 chosen): a press held on Stop 1 chooses nothing, a press moved off to the column's heading and
       // released chooses nothing, and a whole press chooses Stop 1 alone; Shift with a press on Stop 2 chooses both (a

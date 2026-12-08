@@ -87,3 +87,7 @@ Open question: None.
   uncounted, on gpt-6.2-sol and gpt-6-astra ("try both"); sol, finding
   more, is kept for the drive's extra checks. Its fixes are in the decision
   of this date; round 9 is next, on the head that carries them.
+- 2026-12-07 — Round 9 of 9 asked for changes (four findings) and the
+  landing tool stopped; the owner chose "Reset the count (Recommended)",
+  removing the landing record himself, so the count begins again with no
+  park. The four are fixed in the decision of this date.

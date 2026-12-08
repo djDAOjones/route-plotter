@@ -5,7 +5,9 @@ import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/sc
 import { createStore } from '../store/store';
 import { addRoute } from '../store/command';
 import { addPoint } from '../canvas/commands';
-import { moveRoute, renameStop } from './commands';
+import { moveRoute, renameStop, withStopLabel } from './commands';
+import { saveProject } from '../../adapters/io/save';
+import { decodeHeader } from '../../adapters/io/fixtures';
 import {
   anchorAfter,
   anchorFor,
@@ -30,6 +32,8 @@ import {
   routeClick,
   routeKey,
   routeName,
+  roomProblem,
+  saveRoom,
   type Owed,
 } from './listLogic';
 
@@ -306,7 +310,7 @@ describe('the points list', () => {
       return { sel, anchor: anchorAfter(held, sel, 'r', opening, id, press.shift) };
     };
     const a = step({ sel: { route: null, points: [] }, anchor: null }, 'a', plain);
-    expect(a.anchor).toEqual({ route: 'r', point: 'a', base: [], after: ['a'], opening: 0 });
+    expect(a.anchor).toEqual({ route: 'r', point: 'a', base: [], made: a.sel, opening: 0 });
     const toC = step(a, 'c', shift);
     expect(toC.sel.points).toEqual(['a', 'b', 'c']);
     expect(step(toC, 'b', shift).sel.points).toEqual(['a', 'b']);
@@ -328,12 +332,20 @@ describe('the points list', () => {
     // preview).
     const ac = step(step({ sel: { route: null, points: [] }, anchor: null }, 'a', plain), 'c', command);
     expect(step({ sel: { route: 'r', points: ['c'] }, anchor: ac.anchor }, 'd', shift).sel.points).toEqual(['c', 'd']);
+    // Round 9, finding 2: b, then a run to c, in the list; then b and c picked again elsewhere, in that order (the
+    // preview), the same ids in a new selection: a Shift run to a starts at c, the last pick, not the list's b.
+    const toCfromB = step(step({ sel: { route: null, points: [] }, anchor: null }, 'b', plain), 'c', shift);
+    expect(toCfromB.sel.points).toEqual(['b', 'c']);
+    const again: Now = { sel: { route: 'r', points: ['b', 'c'] }, anchor: toCfromB.anchor };
+    expect(step(again, 'a', shift).sel.points).toEqual(['c', 'b', 'a']);
+    // The list's own selection, the very object it left, keeps its anchor: Shift to a from there runs from b.
+    expect(step(toCfromB, 'a', shift).sel.points).toEqual(['b', 'a']);
     // A project opened again, even with the same ids, sets the anchor aside.
     expect(anchorFor(a.anchor, a.sel, 'r', 1, true)).toEqual({
       route: 'r',
       point: 'a',
       base: [],
-      after: ['a'],
+      made: a.sel,
       opening: 1,
     });
     expect(anchorFor(a.anchor, a.sel, 'r', 1, false)).toBeNull();
@@ -402,4 +414,35 @@ describe('the points list', () => {
     const bend = { id: ids[0], points: [{ id: points[1], kind: 'bend' as const }] };
     expect(renameStands({ ...onFresh, point: points[1] }, 1, bend)).toBe(false);
   });
+});
+
+describe('a rename Save could not write (round 9, finding 4)', () => {
+  // save.test.ts's boundary: an emoji is four bytes as text and in project.json; 62 labels of 50,000 come to 12,400,000
+  // bytes of text and save, while a 63rd passes Open's 12 MB of texts in all.
+  function stops(count: number): Project {
+    const ids = counter('s');
+    const scene = newScene(ids);
+    const points = Array.from({ length: count }, (_, i) => ({
+      ...newPoint(ids, stop(0.5)),
+      label: i < 62 ? '\u{1F642}'.repeat(50_000) : '',
+    }));
+    const route = { ...newRoute(ids), points, leadStart: points[0]?.id ?? null };
+    return { scene: { ...scene, routes: [route] }, images: [] };
+  }
+  it('measures as Save does: 62 full labels fit, and a 63rd, by a rename of an empty stop, does not', async () => {
+    const project = stops(63);
+    expect(saveRoom(project)).toBeNull();
+    expect((await saveProject(project, decodeHeader)).ok).toBe(true);
+    const route = project.scene.routes[0];
+    const last = route?.points[62];
+    if (route === undefined || last === undefined) throw new Error('no 63rd stop');
+    const next = withStopLabel(project, route.id, last.id, '\u{1F642}'.repeat(50_000));
+    if ('why' in next) throw new Error(next.why);
+    expect(saveRoom(next)).toBe('its texts come to more than 12 MB');
+    expect((await saveProject(next, decodeHeader)).ok).toBe(false);
+    expect(roomProblem('its texts come to more than 12 MB')).toBe(
+      'That label would make the project too large to save: its texts come to more than 12 MB. Shorten it and press ' +
+        'Enter again.',
+    );
+  }, 60_000);
 });
