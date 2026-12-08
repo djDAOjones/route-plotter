@@ -80,9 +80,14 @@ const excludedNote = excluded.length ? ` ${excluded.map((c) => c.split(' ')[0]).
 // these stop a slip and are no boundary; what holds is the landing's own reading of the change. No rule ends `:*`, which
 // Claude Code reads as its older prefix form (2.1.300), so a deletion written as an empty source, `:branch`, has no rule. Git itself must write the
 // rulebook's files at a checkout or a merge, so no sandbox write denial is put on them: an edit asks, and nothing firmer.
+// Denied: the destructive Git only. To 5.1.2 `gh pr merge` and a package manager's add were denied too; since then a merge
+// has no rule (it leaves by gh, whose every call goes through the permission flow) and an add asks first, so the owner
+// can say yes where he is present. An ask rule on a command holds for a sandboxed command that is otherwise run without
+// a prompt, and with no one to answer it is a refusal (docs, and seen in 2.1.300); `npm install *` also matches the bare
+// `npm install`, so a restore from a lock is `npm ci`, which no rule names.
 const floorCommands = [...(harnessPush ? ['git push --force*', 'git push -f *', 'git push * --force*', 'git push * -f *', 'git push * +*', 'git push --delete *', 'git push * --delete *', 'git push -d *', 'git push * -d *'] : []),
-  'git reset --hard*', 'git clean *', 'git branch -D *', ...(ghOutside ? ['gh pr merge *'] : []),
-  'npm install *', 'npm i *', 'npm add *', 'pnpm add *', 'yarn add *', 'bun add *', 'uv add *', 'poetry add *', 'cargo add *', 'go get *', 'gem install *'];
+  'git reset --hard*', 'git clean *', 'git branch -D *'];
+const packageAdds = ['npm install *', 'npm i *', 'npm add *', 'pnpm add *', 'yarn add *', 'bun add *', 'uv add *', 'poetry add *', 'cargo add *', 'go get *', 'gem install *'].map((c) => `Bash(${c})`);
 // Each path has a leading slash, which Claude Code anchors at the folder holding the `.claude/` these settings are written
 // to: the installation's own files and no file of the same name deeper in. Written from the open folder, `./`, the one-name
 // and `**` rules also matched every folder below (both seen in 2.1.300). A copy passed from outside the project names nothing.
@@ -91,8 +96,8 @@ const floorCommands = [...(harnessPush ? ['git push --force*', 'git push -f *', 
 // the root is bound by none, one opened in the installation's folder by the wrong ones: seen in 2.1.300), and the settings say so.
 const rulebook = [...new Set([...['AGENTS.md', 'CLAUDE.md', 'project/profile.md', 'project/rules.md', 'project/brief.md', 'tools/**', 'verbs/**', 'harness/**', '.claude/settings*.json', '.codex/**'].map((f) => `/${prefix}${f}`),
   '/.claude/settings*.json', '/.codex/**', '/.githooks/**', '/.github/workflows/**'])].map((f) => `Edit(${f})`);
-const nestedNote = prefix ? ` This installation sits below the repository's root, at ${prefix}: the commands, hooks and ask rules here are written from that root, where a session opens, and the ask rules name the right files only once the owner merges these settings into the root's .claude/settings.json; read from ${prefix}.claude/, where this file is written, they do not.` : '';
-const floorNote = ` The floor (3.30): ${harnessPush ? 'a forced or deleting push, ' : ''}a hard reset, git clean, a forced branch deletion${ghOutside ? ', gh pr merge' : ''} and a package manager adding a package are denied as typed (restore from a lock with npm ci), and an edit to the contract, the profile, the rules file, the brief, the installed tools and verbs, these settings, hooks or CI asks first. A rule matches the command as typed and is no boundary: the landing's own floor check is what holds.${nestedNote}`;
+const nestedNote = prefix ? ` This installation sits below the repository's root, at ${prefix}: the commands, hooks and ask rules here are written from that root, where a session opens, and the ask rules on an edit name the right files only once the owner merges these settings into the root's .claude/settings.json; read from ${prefix}.claude/, where this file is written, they do not.` : '';
+const floorNote = ` The floor (3.30): ${harnessPush ? 'a forced or deleting push, ' : ''}a hard reset, git clean and a forced branch deletion are denied as typed; a package manager adding a package asks first (npm ci, which restores from a lock, does not), and so does an edit to the contract, the profile, the rules file, the brief, the installed tools and verbs, these settings, hooks or CI; with no one to answer, an ask is a refusal.${ghOutside ? ' gh pr merge has no rule: like every gh call it goes through the permission flow, and no setting here keeps a session from merging a pull request the second model has not approved.' : ''} A rule matches the command as typed and is no boundary: the landing's own floor check is what holds.${nestedNote}`;
 const out = {}, merged = {}, notes = [];
 const SENSOR = 'tools/session.mjs', NOTICE = 'tools/handover.mjs';
 // Ours is a whole command of the shape this generator writes, or wrote: node, one shell word naming tools/session.mjs or
@@ -349,7 +354,7 @@ if (names.includes('claude')) {
     ...claudeSecret.flatMap((d) => [`Read(${d}/**)`, `Edit(${d}/**)`]), // Edit rules cover writes; the client reports Write rules inert
   ];
   const sessions = {
-    permissions: { ...(landing.length ? { allow: [`Bash(${LAND} land *)`] } : {}), ask: rulebook, deny },
+    permissions: { ...(landing.length ? { allow: [`Bash(${LAND} land *)`] } : {}), ask: [...rulebook, ...packageAdds], deny },
     autoMemoryEnabled: false,
     sandbox: {
       enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false,
@@ -364,9 +369,9 @@ if (names.includes('claude')) {
   };
   const intake = JSON.parse(JSON.stringify(sessions));
   intake.permissions.deny = deny.filter((d) => d !== 'WebFetch' && d !== 'WebSearch');
-  delete intake.permissions.ask; // intake writes the profile, the rules file and the brief, with the owner present
+  intake.permissions.ask = packageAdds; // intake writes the profile, the rules file and the brief, with the owner present: only a package's add asks
   intake.sandbox.network = { allowedDomains: ['*'], strictAllowlist: false };
-  intake._pm_next_v3 = `INTAKE ONLY: the network is open so official sources can be read for digests, whatever the Network line says for sessions, and an edit to the rulebook does not ask, intake being where it is written. Run \`claude --settings .claude/settings.intake.json\`, with the owner present. Ordinary sessions use settings.json. ${hooksNote} Claude Code merges hooks from every settings file it loads, so with the project settings present each hook runs twice in intake; the sensor's state makes the second threshold notice silent, and the compaction notice repeats.`;
+  intake._pm_next_v3 = `INTAKE ONLY: the network is open so official sources can be read for digests, whatever the Network line says for sessions, and an edit to the rulebook does not ask, intake being where it is written; a package manager adding a package still asks. Run \`claude --settings .claude/settings.intake.json\`, with the owner present. Ordinary sessions use settings.json. ${hooksNote} Claude Code merges hooks from every settings file it loads, so with the project settings present each hook runs twice in intake; the sensor's state makes the second threshold notice silent, and the compaction notice repeats.`;
   if (hooksOnly) {
     const existing = readJson('.claude/settings.json') || {};
     merged['.claude/settings.json'] = JSON.stringify({ ...existing, hooks: mergeHooks(existing.hooks, claudeHooks) }, null, 2) + '\n';
