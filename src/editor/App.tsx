@@ -23,6 +23,7 @@
 // recovery and shows the changed mark and any problem.
 import { Button } from '@carbon/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Lists } from './lists/Lists';
 import { browserRecovery, startAutosave } from './recovery/autosave';
 import { decode } from './shell/decode';
 import { Frame } from './shell/Frame';
@@ -96,6 +97,7 @@ export function App() {
     <Frame
       open={<OpenButton opener={pageSession().opener} />}
       notice={<OpenNotice opener={noticeOpener} />}
+      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
       help={
         <Button
           id="help"
