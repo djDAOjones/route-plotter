@@ -1,8 +1,10 @@
 // The bindings on the page now and the page-wide questions asked of them, moved whole out of ./dom.ts (a move only: no
-// line of the code changed, but `silent`, `live` and `tellMove` are exported now, for `bindCanvas` and the Editing
-// keys in ./dom.ts). The "points" its comments cite are the numbered points of ./dom.ts's header, kept whole there
-// because other files cite them as "dom.ts point N". The registry and the watchers are one instance each, here only:
-// `bindCanvas` registers into `live` and removes itself. ./dom.ts still exports everything it exported from here.
+// line of the code changed, but `silent`, `live` and `tellMove` are exported now, for `bindCanvas` in ./dom.ts and the
+// Editing keys in ./editKeys.ts). The "points" its comments cite are the numbered points of ./dom.ts's header, kept
+// whole there because other files cite them as "dom.ts point N". The registry and the watchers are one instance each,
+// here only: `bindCanvas` registers into `live` and removes itself. It stands apart from ./dom.ts so that
+// ./editKeys.ts can read `zoomNow` while ./dom.ts calls its `endNudge`, with no import cycle. ./dom.ts still exports
+// everything it exported from here.
 import type { PointerBinding } from './gesture';
 import type { MoveRequest } from './menu';
 
