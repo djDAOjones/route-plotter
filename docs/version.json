@@ -1,13 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.26",
-  "preview": 26,
-  "source": "8e18d4e4f08f5dc1eea8a81975ce51572a9df938",
-  "published": "2026-12-08T14:53:09Z",
+  "version": "4.0.0-preview.27",
+  "preview": 27,
+  "source": "f110ba429dd87f8ed50a170fe051b1e2d3c94a89",
+  "published": "2026-12-08T16:27:11Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "REFRESH-513 — the project runs pm-skills 5.1.3, canon's tag v5.1.3 at f8b926e: the stamp and the settings generator replaced, the Claude settings as that generator writes them, rules added and none removed, nothing under project/ written, by pull request (2026-12-08)",
-    "REFRESH-512 — the project runs pm-skills 5.1.2, canon's tag v5.1.2 at e379b2e: seven files replaced (the landing, drive, ledger and check tools, the close and drive verbs, the stamp), the accessibility pack's four tools kept by decision, nothing under project/ written, by pull request (2026-12-08)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
