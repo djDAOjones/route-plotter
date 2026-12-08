@@ -6734,6 +6734,70 @@ const PROJECT = {
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `Carbon's ${atRest.length} counter spans stand one in each text field's own wrapper, empty at rest and empty after a refusal; Width's refusal is its own error text, shown and tied to it by aria-errormessage or aria-describedby (${JSON.stringify(error)}), and no alert shows`);
       },
     },
+    {
+      // 2.5.3 and 2.4.13 (CORE-12 stage 3, FINDING-266, option A): the kit's switch. In the shell, in normal colours
+      // and forced, "Show image": the visible text of its `<label>` is "Show image" and no more, which is its name; it
+      // is a switch, on; its state word "On" is shown, hidden from a screen reader, outside the label, 8 px to the
+      // right of the track and on the track's line, inside the box that takes the press (the look Carbon's own words
+      // had), and Carbon's own are empty. Focused by keyboard, a 2 px solid ring is round the whole switch, the box
+      // that has focus. Space turns it off ("Off" shown, aria-checked false) and Space again on. Help's switch,
+      // "Single-key shortcuts", is the same part: its label reads its name alone and its "On" stands outside it.
+      // Two planted faults (Carbon's words left in the label; no ring round the switch) each turn it red alone.
+      name: 'switch-state-words-and-ring',
+      method: 'j-forms',
+      rows: ['2.5.3', '2.4.13'],
+      run: async ({ page, open, record }) => {
+        const words = [];
+        const ring = [];
+        const read = (sel) => page.locator(sel).evaluate((b) => {
+          const around = b.closest('.rp-switch');
+          const label = document.getElementById(b.getAttribute('aria-labelledby') ?? '');
+          const state = around?.querySelector('.rp-switch__state') ?? null;
+          const track = around?.querySelector('.cds--toggle__switch')?.getBoundingClientRect();
+          const box = b.getBoundingClientRect();
+          const at = state?.getBoundingClientRect();
+          const look = around ? getComputedStyle(around) : null;
+          const wide = around?.getBoundingClientRect();
+          return {
+            label: label?.innerText.trim() ?? null, checked: b.getAttribute('aria-checked'), carbons: around?.querySelector('.cds--toggle__text')?.textContent ?? null,
+            state: state && { text: state.textContent, hidden: state.getAttribute('aria-hidden'), inLabel: !!label?.contains(state), shown: at.width > 0 && at.height > 0 && getComputedStyle(state).visibility === 'visible', gap: Math.round(at.left - track.right), offLine: Math.abs((at.top + at.bottom) / 2 - (track.top + track.bottom) / 2), inBox: at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1 },
+            ring: look && { style: look.outlineStyle, width: look.outlineWidth, sameBox: Math.abs(wide.left - box.left) <= 1 && Math.abs(wide.right - box.right) <= 1 && Math.abs(wide.top - box.top) <= 1 && Math.abs(wide.bottom - box.bottom) <= 1, focus: b.matches(':focus-visible') },
+          };
+        });
+        const SHOW = '#background-show-image';
+        for (const forced of [false, true]) {
+          const where = forced ? 'with colours forced' : 'in normal colours';
+          await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+          await open('shell');
+          const named = await page.getByRole('switch', { name: 'Show image', exact: true }).count();
+          const rest = await read(SHOW);
+          if (named !== 1 || rest.checked !== 'true') words.push(`${where}: ${named} switch(es) named exactly "Show image", aria-checked ${rest.checked}: not one, on`);
+          if (rest.label !== 'Show image') words.push(`${where}: the label's visible text reads ${JSON.stringify(rest.label)}, not the name "Show image" alone`);
+          if (rest.carbons !== '') words.push(`${where}: Carbon's own state words read ${JSON.stringify(rest.carbons)}, not empty`);
+          const s = rest.state;
+          if (!s || s.text !== 'On' || s.hidden !== 'true' || s.inLabel || !s.shown) words.push(`${where}: the state word read ${JSON.stringify(s)}: not "On", shown, aria-hidden and outside the label`);
+          else if (s.gap !== 8 || s.offLine > 1 || !s.inBox) words.push(`${where}: "On" stood ${s.gap} px from the track, ${s.offLine} px off its line, ${s.inBox ? 'inside' : 'outside'} the box that takes the press: not 8 px, on the line, inside (the look Carbon's own words had)`);
+          await page.locator(SHOW).focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+          const focused = await read(SHOW);
+          if (!focused.ring?.focus || focused.ring.style !== 'solid' || focused.ring.width !== '2px' || !focused.ring.sameBox) ring.push(`${where}: with keyboard focus on "Show image" the switch's own box read ${JSON.stringify(focused.ring)}: not a 2px solid ring round the box that has focus`);
+          await page.keyboard.press('Space');
+          const off = await read(SHOW);
+          await page.keyboard.press('Space');
+          const on = await read(SHOW);
+          if (off.checked !== 'false' || off.state?.text !== 'Off' || on.checked !== 'true' || on.state?.text !== 'On') words.push(`${where}: Space, then Space again, read aria-checked ${off.checked} with ${JSON.stringify(off.state?.text)}, then ${on.checked} with ${JSON.stringify(on.state?.text)}: not false with "Off", then true with "On"`);
+          if (off.label !== 'Show image') words.push(`${where}: turned off, the label's visible text reads ${JSON.stringify(off.label)}`);
+        }
+        await page.emulateMedia({ forcedColors: 'none' });
+        await open('shell');
+        await page.locator(HELP).click();
+        const help = await page.locator(SWITCH).waitFor({ timeout: 3000 }).then(() => read(SWITCH), () => null);
+        if (!help || help.label !== 'Single-key shortcuts' || help.state?.text !== 'On' || help.state.inLabel || help.carbons !== '') words.push(`Help's switch read ${JSON.stringify(help && { label: help.label, state: help.state, carbons: help.carbons })}: not the label "Single-key shortcuts" alone with "On" outside it`);
+        record('2.5.3', !words.length, words.length ? words.join('; ') : 'the kit\'s switch: the visible text of its label is its name alone ("Show image"; in Help, "Single-key shortcuts"); its state word, "On" or "Off", is shown beside the track, 8 px from it and on its line, hidden from a screen reader and outside the label, in normal colours and forced; the switch says its own state (aria-checked), which Space changes');
+        record('2.4.13', !ring.length, ring.length ? ring.join('; ') : 'with keyboard focus on "Show image" a 2 px solid ring is drawn round the whole switch, the box that has focus and takes the press, in normal colours and forced');
+      },
+    },
   ],
   // Extended depth (stage 4), read by `npm run a11y:extended`: VoiceOver journeys through Guidepup (each a state, the rows
   // it claims among those listing vo, steps of { next }, { previous }, { act }, { interact }, { stopInteracting },

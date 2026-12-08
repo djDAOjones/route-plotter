@@ -1,0 +1,31 @@
+/* CORE-12, stage 3 (FINDING-266, option A): the kit's switch (Switch.tsx). Its state words ("On", "Off", "Mixed", "Not
+ * available") are the kit's own, drawn where Carbon drew its own: beside the track, 8 px from it (the gap Carbon's
+ * empty words still leave), on the track's line, in Carbon's type and colours, so the switch looks as it did. They
+ * stand outside the `<label>`, since they show a state and name nothing (2.5.3). The ring of keyboard focus is round
+ * the whole switch, the box that has focus and takes the press, 2 px in Carbon's focus colour and 2 px out (2.4.13),
+ * as the kit's swatches draw theirs; Carbon's ring on the track stays. In forced colours the ring is Highlight and the
+ * words take the system's text colour. */
+/* One cell holds Carbon's toggle and, over it, the words: placed past the track (3rem) and Carbon's gap (0.5rem), and
+   under the label's line and Carbon's space below it (1rem each), which is where the track stands, so the cell is as wide as the wider of the label and the track with its words, as Carbon's
+   own layout was. */
+.rp-switch { position: relative; display: inline-grid; grid-template-columns: max-content; }
+.rp-switch > * { grid-area: 1 / 1; }
+.rp-switch__state {
+  align-self: start;
+  justify-self: start;
+  margin-block-start: 2rem;
+  margin-inline-start: 3.5rem;
+  block-size: 1.5rem;
+  color: var(--cds-text-primary, #161616);
+  font-size: var(--cds-body-01-font-size, 0.875rem);
+  letter-spacing: var(--cds-body-01-letter-spacing, 0.16px);
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+.rp-switch__state--off { color: var(--cds-text-disabled, rgb(22 22 22 / 25%)); }
+.rp-switch:has(.cds--toggle__button:focus-visible) { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .rp-switch:has(.cds--toggle__button:focus-visible) { outline-color: Highlight; }
+  .rp-switch__state { color: CanvasText; }
+  .rp-switch__state--off { color: GrayText; }
+}

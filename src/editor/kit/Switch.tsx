@@ -10,8 +10,15 @@
 // It holds no value of its own: it shows `on` and says when it is pressed (`onChange`). With no one state to show (stops
 // that differ, CORE-12), `state` stands in its "On"/"Off" and is read with it, and `disabled` holds it while there is
 // nothing to change; a refusal's words (`problem`) show under it and are read with it.
+// CORE-12, stage 3 (FINDING-266, option A; an assumption that stands unless the owner objects): the "On"/"Off" words
+// are drawn by the kit, beside the track as before and hidden from a screen reader as before, but outside the
+// `<label>`: they show a state and are no part of the label, so the label a sighted user reads ("Show image") is the
+// switch's name (WCAG 2.5.3), where Carbon's own words inside the label made it read "Show image On". Carbon's are
+// passed as empty. And the ring of keyboard focus is drawn round the whole switch, the box that has focus (2.4.13),
+// with Carbon's on the track kept (switchLook.css).
 import { Toggle } from '@carbon/react';
 import type { CSSProperties } from 'react';
+import './switchLook.css';
 
 export interface SwitchProps {
   /** The button's id; its help's id is made from it. */
@@ -32,7 +39,7 @@ export interface SwitchProps {
 /** The house's target size (CSS px), as the accessibility run's `houseTarget` measures it. */
 const TARGET_PX = 44;
 
-const AROUND: CSSProperties = { position: 'relative', display: 'inline-block', minBlockSize: TARGET_PX, minInlineSize: TARGET_PX };
+const AROUND: CSSProperties = { minBlockSize: TARGET_PX, minInlineSize: TARGET_PX };
 /** The help's longest line: 60 widths of the digit 0, under 80 characters of running text. */
 const HELP_LINE: CSSProperties = { maxInlineSize: '60ch' };
 /** Over the visually hidden button: the whole switch, transparent, above the label. */
@@ -46,10 +53,10 @@ export function Switch({ id, labelText, help, on, onChange, state, disabled, pro
   const stateId = `${id}-state`;
   const problemId = `${id}-problem`;
   const describedBy = [helpId, state === undefined ? null : stateId, problem === null ? null : problemId].filter((each) => each !== null);
-  const words = state === undefined ? {} : { labelA: state, labelB: state };
+  const words = state ?? (on ? 'On' : 'Off');
   return (
     <div>
-      <div style={AROUND}>
+      <div className="rp-switch" style={AROUND}>
         <Toggle
           id={id}
           labelText={labelText}
@@ -58,8 +65,10 @@ export function Switch({ id, labelText, help, on, onChange, state, disabled, pro
           aria-describedby={describedBy.join(' ')}
           style={OVER}
           disabled={disabled}
-          {...words}
+          labelA=""
+          labelB=""
         />
+        <span className={disabled ? 'rp-switch__state rp-switch__state--off' : 'rp-switch__state'} aria-hidden="true">{words}</span>
       </div>
       {state === undefined ? null : <span id={stateId} className="cds--visually-hidden">{state}</span>}
       <p id={helpId} className="cds--form__helper-text" style={HELP_LINE}>{help}</p>
