@@ -1621,6 +1621,168 @@ const PANEL = [
   { id: 'export-frame-rate', kind: 'slider', label: 'Frames a second', ends: ['10', '60'] },
 ];
 const PANEL_AT_REST = PANEL.filter((s) => !s.fixed).map((s) => s.id);
+// CORE-12 stage 3 (2.5.2, 2.5.7): one scene panel control's pointer journey, as walked on the page (PROBE-271,
+// probe-pointer-1 to -3), read on the control itself after each action (its value, or the switch's state; whether
+// "Fixed length" is shown; the status region; focus) and by Undo. The control is scrolled into view first (the panel
+// runs below the window). A press is moved off to a point clear of every control by 30 px, as pointer-cancellation's.
+// Nothing here sleeps: a read waits two frames (an event's render is done by then), or for the change it expects.
+// - The switch: nothing on the down or by a press moved off; a whole press turns it, on the up, one undo step.
+// - The choice, the browser's own select: the down must reach it (focus on it after the down) and changes neither its
+//   value nor what it shows, nor does a second, whole press. Its list is the browser's: Chromium opens it at the down
+//   and, its list taking the mouse, delivers the press's up and click there too, so a press on it is one event and a
+//   press moved off is not abandoned on it. The list and a choice in it are not driven by the run: no choice by the
+//   pointer is claimed, only that no press on the select itself changes anything.
+// - A number field: a press puts focus in it (the browser's own) and changes nothing, on the down, by a press moved
+//   off, by a whole press or by leaving it; no undo step is made (one Undo changes nothing and says nothing).
+// - A slider: the browser's range input. 2.5.2, abort: a press on its track held and dragged, then Escape before the
+//   release, puts it back where the press found it, focus kept, and the moves and release after change nothing, no
+//   undo step. 2.5.2, undo: a drag of its thumb to 70 % of the track, moved off the control 200 px below and released
+//   there, keeps the value it had at 70 %, and one Undo puts it back. Both remedies are keys (Escape, the Undo chord),
+//   as the timeline's. The drag begins on the thumb: the thumb's width is read from the page's own rule for it
+//   (`::-webkit-slider-thumb`, settingSliderLook.css), its centre found where the value stands (the browser keeps it
+//   inside the track by half its width), and the down there must leave the value where it stood (a down on the track
+//   beside it moves it). 2.5.7 (`drag`), on a fresh page (`fresh`): a whole press on the track at the same point,
+//   no drag, moved from rest, gives the drag's value within two pixels' worth, the drag's value being within that of
+//   70 % of the range, and one Undo puts it back. A drag that fails is named as the drag's fault, not the press's.
+// Gives { bad, done, drag }: bad the 2.5.2 faults, done what was found, drag (sliders) { ok, text } for 2.5.7.
+const PANEL_SLIDERS = PANEL.filter((s) => s.kind === 'slider').map((s) => s.id);
+const panelPointer = async (page, pointer, id, fresh) => {
+  const kind = PANEL.find((s) => s.id === id).kind;
+  const bad = [];
+  const read = async () => {
+    await twoFrames(page);
+    return page.evaluate(([i, s]) => {
+      const e = document.getElementById(i);
+      return { value: e?.getAttribute('role') === 'switch' ? e.getAttribute('aria-checked') : (e?.value ?? null), fixed: !!document.getElementById('clock-fixed-length'), focus: document.activeElement?.id ?? '', words: document.querySelector(s)?.textContent ?? '' };
+    }, [id, STATUS]);
+  };
+  const boxOf = async () => { await page.locator(`#${id}`).scrollIntoViewIfNeeded(); return page.locator(`#${id}`).boundingBox(); };
+  const same = (a, b) => a.value === b.value && a.fixed === b.fixed && a.words === b.words;
+  const show = (r) => `${JSON.stringify(r.value)}${r.words ? `, saying ${JSON.stringify(r.words)}` : ''}`;
+  const undoQuiet = async () => {
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    await page.keyboard.press(UNDO);
+    return read();
+  };
+  const offPoint = () => page.evaluate((sel) => {
+    const all = [...document.querySelectorAll(sel)];
+    for (let py = 10; py < innerHeight; py += 20) for (let px = 10; px < innerWidth; px += 20) {
+      const hit = document.elementFromPoint(px, py);
+      if (hit && !all.some((c) => c.contains(hit) || hit.contains(c)) && all.every((c) => { const r = c.getBoundingClientRect(); return px < r.left - 30 || px > r.right + 30 || py < r.top - 30 || py > r.bottom + 30; })) return { x: px, y: py };
+    }
+    return null;
+  }, CONTROLS);
+  if (kind !== 'slider') {
+    const box = await boxOf();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const off = await offPoint();
+    if (!off) return { bad: ['no clear point beside it to move a press off to'], done: '' };
+    const rest = await read();
+    await pointer.down(x, y);
+    const down = await read();
+    if (!same(down, rest)) bad.push(`the down acted: it read ${show(down)}, at rest ${show(rest)}`);
+    if (kind === 'choice' && down.focus !== id) bad.push(`after the down focus was on ${JSON.stringify(down.focus)}, not on it: the press did not reach it`);
+    await pointer.move(off.x, off.y);
+    await pointer.up();
+    const moved = await read();
+    if (!same(moved, rest)) bad.push(`a press moved off it and released acted: it read ${show(moved)}, at rest ${show(rest)}`);
+    await pointer.down(x, y);
+    await pointer.up();
+    if (kind === 'switch') {
+      const turned = await page.waitForFunction(([i, was]) => document.getElementById(i)?.getAttribute('aria-checked') !== was, [id, rest.value], { timeout: 2000 }).then(() => true, () => false);
+      const whole = await read();
+      if (!turned || whole.words !== rest.words) bad.push(`a whole press read ${show(whole)}, not turned from ${show(rest)} with nothing said`);
+      else if (!(await undoOnce(page)) || (await read()).value !== rest.value) bad.push('one Undo after a whole press did not turn it back: the press was not one undo step');
+      if (!bad.length) return { bad, done: `nothing on the down or by a press moved off; a whole press turned it from ${rest.value === 'true' ? 'on to off' : 'off to on'}, on the up, and one Undo turned it back`, drag: null };
+      return { bad, done: '', drag: null };
+    }
+    const whole = await read();
+    if (!same(whole, rest)) bad.push(`a whole press acted: it read ${show(whole)}, at rest ${show(rest)}`);
+    if (kind === 'field') {
+      if (whole.focus !== id) bad.push(`a whole press left focus on ${JSON.stringify(whole.focus)}, not in it`);
+      const after = await undoQuiet();
+      if (!same(after, rest)) bad.push(`leaving it after a whole press, then one Undo, read ${show(after)}, at rest ${show(rest)}: a press made a change or an undo step`);
+    }
+    if (bad.length) return { bad, done: '', drag: null };
+    return { bad, done: kind === 'field' ? `focus in it on a press, its value ${show(rest)} unchanged by the down, a press moved off, a whole press, leaving it and one Undo` : `the down reached it (focus on it) and, with a second press, left its value ${show(rest)} and what it shows unchanged; its list, which the browser opens at the down, and a choice in it are the browser's own and not driven here, so no choice by the pointer is claimed`, drag: null };
+  }
+  // A slider. Its range; the thumb's width, from the page's own rule for it; a point at a fraction of the track, where
+  // the thumb's centre stands for that fraction of the range.
+  const range = await page.locator(`#${id}`).evaluate((e) => ({ min: Number(e.min), max: Number(e.max) }));
+  const thumb = await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try { rules = sheet.cssRules; } catch { continue; }
+      for (const r of rules) if (r.selectorText === '.setting-slider__input::-webkit-slider-thumb' && r.style.inlineSize) {
+        const probe = document.createElement('div');
+        probe.style.cssText = `position:absolute;inline-size:${r.style.inlineSize}`;
+        document.body.append(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        return w;
+      }
+    }
+    return null;
+  });
+  if (!thumb) return { bad: ['no rule for its thumb\'s width was found on the page'], done: '', drag: { ok: false, text: 'its thumb\'s width could not be read' } };
+  let box = await boxOf();
+  const onIt = (b, f) => ({ x: b.x + thumb / 2 + (b.width - thumb) * f, y: b.y + b.height / 2 });
+  const rest = await read();
+  await pointer.down(onIt(box, 0.8).x, onIt(box, 0.8).y);
+  const held = await read();
+  // To 40 %, a value none of the five holds at rest (Frames a second's 25 lies at 30 %).
+  await pointer.move(onIt(box, 0.4).x, onIt(box, 0.4).y);
+  const dragged = await read();
+  if (held.value === rest.value && dragged.value === rest.value) bad.push(`a press held on its track and dragged left it at ${show(rest)}, so no abort by Escape could be shown`);
+  await page.keyboard.press('Escape');
+  const escaped = await read();
+  if (escaped.value !== rest.value || escaped.words !== '') bad.push(`a press held on its track (${show(held)}) and dragged (${show(dragged)}), then Escape, read ${show(escaped)}, not ${show(rest)} as the press found it`);
+  if (escaped.focus !== id) bad.push(`Escape mid-drag left focus on ${JSON.stringify(escaped.focus)}, not on it`);
+  await pointer.move(onIt(box, 0.6).x, onIt(box, 0.6).y);
+  await pointer.up();
+  const after = await read();
+  if (after.value !== rest.value || after.words !== '') bad.push(`the moves and release after Escape left it at ${show(after)}, not ${show(rest)}`);
+  const noStep = await undoQuiet();
+  if (noStep.value !== rest.value || noStep.words !== '') bad.push(`one Undo after the abandoned press read ${show(noStep)}: the abandoned press made an undo step`);
+  // The drag of the thumb, from its centre where the value stands, to 70 %; then off the control and released there.
+  box = await boxOf();
+  const from = onIt(box, (Number(rest.value) - range.min) / (range.max - range.min)), seventy = onIt(box, 0.7);
+  const tolerance = Math.max(1, Math.ceil((2 * (range.max - range.min)) / (box.width - thumb)));
+  const aim = Math.round(range.min + 0.7 * (range.max - range.min));
+  await pointer.down(from.x, from.y);
+  const onThumb = await read();
+  for (let i = 1; i <= 6; i++) await pointer.move(from.x + ((seventy.x - from.x) * i) / 6, from.y);
+  // As the timeline's: a quick last move can be dropped, so the pointer moves to 70 % once more.
+  await pointer.move(seventy.x, seventy.y);
+  const reached = await read();
+  await pointer.move(seventy.x, seventy.y + 200);
+  await pointer.up();
+  const kept = await read();
+  const dragWrong = [];
+  if (onThumb.value !== rest.value) dragWrong.push(`the drag's down at its thumb's centre (the thumb ${thumb} px wide, by the page's rule) moved it to ${show(onThumb)}, from ${show(rest)}: the down was not on the thumb`);
+  else if (Math.abs(Number(reached.value) - aim) > tolerance) dragWrong.push(`a drag of its thumb to 70 % of the track read ${show(reached)}, not ${aim} (70 % of its range) within ${tolerance}: no drag to compare a press with`);
+  if (reached.value === rest.value) bad.push(`a drag of its thumb to 70 % left it at ${show(reached)}, where it was, so no undo of a drag could be shown`);
+  else if (kept.value !== reached.value || kept.words !== '') bad.push(`a drag of its thumb to 70 % read ${show(reached)}, then, moved off the control and released there, ${show(kept)}`);
+  else if (!(await undoOnce(page)) || (await read()).value !== rest.value) bad.push(`one Undo after the drag released off the control did not put it back to ${show(rest)}: the drag was not one undo step`);
+  const done = `a press on its track dragged then Escape before the release put it back to ${show(rest)} (from ${show(held)} on the down, ${show(dragged)} dragged), focus kept, no undo step; a drag of its thumb (a down on the thumb, the value unmoved) to 70 % (${show(kept)}) released off the control kept, one Undo put it back`;
+  // 2.5.7: on a fresh page (`fresh`), so the status region is quiet again, a whole press on the track at 70 %, no
+  // drag; within two pixels' worth of the drag's value.
+  await fresh();
+  const atRest = await read();
+  if (!dragWrong.length && !same(atRest, rest)) dragWrong.push(`it read ${show(atRest)}, not ${show(rest)}, on a fresh page before the press on its track, so the press could not be shown`);
+  if (!dragWrong.length) {
+    box = await boxOf();
+    const pressAt = onIt(box, 0.7);
+    await pointer.down(pressAt.x, pressAt.y);
+    await pointer.up();
+    const pressed = await read();
+    if (pressed.words !== '') dragWrong.push(`a whole press on its track said ${JSON.stringify(pressed.words)}`);
+    else if (pressed.value === rest.value || Math.abs(Number(pressed.value) - Number(reached.value)) > tolerance) dragWrong.push(`a whole press on its track at 70 % left it at ${show(pressed)}, from ${show(rest)}; the drag of its thumb there read ${show(reached)}, ${tolerance} apart at most`);
+    else if (!(await undoOnce(page)) || (await read()).value !== rest.value) dragWrong.push(`one Undo after a whole press on its track did not put it back to ${show(rest)}`);
+    else return { bad, done: bad.length ? '' : done, drag: { ok: true, text: `the drag of its thumb to 70 % ${show(reached)} (about ${aim}), a whole press on the track there ${show(pressed)}, within ${tolerance}, one Undo each` } };
+  }
+  return { bad, done: bad.length ? '' : done, drag: { ok: false, text: dragWrong.join('; ') } };
+};
 // What each of those reads as on the page. "Shown" is stricter than a box with some height: more than one pixel each
 // way and not hidden, so a label kept for assistive technology alone (Carbon's visually hidden, 1 px by 1 px) is not
 // a visible label. `label` is the control's label as tied (aria-labelledby, or the label whose `for` is its id), its
@@ -2378,6 +2540,8 @@ const PROJECT = {
       // off. The preview (CORE-06, brief 112): the pen's tap, read while held, after a press moved off and after a whole
       // press: a point on the up only, in one undo step. Any other control needs its
       // own journey.
+      // CORE-12 stage 3: the scene panel's nine controls at rest are met here, each by its id, and walked by panel-pointer
+      // (2.5.2 for each; 2.5.7 for its five sliders), so this journey's 2.5.7 still checks the timeline's drag alone.
       name: 'pointer-cancellation',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -2386,6 +2550,8 @@ const PROJECT = {
         const count = await page.locator(CONTROLS).filter({ visible: true }).count();
         const problems = [], done = [], slider = [];
         let compared = '';
+        // CORE-12 stage 3: the scene panel's controls met, by id.
+        const metPanel = new Set();
         // "Open project" acts by opening the browser's file chooser: each one opened is counted (stage 6).
         let choosers = 0;
         page.on('filechooser', () => { choosers += 1; });
@@ -2522,6 +2688,10 @@ const PROJECT = {
             else done.push(`${name} (nothing chosen or said on the down, nothing by a press moved off, the route chosen and its points shown on the up)`);
             continue;
           }
+          // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
+          // here each is noted as met, by its id.
+          const panelId = await control.evaluate((e, ids) => (ids.includes(e.id) ? e.id : ''), PANEL_AT_REST);
+          if (panelId) { metPanel.add(panelId); continue; }
           if (!href && !isHelp && !skip && !offPlay && !offMove && !isOpen) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
           const box = await control.boundingBox();
           const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -2604,6 +2774,8 @@ const PROJECT = {
           if (!(await arrives(page, target))) problems.push(`${name}: a whole press did not follow it to ${target} (at ${page.url()})`);
           else done.push(name);
         }
+        // CORE-12 stage 3: each of the scene panel's nine met among the shell's controls, by its id (walked by panel-pointer).
+        for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
         const slid = slider.length > 0;
         record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
         record('2.5.2', !problems.length && done.length > 0 && slid, problems.length ? problems.join('; ') : done.length && slid ? `${done.length} button(s), link(s) and switch(es) do nothing on the down-event or on a press moved off before release, and, where enabled, act on a whole press, on the up-event: ${done.join(', ')}; the slider, ${slider.join(', ')}, moves on the down-event as a provisional scrub, which Escape aborts before the release (abort before completion) and the release completes, with no undo step` : 'no control to press, or the timeline not met');
@@ -7456,6 +7628,49 @@ const PROJECT = {
         if (at) await undoFindsNothing(now, at.from, when);
         wrong.push(...status);
         record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `in each of the scene panel's three number fields, ${TYPED} typed and not entered, and "abc" entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), is given up when another project is opened under the field by Open project's chord, the same project again or one with other values: no question is asked, the three fields read the opened project's values, none marked and none with words under it, Tab leaves the field for the control after it and enters nothing, and Undo's chord then finds nothing; so too with focus elsewhere: a value past its range, refused in each field as it was left (the range's words under it), goes from all three when a project is opened by the button; held with no row of its own: at each of the seven opens the status region, quiet before it, said "${OPENED}" and nothing else, and focus was left where it was, in the field for Open project's chord, on "Open project" for the button`);
+      },
+    },
+    {
+      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's ten controls by the pointer, each by its id, each walked as
+      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): the nine
+      // at rest on a fresh shell each, then the tenth, Fixed length, with a project whose length is fixed (its open a
+      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets the nine
+      // among the shell's controls and leaves them to this journey. 2.5.2: the switch acts on the up only and one Undo
+      // turns it back; the three number fields change nothing by a press; the choice is reached by a press (focus on
+      // it) and changed by none, its list and a choice in it being the browser's own and not driven, so no choice by
+      // the pointer is claimed; each slider's press held and dragged is abandoned by Escape before the release with no
+      // undo step, and a drag of its thumb released off it is one undo step (both remedies keys, as the timeline's).
+      // 2.5.7: each of the five sliders, a drag of a thumb along a track, has a single-pointer way with the same
+      // result, a whole press on its track at 70 %, no drag, within two pixels' worth of the drag's value there; its
+      // keys are keyboard-task's and are not credited here. Planted faults each turn one row red alone: the switch
+      // turned on the down (2.5.2), one slider's track press doing nothing (2.5.7, that slider alone), one field
+      // committing on the down (2.5.2, that field alone); the reviewer's R30 to R34 (PROBE-271/REVIEW-pointer.md).
+      // Run under the mouse only: no tool runs the touch project today.
+      name: 'panel-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2', '2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const problems = [], found = [], drags = new Map();
+        const walk = async (id, where) => {
+          const name = await named(page.locator(`#${id}`));
+          const walked = await panelPointer(page, pointer, id, () => open('shell'));
+          if (walked.bad.length) problems.push(`${name}: ${walked.bad.join('; ')}`);
+          else found.push(`${name}${where} (${walked.done})`);
+          if (walked.drag) drags.set(id, { name, ...walked.drag });
+        };
+        for (const id of PANEL_AT_REST) {
+          await open('shell');
+          if (!(await page.locator(`#${id}`).isVisible())) { problems.push(`#${id} is not shown in the shell`); continue; }
+          await walk(id, '');
+        }
+        const fixedId = PANEL.find((s) => s.fixed).id;
+        await open('shell');
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) problems.push(`the project with a fixed length did not open, so #${fixedId} was not walked`);
+        else await walk(fixedId, ', shown with a fixed length');
+        const dragWrong = PANEL_SLIDERS.map((id) => (!drags.has(id) ? `#${id}: not walked` : drags.get(id).ok ? '' : `${drags.get(id).name}: ${drags.get(id).text}`)).filter(Boolean);
+        record('2.5.7', !dragWrong.length, dragWrong.length ? dragWrong.join('; ') : `the scene panel's five sliders, each a drag of its thumb along its track, each with a single-pointer way with the same result: ${PANEL_SLIDERS.map((id) => `${drags.get(id).name} (${drags.get(id).text})`).join('; ')}`);
+        const ok = !problems.length && found.length === PANEL.length;
+        record('2.5.2', ok, ok ? `the scene panel's ${found.length} controls, each by its id: ${found.join('; ')}` : problems.join('; ') || `${found.length} of the panel's ${PANEL.length} controls walked`);
       },
     },
   ],
