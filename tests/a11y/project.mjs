@@ -6798,6 +6798,34 @@ const PROJECT = {
         record('2.4.13', !ring.length, ring.length ? ring.join('; ') : 'with keyboard focus on "Show image" a 2 px solid ring is drawn round the whole switch, the box that has focus and takes the press, in normal colours and forced');
       },
     },
+    {
+      // 2.4.12 (CORE-12 stage 3, hand-over 266's finding 4): no panel control is left part under the window's edge by
+      // the scroll its own focus makes. In the shell, at the run's own window, Tab from the top of the page to the
+      // panel's last control, "Frames a second", then Shift+Tab back to its first: each of the panel's controls, as
+      // it takes focus, lies whole inside the window with 4 px to spare at the top and the bottom, the room a ring
+      // drawn outside it takes. (The browser scrolls by whole pixels: before the panel's scroll margin the control at
+      // the fold kept a third of a pixel under it.) A planted fault (no scroll margin) turns it red alone.
+      name: 'panel-focus-clear-of-the-fold',
+      method: 'keyboard',
+      rows: ['2.4.12'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const met = new Set();
+        const look = () => page.evaluate(() => { const e = document.activeElement; const r = e.getBoundingClientRect(); return { id: e.id, top: r.top, bottom: r.bottom, high: innerHeight }; });
+        const judge = (at, way) => {
+          if (!/^(background|clock|export)-/.test(at.id)) return;
+          met.add(at.id);
+          if (at.top < 4 || at.bottom > at.high - 4) wrong.push(`${way}, #${at.id} took focus at ${at.top.toFixed(2)} to ${at.bottom.toFixed(2)} px in a window ${at.high} px high: not whole inside it with 4 px to spare`);
+        };
+        let at = { id: '' };
+        for (let i = 0; i < 80 && at.id !== 'export-frame-rate'; i += 1) { await tab(); at = await look(); judge(at, 'by Tab'); }
+        if (at.id !== 'export-frame-rate') wrong.push('Tab from the top of the page never met "Frames a second"');
+        for (let i = 0; i < 20 && at.id !== 'background-show-image'; i += 1) { await tab(true); at = await look(); judge(at, 'by Shift+Tab'); }
+        if (met.size < 9) wrong.push(`${met.size} of the panel's controls took focus (${[...met].join(', ')}), not its nine`);
+        record('2.4.12', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
+      },
+    },
   ],
   // Extended depth (stage 4), read by `npm run a11y:extended`: VoiceOver journeys through Guidepup (each a state, the rows
   // it claims among those listing vo, steps of { next }, { previous }, { act }, { interact }, { stopInteracting },

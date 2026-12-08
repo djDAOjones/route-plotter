@@ -17,3 +17,10 @@
   gap: 1.5rem;
   grid-template-columns: minmax(0, 1fr);
 }
+/* 2.4.12 (hand-over 266's finding 4): a control brought into view by focus keeps 8 px between it and the window's
+   edge. The browser scrolls by whole pixels, so a control on a fractional offset (Frames a second ended at y 800.297
+   in a window 800 high, PROBE-268/walk-a.txt) was left with its last third of a pixel, and the ring drawn outside it,
+   under the fold: "partly hidden". The margin is the scroll's alone and moves nothing on the page. */
+.panel__controls :is(input, select, button, textarea) {
+  scroll-margin-block: 0.5rem;
+}
