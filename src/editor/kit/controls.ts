@@ -16,6 +16,21 @@
 //    progress), changes nothing held, keeps the text, and gives back why in words a field can show. A commit that is
 //    taken shows the held value again. Committing text that means the value already held changes nothing and makes no
 //    step.
+//    One thing more gives the text up, as Escape does (FINDING-269, the owner's "Drop it on open (Recommended)", 8 Dec
+//    2026): another project opened under the field. The text was typed for the project that is gone, and kept, it
+//    would be shown as the opened project's and entered into it on leaving. A setting that says which opening of a
+//    project it is read from (`opening`) is asked when text is typed and again before that text is shown or
+//    committed; text from another opening is dropped, its refusal with it, and nothing of it is entered. An edit, an
+//    Undo and a Redo are not an opening: under them the text is kept, as above. A setting that does not say is
+//    taken as read from one project for its life, true or not: its field keeps typed text across an Open, as every
+//    field did before. The scene panel's settings say (src/editor/panels/sections.ts); the shell's own fitters
+//    (`routeSetting`, `stopSetting` and a bare `sceneSetting`, src/editor/shell/settings.ts) do not yet, so a number
+//    field drawn over one of them keeps the old fault until its panel names the opening as `fittedOf` does.
+//    Not held, and not reachable on the page today: text typed is stamped with the opening read at that key, so a
+//    key that landed after an Open and before any draw would carry the old text on as the opened project's (the
+//    page schedules the draw at the Open, before any input event can come); and a commit made inside the store's
+//    own telling of an Open, before the count has risen, would still enter the old text (sections.ts says why
+//    nothing commits there).
 // 3. A slider's drag is one edit: begun at its start, each position set at once, committed once at its end. A pause in
 //    the middle is nothing, since no timer exists to see it. So one drag is one undo step, and a drag that ends where it
 //    began is none (the store's own rule, D170). Given up (Escape, the pointer lost), the edit is cancelled and the
@@ -125,8 +140,20 @@ export interface Setting<V = number> {
   /** True when there is none to show because the selected stops hold different values (a stop's field only). */
   mixed?(): boolean;
   begin(): Begun<V>;
-  /** Calls `listener` after any change that may have changed the value held; gives back the call that stops it. */
+  /**
+   * Calls `listener` after any change that may have changed the value held, and after `opening` has changed; gives
+   * back the call that stops it.
+   */
   subscribe(listener: () => void): () => void;
+  /**
+   * Which opening of a project the setting is read from: a count, the same until another project replaces the one
+   * held (an Open) and never the same after, whatever is edited, undone or redone in between. A control that keeps
+   * something of the user's for one project, a number field's typed text, gives it up once this has changed (point 2,
+   * FINDING-269). Without it a control takes the setting as read from one project for its life and gives nothing up
+   * at an Open: so a fitter over a store that can open another project should name it (the scene panel's does; the
+   * shell's route and stop fitters do not yet, point 2).
+   */
+  opening?(): number;
 }
 
 /** How a slider's thumb position stands for a value, and back: a pair from sliderScales.ts, or the identity. */
@@ -402,11 +429,21 @@ interface FieldView {
 }
 
 export interface NumberField {
-  /** What to show; the value held is written with `format` when one is given, else with the field's own. */
+  /**
+   * What to show; the value held is written with `format` when one is given, else with the field's own. Text typed
+   * for a project since replaced is given up first, so the value held is what shows.
+   */
   shown(format?: (value: number) => string): FieldView;
-  /** The text in the field is now `text`: kept exactly as typed. */
+  /**
+   * The text in the field is now `text`: kept exactly as typed, for the project now held (point 2). The whole text is
+   * taken as typed under the opening read now, with no look at the one before: not reachable wrongly on the page
+   * today because the field is drawn again at an Open before any key can come.
+   */
   type(text: string): void;
-  /** Enter, or leaving the field: the text typed becomes the value held, or stays with why it could not. */
+  /**
+   * Enter, or leaving the field: the text typed becomes the value held, or stays with why it could not. Text typed
+   * for a project since replaced is given up instead, and nothing is entered.
+   */
   commit(): Result;
   /** Escape: the text typed is given up, and the field shows the value held. */
   escape(): Result;
@@ -414,11 +451,14 @@ export interface NumberField {
 
 /**
  * A number field's logic over `setting`; `format` writes the value held as the field shows it. Its one state is the
- * text being typed, null while none is, and why that text's last commit was refused.
+ * text being typed, null while none is, which opening of a project it was typed under (point 2), and why that text's
+ * last commit was refused. Reading what it shows, or committing, gives up text typed under an opening since replaced.
  */
 export function createNumberField(setting: Setting, format: (value: number) => string = String): NumberField {
   let typed: string | null = null;
   let problem: string | null = null;
+  /** The opening `typed` was typed under; undefined for a setting that names none. */
+  let under: number | undefined;
 
   const refuse = (why: string): Result => {
     problem = why;
@@ -429,9 +469,15 @@ export function createNumberField(setting: Setting, format: (value: number) => s
     problem = null;
     return result;
   };
+  // FINDING-269: text typed for a project since replaced is not the user's text for the one now held. Asked before
+  // the text is shown or committed, not listened for: the logic has no end at which to stop listening.
+  const dropIfReplaced = (): void => {
+    if (typed !== null && setting.opening?.() !== under) done(NOTHING);
+  };
 
   return {
     shown: (write = format) => {
+      dropIfReplaced();
       if (typed !== null) return { text: typed, typing: true, problem };
       const held = setting.read();
       return { text: held === undefined ? '' : write(held), typing: false, problem: null };
@@ -439,8 +485,10 @@ export function createNumberField(setting: Setting, format: (value: number) => s
     type: (text) => {
       typed = text;
       problem = null;
+      under = setting.opening?.();
     },
     commit: () => {
+      dropIfReplaced();
       if (typed === null) return NOTHING;
       const value = parseNumber(typed);
       if (value === null) return refuse(NOT_A_NUMBER);

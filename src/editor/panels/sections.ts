@@ -4,6 +4,14 @@
 // wiring to the store, as the shell owns dispatch (the plan's rule 3): `fittedOf` makes each module's settings once for
 // the store's life, so a control is handed the same `Setting` at every draw and a slider never gets a new one
 // (D277's second debt, read since CORE-16 as: one slider, one setting, for the page's life).
+// FINDING-269 (the owner's "Drop it on open (Recommended)", 8 Dec 2026): each setting also says which opening of a
+// project it is read from, so a number field gives up text typed for a project since replaced (the kit's controls.ts,
+// point 2). The store's Opens are counted from `heed`, the one call that hears an Open as an Open (D327): the store's
+// Open is the only thing that replaces the project it holds (the page's "Open project" today; whatever comes to
+// replace it later, a new project or a recovered one, is told here only if it goes through that Open), and an edit,
+// an Undo and a Redo never raise the count. Only these settings say it: the shell's own fitters for a route and a
+// stop (src/editor/shell/settings.ts) name no opening yet, so a number field over one of those keeps its typed text
+// across an Open until its panel does as `fittedOf` does.
 import type { ReactNode } from 'react';
 import type { Scene } from '../../core/model/scene';
 import type { Setting } from '../kit/controls';
@@ -38,26 +46,65 @@ export interface SceneSection {
 
 const FITTED = new WeakMap<Store, Fitted>();
 
-/** The one set of settings for `store`: made the first time they are asked for and kept. */
+/**
+ * The one set of settings for `store`: made the first time they are asked for and kept. Making them heeds the store,
+ * to count its Opens, and never stops: one heeder a store, for the store's life, gone with it. Each setting's
+ * `subscribe` heeds too, and stops when its listener stops.
+ */
 export function fittedOf(store: Store): Fitted {
   const found = FITTED.get(store);
   if (found !== undefined) return found;
+  let opening = 0;
+  // Heeded before any setting below can be subscribed to, and those that heed are told in the order they asked: so
+  // the count has risen by the time a setting's own listener is told of the Open.
+  // Until then, inside the store's own telling of that Open, the store holds the opened project and the count is
+  // still the old one: a field's commit made there would enter text typed for the project that is gone. Not
+  // reachable on the page today because nothing commits or moves focus inside that telling (React's listeners only
+  // schedule a draw), and the heeders run before the Open returns.
+  store.heed((heard) => {
+    if (heard.kind === 'open') opening += 1;
+  });
+  /**
+   * The shell's setting, saying its opening as well. The store's subscribers are told of an Open before those that
+   * heed, so before the count has risen; the listener is therefore told once more after it, or a control whose value
+   * the Open left the same would never be drawn again.
+   */
+  const fit = <M extends keyof SceneSettings, K extends keyof SceneSettings[M]>(
+    module: M,
+    key: K,
+  ): Setting<SceneSettings[M][K]> => {
+    const setting = sceneSetting(store, module, key);
+    return {
+      ...setting,
+      opening: () => opening,
+      subscribe: (listener) => {
+        const quit = setting.subscribe(listener);
+        const deaf = store.heed((heard) => {
+          if (heard.kind === 'open') listener();
+        });
+        return () => {
+          quit();
+          deaf();
+        };
+      },
+    };
+  };
   const fitted: Fitted = {
     background: {
-      showImage: sceneSetting(store, 'background', 'showImage'),
-      tint: sceneSetting(store, 'background', 'tint'),
-      zoom: sceneSetting(store, 'background', 'zoom'),
+      showImage: fit('background', 'showImage'),
+      tint: fit('background', 'tint'),
+      zoom: fit('background', 'zoom'),
     },
     clock: {
-      length: sceneSetting(store, 'clock', 'length'),
-      fixedLengthMs: sceneSetting(store, 'clock', 'fixedLengthMs'),
-      holdAtStartMs: sceneSetting(store, 'clock', 'holdAtStartMs'),
-      holdAtEndMs: sceneSetting(store, 'clock', 'holdAtEndMs'),
+      length: fit('clock', 'length'),
+      fixedLengthMs: fit('clock', 'fixedLengthMs'),
+      holdAtStartMs: fit('clock', 'holdAtStartMs'),
+      holdAtEndMs: fit('clock', 'holdAtEndMs'),
     },
     export: {
-      width: sceneSetting(store, 'export', 'width'),
-      height: sceneSetting(store, 'export', 'height'),
-      frameRate: sceneSetting(store, 'export', 'frameRate'),
+      width: fit('export', 'width'),
+      height: fit('export', 'height'),
+      frameRate: fit('export', 'frameRate'),
     },
   };
   FITTED.set(store, fitted);

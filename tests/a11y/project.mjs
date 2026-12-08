@@ -7305,6 +7305,159 @@ const PROJECT = {
         record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a refused value in each of the scene panel's three number fields, and a pick refused in "${LENGTH.label}" while a slider's drag is held, is marked on its control (aria-invalid) and described in words shown under it, which Escape takes away from a field with its held value back; the colour computed for the words is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour (the switch's refusal shows no words, FINDING-271, and is not covered): ${read.join(' | ')}`);
       },
     },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-269, option A; the owner's answer, 8 Dec 2026, "Drop it on open
+      // (Recommended)"): text typed in one of the scene panel's number fields, and a refusal shown for it, are for the
+      // project they were typed for. When another project is opened under the field they are given up, as Escape gives
+      // them up: the field shows the opened project's value, leaving it enters nothing, and the open is said as any
+      // open is, with focus left where it was. Before, the text stayed, read as the opened project's, and leaving the
+      // field entered it into that project.
+      // Two projects with a fixed length, so the panel's three number fields are shown under both: the long one
+      // (1200000 ms, 1920 by 1080) and the same with each of the three values another (3000 ms, 1280 by 720). Each
+      // field is walked itself, twice, with focus in it and Open project's chord pressed there (a typing field keeps
+      // every chord but that one: CORE-12.A14). (1) 1500 typed and not entered, a value every one of the fields takes
+      // and neither project holds; the project that is open chosen again (a copy: the field's value is the very one
+      // held before, so nothing but the opening tells the page to draw it again). (2) "abc" entered, refused: the
+      // field is marked aria-invalid and NOT_A_NUMBER is shown under it by the element its aria-errormessage names;
+      // then the other project chosen. After each open: no question is asked (nothing was changed); all three fields
+      // read the opened project's values, none marked, none with words under it; Tab meets the control after the
+      // field, and the three still read the same; then, focus taken off, Undo's chord, and the status region is waited
+      // empty: it said "Project opened" and nothing after (an entry undone says "Undo"), and the three fields still
+      // read the same. (3) The path with focus elsewhere: in each field the whole number past its upper end typed and
+      // Tab pressed, so leaving refuses it with the range's words and keeps the text; with all three so marked, the
+      // first project chosen by the button "Open project": no question, all three read its values, unmarked, and
+      // Undo's chord again finds nothing.
+      // 3.3.1 is what it claims, earned at (2) and (3): each refusal is marked and worded where it is made, and no
+      // mark or words of a project that is gone stand on a field of the one opened, which would name as in error an
+      // item that is not. Walk (1) has no error in it: what the fields read there, that leaving enters nothing and
+      // that Undo finds nothing fail 3.3.1 too, having no row of their own.
+      // The status region and focus are read at each open and fail 3.3.1, but claim nothing for 4.1.3: the region,
+      // quiet before the open, said "Project opened" and nothing else by the time it was read, and focus was where it
+      // was, in the field (or on "Open project" in (3)). The catalogue does list this method for 4.1.3, but no fault
+      // of this finding can turn the saying red (a stale entry says nothing until Undo); only the focus has a plant,
+      // so as evidence of status messages it is too thin to be credited (fields-and-status holds 4.1.3).
+      // Not covered: New project and a recovered project, which the page does not offer yet; a project the page
+      // refuses to open, which replaces nothing (walked: the text stays, as it should); and that an edit, an Undo and
+      // a Redo elsewhere keep the text (unit tests hold it: ScenePanel.test.ts, controls.test.ts; a fault there, each
+      // step taken for an opening, leaves this journey green). Planted faults each turn it red alone: the rule out of
+      // the kit's field; the field not drawn again at an opening (red at (1) only, where the value is the same); one
+      // field's setting naming no opening (red for that field alone); the field made anew at each opening (the text
+      // goes, and focus with it: red on the focus alone).
+      name: 'panel-field-text-on-open',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [], status = [];
+        const fields = PANEL.filter((s) => s.kind === 'field');
+        const TYPED = '1500';
+        const AFTER = { 'clock-fixed-length': 'clock-hold-at-start', 'export-width': 'export-height', 'export-height': 'export-frame-rate' };
+        const long = await projectFile(undefined, false, true);
+        // The other project: the long one at 1280 by 720, its fixed length made 3000 in the saved text (one
+        // replacement, which throws if the words have moved), zipped again as projectFile zips.
+        const zipped = await projectFile(undefined, false, true, { width: 1280, height: 720 });
+        const zip = await process.getBuiltinModule('node:module').createRequire(`${process.env.A11Y_ROOT || process.cwd()}/package.json`)('jszip').loadAsync(zipped.buffer);
+        const saved = await zip.file('project.json').async('string');
+        const was = `"fixedLengthMs":${LONG_MS},`;
+        if (saved.split(was).length !== 2) throw new Error(`the long project no longer reads ${was} once`);
+        zip.file('project.json', saved.replace(was, '"fixedLengthMs":3000,'));
+        const LONG = { name: 'the long project', file: long, values: { 'clock-fixed-length': String(LONG_MS), 'export-width': '1920', 'export-height': '1080' } };
+        const OTHER = { name: 'the other project', file: { ...zipped, name: 'other.zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) }, values: { 'clock-fixed-length': '3000', 'export-width': '1280', 'export-height': '720' } };
+        for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
+        if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
+        const heard = await hear(page);
+        const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
+        // Each of the three fields as the page draws it, against `project`'s values: its text, no mark, no words.
+        const reads = async (project, when) => {
+          for (const s of fields) {
+            const got = await fieldReads(page, s.id);
+            if (!got || got.value !== project.values[s.id] || got.invalid || got.error) wrong.push(`${when}, "${s.label}" read ${JSON.stringify(got && { value: got.value, invalid: got.invalid, error: got.error })}: not ${project.name}'s ${project.values[s.id]}, unmarked, with no words under it`);
+          }
+        };
+        // `press` opens `project` (false if no chooser opened); the status region is quiet before it, so its "Project
+        // opened" is written at once and is new. Then the status and focus (no row of their own), and the fields.
+        const opens = async (project, press, focusWanted, when) => {
+          if (!(await quiet(page))) status.push(`before ${when} the status region did not empty`);
+          const from = (await heard()).length;
+          if (!(await press(project.file))) { wrong.push(`${when}: no file chooser opened`); return null; }
+          const said = await saysOpened(page);
+          await twoFrames(page);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          if (asked) wrong.push(`${when}, "Replace your route?" was asked: something had been changed`);
+          const words = (await heard()).slice(from), focus = await focused();
+          if (!said || JSON.stringify(words) !== JSON.stringify([OPENED])) status.push(`${when}, the status region said ${JSON.stringify(words)}, not "${OPENED}" alone`);
+          if (focus !== focusWanted) status.push(`${when}, focus was on "${focus}", not left on "${focusWanted}"`);
+          await reads(project, when);
+          return { from, focus };
+        };
+        // Focus taken off, Undo's chord, the status region waited empty: nothing was said after "Project opened", so
+        // no entry was made and none undone; the fields as they were.
+        const undoFindsNothing = async (project, from, when) => {
+          await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+          await page.keyboard.press(UNDO);
+          if (!(await quiet(page))) wrong.push(`${when}, after Undo's chord the status region did not empty`);
+          const words = (await heard()).slice(from);
+          if (JSON.stringify(words) !== JSON.stringify([OPENED])) wrong.push(`${when}, with the field left and Undo's chord pressed, the status region had said ${JSON.stringify(words)}: more than "${OPENED}", so an entry was made of text typed for the project that is gone`);
+          await reads(project, `${when}, after Undo's chord`);
+        };
+        const byChord = async (file) => {
+          const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+          await page.keyboard.press(OPEN_KEY);
+          const c = await chooser;
+          if (c) await c.setFiles(file);
+          return c !== null;
+        };
+        // After an open under the field: Tab leaves it for the control after it, and nothing is entered.
+        const leaves = async (s, project, at, when) => {
+          if (!at) return;
+          if (at.focus === s.id) {
+            await tab();
+            const next = await focused();
+            if (next !== AFTER[s.id]) wrong.push(`${when}, Tab from "${s.label}" met "${next}", not "${AFTER[s.id]}"`);
+          }
+          await twoFrames(page);
+          await reads(project, `${when}, the field left`);
+          await undoFindsNothing(project, at.from, when);
+        };
+        let now = LONG;
+        for (const s of fields) {
+          if (!typing.includes(s.id)) { wrong.push(`the field "${s.label}" is not on the page, so it was not walked`); continue; }
+          // (1) Text typed and not entered; the project that is open chosen again under it.
+          await typeOver(page, s.id, TYPED);
+          const typed = await fieldReads(page, s.id);
+          if (!typed?.focus || typed.value !== TYPED || typed.invalid) wrong.push(`${TYPED} typed in "${s.label}" read ${JSON.stringify(typed)}: not that text, unmarked, with focus in the field`);
+          let when = `with ${TYPED} typed in "${s.label}" and ${now.name} opened again under it by Open project's chord`;
+          await leaves(s, now, await opens(now, byChord, s.id, when), when);
+          // (2) Text entered and refused; the other project chosen under it.
+          await typeOver(page, s.id, 'abc');
+          await page.keyboard.press('Enter');
+          const refused = await fieldReads(page, s.id);
+          if (!refused?.focus || refused.value !== 'abc' || !refused.invalid || !refused.tied || refused.error !== NOT_A_NUMBER || !refused.under) wrong.push(`"abc" entered in "${s.label}" read ${JSON.stringify(refused)}: not kept, marked aria-invalid, with ${JSON.stringify(NOT_A_NUMBER)} shown under it by the element its aria-errormessage names, and focus in the field`);
+          now = now === LONG ? OTHER : LONG;
+          when = `with "abc" refused in "${s.label}" and ${now.name} opened under it by Open project's chord`;
+          await leaves(s, now, await opens(now, byChord, s.id, when), when);
+        }
+        // (3) Focus elsewhere: each field left with a value past its range, refused and kept; then the button.
+        for (const s of fields) {
+          if (!typing.includes(s.id)) continue;
+          await typeOver(page, s.id, s.past[1]);
+          await tab();
+        }
+        for (const s of fields) {
+          const got = await fieldReads(page, s.id);
+          if (!got || got.value !== s.past[1] || !got.invalid || !got.tied || got.error !== s.range || !got.under) wrong.push(`${s.past[1]} typed in "${s.label}" and the field left read ${JSON.stringify(got)}: not kept, marked aria-invalid, with ${JSON.stringify(s.range)} shown under it by the element its aria-errormessage names`);
+        }
+        const from = now;
+        now = now === LONG ? OTHER : LONG;
+        const when = `with a value past its range refused in each field of ${from.name} and ${now.name} opened by the button`;
+        const at = await opens(now, (file) => choose(page, file), OPEN.slice(1), when);
+        if (at) await undoFindsNothing(now, at.from, when);
+        wrong.push(...status);
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `in each of the scene panel's three number fields, ${TYPED} typed and not entered, and "abc" entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), is given up when another project is opened under the field by Open project's chord, the same project again or one with other values: no question is asked, the three fields read the opened project's values, none marked and none with words under it, Tab leaves the field for the control after it and enters nothing, and Undo's chord then finds nothing; so too with focus elsewhere: a value past its range, refused in each field as it was left (the range's words under it), goes from all three when a project is opened by the button; held with no row of its own: at each of the seven opens the status region, quiet before it, said "${OPENED}" and nothing else, and focus was left where it was, in the field for Open project's chord, on "Open project" for the button`);
+      },
+    },
   ],
   // Extended depth (stage 4), read by `npm run a11y:extended`: VoiceOver journeys through Guidepup (each a state, the rows
   // it claims among those listing vo, steps of { next }, { previous }, { act }, { interact }, { stopInteracting },

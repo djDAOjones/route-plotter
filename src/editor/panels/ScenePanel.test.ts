@@ -1,12 +1,14 @@
 // CORE-12, stage 3: the scene panel's frame drawn to markup (no page, no jsdom) on stand-in sections, and its fitter on
 // the real store: each section a region named by a real heading with no button role (UI-06 B-21), drawn for its own
 // slot in the list's order; each control is handed the same `Setting` at
-// every ask, one for each field the scene's modules hold. The look (nothing clipped, B-02; no capitals by CSS, J-16) is
+// every ask, one for each field the scene's modules hold, and says which opening of a project it is read from, so a
+// number field gives up text typed for a project since replaced (FINDING-269). The look (nothing clipped, B-02; no capitals by CSS, J-16) is
 // for the page's run to prove: a test here never reads source text (TST-11).
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { newScene, type IdSource } from '../../core/model/scene';
+import { createNumberField, editOfOne } from '../kit/controls';
 import { createStore, type Store } from '../store/store';
 import { ScenePanel } from './ScenePanel';
 import { fittedOf, type SceneSection } from './sections';
@@ -66,6 +68,86 @@ describe('the scene panel’s settings', () => {
     expect([fitted.background.showImage.read(), fitted.background.tint.read(), fitted.background.zoom.read()]).toEqual([background.showImage, background.tint, background.zoom]);
     expect([fitted.clock.length.read(), fitted.clock.fixedLengthMs.read(), fitted.clock.holdAtStartMs.read(), fitted.clock.holdAtEndMs.read()]).toEqual([clock.length, clock.fixedLengthMs, clock.holdAtStartMs, clock.holdAtEndMs]);
     expect([fitted.export.width.read(), fitted.export.height.read(), fitted.export.frameRate.read()]).toEqual([video.width, video.height, video.frameRate]);
+  });
+
+  it('say which opening of a project they are read from: an Open raises it, and no edit, Undo or Redo does', () => {
+    const store = storeOf();
+    const fitted = fittedOf(store);
+    const all = [...Object.values(fitted.background), ...Object.values(fitted.clock), ...Object.values(fitted.export)];
+    const openings = () => all.map((setting) => setting.opening?.());
+    expect(all).toHaveLength(10);
+    const atFirst = openings();
+    expect(new Set(atFirst).size).toBe(1);
+    expect(atFirst[0]).toBeTypeOf('number');
+    expect(editOfOne(fitted.export.width, 1280)).toEqual({ ok: true, changed: true });
+    expect(store.undo().ok).toBe(true);
+    expect(store.redo().ok).toBe(true);
+    store.select({ ...store.getState().selection });
+    expect(openings()).toEqual(atFirst);
+    // A project its declarations refuse is not opened, so nothing is replaced.
+    const scene = store.getState().project.scene;
+    const refused = { ...scene, settings: { ...scene.settings, export: { ...scene.settings.export, width: 1 } } };
+    expect(store.open({ scene: refused, images: [] }).ok).toBe(false);
+    expect(openings()).toEqual(atFirst);
+    // A copy of the very project held is another opening.
+    expect(store.open(store.getState().project).ok).toBe(true);
+    const after = openings();
+    expect(new Set(after).size).toBe(1);
+    expect(after[0]).not.toBe(atFirst[0]);
+    expect(store.open(store.getState().project).ok).toBe(true);
+    expect([atFirst[0], after[0]]).not.toContain(openings()[0]);
+  });
+
+  it('tell a listener of an Open once the opening has risen, though the value is the same, until it stops listening', () => {
+    const store = storeOf();
+    const { width } = fittedOf(store).export;
+    const read: (number | undefined)[] = [];
+    const stop = width.subscribe(() => read.push(width.opening?.()));
+    const before = width.opening?.();
+    expect(store.open(store.getState().project).ok).toBe(true);
+    const after = width.opening?.();
+    expect(after).not.toBe(before);
+    // The store's own telling comes first, the count not yet risen; the last telling reads the risen count.
+    expect(read.at(-1)).toBe(after);
+    const told = read.length;
+    expect(editOfOne(width, 1280).ok).toBe(true);
+    expect(read.length).toBeGreaterThan(told);
+    stop();
+    const stopped = read.length;
+    expect(store.open(store.getState().project).ok).toBe(true);
+    expect(editOfOne(width, 640).ok).toBe(true);
+    expect(read).toHaveLength(stopped);
+  });
+
+  it('a number field over one gives up text typed for a project since replaced, and enters none of it (FINDING-269)', () => {
+    const store = storeOf();
+    const fitted = fittedOf(store);
+    const scene = store.getState().project.scene;
+    const other = { ...scene, settings: { ...scene.settings, export: { ...scene.settings.export, width: 1280, height: 720 } } };
+    const { clock, export: video } = scene.settings;
+    // Each of the panel's three number fields itself; the opened project's fixed length is the very one held before.
+    const fields = [
+      [fitted.clock.fixedLengthMs, clock.fixedLengthMs, clock.fixedLengthMs],
+      [fitted.export.width, video.width, 1280],
+      [fitted.export.height, video.height, 720],
+    ] as const;
+    for (const [setting, held, next] of fields) {
+      expect(store.open({ scene, images: [] }).ok).toBe(true);
+      const field = createNumberField(setting);
+      field.type('1500');
+      // An Undo and a Redo under it are no opening: the text is kept (DEF-97).
+      expect(editOfOne(fitted.background.zoom, 200).ok).toBe(true);
+      expect(store.undo().ok).toBe(true);
+      expect(store.redo().ok).toBe(true);
+      expect(field.shown()).toEqual({ text: '1500', typing: true, problem: null });
+      expect(setting.read()).toBe(held);
+      expect(store.open({ scene: other, images: [] }).ok).toBe(true);
+      expect(field.shown()).toEqual({ text: String(next), typing: false, problem: null });
+      expect(field.commit()).toEqual({ ok: true, changed: false });
+      expect(setting.read()).toBe(next);
+      expect(store.getState().undo).toBeNull();
+      expect(store.changed()).toBe(false);
+    }
   });
 
   it('a setting it made changes the store through one step that Undo takes back', () => {

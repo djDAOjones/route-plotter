@@ -6,6 +6,10 @@
 // CORE-12, stage 3 (the owner's answer to FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)"): Carbon's
 // large size, 48 px high, as the kit's choice asks for, since Carbon's default is 40 px, under the house's 44 px target
 // (WCAG 2.5.5); the first page to show a field measures it (tests/a11y/project.mjs, the scene panel's targets).
+// CORE-12, stage 3 (the owner's answer to FINDING-269, 8 Dec 2026, "Drop it on open (Recommended)"): text typed and
+// not entered is given up when another project is opened under the field, as Escape gives it up, so the field shows
+// the opened project's value and leaving it enters nothing. The rule is the logic's (controls.ts, point 2); this file
+// only draws again at an opening.
 import { TextInput } from '@carbon/react';
 import { useCallback, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createNumberField, type NumberField, type Setting } from './controls';
@@ -32,6 +36,11 @@ export function SettingField({ id, labelText, setting, format }: SettingFieldPro
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useCallback(() => setting.read(), [setting]);
   useSyncExternalStore(subscribe, read, read);
+  // FINDING-269: drawn again when another project is opened under it, though it hold the very value the last one
+  // held. The logic has by then given up text typed for the project that is gone; without this draw the page would
+  // go on showing that text, since `read` gives the same value and asks for no draw. Focus stays where it is.
+  const opening = useCallback(() => setting.opening?.(), [setting]);
+  useSyncExternalStore(subscribe, opening, opening);
   return <NumberFieldView id={id} labelText={labelText} field={field} format={format} />;
 }
 
