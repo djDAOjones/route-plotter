@@ -282,11 +282,25 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
     }
   };
 
-  /** Deletes those of `session`'s pictures that are not in `keep`. */
+  /**
+   * Deletes those of `session`'s pictures that are not in `keep`. Called only under the session's lock. Clearing is
+   * housekeeping: each caller has already done what it was asked (the record is in, gone or read), so a sweep the
+   * browser refuses is left to `tidy` and to a later write or listing, and never turns that answer into a failure.
+   */
   const sweep = async (session: string, keep: ReadonlySet<string>) => {
     for (const hash of await picturesOf(session)) {
       if (!keep.has(hash)) await store.delete(STORES.images, pictureKey(session, hash));
     }
+  };
+
+  /** Housekeeping that failed changes no answer: what it left is cleared by a later write or listing. */
+  const tidy = (clearing: Promise<void>): Promise<void> => clearing.catch(() => undefined);
+
+  /** The hashes `value`, a session's record, refers to; `null` for a record that cannot be read, whose pictures stay. */
+  const referred = (value: unknown): ReadonlySet<string> | null => {
+    const record = asRecord(value);
+    if (record === null) return null;
+    return new Set('pictures' in record ? record.pictures.map(({ hash }) => hash) : []);
   };
 
   return {
@@ -334,7 +348,8 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
       const record: SessionRecord = { savedAt, json: file.json, pictures };
       await store.put(STORES.sessions, session.id, record);
       // Pictures the session no longer refers to (and any a write that failed halfway left) go once the record is in.
-      await sweep(session.id, new Set(hashes));
+      // The record is saved by now, so a clearing the browser refuses still answers ok; the next write clears them.
+      await tidy(sweep(session.id, new Set(hashes)));
       return { ok: true };
     }),
 
@@ -357,6 +372,10 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
           found.push(opened.ok
             ? { kind: 'restorable', id, savedAt: savedAtOf(value) ?? 0 }
             : { kind: 'kept', id, savedAt: savedAtOf(value), message: opened.message });
+          // Pictures the record does not refer to (a tab closed between a write's pictures and its record leaves
+          // them) go here, under the session's lock; those of a record that cannot be read stay until Discard.
+          const keep = referred(value);
+          if (keep !== null) await tidy(sweep(id, keep));
         } catch {
           // One record that cannot be read is kept and offered with words, as restore does, and the listing goes on.
           found.push({ kind: 'kept', id, savedAt: savedAtOf(value), message: RECOVERY_WORDS.unreadable });
@@ -364,7 +383,8 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
           await release();
         }
       }
-      await sweepUnclaimed();
+      // A listing is its sessions: clearing that the browser refuses never loses it.
+      await tidy(sweepUnclaimed());
       return found.sort((a, b) => (a.savedAt ?? 0) - (b.savedAt ?? 0));
     },
 
@@ -389,7 +409,8 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
       if (release === null) return { ok: false, message: RECOVERY_WORDS.sessionTaken };
       try {
         await store.delete(STORES.sessions, id);
-        await sweep(id, new Set());
+        // The session is gone once its record is; pictures a refused delete leaves are cleared by the next listing.
+        await tidy(sweep(id, new Set()));
         return { ok: true };
       } finally {
         await release();

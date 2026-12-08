@@ -177,3 +177,82 @@ describe('recovery, pictures in their own store (D331)', () => {
     expect(picturePuts()).toBe(1);
   });
 });
+
+/** A browser whose database refuses what `refuses` names, while `on` is set. */
+async function failingBrowser(refuses: (call: 'keys' | 'delete', name: StoreName) => boolean) {
+  const { store, locks } = await browser();
+  const state = { on: false };
+  const refused = () => Promise.reject(new Error('The browser’s storage refused a request.'));
+  const faulty: Store = {
+    ...store,
+    keys: (name) => (state.on && refuses('keys', name) ? refused() : store.keys(name)),
+    delete: (name, key) => (state.on && refuses('delete', name) ? refused() : store.delete(name, key)),
+  };
+  const tab = () => createRecovery({ store: faulty, locks, decode: decodeHeader });
+  return { store, tab, state };
+}
+
+describe('recovery, pictures no session refers to (sub-chat 262’s review)', () => {
+  it('a listing still lists every session when the browser refuses its clearing of pictures', async () => {
+    const { tab, state } = await failingBrowser((call, name) => call === 'keys' && name === STORES.images);
+    const a = tab();
+    await a.start('a');
+    await a.write(withPictures([40, 30]), 1);
+    await a.stop();
+    state.on = true;
+    expect(await tab().offers()).toEqual([{ kind: 'restorable', id: 'a', savedAt: 1 }]);
+  });
+
+  it('a write whose record is in answers ok though clearing the picture it replaced fails; a later write clears it', async () => {
+    const { store, tab, state } = await failingBrowser((call, name) => call === 'delete' && name === STORES.images);
+    const a = tab();
+    await a.start('a');
+    await a.write(withPictures([40, 30]), 1);
+    state.on = true;
+    const second = withPictures([41, 30]);
+    expect(await a.write(second, 2)).toEqual({ ok: true });
+    expect(await store.keys(STORES.images)).toHaveLength(2);
+    state.on = false;
+    expect(await a.write(second, 3)).toEqual({ ok: true });
+    expect(await store.keys(STORES.images)).toHaveLength(1);
+    await a.stop();
+    const restored = await tab().restore('a');
+    expect(restored.ok && restored.project).toEqual(second);
+  });
+
+  it('Discard answers ok once the record is gone though deleting its pictures fails; the next listing deletes them', async () => {
+    const { store, tab, state } = await failingBrowser((call, name) => call === 'delete' && name === STORES.images);
+    const a = tab();
+    await a.start('a');
+    await a.write(withPictures([40, 30]), 1);
+    await a.stop();
+    state.on = true;
+    expect(await tab().discard('a')).toEqual({ ok: true });
+    expect(await store.keys(STORES.sessions)).toEqual([]);
+    expect(await store.keys(STORES.images)).toHaveLength(1);
+    state.on = false;
+    expect(await tab().offers()).toEqual([]);
+    expect(await store.keys(STORES.images)).toEqual([]);
+  });
+
+  it('a listing deletes the pictures a recorded session does not refer to (a tab closed mid-write), keeping those it does and those of a record it cannot read', async () => {
+    const { store, tab } = await browser();
+    const project = withPictures([40, 30]);
+    const a = tab();
+    await a.start('a');
+    await a.write(project, 1);
+    await a.stop();
+    const [referred] = await store.keys(STORES.images);
+    const saved = await saveProject(project, decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    await store.put(STORES.sessions, 'old', { savedAt: 2, bytes: saved.bytes });
+    await store.put(STORES.sessions, 'odd', 'not a record');
+    const left = png(41, 30);
+    for (const session of ['a', 'old', 'odd']) await store.put(STORES.images, JSON.stringify([session, 'left']), left);
+    const offered = await tab().offers();
+    expect(offered.map(({ kind, id }) => [kind, id])).toEqual([['kept', 'odd'], ['restorable', 'a'], ['restorable', 'old']]);
+    expect((await store.keys(STORES.images)).sort()).toEqual([referred, JSON.stringify(['odd', 'left'])].sort());
+    const restored = await tab().restore('a');
+    expect(restored.ok && restored.project).toEqual(project);
+  });
+});
