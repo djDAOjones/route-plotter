@@ -14,6 +14,7 @@
   never to an upstream the project does not own: the working branch
   with a pull request, never `main`
 - Network: listed hosts github.com, registry.npmjs.org, cdn.playwright.dev
+- Landing checks: `test-and-build`
 - Budget: total 4,000 words for the base set; contract 500, profile 625,
   rules 800, Direction 175, whole backlog 1,100 for now (UI-08),
   decisions slice 1,000, trajectory item lines 300

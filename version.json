@@ -1,14 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.23",
-  "preview": 23,
-  "source": "898663ef71261a3c0a3f6709b78414906503431e",
-  "published": "2026-12-05T08:49:52Z",
+  "version": "4.0.0-preview.25",
+  "preview": 25,
+  "source": "c254a9d5ff10d328c4083a888f6975d124e6e029",
+  "published": "2026-12-06T01:33:43Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-18 — the slider's four planted faults run in every accessibility check and must each fail: a faint knob, a knob drawn away from its value, a fill that ignores its variable and a bubble shown on hover or focus, each a known-bad test that lets the run pass only while it fails for its own fault, and the real slider passes the same checks; about 34 s of test time added; nothing in the app changed, by pull request (2026-12-04)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing is on screen yet: this pull request builds the storage that later stages use, and nothing calls it. The published page should look and work exactly as before, and your v3 autosaves are untouched. Stage 2 makes v4 save your work as you go; stage 3 offers to bring it back when you open v4 again."
+    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
   ]
 }

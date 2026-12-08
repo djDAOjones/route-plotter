@@ -44,12 +44,14 @@
 
 ### pm-skills 5.1.0 — the owner's word of 2026-12-05 — CLOSED 2026-12-05
 
+### pm-skills 5.1.2 — the owner's word of 2026-12-08 — CLOSED 2026-12-08
+
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
 
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
-- [ ] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [~] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-07 — The scene outline — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-08 — Video export: the core works end to end — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-10 — HTML export and the exported player — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
@@ -72,16 +74,20 @@
 
 **Phase 9, proposed — presets and v4.0 (EX-01 from the owner's word of 2026-10-05; REV-03 and REV-05 parked until v4 by his ruling of 2026-11-18)**
 
-- [ ] PRESET-01 — The five presets — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] EX-01 — One built-in scene for each of the five presets, in v4 — since 2026-10-05 — (from: CROWD-05, 2026-10-05)
-- [ ] A11Y-03 — Extended accessibility depth, before v4.0 — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [!] REV-03 — Unified pointer transactions · Review assurance — since 2026-10-01 — blocked: v4's pointer input, then owner evidence — physical Android Chrome
-- [!] REV-05 — Accessibility assurance · Accessibility assurance — since 2026-10-01 — blocked: v4's extended accessibility depth before v4.0 is declared, then owner evidence — NVDA/VoiceOver + forced-colours + reduced-motion emulation
-- [!] V40-01 — Declare v4.0 — since 2026-11-18 — blocked: the owner's declaration — (from: PLAN-6, 2026-11-18)
+- [ ] PRESET-01 — The five presets — since 2026-11-18 — (from: PLAN-6, 2026-11-18) — plan: owner
+- [ ] EX-01 — One built-in scene for each of the five presets, in v4 — since 2026-10-05 — (from: CROWD-05, 2026-10-05) — plan: owner
+- [ ] A11Y-03 — Extended accessibility depth, before v4.0 — since 2026-11-18 — (from: PLAN-6, 2026-11-18) — plan: owner
+- [!] REV-03 — Unified pointer transactions · Review assurance — since 2026-10-01 — plan: owner — blocked: v4's pointer input, then owner evidence — physical Android Chrome
+- [!] REV-05 — Accessibility assurance · Accessibility assurance — since 2026-10-01 — plan: owner — blocked: v4's extended accessibility depth before v4.0 is declared, then owner evidence — NVDA/VoiceOver + forced-colours + reduced-motion emulation
+- [!] V40-01 — Declare v4.0 — since 2026-11-18 — plan: owner — blocked: the owner's declaration — (from: PLAN-6, 2026-11-18)
 
 **Medium term — the owner's word of 2026-10-15**
 
-- [ ] AI-01 — AI-editable saves — since 2026-10-15
+- [ ] AI-01 — AI-editable saves — since 2026-10-15 — plan: owner
+
+**The 5.1.0 trial — the owner's word of 2026-12-05; kept out of Current, where a blocked line would stop a drive opening the next phase**
+
+- [!] TRIAL-01 — The first week of landing and driving, read against two measures: owner stops and chats per shipped item — since 2026-12-05 — blocked: the week itself, seven days from the first drive's first run; then the reading, put to the owner
 
 ## Icebox
 

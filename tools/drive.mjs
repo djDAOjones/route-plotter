@@ -57,7 +57,7 @@ import { active, backlogItem, BRAKE, DATE, decisionBlocks, decisionEntries, fiel
 
 const USAGE = 'usage: node tools/drive.mjs [--root <dir>] start [--phase "<Phase N>"] [--new] | next [--usage <percent>:<hours>[,…] | --usage failed] | tried <ID> | park <ID> --cause question|gate|rounds [--question "<text>"] [--note "<text>"] | digest';
 const TRIES = 3, PAUSE_AT = 95, PAUSE_HOURS = 4;
-const CAUSES = { question: 'a question for the owner', gate: `${TRIES} tries at a red gate`, rounds: 'seven rounds of the second check without an approval' };
+const CAUSES = { question: 'a question for the owner', gate: `${TRIES} tries at a red gate`, rounds: "the second check's rounds ended without an approval" };
 class Stop extends Error { constructor(code, message) { super(message); this.code = code; } }
 const stop = (code, message) => { throw new Stop(code, message); };
 const say = (m) => console.log(`drive: ${m}`);
@@ -210,7 +210,7 @@ function next() {
     if (r.shipped.has(id)) hand.state = 'shipped';
     else if (line?.mark === '!' || (line && pk?.notice?.landed)) hand.state = 'parked'; // its work is on origin, by the loop above; or parked by this run and answered since, and taken up again below
     else if (!line && !r.retired.has(id)) end(w, s, 5, `${id}, this run's item, is neither open, shipped nor retired on ${w.base}: the run ends`);
-    else if (line) { say(`carry on with ${id}: it is this run's item, and ${w.base} holds neither its landing nor its notice${pk?.work ? `; its unfinished work is kept on ${pk.work} at ${short(pk.checkpoint)}` : ''}${never(pk?.unasked)}`); return 0; } // said again in full: the session that was told at its taking up may have ended
+    else if (line) { say(`carry on with ${id}: it is this run's item, its line on ${w.base} is still open and not marked as parked${pk?.work ? `; its unfinished work is kept on ${pk.work} at ${short(pk.checkpoint)}` : ''}${never(pk?.unasked)}`); return 0; } // said again in full: the session that was told at its taking up may have ended
     s.current = ''; s.closed += 1;
   }
   if (r.fails.length) end(w, s, 5, `the checker fails on ${w.base} (${r.fails[0]}): the run ends, since no item of it caused that`);
@@ -322,7 +322,7 @@ function park(id) {
   // still says the question that never reached the owner.
   // A park for a red gate or for the rounds asks the tool's own question, and with it one an earlier park kept that
   // never reached the owner: the session wrote neither. A question park is the session's, which was told the old one.
-  const question = opt.question || `${cause === 'gate' ? `The gate stayed red after ${TRIES} tries. Fix it by hand, change the item, or drop it?` : 'Seven rounds of the second check ended without an approval. Grant further checks, change the item, or drop it?'}${pk.unasked ? ` An earlier park asked, and its notice never landed: ${pk.unasked}` : ''}`;
+  const question = opt.question || `${cause === 'gate' ? `The gate stayed red after ${TRIES} tries. Fix it by hand, change the item, or drop it?` : "The second check's rounds ended without an approval. Grant further checks, change the item, or drop it?"}${pk.unasked ? ` An earlier park asked, and its notice never landed: ${pk.unasked}` : ''}`;
   const keep = () => { Object.assign(pk, { cause, question, notice: null, base: B, built: '' }); save(w, s); };
   // Stage one, on the item's own branch: what is there is kept, with no claim that it shipped and the gate's true result.
   if (branch === w.base) {

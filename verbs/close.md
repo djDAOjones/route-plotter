@@ -48,7 +48,8 @@ lines from HEAD. Finish the record before checking and committing.
    prove execution. Then generate `node tools/view.mjs`, so the status
    site names this commit; the post-commit hook does it where installed.
 7. Land as the Push line says: `node tools/land.mjs check <ID>`, then
-   `node tools/land.mjs land <ID>`. Act on each one's last line: fix a
+   `node tools/land.mjs land <ID>`, which pushes and reads CI itself:
+   poll nothing before it. Act on each one's last line: fix a
    refusal and run both again; call a pending landing again; leave the
    owner's to him, that line in your last message. Push or merge no
    other way, never to an upstream the project does not own. In a
