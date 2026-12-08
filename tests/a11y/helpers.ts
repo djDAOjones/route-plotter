@@ -411,8 +411,12 @@ export async function stateCues(page: Page, state: State, limit = 20) {
   const count = await page.locator(STATEFUL).count();
   for (let i = 0; i < Math.min(count, limit); i++) {
     await open(page, state);
-    const url = page.url(), el = page.locator(STATEFUL).nth(i);
-    if (await page.locator(STATEFUL).count() !== count || !(await el.isVisible())) { unresolved.push(`stateful control ${i + 1} not found again`); continue; }
+    const url = page.url(), found = page.locator(STATEFUL).nth(i);
+    if (await page.locator(STATEFUL).count() !== count || !(await found.isVisible())) { unresolved.push(`stateful control ${i + 1} not found again`); continue; }
+    // Pinned by a mark of its own: STATEFUL names an unselected state ([aria-selected=false], :not(:checked)), so once
+    // the activation changes that state the selector no longer finds it, and every later read would wait out the test.
+    await found.evaluate((e) => e.setAttribute('data-a11y-cue', ''));
+    const el = page.locator('[data-a11y-cue]');
     const label = await el.evaluate((e) => e.id ? `#${e.id}` : `${e.tagName.toLowerCase()}[${e.getAttribute('role') || (e as HTMLInputElement).type || ''}]`);
     await el.scrollIntoViewIfNeeded();
     const r = await el.boundingBox(), clip = r && around(page, r, 2);
