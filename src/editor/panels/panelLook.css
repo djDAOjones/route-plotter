@@ -4,7 +4,12 @@
 .panel__section + .panel__section {
   margin-block-start: 2rem;
 }
+/* A section's heading looks as the lists' headings do (stage 1's `.rp-list-heading`: the same size, weight and reset
+   margin), so every h3 on the page is one kind of heading to the eye; it keeps its own space under it. */
 .panel__heading {
+  font-size: var(--cds-heading-compact-01-font-size, 0.875rem);
+  font-weight: 600;
+  margin: 0;
   margin-block-end: 1rem;
 }
 .panel__controls {

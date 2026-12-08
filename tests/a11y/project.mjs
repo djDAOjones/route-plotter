@@ -6675,6 +6675,25 @@ const PROJECT = {
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in the route list, never to the page; Tab from there meets "Add point"');
       },
     },
+    {
+      // 3.2.4 (CORE-12 stage 3, hand-over 266's finding 9): one look for every section heading. In the shell the lists'
+      // h3s ("Routes", "Points", stage 1's) and the scene panel's ("Background", "Timing", "Video export") are the same
+      // kind of heading, so each of the panel's is drawn at the lists' size, weight, line height and top margin. A
+      // planted fault (the panel's heading left at Carbon's h3) turns it red alone.
+      name: 'panel-headings-look',
+      method: 'j-routes',
+      rows: ['3.2.4'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const look = (sel) => page.locator(sel).evaluateAll((all) => all.map((h) => { const c = getComputedStyle(h); return { text: h.textContent, look: [c.fontSize, c.fontWeight, c.lineHeight, c.marginTop].join(' ') }; }));
+        const lists = await look('h3.rp-list-heading');
+        const panel = await look('h3.panel__heading');
+        const wrong = [];
+        if (!lists.length || panel.length !== 3) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and three`);
+        else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
+        record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
+      },
+    },
   ],
   // Extended depth (stage 4), read by `npm run a11y:extended`: VoiceOver journeys through Guidepup (each a state, the rows
   // it claims among those listing vo, steps of { next }, { previous }, { act }, { interact }, { stopInteracting },
