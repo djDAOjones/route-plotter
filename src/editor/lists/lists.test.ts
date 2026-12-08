@@ -29,6 +29,7 @@ import {
   watchPress,
   renameKey,
   renameStands,
+  flatBreaks,
   renameCheck,
   restoreBreaks,
   routeClick,
@@ -109,6 +110,20 @@ describe('renaming a stop', () => {
     expect(merged.replace(/\r\n?/g, '\n')).toBe('A\nX\n\nC');
     expect(merged).toBe('A\rX\r\r\nC');
     expect(restoreBreaks('A\rB', 'A\n\nB').replace(/\r\n?/g, '\n')).toBe('A\n\nB');
+    // Round 5 of the count begun again, finding 1: the draft is the label with LF endings, as the field shows it, so a
+    // caret's offset is the draft's own. New line after "Gate" in "North\r\nGate", and before "B" in "A\rB".
+    const newLine = (label: string, at: (text: string) => number) => {
+      const text = flatBreaks(label);
+      const caret = at(text);
+      return restoreBreaks(label, `${text.slice(0, caret)}\n${text.slice(caret)}`);
+    };
+    expect(flatBreaks('North\r\nGate')).toBe('North\nGate');
+    expect(newLine('North\r\nGate', (text) => text.length)).toBe('North\r\nGate\r\n');
+    expect(newLine('A\rB', () => 2)).toBe('A\r\rB');
+    expect(flatBreaks(newLine('A\rB', () => 2))).toBe('A\n\nB');
+    // Its named limit: edits at both ends leave the endings of the lines between them as they were.
+    expect(restoreBreaks('a\r\nb\nc\r\nd', 'Za\nb\nc\ndZ')).toBe('Za\r\nb\nc\r\ndZ');
+    expect(restoreBreaks('a\rb\r\nc\nd', 'X\nb\nc\nY')).toBe('X\rb\r\nc\nY');
     // A label with only LF, or none, is the draft as it stands.
     expect(restoreBreaks('Gate\nNorth', 'Gate\nNorth\nQuay')).toBe('Gate\nNorth\nQuay');
     expect(restoreBreaks('Gate', 'Gate\nNorth')).toBe('Gate\nNorth');

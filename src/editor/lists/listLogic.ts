@@ -199,26 +199,68 @@ export function renameKey(key: string, composing: boolean, shift = false): 'save
   return key === 'Enter' && !shift ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
+/** A text's line endings as a text area holds them, every one LF (Codex round 5 of the count begun again, finding 1):
+ *  the rename's draft is this from the moment the field opens, so a caret's offsets, New line's included, are the
+ *  draft's own. */
+export const flatBreaks = (text: string): string => text.replace(/\r\n?/g, '\n');
+
+/** The longest run of lines two texts share, as the line of `now` each line of `was` it matches (-1 for none); past
+ *  a million pairs, none are matched, which only gives a long middle's breaks the label's first ending. */
+function sharedLines(was: readonly string[], now: readonly string[]): number[] {
+  const width = now.length + 1;
+  const into = was.map(() => -1);
+  if (was.length * now.length > 1_000_000) return into;
+  const runs = new Uint32Array((was.length + 1) * width);
+  for (let i = was.length - 1; i >= 0; i -= 1) {
+    for (let j = now.length - 1; j >= 0; j -= 1) {
+      runs[i * width + j] =
+        was[i] === now[j]
+          ? (runs[(i + 1) * width + j + 1] ?? 0) + 1
+          : Math.max(runs[(i + 1) * width + j] ?? 0, runs[i * width + j + 1] ?? 0);
+    }
+  }
+  for (let i = 0, j = 0; i < was.length && j < now.length; ) {
+    if (was[i] === now[j]) {
+      into[i] = j;
+      i += 1;
+      j += 1;
+    } else if ((runs[(i + 1) * width + j] ?? 0) >= (runs[i * width + j + 1] ?? 0)) i += 1;
+    else j += 1;
+  }
+  return into;
+}
+
 /** A label as saved from the rename field (Codex round 3 of the count begun again, finding 3). A text area shows and
- *  gives back every line ending as LF; a label read from a file may hold CRLF or a lone CR. The parts the edit left
- *  alone (the longest run the draft shares with the label's start, and with its end) keep the label's own endings, in
- *  order; a line break typed in the edited middle takes the label's first ending. A label with only LF endings, or
- *  none, is the draft as it stands. Round 4 of that count, finding 1: a break next to a lone CR is written CRLF, so
- *  the two never merge into one on reading; and a result that would not read back as the draft is the draft. */
+ *  gives back every line ending as LF; a label read from a file may hold CRLF or a lone CR. The runs the draft shares
+ *  with the label's start and with its end keep the label's own endings, in order; in the edited middle, a line the
+ *  draft keeps from the label (the longest run of lines the two share) keeps the ending after it, so endings in lines
+ *  the edit did not touch stand even when both ends were edited (round 5, its named limit), and a line break typed
+ *  anew takes the label's first ending. A label with only LF endings, or none, is the draft as it stands. Round 4,
+ *  finding 1: a break next to a lone CR is written CRLF, so the two never merge into one on reading; and a result
+ *  that would not read back as the draft is the draft. */
 export function restoreBreaks(original: string, draft: string): string {
   const ends = original.match(/\r\n|\r|\n/g) ?? [];
   if (ends.every((end) => end === '\n')) return draft;
-  const flat = original.replace(/\r\n?/g, '\n');
+  const flat = flatBreaks(original);
+  if (draft === flat) return original;
   const most = Math.min(flat.length, draft.length);
   let head = 0;
   while (head < most && flat[head] === draft[head]) head += 1;
   let tail = 0;
   while (tail < most - head && flat[flat.length - 1 - tail] === draft[draft.length - 1 - tail]) tail += 1;
-  const breaksBefore = (end: number) => (flat.slice(0, end).match(/\n/g) ?? []).length;
+  const breaksIn = (text: string) => (text.match(/\n/g) ?? []).length;
   const first = ends[0] ?? '\n';
+  const before = breaksIn(flat.slice(0, head));
+  const was = flat.slice(head, flat.length - tail).split('\n');
+  const now = draft.slice(head, draft.length - tail).split('\n');
+  const middle: string[] = now.slice(1).map(() => first);
+  sharedLines(was, now).forEach((j, i) => {
+    if (j >= 0 && i < was.length - 1 && j < now.length - 1) middle[j] = ends[before + i] ?? first;
+  });
   let out = '';
   let made = 0;
-  let kept = breaksBefore(flat.length - tail);
+  let inside = 0;
+  let kept = breaksIn(flat.slice(0, flat.length - tail));
   for (let at = 0; at < draft.length; at += 1) {
     const char = draft[at];
     if (char !== '\n') {
@@ -232,12 +274,13 @@ export function restoreBreaks(original: string, draft: string): string {
         end = ends[kept] ?? '\n';
         kept += 1;
       } else {
-        end = first;
+        end = middle[inside] ?? first;
+        inside += 1;
       }
       out += end === '\n' && out.endsWith('\r') ? '\r\n' : end;
     }
   }
-  return out.replace(/\r\n?/g, '\n') === draft ? out : draft;
+  return flatBreaks(out) === draft ? out : draft;
 }
 
 /** A rename's label and what is wrong with it, if anything (Codex round 4 of the count begun again, finding 3): the
