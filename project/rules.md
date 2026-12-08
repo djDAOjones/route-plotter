@@ -34,6 +34,7 @@
 - Every close reads `DEV-INFRASTRUCTURE.md` → Quality gate and its close-out boot check (watcher stopped and generated files restored before a commit; readiness checked or reported as not verified when runtime behaviour changed).
 - One record: a fact lives in its owning document and is linked, never restated, in `CLAUDE.md`, `.claude/`, `.codex/` or a handover; a close updates only documents whose owned facts changed; durable cross-tool knowledge moves into its owned document; `/context` lists what Claude Code loaded.
 - The owner, a novice coder, owns structure and design: do the work, explain only when asked; Devin and Windsurf are retired (2026-09-28).
+- Second model: codex gpt-6-astra max
 
 ## By task
 

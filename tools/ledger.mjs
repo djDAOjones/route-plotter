@@ -129,11 +129,17 @@ export function mergeCommitRule(line) {
 export const mergeCommitFor = (rules, id) => fieldLines(rules, 'Merge commit').map(mergeCommitRule).filter(Boolean)
   .find((r) => r.patterns.some((p) => p.endsWith('*') ? id.startsWith(p.slice(0, -1)) : p === id)) || null;
 // A rules-file line `- Second model: codex <model>` names the model the landing's second check runs on, one line a client;
-// with none the client's own default answers. Null where a line is malformed or a client is named twice. The name is
+// with none the client's own default answers. Codex's line may end with the effort the model reasons at, one word of
+// letters as that client names it (`- Second model: codex <model> <effort>`), kept as `effort`: a setting each machine
+// otherwise holds for itself. Null where a line is malformed or a client is named twice. The name is
 // passed to the client as one argument, so it begins with a letter or a digit, never a dash.
 export function secondModels(lines) {
   const out = {};
-  for (const l of lines) { const m = l.match(/^(claude|codex) ([A-Za-z0-9]\S*)$/i), k = m?.[1].toLowerCase(); if (!m || out[k]) return null; out[k] = m[2]; }
+  for (const l of lines) {
+    const m = l.match(/^(claude|codex) ([A-Za-z0-9]\S*)(?: ([a-z]+))?$/i), k = m?.[1].toLowerCase();
+    if (!m || out[k] || (m[3] && k !== 'codex')) return null;
+    out[k] = m[2]; if (m[3]) out.effort = m[3].toLowerCase();
+  }
   return out;
 }
 // The drive lines (3.31), each optional and of one value: `- Drive: stop-after-item` ends a run after each item it
@@ -562,7 +568,7 @@ export function inspect(root, { auditProse = false, checkDate = '' } = {}) {
   if (driveStops(profile) === null) fail('project/profile.md: the Drive line, where there is one, must read "- Drive: stop-after-item", once (3.31)');
   if (assumptionsAsk(profile) === null) fail('project/profile.md: the Assumptions line, where there is one, must read "- Assumptions: ask", once (3.31)');
   for (const line of fieldLines(rules, 'Merge commit')) if (!mergeCommitRule(line)) fail(`project/rules.md: a Merge commit line must read "- Merge commit: <ID or ID-*>[, <ID or ID-*>] — <reason>" (3.30): ${line}`);
-  if (!secondModels(fieldLines(rules, 'Second model'))) fail('project/rules.md: a Second model line must read "- Second model: claude <model>" or "- Second model: codex <model>", one line a client (3.30)');
+  if (!secondModels(fieldLines(rules, 'Second model'))) fail('project/rules.md: a Second model line must read "- Second model: claude <model>" or "- Second model: codex <model>", one line a client, Codex\'s with or without an effort word after the model (3.30)');
   const secrets = field(profile, 'Secrets');
   if (!secrets || /\{[^}]*\}/.test(secrets) || /placeholder/i.test(secrets)) fail('project/profile.md: the Secrets line is a required choice; "none held" is allowed, a placeholder is not (3.8)');
   const sessionLines = fieldLines(profile, 'Session');
