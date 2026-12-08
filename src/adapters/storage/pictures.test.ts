@@ -179,7 +179,7 @@ describe('recovery, pictures in their own store (D331)', () => {
 });
 
 /** A browser whose database refuses what `refuses` names, while `on` is set. */
-async function failingBrowser(refuses: (call: 'keys' | 'delete', name: StoreName) => boolean) {
+async function failingBrowser(refuses: (call: 'keys' | 'delete' | 'put', name: StoreName) => boolean) {
   const { store, locks } = await browser();
   const state = { on: false };
   const refused = () => Promise.reject(new Error('The browser’s storage refused a request.'));
@@ -187,6 +187,7 @@ async function failingBrowser(refuses: (call: 'keys' | 'delete', name: StoreName
     ...store,
     keys: (name) => (state.on && refuses('keys', name) ? refused() : store.keys(name)),
     delete: (name, key) => (state.on && refuses('delete', name) ? refused() : store.delete(name, key)),
+    put: (name, key, value) => (state.on && refuses('put', name) ? refused() : store.put(name, key, value)),
   };
   const tab = () => createRecovery({ store: faulty, locks, decode: decodeHeader });
   return { store, tab, state };
@@ -254,5 +255,63 @@ describe('recovery, pictures no session refers to (sub-chat 262’s review)', ()
     expect((await store.keys(STORES.images)).sort()).toEqual([referred, JSON.stringify(['odd', 'left'])].sort());
     const restored = await tab().restore('a');
     expect(restored.ok && restored.project).toEqual(project);
+  });
+
+  it('a write the browser refuses part-way keeps the last record and leaves none of its own pictures behind', async () => {
+    const { store, tab, state } = await failingBrowser((call, name) => call === 'put' && name === STORES.sessions);
+    const first = withPictures([40, 30]);
+    const a = tab();
+    await a.start('a');
+    await a.write(first, 1);
+    const before = await store.keys(STORES.images);
+    state.on = true;
+    await expect(a.write(withPictures([41, 30]), 2)).rejects.toThrow();
+    expect(await store.keys(STORES.images)).toEqual(before);
+    await a.stop();
+    const restored = await tab().restore('a');
+    expect(restored.ok && restored.project).toEqual(first);
+  });
+
+  it('writes again a picture found under its key with other bytes, so a write that answers ok can be restored', async () => {
+    const { store, tab } = await browser();
+    const project = withPictures([40, 30]);
+    const a = tab();
+    await a.start('a');
+    await a.write(project, 1);
+    await a.stop();
+    const [key = ''] = await store.keys(STORES.images);
+    await store.put(STORES.images, key, png(41, 30));
+    const b = tab();
+    await b.start('a');
+    expect(await b.write(project, 2)).toEqual({ ok: true });
+    await b.stop();
+    const restored = await tab().restore('a');
+    expect(restored.ok && restored.project).toEqual(project);
+  });
+
+  it('keeps a record whose stored file names would replace project.json or one another, never opening what replaced it', async () => {
+    const { store, tab } = await browser();
+    const sha = async (bytes: Uint8Array) => {
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)));
+      return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    };
+    const saved = await saveProject({ scene: scene(), images: [] }, decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    const json = await (await JSZip.loadAsync(saved.bytes)).file('project.json')?.async('uint8array');
+    if (json === undefined) throw new Error('Save wrote no project.json.');
+    // A sound project.json stored as a picture and named project.json, in place of a file Open would refuse.
+    const hash = await sha(json);
+    await store.put(STORES.images, JSON.stringify(['crafted', hash]), json);
+    await store.put(STORES.sessions, 'crafted', { savedAt: 4, json: new TextEncoder().encode('{"unknown":1}'), pictures: [{ hash, name: 'project.json' }] });
+    // Two pictures under one file name: the ZIP would keep one and say nothing.
+    const picture = png(40, 30);
+    const twice = { hash: await sha(picture), name: 'images/0.png' };
+    await store.put(STORES.images, JSON.stringify(['twice', twice.hash]), picture);
+    await store.put(STORES.sessions, 'twice', { savedAt: 5, json, pictures: [twice, twice] });
+    const t = tab();
+    for (const id of ['crafted', 'twice']) {
+      expect(await t.restore(id)).toEqual({ ok: false, message: RECOVERY_WORDS.picturesUnreadable });
+    }
+    expect((await store.keys(STORES.sessions)).sort()).toEqual(['crafted', 'twice']);
   });
 });

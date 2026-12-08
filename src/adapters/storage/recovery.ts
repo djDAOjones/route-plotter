@@ -170,6 +170,13 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
   let own: { readonly id: string; readonly release: Release } | null = null;
 
   /**
+   * The pictures of one session this tab has itself written to `images`, or read back and found to have their hash.
+   * A key alone is not trusted: a picture found under a session the tab has only just taken is read once, and written
+   * again if its bytes are not what its hash says, so a write never answers ok for a session that cannot be restored.
+   */
+  let sure: { readonly session: string; readonly hashes: Set<string> } = { session: '', hashes: new Set() };
+
+  /**
    * Everything that reads or changes `own` (start, write, restore, stop) takes its turn here, one at a time, so a write
    * finishes in the session it began in, whatever start, restore or stop is asked meanwhile: a session is let go only
    * once the writes before it have landed, and never in the middle of one. A queue rather than a session captured per
@@ -227,7 +234,12 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
   const rebuild = async (id: string, json: Uint8Array, pictures: readonly Picture[]): Promise<Uint8Array | null> => {
     const zip = new JSZip();
     zip.file(PROJECT_FILE_NAME, json, { binary: true, createFolders: false });
+    // A record's file names are read from storage: one that would replace project.json, or another picture, is refused
+    // here, since the ZIP would take it silently and Open would see only the file that won.
+    const names = new Set<string>([PROJECT_FILE_NAME]);
     for (const { hash, name } of pictures) {
+      if (names.has(name)) return null;
+      names.add(name);
       const bytes = await store.get(STORES.images, pictureKey(id, hash));
       if (!(bytes instanceof Uint8Array) || (await hashOf(new Uint8Array(bytes))) !== hash) return null;
       zip.file(name, bytes, { binary: true, createFolders: false });
@@ -324,6 +336,15 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
       if (refused !== null) return { ok: false, message: refused };
       const hashes = await Promise.all(images.map(({ bytes }) => hashOf(bytes)));
       const held = await picturesOf(session.id);
+      if (sure.session !== session.id) sure = { session: session.id, hashes: new Set() };
+      const trusted = sure.hashes;
+      for (const hash of new Set(hashes)) {
+        if (held.has(hash) && !trusted.has(hash)) {
+          const stored = await store.get(STORES.images, pictureKey(session.id, hash)).catch(() => undefined);
+          if (stored instanceof Uint8Array && (await hashOf(new Uint8Array(stored))) === hash) trusted.add(hash);
+          else held.delete(hash);
+        }
+      }
       // Only a picture the session does not hold yet is decoded, as Save decodes each, and written.
       const fresh = images.flatMap((image, index) => {
         const hash = hashes[index] ?? '';
@@ -343,10 +364,22 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
           : decoded;
         return { ok: false, message: admissionWords(placed) ?? '' };
       }
-      for (const { hash, bytes } of fresh) await store.put(STORES.images, pictureKey(session.id, hash), bytes);
       const pictures = images.map(({ type }, index) => ({ hash: hashes[index] ?? '', name: imageEntryName(index, type) }));
       const record: SessionRecord = { savedAt, json: file.json, pictures };
-      await store.put(STORES.sessions, session.id, record);
+      try {
+        for (const { hash, bytes } of fresh) {
+          await store.put(STORES.images, pictureKey(session.id, hash), bytes);
+          trusted.add(hash);
+        }
+        await store.put(STORES.sessions, session.id, record);
+      } catch (error) {
+        // A write the browser refuses part-way (no room, say) keeps the last record. The pictures it had already put
+        // would hold their room against every retry while this tab stays open, so they go now; the failure stands.
+        const keep = await store.get(STORES.sessions, session.id)
+          .then((value) => (value === undefined ? new Set<string>() : referred(value)), () => null);
+        if (keep !== null) await tidy(sweep(session.id, keep));
+        throw error;
+      }
       // Pictures the session no longer refers to (and any a write that failed halfway left) go once the record is in.
       // The record is saved by now, so a clearing the browser refuses still answers ok; the next write clears them.
       await tidy(sweep(session.id, new Set(hashes)));
