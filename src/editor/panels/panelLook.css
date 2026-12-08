@@ -1,0 +1,14 @@
+/* CORE-12, stage 3: the scene panel's sections. A heading is written in sentence case and shown as written (UI-06
+   J-16). Nothing here clips: a focus ring is drawn outside its control, and a clipping section would cut it (UI-06
+   B-02). One column at every width, so the panel reflows at 320 px with the frame. */
+.panel__section + .panel__section {
+  margin-block-start: 2rem;
+}
+.panel__heading {
+  margin-block-end: 1rem;
+}
+.panel__controls {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
