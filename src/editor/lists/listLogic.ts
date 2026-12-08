@@ -199,6 +199,42 @@ export function renameKey(key: string, composing: boolean, shift = false): 'save
   return key === 'Enter' && !shift ? 'save' : key === 'Escape' ? 'cancel' : null;
 }
 
+/** A label as saved from the rename field (Codex round 3 of the count begun again, finding 3). A text area shows and
+ *  gives back every line ending as LF; a label read from a file may hold CRLF or a lone CR. The parts the edit left
+ *  alone (the longest run the draft shares with the label's start, and with its end) keep the label's own endings, in
+ *  order; a line break typed in the edited middle takes the label's first ending. A label with only LF endings, or
+ *  none, is the draft as it stands. */
+export function restoreBreaks(original: string, draft: string): string {
+  const ends = original.match(/\r\n|\r|\n/g) ?? [];
+  if (ends.every((end) => end === '\n')) return draft;
+  const flat = original.replace(/\r\n?/g, '\n');
+  const most = Math.min(flat.length, draft.length);
+  let head = 0;
+  while (head < most && flat[head] === draft[head]) head += 1;
+  let tail = 0;
+  while (tail < most - head && flat[flat.length - 1 - tail] === draft[draft.length - 1 - tail]) tail += 1;
+  const breaksBefore = (end: number) => (flat.slice(0, end).match(/\n/g) ?? []).length;
+  const first = ends[0] ?? '\n';
+  let out = '';
+  let made = 0;
+  let kept = breaksBefore(flat.length - tail);
+  for (let at = 0; at < draft.length; at += 1) {
+    const char = draft[at];
+    if (char !== '\n') {
+      out += char;
+    } else if (at < head) {
+      out += ends[made] ?? '\n';
+      made += 1;
+    } else if (at >= draft.length - tail) {
+      out += ends[kept] ?? '\n';
+      kept += 1;
+    } else {
+      out += first;
+    }
+  }
+  return out;
+}
+
 /** How long after its up a pointer's owed click is waited for, in ms: a tap's click follows its touchend within about
  *  300 ms, a mouse's or a pen's at once. */
 export const OWED_FOR = 1000;

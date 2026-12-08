@@ -98,3 +98,7 @@ Open question: None.
   keeps the list's old anchor, the rename field is a text area that keeps
   a label's line breaks, Tab leaves the route list from a moved row, and a
   focused row's drag shows; in the decision of this date.
+- 2026-12-08 — Round 3 of that count: the anchor is set aside however
+  focus leaves the lists, a New line button gives a label's line break
+  without Shift+Enter, and a label keeps its own line endings; in the
+  decision of this date.

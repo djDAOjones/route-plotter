@@ -139,7 +139,7 @@ const pointRows = async (page) => (await page.locator(POINTS_LIST).ariaSnapshot(
 // The stop's rename field (finding 2): under the points list, outside the listbox.
 const RENAME = '#stop-rename';
 const RENAMED = 'Stop renamed';
-const RENAME_HELP = 'Enter saves the label; Shift+Enter starts a new line; Escape leaves it as it was.';
+const RENAME_HELP = 'Enter saves the label; Shift+Enter or New line starts a new line; Escape leaves it as it was.';
 // Codex round 3, finding 3: a label over the model's 100,000 characters is refused, and the field shows why under it
 // (listLogic.ts's labelProblem), tied to it as Carbon's invalid state ties it: aria-invalid, and aria-errormessage
 // naming the words under the field (Carbon 1.x's TextInput; its helper text, by aria-describedby, gives way to them).
@@ -6144,6 +6144,53 @@ const PROJECT = {
       },
     },
     {
+      // 2.5.2 (CORE-12 stage 1, round 3 of the count begun again, finding 2): a label's line break by the pointer, as an
+      // on-screen keyboard's Return cannot give one. In pen-drawn, Stop 1's row focused: F2 opens its rename field and
+      // "North" is typed; "New line" (at least 44 px each way) is pressed and held, which adds nothing, then let go,
+      // which puts a line break at the caret and gives focus back to the field just after it; "Gate" typed and Enter
+      // save "North\nGate". A planted fault (no New line button) turns it red.
+      name: 'stop-rename-new-line',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const field = page.locator(RENAME);
+        const row = page.locator(POINT_OPTION).first();
+        await open('pen-drawn');
+        await row.focus();
+        await page.keyboard.press('F2');
+        if (!(await field.isVisible())) { record('2.5.2', false, 'F2 on Stop 1 did not open the rename field'); return; }
+        await page.keyboard.type('North');
+        const line = page.locator('#stop-rename-line');
+        if (!(await line.count())) { record('2.5.2', false, 'the rename field had no "New line" button: a line break needs Shift+Enter, which an on-screen keyboard cannot give'); await page.keyboard.press('Escape'); return; }
+        await line.scrollIntoViewIfNeeded();
+        const box = await line.boundingBox();
+        if (box.width < 44 || box.height < 44) wrong.push(`"New line" was ${Math.round(box.width)} by ${Math.round(box.height)} px, under 44 px`);
+        const at = await centreOf(line);
+        await pointer.down(at.x, at.y);
+        await page.waitForTimeout(150);
+        const held = await field.inputValue();
+        if (held !== 'North') wrong.push(`a press held on "New line" left ${JSON.stringify(held)}: it acted on the down-event`);
+        await pointer.up();
+        await page.waitForTimeout(150);
+        const after = await field.inputValue();
+        const focused = await field.evaluate((e) => e === document.activeElement && e.selectionStart === e.value.length);
+        if (after !== 'North\n') wrong.push(`"New line" let go left ${JSON.stringify(after)}, not "North\\n"`);
+        if (!focused) wrong.push('after "New line" focus was not in the rename field with the caret after the break');
+        await field.focus();
+        await field.evaluate((e) => e.setSelectionRange(e.value.length, e.value.length));
+        await page.keyboard.type('Gate');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(150);
+        await row.focus();
+        await page.keyboard.press('F2');
+        const saved = (await field.count()) ? await field.inputValue() : null;
+        if (saved !== 'North\nGate') wrong.push(`"North", New line, "Gate" and Enter saved ${JSON.stringify(saved)}, not "North\\nGate"`);
+        if (await field.count()) await page.keyboard.press('Escape');
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'a label\'s line break by the pointer: "New line" (44 px or more) beside the rename field adds nothing while pressed and, let go, puts a break at the caret and focus back in the field; "North", New line, "Gate" and Enter save "North\\nGate"');
+      },
+    },
+    {
       // 2.5.2 (CORE-12 stage 1, Codex round 1, finding 4): the points list's selection by the pointer adapter alone. In
       // pen-drawn (Stop 2 chosen): a press held on Stop 1 chooses nothing, a press moved off to the column's heading and
       // released chooses nothing, and a whole press chooses Stop 1 alone; Shift with a press on Stop 2 chooses both (a
@@ -6239,6 +6286,24 @@ const PROJECT = {
         await page.keyboard.press('Shift+ArrowUp');
         await page.waitForTimeout(100);
         if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`after Select all on the preview, Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's old anchor, not the preview's last point, started the run`);
+        // Round 3 of the count begun again, finding 1: the same, but focus leaves the list by the rename field. Space on
+        // Stop 1 and Shift+Down choose both (the list's anchor Stop 1); F2 on Stop 2 opens its rename field; from the
+        // field, Select all on the preview; Shift+Up from Stop 2 keeps both. The field is then closed by Escape.
+        await rows.nth(0).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Shift+ArrowDown');
+        await page.keyboard.press('F2');
+        await page.waitForTimeout(100);
+        const renaming = page.locator(RENAME);
+        if (!(await renaming.evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push('F2 on Stop 2 after Shift+Down did not put focus in the rename field');
+        await page.locator(PREVIEW).focus();
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.waitForTimeout(100);
+        await rows.nth(1).focus();
+        await page.keyboard.press('Shift+ArrowUp');
+        await page.waitForTimeout(100);
+        if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`with focus gone from the rename field to the preview, Select all there and Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's anchor outlived focus leaving the lists by the field`);
+        if (await renaming.count()) { await renaming.focus(); await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
         // Codex round 3, finding 4: the one route, already chosen, its row focused: Up (on the first row), Down (on the
         // last), Home and End each land on it, and keep both stops chosen and focus on the row.
         const both = ['Stop 1 [selected]', 'Stop 2 [selected]'], route = page.locator(ROUTE_OPTION).first();

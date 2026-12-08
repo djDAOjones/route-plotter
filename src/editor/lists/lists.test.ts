@@ -29,6 +29,7 @@ import {
   watchPress,
   renameKey,
   renameStands,
+  restoreBreaks,
   routeClick,
   routeKey,
   routeName,
@@ -90,6 +91,29 @@ describe('renaming a stop', () => {
     expect(store.getState().project.scene.routes[0]?.points[0]?.label).toBe('Market');
     expect(store.dispatch(renameStop(ids[0], points[0], 'Market'))).toEqual({ ok: true, changed: false });
     expect(store.dispatch(renameStop(ids[0], 'gone', 'x')).ok).toBe(false);
+  });
+  it('keeps a label\'s own line endings where the edit left them (Codex round 3 of the count begun again, ' +
+    'finding 3)', () => {
+    // The text area gives every ending back as LF.
+    expect(restoreBreaks('Gate\r\nNorth', 'Gate\nNorth')).toBe('Gate\r\nNorth');
+    expect(restoreBreaks('Gate\r\nNorth', 'Gate\nNorth side')).toBe('Gate\r\nNorth side');
+    expect(restoreBreaks('Gate\rNorth', 'Old gate\nNorth')).toBe('Old gate\rNorth');
+    // Mixed endings stay each in its place; a break typed anew takes the label's first.
+    expect(restoreBreaks('a\r\nb\rc\nd', 'a\nb\nc\nd')).toBe('a\r\nb\rc\nd');
+    expect(restoreBreaks('a\r\nb\rc\nd', 'a\nb\nX\nc\nd')).toBe('a\r\nb\rX\r\nc\nd');
+    expect(restoreBreaks('Gate\r\nNorth', 'Gate\nNorth\nQuay')).toBe('Gate\r\nNorth\r\nQuay');
+    // A label with only LF, or none, is the draft as it stands.
+    expect(restoreBreaks('Gate\nNorth', 'Gate\nNorth\nQuay')).toBe('Gate\nNorth\nQuay');
+    expect(restoreBreaks('Gate', 'Gate\nNorth')).toBe('Gate\nNorth');
+    // Through the store: the label saved unchanged is no step.
+    const { store, ids, points } = threeRoutes();
+    expect(store.dispatch(renameStop(ids[0], points[0], 'Gate\r\nNorth')).ok).toBe(true);
+    const label = store.getState().project.scene.routes[0]?.points[0]?.label ?? '';
+    expect(store.dispatch(renameStop(ids[0], points[0], restoreBreaks(label, 'Gate\nNorth')))).toEqual({
+      ok: true,
+      changed: false,
+    });
+    expect(store.getState().project.scene.routes[0]?.points[0]?.label).toBe('Gate\r\nNorth');
   });
 });
 

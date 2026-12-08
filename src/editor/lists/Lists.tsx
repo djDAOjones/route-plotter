@@ -35,6 +35,7 @@ import {
   routeClick,
   routeKey,
   renameRoom,
+  restoreBreaks,
   roomProblem,
   routeName,
   watchPress,
@@ -510,6 +511,21 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   }, []);
   // Where a Shift run starts (Codex round 8, finding 2): set by a choice without Shift, kept by one with it.
   const anchor = useRef<Anchor | null>(null);
+  // Round 2 of the count begun again, finding 1, and round 3, finding 1: focus or a press anywhere outside the lists
+  // (the preview, whose Select all may make the very selection the list left, the same object) sets the list's anchor
+  // aside, whatever way it left them, from a row, the rename field or the route list; a Shift run then starts at the
+  // selection's last point. Within the lists it stands.
+  useEffect(() => {
+    const away = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('.rp-lists') === null) anchor.current = null;
+    };
+    document.addEventListener('focusin', away);
+    document.addEventListener('pointerdown', away);
+    return () => {
+      document.removeEventListener('focusin', away);
+      document.removeEventListener('pointerdown', away);
+    };
+  }, []);
   if (route === undefined) {
     return <p className="rp-list-help">Select a route to see its points.</p>;
   }
@@ -595,13 +611,6 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
         aria-multiselectable="true"
         aria-describedby="points-list-help"
         className="rp-list"
-        onBlur={(event) => {
-          // Round 2 of the count begun again, finding 1: focus gone to another part of the page (the preview, whose
-          // Select all may make the very selection the list left, the same object) sets the list's anchor aside, so
-          // a Shift run then starts at the selection's last point. Within the lists (the rename field) it stands.
-          const to = event.relatedTarget;
-          if (to instanceof Element && to.closest('.rp-lists') === null) anchor.current = null;
-        }}
       >
         {route.points.map((point, index) => {
           const selected = picked.has(point.id);
@@ -656,7 +665,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           ref={focusOnOpen}
           id="stop-rename"
           labelText={`Rename ${pointName('stop', renamed, '')}`}
-          helperText="Enter saves the label; Shift+Enter starts a new line; Escape leaves it as it was."
+          helperText="Enter saves the label; Shift+Enter or New line starts a new line; Escape leaves it as it was."
           rows={2}
           value={rename.draft}
           invalid={rename.problem !== null}
@@ -676,12 +685,15 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             event.preventDefault();
             event.stopPropagation();
             if (act === 'save') {
+              // Round 3 of the count begun again, finding 3: the text area shows every line ending as LF; the label's
+              // own endings are put back where the edit left them (restoreBreaks).
+              const label = restoreBreaks(point.label, rename.draft);
               // Round 9, finding 4: a label that would take the project past what Save writes is refused here, with
               // why, rather than leaving a project Save refuses (renameRoom). A label past the length limit is the
               // store's to refuse, with its own words (labelProblem).
               const room =
-                labelProblem(rename.draft.length, LIMITS.textLength) === null
-                  ? renameRoom(store.getState().project, route.id, point.id, rename.draft)
+                labelProblem(label.length, LIMITS.textLength) === null
+                  ? renameRoom(store.getState().project, route.id, point.id, label)
                   : null;
               if (room !== null) {
                 const words = roomProblem(room);
@@ -689,9 +701,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                 announce(words);
                 return;
               }
-              const outcome = store.dispatch(renameStop(route.id, point.id, rename.draft));
+              const outcome = store.dispatch(renameStop(route.id, point.id, label));
               if (!outcome.ok) {
-                const words = labelProblem(rename.draft.length, LIMITS.textLength);
+                const words = labelProblem(label.length, LIMITS.textLength);
                 setRename({ ...rename, problem: words });
                 announce(words ?? refused('rename the stop'));
                 return;
@@ -714,6 +726,28 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           }}
         >
           Cancel rename
+        </Button>
+      )}
+      {/* Round 3 of the count begun again, finding 2: a line break without Shift+Enter, which an on-screen keyboard's
+          Return cannot give. It puts one at the field's caret, and focus goes back to the field just after it. */}
+      {renamed >= 0 && rename !== null && (
+        <Button
+          id="stop-rename-line"
+          kind="ghost"
+          size="lg"
+          onClick={() => {
+            const at = field.current;
+            const start = at?.selectionStart ?? rename.draft.length;
+            const end = at?.selectionEnd ?? start;
+            const draft = `${rename.draft.slice(0, start)}\n${rename.draft.slice(end)}`;
+            setRename({ ...rename, draft });
+            requestAnimationFrame(() => {
+              field.current?.focus();
+              field.current?.setSelectionRange(start + 1, start + 1);
+            });
+          }}
+        >
+          New line
         </Button>
       )}
       <p id="points-list-help" className="rp-list-help">
