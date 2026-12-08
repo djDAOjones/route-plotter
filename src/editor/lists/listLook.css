@@ -1,0 +1,91 @@
+/* CORE-12 stage 1: the lists' look on Carbon's tokens. Each row is a 44 px target; focus is a ring inside it; a
+   selected row keeps a mark beyond colour (its edge), whose colour in forced colours is Highlight. */
+.rp-lists { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); }
+.rp-list-heading { font-size: var(--cds-heading-compact-01-font-size, 0.875rem); font-weight: 600; margin: 0; }
+/* 2.4.12 (sub-chat 258): rows stand 1 px apart. Abutting, a row on a fractional offset (Stop 1 at y 350.34, 44 tall)
+   met the next at 394.34, and the hit test at its last half pixel rounded onto the next row: the focused row read as
+   partly under it (PROBE-258/checks/probe-focus2.log). The gap shows the list's own background, a hairline between. */
+.rp-list { display: flex; flex-direction: column; gap: 1px; }
+.rp-list-row {
+  display: flex; align-items: center; gap: var(--cds-spacing-03, 0.5rem); min-height: 44px;
+  padding: 0 var(--cds-spacing-04, 0.75rem); border-left: 4px solid transparent; cursor: pointer;
+  color: var(--cds-text-primary); background: var(--cds-layer-01);
+}
+/* 1.4.10 (Codex round 2): a row's name wraps anywhere, so a stop's label with no space in it (up to 100,000 characters)
+   stays inside the Points column at 320 px; min-width 0 lets the flex item shrink below its longest word. */
+.rp-list-name { min-width: 0; overflow-wrap: anywhere; }
+/* A route row is the drag's handle: the browser sends a touch's moves to the page only where it pans nothing, so touch
+   panning is off there alone (the Move buttons reorder without dragging). A point row has no drag, so a swipe that
+   starts on it scrolls the page. */
+/* Nor does a mouse's drag from a route row select text: a selection left across the rows would be dragged by the
+   browser from the next press inside it, which cancels the pointer and so the route's drag (CI's Linux run). */
+#route-list .rp-list-row { touch-action: none; user-select: none; }
+.rp-list-row:hover { background: var(--cds-layer-hover-01); }
+/* 2.4.12, 2.4.13: the theme's ring stands 2 px outside a control (theme.scss), where the next row, painted after it,
+   covers its lower edge. A row's ring is drawn inside it instead, 3 px wide, so no neighbour paints over any of it.
+   The theme's rule carries !important, so this one must too, and outranks it by one more class. */
+.rp-lists .rp-list-row:focus-visible {
+  outline: 3px solid var(--cds-focus) !important;
+  outline-offset: -3px !important;
+}
+.rp-list-row[aria-selected='true'] {
+  background: var(--cds-layer-selected-01);
+  border-left-color: var(--cds-border-interactive);
+}
+/* Codex round 3, finding 2: the dragged row keeps its text at full strength (opacity dimmed the name and the count,
+   the count's #393939 to about 3.5:1). It is marked as Carbon marks a thing being dragged (its coachmark's
+   --is-dragging: a 2 px outline in background-inverse), drawn inside the row as its focus ring is, so no neighbour
+   covers it: #393939 on the hovered row's #e8e8e8 is 9.4:1, on a selected row's #e0e0e0 8.8:1, on white 11.6:1. The
+   focus ring, blue and 3 px, still outranks it while the row has focus. */
+.rp-list-row--dragged { outline: 2px solid var(--cds-background-inverse); outline-offset: -2px; }
+/* Round 2 of the count begun again, finding 4: a row dragged while its focus ring shows changed nothing, the ring
+   outranking the drag's outline, in forced colours too. Its ring turns double: two lines of the focus colour, each
+   2 px, 6 px in all, drawn inside the row as the ring is; a style forced colours keeps, still past 2.4.13's 2 px. */
+.rp-lists .rp-list-row--dragged:focus-visible {
+  outline: 6px double var(--cds-focus) !important;
+  outline-offset: -6px !important;
+}
+/* Codex round 5, finding 4: the drop's line on the edge the route will stand against (dropPlace): the row's top on a
+   move up, its bottom on a move down. */
+.rp-list-row--lands-top { box-shadow: inset 0 2px 0 var(--cds-border-interactive); }
+.rp-list-row--lands-bottom { box-shadow: inset 0 -2px 0 var(--cds-border-interactive); }
+/* Codex round 3, finding 3, kept within CORE-12's paths (round 4, finding 5): a refused label's words under the rename
+   field are text, so 7:1. The theme's text-error, Carbon's red 60 #da1e28, is 1.05 / 0.2100 = 5.0:1 on white; here,
+   for this field alone, Carbon's red 70 #a2191f (L 0.0848): 1.05 / 0.1348 = 7.8:1 on white, 0.9547 / 0.1348 = 7.1:1
+   on layer-01's #f4f4f4. The field's red edge and icon (support-error) stay Carbon's: a boundary needs 3:1 (5.0:1).
+   The theme-wide colour is wish CORE-12.2. Carbon's rule is .cds--text-input__field-wrapper[data-invalid] ~
+   .cds--form-requirement (_form.scss), so this one names the same and the list's class before it. */
+.rp-lists .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement,
+.rp-lists .cds--text-area__wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
+.rp-list-grip { color: var(--cds-icon-secondary); cursor: grab; }
+.rp-list-count { margin-left: auto; color: var(--cds-text-secondary); }
+.rp-list-help, .rp-list-empty p {
+  color: var(--cds-text-secondary);
+  font-size: var(--cds-helper-text-01-font-size, 0.75rem);
+  margin: 0;
+}
+/* The route list's two move buttons (2.5.7), Carbon's default 48 px height; apart by Carbon's spacing-05, as the play
+   bar's are, so neither's edge is hit by the other at a fractional pixel (2.4.12). They wrap at 320 px. */
+.rp-list-moves { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
+.rp-list-empty { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); align-items: flex-start; }
+@media (forced-colors: active) {
+  /* Codex round 5, finding 3: the row keeps the forced colours (no forced-color-adjust: none, which its name and
+     count inherited, the count's #393939 then 1.8:1 on a black Canvas): its words CanvasText on Canvas, its edge in
+     Highlight, a system colour the mode keeps (the UI standards' forced-colours rule). */
+  .rp-list-row[aria-selected='true'] { border-left-color: Highlight; }
+  /* The dragged row's outline, its only mark here, named in a system colour: left to the mode, Chromium drew it in a
+     pale blue (#b3d7ff, 1.5:1 on a white Canvas). CanvasText stands against Canvas at the theme's own contrast. */
+  .rp-list-row--dragged { outline-color: CanvasText; }
+  .rp-lists .rp-list-row:focus-visible { outline-color: Highlight !important; }
+  /* Codex round 4, finding 3: forced colours drop a box-shadow, the drop destination's only cue, so here it is a 2 px
+     line in Highlight along the edge where the shadow stands (round 5, finding 4: the top or the bottom), drawn by a
+     border on a box of its own so the row neither grows nor shifts under the pointer. */
+  .rp-list-row--lands { position: relative; }
+  .rp-list-row--lands-top::before { content: ''; position: absolute; inset: 0 0 auto; border-top: 2px solid Highlight; }
+  .rp-list-row--lands-bottom::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    border-bottom: 2px solid Highlight;
+  }
+}
