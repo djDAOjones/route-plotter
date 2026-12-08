@@ -19,7 +19,7 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-07
+Updated: 2026-12-08
 
 Next step: stage 3 of sub-chat 244's seven, after stages 1 and 2; stage 6 records D324.
 
@@ -91,3 +91,6 @@ Open question: None.
   landing tool stopped; the owner chose "Reset the count (Recommended)",
   removing the landing record himself, so the count begins again with no
   park. The four are fixed in the decision of this date.
+- 2026-12-08 — Round 1 of the count begun again asked that a rename be
+  measured as Save writes it, escapes included; done, in the decision of
+  this date.

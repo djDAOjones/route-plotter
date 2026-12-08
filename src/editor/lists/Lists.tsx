@@ -11,7 +11,7 @@ import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Project } from '../../adapters/io/format';
 import type { Store } from '../store/store';
-import { moveRoute, renameStop, withStopLabel } from './commands';
+import { moveRoute, renameStop } from './commands';
 import { LIMITS } from '../../core/config/limits';
 import {
   anchorAfter,
@@ -34,9 +34,9 @@ import {
   clickPointer,
   routeClick,
   routeKey,
+  renameRoom,
   roomProblem,
   routeName,
-  saveRoom,
   watchPress,
   type Anchor,
   type Owed,
@@ -647,15 +647,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             event.preventDefault();
             event.stopPropagation();
             if (act === 'save') {
-              // Round 9, finding 4: a label longer, in bytes, than the one it replaces may take the project past what
-              // Save writes; such a label is refused here, with why, rather than leaving a project Save refuses.
-              const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
-              // A label past the length limit is the store's to refuse, with its own words (labelProblem).
-              const measured =
-                labelProblem(rename.draft.length, LIMITS.textLength) === null &&
-                bytes(rename.draft) > bytes(point.label);
-              const next = measured ? withStopLabel(store.getState().project, route.id, point.id, rename.draft) : null;
-              const room = next === null || 'why' in next ? null : saveRoom(next);
+              // Round 9, finding 4: a label that would take the project past what Save writes is refused here, with
+              // why, rather than leaving a project Save refuses (renameRoom). A label past the length limit is the
+              // store's to refuse, with its own words (labelProblem).
+              const room =
+                labelProblem(rename.draft.length, LIMITS.textLength) === null
+                  ? renameRoom(store.getState().project, route.id, point.id, rename.draft)
+                  : null;
               if (room !== null) {
                 const words = roomProblem(room);
                 setRename({ ...rename, problem: words });

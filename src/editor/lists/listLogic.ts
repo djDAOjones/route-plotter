@@ -8,6 +8,7 @@
 import { FORMAT_VERSION, type Project } from '../../adapters/io/format';
 import { treeProblem } from '../../adapters/io/json';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
+import { withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
 
@@ -165,6 +166,22 @@ export function saveRoom(project: Project): string | null {
   }
   const problem = treeProblem(JSON.parse(text));
   return problem?.reason === 'too-large' ? problem.why : null;
+}
+
+/** Why renaming stop `pointId` on route `routeId` to `label` would leave `project` too large for Save, or null. The
+ *  project is measured (saveRoom) whenever the label grows, as text, which Open's limit on texts in all counts, or as
+ *  it is written in project.json, its escapes included, which the file's bytes count: round 1 of the count begun
+ *  again, a label of quotes, each written \", grows the file at the same text bytes. A label within both is measured
+ *  not at all, as it cannot take the project past either. */
+export function renameRoom(project: Project, routeId: string, pointId: string, label: string): string | null {
+  const before = project.scene.routes.find((each) => each.id === routeId)?.points.find((each) => each.id === pointId);
+  if (before === undefined) return null;
+  const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
+  const grows =
+    bytes(label) > bytes(before.label) || bytes(JSON.stringify(label)) > bytes(JSON.stringify(before.label));
+  if (!grows) return null;
+  const next = withStopLabel(project, routeId, pointId, label);
+  return 'why' in next ? null : saveRoom(next);
 }
 
 /** The visible error under the rename field for a label that would leave the project too large to save (`why`,

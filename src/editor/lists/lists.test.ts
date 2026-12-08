@@ -32,6 +32,7 @@ import {
   routeClick,
   routeKey,
   routeName,
+  renameRoom,
   roomProblem,
   saveRoom,
   type Owed,
@@ -444,5 +445,44 @@ describe('a rename Save could not write (round 9, finding 4)', () => {
       'That label would make the project too large to save: its texts come to more than 12 MB. Shorten it and press ' +
         'Enter again.',
     );
+  }, 60_000);
+});
+
+describe('a rename measured as it is written (round 1 of the count begun again)', () => {
+  // A quote is one byte of text and two of project.json (written \"). Stop 1 holds 100,000 A's; quotes fill the
+  // file to within 50,000 bytes of Save's 15 MB, its texts far inside Open's 12 MB. Renaming Stop 1 to 100,000 quotes
+  // keeps its text bytes and adds 100,000 to the file: Save would refuse it, so the rename is refused.
+  it('refuses a label that grows only by its escapes, and lets one that grows neither through unmeasured', async () => {
+    const most = 15 * 1024 * 1024;
+    const ids = counter('q');
+    const scene = newScene(ids);
+    const named = (label: string) => ({ ...newPoint(ids, stop(0.5)), label });
+    const first = named('A'.repeat(100_000));
+    const project = (filler: readonly string[]): Project => {
+      const points = [first, ...filler.map(named)];
+      return { scene: { ...scene, routes: [{ ...newRoute(ids), points, leadStart: first.id }] }, images: [] };
+    };
+    const size = (p: Project) =>
+      new TextEncoder().encode(
+        JSON.stringify({ app: 'route-plotter', format: 'v4', version: 2, scene: p.scene, images: [] }),
+      ).byteLength;
+    const filler: string[] = [];
+    for (let left = most - 50_000 - size(project(filler)); left > 1_000; left = most - 50_000 - size(project(filler))) {
+      filler.push('"'.repeat(Math.min(100_000, Math.floor(left / 2) - 500)));
+    }
+    const near = project(filler);
+    expect(most - size(near)).toBeGreaterThan(0);
+    expect(most - size(near)).toBeLessThan(100_000);
+    expect(saveRoom(near)).toBeNull();
+    expect((await saveProject(near, decodeHeader)).ok).toBe(true);
+    const route = near.scene.routes[0];
+    if (route === undefined) throw new Error('no route');
+    const quotes = '"'.repeat(100_000);
+    expect(renameRoom(near, route.id, first.id, quotes)).toBe('its routes and settings would need more than 15 MB');
+    const next = withStopLabel(near, route.id, first.id, quotes);
+    if ('why' in next) throw new Error(next.why);
+    expect((await saveProject(next, decodeHeader)).ok).toBe(false);
+    // A label no longer as text or as written is not measured: B's for A's.
+    expect(renameRoom(near, route.id, first.id, 'B'.repeat(100_000))).toBeNull();
   }, 60_000);
 });
