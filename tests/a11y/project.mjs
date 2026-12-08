@@ -6497,6 +6497,11 @@ const PROJECT = {
             const reopened = (await field.count()) ? await field.inputValue() : null;
             if (reopened !== again) wrong.push(`Stop ${i + 1}'s field opened again with ${JSON.stringify(reopened)}, not ${JSON.stringify(again)}`);
             if (await field.count()) await page.keyboard.press('Escape');
+            // CORE-12 stage 3: Escape closes the field and gives focus back to its row a frame later; Stop 2's row,
+            // focused before that frame, lost focus to Stop 1's, and F2 opened Stop 1's field. The next stop waits for
+            // the field gone and focus back on this row.
+            const back = await page.waitForFunction(([s, r, n]) => !document.querySelector(r) && document.activeElement === document.querySelectorAll(s)[n], [POINT_OPTION, RENAME, i], { timeout: 2000 }).then(() => true, () => false);
+            if (!back) wrong.push(`Escape in Stop ${i + 1}'s field did not close it with focus back on its row`);
           }
         }
         record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'a label\'s line break by the pointer: "New line" (44 px or more) beside the rename field adds nothing while pressed and, let go, puts a break at the caret and focus back in the field; "North", New line, "Gate" and Enter save "North\\nGate"');
