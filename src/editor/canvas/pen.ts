@@ -1,0 +1,52 @@
+// What a tap means, and the hold on the picture, moved whole out of ./dom.ts (a move only: no line of the code
+// changed). The "points" its comments cite are the numbered points of ./dom.ts's header, kept whole there because
+// other files cite them as "dom.ts point N": this is point 2's code (`penTap`, `toggleTap`) and point 5's
+// `holdOnPicture`, which a drag, "Move", Duplicate and the nudge share. ./dom.ts still exports everything exported
+// here.
+import type { Start } from '../../core/model/commands/editing';
+import type { Command } from '../store/command';
+import { NOTHING_SELECTED, type Selection } from '../store/selection';
+import type { Store } from '../store/store';
+import { penStep, splitLine } from './commands';
+import type { Tap } from './gesture';
+
+const clamp = (value: number): number => Math.min(1, Math.max(0, value));
+
+/** The pen's command for `tap` on the store as it is now (point 2), or null for none. */
+export function penTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Command | null {
+  const route = project.scene.routes[0];
+  if (route === undefined) return null;
+  const { alt, shift, meta } = tap.modifiers;
+  if (alt || shift || meta) return null;
+  const pen = selection.route === route.id && selection.points.length === 1 ? (selection.points[0] ?? null) : null;
+  const { under } = tap;
+  if (under === null) return penStep(route.id, pen, { place: { x: clamp(tap.place.x), y: clamp(tap.place.y), kind: 'stop' } });
+  if (under.kind === 'point' && under.route === route.id) return penStep(route.id, pen, { point: under.id });
+  if (under.kind === 'line' && under.route === route.id && under.plus !== undefined && selection.route === route.id) {
+    return splitLine(route.id, under.id, { x: under.plus.x, y: under.plus.y, kind: 'bend' });
+  }
+  return null;
+}
+
+/** The selection a tap with the platform's command key held leaves (point 2), or null where it means nothing. */
+export function toggleTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Selection | null {
+  const route = project.scene.routes[0];
+  const { alt, shift, meta } = tap.modifiers;
+  const { under } = tap;
+  if (route === undefined || !meta || alt || shift || under?.kind !== 'point' || under.route !== route.id) return null;
+  if (selection.route !== route.id) return { route: route.id, points: [under.id] };
+  if (!selection.points.includes(under.id)) return { route: route.id, points: [...selection.points, under.id] };
+  const points = selection.points.filter((id) => id !== under.id);
+  return points.length === 0 ? NOTHING_SELECTED : { route: route.id, points };
+}
+
+/**
+ * A drag's whole movement `dx`, `dy` (image fractions) held so that every point it moves, from `starts`, stays on the
+ * picture, each axis on its own, as the tap's place is held to its edge (point 5, D237); the group keeps its shape.
+ */
+export function holdOnPicture(starts: readonly Start[], dx: number, dy: number): { readonly dx: number; readonly dy: number } {
+  if (starts.length === 0) return { dx, dy };
+  const held = (move: number, places: readonly number[]): number =>
+    Math.min(Math.max(move, -Math.min(...places)), 1 - Math.max(...places));
+  return { dx: held(dx, starts.map((start) => start.x)), dy: held(dy, starts.map((start) => start.y)) };
+}

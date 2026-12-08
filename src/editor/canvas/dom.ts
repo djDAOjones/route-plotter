@@ -136,85 +136,26 @@
 //    when play starts is left as built, and the keys are untouched. The caller hands `pause` to stop the play: the
 //    binding calls it only when the store reads `playing`, so a toggle (the page's Play or pause) only ever pauses
 //    here, but one that could start play from a pause must not be handed.
-import { canvasToImage, imageToCanvas, type ImageBounds } from '../../core/geometry/transform';
-import type { Frame } from '../../adapters/render/layers';
-import type { Screen } from '../../adapters/render/overlays';
-import type { Command } from '../store/command';
-import { NOTHING_SELECTED, type Selection } from '../store/selection';
+//
+// The split (a move only): the points above stay whole here, where other files cite them as "dom.ts point N". Point
+// 1's code is ./geometry.ts; point 2's, and `holdOnPicture`, ./pen.ts. All of it is still exported from here, below,
+// so no importer changes.
+import { canvasToImage, imageToCanvas } from '../../core/geometry/transform';
+import { NOTHING_SELECTED } from '../store/selection';
 import type { Store } from '../store/store';
-import { deletePoints, duplicatePoints, movePoints, penStep, splitLine } from './commands';
-import { DUPLICATE_OFFSET, type Start } from '../../core/model/commands/editing';
-import { bindPointer, type PointerBinding, type Tap } from './gesture';
-import { hitTest, type HitRoute } from './hit';
+import { deletePoints, duplicatePoints, movePoints } from './commands';
+import { DUPLICATE_OFFSET } from '../../core/model/commands/editing';
+import { inCssPixels, type Geometry } from './geometry';
+import { bindPointer, type PointerBinding } from './gesture';
+import { hitTest } from './hit';
 import { hoverOf, type HoverHolder } from './hover';
 import { menuSelection, type MoveRequest } from './menu';
+import { holdOnPicture, penTap, toggleTap } from './pen';
 import type { Modifiers, Pixel, PointerInput } from './pointer';
 import { allSelected, MOVE_WORDS, moveAsked } from './words';
 
-/** A point's half-size at scale 1, in reference pixels: 30 px across (D241). */
-export const MARKER_HALF = 15;
-
-/** What a frame was drawn with, as the hit test needs it: the image's bounds and the routes in the order drawn. */
-export interface Geometry {
-  readonly bounds: ImageBounds;
-  readonly routes: readonly HitRoute[];
-  /** The screen's zoom the frame was drawn at (the scene's view times any further zoom; 1 with neither): the nudge's divisor. */
-  readonly zoom: number;
-}
-
-/** The geometry of the frame an overlay is handed, in canvas pixels (point 1); null when the transform gives no place. */
-export function recordGeometry(frame: Pick<Frame, 'bounds' | 'scale'>, screen: Screen): Geometry | null {
-  const from = screen.place({ x: 0, y: 0 });
-  const to = screen.place({ x: 1, y: 1 });
-  if (from === null || to === null) return null;
-  const bounds = { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y, scale: frame.bounds.scale * screen.zoom };
-  const routes = [...screen.routes].map(([id, route]) => ({
-    route: { id, points: route.shape.points, lines: route.shape.lines },
-    timeline: route.timeline,
-    markerHalf: MARKER_HALF * frame.scale * screen.zoom,
-  }));
-  return { bounds, routes, zoom: screen.zoom };
-}
-
-/** `geometry` in the pointer's CSS pixels: every length divided by `ratio`, the canvas's pixels per CSS pixel. */
-export function inCssPixels(geometry: Geometry, ratio: number): Geometry {
-  const { bounds } = geometry;
-  return {
-    zoom: geometry.zoom,
-    bounds: { x: bounds.x / ratio, y: bounds.y / ratio, width: bounds.width / ratio, height: bounds.height / ratio, scale: bounds.scale / ratio },
-    routes: geometry.routes.map((each) => ({ ...each, markerHalf: each.markerHalf / ratio })),
-  };
-}
-
-const clamp = (value: number): number => Math.min(1, Math.max(0, value));
-
-/** The pen's command for `tap` on the store as it is now (point 2), or null for none. */
-export function penTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Command | null {
-  const route = project.scene.routes[0];
-  if (route === undefined) return null;
-  const { alt, shift, meta } = tap.modifiers;
-  if (alt || shift || meta) return null;
-  const pen = selection.route === route.id && selection.points.length === 1 ? (selection.points[0] ?? null) : null;
-  const { under } = tap;
-  if (under === null) return penStep(route.id, pen, { place: { x: clamp(tap.place.x), y: clamp(tap.place.y), kind: 'stop' } });
-  if (under.kind === 'point' && under.route === route.id) return penStep(route.id, pen, { point: under.id });
-  if (under.kind === 'line' && under.route === route.id && under.plus !== undefined && selection.route === route.id) {
-    return splitLine(route.id, under.id, { x: under.plus.x, y: under.plus.y, kind: 'bend' });
-  }
-  return null;
-}
-
-/** The selection a tap with the platform's command key held leaves (point 2), or null where it means nothing. */
-export function toggleTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Selection | null {
-  const route = project.scene.routes[0];
-  const { alt, shift, meta } = tap.modifiers;
-  const { under } = tap;
-  if (route === undefined || !meta || alt || shift || under?.kind !== 'point' || under.route !== route.id) return null;
-  if (selection.route !== route.id) return { route: route.id, points: [under.id] };
-  if (!selection.points.includes(under.id)) return { route: route.id, points: [...selection.points, under.id] };
-  const points = selection.points.filter((id) => id !== under.id);
-  return points.length === 0 ? NOTHING_SELECTED : { route: route.id, points };
-}
+export { inCssPixels, MARKER_HALF, recordGeometry, type Geometry } from './geometry';
+export { holdOnPicture, penTap, toggleTap } from './pen';
 
 /** What `bindCanvas` reads of a pointer event: a real PointerEvent on the page, a plain object in Node. */
 export type PointerFields = Pick<PointerEvent, 'pointerId' | 'isPrimary' | 'button' | 'clientX' | 'clientY' | 'altKey' | 'shiftKey' | 'metaKey' | 'ctrlKey'> &
@@ -349,17 +290,6 @@ export function cancelDrag(): boolean {
     cancelled = true;
   }
   return cancelled;
-}
-
-/**
- * A drag's whole movement `dx`, `dy` (image fractions) held so that every point it moves, from `starts`, stays on the
- * picture, each axis on its own, as the tap's place is held to its edge (point 5, D237); the group keeps its shape.
- */
-export function holdOnPicture(starts: readonly Start[], dx: number, dy: number): { readonly dx: number; readonly dy: number } {
-  if (starts.length === 0) return { dx, dy };
-  const held = (move: number, places: readonly number[]): number =>
-    Math.min(Math.max(move, -Math.min(...places)), 1 - Math.max(...places));
-  return { dx: held(dx, starts.map((start) => start.x)), dy: held(dy, starts.map((start) => start.y)) };
 }
 
 type Kind = Exclude<PointerInput['kind'], 'blur'>;
