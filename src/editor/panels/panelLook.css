@@ -24,3 +24,22 @@
 .panel__controls :is(input, select, button, textarea) {
   scroll-margin-block: 0.5rem;
 }
+/* 1.4.6 (FINDING-270, option A; review 1, note 4): the choice "Scene length" can be refused too, a pick made while
+   another change is held open (a slider's drag): "Another change is in progress. Finish it, then try again." under
+   it, drawn by Carbon's .cds--select-input__wrapper[data-invalid] ~ .cds--form-requirement in the same #da1e28 on
+   the same white. The same #a2191f, by the sum and for the reasons given below for the number fields. */
+.panel__section .cds--select-input__wrapper[data-invalid] ~ .cds--form-requirement {
+  color: #a2191f;
+}
+/* 1.4.6 (FINDING-270, option A): a refused value's words under a panel number field ("Fixed length", "Width",
+   "Height") are text, so 7:1. The theme's text-error, Carbon's red 60 #da1e28, is 1.05 / 0.2099 = 5.0:1 on the
+   page's white, which is what the words stand on (no box between them and the body is filled; the field's own
+   #f4f4f4 ends above them). Here, as stage 1 gave its rename field (listLook.css), Carbon's red 70 #a2191f
+   (L 0.0848): 1.05 / 0.1348 = 7.8:1 on white. The field's red edge and icon (support-error) stay Carbon's: a boundary
+   needs 3:1 (5.0:1). Carbon's rule is .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement
+   (_form.scss), so this one names the same with the section's class before it, and outranks it wherever the sheets
+   fall. It sets no forced-color-adjust: with colours forced the words take the system's text colour, not this one.
+   The theme-wide colour is wish CORE-12.2, as there. */
+.panel__section .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement {
+  color: #a2191f;
+}

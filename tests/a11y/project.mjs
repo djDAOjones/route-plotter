@@ -6966,7 +6966,11 @@ const PROJECT = {
       },
     },
     {
-      // 2.5.3 and 2.4.13 (CORE-12 stage 3, FINDING-266, option A): the kit's switch. In the shell, in normal colours
+      // 3.3.2 (CORE-12 stage 3, FINDING-266, option A): the kit's switch has a visible label, shown and tied to it,
+      // which reads its name and no more. Where its state word stands (2.5.3) and its ring of keyboard focus (2.4.13)
+      // are read too and fail 3.3.2, but claim nothing for 2.5.3 or 2.4.13: the catalogue lists only a snapshot for
+      // 2.5.3 and only the focus method for 2.4.13, each of which reads the declared states and no moment a journey
+      // makes, and tools/a11y-run.mjs refuses a journey that claims them. In the shell, in normal colours
       // and forced, "Show image": the visible text of its `<label>` is "Show image" and no more, which is its name; it
       // is a switch, on; its state word "On" is shown, hidden from a screen reader, outside the label, 8 px to the
       // right of the track and on the track's line, inside the box that takes the press (the look Carbon's own words
@@ -6974,9 +6978,12 @@ const PROJECT = {
       // that has focus. Space turns it off ("Off" shown, aria-checked false) and Space again on. Help's switch,
       // "Single-key shortcuts", is the same part: its label reads its name alone and its "On" stands outside it.
       // Two planted faults (Carbon's words left in the label; no ring round the switch) each turn it red alone.
+      // That the label is seen is held by two checks: its innerText, which a label hidden by `visibility` or
+      // `display` fails, and seenLabel, which alone fails a label faded to nothing or clipped to a pixel (a third
+      // planted fault, the label's words at opacity 0, turns the journey red by that check and no other).
       name: 'switch-state-words-and-ring',
       method: 'j-forms',
-      rows: ['2.5.3', '2.4.13'],
+      rows: ['3.3.2'],
       run: async ({ page, open, record }) => {
         const words = [];
         const ring = [];
@@ -6995,6 +7002,27 @@ const PROJECT = {
             ring: look && { style: look.outlineStyle, width: look.outlineWidth, sameBox: Math.abs(wide.left - box.left) <= 1 && Math.abs(wide.right - box.right) <= 1 && Math.abs(wide.top - box.top) <= 1 && Math.abs(wide.bottom - box.bottom) <= 1, focus: b.matches(':focus-visible') },
           };
         });
+        // The switch's label as seen: the words of each run of its text that is drawn, the element that draws it not
+        // hidden (visibility), not faded to nothing (its own opacity and every box's above it), and it and every box
+        // up to the label over one pixel each way (Carbon's visually hidden is 1 px by 1 px). The label's innerText,
+        // read above, does not see a label faded to nothing or clipped to a pixel.
+        const seenLabel = (sel) => page.locator(sel).evaluate((b) => {
+          const label = document.getElementById(b.getAttribute('aria-labelledby') ?? '');
+          if (!label) return null;
+          const seen = [], walk = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            const r = range.getBoundingClientRect();
+            let shown = getComputedStyle(n.parentElement).visibility === 'visible' && r.width > 1 && r.height > 1;
+            for (let a = n.parentElement; a && shown; a = a.parentElement) {
+              if (Number(getComputedStyle(a).opacity) === 0) shown = false;
+              if (label.contains(a)) { const q = a.getBoundingClientRect(); if (q.width <= 1 || q.height <= 1) shown = false; }
+            }
+            if (shown) seen.push(n.textContent ?? '');
+          }
+          return seen.join('').replace(/\s+/g, ' ').trim();
+        });
         const SHOW = '#background-show-image';
         for (const forced of [false, true]) {
           const where = forced ? 'with colours forced' : 'in normal colours';
@@ -7004,6 +7032,9 @@ const PROJECT = {
           const rest = await read(SHOW);
           if (named !== 1 || rest.checked !== 'true') words.push(`${where}: ${named} switch(es) named exactly "Show image", aria-checked ${rest.checked}: not one, on`);
           if (rest.label !== 'Show image') words.push(`${where}: the label's visible text reads ${JSON.stringify(rest.label)}, not the name "Show image" alone`);
+          // 3.3.2: the label is seen, with colours forced too (seenLabel, below `read`).
+          const seen = await seenLabel(SHOW);
+          if (seen !== 'Show image') words.push(`${where}: the switch's label, counting only the words that are seen, reads ${JSON.stringify(seen)}: not "Show image", shown`);
           if (rest.carbons !== '') words.push(`${where}: Carbon's own state words read ${JSON.stringify(rest.carbons)}, not empty`);
           const s = rest.state;
           if (!s || s.text !== 'On' || s.hidden !== 'true' || s.inLabel || !s.shown) words.push(`${where}: the state word read ${JSON.stringify(s)}: not "On", shown, aria-hidden and outside the label`);
@@ -7025,12 +7056,16 @@ const PROJECT = {
         await page.locator(HELP).click();
         const help = await page.locator(SWITCH).waitFor({ timeout: 3000 }).then(() => read(SWITCH), () => null);
         if (!help || help.label !== 'Single-key shortcuts' || help.state?.text !== 'On' || help.state.inLabel || help.carbons !== '') words.push(`Help's switch read ${JSON.stringify(help && { label: help.label, state: help.state, carbons: help.carbons })}: not the label "Single-key shortcuts" alone with "On" outside it`);
-        record('2.5.3', !words.length, words.length ? words.join('; ') : 'the kit\'s switch: the visible text of its label is its name alone ("Show image"; in Help, "Single-key shortcuts"); its state word, "On" or "Off", is shown beside the track, 8 px from it and on its line, hidden from a screen reader and outside the label, in normal colours and forced; the switch says its own state (aria-checked), which Space changes');
-        record('2.4.13', !ring.length, ring.length ? ring.join('; ') : 'with keyboard focus on "Show image" a 2 px solid ring is drawn round the whole switch, the box that has focus and takes the press, in normal colours and forced');
+        record('3.3.2', !words.length && !ring.length, words.length || ring.length ? [...words, ...ring].join('; ') : ['the kit\'s switch: the visible text of its label is its name alone ("Show image"; in Help, "Single-key shortcuts"); its state word, "On" or "Off", is shown beside the track, 8 px from it and on its line, hidden from a screen reader and outside the label, in normal colours and forced; the switch says its own state (aria-checked), which Space changes', 'with keyboard focus on "Show image" a 2 px solid ring is drawn round the whole switch, the box that has focus and takes the press, in normal colours and forced'].join('; '));
       },
     },
     {
-      // 2.4.12 (CORE-12 stage 3, hand-over 266's finding 4): no panel control is left part under the window's edge by
+      // 2.1.1 (CORE-12 stage 3, hand-over 266's finding 4): each of the scene panel's nine controls is met by Tab down
+      // the page, by its id, and Shift+Tab from the last meets each of the others in turn, by its id, back up to the
+      // first (reach by the keyboard; what each key does on a control is keyboard-task's). Where each stands as it
+      // takes focus is read too and fails 2.1.1, but claims nothing for 2.4.12: the catalogue lists only the focus
+      // method for 2.4.12, which reads the declared states, and tools/a11y-run.mjs refuses a journey that claims it.
+      // No panel control is left part under the window's edge by
       // the scroll its own focus makes. In the shell, at the run's own window, Tab from the top of the page to the
       // panel's last control, "Frames a second", then Shift+Tab back to its first: each of the panel's controls, as
       // it takes focus, lies whole inside the window with 4 px to spare at the top and the bottom, the room a ring
@@ -7038,7 +7073,7 @@ const PROJECT = {
       // the fold kept a third of a pixel under it.) A planted fault (no scroll margin) turns it red alone.
       name: 'panel-focus-clear-of-the-fold',
       method: 'keyboard',
-      rows: ['2.4.12'],
+      rows: ['2.1.1'],
       run: async ({ page, open, record, tab }) => {
         await open('shell');
         const wrong = [];
@@ -7052,9 +7087,15 @@ const PROJECT = {
         let at = { id: '' };
         for (let i = 0; i < 80 && at.id !== 'export-frame-rate'; i += 1) { await tab(); at = await look(); judge(at, 'by Tab'); }
         if (at.id !== 'export-frame-rate') wrong.push('Tab from the top of the page never met "Frames a second"');
-        for (let i = 0; i < 20 && at.id !== 'background-show-image'; i += 1) { await tab(true); at = await look(); judge(at, 'by Shift+Tab'); }
+        // 2.1.1: each of the nine met by Tab, by its id, not only how many.
+        for (const id of PANEL_AT_REST) if (!met.has(id)) wrong.push(`Tab from the top of the page to "Frames a second" never met #${id}`);
+        const back = [];
+        for (let i = 0; i < 20 && at.id !== 'background-show-image'; i += 1) { await tab(true); at = await look(); judge(at, 'by Shift+Tab'); back.push(at.id); }
+        // 2.1.1: each step back by Shift+Tab, by its id: from "Frames a second" the other eight in turn.
+        const steps = [...PANEL_AT_REST].reverse().slice(1);
+        if (JSON.stringify(back) !== JSON.stringify(steps)) wrong.push(`Shift+Tab from "Frames a second" met ${JSON.stringify(back)}, not the panel's other controls in turn back to its first, ${JSON.stringify(steps)}`);
         if (met.size < 9) wrong.push(`${met.size} of the panel's controls took focus (${[...met].join(', ')}), not its nine`);
-        record('2.4.12', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls is met by Tab down the page, and Shift+Tab from the last meets each of the others in turn back to the first; each, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
       },
     },
     {
@@ -7068,6 +7109,16 @@ const PROJECT = {
       // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
       // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
       // planted fault (no hand-over as the field goes) turns it red alone.
+      // The scene panel's ten targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
+      // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
+      // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
+      // the journey that opens a project with a fixed length, so all ten are there: the switch "Show image", the
+      // sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start"
+      // and "Hold at end", the fields "Width" and "Height" and the slider "Frames a second". With that project
+      // open, at the run's own window and at 320 px wide, each brought into view: the panel's sections hold those
+      // ten targets and no other, each one's own box is 44 px or more both ways, and a press at its centre lands on
+      // it. A planted fault (the kit's field at Carbon's default size, 40 px) turns it red alone.
       name: 'fixed-length-hand-over',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -7078,6 +7129,31 @@ const PROJECT = {
         const LENGTH = '#clock-length';
         const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's ten targets, the Fixed
+        // length field among them, measured before the hand-over is walked.
+        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        const window0 = page.viewportSize();
+        const read = [];
+        for (const wide of [window0.width, 320]) {
+          await page.setViewportSize({ width: wide, height: window0.height });
+          await twoFrames(page);
+          const met = await page.evaluate((sel) => [...document.querySelectorAll('.panel__section')].flatMap((s) => [...s.querySelectorAll(sel)]).map((e) => {
+            e.scrollIntoView({ block: 'center' });
+            const r = e.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
+          }), TARGET);
+          const where = `at ${wide} px wide`;
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
+          for (const t of met) {
+            if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
+            if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
+          }
+          const least = met.reduce((a, b) => (Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a), met[0]);
+          if (least) read.push(`${where} the smallest #${least.id}, ${Math.round(least.w)} by ${Math.round(least.h)} px`);
+        }
+        await page.setViewportSize(window0);
         await page.locator(LENGTH).focus();
         await tab();
         const inField = await at();
@@ -7101,50 +7177,127 @@ const PROJECT = {
           const next = await at();
           if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
       },
     },
     {
-      // 2.5.5 (CORE-12 stage 3, hand-over 266's finding 1; the owner's answer to FINDING-264, 8 Dec 2026, "Kit asks for
-      // large size (Recommended)"): the scene panel's ten targets, measured on the page. A project with a fixed length
-      // opened, so the Fixed length field is shown and all ten are there: the switch "Show image", the sliders "Tint"
-      // and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start" and "Hold at end",
-      // the fields "Width" and "Height" and the slider "Frames a second". At the run's own window and at 320 px wide,
-      // each brought into view: the panel's sections hold those ten targets and no other, each one's own box is 44 px
-      // or more both ways, and a press at its centre lands on it. (The state test "target size: shell" reads the
-      // shell at rest, where the Fixed length field is not shown.) A planted fault (the kit's field at Carbon's
-      // default size, 40 px) turns it red alone.
-      name: 'scene-panel-targets',
+      // 3.3.1 (CORE-12 stage 3, FINDING-270, option A): a refusal in the scene panel's number fields and its choice
+      // is marked on its control and described in words shown under it, and those words can be read. Not the whole
+      // panel's: the switch "Show image", refused as the choice is here, stays as it was and shows no words at all
+      // (FINDING-271, a fault of the kit's switch, open), so it is not covered here and nothing is claimed for it.
+      // The words' ink is measured too and fails 3.3.1,
+      // but claims nothing for 1.4.6: the catalogue lists only axe and the contrast method for it, neither of which
+      // meets a refused control (no declared state shows one), and tools/a11y-run.mjs refuses a journey that claims
+      // it. A project with a fixed length opened, so the panel's three number fields are shown, "Fixed length
+      // (milliseconds)", "Width (pixels)" and "Height (pixels)"; the panel's sections hold those three typing fields
+      // and no other. In each, the whole number past its lower end is typed and entered: the field is marked
+      // aria-invalid and the element its aria-errormessage names shows the range's words under it. The colour the
+      // page computes for those words, over the background colours of the boxes they stand in (INK; here the page's
+      // white), is at 7:1 or more, and their glyphs are filled with that colour and no other
+      // (-webkit-text-fill-color), in normal colours. With colours forced, in a light and a dark system scheme, the
+      // words are still shown, read the same, are at 7:1 on the forced background (forcedInk) and their colour is the
+      // system's own text colour, CanvasText as the page reads it in that scheme, not a colour of the page's. Escape
+      // then gives the field the value it held, with no error, before the next is tried. Each field is measured
+      // itself. The choice "Scene length" can be refused too, by a pick made while another change is held open: the
+      // pointer is pressed and held on the slider "Tint" (a slider's drag holds its edit open), Tab twice meets
+      // "Scene length", and "From content" is picked by the keyboard (ArrowUp, and where that opens the system's own
+      // list, the letter F): the choice still reads "Fixed length", is marked aria-invalid, and the element its
+      // aria-describedby names (Carbon's tie for a select) shows GESTURE_OPEN under it; those words are measured as
+      // the fields' are, and the pointer let go. Not a reading of the pixels: a picture behind the words or a box
+      // drawn over them is not seen, and with colours forced the glyphs' fill is not read (the page computes it from
+      // the unforced colour there). Planted faults each turn it red alone: the fields' rule left out (Carbon's
+      // #da1e28, 5.00:1, under 7:1 in normal colours); the rule on one field only; the rule keeping its own colour
+      // with colours forced (forced-color-adjust: none); the words filled with another colour than the one measured;
+      // the choice's rule left out.
+      name: 'panel-field-error-ink',
       method: 'j-forms',
-      rows: ['2.5.5'],
-      run: async ({ page, open, record }) => {
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, tab, pointer }) => {
         await open('shell');
-        const wrong = [];
-        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
-        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        const window0 = page.viewportSize();
-        const read = [];
-        for (const wide of [window0.width, 320]) {
-          await page.setViewportSize({ width: wide, height: window0.height });
-          await twoFrames(page);
-          const met = await page.evaluate((sel) => [...document.querySelectorAll('.panel__section')].flatMap((s) => [...s.querySelectorAll(sel)]).map((e) => {
-            e.scrollIntoView({ block: 'center' });
-            const r = e.getBoundingClientRect();
-            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-            return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
-          }), TARGET);
-          const where = `at ${wide} px wide`;
-          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
-          for (const t of met) {
-            if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
-            if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
+        const fields = PANEL.filter((s) => s.kind === 'field');
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
+        // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
+        // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
+        // there, read from a bare span coloured CanvasText, put on the page and taken off again in the one reading.
+        const forcedWords = async (what, words, range) => {
+          const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+          const short = [], seen = [];
+          try {
+            for (const scheme of ['light', 'dark']) {
+              await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+              const m = (await words.count()) ? await words.first().evaluate((e) => {
+                const probe = document.createElement('span');
+                probe.style.color = 'CanvasText';
+                document.body.append(probe);
+                const system = getComputedStyle(probe).color;
+                probe.remove();
+                const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                return { shown: r.width > 1 && r.height > 1 && c.visibility !== 'hidden', text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), ink: c.color, system };
+              }) : null;
+              if (!m || !m.shown || m.text !== range) short.push(`with colours forced (${scheme}), ${what} read ${JSON.stringify(m)}: not shown, reading ${JSON.stringify(range)}`);
+              else if (m.ink !== m.system) short.push(`with colours forced (${scheme}), ${what} is drawn in ${m.ink}, not the system's text colour, ${m.system}`);
+              else seen.push(`forced ${scheme}: in the system's text colour, ${m.system}`);
+            }
+          } finally {
+            await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
           }
-          const least = met.reduce((a, b) => (Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a), met[0]);
-          if (least) read.push(`${where} the smallest #${least.id}, ${Math.round(least.w)} by ${Math.round(least.h)} px`);
+          return { short, seen };
+        };
+        // Refusal words, shown and reading `text`, measured: the computed colour at 7:1 (inkChecks), the glyphs
+        // filled with that colour and no other, then with colours forced (forcedInk, forcedWords).
+        const measure = async (what, words, text) => {
+          const ink = await inkChecks([[what, words, null, 7]]);
+          const drawn = await words.first().evaluate((e) => { const c = getComputedStyle(e); return { colour: c.color, fill: c.getPropertyValue('-webkit-text-fill-color') }; });
+          const fill = drawn.fill === drawn.colour ? [] : [`${what} has its glyphs filled with ${drawn.fill || 'no colour the page gives'} (-webkit-text-fill-color), not with its colour, ${drawn.colour}, the one measured: the words are drawn in another colour`];
+          const forced = await forcedInk(page, [[what, words, null, 7]]);
+          const system = await forcedWords(what, words, text);
+          wrong.push(...ink.short, ...fill, ...forced.short, ...system.short);
+          read.push(`${ink.read.join(', ')} in normal colours${fill.length ? '' : `, the glyphs filled with it (${drawn.fill})`}; ${forced.read.join('; ')}; ${system.seen.join('; ')}`);
+        };
+        for (const s of fields) {
+          if (!typing.includes(s.id)) { wrong.push(`the field "${s.label}" is not on the page, so its error's ink was not measured`); continue; }
+          const held = (await fieldReads(page, s.id))?.value;
+          await typeOver(page, s.id, s.past[0]);
+          await page.keyboard.press('Enter');
+          const got = await fieldReads(page, s.id);
+          if (!got?.invalid || !got.tied || got.error !== s.range || !got.under) { wrong.push(`${JSON.stringify(s.past[0])} entered in "${s.label}" read ${JSON.stringify(got)}: not marked aria-invalid with ${JSON.stringify(s.range)} shown under it by the element its aria-errormessage names, so the words' ink was not measured`); continue; }
+          await measure(`the error under "${s.label}"`, page.locator(`[id="${got.tied}"]`), s.range);
+          await page.keyboard.press('Escape');
+          const back = await fieldReads(page, s.id);
+          if (!back || back.value !== held || back.invalid || back.error) wrong.push(`Escape after the refusal in "${s.label}" read ${JSON.stringify(back)}: not the value it held, ${JSON.stringify(held)}, with no error`);
         }
-        await page.setViewportSize(window0);
-        record('2.5.5', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+        // The choice, refused by a pick made while a slider's drag is held (the comment over this journey).
+        const LENGTH = PANEL.find((s) => s.kind === 'choice');
+        const choiceReads = () => page.evaluate(([id, text]) => {
+          const e = document.getElementById(id);
+          if (!e) return null;
+          const box = e.getBoundingClientRect();
+          const tied = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).filter((i) => { const x = document.getElementById(i), r = x?.getBoundingClientRect(); return !!x && r.width > 1 && r.height > 1 && getComputedStyle(x).visibility !== 'hidden' && (x.textContent ?? '').replace(/\s+/g, ' ').trim() === text && r.top >= box.bottom - 1; });
+          return { value: e.value, invalid: e.getAttribute('aria-invalid') === 'true', describedBy: e.getAttribute('aria-describedby'), tied: tied[0] ?? null, focus: document.activeElement === e };
+        }, [LENGTH.id, GESTURE_OPEN]);
+        const tint = page.locator('#background-tint');
+        await tint.scrollIntoViewIfNeeded();
+        const press = await centreOf(tint);
+        await pointer.down(press.x, press.y);
+        try {
+          await tab();
+          await tab();
+          if (!(await focusOn(page, `#${LENGTH.id}`))) wrong.push(`with the pointer held on "Tint", Tab twice met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "${LENGTH.label}"`);
+          else {
+            await page.keyboard.press('ArrowUp');
+            if (!(await choiceReads())?.invalid) await page.keyboard.press('f');
+            const got = await choiceReads();
+            if (!got || got.value !== 'fixed' || !got.invalid || !got.tied || !got.focus) wrong.push(`"From content" picked in "${LENGTH.label}" by the keyboard while the pointer was held on "Tint" read ${JSON.stringify(got)}: not still "fixed", marked aria-invalid, with ${JSON.stringify(GESTURE_OPEN)} shown under it by an element its aria-describedby names, and focus kept, so the words' ink was not measured`);
+            else await measure(`the error under "${LENGTH.label}"`, page.locator(`[id="${got.tied}"]`), GESTURE_OPEN);
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a refused value in each of the scene panel's three number fields, and a pick refused in "${LENGTH.label}" while a slider's drag is held, is marked on its control (aria-invalid) and described in words shown under it, which Escape takes away from a field with its held value back; the colour computed for the words is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour (the switch's refusal shows no words, FINDING-271, and is not covered): ${read.join(' | ')}`);
       },
     },
   ],
