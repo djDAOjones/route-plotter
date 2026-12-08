@@ -5,15 +5,15 @@
 // made infinite (`1e400`) and the keys that reach an object's prototype (`__proto__`, `prototype`, `constructor`)
 // wherever they stand.
 import { TREE_LIMITS } from './limits';
-import { WORDS } from './words';
+import { REFUSAL } from './words';
 import type { Refusal } from './words';
 
 const FORBIDDEN_KEYS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
 
 export type Parsed = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly refusal: Refusal };
 
-const unsafe = (why: string): Parsed => ({ ok: false, refusal: { reason: 'unsafe', message: WORDS.openedUnsafe(why) } });
-const tooLarge = (what: string): Parsed => ({ ok: false, refusal: { reason: 'too-large', message: WORDS.openedTooLarge(what) } });
+const unsafe = (why: string): Parsed => ({ ok: false, refusal: REFUSAL.openedUnsafe(why) });
+const tooLarge = (what: string): Parsed => ({ ok: false, refusal: REFUSAL.openedTooLarge(what) });
 
 /** Why a parsed tree is refused: too large or unsafe, and why, in words that follow "because" or a colon. */
 export interface TreeProblem {
@@ -74,7 +74,7 @@ export function parseProjectJson(bytes: Uint8Array): Parsed {
   try {
     value = JSON.parse(source);
   } catch {
-    return { ok: false, refusal: { reason: 'not-a-project', message: WORDS.openedNotAProject } };
+    return { ok: false, refusal: REFUSAL.openedNotAProject() };
   }
   const problem = treeProblem(value);
   if (problem === null) return { ok: true, value };
