@@ -106,3 +106,7 @@ Open question: None.
   CR, the anchor set aside when focus goes to nothing, and the rename's
   problem asked again at each change while it shows; in the decision of
   this date.
+- 2026-12-08 — Round 5 of that count, the first on gpt-6-astra at max
+  effort: the draft opens with LF endings, so New line lands at its
+  caret, and untouched lines keep their endings; a label's drawn line
+  breaks are wish CORE-12.5; in the decision of this date.

@@ -34,6 +34,7 @@ import {
   clickPointer,
   routeClick,
   routeKey,
+  flatBreaks,
   renameCheck,
   routeName,
   watchPress,
@@ -559,13 +560,15 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     // The extra check after round 8, finding 3: another stop's rename with an unsaved draft is not dropped; focus goes
     // back to its field, and the words say how to finish it.
     const open = rename !== null && stands ? route.points.findIndex((each) => each.id === rename.on.point) : -1;
-    if (rename !== null && open >= 0 && rename.draft !== route.points[open]?.label) {
+    if (rename !== null && open >= 0 && rename.draft !== flatBreaks(route.points[open]?.label ?? '')) {
       field.current?.focus();
       const name = pointName('stop', open, '');
       announce(`Finish renaming ${name} first: Enter saves it; Escape or Cancel rename leaves it as it was.`);
       return;
     }
-    setRename({ on: { opening, route: route.id, point: point.id }, draft: point.label, problem: null });
+    // Round 5 of the count begun again, finding 1: the draft holds LF endings only, as the text area does, so a caret's
+    // offsets are the draft's own; the label's own endings are put back on save (restoreBreaks).
+    setRename({ on: { opening, route: route.id, point: point.id }, draft: flatBreaks(point.label), problem: null });
   };
   const choose = (id: string, press: Pick<Press, 'shift' | 'command'>) => {
     const held = anchorFor(anchor.current, state.selection, route.id, opening, press.shift);

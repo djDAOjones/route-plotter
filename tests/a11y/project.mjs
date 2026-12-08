@@ -730,6 +730,21 @@ const openNoRoutes = async (page) => {
   const file = { name: 'no-routes.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
   return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
 };
+// CORE-12 stage 1, round 5 of the count begun again, finding 1: the golden with its two stops labelled as a file
+// may hold them and a text area never shows them, Stop 1 "North\r\nGate" (CRLF) and Stop 2 "A\rB" (a lone CR).
+// Opened as openNoRoutes opens its project: true once said and quiet again.
+const openLabelEndings = async (page) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
+  const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
+  const points = golden.scene.routes[0]?.points ?? [];
+  if (points.length !== 2 || points.some((p) => p.kind !== 'stop')) throw new Error('the golden no longer holds two stops');
+  points[0].label = 'North\r\nGate';
+  points[1].label = 'A\rB';
+  zip.file('project.json', JSON.stringify(golden));
+  const file = { name: 'label-endings.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
+  return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
+};
 // A real PNG, 4 by 4, made by the page's own canvas (`toBlob`) in the run.
 const canvasPng = async (page) => Buffer.from(await page.evaluate(() => new Promise((resolve) => {
   const c = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
@@ -6204,6 +6219,46 @@ const PROJECT = {
           else if (cured.value !== '\n' || cured.invalid === 'true') wrong.push(`the refused draft, all chosen and replaced by New line, read ${JSON.stringify(cured)}: the field still showed the old problem for a draft within the limit`);
           await field.focus();
           await page.keyboard.press('Escape');
+        }
+        // Round 5 of the count begun again, finding 1: New line at the caret in a label opened with its own endings.
+        // In the shell, a project whose Stop 1 reads "North\r\nGate" and Stop 2 "A\rB": the field opens with LF
+        // endings; New line with the caret after "Gate" and Enter save "North\r\nGate\r\n" (F2 again: "North\nGate\n");
+        // on Stop 2, New line with the caret before "B" and Enter save "A\r\rB", a blank line kept (F2: "A\n\nB").
+        await open('shell');
+        if (!(await openLabelEndings(page))) wrong.push('the project with labels of CRLF and CR endings was not opened');
+        else {
+          const rows = page.locator(POINT_OPTION);
+          // A project opens with no route chosen: Space on Route 1's row chooses it, and its points list shows.
+          await page.locator(ROUTE_OPTION).first().focus();
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(100);
+          const cases = [
+            [0, (v) => v.length, 'North\nGate', 'North\r\nGate\r\n', 'North\nGate\n', 'after "Gate"'],
+            [1, () => 2, 'A\nB', 'A\r\rB', 'A\n\nB', 'before "B"'],
+          ];
+          for (const [i, caret, shown, saved, again, where] of cases) {
+            await rows.nth(i).focus();
+            await page.keyboard.press('F2');
+            const opened = (await field.count()) ? await field.inputValue() : null;
+            if (opened !== shown) { wrong.push(`Stop ${i + 1}'s field opened with ${JSON.stringify(opened)}, not ${JSON.stringify(shown)}`); if (await field.count()) await page.keyboard.press('Escape'); continue; }
+            await field.evaluate((e, at) => e.setSelectionRange(at, at), caret(opened));
+            await line.scrollIntoViewIfNeeded();
+            const c = await centreOf(line);
+            await pointer.down(c.x, c.y);
+            await pointer.up();
+            await page.waitForTimeout(150);
+            await field.focus();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(150);
+            const label = await rows.nth(i).locator('.rp-list-name').evaluate((e) => e.textContent ?? '');
+            const want = `Stop ${i + 1}, ${saved.trim()}`;
+            if (label !== want) wrong.push(`New line ${where} in Stop ${i + 1}'s field and Enter left the row's name ${JSON.stringify(label)}, not ${JSON.stringify(want)} (the name shows the label trimmed)`);
+            await rows.nth(i).focus();
+            await page.keyboard.press('F2');
+            const reopened = (await field.count()) ? await field.inputValue() : null;
+            if (reopened !== again) wrong.push(`Stop ${i + 1}'s field opened again with ${JSON.stringify(reopened)}, not ${JSON.stringify(again)}`);
+            if (await field.count()) await page.keyboard.press('Escape');
+          }
         }
         record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'a label\'s line break by the pointer: "New line" (44 px or more) beside the rename field adds nothing while pressed and, let go, puts a break at the caret and focus back in the field; "North", New line, "Gate" and Enter save "North\\nGate"');
       },
