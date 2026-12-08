@@ -43,6 +43,12 @@
 // CORE-09 stage 2 (D327): `heed` is the one subscription autosave needs. It hears each step `stepped` hears, in the
 // same place, and each successful Open; never a selection, the transport's slice, a gesture's begin, moves or cancel,
 // nor anything refused or that ended as it began. Any number may heed; each is called as a subscriber is.
+//
+// CORE-09 stage 3 (CORE-09.A7; the owner's "Restored counts as changed (Recommended)", 2026-12-08): `open(project,
+// { changed: true })` puts a project in the store as changed: one restored from the browser, which no file holds. The
+// baseline is then none (null), so `changed()` stays true until a project is opened from a file: a restore is not a
+// step, so there is nothing to undo, and Undo after a later step gives back the restored project, still changed. Those
+// that heed hear the Open with `changed`, so autosave's mark follows. A refused Open changes nothing, the flag included.
 import type { Project } from '../../adapters/io/format';
 import { checkScene, type IdSource } from '../../core/model/scene';
 import { AT_START, FASTEST, SLOWEST, type Playback, type PlaybackHolder } from '../../player/transport/transport';
@@ -105,9 +111,13 @@ export interface Store extends PlaybackHolder {
   /**
    * An opened project replaces the one held: nothing selected, no steps to undo or redo, any open gesture closed. One
    * that is not plain data throws a TypeError, and one its declarations refuse is refused, before anything changes.
+   * `{ changed: true }` holds it as changed (a restored project, which no file holds: the header's stage 3 paragraph).
    */
-  open(project: Project): Outcome;
-  /** Whether the project held differs from the one the store started with or last opened (D276 (a)). */
+  open(project: Project, as?: OpenAs): Outcome;
+  /**
+   * Whether the project held differs from the one the store started with or last opened (D276 (a)); always true after
+   * an Open as changed, until the next Open.
+   */
   changed(): boolean;
   /** Calls `listener` after each step made, undone or redone, and each project opened; gives back the call that stops it. */
   heed(listener: (heard: Heard) => void): () => void;
@@ -124,8 +134,16 @@ export interface Stepped {
   readonly kind: 'commit' | 'undo' | 'redo';
 }
 
-/** What `heed` hears: a step, as `stepped` hears it, or a project opened (the project the store now holds). */
-type Heard = Stepped | { readonly kind: 'open'; readonly project: Project };
+/**
+ * What `heed` hears: a step, as `stepped` hears it, or a project opened (the project the store now holds, and whether
+ * it was opened as changed).
+ */
+type Heard = Stepped | { readonly kind: 'open'; readonly project: Project; readonly changed: boolean };
+
+/** How `open` holds a project: `changed`, one no file holds (a restored session), so `changed()` reads true. */
+interface OpenAs {
+  readonly changed?: boolean;
+}
 
 export interface StoreOptions {
   readonly project: Project;
@@ -184,8 +202,11 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
   if (invalid !== null) throw new RangeError('The editor’s store was given a project its declarations refuse.');
 
   let current = currentOf(held, NOTHING_SELECTED);
-  /** The project the store started with or last opened: `changed()` compares with it by identity. */
-  let baseline: Project = held;
+  /**
+   * The project the store started with or last opened: `changed()` compares with it by identity. None (null) after an
+   * Open as changed, so every project held differs from it.
+   */
+  let baseline: Project | null = held;
   let undoSteps: readonly Step[] = [];
   let redoSteps: readonly Step[] = [];
   let opened: Opened | null = null;
@@ -358,7 +379,8 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
       if (opened !== null) return refused({ why: 'gesture-open' });
       return travel(redoSteps, undoSteps, 'after') ?? refused({ why: 'nothing-to-redo' });
     },
-    open: (next) => {
+    open: (next, as) => {
+      const asChanged = as?.changed === true;
       const project = own(next);
       const invalidNext = problemsOf(project);
       if (invalidNext !== null) return refused(invalidNext);
@@ -366,10 +388,10 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
       undoSteps = [];
       redoSteps = [];
       current = currentOf(project, NOTHING_SELECTED);
-      baseline = project;
+      baseline = asChanged ? null : project;
       playback = AT_START;
       publish();
-      tellHeeders({ kind: 'open', project });
+      tellHeeders({ kind: 'open', project, changed: asChanged });
       return { ok: true, changed: true };
     },
     changed: () => (opened?.before.project ?? current.project) !== baseline,

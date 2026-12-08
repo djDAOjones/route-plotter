@@ -13,6 +13,7 @@ import { newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createTransport } from '../../player/transport/transport';
 import { setSceneSetting } from '../store/command';
 import { createStore } from '../store/store';
+import { createOpener } from '../shell/openLogic';
 import { AUTOSAVE_DELAY, AUTOSAVE_WORDS, startAutosave } from './autosave';
 import { createOffer, LOOKING_SAID_AFTER, OFFER_WORDS, takeInto } from './offerLogic';
 
@@ -42,7 +43,7 @@ function playerOf(store: ReturnType<typeof createStore>) {
 }
 
 /** One browser with sessions earlier tabs left (`left`: id to its hold, saved at 1000, 2000, …), and this tab's editor. */
-async function page(left: Record<string, number> = {}, options: { take?: 'refuses' | 'throws'; slow?: boolean } = {}) {
+async function page(left: Record<string, number> = {}, options: { take?: 'refuses' | 'throws' | 'store-refuses'; slow?: boolean } = {}) {
   const database = await openDatabase(fakeIndexedDb().factory);
   const state = { puts: false, deletes: false, keys: false };
   const faulty: Database = {
@@ -94,10 +95,15 @@ async function page(left: Record<string, number> = {}, options: { take?: 'refuse
   const said: { readonly message: string; readonly priority: string | undefined; readonly essential: boolean }[] = [];
   const player = playerOf(store);
   const into = takeInto({ store, player });
+  /** `takeInto` over the real store, given the restored project with its routes doubled: one its declarations refuse. */
+  const refusedByStore = takeInto({
+    store: { open: (project, as) => store.open({ ...project, scene: { ...project.scene, routes: [...project.scene.routes, ...project.scene.routes] } }, as) },
+    player,
+  });
   const offer = createOffer({
     recovery,
     autosave,
-    take: options.take === 'refuses' ? () => ({ ok: false }) : options.take === 'throws' ? () => { throw new Error('the store threw'); } : into,
+    take: options.take === 'refuses' ? () => ({ ok: false }) : options.take === 'throws' ? () => { throw new Error('the store threw'); } : options.take === 'store-refuses' ? refusedByStore : into,
     id: 'tab',
     announce: (message, priority, opts) => {
       said.push({ message, priority, essential: opts?.essential === true });
@@ -363,5 +369,98 @@ describe('the recovery offer: Keep for later and Discard (points 7 to 11)', () =
     offer.keep('b');
     expect(heard).toBe(2);
     expect(ids()).toEqual([]);
+  });
+});
+
+describe('a restored project counts as changed (CORE-09.A7, sub-chat 267: the owner’s “Restored counts as changed”)', () => {
+  /** What was asked of the page's question, and an opener over this tab's store whose file holds a hold of 3,000. */
+  function openerOf(p: Awaited<ReturnType<typeof page>>, answer: boolean) {
+    const asked: string[] = [];
+    const opener = createOpener({
+      store: p.store,
+      announce: () => undefined,
+      player: p.player,
+      decode: decodeHeader,
+      openProject: () => Promise.resolve({ ok: true, project: projectOf(3_000) }),
+      confirmReplace: (name) => {
+        asked.push(name);
+        return Promise.resolve(answer);
+      },
+    });
+    const file = { name: 'walk.zip', size: 4, arrayBuffer: () => Promise.resolve(new ArrayBuffer(4)) };
+    return { asked, open: () => opener.openFile(file) };
+  }
+  const timed = (p: Awaited<ReturnType<typeof page>>) => [...p.due.values()].filter((call) => call.ms === AUTOSAVE_DELAY).length;
+
+  it('Restore: the store and autosave read changed, there is no step to undo, and nothing is written twice or lost', async () => {
+    const p = await page({ a: 1_000 });
+    await p.offer.look();
+    p.store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+    expect(p.store.getState().undo).not.toBeNull();
+    await p.offer.restore('a');
+    expect(holdOf(p.store.getState().project)).toBe(1_000);
+    expect(p.store.changed()).toBe(true);
+    expect(p.autosave.read().changed).toBe(true);
+    // A restore is not a step: the step before it went with the tab's own project, as at any Open.
+    expect(p.store.getState().undo).toBeNull();
+    expect(p.store.undo().ok).toBe(false);
+    expect(p.store.changed()).toBe(true);
+    expect(p.autosave.read().changed).toBe(true);
+    // The restored session's record holds the project already: no write is timed for it.
+    expect(timed(p)).toBe(0);
+    await p.autosave.stop();
+    expect(await p.stored('a')).toBe(1_000);
+    expect(await p.stored('tab')).toBe(7_000);
+  });
+
+  it('Restore then a save to file: `saved()` clears autosave’s mark as before, and the next step sets it again', async () => {
+    const p = await page({ a: 1_000 });
+    await p.offer.look();
+    await p.offer.restore('a');
+    expect(p.autosave.read().changed).toBe(true);
+    p.autosave.saved();
+    expect(p.autosave.read().changed).toBe(false);
+    p.store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 1_500));
+    expect(p.autosave.read().changed).toBe(true);
+  });
+
+  it('Restore then Open answered “Cancel”: the question is asked, and the restored route stays, still changed', async () => {
+    const p = await page({ a: 1_000 });
+    await p.offer.look();
+    await p.offer.restore('a');
+    const { asked, open } = openerOf(p, false);
+    expect(await open()).toEqual({ kind: 'cancelled' });
+    expect(asked).toEqual(['walk.zip']);
+    expect(holdOf(p.store.getState().project)).toBe(1_000);
+    expect(p.store.changed()).toBe(true);
+    expect(p.autosave.read().changed).toBe(true);
+    await p.autosave.stop();
+    expect(await p.stored('a')).toBe(1_000);
+  });
+
+  it('Restore then Open answered yes: replaced, unchanged in the store and in autosave, and the record restored is not written over', async () => {
+    const p = await page({ a: 1_000 });
+    await p.offer.look();
+    await p.offer.restore('a');
+    const { asked, open } = openerOf(p, true);
+    expect(await open()).toEqual({ kind: 'opened' });
+    expect(asked).toEqual(['walk.zip']);
+    expect(holdOf(p.store.getState().project)).toBe(3_000);
+    expect(p.store.changed()).toBe(false);
+    expect(p.autosave.read().changed).toBe(false);
+    expect(timed(p)).toBe(0);
+    await p.autosave.stop();
+    expect(await p.stored('a')).toBe(1_000);
+  });
+
+  it('a restore that fails half-way (the store refuses the project) leaves the store and autosave unchanged', async () => {
+    const p = await page({ a: 1_000 }, { take: 'store-refuses' });
+    await p.offer.look();
+    await p.offer.restore('a');
+    expect(p.offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: false, message: OFFER_WORDS.notTaken }]);
+    expect(holdOf(p.store.getState().project)).toBe(4_000);
+    expect(p.store.changed()).toBe(false);
+    expect(p.autosave.read().changed).toBe(false);
+    expect([...p.locks.held]).toEqual([lockName('tab')]);
   });
 });

@@ -15,6 +15,9 @@
 // was written and `stop()` rejected (sub-chat 261's review). And `still(work)`, for the offer's Restore, which changes
 // the session the tab writes: what waits is written first, into the session the tab still has; `work` then runs with
 // no write made or timed (a step meanwhile waits, marked); then autosave goes on, writing what waits, if anything does.
+//
+// Sub-chat 267 (CORE-09.A7): a project opened as changed (a restore: store.ts) sets the mark instead of clearing it, and
+// still drops the write not yet made and schedules none: the restored session's record holds that project already.
 import { openDatabase } from '../../adapters/storage/indexeddb';
 import { createRecovery, type Recovery } from '../../adapters/storage/recovery';
 import type { Decode } from '../../adapters/io/images';
@@ -33,7 +36,7 @@ export const AUTOSAVE_WORDS = {
 
 /** What the shell and stage 3 read: whether the project changed since it was opened or saved, and any problem. */
 interface AutosaveState {
-  /** Changed since the project was opened or last saved to file (DEF-66). */
+  /** Changed since the project was opened from a file or last saved to file (DEF-66); a restored project reads changed. */
   readonly changed: boolean;
   /** Why changes are not being kept in the browser, in words a user can read; null while they are. */
   readonly problem: string | null;
@@ -145,7 +148,7 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
     if (heard.kind === 'open') {
       cancel();
       pending = null;
-      change({ changed: false });
+      change({ changed: heard.changed });
       return;
     }
     pending = heard.after.project;

@@ -16,7 +16,8 @@
 //    is ignored (two offers answered quickly make one answer). `busy` names the session and what is being done to it.
 // 4. Restore runs inside `autosave.still`: the tab's changes are written first into the session it still has, and no
 //    write is made while the session changes hands. If those changes could not be kept, nothing is restored and the
-//    words say why (v4 has no save to file yet: they would be lost). Then `recovery.restore`, then `take(project)`.
+//    words say why (v4 has no save to file yet: they would be lost). Then `recovery.restore`, then `take(project)`
+//    (`takeInto` holds it as changed: CORE-09.A7).
 //    Restored, the row goes, `restored()` counts one more and "Saved session restored" is said. The session the tab
 //    had before is let go by recovery, still saved, so it is offered at the next listing.
 // 5. A restore recovery refuses changes nothing: a session another tab has taken meanwhile, or one no longer there,
@@ -135,15 +136,16 @@ const REST: OfferState = Object.freeze({ looking: false, failed: null, sessions:
 type Failed = { readonly ok: false; readonly message: string; readonly restorable: boolean };
 
 /**
- * The page's default way of taking a restored project, as Open takes a file's: the store opens it, then the player is
- * sought to its play length, so the transport stands where the route is drawn (TST-05.1; openLogic.ts point 5).
+ * The page's default way of taking a restored project, as Open takes a file's: the store opens it, as changed (no file
+ * holds it, so Open asks before replacing it, and autosave's mark is set: CORE-09.A7), then the player is sought to its
+ * play length, so the transport stands where the route is drawn (TST-05.1; openLogic.ts point 5).
  */
 export function takeInto({ store, player }: {
   store: Pick<Store, 'open'>;
   player: Pick<Transport, 'seek' | 'length'>;
 }): (project: Project) => { readonly ok: boolean } {
   return (project) => {
-    if (!store.open(project).ok) return { ok: false };
+    if (!store.open(project, { changed: true }).ok) return { ok: false };
     try {
       player.seek(player.length());
     } catch {
