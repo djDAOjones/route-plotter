@@ -1,5 +1,18 @@
 {
   "permissions": {
+    "ask": [
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm add *)",
+      "Bash(pnpm add *)",
+      "Bash(yarn add *)",
+      "Bash(bun add *)",
+      "Bash(uv add *)",
+      "Bash(poetry add *)",
+      "Bash(cargo add *)",
+      "Bash(go get *)",
+      "Bash(gem install *)"
+    ],
     "deny": [
       "RemoteTrigger",
       "EnterWorktree",
@@ -18,26 +31,38 @@
       "Bash(npx --yes *)",
       "Bash(pip install *)",
       "Bash(brew *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push * +*)",
+      "Bash(git push --delete *)",
+      "Bash(git push * --delete *)",
+      "Bash(git push -d *)",
+      "Bash(git push * -d *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git branch -D *)",
       "Read(~/.ssh/**)",
       "Edit(~/.ssh/**)",
-      "Write(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Edit(~/.aws/**)",
-      "Write(~/.aws/**)",
       "Read(~/.gnupg/**)",
       "Edit(~/.gnupg/**)",
-      "Write(~/.gnupg/**)",
       "Read(~/.config/gcloud/**)",
       "Edit(~/.config/gcloud/**)",
-      "Write(~/.config/gcloud/**)",
       "Read(~/.claude/**)",
       "Edit(~/.claude/**)",
-      "Write(~/.claude/**)",
       "Read(~/.codex/**)",
       "Edit(~/.codex/**)",
-      "Write(~/.codex/**)",
       "Read(~/.npmrc/**)",
       "Edit(~/.npmrc/**)",
+      "Write(~/.ssh/**)",
+      "Write(~/.aws/**)",
+      "Write(~/.gnupg/**)",
+      "Write(~/.config/gcloud/**)",
+      "Write(~/.claude/**)",
+      "Write(~/.codex/**)",
       "Write(~/.npmrc/**)"
     ]
   },
@@ -130,6 +155,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/tools/handover.mjs\" --harness claude",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -144,5 +179,5 @@
       }
     ]
   },
-  "_pm_next_v3": "INTAKE ONLY: the network is open so official sources can be read for digests, whatever the Network line says for sessions. Run `claude --settings .claude/settings.intake.json`, with the owner present. Ordinary sessions use settings.json. Session hooks (3.15): SessionStart(compact) adds the re-read and session-end notice; tools/session.mjs on PostToolUse and the other SessionStart sources watches this session's context against the profile's Session line (200k tokens of context). They force nothing and cannot show that a re-read happened; where the client does not run them, or denies them the transcript, the Session line is an instruction only. Claude Code merges hooks from every settings file it loads, so with the project settings present each hook runs twice in intake; the sensor's state makes the second threshold notice silent, and the compaction notice repeats."
+  "_pm_next_v3": "INTAKE ONLY: the network is open so official sources can be read for digests, whatever the Network line says for sessions, and an edit to the rulebook does not ask, intake being where it is written; a package manager adding a package still asks. Run `claude --settings .claude/settings.intake.json`, with the owner present. Ordinary sessions use settings.json. Session hooks (3.15): SessionStart(compact) adds the re-read notice; tools/session.mjs on PostToolUse and the other SessionStart sources reports this session's context against the profile's Session line (300k tokens of context); tools/handover.mjs on SessionStart(startup|clear) shows a fresh chat the last session end in this checkout's Git history while it is current, and claims it for that chat in Git's common directory. They force nothing and cannot show that a re-read happened; where the client does not run them, or denies them the transcript, nothing reports the context and a fresh chat starts from the record. Claude Code merges hooks from every settings file it loads, so with the project settings present each hook runs twice in intake; the sensor's state makes the second threshold notice silent, and the compaction notice repeats."
 }
