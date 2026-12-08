@@ -204,4 +204,52 @@ describe('autosave (CORE-09 stage 2, DEF-66)', () => {
     const restored = await otherTab().restore('tab-a');
     expect(restored.ok && restored.project.scene.settings.clock.holdAtEndMs).toBe(4_000);
   });
+
+  it('a listener that throws stops nothing: the others are told, later steps are still written, and stop settles (stage 3)', async () => {
+    const { store, autosave, hand, landed, state } = await editor({ failing: true });
+    let told = 0;
+    autosave.subscribe(() => {
+      throw new Error('a listener of the page broke');
+    });
+    autosave.subscribe(() => {
+      told += 1;
+    });
+    // The step tells from the store's telling, the refused write from inside the chain of writes.
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 1_000));
+    hand.advance(AUTOSAVE_DELAY);
+    await vi.waitFor(() => { expect(autosave.read().problem).toBe(AUTOSAVE_WORDS.failed(AUTOSAVE_WORDS.writeRefused)); });
+    expect(told).toBe(2);
+    state.failing = false;
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 2_000));
+    hand.advance(AUTOSAVE_DELAY);
+    await landed(1);
+    await vi.waitFor(() => { expect(autosave.read().problem).toBeNull(); });
+    await expect(autosave.stop()).resolves.toBeUndefined();
+  });
+
+  it('still: what waits is written first, a step meanwhile is neither timed nor written, and it is written afterwards (stage 3)', async () => {
+    const { store, autosave, hand, puts, landed } = await editor();
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 1_000));
+    let during: { puts: number; waiting: number } | null = null;
+    const answer = await autosave.still(async () => {
+      const before = puts.length;
+      store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 2_000));
+      hand.advance(AUTOSAVE_DELAY * 3);
+      await Promise.resolve();
+      during = { puts: puts.length - before, waiting: hand.waiting() };
+      return 'done';
+    });
+    expect(answer).toBe('done');
+    // The step before it had landed by the time the work began; the step inside it waited, untimed.
+    expect(during).toEqual({ puts: 0, waiting: 0 });
+    expect(puts).toHaveLength(1);
+    expect(hand.waiting()).toBe(1);
+    hand.advance(AUTOSAVE_DELAY);
+    await landed(2);
+    // A work that throws still lets autosave go on.
+    await expect(autosave.still(() => Promise.reject(new Error('no')))).rejects.toThrow('no');
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 3_000));
+    expect(hand.waiting()).toBe(1);
+    await autosave.stop();
+  });
 });

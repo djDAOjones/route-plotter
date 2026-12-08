@@ -1,0 +1,367 @@
+// CORE-09 stage 3: the recovery offer's rule (offerLogic.ts) on the editor's real store, autosave and the player's
+// real transport, over stage 1's recovery with its database and locks as stand-ins and a timer moved by hand. What
+// focus, Escape and a press really do is the page's to prove once the offer is mounted.
+import { describe, expect, it, vi } from 'vitest';
+import type { Project } from '../../adapters/io/format';
+import { decodeHeader } from '../../adapters/io/fixtures';
+import { openDatabase } from '../../adapters/storage/indexeddb';
+import type { Store as Database } from '../../adapters/storage/indexeddb';
+import { lockName, STORES } from '../../adapters/storage/names';
+import { createRecovery, RECOVERY_WORDS, type Recovery } from '../../adapters/storage/recovery';
+import { fakeIndexedDb, memoryLocks } from '../../adapters/storage/standins';
+import { newRoute, newScene, type IdSource } from '../../core/model/scene';
+import { createTransport } from '../../player/transport/transport';
+import { setSceneSetting } from '../store/command';
+import { createStore } from '../store/store';
+import { AUTOSAVE_DELAY, AUTOSAVE_WORDS, startAutosave } from './autosave';
+import { createOffer, LOOKING_SAID_AFTER, OFFER_WORDS, takeInto } from './offerLogic';
+
+function counter(prefix: string): IdSource {
+  let n = 0;
+  return () => `${prefix}-${String((n += 1))}`;
+}
+
+/** A project told from the others by its hold at the end. */
+function projectOf(holdMs: number): Project {
+  const seed = counter(`seed${String(holdMs)}`);
+  const store = createStore({ project: { scene: { ...newScene(seed), routes: [newRoute(seed)] }, images: [] }, nextId: counter('n') });
+  store.dispatch(setSceneSetting('clock', 'holdAtEndMs', holdMs));
+  return store.getState().project;
+}
+const holdOf = (project: Project) => project.scene.settings.clock.holdAtEndMs;
+
+function playerOf(store: ReturnType<typeof createStore>) {
+  return createTransport({
+    frames: { request: () => 0, cancel: () => undefined },
+    holder: store,
+    inputs: () => ({ scene: store.getState().project.scene, seed: 1, size: { width: 1920, height: 1080 }, image: null }),
+    report: (error) => {
+      throw error;
+    },
+  });
+}
+
+/** One browser with sessions earlier tabs left (`left`: id to its hold, saved at 1000, 2000, …), and this tab's editor. */
+async function page(left: Record<string, number> = {}, options: { take?: 'refuses' | 'throws'; slow?: boolean } = {}) {
+  const database = await openDatabase(fakeIndexedDb().factory);
+  const state = { puts: false, deletes: false, keys: false };
+  const faulty: Database = {
+    ...database,
+    put: async (store, key, value) => {
+      if (state.puts) throw new Error('QuotaExceededError');
+      await database.put(store, key, value);
+    },
+    delete: async (store, key) => {
+      if (state.deletes && store === STORES.sessions) throw new Error('the delete failed');
+      await database.delete(store, key);
+    },
+    keys: async (store) => {
+      if (state.keys) throw new Error('the keys could not be read');
+      return database.keys(store);
+    },
+  };
+  const locks = memoryLocks();
+  const tab = () => createRecovery({ store: faulty, locks, decode: decodeHeader });
+  let savedAt = 0;
+  for (const [id, holdMs] of Object.entries(left)) {
+    const earlier = tab();
+    await earlier.start(id);
+    await earlier.write(projectOf(holdMs), (savedAt += 1000));
+    await earlier.stop();
+  }
+  const store = createStore({ project: projectOf(4_000), nextId: counter('new') });
+  let next = 0;
+  const due = new Map<number, { readonly call: () => void; readonly ms: number }>();
+  const timer = {
+    set: (call: () => void, ms: number) => {
+      due.set((next += 1), { call, ms });
+      return next;
+    },
+    clear: (handle: number) => {
+      due.delete(handle);
+    },
+  };
+  /** Runs every timed call of `ms` that still waits. */
+  const run = (ms: number) => {
+    for (const [handle, timed] of [...due]) if (timed.ms === ms && due.delete(handle)) timed.call();
+  };
+  const real = tab();
+  let release = () => undefined as void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const recovery: Recovery = options.slow === true ? { ...real, offers: async () => { await gate; return real.offers(); } } : real;
+  let clock = 9_000;
+  const autosave = startAutosave({ store, recovery, id: 'tab', now: () => (clock += 1), timer });
+  const said: { readonly message: string; readonly priority: string | undefined; readonly essential: boolean }[] = [];
+  const player = playerOf(store);
+  const into = takeInto({ store, player });
+  const offer = createOffer({
+    recovery,
+    autosave,
+    take: options.take === 'refuses' ? () => ({ ok: false }) : options.take === 'throws' ? () => { throw new Error('the store threw'); } : into,
+    id: 'tab',
+    announce: (message, priority, opts) => {
+      said.push({ message, priority, essential: opts?.essential === true });
+    },
+    timer,
+  });
+  /** What another tab, opened once this one has let everything go, restores `id` as: its hold, or the words. */
+  const stored = async (id: string) => {
+    const other = tab();
+    const restored = await other.restore(id);
+    await other.stop();
+    return restored.ok ? holdOf(restored.project) : restored.message;
+  };
+  const ids = () => offer.read().sessions.map((session) => session.id);
+  return { database, state, locks, tab, store, run, due, autosave, offer, said, player, stored, ids, release };
+}
+
+const told = (message: string, failure = false) => ({ message, priority: failure ? 'assertive' : 'polite', essential: true });
+
+describe('the recovery offer: looking (points 1, 2)', () => {
+  it('no sessions: nothing is held and nothing is said; the tab’s own session is never offered', async () => {
+    const { offer, said, store, run, autosave } = await page();
+    const rest = offer.read();
+    await offer.look();
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 5_000));
+    run(AUTOSAVE_DELAY);
+    await autosave.still(() => Promise.resolve());
+    await offer.look();
+    expect(offer.read()).toBe(rest);
+    expect(said).toEqual([]);
+  });
+
+  it('one and many: newest first, a session that cannot be restored kept with recovery’s words, said once, focus not taken', async () => {
+    const one = await page({ a: 1_000 });
+    await one.offer.look();
+    expect(one.said).toEqual([told('1 saved session was found.')]);
+    const { offer, said, database } = await page({ a: 1_000, b: 2_000, c: 3_000 });
+    await database.put(STORES.sessions, 'b', { savedAt: 2000, file: 'not a project' });
+    await offer.look();
+    expect(offer.read().sessions).toEqual([
+      { id: 'c', savedAt: 3000, restorable: true, message: null },
+      { id: 'b', savedAt: 2000, restorable: false, message: RECOVERY_WORDS.unreadable },
+      { id: 'a', savedAt: 1000, restorable: true, message: null },
+    ]);
+    expect(offer.read().focus).toBeNull();
+    expect(said).toEqual([told('3 saved sessions were found.')]);
+    // Restore is not offered for the kept one: asked anyway, nothing happens.
+    await offer.restore('b');
+    expect(offer.read().busy).toBeNull();
+    expect(said).toHaveLength(1);
+  });
+
+  it('a slow listing says it is looking only after a while, and the editor is used and autosaved meanwhile', async () => {
+    const { offer, store, run, autosave, release, stored, said } = await page({ a: 1_000 }, { slow: true });
+    const looked = offer.look();
+    expect(offer.read().looking).toBe(false);
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 5_000));
+    run(AUTOSAVE_DELAY);
+    await autosave.still(() => Promise.resolve());
+    run(LOOKING_SAID_AFTER);
+    expect(offer.read().looking).toBe(true);
+    expect(offer.read().sessions).toEqual([]);
+    // An answer while the listing runs is ignored (point 3).
+    offer.keep('a');
+    release();
+    await looked;
+    expect(offer.read().looking).toBe(false);
+    expect(offer.read().sessions.map((session) => session.id)).toEqual(['a']);
+    expect(said).toEqual([told(OFFER_WORDS.found(1))]);
+    await autosave.stop();
+    expect(await stored('tab')).toBe(5_000);
+  });
+
+  it('a listing that rejects is said in words that say what next, and Look again finds the sessions', async () => {
+    const { offer, state, said, due } = await page({ a: 1_000 });
+    state.keys = true;
+    await expect(offer.look()).resolves.toBeUndefined();
+    expect(offer.read()).toMatchObject({ looking: false, failed: OFFER_WORDS.listFailed, sessions: [] });
+    expect(OFFER_WORDS.listFailed).toMatch(/Look again, or reload the page\.$/);
+    expect(said).toEqual([told(OFFER_WORDS.listFailed, true)]);
+    expect(due.size).toBe(0);
+    state.keys = false;
+    await offer.look();
+    expect(offer.read()).toMatchObject({ failed: null, focus: { session: 'a' } });
+  });
+});
+
+describe('the recovery offer: Restore (points 3 to 6)', () => {
+  it('restores into the editor, with the tab’s own changes written first and the transport where Open leaves it (TST-05.1)', async () => {
+    const { offer, store, player, said, locks, stored, autosave, ids } = await page({ a: 1_000, b: 2_000 });
+    await offer.look();
+    // A step not yet written when Restore is pressed: it belongs to the tab's session, not the one restored.
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+    await offer.restore('a');
+    expect(holdOf(store.getState().project)).toBe(1_000);
+    expect(offer.restored()).toBe(1);
+    expect(ids()).toEqual(['b']);
+    expect(offer.read()).toMatchObject({ busy: null, focus: { session: 'b' } });
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.restored));
+    expect([...locks.held]).toEqual([lockName('a')]);
+    // TST-05.1: the transport stands at the end, where the route is drawn in full, paused, as after Open.
+    const reference = createStore({ project: store.getState().project, nextId: counter('r') });
+    const end = playerOf(reference);
+    end.seek(end.length());
+    expect(player.length()).toBeGreaterThan(0);
+    expect(store.playback()).toEqual(reference.playback());
+    expect(store.playback().playing).toBe(false);
+    // A step after the restore is written to the session restored.
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 1_500));
+    await autosave.stop();
+    expect(await stored('tab')).toBe(7_000);
+    expect(await stored('a')).toBe(1_000);
+  });
+
+  it('changes the browser could not keep are not replaced: nothing is restored, and the words say why', async () => {
+    const { offer, store, state, run, autosave, said, locks } = await page({ a: 1_000 });
+    await offer.look();
+    state.puts = true;
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+    run(AUTOSAVE_DELAY);
+    await vi.waitFor(() => { expect(autosave.read().problem).not.toBeNull(); });
+    await offer.restore('a');
+    const words = OFFER_WORDS.unkept(AUTOSAVE_WORDS.failed(AUTOSAVE_WORDS.writeRefused));
+    expect(offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: true, message: words }]);
+    expect(said.at(-1)).toEqual(told(words, true));
+    expect(holdOf(store.getState().project)).toBe(7_000);
+    expect([...locks.held]).toEqual([lockName('tab')]);
+  });
+
+  it('a session another tab takes while the offer is open leaves the list, with recovery’s words, on Restore and on Discard', async () => {
+    const { offer, tab, said, ids, store } = await page({ a: 1_000, b: 2_000, c: 3_000 });
+    await offer.look();
+    const other = tab();
+    await other.restore('c');
+    await other.stop();
+    const second = tab();
+    await second.restore('c');
+    await offer.restore('c');
+    expect(ids()).toEqual(['b', 'a']);
+    expect(offer.read().focus).toEqual({ session: 'b' });
+    expect(said.at(-1)).toEqual(told(RECOVERY_WORDS.sessionTaken, true));
+    expect(holdOf(store.getState().project)).toBe(4_000);
+    const third = tab();
+    await third.restore('a');
+    offer.askDiscard('a');
+    await offer.answerDiscard(true);
+    expect(ids()).toEqual(['b']);
+    expect(said.at(-1)).toEqual(told(RECOVERY_WORDS.sessionTaken, true));
+  });
+
+  it('a record Open refuses stays, kept, with recovery’s words and no Restore; a refused lock leaves Restore offered', async () => {
+    const { offer, database, said, locks, stored, store } = await page({ a: 1_000 });
+    await offer.look();
+    const record = await database.get(STORES.sessions, 'a');
+    await database.put(STORES.sessions, 'a', { savedAt: 1000, file: 'not a project' });
+    await offer.restore('a');
+    expect(offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: false, message: RECOVERY_WORDS.unreadable }]);
+    expect(offer.read().focus).toEqual({ session: 'a' });
+    expect(said.at(-1)).toEqual(told(RECOVERY_WORDS.unreadable, true));
+    expect([...locks.held]).toEqual([lockName('tab')]);
+    expect(holdOf(store.getState().project)).toBe(4_000);
+    expect(await stored('a')).toBe(RECOVERY_WORDS.unreadable);
+    await database.put(STORES.sessions, 'a', record);
+    const refusing = await page({ a: 1_000 });
+    await refusing.offer.look();
+    const request = refusing.locks.request.bind(refusing.locks);
+    refusing.locks.request = (name, o, callback) => (name === lockName('a') ? Promise.reject(new Error('SecurityError')) : request(name, o, callback));
+    await refusing.offer.restore('a');
+    expect(refusing.offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: true, message: RECOVERY_WORDS.locksRefused }]);
+  });
+
+  it.each(['refuses', 'throws'] as const)('a restore that fails half-way (the editor %s the project) gives the session back: no later write lands over it', async (take) => {
+    const { offer, store, run, autosave, locks, said, stored } = await page({ a: 1_000 }, { take });
+    await offer.look();
+    await offer.restore('a');
+    expect(offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: false, message: OFFER_WORDS.notTaken }]);
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.notTaken, true));
+    expect(offer.restored()).toBe(0);
+    expect([...locks.held]).toEqual([lockName('tab')]);
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+    run(AUTOSAVE_DELAY);
+    await autosave.stop();
+    expect(await stored('a')).toBe(1_000);
+    expect(await stored('tab')).toBe(7_000);
+  });
+
+  it('two offers answered quickly make one answer: the second, and Keep for later and Discard meanwhile, are ignored', async () => {
+    const { offer, store, ids, said } = await page({ a: 1_000, b: 2_000 });
+    await offer.look();
+    const first = offer.restore('a');
+    expect(offer.read().busy).toEqual({ id: 'a', doing: 'restoring' });
+    const second = offer.restore('b');
+    offer.keep('b');
+    offer.askDiscard('b');
+    await Promise.all([first, second]);
+    expect(holdOf(store.getState().project)).toBe(1_000);
+    expect(ids()).toEqual(['b']);
+    expect(offer.read().asking).toBeNull();
+    expect(said.map((one) => one.message)).toEqual([OFFER_WORDS.found(2), OFFER_WORDS.restored]);
+  });
+});
+
+describe('the recovery offer: Keep for later and Discard (points 7 to 11)', () => {
+  it('Keep for later takes the row out, changes nothing in storage, and names where focus goes', async () => {
+    const { offer, ids, said, stored } = await page({ a: 1_000, b: 2_000 });
+    await offer.look();
+    offer.keep('a');
+    expect(ids()).toEqual(['b']);
+    expect(offer.read().focus).toEqual({ session: 'b' });
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.kept));
+    offer.keep('b');
+    expect(offer.read().focus).toEqual({ session: null });
+    expect(await stored('a')).toBe(1_000);
+    expect(await stored('b')).toBe(2_000);
+  });
+
+  it('Discard asks first: cancelled changes nothing; confirmed deletes the session and says so', async () => {
+    const { offer, ids, said, database } = await page({ a: 1_000, b: 2_000 });
+    await offer.look();
+    await offer.answerDiscard(true);
+    offer.askDiscard('b');
+    expect(offer.read().asking).toBe('b');
+    await offer.answerDiscard(false);
+    expect(offer.read().asking).toBeNull();
+    expect(said.at(-1)).toEqual({ message: OFFER_WORDS.discardCancelled, priority: undefined, essential: false });
+    expect(await database.keys(STORES.sessions)).toEqual(['a', 'b']);
+    offer.askDiscard('b');
+    const discarding = offer.answerDiscard(true);
+    expect(offer.read()).toMatchObject({ asking: null, busy: { id: 'b', doing: 'discarding' } });
+    await discarding;
+    expect(await database.keys(STORES.sessions)).toEqual(['a']);
+    expect(ids()).toEqual(['a']);
+    expect(offer.read()).toMatchObject({ busy: null, focus: { session: 'a' } });
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.discarded));
+  });
+
+  it('a Discard the browser refuses is said in words that say what next; the session stays, still offered', async () => {
+    const { offer, state, said, database } = await page({ a: 1_000 });
+    await offer.look();
+    state.deletes = true;
+    offer.askDiscard('a');
+    await expect(offer.answerDiscard(true)).resolves.toBeUndefined();
+    expect(offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: true, message: OFFER_WORDS.discardFailed }]);
+    expect(offer.read()).toMatchObject({ busy: null, focus: { session: 'a' } });
+    expect(OFFER_WORDS.discardFailed).toMatch(/Try again, or reload the page\.$/);
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.discardFailed, true));
+    expect(await database.keys(STORES.sessions)).toEqual(['a']);
+  });
+
+  it('a listener that throws, and a queue that throws, stop nothing', async () => {
+    const { offer, ids } = await page({ a: 1_000, b: 2_000 });
+    let heard = 0;
+    offer.subscribe(() => {
+      throw new Error('a listener of the page broke');
+    });
+    const stop = offer.subscribe(() => {
+      heard += 1;
+    });
+    await offer.look();
+    offer.keep('a');
+    expect(heard).toBe(2);
+    stop();
+    offer.keep('b');
+    expect(heard).toBe(2);
+    expect(ids()).toEqual([]);
+  });
+});
