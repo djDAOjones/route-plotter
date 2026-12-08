@@ -138,23 +138,26 @@
 //    here, but one that could start play from a pause must not be handed.
 //
 // The split (a move only): the points above stay whole here, where other files cite them as "dom.ts point N". Point
-// 1's code is ./geometry.ts; point 2's, and `holdOnPicture`, ./pen.ts. All of it is still exported from here, below,
-// so no importer changes.
+// 1's code is ./geometry.ts; point 2's, and `holdOnPicture`, ./pen.ts; the bindings on the page now and the questions
+// asked of them (`dragOpen`, `cancelDrag`, `zoomNow`, the menu's key, "Move"'s wait), ./live.ts. All of it is still
+// exported from here, below, so no importer changes.
 import { canvasToImage, imageToCanvas } from '../../core/geometry/transform';
 import { NOTHING_SELECTED } from '../store/selection';
 import type { Store } from '../store/store';
 import { deletePoints, duplicatePoints, movePoints } from './commands';
 import { DUPLICATE_OFFSET } from '../../core/model/commands/editing';
 import { inCssPixels, type Geometry } from './geometry';
-import { bindPointer, type PointerBinding } from './gesture';
+import { bindPointer } from './gesture';
 import { hitTest } from './hit';
 import { hoverOf, type HoverHolder } from './hover';
+import { live, silent, tellMove, zoomNow, type Say } from './live';
 import { menuSelection, type MoveRequest } from './menu';
 import { holdOnPicture, penTap, toggleTap } from './pen';
 import type { Modifiers, Pixel, PointerInput } from './pointer';
 import { allSelected, MOVE_WORDS, moveAsked } from './words';
 
 export { inCssPixels, MARKER_HALF, recordGeometry, type Geometry } from './geometry';
+export { cancelDrag, cancelMove, dragOpen, isMenuKey, moveWaiting, openMenuByKey, startMove, watchMove, zoomNow, type Say } from './live';
 export { holdOnPicture, penTap, toggleTap } from './pen';
 
 /** What `bindCanvas` reads of a pointer event: a real PointerEvent on the page, a plain object in Node. */
@@ -212,84 +215,6 @@ export interface CanvasBindingOptions<E extends PointerFields> {
   readonly lineMenu?: (open: LineMenuOpen) => void;
   /** What pauses the play, called on a press on the picture while the store plays (point 11); none, nothing is called. */
   readonly pause?: () => void;
-}
-
-/** Where a line for the page's one status area goes (points 7 and 10); by default, nowhere. */
-export type Say = (words: string) => void;
-const silent: Say = () => undefined;
-
-/**
- * The bindings on the page now, each with what ends its press as a blur does, so that keydown.ts can ask whether a drag
- * is open (point 4) and cancel it (point 5), with the zoom of the frame its canvas last drew (point 8), and with its
- * "Move" wait (point 10).
- */
-const live = new Map<
-  PointerBinding,
-  {
-    readonly blur: () => void;
-    readonly zoom: () => number | undefined;
-    readonly menu: () => boolean;
-    readonly startMove: (move: MoveRequest, say: Say) => boolean;
-    readonly endMove: (said: boolean) => boolean;
-    readonly moving: () => boolean;
-  }
->();
-
-/** Who is told when a "Move" wait starts (true) and ends (false) (point 10): the page's crosshair. */
-const moveWatchers = new Set<(waiting: boolean) => void>();
-const tellMove = (waiting: boolean): void => {
-  for (const call of [...moveWatchers]) call(waiting);
-};
-
-/** Starts "Move"'s wait on a bound canvas (point 10), `say` told its prompt; true when one started it. */
-export function startMove(move: MoveRequest, say: Say = silent): boolean {
-  return [...live.values()].some((each) => each.startMove(move, say));
-}
-
-/** Whether a "Move" wait is open on any bound canvas now (point 10). */
-export const moveWaiting = (): boolean => [...live.values()].some((each) => each.moving());
-
-/** Cancels every "Move" wait (point 10), saying "Move cancelled"; true when one was open, and Escape is then taken. */
-export function cancelMove(): boolean {
-  let cancelled = false;
-  for (const each of [...live.values()]) if (each.endMove(true)) cancelled = true;
-  return cancelled;
-}
-
-/** Tells `call` each time a "Move" wait starts or ends (point 10); gives back what stops telling it. */
-export function watchMove(call: (waiting: boolean) => void): () => void {
-  moveWatchers.add(call);
-  return () => {
-    moveWatchers.delete(call);
-  };
-}
-
-/** The zoom of the frame the first bound canvas last drew, the nudge's divisor (point 8); 1 with none drawn or bound. */
-export const zoomNow = (): number => [...live.values()][0]?.zoom() ?? 1;
-
-/** Whether a drag is open on any bound canvas now. */
-export const dragOpen = (): boolean => [...live.keys()].some((binding) => binding.state().phase === 'dragging');
-
-/** Whether a key press is the menu's key (point 9): the ContextMenu key, or Shift+F10 with no other modifier. */
-export function isMenuKey(press: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'>): boolean {
-  if (press.key === 'ContextMenu') return true;
-  return press.key === 'F10' && press.shiftKey && !press.altKey && !press.ctrlKey && !press.metaKey;
-}
-
-/** Opens the point's menu on the last-selected point from the keyboard (point 9); true when a bound canvas opened it. */
-export function openMenuByKey(): boolean {
-  return [...live.values()].some(({ menu }) => menu());
-}
-
-/** Cancels every drag open on a bound canvas (point 5); true when one was open, and Escape is then taken. */
-export function cancelDrag(): boolean {
-  let cancelled = false;
-  for (const [binding, { blur }] of [...live]) {
-    if (binding.state().phase !== 'dragging') continue;
-    blur();
-    cancelled = true;
-  }
-  return cancelled;
 }
 
 type Kind = Exclude<PointerInput['kind'], 'blur'>;
