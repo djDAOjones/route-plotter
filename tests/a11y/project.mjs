@@ -6873,6 +6873,49 @@ const PROJECT = {
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"`);
       },
     },
+    {
+      // 2.5.5 (CORE-12 stage 3, hand-over 266's finding 1; the owner's answer to FINDING-264, 8 Dec 2026, "Kit asks for
+      // large size (Recommended)"): the scene panel's ten targets, measured on the page. A project with a fixed length
+      // opened, so the Fixed length field is shown and all ten are there: the switch "Show image", the sliders "Tint"
+      // and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start" and "Hold at end",
+      // the fields "Width" and "Height" and the slider "Frames a second". At the run's own window and at 320 px wide,
+      // each brought into view: the panel's sections hold those ten targets and no other, each one's own box is 44 px
+      // or more both ways, and a press at its centre lands on it. (The state test "target size: shell" reads the
+      // shell at rest, where the Fixed length field is not shown.) A planted fault (the kit's field at Carbon's
+      // default size, 40 px) turns it red alone.
+      name: 'scene-panel-targets',
+      method: 'j-forms',
+      rows: ['2.5.5'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        const window0 = page.viewportSize();
+        const read = [];
+        for (const wide of [window0.width, 320]) {
+          await page.setViewportSize({ width: wide, height: window0.height });
+          await twoFrames(page);
+          const met = await page.evaluate((sel) => [...document.querySelectorAll('.panel__section')].flatMap((s) => [...s.querySelectorAll(sel)]).map((e) => {
+            e.scrollIntoView({ block: 'center' });
+            const r = e.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
+          }), TARGET);
+          const where = `at ${wide} px wide`;
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
+          for (const t of met) {
+            if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
+            if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
+          }
+          const least = met.reduce((a, b) => (Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a), met[0]);
+          if (least) read.push(`${where} the smallest #${least.id}, ${Math.round(least.w)} by ${Math.round(least.h)} px`);
+        }
+        await page.setViewportSize(window0);
+        record('2.5.5', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+      },
+    },
   ],
   // Extended depth (stage 4), read by `npm run a11y:extended`: VoiceOver journeys through Guidepup (each a state, the rows
   // it claims among those listing vo, steps of { next }, { previous }, { act }, { interact }, { stopInteracting },
