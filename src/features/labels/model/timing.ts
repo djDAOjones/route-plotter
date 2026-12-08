@@ -7,6 +7,7 @@
 // points, in the order the core's timing reaches them, once for a timeline (the labels keep it while the timeline is
 // unchanged, CORE-15 stage 2); at a moment, how far the lead has walked is one more pass each way, and each stop's
 // opacity is then read off them. Written for the labels alone: one feature never reaches another's code (D148).
+import { cubicOut, quadIn } from '../../../core/geometry/easing';
 import type { Timeline } from '../../../core/timing/timeline';
 
 /** v3's TEXT_LABEL.FADE_DURATION (v3/src/config/constants.js:410), a share of the walk's moving time (D203). */
@@ -17,12 +18,6 @@ const NO_BASE_MS = 10_000;
 
 /** v3's first stop: one whose progress is at most this share of the way (TextLabelService.js:341). */
 const FIRST = 0.001;
-
-/** v3's Easing.cubicOut (v3/src/utils/Easing.js:30–33). */
-const cubicOut = (t: number) => (t - 1) ** 3 + 1;
-
-/** v3's Easing.quadIn (Easing.js:17–19). */
-const quadIn = (t: number) => t * t;
 
 /** The fade out, `pastMs` on from where it starts (TextLabelService.js:369–376, 391–399). */
 const fadeOut = (pastMs: number, windowMs: number) => (pastMs >= windowMs ? 0 : quadIn(1 - pastMs / windowMs));
