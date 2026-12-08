@@ -28,8 +28,9 @@ describe('the Video export section', () => {
   it('shows the size held at its limits, as typed text the browser does not correct', () => {
     const { width, height } = EXPORT.settings;
     const html = drawn(width.max, height.min, 25);
-    expect(html).toContain(`<input id="export-width" type="text" class="cds--text-input" inputMode="decimal" value="${String(width.max)}"/>`);
-    expect(html).toContain(`<input id="export-height" type="text" class="cds--text-input" inputMode="decimal" value="${String(height.min)}"/>`);
+    // Carbon's large size, 48 px, over the house's 44 px target (FINDING-264): the class is the kit's field asking for it.
+    expect(html).toContain(`<input id="export-width" type="text" class="cds--text-input cds--text-input--lg cds--layout--size-lg" inputMode="decimal" value="${String(width.max)}"/>`);
+    expect(html).toContain(`<input id="export-height" type="text" class="cds--text-input cds--text-input--lg cds--layout--size-lg" inputMode="decimal" value="${String(height.min)}"/>`);
   });
 
   it('gives the frame rate the model’s own range, at each limit', () => {

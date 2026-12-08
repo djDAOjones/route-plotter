@@ -3,6 +3,9 @@
 // Escape is `escape()`, and goes no further when there was typed text to give up (one key, one effect: DEF-13.1).
 // Carbon's `TextInput` and not its `NumberInput`, which keeps and corrects a value of its own (D181): `type="text"`
 // with `inputMode="decimal"`, so the text stays exactly as typed (DEF-97).
+// CORE-12, stage 3 (the owner's answer to FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)"): Carbon's
+// large size, 48 px high, as the kit's choice asks for, since Carbon's default is 40 px, under the house's 44 px target
+// (WCAG 2.5.5); the first page to show a field measures it (tests/a11y/project.mjs, the scene panel's targets).
 import { TextInput } from '@carbon/react';
 import { useCallback, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { createNumberField, type NumberField, type Setting } from './controls';
@@ -57,6 +60,7 @@ export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
     <TextInput
       id={id}
       labelText={labelText}
+      size="lg"
       type="text"
       inputMode="decimal"
       value={shown.text}
