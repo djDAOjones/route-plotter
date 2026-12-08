@@ -203,7 +203,8 @@ export function renameKey(key: string, composing: boolean, shift = false): 'save
  *  gives back every line ending as LF; a label read from a file may hold CRLF or a lone CR. The parts the edit left
  *  alone (the longest run the draft shares with the label's start, and with its end) keep the label's own endings, in
  *  order; a line break typed in the edited middle takes the label's first ending. A label with only LF endings, or
- *  none, is the draft as it stands. */
+ *  none, is the draft as it stands. Round 4 of that count, finding 1: a break next to a lone CR is written CRLF, so
+ *  the two never merge into one on reading; and a result that would not read back as the draft is the draft. */
 export function restoreBreaks(original: string, draft: string): string {
   const ends = original.match(/\r\n|\r|\n/g) ?? [];
   if (ends.every((end) => end === '\n')) return draft;
@@ -222,17 +223,39 @@ export function restoreBreaks(original: string, draft: string): string {
     const char = draft[at];
     if (char !== '\n') {
       out += char;
-    } else if (at < head) {
-      out += ends[made] ?? '\n';
-      made += 1;
-    } else if (at >= draft.length - tail) {
-      out += ends[kept] ?? '\n';
-      kept += 1;
     } else {
-      out += first;
+      let end: string;
+      if (at < head) {
+        end = ends[made] ?? '\n';
+        made += 1;
+      } else if (at >= draft.length - tail) {
+        end = ends[kept] ?? '\n';
+        kept += 1;
+      } else {
+        end = first;
+      }
+      out += end === '\n' && out.endsWith('\r') ? '\r\n' : end;
     }
   }
-  return out;
+  return out.replace(/\r\n?/g, '\n') === draft ? out : draft;
+}
+
+/** A rename's label and what is wrong with it, if anything (Codex round 4 of the count begun again, finding 3): the
+ *  draft with the label's own endings put back (restoreBreaks), then its length (labelProblem), then the room Save has
+ *  for it (renameRoom). The field asks it on Enter, and again at each change while it shows a problem, so the problem
+ *  shown is always the draft's own. */
+export function renameCheck(
+  project: Project,
+  routeId: string,
+  point: { readonly id: string; readonly label: string },
+  draft: string,
+  limit: number,
+): { label: string; problem: string | null } {
+  const label = restoreBreaks(point.label, draft);
+  const long = labelProblem(label.length, limit);
+  if (long !== null) return { label, problem: long };
+  const room = renameRoom(project, routeId, point.id, label);
+  return { label, problem: room === null ? null : roomProblem(room) };
 }
 
 /** How long after its up a pointer's owed click is waited for, in ms: a tap's click follows its touchend within about

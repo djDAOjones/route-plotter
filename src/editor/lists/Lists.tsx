@@ -34,9 +34,7 @@ import {
   clickPointer,
   routeClick,
   routeKey,
-  renameRoom,
-  restoreBreaks,
-  roomProblem,
+  renameCheck,
   routeName,
   watchPress,
   type Anchor,
@@ -519,11 +517,22 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     const away = (event: Event) => {
       if (event.target instanceof Element && event.target.closest('.rp-lists') === null) anchor.current = null;
     };
+    // Round 4 of that count, finding 2: focus that goes to nothing (a blur, a row taken away) moves no focusin; once
+    // the move is over, focus not in the lists sets the anchor aside. The window losing focus leaves the active
+    // element where it was, so that keeps it.
+    const gone = () => {
+      setTimeout(() => {
+        const now = document.activeElement;
+        if (now === null || now.closest('.rp-lists') === null) anchor.current = null;
+      }, 0);
+    };
     document.addEventListener('focusin', away);
     document.addEventListener('pointerdown', away);
+    document.addEventListener('focusout', gone);
     return () => {
       document.removeEventListener('focusin', away);
       document.removeEventListener('pointerdown', away);
+      document.removeEventListener('focusout', gone);
     };
   }, []);
   if (route === undefined) {
@@ -595,6 +604,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   // One look-up a row, not a search of the selection each (astra's finding 1: 10,000 points chosen).
   const picked = new Set(state.selection.route === route.id ? state.selection.points : []);
   const renamed = stands && rename !== null ? route.points.findIndex((point) => point.id === rename.on.point) : -1;
+  // Round 4 of the count begun again, finding 3: while the field shows a problem, each change asks again, so the
+  // problem shown is always the draft's own (a shorter draft may still be too large to save; New line may cure one).
+  const recheck = (problem: string | null, draft: string) => {
+    const point = route.points[renamed];
+    if (problem === null || point === undefined) return null;
+    return renameCheck(store.getState().project, route.id, point, draft, LIMITS.textLength).problem;
+  };
   const finishRename = (index: number) => {
     setRename(null);
     requestAnimationFrame(() => {
@@ -672,11 +688,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           invalidText={rename.problem ?? undefined}
           onChange={(event) => {
             const draft = event.target.value;
-            setRename((now) => {
-              if (now === null) return now;
-              const fits = labelProblem(draft.length, LIMITS.textLength) === null;
-              return { ...now, draft, problem: now.problem !== null && fits ? null : now.problem };
-            });
+            setRename((now) => (now === null ? now : { ...now, draft, problem: recheck(now.problem, draft) }));
           }}
           onKeyDown={(event) => {
             const point = route.points[renamed];
@@ -687,18 +699,19 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             if (act === 'save') {
               // Round 3 of the count begun again, finding 3: the text area shows every line ending as LF; the label's
               // own endings are put back where the edit left them (restoreBreaks).
-              const label = restoreBreaks(point.label, rename.draft);
-              // Round 9, finding 4: a label that would take the project past what Save writes is refused here, with
-              // why, rather than leaving a project Save refuses (renameRoom). A label past the length limit is the
-              // store's to refuse, with its own words (labelProblem).
-              const room =
-                labelProblem(label.length, LIMITS.textLength) === null
-                  ? renameRoom(store.getState().project, route.id, point.id, label)
-                  : null;
-              if (room !== null) {
-                const words = roomProblem(room);
-                setRename({ ...rename, problem: words });
-                announce(words);
+              // Round 9, finding 4: a label past the length limit (labelProblem), or one that would take the project
+              // past what Save writes (renameRoom), is refused here, with why, rather than leaving a project Save
+              // refuses (renameCheck).
+              const { label, problem } = renameCheck(
+                store.getState().project,
+                route.id,
+                point,
+                rename.draft,
+                LIMITS.textLength,
+              );
+              if (problem !== null) {
+                setRename({ ...rename, problem });
+                announce(problem);
                 return;
               }
               const outcome = store.dispatch(renameStop(route.id, point.id, label));
@@ -740,7 +753,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             const start = at?.selectionStart ?? rename.draft.length;
             const end = at?.selectionEnd ?? start;
             const draft = `${rename.draft.slice(0, start)}\n${rename.draft.slice(end)}`;
-            setRename({ ...rename, draft });
+            setRename({ ...rename, draft, problem: recheck(rename.problem, draft) });
             requestAnimationFrame(() => {
               field.current?.focus();
               field.current?.setSelectionRange(start + 1, start + 1);

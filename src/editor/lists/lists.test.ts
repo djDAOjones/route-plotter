@@ -29,6 +29,7 @@ import {
   watchPress,
   renameKey,
   renameStands,
+  renameCheck,
   restoreBreaks,
   routeClick,
   routeKey,
@@ -102,6 +103,12 @@ describe('renaming a stop', () => {
     expect(restoreBreaks('a\r\nb\rc\nd', 'a\nb\nc\nd')).toBe('a\r\nb\rc\nd');
     expect(restoreBreaks('a\r\nb\rc\nd', 'a\nb\nX\nc\nd')).toBe('a\r\nb\rX\r\nc\nd');
     expect(restoreBreaks('Gate\r\nNorth', 'Gate\nNorth\nQuay')).toBe('Gate\r\nNorth\r\nQuay');
+    // Round 4 of the count begun again, finding 1: a break next to a lone CR never merges with it, so a blank line
+    // typed beside one is kept, and the label reads back as the draft.
+    const merged = restoreBreaks('A\rB\nC', 'A\nX\n\nC');
+    expect(merged.replace(/\r\n?/g, '\n')).toBe('A\nX\n\nC');
+    expect(merged).toBe('A\rX\r\r\nC');
+    expect(restoreBreaks('A\rB', 'A\n\nB').replace(/\r\n?/g, '\n')).toBe('A\n\nB');
     // A label with only LF, or none, is the draft as it stands.
     expect(restoreBreaks('Gate\nNorth', 'Gate\nNorth\nQuay')).toBe('Gate\nNorth\nQuay');
     expect(restoreBreaks('Gate', 'Gate\nNorth')).toBe('Gate\nNorth');
@@ -511,5 +518,14 @@ describe('a rename measured as it is written (round 1 of the count begun again)'
     expect((await saveProject(next, decodeHeader)).ok).toBe(false);
     // A label no longer as text or as written is not measured: B's for A's.
     expect(renameRoom(near, route.id, first.id, 'B'.repeat(100_000))).toBeNull();
+    // Round 4 of the count begun again, finding 3: the check the field asks at each change while it shows a problem.
+    // A shorter draft still too large keeps the problem; one that fits clears it; one too long says so.
+    const tooLarge = roomProblem('its routes and settings would need more than 15 MB');
+    expect(renameCheck(near, route.id, first, quotes, 100_000)).toEqual({ label: quotes, problem: tooLarge });
+    expect(renameCheck(near, route.id, first, '"'.repeat(99_000), 100_000).problem).toBe(tooLarge);
+    expect(renameCheck(near, route.id, first, 'B'.repeat(100_000), 100_000).problem).toBeNull();
+    expect(renameCheck(near, route.id, first, 'B'.repeat(100_001), 100_000).problem).toBe(
+      labelProblem(100_001, 100_000),
+    );
   }, 60_000);
 });

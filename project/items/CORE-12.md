@@ -102,3 +102,7 @@ Open question: None.
   focus leaves the lists, a New line button gives a label's line break
   without Shift+Enter, and a label keeps its own line endings; in the
   decision of this date.
+- 2026-12-08 — Round 4 of that count: no blank line lost beside a lone
+  CR, the anchor set aside when focus goes to nothing, and the rename's
+  problem asked again at each change while it shows; in the decision of
+  this date.

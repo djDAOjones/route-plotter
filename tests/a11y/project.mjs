@@ -6186,7 +6186,25 @@ const PROJECT = {
         await page.keyboard.press('F2');
         const saved = (await field.count()) ? await field.inputValue() : null;
         if (saved !== 'North\nGate') wrong.push(`"North", New line, "Gate" and Enter saved ${JSON.stringify(saved)}, not "North\\nGate"`);
-        if (await field.count()) await page.keyboard.press('Escape');
+        // Round 4 of the count begun again, finding 3: a label of 100,001 characters is refused on Enter; all of it
+        // chosen and replaced by New line, the field shows no problem, its draft now within the limit.
+        if (await field.count()) {
+          await field.fill('a'.repeat(100_001));
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const refused = await field.getAttribute('aria-invalid');
+          await field.evaluate((e) => e.setSelectionRange(0, e.value.length));
+          await line.scrollIntoViewIfNeeded();
+          const again = await centreOf(line);
+          await pointer.down(again.x, again.y);
+          await pointer.up();
+          await page.waitForTimeout(150);
+          const cured = { value: await field.inputValue(), invalid: await field.getAttribute('aria-invalid') };
+          if (refused !== 'true') wrong.push(`100,001 characters and Enter left aria-invalid ${JSON.stringify(refused)}`);
+          else if (cured.value !== '\n' || cured.invalid === 'true') wrong.push(`the refused draft, all chosen and replaced by New line, read ${JSON.stringify(cured)}: the field still showed the old problem for a draft within the limit`);
+          await field.focus();
+          await page.keyboard.press('Escape');
+        }
         record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'a label\'s line break by the pointer: "New line" (44 px or more) beside the rename field adds nothing while pressed and, let go, puts a break at the caret and focus back in the field; "North", New line, "Gate" and Enter save "North\\nGate"');
       },
     },
@@ -6304,6 +6322,19 @@ const PROJECT = {
         await page.waitForTimeout(100);
         if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`with focus gone from the rename field to the preview, Select all there and Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's anchor outlived focus leaving the lists by the field`);
         if (await renaming.count()) { await renaming.focus(); await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
+        // Round 4 of that count, finding 2: focus that goes to nothing. Space on Stop 1 and Shift+Down choose both; the
+        // row is blurred, focus on the page, with no focusin or press; Select all; Shift+Up from Stop 2 keeps both.
+        await rows.nth(0).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Shift+ArrowDown');
+        await rows.nth(1).evaluate((e) => e.blur());
+        await page.waitForTimeout(50);
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.waitForTimeout(100);
+        await rows.nth(1).focus();
+        await page.keyboard.press('Shift+ArrowUp');
+        await page.waitForTimeout(100);
+        if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`with focus gone from Stop 2's row to nothing, Select all and Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's anchor outlived focus leaving the lists`);
         // Codex round 3, finding 4: the one route, already chosen, its row focused: Up (on the first row), Down (on the
         // last), Home and End each land on it, and keep both stops chosen and focus on the row.
         const both = ['Stop 1 [selected]', 'Stop 2 [selected]'], route = page.locator(ROUTE_OPTION).first();
