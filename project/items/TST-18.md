@@ -13,18 +13,18 @@ test, as an item of its own.
 
 ## Acceptance criteria
 
-- [ ] That one test is given a longer timeout, in the form its sibling
+- [x] That one test is given a longer timeout, in the form its sibling
   `src/adapters/io/project.property.test.ts` uses (`}, 60_000);`).
-- [ ] No case, run count, seed or assertion of the file changes; no
+- [x] No case, run count, seed or assertion of the file changes; no
   other test and no product code changes.
-- [ ] The file passes alone, and `node scripts/gate.mjs` is green on
+- [x] The file passes alone, and `node scripts/gate.mjs` is green on
   the head.
 
 ## Now
 
 Updated: 2026-12-09
 
-Next step: give the test its timeout and close.
+Next step: None.
 
 Open question: None.
 
