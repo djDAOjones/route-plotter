@@ -110,3 +110,10 @@ Open question: None.
   effort: the draft opens with LF endings, so New line lands at its
   caret, and untouched lines keep their endings; a label's drawn line
   breaks are wish CORE-12.5; in the decision of this date.
+- 2026-12-09 — Stage 3, built ahead of the drive: the scene panel, with
+  Background and Timing under Settings and Video export under Export,
+  ten controls of the kit's; a number field's refusal described and said
+  in the status region, the switch's drawn, and typed text dropped when
+  another project opens, on the owner's answers; assumptions A6 to A22,
+  wish CORE-12.7, and FINDING-272 (the preview's line under a pixel
+  wide) open, the owner's, in the decision of this date.
