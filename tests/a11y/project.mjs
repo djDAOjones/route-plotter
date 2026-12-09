@@ -5268,14 +5268,14 @@ const PROJECT = {
     {
       // 2.1.1 (CORE-06, brief 126, rulings BB and BC; brief 125's BA): the arrow keys nudge the selected points, from
       // the keyboard alone. In pen-drawn, as edit-keys begins (Tab to the preview box, End, Escape), then Cmd/Ctrl+A,
-      // with the rings both read by ringsAt (over 120 pixels each at the taps). The step is 0.5% of the picture over the
+      // with the rings both read by ringsAt (over 100 pixels each at the taps, RINGED). The step is 0.5% of the picture over the
       // zoom (dom.ts NUDGE, NUDGE_FURTHER 2%), in image fractions; the zoom in pen-drawn was read by a probe, not assumed
       // (PROBE-126/mut/probe-1.txt: three presses moved the rings' peak 6 px on a 396 px picture, 3 × 0.005 × 396: zoom
       // 1), and image fractions across are converted by the ratio the copies' reading uses (edit-keys: height over width).
-      // (1) ArrowRight three times at once: each tap's ring reads 1.5% of the picture right (over 120 pixels) and the old
-      // place under half that. (2) One Undo (by keyboard: the dispatch closes the burst before Undo runs, so no wait):
+      // (1) ArrowRight three times at once: each tap's ring reads 1.5% of the picture right (over 100 pixels) and the old
+      // place under two thirds that (LEFT). (2) One Undo (by keyboard: the dispatch closes the burst before Undo runs, so no wait):
       // the whole canvas (pixels' hash) reads as before (1): three presses, one step. (3) Shift+ArrowDown: each ring
-      // reads 2% lower, the old place under half. (4) A wait past NUDGE_QUIET_MS (400 ms), ArrowLeft once, one Undo: the
+      // reads 2% lower, the old place under two thirds. (4) A wait past NUDGE_QUIET_MS (400 ms), ArrowLeft once, one Undo: the
       // canvas reads as after (3): a press after the quiet is a step of its own. (5) The page's listener (keydown.ts's
       // `onElse`, registered for pointerdown and focusout): first a reference, ArrowRight once, a wait past 400 ms, the
       // canvas read (one step from (3)), Undo. Then ArrowRight once; a pointer press on the page where nothing else
@@ -5298,10 +5298,24 @@ const PROJECT = {
         const press = async (key) => { await page.keyboard.press(key); await settle(); };
         const box = await boxOf(page);
         const across = box.height / box.width;
+        // CORE-12 stage 3: a ring at its place reads over 100 pixels (it was 120). The ring stands 4 units out from the
+        // marker's edge, and the marker's radius is 8 reference pixels, of a frame's short edge of 1080 (renderScale, D126),
+        // so it shrinks with the box: with the scene panel in the right column the preview is 512 by 288 at 1280 by 800
+        // (it was 777 by 437 with the lists alone, 704 by 396 at brief 126), the ring's radius 6.1 px (7.2, 6.9), and
+        // its inner edge falls inside ringsAt's band of 5 to 9 units. Probed (PROBE-272/probe-preview-2.txt): after
+        // Cmd+A 123 and 119 at the taps (147 and 146 at brief 124), 115 and 104 at 1 and 2 px off, 80 to 91 at 3 px. 120
+        // was four fifths of the ring at its place and under its reading 2 px off (131); 100 is both again: the same
+        // rule, the new geometry. The old place reads under two thirds of the new (it was half): the step is a share of
+        // the picture, so three presses (1.5%) now move a ring 4.3 px (they moved it 6 px at brief 126), while the ring's
+        // band, in units, is as wide as it was; a ring 4 and 5 px off reads 70 and 55 (probed), 66 and 64 at the taps
+        // after the three presses, half of 122 and 123 being 61. Half, at this size, asks a ring moved 4.6 px of a 4.3 px
+        // move; two thirds asks 3.3 px, so two presses of the three (2.9 px) still fail it.
+        const RINGED = 100;
+        const LEFT = 2 / 3;
         const moved = (dx, dy) => TAPS.map(([fx, fy]) => [fx + dx * across, fy + dy]);
         const ringsMoved = async (to, what) => {
           const [there, before] = [await ringsAt(page, to), await ringsAt(page, TAPS)];
-          return there.some((n) => n <= 120) || before.some((n, i) => n >= (there[i] ?? 0) / 2) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over 120) and ${JSON.stringify(before)} at the taps (each under half)`] : [];
+          return there.some((n) => n <= RINGED) || before.some((n, i) => n >= (there[i] ?? 0) * LEFT) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over ${RINGED}) and ${JSON.stringify(before)} at the taps (each under two thirds)`] : [];
         };
         const wrong = [];
         let tabs = 0;
@@ -5311,7 +5325,7 @@ const PROJECT = {
         await press('Escape');
         await press(`${COMMAND}+a`);
         const all = await ringsAt(page, TAPS);
-        if (all.some((n) => n <= 120)) wrong.push(`after Cmd+A the taps' rings read ${JSON.stringify(all)} pixels, not both over 120`);
+        if (all.some((n) => n <= RINGED)) wrong.push(`after Cmd+A the taps' rings read ${JSON.stringify(all)} pixels, not both over ${RINGED}`);
         const start = await hash();
         // (1) Three quick presses.
         for (let n = 0; n < 3; n += 1) await page.keyboard.press('ArrowRight');
