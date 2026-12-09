@@ -34,6 +34,8 @@ export interface Frame {
   readonly scale: number;
   readonly view: View | null;
   readonly images: ReadonlyMap<string, CanvasImageSource>;
+  /** Canvas pixels to a CSS pixel, set by the editor's preview alone (FINDING-272, Joe: "1, pass pixel ratio"); never in an export or the player. */
+  readonly pixelRatio?: number;
 }
 
 /** One module's drawing in one layer, from its evaluation. Declared as a method, so a list may hold any module's. */

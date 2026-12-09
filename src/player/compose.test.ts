@@ -88,9 +88,11 @@ describe('compose', () => {
     // What it is asked with names no asker: a field added to the request fails to compile here.
     const asked: Record<keyof FrameRequest, true> = {
       scene: true, sceneMs: true, seed: true, size: true, image: true, surface: true, viewing: true, overlays: true,
-      images: true,
+      images: true, pixelRatio: true,
     };
-    expect(Object.keys(asked)).toHaveLength(9);
+    // CORE-12 stage 3 (FINDING-272; Joe, "1, pass pixel ratio"): `pixelRatio`, canvas pixels to a CSS pixel, names no
+    // asker either; only the editor's preview sets it, and the line module floors its width by it.
+    expect(Object.keys(asked)).toHaveLength(10);
     // What it gives each module names none either, whether the frame has a further zoom and overlays or not.
     const given: string[][] = [];
     const catalogue = {
@@ -103,6 +105,15 @@ describe('compose', () => {
     const shape = ['leadStart', 'lines', 'marks', 'points'];
     const scene = ['contentEndMs', 'scale', 'seed', 'settings', 'timeMs', 'travellerAt'];
     expect(given).toEqual([route, shape, scene, route, shape, scene]);
+  });
+
+  test('the frame carries the request’s pixel ratio as given, and has none where the request has none', () => {
+    // CORE-12 stage 3 (FINDING-272): the editor's preview alone sets it; an export's or the player's frame never holds the key.
+    const seen: [boolean, number | undefined][] = [];
+    const catalogue = { route: [routeModule('a', { lines: (_context, _value, frame) => { seen.push(['pixelRatio' in frame, frame.pixelRatio]); } })], scene: [] };
+    draw(catalogue, request(sceneOf(1)));
+    draw(catalogue, request(sceneOf(1), { pixelRatio: 2 }));
+    expect(seen).toEqual([[false, undefined], [true, 2]]);
   });
 
   test('the same time, state and seed give the same frame, line for line', () => {
