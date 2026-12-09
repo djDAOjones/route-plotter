@@ -3522,7 +3522,9 @@ const PROJECT = {
       // nothing, letters and 1e3, the whole number past each end and 1500.5 are each refused, the words shown under
       // the field, the field marked aria-invalid and the words tied by Carbon with aria-errormessage (read as the
       // field's error message), the typed text and focus kept. Whether the words are also in the field's accessible
-      // description is computed and said, not required: Carbon ties them by aria-errormessage alone. The error
+      // description is computed and said, not required here: CORE-12 stage 3 (FINDING-270's second point, the owner's
+      // "Announce it, as stage 1 does (Recommended)"): the kit's field now names them by aria-describedby as well, and
+      // panel-field-error-announced requires it, with their saying in the status region. The error
       // clears on Escape, which gives the held value back, and as soon as the text is typed over; each end of the
       // range, and a value within it, is taken.
       name: 'fields-and-status',
@@ -3610,7 +3612,7 @@ const PROJECT = {
             if (taken.value !== text || taken.invalid || taken.tied || taken.error || !taken.focus) panelProblems.push(`${text} entered in "${s.label}" read ${JSON.stringify(taken)}: not taken, with no error and focus kept`);
           }
         }
-        const errorWhere = inDescription.has(true) ? (inDescription.has(false) ? 'for some refusals also in the field\'s accessible description and for others not' : 'also in the field\'s accessible description') : 'not in the field\'s accessible description (the field has no aria-describedby), so read only where aria-errormessage is read';
+        const errorWhere = inDescription.has(true) ? (inDescription.has(false) ? 'for some refusals also in the field\'s accessible description and for others not' : 'also in the field\'s accessible description, named by its aria-describedby (the owner\'s answer to FINDING-270; panel-field-error-announced requires it and hears them said)') : 'not in the field\'s accessible description (the field has no aria-describedby), so read only where aria-errormessage is read';
         const fieldProblems = [
           renameHelp !== RENAME_HELP && `the rename field's help reads ${JSON.stringify(renameHelp)}, not ${JSON.stringify(RENAME_HELP)}, visible and tied to it by aria-describedby`,
           !onlySwitch && `${fields} field(s), at rest ${rest.join(', ')}; the shell has twelve, the route list, the timeline, the scene panel's nine and the switch in Help: write the check that reaches each other one's help`,
@@ -7949,6 +7951,10 @@ const PROJECT = {
           if (!typing.includes(s.id)) continue;
           await typeOver(page, s.id, s.past[1]);
           await tab();
+          // CORE-12 stage 3 (FINDING-270's second point): each refusal is now said in the status region and held there
+          // for the queue's 2 s, so three in a row outlast `opens`'s wait for quiet; each saying is let end here, so
+          // the region is quiet before the open, as before (panel-field-error-announced hears the saying itself).
+          await quiet(page);
         }
         for (const s of fields) {
           const got = await fieldReads(page, s.id);
@@ -8004,6 +8010,98 @@ const PROJECT = {
         record('2.5.7', !dragWrong.length, dragWrong.length ? dragWrong.join('; ') : `the scene panel's five sliders, each a drag of its thumb along its track, each with a single-pointer way with the same result: ${PANEL_SLIDERS.map((id) => `${drags.get(id).name} (${drags.get(id).text})`).join('; ')}`);
         const ok = !problems.length && found.length === PANEL.length;
         record('2.5.2', ok, ok ? `the scene panel's ${found.length} controls, each by its id: ${found.join('; ')}` : problems.join('; ') || `${found.length} of the panel's ${PANEL.length} controls walked`);
+      },
+    },
+    {
+      // CORE-12 stage 3 (3.3.1, 4.1.3; FINDING-270's second point, the owner's "Announce it, as stage 1 does
+      // (Recommended)"): a scene panel number field's refusal is described and said. A project with a fixed length
+      // opened, so the panel's three number fields are shown, and the status region let come back to empty. A watcher
+      // on the page writes down every text put into a live region (LIVE: the status region, any alert, anything
+      // aria-live), so a doubled saying shows. In each field ("Fixed length (milliseconds)", "Width (pixels)",
+      // "Height (pixels)"): the whole number past its lower end typed and entered. The field is marked aria-invalid,
+      // the range's words are shown under it, its aria-describedby names the element that shows them and its computed
+      // accessible description holds them; the status region says those very words, focus staying in the field. Once
+      // the region is empty again, Tab leaves the field with the same text, refused again with the same words still
+      // shown: nothing at all is said, in those words or any other (the assumption 272's coordinator wrote for the
+      // owner's answer: a refusal is said as it begins, or when its words change). Then a value the field takes,
+      // entered: the field is no longer marked, the words are gone from under it and from its description, and nothing
+      // is said after it (the status message itself times out with the queue's hold, as stage 1's does, and the
+      // region is required empty within 5 s of the refusal). In all, each field's live regions written exactly once:
+      // the refusal's words, into the status region; any other text, or the words again, fails 4.1.3 with its words.
+      // 3.3.1: the error is identified, in text, to whoever reads the field's description. 4.1.3: it is said in the
+      // status region without moving focus. A field not refused or not taking a good value fails both; not described
+      // fails 3.3.1; not said, or said twice, fails 4.1.3. Planted faults each turn it red alone (PROBE-272/plants):
+      // the description left out (3.3.1); the status message left out (4.1.3); the refusal said again each time the
+      // same text is refused (4.1.3); the repeated refusal said in other words (4.1.3; the cold review's R1).
+      name: 'panel-field-error-announced',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        await open('shell');
+        const wrong = [], told = [], described = [], said1 = [];
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the open');
+        // Every text put into a live region, in order, with whether that region is the status region.
+        await page.evaluate(([live, st]) => {
+          window.__heard = [];
+          const last = new WeakMap();
+          new MutationObserver(() => {
+            for (const n of document.querySelectorAll(live)) {
+              const text = (n.textContent ?? '').replace(/\s+/g, ' ').trim();
+              if (last.get(n) !== text) { last.set(n, text); if (text) window.__heard.push({ status: n.matches(st), text }); }
+            }
+          }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+        }, [LIVE, STATUS]);
+        const heard = () => page.evaluate(() => window.__heard.splice(0));
+        // The texts the field's aria-describedby names, joined, as the page shows them.
+        const describedBy = (id) => page.evaluate((i) => (document.getElementById(i)?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((d) => (document.getElementById(d)?.textContent ?? '').replace(/\s+/g, ' ').trim()).join(' '), id);
+        for (const s of PANEL.filter((f) => f.kind === 'field')) {
+          const field = page.locator(`#${s.id}`), words = s.range, bad = s.past[0];
+          const holds = new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+          const problems = [], undescribed = [], unsaid = [];
+          await heard();
+          await typeOver(page, s.id, bad);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const refused = await fieldReads(page, s.id), by = await describedBy(s.id);
+          const inDescription = await expect(field).toHaveAccessibleDescription(holds, { timeout: 1000 }).then(() => true, () => false);
+          const saidIt = await comesToWords(page, words);
+          if (!refused?.invalid || refused.error !== words || !refused.focus) problems.push(`${bad} entered read ${JSON.stringify(refused)}: not marked aria-invalid with ${JSON.stringify(words)} shown under it and focus kept`);
+          if (!by.includes(words) || !inDescription) undescribed.push(`refused, its aria-describedby names ${JSON.stringify(by)} and its accessible description ${inDescription ? 'holds' : 'does not hold'} the words shown, ${JSON.stringify(words)}`);
+          if (!saidIt) unsaid.push(`refused, the status region read ${JSON.stringify(await said(page))}, never ${JSON.stringify(words)}`);
+          if (!(await quiet(page))) unsaid.push('the status region did not come back to empty after the refusal');
+          // What the refusal wrote, up to here: its words once, into the status region, and nothing else.
+          const first = await heard(), ours = first.filter((h) => h.text === words);
+          if (ours.length !== 1 || !ours[0].status) unsaid.push(`the words were written into a live region ${ours.length} times (${JSON.stringify(ours)}), not once into the status region`);
+          const besides = first.filter((h) => h.text !== words || !h.status);
+          if (besides.length) unsaid.push(`with the refusal, a live region also said ${JSON.stringify(besides)}`);
+          await page.keyboard.press('Tab');
+          await page.waitForTimeout(600);
+          // Refused again with the same words still shown: nothing at all is said, in those words or any other.
+          const onLeaving = await heard();
+          if (onLeaving.length) unsaid.push(`refused again on leaving, a live region said ${JSON.stringify(onLeaving)}: not nothing`);
+          const again = await fieldReads(page, s.id);
+          if (!again?.invalid || again.error !== words || again.focus) problems.push(`Tab with ${bad} still in it read ${JSON.stringify(again)}: not left, refused with the same words`);
+          await typeOver(page, s.id, s.good);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const taken = await fieldReads(page, s.id), byAfter = await describedBy(s.id);
+          const cleared = await expect(field).not.toHaveAccessibleDescription(holds, { timeout: 1000 }).then(() => true, () => false);
+          if (!taken || taken.invalid || taken.error !== '' || taken.value !== s.good) problems.push(`${s.good} entered read ${JSON.stringify(taken)}: not taken with the error gone`);
+          if (byAfter.includes(words) || !cleared) undescribed.push(`taken, its aria-describedby still names ${JSON.stringify(byAfter)} or its accessible description still holds ${JSON.stringify(words)}`);
+          await page.waitForTimeout(600);
+          // The good value taken: no message of the refusal, and nothing else said, comes after it either.
+          const later = await heard();
+          if (later.length) unsaid.push(`after ${s.good} was taken, a live region said ${JSON.stringify(later)}: not nothing`);
+          // Not shown or not taken fails both rows; not described fails 3.3.1; not said, or said twice, fails 4.1.3.
+          if (problems.length || undescribed.length) wrong.push(`"${s.label}": ${[...problems, ...undescribed].join('; ')}`);
+          if (problems.length || unsaid.length) told.push(`"${s.label}": ${[...problems, ...unsaid].join('; ')}`);
+          if (!problems.length && !undescribed.length) described.push(`"${s.label}": ${bad} refused, ${JSON.stringify(words)} under it and in its description (aria-describedby); ${s.good} taken, the words gone from both`);
+          if (!problems.length && !unsaid.length) said1.push(`"${s.label}": ${bad} refused, ${JSON.stringify(words)} said once in the status region, focus kept; refused again on leaving with the same words, nothing at all said; nothing said after ${s.good} was taken`);
+          await quiet(page);
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `each refusal in the scene panel's three number fields identified in text, under the field and as its description: ${described.join('; ')}`);
+        record('4.1.3', !told.length, told.length ? told.join('; ') : `each refusal in the scene panel's three number fields said once in the one status region, focus kept, into no other live region: ${said1.join('; ')}`);
       },
     },
   ],

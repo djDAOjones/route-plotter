@@ -178,6 +178,52 @@ describe('point 2: text typed is kept until committed or given up (DEF-97)', () 
   });
 });
 
+describe('a refusal is told once, as it begins (CORE-12 stage 3, FINDING-270: said in the status region)', () => {
+  it('tells a refusal’s words once; the same words refused again while still shown tell nothing', () => {
+    const setting = handmade(5);
+    setting.refuseSet.add(99);
+    const told: string[] = [];
+    const field = createNumberField(setting, undefined, (why) => told.push(why));
+    field.type('99');
+    expect(field.commit()).toEqual({ ok: false, why: 'not 99' });
+    // Enter refused, then leaving the field with the same text: the same refusal, still shown.
+    expect(field.commit()).toEqual({ ok: false, why: 'not 99' });
+    expect(told).toEqual(['not 99']);
+    expect(field.shown().problem).toBe('not 99');
+  });
+
+  it('tells again when a new refusal begins after typing cleared the last, or when the words change', () => {
+    const setting = handmade(5);
+    setting.refuseSet.add(99);
+    const told: string[] = [];
+    const field = createNumberField(setting, undefined, (why) => told.push(why));
+    field.type('99');
+    field.commit();
+    field.type('99');
+    field.commit();
+    expect(told).toEqual(['not 99', 'not 99']);
+    field.type('abc');
+    field.commit();
+    expect(told).toEqual(['not 99', 'not 99', NOT_A_NUMBER]);
+  });
+
+  it('tells nothing of a commit taken, an Escape, or a field with no one to tell', () => {
+    const setting = handmade(5);
+    setting.refuseSet.add(99);
+    const told: string[] = [];
+    const field = createNumberField(setting, undefined, (why) => told.push(why));
+    field.type('7');
+    expect(field.commit().ok).toBe(true);
+    field.type('99');
+    field.escape();
+    expect(field.commit()).toEqual({ ok: true, changed: false });
+    expect(told).toEqual([]);
+    const silent = createNumberField(setting);
+    silent.type('99');
+    expect(silent.commit()).toEqual({ ok: false, why: 'not 99' });
+  });
+});
+
 describe('point 2: text typed for a project since replaced is given up, as Escape gives it up (FINDING-269)', () => {
   /** A hand-made setting that says its opening; `open(held)` is another project opened under it, holding `held`. */
   function opened(held: number) {

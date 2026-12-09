@@ -10,9 +10,20 @@
 // not entered is given up when another project is opened under the field, as Escape gives it up, so the field shows
 // the opened project's value and leaving it enters nothing. The rule is the logic's (controls.ts, point 2); this file
 // only draws again at an opening.
+// CORE-12, stage 3 (the owner's answer to FINDING-270's second point, 8 Dec 2026, "Announce it, as stage 1 does
+// (Recommended)"): a refused field is described by its error, `aria-describedby` naming Carbon's own error `<div>`
+// (which has no role, so the description adds no live announcement of its own), as well as tied by Carbon's
+// `aria-errormessage`; and the refusal's words, the very words under the field, are said once in the shell's one
+// status region, through the announcer the panel hands down (`FieldAnnouncer`, set by the scene panel from the page's
+// session as the lists are handed theirs). When to say them is the logic's (controls.ts, `refused`). The description
+// goes with the error; the status message is the queue's, and times out as stage 1's does.
 import { TextInput } from '@carbon/react';
-import { useCallback, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
+import type { Announce } from './announce';
 import { createNumberField, type NumberField, type Setting } from './controls';
+
+/** The announcer a number field says its refusals through: the shell's one status region. None, nothing is said. */
+export const FieldAnnouncer = createContext<Announce | undefined>(undefined);
 
 interface FieldProps {
   /** The field's id; its label is tied to it. */
@@ -32,7 +43,12 @@ export interface SettingFieldProps extends FieldProps {
 export function SettingField({ id, labelText, setting, format }: SettingFieldProps) {
   // One field for one `Setting`, whatever `format` is passed: a new formatter (an inline one, drawn again) must not
   // drop text being typed (DEF-97), so it is used when drawing, not when the field is made.
-  const field = useMemo(() => createNumberField(setting), [setting]);
+  // The page's announcer is one function for the page's life, so the field is made once for its setting as before.
+  const announce = useContext(FieldAnnouncer);
+  const field = useMemo(
+    () => createNumberField(setting, undefined, announce === undefined ? undefined : (why) => { announce(why); }),
+    [setting, announce],
+  );
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useCallback(() => setting.read(), [setting]);
   useSyncExternalStore(subscribe, read, read);
@@ -54,6 +70,9 @@ interface ViewProps extends FieldProps {
 export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
   const [, drawAgain] = useReducer((n: number) => n + 1, 0);
   const shown = field.shown(format);
+  // Carbon's error `<div>`, under the field while it is refused (its id is Carbon's, `<id>-error-msg`). Only set while
+  // refused, so a field's own helper text, where Carbon gives one, is not taken away at rest.
+  const described = shown.problem === null ? {} : { 'aria-describedby': `${id}-error-msg` };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter') {
       field.commit();
@@ -75,6 +94,7 @@ export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
       value={shown.text}
       invalid={shown.problem !== null}
       invalidText={shown.problem ?? undefined}
+      {...described}
       onChange={(event) => {
         field.type(event.target.value);
         drawAgain();

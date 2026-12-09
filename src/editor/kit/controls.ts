@@ -453,14 +453,24 @@ export interface NumberField {
  * A number field's logic over `setting`; `format` writes the value held as the field shows it. Its one state is the
  * text being typed, null while none is, which opening of a project it was typed under (point 2), and why that text's
  * last commit was refused. Reading what it shows, or committing, gives up text typed under an opening since replaced.
+ * `refused`, given, is told a refusal's words once, as the refusal begins (CORE-12 stage 3: the owner's answer to
+ * FINDING-270, "Announce it, as stage 1 does (Recommended)", so the page says them in its status region): when the
+ * field showed no refusal before the commit, or showed other words. A commit refused again with the same words still
+ * showing (Enter refused, then leaving the field with the same text) tells it nothing; typing clears the refusal, so
+ * the next refusal is a new one.
  */
-export function createNumberField(setting: Setting, format: (value: number) => string = String): NumberField {
+export function createNumberField(
+  setting: Setting,
+  format: (value: number) => string = String,
+  refused?: (why: string) => void,
+): NumberField {
   let typed: string | null = null;
   let problem: string | null = null;
   /** The opening `typed` was typed under; undefined for a setting that names none. */
   let under: number | undefined;
 
   const refuse = (why: string): Result => {
+    if (problem !== why) refused?.(why);
     problem = why;
     return { ok: false, why };
   };

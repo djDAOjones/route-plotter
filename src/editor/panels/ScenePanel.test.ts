@@ -4,11 +4,12 @@
 // every ask, one for each field the scene's modules hold, and says which opening of a project it is read from, so a
 // number field gives up text typed for a project since replaced (FINDING-269). The look (nothing clipped, B-02; no capitals by CSS, J-16) is
 // for the page's run to prove: a test here never reads source text (TST-11).
-import { createElement } from 'react';
+import { createElement, useContext } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { newScene, type IdSource } from '../../core/model/scene';
 import { createNumberField, editOfOne } from '../kit/controls';
+import { FieldAnnouncer, NumberFieldView, SettingField } from '../kit/SettingField';
 import { createStore, type Store } from '../store/store';
 import { ScenePanel } from './ScenePanel';
 import { fittedOf, type SceneSection } from './sections';
@@ -160,5 +161,54 @@ describe('the scene panel’s settings', () => {
     expect(zoom.read()).toBe(400);
     expect(store.undo().ok).toBe(true);
     expect(zoom.read()).toBe(100);
+  });
+});
+
+// CORE-12 stage 3 (FINDING-270's second point, the owner's "Announce it, as stage 1 does (Recommended)"): a refused
+// panel field is described by its error words (aria-describedby naming Carbon's error element, which has no role, so
+// it is no second live announcement), and the panel hands its announcer to its fields; the page's run hears it said.
+describe('a panel number field’s refusal, described and handed the announcer', () => {
+  const attribute = (html: string, name: string) => new RegExp(`<input[^>]* ${name}="([^"]*)"`).exec(html)?.[1];
+
+  it('is described by its error words while refused, and by nothing at rest or once the error goes', () => {
+    const store = storeOf();
+    const field = createNumberField(fittedOf(store).export.width);
+    const draw = () => renderToStaticMarkup(createElement(NumberFieldView, { id: 'export-width', labelText: 'Width (pixels)', field }));
+    expect(attribute(draw(), 'aria-describedby')).toBeUndefined();
+    field.type('99');
+    const refused = field.commit();
+    if (refused.ok) throw new Error('99 pixels was taken');
+    const html = draw();
+    expect(attribute(html, 'aria-describedby')).toBe('export-width-error-msg');
+    expect(attribute(html, 'aria-invalid')).toBe('true');
+    const error = /<div([^>]*) id="export-width-error-msg"[^>]*>([^<]*)</.exec(html);
+    expect(error?.[2]).toBe(refused.why);
+    expect(error?.[1]).not.toMatch(/role=|aria-live=/);
+    field.type('1280');
+    expect(field.commit().ok).toBe(true);
+    expect(attribute(draw(), 'aria-describedby')).toBeUndefined();
+  });
+
+  it('hands every section the announcer it is given, and none when it is given none', () => {
+    const said = (words: string) => words;
+    const reads = (announce?: (words: string) => string) => {
+      function Reader() {
+        const got = useContext(FieldAnnouncer);
+        return createElement('p', null, got === undefined ? 'none' : got === said ? 'the one given' : 'another');
+      }
+      const sections: readonly SceneSection[] = [{ id: 'one', title: 'First things', slot: 'panels', draw: () => createElement(Reader) }];
+      return renderToStaticMarkup(createElement(ScenePanel, { store: storeOf(), sections, slot: 'panels', ...(announce ? { announce } : {}) }));
+    };
+    expect(reads(said)).toContain('the one given');
+    expect(reads()).toContain('none');
+  });
+
+  it('a SettingField drawn in the panel is the same field at rest as before: no description, no error', () => {
+    const store = storeOf();
+    const html = renderToStaticMarkup(
+      createElement(FieldAnnouncer, { value: () => undefined }, createElement(SettingField, { id: 'export-height', labelText: 'Height (pixels)', setting: fittedOf(store).export.height })),
+    );
+    expect(attribute(html, 'aria-describedby')).toBeUndefined();
+    expect(html).not.toContain('export-height-error-msg');
   });
 });
