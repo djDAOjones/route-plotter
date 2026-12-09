@@ -7695,8 +7695,8 @@ const PROJECT = {
     {
       // 3.3.1 (CORE-12 stage 3, FINDING-270, option A): a refusal in the scene panel's number fields and its choice
       // is marked on its control and described in words shown under it, and those words can be read. Not the whole
-      // panel's: the switch "Show image", refused as the choice is here, stays as it was and shows no words at all
-      // (FINDING-271, a fault of the kit's switch, open), so it is not covered here and nothing is claimed for it.
+      // panel's: the switch "Show image", refused as the choice is here, stays as it was and showed no words at all
+      // (FINDING-271, a fault of the kit's switch, since mended): it is panel-switch-refusal-shown's, not covered here.
       // The words' ink is measured too and fails 3.3.1,
       // but claims nothing for 1.4.6: the catalogue lists only axe and the contrast method for it, neither of which
       // meets a refused control (no declared state shows one), and tools/a11y-run.mjs refuses a journey that claims
@@ -7809,7 +7809,7 @@ const PROJECT = {
         } finally {
           await pointer.up();
         }
-        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a refused value in each of the scene panel's three number fields, and a pick refused in "${LENGTH.label}" while a slider's drag is held, is marked on its control (aria-invalid) and described in words shown under it, which Escape takes away from a field with its held value back; the colour computed for the words is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour (the switch's refusal shows no words, FINDING-271, and is not covered): ${read.join(' | ')}`);
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a refused value in each of the scene panel's three number fields, and a pick refused in "${LENGTH.label}" while a slider's drag is held, is marked on its control (aria-invalid) and described in words shown under it, which Escape takes away from a field with its held value back; the colour computed for the words is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour (the switch's refusal, FINDING-271, is panel-switch-refusal-shown's, not covered here): ${read.join(' | ')}`);
       },
     },
     {
@@ -8102,6 +8102,173 @@ const PROJECT = {
         }
         record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `each refusal in the scene panel's three number fields identified in text, under the field and as its description: ${described.join('; ')}`);
         record('4.1.3', !told.length, told.length ? told.join('; ') : `each refusal in the scene panel's three number fields said once in the one status region, focus kept, into no other live region: ${said1.join('; ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-271, option A; the owner's "Show the words (Recommended)"): a press the kit's
+      // switch refuses is identified in words shown under it. A press is refused while another change is held open:
+      // the pointer is pressed and held on the slider "Tint" (a slider's drag holds its edit open), Shift+Tab from it
+      // meets the switch "Show image" and Space presses it. The switch must read as it did (aria-checked), focus kept;
+      // its aria-describedby must name an element reading exactly GESTURE_OPEN, and that element must be drawn: a box
+      // wider and taller than a pixel, not hidden, inside the window, under the switch. Carbon hides a bare
+      // .cds--form-requirement, so before the mending (switchLook.css) the words were in the description only. Their
+      // ink is measured as panel-field-error-ink measures the fields' (INK, inkChecks): the computed colour at 7:1 or
+      // more on what stands behind it, the glyphs filled with it and no other, in normal colours; with colours forced,
+      // light and dark (forcedInk), still drawn, still those words, at 7:1 on the forced background and in the system's
+      // own text colour (CanvasText as the page reads it there), not a colour of the page's. Then the pointer is let
+      // go. By design (SettingSwitch keeps the refusal until the next press) the words stay after the hold ends, still
+      // drawn and named, until the switch is next pressed and the press is taken: Space then changes the switch, and
+      // the words are gone from the page and from its aria-describedby. Space once more puts the switch back. The words
+      // are no live region (the refusal is not said; A13 for the switch is unchanged), and that is not read here. The
+      // page's other kit switch, Help's "Single-key shortcuts", cannot be refused: Help passes it no problem and its
+      // press sets a value held for the visit, through no store that refuses (Help.tsx), and Help is a modal dialog,
+      // so no slider can be held under it; it is not walked here. Not a reading of the pixels, as panel-field-error-ink
+      // says of its own. Planted faults each turn it red alone (PROBE-272/plants): the rule that shows the words taken
+      // out (05; display: none, 0 by 0); the words in Carbon's #da1e28 (06; 5.00:1, under 7:1).
+      // CORE-12 stage 3 (272's cold review 2, must-fix): a box and a colour are not words that can be read, so the
+      // words are also read as legible (legible, below), in normal colours and with colours forced, light and dark:
+      // at three points across each line of their text (a Range's client rects) the topmost element is the words or
+      // within them, so nothing lies over them and nothing clips them there; each line lies inside the words' own box
+      // and the window (text-indent cannot push it out); no ancestor whose overflow is not visible cuts their box, and
+      // no clip-path is set on them or above them; neither ::before nor ::after draws content of theirs (a layer of
+      // their own over the glyphs hit-tests as the words); their font size is at least Carbon's form-requirement size
+      // as the page draws it (a bare .cds--form-requirement put on the page and taken off: 12 px). The reviewer's
+      // injections each turn it red (PROBE-272/plants/07-result.txt): an ancestor's overflow clipping the words, a
+      // clip-path, text-indent, a white ::after over them, the next block pulled over them, transparent ink, opacity
+      // 0.2, font-size 1 px.
+      name: 'panel-switch-refusal-shown',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const SW = '#background-show-image';
+        // The switch's state, focus, and each element its aria-describedby names reading the refusal's words: whether
+        // it is drawn (box, visibility, inside the window, under the switch), and how many elements the page holds
+        // with those words at all.
+        const switchReads = () => page.evaluate(([sel, text]) => {
+          const e = document.querySelector(sel);
+          if (!e) return null;
+          const box = e.closest('.rp-switch')?.getBoundingClientRect() ?? e.getBoundingClientRect();
+          const words = (x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const ties = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)).filter((x) => !!x && words(x) === text);
+          const x = ties[0];
+          const r = x?.getBoundingClientRect(), c = x ? getComputedStyle(x) : null;
+          return {
+            checked: e.getAttribute('aria-checked'), focus: document.activeElement === e, describedBy: e.getAttribute('aria-describedby'),
+            named: x ? x.id : null,
+            drawn: !!x && r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none',
+            inWindow: !!x && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            under: !!x && r.top >= box.bottom - 1,
+            box: x ? `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}` : null,
+            onPage: [...document.querySelectorAll('body *')].filter((n) => n.children.length === 0 && words(n) === text).length,
+          };
+        }, [SW, GESTURE_OPEN]);
+        // Whether the words named `id` can be read where they are drawn (the comment over this journey): the
+        // shortfalls as words, and the font sizes read.
+        const legible = (id) => page.evaluate((i) => {
+          const e = document.getElementById(i);
+          if (!e) return { short: ['not on the page'], size: null, least: null };
+          const short = [], box = e.getBoundingClientRect(), c = getComputedStyle(e);
+          const bare = document.createElement('p');
+          bare.className = 'cds--form-requirement';
+          document.body.append(bare);
+          const least = parseFloat(getComputedStyle(bare).fontSize);
+          bare.remove();
+          const size = parseFloat(c.fontSize);
+          if (!(size >= least)) short.push(`their font size is ${c.fontSize}, under Carbon's form-requirement size as the page draws it, ${least}px`);
+          for (const pseudo of ['::before', '::after']) { const content = getComputedStyle(e, pseudo).content; if (content !== 'none' && content !== 'normal') short.push(`their ${pseudo} draws content (${content})`); }
+          for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+            const s = getComputedStyle(n), q = n.getBoundingClientRect();
+            const name = n === e ? 'the words' : `their ancestor <${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${n.className && typeof n.className === 'string' ? `.${n.className.trim().split(/\s+/).join('.')}` : ''}>`;
+            if (s.clipPath !== 'none') short.push(`${name} has clip-path ${s.clipPath}`);
+            if (n !== e && (s.overflowX !== 'visible' || s.overflowY !== 'visible') && (q.left > box.left + 1 || q.top > box.top + 1 || q.right < box.right - 1 || q.bottom < box.bottom - 1)) short.push(`${name}, overflow ${s.overflowX} ${s.overflowY}, cuts their box (${Math.round(q.left)},${Math.round(q.top)} to ${Math.round(q.right)},${Math.round(q.bottom)} round ${Math.round(box.left)},${Math.round(box.top)} to ${Math.round(box.right)},${Math.round(box.bottom)})`);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (!lines.length) short.push('their text draws no line');
+          for (const r of lines) {
+            const at = `the line at ${Math.round(r.left)},${Math.round(r.top)} (${Math.round(r.width)}x${Math.round(r.height)})`;
+            if (r.left < box.left - 1 || r.top < box.top - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) short.push(`${at} lies outside their box (${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}x${Math.round(box.height)})`);
+            if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) short.push(`${at} lies outside the window`);
+            for (const f of [0.25, 0.5, 0.75]) {
+              const x = r.left + r.width * f, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+              if (!hit || (hit !== e && !e.contains(hit))) short.push(`at ${Math.round(x)},${Math.round(y)} in ${at} the topmost element is ${hit ? `<${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}>` : 'nothing'}, not the words`);
+            }
+          }
+          return { short, size, least };
+        }, id);
+        const tint = page.locator('#background-tint');
+        await tint.scrollIntoViewIfNeeded();
+        const before = await switchReads();
+        if (!before || before.named) wrong.push(`at rest the switch "Show image" read ${JSON.stringify(before)}: not on the page, or already naming ${JSON.stringify(GESTURE_OPEN)}`);
+        const press = await centreOf(tint);
+        let refused = null;
+        await pointer.down(press.x, press.y);
+        try {
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, SW))) wrong.push(`with the pointer held on "Tint", Shift+Tab met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Show image"`);
+          else {
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(150);
+            refused = await switchReads();
+            if (!refused || refused.checked !== before?.checked || !refused.focus || !refused.named) { wrong.push(`Space on "Show image" while the pointer was held on "Tint" read ${JSON.stringify(refused)}: not left as it was (${before?.checked}), focus kept, with ${JSON.stringify(GESTURE_OPEN)} named by its aria-describedby, so the words were not measured`); refused = null; }
+            else if (!refused.drawn || !refused.inWindow || !refused.under) wrong.push(`refused, "Show image" names ${JSON.stringify(GESTURE_OPEN)} by its aria-describedby, but the words are not drawn under it inside the window: ${JSON.stringify(refused)}`);
+            else {
+              const words = page.locator(`[id="${refused.named}"]`);
+              const ink = await inkChecks([['the refusal under "Show image"', words, null, 7]]);
+              const drawn = await words.evaluate((e) => { const c = getComputedStyle(e); return { colour: c.color, fill: c.getPropertyValue('-webkit-text-fill-color') }; });
+              const fill = drawn.fill === drawn.colour ? [] : [`the refusal under "Show image" has its glyphs filled with ${drawn.fill || 'no colour the page gives'} (-webkit-text-fill-color), not with its colour, ${drawn.colour}, the one measured`];
+              const forced = await forcedInk(page, [['the refusal under "Show image"', words, null, 7]]);
+              const seenNormal = await legible(refused.named);
+              const unread = seenNormal.short.map((w) => `refused, the words under "Show image" cannot be read: ${w}`);
+              // With colours forced, light and dark: still drawn, still those words, in the system's text colour (read
+              // from a bare span coloured CanvasText, put on the page and taken off in the one reading); media put back.
+              const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+              const system = [], seen = [];
+              try {
+                for (const scheme of ['light', 'dark']) {
+                  await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+                  const m = await words.evaluate((e) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = 'CanvasText';
+                    document.body.append(probe);
+                    const canvasText = getComputedStyle(probe).color;
+                    probe.remove();
+                    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                    return { shown: r.width > 1 && r.height > 1 && c.visibility !== 'hidden', text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), ink: c.color, canvasText };
+                  });
+                  if (!m.shown || m.text !== GESTURE_OPEN) system.push(`with colours forced (${scheme}), the refusal under "Show image" read ${JSON.stringify(m)}: not shown, reading ${JSON.stringify(GESTURE_OPEN)}`);
+                  else if (m.ink !== m.canvasText) system.push(`with colours forced (${scheme}), the refusal under "Show image" is drawn in ${m.ink}, not the system's text colour, ${m.canvasText}`);
+                  else seen.push(`forced ${scheme}: in the system's text colour, ${m.canvasText}`);
+                  const seenForced = await legible(refused.named);
+                  unread.push(...seenForced.short.map((w) => `with colours forced (${scheme}), the words under "Show image" cannot be read: ${w}`));
+                }
+              } finally {
+                await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+              }
+              wrong.push(...ink.short, ...fill, ...forced.short, ...system, ...unread);
+              read.push(`refused, the switch left ${refused.checked}, the words drawn ${refused.box}, under it, legible (topmost at three points a line, unclipped, inside their box, ${seenNormal.size}px against Carbon's ${seenNormal.least}px) in normal and forced colours; ${ink.read.join(', ')} in normal colours${fill.length ? '' : `, the glyphs filled with it (${drawn.fill})`}; ${forced.read.join('; ')}; ${seen.join('; ')}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        if (refused) {
+          // The hold ended: the words stay, drawn and named, until the next press is taken.
+          await page.waitForTimeout(150);
+          const after = await switchReads();
+          if (!after || after.checked !== before?.checked || !after.named || !after.drawn) wrong.push(`with the pointer let go, "Show image" read ${JSON.stringify(after)}: not as it was with its refusal's words still drawn and named, as the page keeps them until the next press`);
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(150);
+          const taken = await switchReads();
+          if (!taken || taken.checked === before?.checked || taken.named || taken.onPage || (taken.describedBy ?? '').includes('problem')) wrong.push(`Space on "Show image" with nothing held read ${JSON.stringify(taken)}: not changed with the refusal's words gone from the page and from its aria-describedby`);
+          else read.push(`the pointer let go, the words stay until the next press; Space then changed the switch to ${taken.checked} and the words went from the page and its description`);
+          await page.keyboard.press('Space');
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a press of the switch "Show image" refused while a slider's drag is held leaves it as it was and is identified in words shown under it, the very words its aria-describedby names; their computed colour is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour; they stay until the next press is taken, which takes them away (Help's switch cannot be refused): ${read.join(' | ')}`);
       },
     },
   ],

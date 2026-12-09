@@ -16,6 +16,9 @@
 // switch's name (WCAG 2.5.3), where Carbon's own words inside the label made it read "Show image On". Carbon's are
 // passed as empty. And the ring of keyboard focus is drawn round the whole switch, the box that has focus (2.4.13),
 // with Carbon's on the track kept (switchLook.css).
+// CORE-12, stage 3 (FINDING-271, option A; the owner's "Show the words (Recommended)"): the refusal's words under it
+// are shown, in Carbon's red 70 (switchLook.css): Carbon hides a `.cds--form-requirement` unless it follows a control
+// of its own kinds marked `data-invalid`, which the switch's button is not.
 import { Toggle } from '@carbon/react';
 import type { CSSProperties } from 'react';
 import './switchLook.css';

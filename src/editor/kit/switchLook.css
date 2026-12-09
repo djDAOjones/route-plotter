@@ -24,8 +24,29 @@
 }
 .rp-switch__state--off { color: var(--cds-text-disabled, rgb(22 22 22 / 25%)); }
 .rp-switch:has(.cds--toggle__button:focus-visible) { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+/* 3.3.1 and 1.4.6 (FINDING-271, option A; the owner's "Show the words (Recommended)"): a press refused (another change
+   held open, as a slider's drag holds one) leaves the switch as it was and puts the refusal's words under it ("Another
+   change is in progress. Finish it, then try again."), in the .cds--form-requirement the button's aria-describedby
+   names. Carbon shows that element only after a control of its own kinds marked [data-invalid] (an input, a select's or
+   a text input's wrapper: _form.scss), which the switch's button is not, and otherwise hides it (display: none), so a
+   sighted user saw nothing. Here it is shown as Carbon shows it there (block, its own type and 4 px above it, at most
+   200 px high), under the help and outside the switch's cell, so the ring and the "On"/"Off" do not move; it is in the
+   page only while there is a refusal, so at rest nothing changes. Its lines are the help's longest (60ch). Its ink is
+   the panel's for refused words (panelLook.css): not the theme's text-error, Carbon's red 60 #da1e28, 1.05 / 0.2099 =
+   5.0:1 on the page's white, but red 70 #a2191f (L 0.0848): 1.05 / 0.1348 = 7.8:1. It sets no forced-color-adjust:
+   with colours forced the words take the system's text colour (below). It is no live region: the refusal is not said
+   (A13 for the switch is unchanged). */
+.rp-switch ~ .cds--form-requirement {
+  display: block;
+  overflow: visible;
+  max-block-size: 12.5rem;
+  max-inline-size: 60ch;
+  font-weight: 400;
+  color: #a2191f;
+}
 @media (forced-colors: active) {
   .rp-switch:has(.cds--toggle__button:focus-visible) { outline-color: Highlight; }
   .rp-switch__state { color: CanvasText; }
   .rp-switch__state--off { color: GrayText; }
+  .rp-switch ~ .cds--form-requirement { color: CanvasText; }
 }
