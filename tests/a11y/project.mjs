@@ -1230,10 +1230,71 @@ const pointsColumn = (route, { selected = false, points = null } = {}) => [
   '    - heading "Points" [level=3]',
   ...(points ? ['    - listbox "Points":', ...points.map(([n, on]) => `      - option "${n}"${on ? ' [selected]' : ''}`)] : ['    - paragraph: Select a route to see its points.']),
 ];
+// CORE-12 stage 3: the scene panel as each state shows it, after the play bar (and Play's reason, where there is one)
+// and before the status region, read from the page's own tree in each of the five states (PROBE-271, probe-adapt-2,
+// 8 Dec 2026): the region "Settings" with its sections "Background" and "Timing", then the region "Export" with its
+// section "Video export"; each control by role, name and value, the words drawn round it (a slider's label and its two
+// ends, the switch's label, a field's label) and Carbon's empty counter span under each number field (an alert with
+// nothing in it, COUNTER_ALERT). Every state holds a new project's settings, but `fixed` (playing's long.zip, on a
+// fixed twenty-minute clock): "Fixed length" chosen, and the Fixed length field, 1200000 milliseconds, under it.
+const sceneColumn = (fixed = false) => [
+  '  - region "Settings":',
+  '    - heading "Settings" [level=2]',
+  '    - region "Background":',
+  '      - heading "Background" [level=3]',
+  '      - switch "Show image" [checked]',
+  '      - text: Show image',
+  `      - paragraph: ${SHOW_IMAGE_HELP}`,
+  '      - text: Tint Darker',
+  '      - slider "Tint": "0"',
+  '      - text: Lighter Zoom 50%',
+  '      - slider "Zoom": "100"',
+  '      - text: 400%',
+  '    - region "Timing":',
+  '      - heading "Timing" [level=3]',
+  '      - text: Scene length',
+  '      - combobox "Scene length":',
+  `        - option "From content"${fixed ? '' : ' [selected]'}`,
+  `        - option "Fixed length"${fixed ? ' [selected]' : ''}`,
+  ...(fixed ? ['      - text: Fixed length (milliseconds)', '      - textbox "Fixed length (milliseconds)": "1200000"', '      - alert'] : []),
+  '      - text: Hold at start 0 seconds',
+  '      - slider "Hold at start": "0"',
+  '      - text: 10 seconds Hold at end 0 seconds',
+  '      - slider "Hold at end": "20"',
+  '      - text: 10 seconds',
+  '  - region "Export":',
+  '    - heading "Export" [level=2]',
+  '    - region "Video export":',
+  '      - heading "Video export" [level=3]',
+  '      - text: Width (pixels)',
+  '      - textbox "Width (pixels)": "1920"',
+  '      - alert',
+  '      - text: Height (pixels)',
+  '      - textbox "Height (pixels)": "1080"',
+  '      - alert',
+  '      - text: Frames a second 10',
+  '      - slider "Frames a second": "25"',
+  '      - text: "60"',
+];
+// CORE-12 stage 3 (review 4, M1): the scene panel's two nodes that show a state, as a snapshot taken after an
+// interaction must list them (snapshotRows, helpers.ts: 4.1.2 is not run while a stated node is left out): the switch
+// "Show image", on, and the chosen option of "Scene length" ("Fixed length" in playing), each under its region and
+// section, at `indent` (two spaces under '- main:', none where a template lists the page's regions at its top).
+// Read from the page after each of the seven interactions (PROBE-271, probe-adapt-3): no interaction changes them.
+const sceneStated = (fixed, indent) => [
+  '- region "Settings":',
+  '  - region "Background":',
+  '    - switch "Show image" [checked]',
+  '  - region "Timing":',
+  '    - combobox "Scene length":',
+  `      - option "${fixed ? 'Fixed length' : 'From content'}" [selected]`,
+].map((l) => `${indent}${l}`);
 const POINT_MENU_OPEN = [
   // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
   '- main:',
   ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', true], ['Stop 2', false]] }),
+  // CORE-12 stage 3: the scene panel's stated nodes, beside the menu.
+  ...sceneStated(false, '  '),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',
@@ -1307,7 +1368,12 @@ function helpWords() {
     const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
     const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
     // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
-    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
+    // CORE-12 stage 3: the kit's switch (Switch.tsx) draws its "On" or "Off" itself, outside the label, in a word of
+    // its own cell beside the track, and lays the same transparent button over it; seen through there too, and only
+    // there (walked at 320 px, the four spacing overrides, colours forced and both orientations, PROBE-271: at each
+    // the switch's own button, opacity 0, is the one box above the word). Anything else over the word is still a cover.
+    const ownState = (hit, el) => { const cell = hit.closest('.rp-switch'); return !!cell && [...cell.children].some((c) => c.classList.contains('rp-switch__state') && c.contains(el)); };
+    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && ([...(hit.labels || [])].some((l) => l.contains(el)) || ownState(hit, el));
     const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
     const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
     // Paint, read from computed style (the sources, read or limit, are listed in the comment above): a box paints if
@@ -1512,6 +1578,8 @@ const helpOpen = (checked) => [
   '  - button "Move route down" [disabled]',
   '- group "Playback":',
   '  - button "Play" [disabled]',
+  // CORE-12 stage 3: the scene panel's stated nodes, behind the dialog.
+  ...sceneStated(false, ''),
   '- dialog "Help":',
   '  - button "Close"',
   '  - heading "Help" [level=2]',
@@ -1826,6 +1894,230 @@ const typeOver = async (page, id, text) => {
   await page.keyboard.press(`${COMMAND}+a`);
   if (text === '') await page.keyboard.press('Delete'); else await page.keyboard.type(text);
 };
+// CORE-12 stage 3: what each declared state keeps of the scene panel under each adaptation that reads the keeps
+// (reflow at 320 px, the four spacing overrides, colours forced, portrait and landscape), as walked on the page
+// (PROBE-271, probe-adapt-1 to -4). The content: the panel's two region headings and three section headings, the
+// switch's help, and each control by its id (the pack's content rule: shown, unclipped, inside the window's width; no
+// hit test). The cue: the switch's state word, inked (the pack's: any pixel at 3:1 in its box).
+// panelSeen, in every state, for each control the state shows (`ids`), by its id, in one call to the page: shown
+// (its visibility visible and its opacity, times every ancestor's, over 0.05; the switch's by its cell, since its
+// button is transparent by design); scrolled to the
+// middle of the window; its box, measured on the page (the window's sideways scroll added), not more than 1 px outside
+// the window's width; and hit tests at its centre and 2 px in from each side (each inside the window) finding the
+// control or a part of it on top, with every element's pointer events forced on for the call (as helpWords does, put
+// back after), so a box over it that takes no pointer still counts as a cover; for the switch, its state word too,
+// on top at its centre under only the switch's own button, and its label's words and its track the same way (the
+// button, transparent and over the whole switch, wins the control's own hit tests). Limits: a control cut away by
+// clip-path or mask, or drawn in its ground's colour, is not seen as lost here; only the five points (three for the
+// switch's parts) are read, so a box between them (over the left of a field's value, say) passes; forcing pointer
+// events on makes a control that takes no pointer read as seen (that is panel-pointer's to catch: plant R33, the
+// select taking no pointer, turns it red); and a wrapper faded to just over 0.05 passes as shown.
+// panelKept, in shell, refused-long-name and pen-drawn (one function, since the orientation test opens the state
+// afresh for each function in both orientations, inside the pack's 60 s a test): panelSeen, then each control worked
+// by its keys as keyboard-task works it (the switch by Space, off and on again; a slider by ArrowRight, one step up,
+// and ArrowLeft, back; the choice by ArrowDown or ArrowUp, else the letter F where an arrow opens the system's list,
+// to the other choice and back; a number field by a value typed over its own and Enter, then Escape, which gives up a
+// draft not taken, and the value read must be the one typed; then its own value typed back, entered and read again,
+// so the page is left as found), each key changing the setting and leaving focus on the control. While the choice
+// stands at "Fixed length" the Fixed length field it shows is seen (panelSeen) and worked as a number field. Last the
+// switch's two states told apart as drawn: each state read with focus and the pointer away, animations stopped for
+// the screenshot; its word ("On", then "Off") on top at its centre under only the switch's own transparent button,
+// pointer events forced on; the word inked (6 px or more at 3:1 against the commonest colour of the switch's box); the
+// word's own box changing between the states (6 px or more at 3:1 between the two states' pixels, so a box over the
+// word, which stays the same, fails); and the pixels that change between the states, where they border pixels that do
+// not, at 3:1 against them over at least 6 px (stateCues' measure, helpers.ts). The words alone can meet the last
+// two: a track drawn alike in both states passes. Each fault begins with what it is about (the pack shows 80
+// characters of the first). Throws what it found.
+const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', '#background-show-image-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
+const PANEL_WORD = '.rp-switch:has(#background-show-image) > .rp-switch__state';
+// In the page: every element's pointer events forced on (and inert lifted) while `fn` runs, then put back exactly.
+const POINTER_ON = (fn) => {
+  const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
+  const force = document.createElement('style');
+  force.textContent = '*::before, *::after { pointer-events: auto !important; }';
+  try {
+    document.head.appendChild(force);
+    for (const [e] of kept) { e.style.setProperty('pointer-events', 'auto', 'important'); e.removeAttribute('inert'); }
+    return fn();
+  } finally {
+    force.remove();
+    for (const [e, style, inert] of kept) { e.setAttribute('style', style ?? ''); if (style === null) e.removeAttribute('style'); if (inert !== null) e.setAttribute('inert', inert); }
+  }
+};
+const panelSeen = (page, ids) => page.evaluate(([all, on]) => {
+  const pointerOn = new Function(`return (${on})`)();
+  const tag = (h) => (!h ? 'nothing' : h.id ? `#${h.id}` : `${h.tagName.toLowerCase()}${typeof h.className === 'string' && h.className.trim() ? `.${h.className.trim().split(/\s+/)[0]}` : ''}`);
+  const bad = [];
+  for (const id of all) {
+    const e = document.getElementById(id);
+    if (!e) { bad.push(`#${id} is not on the page`); continue; }
+    // The switch's button is transparent by design, laid over the switch it takes the press for: the switch is drawn
+    // by its own cell (track and words), whose opacity is read in its place.
+    const drawer = e.getAttribute('role') === 'switch' ? (e.closest('.rp-switch') ?? e) : e;
+    let o = 1; for (let p = drawer; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
+    if (getComputedStyle(drawer).visibility !== 'visible' || o <= 0.05) { bad.push(`#${id} is not shown (visibility ${getComputedStyle(drawer).visibility}, opacity ${+o.toFixed(3)})`); continue; }
+    e.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = e.getBoundingClientRect(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+    if (r.width < 1 || r.height < 1) { bad.push(`#${id} has no box (${Math.round(r.width)} by ${Math.round(r.height)})`); continue; }
+    const left = r.left + scrollX, right = r.right + scrollX;
+    if (left < -1 || right > W + 1) { bad.push(`#${id} stands ${Math.round(Math.max(-left, right - W))} px outside the ${W} px window's width`); continue; }
+    const at = [[(r.left + r.right) / 2, (r.top + r.bottom) / 2], [r.left + 2, (r.top + r.bottom) / 2], [r.right - 2, (r.top + r.bottom) / 2], [(r.left + r.right) / 2, r.top + 2], [(r.left + r.right) / 2, r.bottom - 2]].filter(([x, y]) => x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1);
+    if (!at.length) { bad.push(`#${id} is not inside the window after it was scrolled to`); continue; }
+    const hits = pointerOn(() => at.map(([x, y]) => document.elementFromPoint(x, y)));
+    const over = hits.find((h) => !(h && (h === e || e.contains(h))));
+    if (over !== undefined) { bad.push(`#${id} is covered by ${tag(over)}`); continue; }
+    // The switch's state word, beside its track: on top at its centre, under only the switch's own transparent button.
+    const word = e.getAttribute('role') === 'switch' ? e.closest('.rp-switch')?.querySelector(':scope > .rp-switch__state') : null;
+    if (word) {
+      const q = word.getBoundingClientRect();
+      const stack = pointerOn(() => document.elementsFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)).filter((h) => h !== e);
+      if (stack[0] !== word) bad.push(`#${id}: its word ${JSON.stringify(word.textContent)} is covered by ${tag(stack[0])}`);
+      // Review 4, round 2 (N1): the switch's label and its track too, since its button wins every hit test above. Each
+      // line box of the label's words, and the track, visible and on top (the button left out) at its centre and 2 px
+      // in from each end, pointer events forced on: the label's words' own element or a part of it; the track or its knob.
+      const label = document.getElementById(e.getAttribute('aria-labelledby') ?? '') ?? e.labels?.[0];
+      const track = e.closest('.rp-switch')?.querySelector('.cds--toggle__switch');
+      const parts = [];
+      for (const n of label ? [...(function* t(w) { for (let x = w.nextNode(); x; x = w.nextNode()) if (x.textContent.trim()) yield x; })(document.createTreeWalker(label, NodeFilter.SHOW_TEXT))] : []) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.width > 0 && q.height > 0) parts.push(['its label', n.parentElement, q]); }
+      if (track) parts.push(['its track', track, track.getBoundingClientRect()]);
+      if (!parts.some(([w]) => w === 'its label')) bad.push(`#${id}: its label has no words drawn`);
+      if (!track) bad.push(`#${id}: its track is not on the page`);
+      for (const [what, own, q] of parts) {
+        if (getComputedStyle(own).visibility !== 'visible' || q.width < 1 || q.height < 1) { bad.push(`#${id}: ${what} is not shown`); continue; }
+        const pts = [[(q.left + q.right) / 2, (q.top + q.bottom) / 2], [q.left + 2, (q.top + q.bottom) / 2], [q.right - 2, (q.top + q.bottom) / 2]];
+        if (pts.some(([x, y]) => x < 1 || x > W - 1 || y < 1 || y > H - 1)) { bad.push(`#${id}: ${what} lies outside the window`); continue; }
+        const hit = pts.map(([x, y]) => pointerOn(() => document.elementsFromPoint(x, y)).filter((h) => h !== e)[0]).find((h) => !(h && (h === own || own.contains(h))));
+        if (hit !== undefined) bad.push(`#${id}: ${what} is covered by ${tag(hit)}`);
+      }
+    }
+  }
+  return bad;
+}, [ids, POINTER_ON.toString()]);
+// For a state whose keeps cannot take a function of their own (time): the controls seen, or throws.
+const panelSeenOk = async (page, ids) => { const bad = await panelSeen(page, ids); if (bad.length) throw new Error(bad.join('; ')); return true; };
+const SWITCH_PIXELS = async ([png, word]) => {
+  const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { width: w, height: h, data } = g.getImageData(0, 0, img.width, img.height);
+  const lum = (i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(data[i]) + 0.7152 * f(data[i + 1]) + 0.0722 * f(data[i + 2]); };
+  const counts = new Map();
+  for (let i = 0; i < data.length; i += 4) { const k = `${data[i]},${data[i + 1]},${data[i + 2]}`; counts.set(k, (counts.get(k) ?? 0) + 1); }
+  const mode = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number), base = (() => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(mode[0]) + 0.7152 * f(mode[1]) + 0.0722 * f(mode[2]); })();
+  let inked = 0;
+  for (let y = Math.max(0, word.y); y < Math.min(h, word.y + word.h); y++) for (let x = Math.max(0, word.x); x < Math.min(w, word.x + word.w); x++) { const l = lum((y * w + x) * 4); if ((Math.max(l, base) + 0.05) / (Math.min(l, base) + 0.05) >= 3) inked++; }
+  return { w, h, data: [...data], inked };
+};
+async function panelKept(page, ids) {
+  const bad = await panelSeen(page, ids);
+  const unseen = new Set(bad.map((b) => /^#([\w-]+)/.exec(b)?.[1]));
+  const value = (id) => page.evaluate((i) => { const e = document.getElementById(i); return e ? (e.getAttribute('aria-checked') ?? e.value) : null; }, id);
+  // A number field: `to` typed over its own and entered, then Escape (a draft not taken goes back); the value the page
+  // then holds must be `to`, focus kept, no refusal shown.
+  const entered = async (id, to, how) => {
+    await typeOver(page, id, to);
+    await page.keyboard.press('Enter');
+    await twoFrames(page);
+    await page.keyboard.press('Escape');
+    await twoFrames(page);
+    const now = await fieldReads(page, id);
+    if (now?.value !== to || now.invalid || !now.focus) bad.push(`#${id}: ${to} ${how}, entered, then Escape, read ${JSON.stringify(now && { value: now.value, invalid: now.invalid, focus: now.focus })}: not taken with focus kept`);
+  };
+  const field = async (id) => {
+    const s = PANEL.find((p) => p.id === id);
+    await page.locator(`#${id}`).focus();
+    const was = await value(id);
+    await entered(id, s.good === was ? s.limits[0] : s.good, `typed over ${JSON.stringify(was)}`);
+    await entered(id, was, 'typed back');
+  };
+  for (const id of ids) {
+    if (unseen.has(id)) continue;
+    const s = PANEL.find((p) => p.id === id), el = page.locator(`#${id}`);
+    await el.focus();
+    const was = await value(id);
+    const pressed = async (key, want) => {
+      await page.keyboard.press(key);
+      await twoFrames(page);
+      const now = await value(id), kept = await focusOn(page, `#${id}`);
+      if (now !== want || !kept) bad.push(`#${id}: ${key} left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+    };
+    if (s.kind === 'switch') { await pressed('Space', was === 'true' ? 'false' : 'true'); await pressed('Space', was); }
+    else if (s.kind === 'slider') { await pressed('ArrowRight', String(Number(was) + 1)); await pressed('ArrowLeft', was); }
+    else if (s.kind === 'choice') {
+      for (const [arrow, want] of was === 'fixed' ? [['ArrowUp', 'from content'], ['ArrowDown', 'fixed']] : [['ArrowDown', 'fixed'], ['ArrowUp', 'from content']]) {
+        await el.focus();
+        await page.keyboard.press(arrow);
+        await twoFrames(page);
+        if ((await value(id)) !== want) { await page.keyboard.press('f'); await twoFrames(page); }
+        const now = await value(id), kept = await focusOn(page, `#${id}`);
+        if (now !== want || !kept) bad.push(`#${id}: ${arrow} (else the letter F) left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+        // The Fixed length field, shown while the choice stands at "Fixed length", where the state does not list it.
+        const fixed = PANEL.find((p) => p.fixed).id;
+        if (now === 'fixed' && !ids.includes(fixed)) {
+          const gone = await panelSeen(page, [fixed]);
+          if (gone.length) bad.push(...gone); else await field(fixed);
+        }
+      }
+    } else await field(id);
+  }
+  // The switch's two states, as drawn: one clip for both, the switch's box at the first state and 16 px more to its
+  // right (the box is as wide as its words, so "Off" makes it a pixel wider than "On").
+  const SHOW = '#background-show-image', cell = page.locator('.rp-switch:has(#background-show-image)');
+  if ((await cell.count()) && (await cell.isVisible())) {
+    let clip = null;
+    const drawn = async () => {
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await twoFrames(page);
+      await cell.scrollIntoViewIfNeeded();
+      const box = await cell.boundingBox();
+      const top = await page.locator(PANEL_WORD).evaluate((w, on) => {
+        const r = w.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        const over = new Function(`return (${on})`)()(() => document.elementsFromPoint(x, y)).filter((h) => !(h.getAttribute('role') === 'switch' && getComputedStyle(h).opacity === '0' && h.closest('.rp-switch') === w.parentElement));
+        return { text: w.textContent, first: over[0] === w ? '' : over[0] ? (over[0].id ? `#${over[0].id}` : over[0].tagName.toLowerCase()) : 'nothing', at: { x: r.left, y: r.top, w: r.width, h: r.height } };
+      }, POINTER_ON.toString());
+      clip ??= { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.min(Math.ceil(box.width) + 16, page.viewportSize().width - Math.floor(box.x)), height: Math.ceil(box.height) };
+      const png = (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
+      const word = { x: Math.floor(top.at.x - clip.x), y: Math.floor(top.at.y - clip.y), w: Math.ceil(top.at.w), h: Math.ceil(top.at.h) };
+      const px = await page.evaluate(SWITCH_PIXELS, [png, word]);
+      return { ...top, ...px, word, checked: await page.locator(SHOW).getAttribute('aria-checked') };
+    };
+    const one = await drawn();
+    await page.locator(SHOW).focus();
+    await page.keyboard.press('Space');
+    const two = await drawn();
+    await page.locator(SHOW).focus();
+    await page.keyboard.press('Space');
+    for (const [st, want] of [[one, one.checked === 'true' ? 'On' : 'Off'], [two, two.checked === 'true' ? 'On' : 'Off']]) {
+      if (st.text !== want || st.first) bad.push(`the switch's word, aria-checked ${st.checked}, read ${JSON.stringify(st.text)}${st.first ? ` covered by ${st.first}` : ''}: not ${JSON.stringify(want)}, seen`);
+      if (st.inked < 6) bad.push(`the switch's word ${JSON.stringify(st.text)} is inked in ${st.inked} px at 3:1, not 6 or more`);
+    }
+    if (one.checked === two.checked) bad.push(`the switch: Space did not turn it (aria-checked ${one.checked} both times)`);
+    else if (one.w !== two.w || one.h !== two.h) bad.push(`the switch's box changed size between its states (${one.w} by ${one.h}, then ${two.w} by ${two.h})`);
+    else {
+      const lum = (d, i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); };
+      const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      // Inside the word's own box (the wider of the two states'), the pixels at 3:1 between the two states.
+      const x0 = Math.min(one.word.x, two.word.x), y0 = Math.min(one.word.y, two.word.y), x1 = Math.max(one.word.x + one.word.w, two.word.x + two.word.w), y1 = Math.max(one.word.y + one.word.h, two.word.y + two.word.h);
+      let turned = 0;
+      for (let y = Math.max(0, y0); y < Math.min(one.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(one.w, x1); x++) { const i = (y * one.w + x) * 4; if (ratio(lum(one.data, i), lum(two.data, i)) >= 3) turned++; }
+      if (turned < 6) bad.push(`the switch's word changes in ${turned} px at 3:1 between its states, inside its own box: not 6 or more`);
+      const changed = new Uint8Array(one.w * one.h);
+      for (let p = 0, i = 0; i < one.data.length; i += 4, p++) if (one.data[i] !== two.data[i] || one.data[i + 1] !== two.data[i + 1] || one.data[i + 2] !== two.data[i + 2]) changed[p] = 1;
+      const edge = (d) => {
+        let n = 0;
+        for (let y = 0; y < one.h; y++) for (let x = 0; x < one.w; x++) {
+          const p = y * one.w + x;
+          if (changed[p] && [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(([a, b]) => a >= 0 && b >= 0 && a < one.w && b < one.h && !changed[b * one.w + a] && ratio(lum(d, p * 4), lum(d, (b * one.w + a) * 4)) >= 3)) n++;
+        }
+        return n;
+      };
+      const strong = Math.max(edge(one.data), edge(two.data));
+      if (strong < 6) bad.push(`the switch's two states differ in ${strong} px at 3:1 against their unchanged neighbours, not 6 or more`);
+    }
+  } else bad.push('the switch "Show image" is not shown');
+  if (bad.length) throw new Error(bad.join('; '));
+  return true;
+}
 
 const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
@@ -1864,6 +2156,8 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [{ name: 'help', opener: HELP }],
@@ -1882,8 +2176,13 @@ const PROJECT = {
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
-        content: ['h1', 'main p', PREVIEW, REASON],
+        content: ['h1', 'main p', PREVIEW, REASON, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
@@ -1959,6 +2258,8 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -1968,12 +2269,17 @@ const PROJECT = {
         {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
-          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":', '    - button "Play" [disabled]'].join('\n'),
+          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
         },
       ],
       keeps: {
-        content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle'],
+        content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle', ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, OPEN); } },
           // With the notice showing, the window 320 px wide (put back after): Tab from the document's start through every
           // control, eight by name and in order, and at each the pack's grid of hit tests across the focused control
@@ -1986,7 +2292,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the eight controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the seventeen controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -1994,8 +2300,10 @@ const PROJECT = {
                 const key = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'; // the pack's tabKey
                 // CORE-12 (sub-chat 256): the route list's one row joined the walk, after the notice's Close and before the
                 // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
-                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline'];
-                const walked = [], problems = [], edges = [];
+                // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
+                // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
+                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
                   const at = await page.evaluate(() => {
@@ -2010,17 +2318,19 @@ const PROJECT = {
                     const inside = points.filter(([x, y]) => x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1);
                     const misses = inside.filter(([x, y]) => { const h = document.elementFromPoint(x, y); return !(h && (h === e || e.contains(h) || h.contains(e))); });
                     const by = misses.map(([x, y]) => document.elementFromPoint(x, y)).map((h) => (!h ? 'nothing' : h.closest('[role=alert]') ? 'the alert' : h.tagName.toLowerCase()));
-                    return { out: Math.round(out * 100) / 100, misses: misses.length, of: inside.length, edge: points.length - inside.length, by: [...new Set(by)] };
+                    return { out: Math.round(out * 100) / 100, misses: misses.length, of: inside.length, edge: points.length - inside.length, by: [...new Set(by)], id: e.id };
                   });
                   if (!at) break;
                   const name = /"([^"]*)"/.exec(await page.locator(':focus').ariaSnapshot())?.[1] ?? '?';
                   if (walked.length && name === walked[0]) break;
                   walked.push(name);
+                  ids.push(at.id);
                   if (at.out > 1) problems.push(`${name} ${at.out} px outside the window after Tab`);
                   if (at.misses) problems.push(`${name} covered at ${at.misses}/${at.of} sampled points by ${at.by.join(', ')}`);
                   if (at.edge) edges.push(`${name} ${at.edge}`);
                 }
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
+                if (JSON.stringify(ids.slice(8)) !== JSON.stringify(PANEL_AT_REST)) throw new Error(`the panel's controls walked by id ${ids.slice(8).map((i) => `#${i}`).join(', ')}, not ${PANEL_AT_REST.map((i) => `#${i}`).join(', ')}`);
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -2092,6 +2402,8 @@ const PROJECT = {
         '    - text: Timeline 0:00',
         '    - slider "Timeline"',
         '    - text: 0:04',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -2113,8 +2425,13 @@ const PROJECT = {
         },
       ],
       keeps: {
-        content: [PREVIEW],
+        content: [PREVIEW, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           // Brief 114 (Codex line 24): each mark read where only it draws, at the route's end (marksDrawn).
           { name: 'at the route\'s end, both points and their line are drawn where tapped', run: async ({ page }) => { const m = await marksDrawn(page); return m.first && m.second && m.line; } },
           // CORE-12 stage 1, Codex round 2 (findings 2 and 3): a long unbroken label wraps; a swipe on a point row scrolls.
@@ -2172,6 +2489,8 @@ const PROJECT = {
         '    - text: Timeline 0:06',
         '    - slider "Timeline"',
         '    - text: 0:06',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [{ name: 'help', opener: HELP }],
@@ -2187,12 +2506,18 @@ const PROJECT = {
         {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
-          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":', '      - option "Stop 1"', '      - option "Stop 2"'].join('\n'),
+          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":', '      - option "Stop 1"', '      - option "Stop 2"', ...sceneStated(false, '  ')].join('\n'),
         },
       ],
       keeps: {
-        content: ['h1', PREVIEW],
+        content: ['h1', PREVIEW, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
+          // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
+          // playing (g4-mid1, of the pack's 60 s). Here the nine controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
+          // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
           // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
           // timeline's value and words and the status's words, which follow the press (read at once, they had not
@@ -2200,7 +2525,7 @@ const PROJECT = {
           { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
           // Brief 167 (Codex list line 11): the opened route itself, drawn on the canvas at its end (routeShown).
           { name: 'the opened route drawn on the canvas at its end', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && routeShown(page); } },
-          { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
+          { name: "focus the preview, and the scene panel's nine controls seen", run: async ({ page }) => { await page.locator(PREVIEW).focus(); return (await focusOn(page, PREVIEW)) && panelSeenOk(page, PANEL_AT_REST); } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
           // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
@@ -2266,6 +2591,8 @@ const PROJECT = {
         '    - text: /Timeline \\d+:\\d\\d/',
         '    - slider "Timeline"',
         '    - text: 20:00',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(true),
         '  - status',
       ].join('\n'),
       // Help opens while it plays, as the shell's; the playback runs on behind it and after it closes (measured,
@@ -2278,13 +2605,19 @@ const PROJECT = {
       // inside the pack's 60 s a test. Measured and left out (PROBE-168/discover/run2.txt): Skip to end stops it as
       // Skip to start does; focus on the preview leaves it playing and changes nothing.
       interactions: [
-        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
-        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
-        content: ['h1', PREVIEW],
+        content: ['h1', PREVIEW, ...panelContent(true)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
+          // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
+          // playing (g4-mid1, of the pack's 60 s). Here the ten controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
+          // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
           // route is drawn on the canvas as it plays (routePlaying: the playing's first
           // 2 s draw the golden's line, which then holds while the words run on, PROBE-168/discover/run1.txt) and the
@@ -2292,7 +2625,7 @@ const PROJECT = {
           // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation
           // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
           { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
-          { name: 'pause stops the playback', run: async ({ page }) => pausedStill(page) },
+          { name: "pause stops the playback, and the scene panel's ten controls seen", run: async ({ page }) => (await pausedStill(page)) && panelSeenOk(page, PANEL.map((p) => p.id)) },
         ],
       },
     },
