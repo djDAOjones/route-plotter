@@ -1,9 +1,9 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.25",
-  "preview": 25,
-  "source": "c254a9d5ff10d328c4083a888f6975d124e6e029",
-  "published": "2026-12-06T01:33:43Z",
+  "version": "4.0.0-preview.28",
+  "preview": 28,
+  "source": "f4c53818fce4f6d81ab73bc46114e81dd87ca0c1",
+  "published": "2026-12-09T00:44:55Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."

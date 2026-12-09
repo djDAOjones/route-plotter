@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-06T01:28:40Z",
- "commit": "c254a9d",
+ "asOf": "2026-12-09T00:16:08Z",
+ "commit": "f4c5381",
  "summary": {
   "v4Items": 46,
   "v4Done": 27,
   "v4InProgress": 2,
   "v4SignOff": 3,
   "v4ToDo": 14,
-  "shipped": 93,
+  "shipped": 95,
   "open": 24
  },
  "phases": [
@@ -1634,9 +1634,9 @@
  "otherWork": [
   {
    "name": "Project tooling updates",
-   "items": 8,
+   "items": 10,
    "started": "2026-10-21",
-   "finished": "2026-12-05"
+   "finished": "2026-12-08"
   },
   {
    "name": "The progress page's criteria",
@@ -1923,6 +1923,16 @@
    "date": "2026-12-06",
    "open": 24,
    "shipped": 93
+  },
+  {
+   "date": "2026-12-07",
+   "open": 24,
+   "shipped": 93
+  },
+  {
+   "date": "2026-12-08",
+   "open": 24,
+   "shipped": 95
   }
  ]
 }

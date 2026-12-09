@@ -8,6 +8,14 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## pm-skills 5.1.4 — the owner's word of 2026-12-09
+
+- REFRESH-514 — the project runs pm-skills 5.1.4, canon's build 07dc1f5: the stamp and five tools replaced (the landing, settings generator, ledger, migration and drive tools), the accessibility pack's four tools kept by decision, nothing under project/ written and no settings file, by pull request (2026-12-09) — see decisions
+
+## pm-skills 5.1.3 — the owner's word of 2026-12-08
+
+- REFRESH-513 — the project runs pm-skills 5.1.3, canon's tag v5.1.3 at f8b926e: the stamp and the settings generator replaced, the Claude settings as that generator writes them, rules added and none removed, nothing under project/ written, by pull request (2026-12-08) — see decisions
+
 ## pm-skills 5.1.2 — the owner's word of 2026-12-08
 
 - REFRESH-512 — the project runs pm-skills 5.1.2, canon's tag v5.1.2 at e379b2e: seven files replaced (the landing, drive, ledger and check tools, the close and drive verbs, the stamp), the accessibility pack's four tools kept by decision, nothing under project/ written, by pull request (2026-12-08) — see decisions
