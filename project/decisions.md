@@ -28,7 +28,21 @@
 ## 2026-12-09 — REFRESH-514 — The profile's Sandbox line: the gate runs outside the sandbox, on the owner's word
 
 **Decision:** The profile gains `- Sandbox: the gate runs outside it`, so that `node tools/harness.mjs --widen` lets v4's gate, which drives Chromium for its accessibility run, out of Claude Code's sandbox; added by drive 3 on the owner's word, the line his to sign.
-**Rationale:** Asked by question card from the outside chat (local_a7d04aec), about 08:10 UTC on 2026-12-09, with REFRESH-514.1's round, the owner chose, word for word: "Add it; drive 3 writes it (Recommended)". Evidence on main at 6d23e64, the same morning: drive 3's `node tools/drive.mjs next` ran the gate inside the sandbox and it went red before any work, "ERROR: failed to copy trust settings of system certificate-25291", ending the run; drive 2's run of 2026-12-08 ended the same way on "[WebServer]", and its landing check went red because Chromium could not start ("browserType.launch: Target page, context or browser has been closed") until the owner exempted `node tools/land.mjs check *`. The line has no " — why" after it, keeping the profile inside its budget; this entry is the why. What it costs, as `harness.mjs` says when it writes: the gate's own code and every dependency's then run unconfined at each run. The owner runs `--widen --print`, then `--widen`, in his own terminal once this is on main (his answer 3 of the same round: "I'll run it after #237 (Recommended)"). The profile's other lines are unchanged.
+**Rationale:** Asked by question card from the outside chat (local_a7d04aec), about 08:10 UTC on 2026-12-09, with REFRESH-514.1's round, the owner chose, word for word: "Add it; drive 3 writes it (Recommended)". Evidence on main at 6d23e64, the same morning: drive 3's `node tools/drive.mjs next` ran the gate inside the sandbox and it went red before any work, "ERROR: failed to copy trust settings of system certificate-25291", ending the run; drive 2's run of 2026-12-08 ended the same way on "[WebServer]", and its landing check went red because Chromium could not start ("browserType.launch: Target page, context or browser has been closed") until the owner exempted `node tools/land.mjs check *`. The line has no " — why" after it, keeping the profile inside its budget; this entry is the why. What it costs, as `harness.mjs` says when it writes: the gate's own code and every dependency's then run unconfined at each run. The owner runs `--widen --print`, then `--widen`, in his own terminal once this is on main (his answer 3 of the same round: "I'll run it after #237 (Recommended)"). The profile's other lines are unchanged. Codex gpt-6-astra at max effort, round 1 of 7, approved it with "Floor: yes", and the landing tool handed it to the owner; asked by the outside chat's card about 13:30 UTC, he chose, word for word: "Drive 3 merges it on my word", and, asked by drive 3's card once the branch had met TST-18's entry on main, "Drive 3 resolves, merges (Recommended)". His word carried the floor.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-09 — TST-18 — The drawing property's limits test gets a 60 s timeout, on the owner's word
+
+**Decision:** "a route at the model's own limits…" in
+`src/editor/canvas/drawing.property.test.ts` takes `}, 60_000);`, the
+form its sibling `project.property.test.ts` uses, so a busy machine
+cannot fail it by chance.
+**Rationale:** The owner chose "Longer timeout, own item (Recommended)"
+(outside chat's card, about 00:40 UTC 2026-12-09). The test took 2.65 s
+alone on 2026-12-09; the refactor review of 2026-12-08 saw it time out
+at 5 s in four of five worktrees with the load average at 30 to 67.
+Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Supersedes:** none
 **Deferred:** none
 
