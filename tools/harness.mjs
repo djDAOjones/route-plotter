@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 // pm-skills 5 harness configuration generator. Zero dependencies.
-// usage: node tools/harness.mjs [--root <dir>] [--harness claude,codex] [--print] [--force] [--hooks-only]
+// usage: node tools/harness.mjs [--root <dir>] [--harness claude,codex] [--print] [--force] [--hooks-only] [--widen]
 //
+// `--widen` is the owner's own command, run in his terminal: it brings Claude Code's two settings files up to what the
+// signed profile and this build print, where the ordinary run only ever narrows an existing file. It writes those two
+// files and nothing else. Run inside Claude Code's sandbox it has no effect, the sandbox refusing a write to the sessions
+// settings file, which the tool opens first; a command that runs outside the sandbox can write these files, as it always could.
 // Writes, for every harness the profile names, the settings the profile's Push and Network lines ask for (sessions) and a
 // second set with the network open for the intake verb only, each carrying the three session hooks of specification 3.15:
 // the compaction hook (SessionStart, source compact) and the sensor (PostToolUse and the other SessionStart sources), both
@@ -13,14 +17,14 @@
 //   * Codex >=0.134 layers a named profile over user config; trusted project config can override it.
 // Where a harness cannot enforce a value, the line is an instruction and the generated file says so. The owner reviews
 // everything this writes; a generated file is not an enforcement test.
-import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync, chmodSync, openSync, closeSync } from 'node:fs';
 import { join, basename, posix } from 'node:path';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { options, field, pushRoute, networkChoice } from './ledger.mjs';
+import { options, field, fieldLines, pending, pushRoute, networkChoice, gateOutside, A11Y_FIELD } from './ledger.mjs';
 
-const args = options(['harness', 'print', 'force', 'hooks-only']);
-const root = args.root, print = args.print, force = args.force, hooksOnly = args['hooks-only'];
+const args = options(['harness', 'print', 'force', 'hooks-only', 'widen']);
+const root = args.root, print = args.print, force = args.force, hooksOnly = args['hooks-only'], widen = args.widen;
 const git = (...a) => { try { return execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 const prefix = git('rev-parse', '--show-prefix'); // an adapter below the repository root owns its installation root
 const hooksRoot = hooksOnly && prefix ? git('rev-parse', '--show-toplevel') || root : root;
@@ -40,6 +44,20 @@ if (!names.length || names.some((n) => !['claude', 'codex'].includes(n))) {
   process.exit(2);
 }
 names = [...new Set(names)];
+if (widen && (hooksOnly || !names.includes('claude'))) {
+  console.error('harness: --widen brings Claude Code\'s two settings files up to the profile; it takes no --hooks-only, and needs Claude Code among the harnesses. A Codex profile is widened by editing or removing the file.');
+  process.exit(2);
+}
+if (widen) names = ['claude']; // the two Claude files and nothing else
+const CLAUDE_FILES = ['.claude/settings.json', '.claude/settings.intake.json'];
+// This tool's own command as typed from the repository's root, where a session opens: its root is the folder it is run in
+// unless told, so an installation below the root is named to it.
+const sh = (x) => /^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'"'"'`)}'`;
+const SELF = prefix ? `node ${sh(`${prefix}tools/harness.mjs`)} --root ${sh(prefix.replace(/\/$/, ''))}` : 'node tools/harness.mjs';
+if (widen) {
+  const missing = CLAUDE_FILES.filter((f) => !existsSync(join(root, f)));
+  if (missing.length) { console.error(`harness: --widen widens settings a project already has, and ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not here; run the generator without --widen first. Nothing written.`); process.exit(2); }
+}
 
 // ---- the profile's Push and Network lines (3.5): the same grammar as the checker; nothing defaulted
 const pushLine = field(profile, 'Push'), networkLine = field(profile, 'Network');
@@ -70,19 +88,51 @@ const secretDirs = secretRel.map((d) => `${H}/${d}`), claudeSecret = secretRel.m
 const ghOutside = network === 'listed' && hosts.includes('github.com');
 const excluded = [...(ghOutside ? ['gh *'] : []), ...(network !== 'closed' && /codex/i.test(field(profile, 'Harness')) ? ['codex *'] : [])];
 const badPrefixes = ['curl', 'wget', ...(ghOutside ? [] : ['gh', 'git fetch', 'git pull']), 'git clone', ...(harnessPush ? [] : ['git push']), 'npx -y', 'npx --yes', 'pip install', 'brew'];
-// The landing (3.30). `check` runs the project's gate and stays inside the sandbox. `land` and `setup` start gh and the second
+// The landing (3.30). `check` runs the project's gate and stays inside the sandbox, unless the profile's Sandbox line lets the
+// gate out (below). `land` and `setup` start gh and the second
 // model's client, so where either runs outside the sandbox they do too, and `land` is allowed without a prompt. An exemption
 // matches the command as typed, from the folder the session opens: the tool finds its own installation, so no flag is needed.
 const LAND = `node ${prefix}tools/land.mjs`;
 const landing = harnessPush && excluded.length ? [`${LAND} land *`, `${LAND} setup *`] : [];
-const excludedNote = excluded.length ? ` ${excluded.map((c) => c.split(' ')[0]).join(' and ')} run outside the sandbox (excludedCommands), so its filesystem denies and host list do not bind them; each call goes through the permission flow. On macOS gh cannot verify TLS inside it, and Codex cannot read its own store.${landing.length ? ` The landing's second step, \`${LAND} land\`, starts them, so it runs outside the sandbox too and is allowed without a prompt, as \`${LAND} setup\` is not; \`${LAND} check\`, which runs the gate, stays inside.` : ''}` : '';
+// The profile's Sandbox line (3.30), the owner's signed word that this project's gate cannot run inside the sandbox:
+// Chromium cannot start there on macOS (its Mach port registration is refused, with local binding allowed or not: seen in
+// 2.1.300), so a gate that drives it fails. With the line the gate leaves the sandbox and is allowed, by the commands that
+// run it on the way to a landing: the landing's check, the drive tool's `next` (which besides reads Git, runs the checker and saves its state), and the Gate
+// line's own command typed bare; and sandboxed commands may listen on local ports. The drive tool's `park` stays inside:
+// it commits and checks out, and runs Git's hooks, so its record of the gate is of a run inside the sandbox. A Gate line whose command is not one plain command (a chain, a pipe, a
+// redirection, a variable, a quote, a pattern) has no one name to exempt, and leaves by the tools alone. Any other
+// wording, or a [his: …] question still on the line, refuses: a line that reads as a wish must not pass as this one.
+const gateOut = gateOutside(profile);
+if (gateOut === null) {
+  console.error(`${problem('Sandbox', pending(profile, 'Sandbox') ? '[his:' : field(profile, 'Sandbox'), true, '') || 'harness: the profile\'s Sandbox line, where there is one, must read "- Sandbox: the gate runs outside it", once, with " — <why>" after it if anything (3.30).'} Nothing written.`);
+  process.exit(2);
+}
+const gateTyped = gateOut ? (field(profile, 'Gate').match(/`([^`]+)`/)?.[1] || '').trim() : '';
+if (gateOut && !gateTyped) {
+  console.error('harness: the profile\'s Sandbox line lets the gate out, and its Gate line names no command in backticks, so there is no gate to let out. Nothing written.');
+  process.exit(2);
+}
+// the command let out must be the owner's answered word as well: one Gate line, with no question on it
+if (gateOut && (fieldLines(profile, 'Gate').length !== 1 || pending(profile, 'Gate'))) {
+  console.error(`harness: the profile's Sandbox line lets the gate out, and ${fieldLines(profile, 'Gate').length !== 1 ? 'the profile has more than one Gate line, so which gate is let out is not the owner\'s plain word' : 'its Gate line still carries a [his: …] question, so the owner has not answered it'}; settle the Gate line first. Nothing written.`);
+  process.exit(2);
+}
+const gateBare = /^[\w@%+=:,./ -]+$/.test(gateTyped) ? gateTyped : ''; // one plain command
+const DRIVE = `node ${prefix}tools/drive.mjs`;
+const gateTools = gateOut ? [`${LAND} check *`, `${DRIVE} next`, `${DRIVE} next *`] : [];
+const gateCmds = [...gateTools, ...(gateBare ? [gateBare] : [])];
+// gh calls that only read are allowed where gh runs outside the sandbox: each one otherwise waits for an answer (seen in
+// 2.1.300, default mode: `gh repo view` "requires approval"). A call that writes, a merge among them, has no rule.
+const ghReads = ghOutside ? ['pr view', 'pr list', 'pr checks', 'pr diff', 'pr status', 'run view', 'run list', 'run watch', 'repo view', 'issue view', 'issue list', 'release view', 'release list'].map((c) => `Bash(gh ${c} *)`) : [];
+const excludedNote = excluded.length ? ` ${excluded.map((c) => c.split(' ')[0]).join(' and ')} run outside the sandbox (excludedCommands), so its filesystem denies and host list do not bind them; each call goes through the permission flow${ghReads.length ? ', but a gh call that only reads (view, list, checks, diff, status, watch) is allowed without a prompt' : ''}. On macOS gh cannot verify TLS inside it, and Codex cannot read its own store.${landing.length ? ` The landing's second step, \`${LAND} land\`, starts them, so it runs outside the sandbox too and is allowed without a prompt, as \`${LAND} setup\` is not${gateOut ? '' : `; \`${LAND} check\`, which runs the gate, stays inside`}.` : ''}` : '';
 // The floor (3.30): what only the owner does. A rule matches the command as typed and another spelling walks past it, so
 // these stop a slip and are no boundary; what holds is the landing's own reading of the change. No rule ends `:*`, which
 // Claude Code reads as its older prefix form (2.1.300), so a deletion written as an empty source, `:branch`, has no rule. Git itself must write the
 // rulebook's files at a checkout or a merge, so no sandbox write denial is put on them: an edit asks, and nothing firmer.
 // Denied: the destructive Git only. To 5.1.2 `gh pr merge` and a package manager's add were denied too; since then a merge
-// has no rule (it leaves by gh, whose every call goes through the permission flow) and an add asks first, so the owner
-// can say yes where he is present. An ask rule on a command holds for a sandboxed command that is otherwise run without
+// has no rule where gh runs outside the sandbox, which is where the Network line is listed hosts with github.com among
+// them (there a gh call that does more than read goes through the permission flow); with any other Network line every
+// gh command stays denied as typed, a merge with the rest. An add asks first, so the owner can say yes where he is present. An ask rule on a command holds for a sandboxed command that is otherwise run without
 // a prompt, and with no one to answer it is a refusal (docs, and seen in 2.1.300); `npm install *` also matches the bare
 // `npm install`, so a restore from a lock is `npm ci`, which no rule names.
 const floorCommands = [...(harnessPush ? ['git push --force*', 'git push -f *', 'git push * --force*', 'git push * -f *', 'git push * +*', 'git push --delete *', 'git push * --delete *', 'git push -d *', 'git push * -d *'] : []),
@@ -97,7 +147,8 @@ const packageAdds = ['npm install *', 'npm i *', 'npm add *', 'pnpm add *', 'yar
 const rulebook = [...new Set([...['AGENTS.md', 'CLAUDE.md', 'project/profile.md', 'project/rules.md', 'project/brief.md', 'tools/**', 'verbs/**', 'harness/**', '.claude/settings*.json', '.codex/**'].map((f) => `/${prefix}${f}`),
   '/.claude/settings*.json', '/.codex/**', '/.githooks/**', '/.github/workflows/**'])].map((f) => `Edit(${f})`);
 const nestedNote = prefix ? ` This installation sits below the repository's root, at ${prefix}: the commands, hooks and ask rules here are written from that root, where a session opens, and the ask rules on an edit name the right files only once the owner merges these settings into the root's .claude/settings.json; read from ${prefix}.claude/, where this file is written, they do not.` : '';
-const floorNote = ` The floor (3.30): ${harnessPush ? 'a forced or deleting push, ' : ''}a hard reset, git clean and a forced branch deletion are denied as typed; a package manager adding a package asks first (npm ci, which restores from a lock, does not), and so does an edit to the contract, the profile, the rules file, the brief, the installed tools and verbs, these settings, hooks or CI; with no one to answer, an ask is a refusal.${ghOutside ? ' gh pr merge has no rule: like every gh call it goes through the permission flow, and no setting here keeps a session from merging a pull request the second model has not approved.' : ''} A rule matches the command as typed and is no boundary: the landing's own floor check is what holds.${nestedNote}`;
+const floorNote = ` The floor (3.30): ${harnessPush ? 'a forced or deleting push, ' : ''}a hard reset, git clean and a forced branch deletion are denied as typed; a package manager adding a package asks first (npm ci, which restores from a lock, does not), and so does an edit to the contract, the profile, the rules file, the brief, the installed tools and verbs, these settings, hooks or CI; with no one to answer, an ask is a refusal.${ghOutside ? ' gh pr merge has no rule: like every gh call that does more than read it goes through the permission flow, and no setting here keeps a session from merging a pull request the second model has not approved.' : ''} A rule matches the command as typed and is no boundary: the landing's own floor check is what holds.${nestedNote}`;
+const sandboxNote = gateOut ? ` The profile's Sandbox line: the gate runs outside the sandbox and is allowed without a prompt, by \`${LAND} check\` and \`${DRIVE} next\`, which run it, ${gateBare ? `and as \`${gateBare}\` typed exactly so, with nothing after it` : 'and by those alone, the Gate line\'s own command not being one plain command that an exemption can name'}, since it cannot run inside (Chromium, tried in Claude Code 2.1.300, cannot start there on macOS); the gate's own code and every dependency's then run unconfined at each run, the filesystem denials and the Network line not binding them and these settings among what they could write, and sandboxed commands may listen on local ports. \`${DRIVE} park\` stays inside, so the gate it runs to record a checkpoint fails there.` : '';
 const out = {}, merged = {}, notes = [];
 const SENSOR = 'tools/session.mjs', NOTICE = 'tools/handover.mjs';
 // Ours is a whole command of the shape this generator writes, or wrote: node, one shell word naming tools/session.mjs or
@@ -134,8 +185,14 @@ const readJson = (rel) => {
 // Claude pair the print writes and every reviewed Codex profile in harness/codex/, whose name it keeps (a name ending -intake is
 // the intake profile, any other the sessions one). A key only the existing file holds is kept as written; a key both hold
 // keeps the narrower value where the order is known; a difference with no known order refuses, naming it, and nothing is
-// printed or written. The print never widens what an existing file narrows; to widen, the owner edits or removes the file.
-const kept = [], refuse = [];
+// printed or written. The print never widens what an existing file narrows; to widen, the owner runs `--widen` in his own
+// terminal, or edits or removes the file. `--widen` writes Claude Code's two files as the profile and this build print
+// them, plus what only the file holds: its further denials and ask rules, its own allow entries, its own keys and
+// hooks. It takes the print's hosts, sandbox exemptions and switches, adds the print's allow entries, and removes the
+// denials earlier builds wrote and this one does not (RETIRED), naming each line it changed.
+const kept = [], refuse = [], widened = [];
+// Denials the generator wrote to 5.1.3 and no longer writes: a merge and a package's add (FLOOR-ASK), the worktree tools.
+const RETIRED = new Set(['Bash(gh pr merge *)', 'EnterWorktree', 'ExitWorktree', ...packageAdds]);
 // A TOML subset, line by line: comments, [table], [[array]] and key = value on one line. Anything else refuses.
 function parseToml(text) {
   const lines = text.split('\n'), root = { id: '[]', display: '', array: false, header: -1, last: -1, keys: new Map() }, sections = [root];
@@ -250,19 +307,29 @@ function keepCodex(E, gText, file) {
 // project's allow list is its own: it stays as written, the print adds no entry to it, and one it lacks is named.
 const UNION = new Set(['permissions.deny', 'permissions.ask', 'sandbox.filesystem.denyRead', 'sandbox.filesystem.denyWrite']);
 const NARROW = new Set(['permissions.additionalDirectories', 'sandbox.excludedCommands', 'sandbox.network.allowedDomains', 'sandbox.filesystem.allowWrite', 'sandbox.filesystem.allowRead']);
-const NARROW_BOOL = { autoMemoryEnabled: false, 'sandbox.enabled': true, 'sandbox.failIfUnavailable': true, 'sandbox.autoAllowBashIfSandboxed': false, 'sandbox.allowUnsandboxedCommands': false, 'sandbox.network.strictAllowlist': true };
+const NARROW_BOOL = { autoMemoryEnabled: false, 'sandbox.enabled': true, 'sandbox.failIfUnavailable': true, 'sandbox.autoAllowBashIfSandboxed': false, 'sandbox.allowUnsandboxedCommands': false, 'sandbox.network.strictAllowlist': true, 'sandbox.network.allowLocalBinding': false };
+// What the ordinary run never adds to a file that lacks it, and `--widen` does.
+const WIDENS_ABSENT = new Set(['sandbox.excludedCommands', 'permissions.allow', 'sandbox.network.allowLocalBinding']);
 const plain = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+// v2 wrote the denied credentials as an object holding a deny list, which is not the list this build writes: with no known
+// order between the two every print over such a file refused (three field projects, 2026-12-08). It is read as the list it meant.
+const v2Creds = (v) => plain(v) && Object.keys(v).join() === 'deny' && Array.isArray(v.deny) && v.deny.every((n) => typeof n === 'string');
 function keepClaude(e, g, file, path = '') {
   const out = {};
   for (const k of new Set([...Object.keys(g), ...Object.keys(e)])) {
-    const p = path ? `${path}.${k}` : k, ev = e[k], gv = g[k];
+    const p = path ? `${path}.${k}` : k, gv = g[k], old = p === 'sandbox.credentials.envVars' && Array.isArray(gv) && v2Creds(e[k]);
+    const ev = old ? e[k].deny.map((name) => ({ name, mode: 'deny' })) : e[k];
+    if (old) kept.push(`${file}: ${p} rewritten from v2's object with a deny list to the list this build writes, every name still denied`);
     if (p === '_pm_next_v3') { out[k] = gv; continue; }
     if (!(k in e)) {
       // a reviewed sandbox with no exemptions has none: the print adds none
-      if (p === 'sandbox.excludedCommands') { kept.push(`${file}: ${p} none (the print had ${JSON.stringify(gv)})`); continue; }
-      if (p === 'permissions.allow') { kept.push(`${file}: ${p} none (the print had ${JSON.stringify(gv)}: without it the landing asks first)`); continue; }
+      if (widen && WIDENS_ABSENT.has(p)) { out[k] = gv; widened.push(`${file}: ${p} ${JSON.stringify(gv)} (the file had none)`); continue; }
+      if (p === 'sandbox.excludedCommands' || p === 'sandbox.network.allowLocalBinding') { kept.push(`${file}: ${p} none (the print had ${JSON.stringify(gv)})`); continue; }
+      if (p === 'permissions.allow') { kept.push(`${file}: ${p} none (the print had ${JSON.stringify(gv)}: without it each asks first)`); continue; }
       // a reviewed file with no permissions at all allows nothing unasked either: the print's are taken without its allow list
       if (p === 'permissions' && plain(gv)) { out[k] = keepClaude({}, gv, file, p); continue; }
+      // nor does a reviewed sandbox that lacks one of its tables gain what the print would not add to that table were it there
+      if (p.startsWith('sandbox.') && plain(gv)) { out[k] = keepClaude({}, gv, file, p); continue; }
       out[k] = gv; continue;
     }
     if (!(k in g)) { out[k] = ev; kept.push(`${file}: ${p} ${JSON.stringify(ev)}`); continue; }
@@ -270,15 +337,22 @@ function keepClaude(e, g, file, path = '') {
     if (same(ev, gv)) { out[k] = gv; continue; }
     if (p === 'permissions.allow' && Array.isArray(ev) && Array.isArray(gv)) {
       const lacks = gv.filter((x) => !ev.includes(x));
-      out[k] = ev; if (lacks.length) kept.push(`${file}: ${p} as written, without the print's ${JSON.stringify(lacks)}: the landing asks first`); continue;
+      if (widen) { out[k] = [...ev, ...lacks]; if (lacks.length) widened.push(`${file}: ${p} + ${JSON.stringify(lacks)}`); for (const x of ev.filter((y) => !gv.includes(y))) kept.push(`${file}: ${p} ${x}`); continue; }
+      out[k] = ev; if (lacks.length) kept.push(`${file}: ${p} as written, without the print's ${JSON.stringify(lacks)}: each asks first`); continue;
     }
     if (UNION.has(p) && Array.isArray(ev) && Array.isArray(gv)) {
-      const extra = ev.filter((x) => !gv.some((y) => same(x, y)));
+      const further = ev.filter((x) => !gv.some((y) => same(x, y)));
+      const retired = widen && p === 'permissions.deny' ? further.filter((x) => RETIRED.has(x)) : [], extra = further.filter((x) => !retired.includes(x));
+      for (const x of retired) widened.push(`${file}: ${p} - ${x} (a denial earlier builds wrote and this one does not)`);
       out[k] = [...gv, ...extra]; for (const x of extra) kept.push(`${file}: ${p} ${typeof x === 'string' ? x : JSON.stringify(x)}`); continue;
     }
     if (NARROW.has(p) && Array.isArray(ev) && Array.isArray(gv)) {
+      // an exemption of the owner's own is no line of the profile's: --widen keeps it beside the print's, and the ordinary run, which drops it, says so
+      const own = p === 'sandbox.excludedCommands' ? ev.filter((x) => !gv.some((y) => same(x, y))) : [];
+      if (widen) { out[k] = [...gv, ...own]; if (!same(ev, out[k])) widened.push(`${file}: ${p} ${JSON.stringify(out[k])} (the file had ${JSON.stringify(ev)})`); for (const x of own) kept.push(`${file}: ${p} ${x}`); continue; }
       const both = ev.includes('*') ? gv : gv.includes('*') ? ev : gv.filter((x) => ev.some((y) => same(x, y)));
       if (!same(both, gv)) kept.push(`${file}: ${p} ${JSON.stringify(both)} (the print had ${JSON.stringify(gv)})`);
+      if (own.length) kept.push(`${file}: ${p} without the file's own ${JSON.stringify(own)}, which no line of the profile carries: --widen keeps them`);
       if (both.length || p !== 'sandbox.excludedCommands') out[k] = both;
       continue;
     }
@@ -290,6 +364,7 @@ function keepClaude(e, g, file, path = '') {
       }
       out[k] = merged; continue;
     }
+    if (widen && p in NARROW_BOOL && typeof ev === 'boolean' && typeof gv === 'boolean') { out[k] = gv; widened.push(`${file}: ${p} ${gv} (the file had ${ev})`); continue; }
     if (p in NARROW_BOOL && typeof ev === 'boolean' && typeof gv === 'boolean') {
       out[k] = NARROW_BOOL[p]; if (ev === NARROW_BOOL[p]) kept.push(`${file}: ${p} ${ev} (the print had ${gv})`); continue;
     }
@@ -348,30 +423,34 @@ function carry(obj, file) {
 if (names.includes('claude')) {
   const claudeHooks = hookSet((tool) => `node "\${CLAUDE_PROJECT_DIR}/${prefix}${tool}" --harness claude`, 'startup|resume|clear|fork');
   const deny = [
-    ...(network === 'open' ? [] : ['WebFetch', 'WebSearch']), 'RemoteTrigger', 'EnterWorktree', 'ExitWorktree',
+    // EnterWorktree and ExitWorktree were denied to 5.1.3: a second writer needs its own worktree (the contract's rule 3), and the
+    // client's own tool makes one inside the checkout, where a sandboxed session can commit (seen in 2.1.300).
+    ...(network === 'open' ? [] : ['WebFetch', 'WebSearch']), 'RemoteTrigger',
     'CronCreate', 'CronDelete', 'CronList', 'ScheduleWakeup', 'SendMessage', 'Workflow', 'ReportFindings',
     ...badPrefixes.map((p) => `Bash(${p} *)`), ...floorCommands.map((c) => `Bash(${c})`),
     ...claudeSecret.flatMap((d) => [`Read(${d}/**)`, `Edit(${d}/**)`]), // Edit rules cover writes; the client reports Write rules inert
   ];
+  const allow = [...(landing.length ? [`Bash(${LAND} land *)`] : []), ...gateCmds.map((c) => `Bash(${c})`), ...ghReads], outside = [...excluded, ...landing, ...gateCmds];
+  const localBinding = gateOut ? { allowLocalBinding: true } : {};
   const sessions = {
-    permissions: { ...(landing.length ? { allow: [`Bash(${LAND} land *)`] } : {}), ask: [...rulebook, ...packageAdds], deny },
+    permissions: { ...(allow.length ? { allow } : {}), ask: [...rulebook, ...packageAdds], deny },
     autoMemoryEnabled: false,
     sandbox: {
       enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false,
-      ...(excluded.length ? { excludedCommands: [...excluded, ...landing] } : {}),
+      ...(outside.length ? { excludedCommands: outside } : {}),
       filesystem: { denyRead: claudeSecret, denyWrite: claudeSecret },
-      network: network === 'open' ? { allowedDomains: ['*'], strictAllowlist: false } : { allowedDomains: hosts, strictAllowlist: true },
+      network: network === 'open' ? { allowedDomains: ['*'], strictAllowlist: false, ...localBinding } : { allowedDomains: hosts, strictAllowlist: true, ...localBinding },
       // the documented shape: entries with a name and a mode; v2 wrote an object keyed by deny, which Claude Code rejected along with the whole file
       credentials: { envVars: ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'GITHUB_TOKEN', 'GH_TOKEN', 'NPM_TOKEN', 'AWS_SECRET_ACCESS_KEY'].map((name) => ({ name, mode: 'deny' })) },
     },
     hooks: claudeHooks,
-    _pm_next_v3: `Sessions. ${pushNote} ${networkNote}${excludedNote}${floorNote} Cloud-session and scheduling tools denied; secret directories unreadable to sandboxed commands; the harness's own auto-memory off (this ledger is the record). ${hooksNote} Claude Code loads these hooks from .claude/settings.json; the desktop app applied no generated setting in the exposed week, so verify in the client. Generated by tools/harness.mjs — review, then commit. Claude Code reads CLAUDE.md, which imports AGENTS.md.`,
+    _pm_next_v3: `Sessions. ${pushNote} ${networkNote}${excludedNote}${sandboxNote}${floorNote} Cloud-session and scheduling tools denied; secret directories unreadable to sandboxed commands; the harness's own auto-memory off (this ledger is the record). ${hooksNote} Claude Code loads these hooks from .claude/settings.json; the desktop app applied no generated setting in the exposed week, so verify in the client. Generated by tools/harness.mjs — review, then commit. Claude Code reads CLAUDE.md, which imports AGENTS.md.`,
   };
   const intake = JSON.parse(JSON.stringify(sessions));
   intake.permissions.deny = deny.filter((d) => d !== 'WebFetch' && d !== 'WebSearch');
   intake.permissions.ask = packageAdds; // intake writes the profile, the rules file and the brief, with the owner present: only a package's add asks
-  intake.sandbox.network = { allowedDomains: ['*'], strictAllowlist: false };
-  intake._pm_next_v3 = `INTAKE ONLY: the network is open so official sources can be read for digests, whatever the Network line says for sessions, and an edit to the rulebook does not ask, intake being where it is written; a package manager adding a package still asks. Run \`claude --settings .claude/settings.intake.json\`, with the owner present. Ordinary sessions use settings.json. ${hooksNote} Claude Code merges hooks from every settings file it loads, so with the project settings present each hook runs twice in intake; the sensor's state makes the second threshold notice silent, and the compaction notice repeats.`;
+  intake.sandbox.network = { allowedDomains: ['*'], strictAllowlist: false, ...localBinding };
+  intake._pm_next_v3 = `INTAKE ONLY: the network is open so official sources can be read for digests, whatever the Network line says for sessions, and an edit to the rulebook does not ask, intake being where it is written; a package manager adding a package still asks.${sandboxNote} Run \`claude --settings .claude/settings.intake.json\`, with the owner present. Ordinary sessions use settings.json. ${hooksNote} Claude Code merges hooks from every settings file it loads, so with the project settings present each hook runs twice in intake; the sensor's state makes the second threshold notice silent, and the compaction notice repeats.`;
   if (hooksOnly) {
     const existing = readJson('.claude/settings.json') || {};
     merged['.claude/settings.json'] = JSON.stringify({ ...existing, hooks: mergeHooks(existing.hooks, claudeHooks) }, null, 2) + '\n';
@@ -385,7 +464,8 @@ if (names.includes('claude')) {
       out[rel] = JSON.stringify(settings, null, 2) + '\n';
     }
     notes.push(`claude   sessions: default (.claude/settings.json is picked up automatically)\n         intake:   claude --settings .claude/settings.intake.json`);
-    if (harnessPush) notes.push(`landing  ${LAND} check <ID>, then ${LAND} land <ID> (3.30): check runs the gate inside the sandbox; land ${landing.length ? 'runs outside it, as gh and the second model\'s client must, and is allowed without a prompt once this folder has been trusted in an interactive session (Claude Code reads no allow entry of a project before that)' : 'needs nothing outside it here'}.\n         GitHub's own settings change only by \`${LAND} setup --apply\`, on the owner's word for that repository.`);
+    if (!gateOut && fieldLines(profile, A11Y_FIELD).length) notes.push(`sandbox  the profile has an ${A11Y_FIELD} line and no Sandbox line: Chromium cannot start inside Claude Code's sandbox on macOS (tried in 2.1.300), so where this\n         project's gate drives it, the owner adds "- Sandbox: the gate runs outside it" to the profile and runs \`${SELF} --widen\` (3.30).`);
+    if (harnessPush) notes.push(`landing  ${LAND} check <ID>, then ${LAND} land <ID> (3.30): check runs the gate ${gateOut ? 'outside the sandbox, by the profile\'s Sandbox line, and is allowed without a prompt' : 'inside the sandbox'}; land ${landing.length ? 'runs outside it, as gh and the second model\'s client must, and is allowed without a prompt once this folder has been trusted in an interactive session (Claude Code reads no allow entry of a project before that)' : 'needs nothing outside it here'}.\n         GitHub's own settings change only by \`${LAND} setup --apply\`, on the owner's word for that repository.`);
   }
 }
 
@@ -413,7 +493,9 @@ ${o.forbid ? `# Generated by tools/harness.mjs; review, then keep it in this pro
 # The landing (3.30): \`${LAND} check <ID>\`, then \`${LAND} land <ID>\`. Codex exempts no command, so both run inside the
 # sandbox below: where gh or the other model's client cannot run there, land stops and says so, and a Claude Code session
 # or the owner lands. The floor's commands and an edit to the rulebook are instructions only here; the landing's own
-# floor check is what holds.
+# floor check is what holds.${gateOut ? `
+# The profile's Sandbox line lets the gate out of Claude Code's sandbox only: here a gate that cannot run inside this
+# sandbox stops, and a Claude Code session or the owner runs it.` : ''}
 # Review effective permissions on the installed client; a generated file is not an enforcement test.
 approval_policy = "never"
 default_permissions = "${name}"
@@ -494,19 +576,38 @@ if (refuse.length) {
 }
 // Preflight the whole output set. A conflict never leaves a mixed configuration; merged hook files replace by design.
 const conflicts = Object.entries(out).filter(([rel, body]) => existsSync(join(root, rel)) && readFileSync(join(root, rel), 'utf8') !== body);
-if (!print && !force && conflicts.length) {
+if (!print && !force && !widen && conflicts.length) {
   console.error(`harness: existing files differ: ${conflicts.map(([rel]) => rel).join(', ')}; review the diff, then use --force if intended. Nothing written.`);
   process.exit(1);
 }
-for (const [rel, body] of Object.entries({ ...out, ...merged })) {
+const rewritten = CLAUDE_FILES.filter((rel) => rel in out && (!existsSync(join(root, rel)) || readFileSync(join(root, rel), 'utf8') !== out[rel])); // read before anything is written
+const sandboxed = (rel) => `harness: ${hookPath(rel)} cannot be written from here: a harness's sandbox protects its own settings, so a session cannot widen them. The owner runs this same command in a terminal of his own. Nothing written.`;
+if (widen && !print && existsSync(join(hooksRoot, CLAUDE_FILES[0]))) {
+  // Claude Code's sandbox refuses a write to .claude/settings.json and leaves the intake file writable (seen in 2.1.300), so the
+  // first file is opened for writing before either is touched: a session that cannot write it widens neither.
+  try { closeSync(openSync(join(hooksRoot, CLAUDE_FILES[0]), 'a')); } catch { console.error(sandboxed(CLAUDE_FILES[0])); process.exit(1); }
+}
+for (const [rel, body] of Object.entries({ ...out, ...merged }).filter(([rel]) => !widen || CLAUDE_FILES.includes(rel))) {
   if (print) { console.log(`--- ${hookPath(rel)} ---\n${body}`); continue; }
   const p = join(hooksRoot, rel);
-  mkdirSync(join(p, '..'), { recursive: true });
-  if (!existsSync(p) || readFileSync(p, 'utf8') !== body) writeFileSync(p, body);
+  try {
+    mkdirSync(join(p, '..'), { recursive: true });
+    if (!existsSync(p) || readFileSync(p, 'utf8') !== body) writeFileSync(p, body);
+  } catch (e) {
+    // Claude Code's sandbox refuses a write to its own settings files, whatever the folder: a session cannot widen itself.
+    if (!['EPERM', 'EACCES', 'EROFS'].includes(e.code)) throw e;
+    console.error(`harness: ${hookPath(rel)} cannot be written from here (${e.code}): a harness's sandbox protects its own settings. The owner runs this same command in a terminal of his own${widen ? '' : ', or takes the file from --print'}. Files named "ready" above were written; this one and those after it were not.`);
+    process.exit(1);
+  }
   if (rel === 'harness/git/post-commit') chmodSync(p, 0o755);
   console.log(`harness: ready ${hookPath(rel)}${merged[rel] ? ' (merged)' : ''}`);
 }
-if (kept.length) console.log(`\nkept from the existing settings, line by line; to widen one, the owner edits or removes the file:\n${kept.map((k) => `kept     ${k}`).join('\n')}`);
+if (widened.length) console.log(`\nwidened to the profile and this build, line by line:\n${widened.map((k) => `widened  ${k}`).join('\n')}`);
+if (kept.length) console.log(`\nkept from the existing settings, line by line${widen || !kept.some((k) => k.startsWith('.claude/')) ? '' : `; to widen Claude Code's to the profile and this build, the owner runs \`${SELF} --widen\` in a terminal of his own, or edits or removes the file`}:\n${kept.map((k) => `kept     ${k}`).join('\n')}`);
+if (widen) {
+  console.log(`\n${print ? 'printed, nothing written' : !rewritten.length ? 'nothing to widen: the two files already hold what the profile and this build print' : `${widened.length ? '' : 'no line was widened, and the files take this build\'s notes, hooks or shapes; '}review ${rewritten.join(' and ')} and commit; a session reads the settings at its next start`}. Codex profiles are untouched: one is widened by editing or removing the file.`);
+  process.exit(0);
+}
 console.log(`\nhow to run (${names.join(' + ')}):\n${notes.join('\n')}`);
 if (names.length > 1) {
   console.log(`
