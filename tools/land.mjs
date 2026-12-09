@@ -14,7 +14,8 @@
 // Session-end line; no credential shape on a line added by any commit the landing would publish; then the profile's gate,
 // the checker and the commit check on the landing commit as it will be built, with HEAD and the tree unchanged after
 // them. It writes a pass in Git's common directory naming item, close commit, head, tree, base, method and gate: the
-// session's own word, as `Verify:` is. It is the only step that runs a command of the project's own, so it stays inside a client's sandbox.
+// session's own word, as `Verify:` is. It is the only step that runs a command of the project's own, so it stays inside a client's
+// sandbox, unless the profile's Sandbox line says the gate runs outside it (one that drives Chromium cannot run inside on macOS).
 // land reads origin and refuses unless the pass names the head and tree it finds and the base origin has now; a moved
 // base sends the session back to check, so no check is carried from one tree to another. Then:
 //   * the Push line owner-operated, or a Network line that does not reach origin: nothing is written, the owner lands;
@@ -35,7 +36,8 @@
 //     on the checked head and GitHub merges; required checks the tool cannot read as strict are the owner's. An arming
 //     is withdrawn by a later call at each read of a check still running on that head, and by any end of that call
 //     that does not arm the merge again, a pending one among them;
-//   * GitHub without required checks: the tool holds the same conditions and pushes the commit it built, so neither head
+//   * GitHub without required checks, a plan that holds no branch rules among them (its refusal of that one read, which
+//     names the plan, is read as no rules): the tool holds the same conditions and pushes the commit it built, so neither head
 //     nor base can move under the checks; before its push it asks what GitHub's merge would, the pull request still
 //     open and the branch on origin still the checked head. A squash built here closes the pull request, once its
 //     branch is gone at the head that landed, with a comment naming the commit; a merge commit is marked merged by GitHub.
@@ -173,17 +175,23 @@ const seg = (name) => name.split('/').map(encodeURIComponent).join('/'); // a br
 // Every gh call is bound to origin's own host: an inherited GH_HOST would otherwise send an unqualified call elsewhere.
 let slug = '', ghHost = '';
 const gh = (args, o = {}) => run('gh', args, { ...o, env: { ...(o.env || {}), ...(ghHost ? { GH_HOST: ghHost } : {}) } });
-function api(what, path, { method, fields, quiet } = {}) { // one GitHub call through gh; any failure stops, and nothing weaker is tried
+// GitHub's refusal of what the repository's plan does not hold, said by name: a private repository on a plan without
+// branch rules answers a read of them so. It is the one failure a caller may ask to read as "none here" (`none`, which
+// returns null); a 403 in any other words, a token that may not read them, say, stops as every failure does.
+const NOT_ON_PLAN = /^gh: Upgrade to GitHub [A-Za-z]+ or make this repository public to enable this feature\. \(HTTP 403\)$/;
+function api(what, path, { method, fields, quiet, none } = {}) { // one GitHub call through gh; any failure stops, and nothing weaker is tried
   const r = gh(['api', ...(method ? ['-X', method] : []), path, ...Object.entries(fields || {}).flatMap(([k, v]) => [typeof v === 'string' ? '-f' : '-F', `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`])]);
   if (r.missing) stop(5, 'origin is on GitHub and gh is not installed: nothing weaker is tried');
-  if (r.status) { if (quiet) return { failed: first(r.err || r.out) }; stop(5, `GitHub would not ${what}: ${first(r.err || r.out)}; nothing weaker is tried`); }
+  if (r.status) { if (none && NOT_ON_PLAN.test(first(r.err || r.out))) return null; if (quiet) return { failed: first(r.err || r.out) }; stop(5, `GitHub would not ${what}: ${first(r.err || r.out)}; nothing weaker is tried`); }
   try { return r.out.trim() ? JSON.parse(r.out) : {}; } catch { return stop(5, `GitHub's answer when asked to ${what} is not JSON; nothing weaker is tried`); }
 }
 // A list GitHub answers in pages is read to its end: a failing check on a later page is still a failing check.
-function all(what, path, key) {
+function all(what, path, key, none) { // null, with `none`, where the plan holds no such list
   const rows = [];
   for (let page = 1; page <= 30; page++) {
-    const r = api(what, `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`), got = key ? r[key] : r;
+    const r = api(what, `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`, { none });
+    if (r === null) return null;
+    const got = key ? r[key] : r;
     if (Array.isArray(got)) rows.push(...got);
     if (!Array.isArray(got) || got.length < 100) return rows;
   }
@@ -717,7 +725,10 @@ function land(id) {
   if (github) {
     const b = api(`read ${base}'s protection`, `repos/${slug}/branches/${seg(base)}`), rsc = b.protection?.required_status_checks;
     const classic = !!b.protected && !!rsc && rsc.enforcement_level !== 'off' && ((rsc.contexts || []).length > 0 || (rsc.checks || []).length > 0);
-    const rules = all(`read the rules on ${base}`, `repos/${slug}/rules/branches/${seg(base)}`).filter((r) => r.type === 'required_status_checks' && (r.parameters?.required_status_checks || []).length > 0);
+    // A plan that holds no branch rules has none that could require a check: read as none, and said.
+    const held = all(`read the rules on ${base}`, `repos/${slug}/rules/branches/${seg(base)}`, undefined, true);
+    if (held === null) say(`GitHub holds no branch rules on this repository's plan, so none is read on ${base}`);
+    const rules = (held || []).filter((r) => r.type === 'required_status_checks' && (r.parameters?.required_status_checks || []).length > 0);
     required = classic || rules.length > 0;
     strict = required && (rules.some((r) => r.parameters?.strict_required_status_checks_policy === true) || (classic && api(`read ${base}'s required checks`, `repos/${slug}/branches/${seg(base)}/protection/required_status_checks`, { quiet: true }).strict === true));
   }
