@@ -269,5 +269,6 @@ describe('what the drawing commands make, Save keeps and Open gives back', () =>
     const saved = await saveProject(store.getState().project, decodeHeader);
     expect(saved.ok).toBe(true);
     if (saved.ok) expect(await openProject(saved.bytes, decodeHeader)).toEqual({ ok: true, project: store.getState().project });
-  });
+    // About 2.6 s alone; under several lanes at once it passed Vitest's 5 s default by chance only (TST-18).
+  }, 60_000);
 });
