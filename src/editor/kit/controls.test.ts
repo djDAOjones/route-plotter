@@ -6,6 +6,7 @@ import {
   AWAITED_AT_MOST,
   createNumberField,
   createSlider,
+  fieldKeyAct,
   IDENTITY,
   NOT_A_NUMBER,
   parseNumber,
@@ -1073,5 +1074,22 @@ describe("point 5: a slider's own Home, End, Page Up and Page Down (D193)", () =
       { taken: true, to: 0 },
       { taken: true, to: null },
     ]);
+  });
+});
+
+// CORE-12 stage 3, Codex's round 1: a number field's keys during an input method's composition are the input method's.
+describe('a number field’s keys', () => {
+  it('enters on Enter, and gives up typed text on Escape only while there is some', () => {
+    expect(fieldKeyAct('Enter', false, true)).toBe('commit');
+    expect(fieldKeyAct('Enter', false, false)).toBe('commit');
+    expect(fieldKeyAct('Escape', false, true)).toBe('escape');
+    expect(fieldKeyAct('Escape', false, false)).toBeNull();
+    expect(fieldKeyAct('a', false, true)).toBeNull();
+  });
+
+  it('leaves Enter and Escape to a composing input method: the draft is neither entered nor given up', () => {
+    expect(fieldKeyAct('Enter', true, true)).toBeNull();
+    expect(fieldKeyAct('Escape', true, true)).toBeNull();
+    expect(fieldKeyAct('Enter', true, false)).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import type { Store } from '../store/store';
 import { fittedOf, type SceneSection } from './sections';
 import './panelLook.css';
 
+/** What the scene panel is handed: the store it edits, the sections and slot it draws, the status region's voice. */
 export interface ScenePanelProps {
   readonly store: Store;
   /** The scene's sections, as the editor's catalogue lists them. */

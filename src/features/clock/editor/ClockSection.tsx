@@ -16,6 +16,7 @@ import { CLOCK } from '../model/clock';
 
 type Values = Scene['settings']['clock'];
 
+/** What the Timing section is handed: the clock's settings, so the section never reaches the store. */
 export interface ClockSectionProps {
   /** One setting for each of the clock's fields, made by the shell's fitter. */
   readonly settings: { readonly [K in keyof Values]: Setting<Values[K]> };
