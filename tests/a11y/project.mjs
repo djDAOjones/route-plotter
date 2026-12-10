@@ -2239,6 +2239,30 @@ async function offered({ page }) {
   if ((await offerRows(page)) !== 2) throw new Error(`the offer showed ${await offerRows(page)} row(s), not 2`);
   if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OFFER_SAYS.found}"`);
 }
+// CORE-09 stage 3 (sub-chat 275, group 5): since the mount, the page offers every session an earlier load left, and a
+// journey's own changes on one load leave its session for the next load in the same browser context: that load says
+// "1 saved session was found." (held 2 s, so a message asked for in that time is heard after it) and draws the offer
+// over the columns, moving them down. A journey whose next step needs a fresh page, as a first visit has it, with no
+// saved session, calls this on a page opened after the one that made the changes (so no write of that page's lands
+// later) and opens again: both stores are cleared, as `offered` clears them, and the next load offers nothing.
+async function noSavedSessions(page) {
+  const left = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const r = indexedDB.open('route-plotter-v4.recovery', 1);
+      r.onupgradeneeded = () => { for (const n of ['sessions', 'images']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const t = db.transaction(['sessions', 'images'], 'readwrite');
+    t.objectStore('images').clear();
+    t.objectStore('sessions').clear();
+    const count = t.objectStore('sessions').count();
+    await new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+    db.close();
+    return count.result;
+  });
+  if (left !== 0) throw new Error(`${left} saved session(s) were left in the browser's storage after both stores were cleared`);
+}
 // CORE-09 stage 3: the offer's region as the page reads it with `rows` of the two shown (0 the restorable, 1 the kept), at `indent`;
 // with `busy`, the answer in hand on the restorable row: its busy line (Carbon's InlineLoading, its spinner an image
 // named "loading") and every button of the offer read as off (aria-disabled).
@@ -4309,6 +4333,11 @@ const PROJECT = {
           ...panelProblems,
         ].filter(Boolean);
         record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's twelve fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show image", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and its own two visible end words, one each side of its track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`).join('; ')}); the choice "Scene length", its visible label tied to it, offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its visible label tied to it and carrying its unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the field, the field is marked aria-invalid and the words are tied to it by aria-errormessage (Carbon's) and read as its error message, the typed text and focus kept; the words are ${errorWhere}; the error clears on Escape, which gives the held value back, and as soon as the text is typed over`);
+        // CORE-09 stage 3 (sub-chat 275, group 5): the fields entered above were steps, so autosave kept this load's
+        // session, and the shell opened next would offer it and say so. The shell this row reads is a first visit's,
+        // with no saved session (noSavedSessions); the found message's hold is the announcer's rule, not checked here.
+        await open('shell');
+        await noSavedSessions(page);
         await open('shell');
         // Carbon's empty counter spans (COUNTER_ALERT) are live regions of the number fields' own, checked by the
         // journey field-counter-alerts-stay-empty; the shell's one live region is counted apart from them.
@@ -7196,6 +7225,11 @@ const PROJECT = {
           // nothing and says LIST_CHANGED. Then Route 1 chosen and moved down by its button (MOVED_ROWS), a finger drags
           // the first row onto the second and holds it, one Undo puts TWO_ROUTES back, and the finger lifted over the list
           // moves nothing and says LIST_CHANGED.
+          // CORE-09 stage 3 (sub-chat 275, group 5): the moves above were steps, so autosave kept this load's session;
+          // offered on the next load, it moved the lists 192 px down, and (11)'s rename then scrolled Route 1's row out
+          // of the window above, so the finger pressed nothing. The fresh page here has no saved session (noSavedSessions).
+          await open('shell');
+          await noSavedSessions(page);
           await open('shell');
           let changed = 'not reached';
           if (!(await openTwoRoutes(page))) cancel.push('the journeys\' project was not opened for the held drag across an Open');
