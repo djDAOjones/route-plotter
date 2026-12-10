@@ -178,6 +178,162 @@ describe('point 2: text typed is kept until committed or given up (DEF-97)', () 
   });
 });
 
+describe('a refusal is told once, as it begins (CORE-12 stage 3, FINDING-270: said in the status region)', () => {
+  it('tells a refusal’s words once; the same words refused again while still shown tell nothing', () => {
+    const setting = handmade(5);
+    setting.refuseSet.add(99);
+    const told: string[] = [];
+    const field = createNumberField(setting, undefined, (why) => told.push(why));
+    field.type('99');
+    expect(field.commit()).toEqual({ ok: false, why: 'not 99' });
+    // Enter refused, then leaving the field with the same text: the same refusal, still shown.
+    expect(field.commit()).toEqual({ ok: false, why: 'not 99' });
+    expect(told).toEqual(['not 99']);
+    expect(field.shown().problem).toBe('not 99');
+  });
+
+  it('tells again when a new refusal begins after typing cleared the last, or when the words change', () => {
+    const setting = handmade(5);
+    setting.refuseSet.add(99);
+    const told: string[] = [];
+    const field = createNumberField(setting, undefined, (why) => told.push(why));
+    field.type('99');
+    field.commit();
+    field.type('99');
+    field.commit();
+    expect(told).toEqual(['not 99', 'not 99']);
+    field.type('abc');
+    field.commit();
+    expect(told).toEqual(['not 99', 'not 99', NOT_A_NUMBER]);
+  });
+
+  it('tells nothing of a commit taken, an Escape, or a field with no one to tell', () => {
+    const setting = handmade(5);
+    setting.refuseSet.add(99);
+    const told: string[] = [];
+    const field = createNumberField(setting, undefined, (why) => told.push(why));
+    field.type('7');
+    expect(field.commit().ok).toBe(true);
+    field.type('99');
+    field.escape();
+    expect(field.commit()).toEqual({ ok: true, changed: false });
+    expect(told).toEqual([]);
+    const silent = createNumberField(setting);
+    silent.type('99');
+    expect(silent.commit()).toEqual({ ok: false, why: 'not 99' });
+  });
+});
+
+describe('point 2: text typed for a project since replaced is given up, as Escape gives it up (FINDING-269)', () => {
+  /** A hand-made setting that says its opening; `open(held)` is another project opened under it, holding `held`. */
+  function opened(held: number) {
+    const setting = handmade(held);
+    let opening = 0;
+    setting.opening = () => opening;
+    return {
+      setting,
+      open: (next: number) => {
+        setting.held = next;
+        opening += 1;
+      },
+    };
+  }
+
+  it('shows the opened project’s value, not the text typed for the one that is gone', () => {
+    const { setting, open } = opened(1920);
+    const field = createNumberField(setting);
+    field.type('19207');
+    expect(field.shown()).toEqual({ text: '19207', typing: true, problem: null });
+    open(1280);
+    expect(field.shown()).toEqual({ text: '1280', typing: false, problem: null });
+    expect(setting.log).toEqual([]);
+  });
+
+  it('does so where the opened project holds the very value the last one held', () => {
+    const { setting, open } = opened(1920);
+    const field = createNumberField(setting);
+    field.type('1500');
+    open(1920);
+    expect(field.shown()).toEqual({ text: '1920', typing: false, problem: null });
+  });
+
+  it('enters nothing on Enter or on leaving, whether or not the field was read since the opening', () => {
+    for (const readFirst of [true, false]) {
+      const { setting, open } = opened(1920);
+      const field = createNumberField(setting);
+      field.type('1500');
+      open(1280);
+      if (readFirst) field.shown();
+      expect(field.commit(), String(readFirst)).toEqual({ ok: true, changed: false });
+      expect(setting.held, String(readFirst)).toBe(1280);
+      expect(setting.log, String(readFirst)).toEqual([]);
+      expect(field.shown(), String(readFirst)).toEqual({ text: '1280', typing: false, problem: null });
+    }
+  });
+
+  it('drops a refusal with its text, both of what is not a number and of what the edit refused', () => {
+    const { setting, open } = opened(1920);
+    const field = createNumberField(setting);
+    field.type('abc');
+    field.commit();
+    expect(field.shown().problem).toBe(NOT_A_NUMBER);
+    open(1280);
+    expect(field.shown()).toEqual({ text: '1280', typing: false, problem: null });
+    field.type('99');
+    setting.refuseSet.add(99);
+    expect(field.commit()).toEqual({ ok: false, why: 'not 99' });
+    open(1920);
+    expect(field.commit()).toEqual({ ok: true, changed: false });
+    expect(field.shown()).toEqual({ text: '1920', typing: false, problem: null });
+    expect(setting.held).toBe(1920);
+  });
+
+  it('Escape after an opening has nothing left to give up', () => {
+    const { setting, open } = opened(1920);
+    const field = createNumberField(setting);
+    field.type('1500');
+    open(1280);
+    expect(field.shown().typing).toBe(false);
+    expect(field.escape()).toEqual({ ok: true, changed: false });
+    expect(field.shown().text).toBe('1280');
+  });
+
+  it('keeps text typed since the opening, and enters it as one edit', () => {
+    const { setting, open } = opened(1920);
+    const field = createNumberField(setting);
+    field.type('1500');
+    open(1280);
+    field.type('12807');
+    expect(field.shown()).toEqual({ text: '12807', typing: true, problem: null });
+    field.type('640');
+    expect(field.commit()).toEqual({ ok: true, changed: true });
+    expect(setting.log).toEqual(['begin 1', 'set 1 640', 'commit 1']);
+    expect(field.shown()).toEqual({ text: '640', typing: false, problem: null });
+  });
+
+  it('keeps the text while the value held changes with no opening: an edit elsewhere, an Undo, a Redo (DEF-97)', () => {
+    const { setting } = opened(1920);
+    const field = createNumberField(setting);
+    field.type('1500');
+    setting.held = 1280;
+    expect(field.shown()).toEqual({ text: '1500', typing: true, problem: null });
+    setting.held = 1920;
+    expect(field.shown().text).toBe('1500');
+    expect(field.commit()).toEqual({ ok: true, changed: true });
+    expect(setting.held).toBe(1500);
+  });
+
+  it('a setting that names no opening is read from one project for its life: its text is never given up for one', () => {
+    const setting = handmade(1920);
+    const field = createNumberField(setting);
+    field.type('1500');
+    setting.held = 1280;
+    expect('opening' in setting).toBe(false);
+    expect(field.shown()).toEqual({ text: '1500', typing: true, problem: null });
+    expect(field.commit()).toEqual({ ok: true, changed: true });
+  });
+});
+
 describe('point 3: a drag is one edit; a nudge is an edit of one', () => {
   it('a start, five moves and an end are one begin, five sets and one commit, each set shown at once', () => {
     const setting = handmade(5);

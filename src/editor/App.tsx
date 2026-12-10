@@ -18,12 +18,19 @@
 // drawer.
 // CORE-06 (D209, the owner's "Remove and enlarge"): the paragraph that stood above the preview ("Version 4 is being
 // built here", with its link to GitHub) is gone, nothing in its place, and the preview takes the height left.
+// CORE-12, stage 3: the scene panel (ScenePanel) in the frame's `panels` and `exportPanel` slots, drawing the sections
+// the editor's catalogue lists for each (EDITOR_SECTIONS): Background and Timing under Settings, Video export under
+// Export.
+// CORE-12, stage 3 (FINDING-270's second point, the owner's "Announce it, as stage 1 does (Recommended)"): each scene
+// panel is handed the session's announcer, as the lists are, so a number field's refusal is said in the status region.
 // CORE-09 stage 2: autosave starts with the editor and stops with it, a new session for each page, so every step the
 // store makes is kept in v4's own browser storage (src/editor/recovery/). Nothing of it is drawn yet: stage 3 offers
 // recovery and shows the changed mark and any problem.
 import { Button } from '@carbon/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { Lists } from './lists/Lists';
+import { ScenePanel } from './panels/ScenePanel';
 import { browserRecovery, startAutosave } from './recovery/autosave';
 import { decode } from './shell/decode';
 import { Frame } from './shell/Frame';
@@ -98,6 +105,8 @@ export function App() {
       open={<OpenButton opener={pageSession().opener} />}
       notice={<OpenNotice opener={noticeOpener} />}
       pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
+      panels={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="panels" announce={pageSession().announce} />}
+      exportPanel={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="exportPanel" announce={pageSession().announce} />}
       help={
         <Button
           id="help"

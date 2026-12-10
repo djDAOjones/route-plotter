@@ -1,7 +1,7 @@
 // CORE-05, stage 6: the preview's rule (brief 82's rulings 1 to 7), on a real store, with one frame source run by hand
 // and pictures a test makes. Nothing waits or reads a clock: a load is a promise the test settles, and a draw is
 // counted, or recorded through the real composer into the recorder.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { Recorder } from '../../adapters/render/recorder';
 import { playLength } from '../../core/clock/clock';
@@ -520,7 +520,8 @@ describe('when a frame is drawn (ruling 4)', () => {
     drawer.attach(target);
     frames.run();
     const first = requests[0];
-    expect(Object.keys(first ?? {}).sort()).toEqual(['image', 'sceneMs', 'scene', 'seed', 'size', 'surface'].sort());
+    // CORE-12 stage 3 (FINDING-272): and the pixel ratio, which the preview alone sets (its own test below).
+    expect(Object.keys(first ?? {}).sort()).toEqual(['image', 'pixelRatio', 'sceneMs', 'scene', 'seed', 'size', 'surface'].sort());
     expect(first?.image).toEqual({ width: 200, height: 100 });
     expect(first?.surface).toBe(target.surface);
     at(store, 100);
@@ -923,6 +924,24 @@ describe('when a frame is drawn (ruling 4)', () => {
     const ids = shown.getState().project.scene.routes.map((route) => route.id);
     compose(direct, { ...createFrameInputs({ store }).inputs(), sceneMs: 0, surface: blank, overlays: [OVERLAY_MAKERS.guideLines(ids), OVERLAY_MAKERS.guideDots(ids)] });
     expect(recorder.take()).toEqual(direct.take());
+  });
+});
+
+describe('the preview’s pixel ratio (CORE-12 stage 3, FINDING-272)', () => {
+  // Joe, "1, pass pixel ratio": each frame the drawer asks for carries the ratio the canvas's size is made with (the
+  // device's, held to 3), so the line module can floor the line at 1.5 CSS pixels; no other asker sets it.
+  it('is the device’s pixel ratio held to 3, as the canvas’s size takes it', () => {
+    for (const [device, carried] of [[1, 1], [2, 2], [4, 3]] as const) {
+      vi.stubGlobal('devicePixelRatio', device);
+      try {
+        const { drawer, target, frames, requests } = drawerOf();
+        drawer.attach(target);
+        frames.run();
+        expect(requests.at(-1)?.pixelRatio, `device ${String(device)}`).toBe(carried);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
   });
 });
 
