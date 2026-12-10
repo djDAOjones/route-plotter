@@ -25,6 +25,12 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-10 — DEF-102 — Open's notice in dark forced colours filed as a small item of its own, for a lane chat to build
+**Decision:** FINDING-275 becomes DEF-102 under Phase 7: Open's notice takes the forced-colours rule autosave's notice has (the finding's option 1), with a keep check in a light and a dark scheme and a planted fault; a lane chat builds it, not the drive. Because the owner answered "Own small item (Recommended)" on 2026-12-10.
+**Rationale:** Sub-chat 275 measured Open's refusal with colours forced in a dark scheme: words and edge 1.49:1, icon 2.25:1, the Close ring 1.04:1, where Carbon maps the box to `SelectedItem` and leaves the words to `CanvasText`. `src/editor/shell/` was outside CORE-09's paths, so it reported and did not mend. Filed under Phase 7 beside CORE-09, whose stage 3 holds the model rule.
+**Supersedes:** none
+**Deferred:** DEF-102
+
 ## 2026-12-10 — CORE-09 — Criterion 4's paths widened by one line of `src/editor/shell/session.ts` and its import, on the owner's answer
 **Decision:** CORE-09's paths criterion also admits `src/editor/shell/session.ts` for its one line `opened: () => opener.opened() + pageOffer.restored()` and the import of `pageOffer`, so that a restore counts as an Open on the timeline; stage 3 lands with the line as built. Because the owner answered "Widen it, recorded (Recommended)" on 2026-12-10.
 **Rationale:** FINDING-265 item 2, option a, built by sub-chat 275 and named in hand-overs 275 and 276 for the drive to record; drive 4 put the question by card, archived unanswered, and an outside chat put it again word for word. D327 widened the same criterion before. Also recorded: CORE-09.A16's paragraph width is 45ch since `55f1829` (sub-chat 276), not 60ch, which held about 85 characters a line of IBM Plex Sans.
