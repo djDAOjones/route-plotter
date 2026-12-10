@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-10T14:57:42Z",
- "commit": "e7aa2a1",
+ "asOf": "2026-12-10T21:49:10Z",
+ "commit": "6365d64",
  "summary": {
   "v4Items": 48,
   "v4Done": 28,
-  "v4InProgress": 2,
+  "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 15,
+  "v4ToDo": 16,
   "shipped": 97,
   "open": 25
  },
@@ -1188,7 +1188,7 @@
     {
      "id": "CORE-09",
      "name": "Autosave and recovery",
-     "status": "In progress",
+     "status": "To do",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
