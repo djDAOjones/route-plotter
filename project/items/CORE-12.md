@@ -22,7 +22,9 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 Updated: 2026-12-10
 
 Next step: stage 4 of sub-chat 244's seven, the route panel's Line and
-Lead, once stage 3 is on main; stage 6 records D324.
+Lead, once stage 3 is on main; stage 6 records D324. The next stage also
+speaks the switch's refusal (announcer, `SettingSwitch.tsx`), on the owner's
+objection to CORE-12.A13 of 2026-12-10.
 
 Open question: None.
 
@@ -138,3 +140,4 @@ Open question: None.
   (`watchRelease`); the four sections' props documented; the sliders'
   visible values and spoken refusals are wishes CORE-12.8 and CORE-12.9;
   long lines stay with STACK-04.3.
+- 2026-12-10 — The owner reviewed CORE-12.A6 to A24 with CORE-09's (the lane's `ASSUMPTION-REVIEW-2026-12-10.md`; decisions, "The owner reviews 43 assumptions"). A13, verbatim: "Object: speak it (Recommended)": the next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing. A6: "Accept, add a wish (Recommended)", wish CORE-12.12. The rest accepted.
