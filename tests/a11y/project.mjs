@@ -2124,7 +2124,7 @@ const PROJECT = {
   baseURL: ORIGIN,
   server: { command: `npm run preview -- --port ${PORT} --strictPort --configLoader native`, url: ORIGIN },
   // Source the lint step reads with the project's ESLint configuration, which imports eslint.a11y.mjs.
-  lint: ['src'],
+  lint: ['src/**/*.{jsx,tsx}'],
   // The house target size for SUP03, in CSS px.
   houseTarget: 44,
   // Each UI state: a name, a path, optional setup with real input, a reviewed ARIA snapshot (a row is credited only
