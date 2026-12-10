@@ -60,6 +60,7 @@
 - [ ] CORE-08 — Video export: the core works end to end — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-10 — HTML export and the exported player — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] CORE-09 — Autosave and recovery in v4's own storage — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] DEF-102 — Open's notice readable with colours forced in a dark scheme — since 2026-12-10 — (from: CORE-09, 2026-12-10)
 
 ## Next
 
