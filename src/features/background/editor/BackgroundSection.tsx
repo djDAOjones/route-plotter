@@ -12,6 +12,7 @@ import { BACKGROUND } from '../model/background';
 
 type Values = Scene['settings']['background'];
 
+/** What the Background section is handed: the background's settings, so it never reaches the store. */
 export interface BackgroundSectionProps {
   /** One setting for each of the background's fields, made by the shell's fitter. */
   readonly settings: { readonly [K in keyof Values]: Setting<Values[K]> };

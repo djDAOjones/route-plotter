@@ -388,6 +388,20 @@ export interface SliderRange {
 }
 
 /**
+ * What a key pressed in a number field does: Enter enters the text (`commit`); Escape gives up text typed (`escape`),
+ * only while there is some; anything else is the field's own. A key that is part of an input method's composition
+ * (`composing`: the event's `isComposing`, or its key code 229, as `src/editor/shell/keydown.ts` reads it) is the input
+ * method's: Enter there picks a candidate and Escape drops the composition, so neither enters nor gives up the draft
+ * (Codex's round 1 of CORE-12 stage 3; the rows' and the rename field's rule in stage 1, `renameKey`).
+ */
+export function fieldKeyAct(key: string, composing: boolean, typing: boolean): 'commit' | 'escape' | null {
+  if (composing) return null;
+  if (key === 'Enter') return 'commit';
+  if (key === 'Escape' && typing) return 'escape';
+  return null;
+}
+
+/**
  * What one of a slider's own keys (point 5) does: nothing, being no such key (`taken` false: leave it to the page); or,
  * being one, the position it moves the thumb to, null when it moves nothing (a press is down; the thumb already there).
  */

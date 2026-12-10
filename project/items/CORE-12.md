@@ -131,3 +131,10 @@ Open question: None.
   change (Recommended)", so `tests/a11y/project.mjs` lints only the
   JSX and TSX files under `src/`, an accessibility lint run before and
   after crediting the same rows over the same JSX and TSX files.
+- 2026-12-10 — Stage 3's round 1 of 7 (Codex gpt-6-astra, max): revise,
+  two findings mended, each test red alone under a planted fault: a
+  number field leaves Enter and Escape to a composing input method
+  (`fieldKeyAct`), and only the pressing pointer ends a slider's press
+  (`watchRelease`); the four sections' props documented; the sliders'
+  visible values and spoken refusals are wishes CORE-12.8 and CORE-12.9;
+  long lines stay with STACK-04.3.

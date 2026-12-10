@@ -10,6 +10,7 @@ import { EXPORT } from '../model/export';
 
 type Values = Scene['settings']['export'];
 
+/** What the Video export section is handed: the export's settings, so the section never reaches the store. */
 export interface ExportSectionProps {
   /** One setting for each of the export's fields, made by the shell's fitter. */
   readonly settings: { readonly [K in keyof Values]: Setting<Values[K]> };

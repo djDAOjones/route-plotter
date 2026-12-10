@@ -20,7 +20,7 @@
 import { TextInput } from '@carbon/react';
 import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { Announce } from './announce';
-import { createNumberField, type NumberField, type Setting } from './controls';
+import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
 
 /** The announcer a number field says its refusals through: the shell's one status region. None, nothing is said. */
 export const FieldAnnouncer = createContext<Announce | undefined>(undefined);
@@ -74,10 +74,13 @@ export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
   // refused, so a field's own helper text, where Carbon gives one, is not taken away at rest.
   const described = shown.problem === null ? {} : { 'aria-describedby': `${id}-error-msg` };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Enter') {
+    // A key of an input method's composition is the input method's (fieldKeyAct): this handler runs before the
+    // shell's document-level guard, so it asks for itself.
+    const act = fieldKeyAct(event.key, event.nativeEvent.isComposing || event.keyCode === 229, field.shown().typing);
+    if (act === 'commit') {
       field.commit();
       drawAgain();
-    } else if (event.key === 'Escape' && field.shown().typing) {
+    } else if (act === 'escape') {
       field.escape();
       drawAgain();
       event.stopPropagation();
