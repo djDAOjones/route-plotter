@@ -25,6 +25,12 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-10 — DEF-102 — Open's notice in dark forced colours filed as a small item of its own, for a lane chat to build
+**Decision:** FINDING-275 becomes DEF-102 under Phase 7: Open's notice takes the forced-colours rule autosave's notice has (the finding's option 1), with a keep check in a light and a dark scheme and a planted fault; a lane chat builds it, not the drive. Because the owner answered "Own small item (Recommended)" on 2026-12-10.
+**Rationale:** Sub-chat 275 measured Open's refusal with colours forced in a dark scheme: words and edge 1.49:1, icon 2.25:1, the Close ring 1.04:1, where Carbon maps the box to `SelectedItem` and leaves the words to `CanvasText`. `src/editor/shell/` was outside CORE-09's paths, so it reported and did not mend. Filed under Phase 7 beside CORE-09, whose stage 3 holds the model rule.
+**Supersedes:** none
+**Deferred:** DEF-102
+
 ## 2026-12-10 — REFRESH-514 — Both Claude settings files as `node tools/harness.mjs --widen` wrote them, by pull request for the owner to merge
 **Decision:** `.claude/settings.json` and `.claude/settings.intake.json` are committed as the owner's `--widen` run left them in his checkout, on a branch of their own, and the pull request stays open for him to merge, a settings change being his to land; wish REFRESH-514.1 — retired — paid by that run. Because the owner answered "Drive opens PR, I merge (Recommended)" on 2026-12-10.
 **Rationale:** The run, his own after drive 3's hand-over, left both files changed and uncommitted in ~/Code/route-plotter; drive 4 was archived before committing them, and the outside chat put the question to him again. Committed byte for byte from his working tree, nothing regenerated; in both files the read-only `gh` calls, the landing's and drive's gate commands and `node scripts/gate.mjs` are allowed and run outside the sandbox (the profile's Sandbox line), `EnterWorktree` and `ExitWorktree` are no longer denied and local binding is allowed; the sessions' file adds `cdn.playwright.dev` to the sandbox's hosts, the intake file lets `codex` out. The commit was written without a checkout, since a session inside the sandbox cannot write these files.
