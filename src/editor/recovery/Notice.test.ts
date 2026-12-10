@@ -40,7 +40,10 @@ function editor({ started = { ok: true } }: { readonly started?: Answer } = {}) 
     stop: () => Promise.resolve(),
   };
   const seed = counter('seed');
-  const store = createStore({ project: { scene: { ...newScene(seed), routes: [newRoute(seed)] }, images: [] }, nextId: counter('new') });
+  const store = createStore({
+    project: { scene: { ...newScene(seed), routes: [newRoute(seed)] }, images: [] },
+    nextId: counter('new'),
+  });
   const due = new Map<number, () => void>();
   let next = 0;
   const timer = {
@@ -77,53 +80,62 @@ const NO_SESSION = AUTOSAVE_WORDS.failed(RECOVERY_WORDS.noSession);
 const MUST_HEAR = ['assertive', { essential: true }];
 
 describe('autosave’s problem, drawn and said once', () => {
-  it('shown: a problem is drawn with its words, as text, in no live region and with no close; no problem, nothing', async () => {
-    const { autosave, step, draw } = editor();
-    expect(draw()).toBe('');
-    await step({ ok: false, message: 'Refused <b>here</b>.' });
-    const html = draw();
-    expect(html).toContain('cds--inline-notification--error');
-    // Not Carbon's low-contrast variant: the house's 7:1 is worked on the inverse box (Notice.tsx point 5).
-    expect(html).not.toContain('low-contrast');
-    expect(html).toContain(NOTICE_WORDS.title);
-    expect(html).toContain(AUTOSAVE_WORDS.failed('Refused &lt;b&gt;here&lt;/b&gt;.'));
-    expect(html).not.toContain('<b>');
-    expect(html).toMatch(new RegExp(`<title>${NOTICE_WORDS.error}</title>`));
-    // The box is a plain div: no role of its own; the only role inside is the icon's "img".
-    expect(html).toMatch(/^<div class="[^"]*">/);
-    expect(html).not.toMatch(/role="(status|alert|log)"|aria-live|<button/);
-    await step();
-    expect(draw()).toBe('');
-    const taken = editor({ started: { ok: false, message: RECOVERY_WORDS.sessionTaken } });
-    await vi.waitFor(() => { expect(taken.autosave.read().problem).not.toBeNull(); });
-    expect(taken.draw()).toContain(AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken));
-    await autosave.stop();
-    await taken.autosave.stop();
-  });
+  it(
+    'shown: a problem is drawn with its words, as text, in no live region and with no close; no problem, nothing',
+    async () => {
+      const { autosave, step, draw } = editor();
+      expect(draw()).toBe('');
+      await step({ ok: false, message: 'Refused <b>here</b>.' });
+      const html = draw();
+      expect(html).toContain('cds--inline-notification--error');
+      // Not Carbon's low-contrast variant: the house's 7:1 is worked on the inverse box (Notice.tsx point 5).
+      expect(html).not.toContain('low-contrast');
+      expect(html).toContain(NOTICE_WORDS.title);
+      expect(html).toContain(AUTOSAVE_WORDS.failed('Refused &lt;b&gt;here&lt;/b&gt;.'));
+      expect(html).not.toContain('<b>');
+      expect(html).toMatch(new RegExp(`<title>${NOTICE_WORDS.error}</title>`));
+      // The box is a plain div: no role of its own; the only role inside is the icon's "img".
+      expect(html).toMatch(/^<div class="[^"]*">/);
+      expect(html).not.toMatch(/role="(status|alert|log)"|aria-live|<button/);
+      await step();
+      expect(draw()).toBe('');
+      const taken = editor({ started: { ok: false, message: RECOVERY_WORDS.sessionTaken } });
+      await vi.waitFor(() => { expect(taken.autosave.read().problem).not.toBeNull(); });
+      expect(taken.draw()).toContain(AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken));
+      await autosave.stop();
+      await taken.autosave.stop();
+    },
+  );
 
-  it('said once: when it appears, must-hear, and not again on a further failed write with the same words nor on a change of `changed` alone', async () => {
-    const { autosave, announce, step, said } = editor();
-    const stop = sayAutosaveProblems({ autosave, announce });
-    expect(said()).toEqual([]);
-    await step(REJECTS);
-    expect(autosave.read().problem).toBe(REFUSED);
-    expect(said()).toEqual([[REFUSED, ...MUST_HEAR]]);
-    await step(REJECTS);
-    await step(REJECTS);
-    expect(autosave.read().problem).toBe(REFUSED);
-    // A listener is called for the mark alone: cleared by a save to file, set again by a step.
-    autosave.saved();
-    expect(autosave.read()).toEqual({ changed: false, problem: REFUSED });
-    await step(REJECTS);
-    expect(autosave.read()).toEqual({ changed: true, problem: REFUSED });
-    expect(said()).toEqual([[REFUSED, ...MUST_HEAR]]);
-    stop();
-    await autosave.stop();
-  });
+  it(
+    'said once: when it appears, must-hear, ' +
+      'and not again on a further failed write with the same words nor on a change of `changed` alone',
+    async () => {
+      const { autosave, announce, step, said } = editor();
+      const stop = sayAutosaveProblems({ autosave, announce });
+      expect(said()).toEqual([]);
+      await step(REJECTS);
+      expect(autosave.read().problem).toBe(REFUSED);
+      expect(said()).toEqual([[REFUSED, ...MUST_HEAR]]);
+      await step(REJECTS);
+      await step(REJECTS);
+      expect(autosave.read().problem).toBe(REFUSED);
+      // A listener is called for the mark alone: cleared by a save to file, set again by a step.
+      autosave.saved();
+      expect(autosave.read()).toEqual({ changed: false, problem: REFUSED });
+      await step(REJECTS);
+      expect(autosave.read()).toEqual({ changed: true, problem: REFUSED });
+      expect(said()).toEqual([[REFUSED, ...MUST_HEAR]]);
+      stop();
+      await autosave.stop();
+    },
+  );
 
   it('a problem already standing when the saying starts is said at once, once', async () => {
     const { autosave, announce, step, said } = editor({ started: { ok: false, message: RECOVERY_WORDS.sessionTaken } });
-    await vi.waitFor(() => { expect(autosave.read().problem).toBe(AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken)); });
+    await vi.waitFor(() => {
+      expect(autosave.read().problem).toBe(AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken));
+    });
     const stop = sayAutosaveProblems({ autosave, announce });
     expect(said()).toEqual([[AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken), ...MUST_HEAR]]);
     await step();
@@ -146,45 +158,53 @@ describe('autosave’s problem, drawn and said once', () => {
     await autosave.stop();
   });
 
-  it('a different problem replacing it is said; the same words cleared and back again are said again; nothing is said once stopped', async () => {
-    const { autosave, announce, step, draw, said } = editor();
-    const stop = sayAutosaveProblems({ autosave, announce });
-    await step(REJECTS);
-    await step({ ok: false, message: RECOVERY_WORDS.noSession });
-    expect(draw()).toContain(NO_SESSION);
-    expect(draw()).not.toContain(REFUSED);
-    await step();
-    await step({ ok: false, message: RECOVERY_WORDS.noSession });
-    expect(said()).toEqual([[REFUSED, ...MUST_HEAR], [NO_SESSION, ...MUST_HEAR], [NO_SESSION, ...MUST_HEAR]]);
-    stop();
-    await step();
-    await step(REJECTS);
-    expect(autosave.read().problem).toBe(REFUSED);
-    expect(said()).toHaveLength(3);
-    await autosave.stop();
-  });
+  it(
+    'a different problem replacing it is said; the same words cleared and back again are said again; ' +
+      'nothing is said once stopped',
+    async () => {
+      const { autosave, announce, step, draw, said } = editor();
+      const stop = sayAutosaveProblems({ autosave, announce });
+      await step(REJECTS);
+      await step({ ok: false, message: RECOVERY_WORDS.noSession });
+      expect(draw()).toContain(NO_SESSION);
+      expect(draw()).not.toContain(REFUSED);
+      await step();
+      await step({ ok: false, message: RECOVERY_WORDS.noSession });
+      expect(said()).toEqual([[REFUSED, ...MUST_HEAR], [NO_SESSION, ...MUST_HEAR], [NO_SESSION, ...MUST_HEAR]]);
+      stop();
+      await step();
+      await step(REJECTS);
+      expect(autosave.read().problem).toBe(REFUSED);
+      expect(said()).toHaveLength(3);
+      await autosave.stop();
+    },
+  );
 
-  it('a queue that throws stops nothing: no throw out, said once, not asked again for the same words, and stop still stops', async () => {
-    const { autosave, step } = editor();
-    await step(REJECTS);
-    const announce = vi.fn(() => {
-      throw new Error('the queue broke');
-    });
-    let stop: () => void = () => undefined;
-    expect(() => {
-      stop = sayAutosaveProblems({ autosave, announce });
-    }).not.toThrow();
-    expect(announce).toHaveBeenCalledTimes(1);
-    autosave.saved();
-    await step(REJECTS);
-    expect(announce).toHaveBeenCalledTimes(1);
-    stop();
-    await step();
-    await step(REJECTS);
-    expect(autosave.read().problem).toBe(REFUSED);
-    expect(announce).toHaveBeenCalledTimes(1);
-    await autosave.stop();
-  });
+  it(
+    'a queue that throws stops nothing: no throw out, said once, not asked again for the same words, ' +
+      'and stop still stops',
+    async () => {
+      const { autosave, step } = editor();
+      await step(REJECTS);
+      const announce = vi.fn(() => {
+        throw new Error('the queue broke');
+      });
+      let stop: () => void = () => undefined;
+      expect(() => {
+        stop = sayAutosaveProblems({ autosave, announce });
+      }).not.toThrow();
+      expect(announce).toHaveBeenCalledTimes(1);
+      autosave.saved();
+      await step(REJECTS);
+      expect(announce).toHaveBeenCalledTimes(1);
+      stop();
+      await step();
+      await step(REJECTS);
+      expect(autosave.read().problem).toBe(REFUSED);
+      expect(announce).toHaveBeenCalledTimes(1);
+      await autosave.stop();
+    },
+  );
 
   it('stopped by a listener autosave tells first, nothing is said for the problem that call tells of', async () => {
     const { autosave, announce, step, said } = editor();

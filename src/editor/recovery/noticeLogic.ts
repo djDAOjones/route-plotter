@@ -1,8 +1,8 @@
-// CORE-09 stage 3: autosave's problem said, as logic with no page (the plan's §11 and §16: DEF-66). Autosave holds, in
-// `read().problem`, why the browser is not keeping the tab's changes, in words a user can read (autosave.ts); nothing
-// said it. `sayAutosaveProblems` says it, once, through the editor's one live region queue (`announce`, handed in, as
-// `createOffer` takes it), so Node proves it with the real autosave and a stand-in recovery. `Notice.tsx` draws the
-// same problem; neither is on the page yet (the mount is a later chat's, in App.tsx, which calls this once a page).
+// CORE-09 stage 3: autosave's problem said, as logic with no page (the plan's §11 and §16: DEF-66). Autosave holds,
+// in `read().problem`, why the browser is not keeping the tab's changes, in words a user can read (autosave.ts);
+// nothing said it. `sayAutosaveProblems` says it, once, through the editor's one live region queue (`announce`, handed
+// in, as `createOffer` takes it), so Node proves it with the real autosave and a stand-in recovery. `Notice.tsx` draws
+// the same problem; both are on the page (pageRecovery.ts calls this once a page; App.tsx draws the notice).
 //
 // Its claim:
 // 1. A problem is said when it first appears, and one already standing when this starts is said at once: it has not
@@ -11,7 +11,8 @@
 //    failed write that repeats the same words changes nothing; but a listener is also called for a change of `changed`
 //    alone, so what was said last is held here, and the same words are never said twice in a row whatever calls this.
 // 3. Different words replacing it are said (a write refused for another reason, say). Once the problem clears, nothing
-//    is said (the notice goes: Notice.tsx), and a later problem is said again, even in the same words: it is news again.
+//    is said (the notice goes: Notice.tsx), and a later problem is said again, even in the same words: it is news
+//    again.
 // 4. Said through `announce` assertive and essential, as the offer says a failure (offerLogic.ts point 11): what
 //    recovery could not do is must-hear (announce.ts). The problem's own words are said. `failed(...)` says what next
 //    (it is tried again at the next change); `notKept(...)` (another tab holds the session, or the browser would not

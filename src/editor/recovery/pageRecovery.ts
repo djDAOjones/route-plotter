@@ -1,6 +1,6 @@
 // CORE-09 stage 3: the page's one recovery, autosave, offer and saying of autosave's problems, made together, once a
-// page (the mount, sub-chat 275). Nothing here names a browser global: App.tsx hands in the browser's recovery, a new id,
-// the clock and the timer, so Node proves the wiring with a stand-in recovery and the editor's real store.
+// page (the mount, sub-chat 275). Nothing here names a browser global: App.tsx hands in the browser's recovery, a new
+// id, the clock and the timer, so Node proves the wiring with a stand-in recovery and the editor's real store.
 //
 // Its claim:
 // 1. `startPageRecovery` hands one recovery (one promise) and one id to autosave and to the offer, and the one autosave
@@ -17,11 +17,11 @@
 //    reload of App.tsx, a later error boundary), the offer drawn again would move focus to where its last answer said
 //    (Offer.tsx point 8).
 // 4. `pageOffer` counts the restores of the offer made, 0 before it is made: the timeline adds it to the opener's count
-//    (FINDING-265 item 2 (a), in shell/session.ts), so an edit of the position begun before a Restore is dropped, as one
-//    begun before an Open is.
+//    (FINDING-265 item 2 (a), in shell/session.ts), so an edit of the position begun before a Restore is dropped, as
+//    one begun before an Open is.
 // 5. `seekThrough` gives `takeInto` the player's seek through the editor's transport: its `scrub` is the player's
-//    `seek`, saying nothing, held between 0 and the length, so a seek to no end stands at the end, where Open leaves the
-//    transport (TST-05.1). The page's session hands out the editor's transport, not the player's.
+//    `seek`, saying nothing, held between 0 and the length, so a seek to no end stands at the end, where Open leaves
+//    the transport (TST-05.1). The page's session hands out the editor's transport, not the player's.
 import type { Recovery } from '../../adapters/storage/recovery';
 import type { Project } from '../../adapters/io/format';
 import type { Transport } from '../../player/transport/transport';
@@ -39,7 +39,8 @@ interface PageRecovery {
 }
 
 interface PageRecoveryOptions<Handle> {
-  readonly store: Pick<Store, 'heed'>;
+  /** The editor's store: autosave heeds it, and the offer's Restore holds it (offerLogic.ts point 4). */
+  readonly store: Pick<Store, 'heed' | 'begin'>;
   /** This tab's recovery: one promise, for autosave and the offer alike. */
   readonly recovery: Promise<Recovery>;
   /** This tab's session's id: a new one for each page. */
@@ -54,9 +55,11 @@ interface PageRecoveryOptions<Handle> {
 }
 
 /** Starts autosave, makes the offer, starts saying autosave's problems, and looks for saved sessions (points 1, 2). */
-export function startPageRecovery<Handle>({ store, recovery, id, take, announce, now, timer }: PageRecoveryOptions<Handle>): PageRecovery {
+export function startPageRecovery<Handle>({
+  store, recovery, id, take, announce, now, timer,
+}: PageRecoveryOptions<Handle>): PageRecovery {
   const autosave = startAutosave({ store, recovery, id, now, timer });
-  const offer = createOffer({ recovery, autosave, take, id, announce, timer });
+  const offer = createOffer({ recovery, store, autosave, take, id, announce, timer });
   // Its stop is not kept: the saying lives as long as the page (point 3).
   sayAutosaveProblems({ autosave, announce });
   void offer.look();

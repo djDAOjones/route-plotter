@@ -47,6 +47,15 @@ describe('RecoveryOffer, as it draws', () => {
     expect(draw({})).toBe('');
   });
 
+  it(
+    'a time no date can hold (a damaged record’s 1e20) is drawn “time not known”, ' +
+      'and nothing throws (Codex round 1)',
+    () => {
+      const html = draw({ sessions: [{ id: 'far', savedAt: 1e20, restorable: true, message: null }] });
+      expect(html).toContain(OFFER_WORDS.session(null));
+    },
+  );
+
   it('is one region named by its heading, and no dialog (point 2)', () => {
     const html = draw({ sessions: SESSIONS });
     // CORE-09 stage 3 (round 2): the section carries its look's class (offerLook.css) before its name.
@@ -70,40 +79,54 @@ describe('RecoveryOffer, as it draws', () => {
     expect(html).not.toMatch(/aria-live|role="alert"|role="status"/);
   });
 
-  it('each session is named by its time, shows what was said of it as text, and has its buttons in order, each described by its name (point 5)', () => {
-    const rows = rowsOf(draw({ sessions: SESSIONS }));
-    expect(rows).toHaveLength(3);
-    const names = rows.map((row) => /<p id="([^"]+)">([^<]*)<\/p>/.exec(row));
-    expect(names.map((name) => name?.[2])).toEqual([
-      'Saved session, 8 December 2026 at 13:05:49',
-      'Saved session, time not known',
-      'Saved session, 8 December 2026 at 13:05:09',
-    ]);
-    expect(new Set(names.map((name) => name?.[1])).size).toBe(3);
-    expect(rows.map((row, index) => buttonsOf(row).map((button) => [button.word, button.by === names[index]?.[1]]))).toEqual([
-      [['Restore', true], ['Keep for later', true], ['Discard', true]],
-      [['Keep for later', true], ['Discard', true]],
-      [['Restore', true], ['Keep for later', true], ['Discard', true]],
-    ]);
-    expect(rows[1]).toContain(`<p>${RECOVERY_WORDS.unreadable} &lt;b&gt;bold&lt;/b&gt;</p>`);
-    expect(rows.join('')).not.toContain('<b>');
-    expect(rows.flatMap(buttonsOf).some((button) => button.off || button.disabled)).toBe(false);
-    expect(rows.join('')).toMatch(/cds--btn--lg/);
-  });
+  it(
+    'each session is named by its time, shows what was said of it as text, and has its buttons in order, ' +
+      'each described by its name (point 5)',
+    () => {
+      const rows = rowsOf(draw({ sessions: SESSIONS }));
+      expect(rows).toHaveLength(3);
+      const names = rows.map((row) => /<p id="([^"]+)">([^<]*)<\/p>/.exec(row));
+      expect(names.map((name) => name?.[2])).toEqual([
+        'Saved session, 8 December 2026 at 13:05:49',
+        'Saved session, time not known',
+        'Saved session, 8 December 2026 at 13:05:09',
+      ]);
+      expect(new Set(names.map((name) => name?.[1])).size).toBe(3);
+      expect(
+        rows.map((row, index) => buttonsOf(row).map((button) => [button.word, button.by === names[index]?.[1]])),
+      ).toEqual([
+        [['Restore', true], ['Keep for later', true], ['Discard', true]],
+        [['Keep for later', true], ['Discard', true]],
+        [['Restore', true], ['Keep for later', true], ['Discard', true]],
+      ]);
+      expect(rows[1]).toContain(`<p>${RECOVERY_WORDS.unreadable} &lt;b&gt;bold&lt;/b&gt;</p>`);
+      expect(rows.join('')).not.toContain('<b>');
+      expect(rows.flatMap(buttonsOf).some((button) => button.off || button.disabled)).toBe(false);
+      expect(rows.join('')).toMatch(/cds--btn--lg/);
+    },
+  );
 
   it('while an answer is in hand its row says so and every button is marked off, none disabled (point 6)', () => {
     const rows = rowsOf(draw({ sessions: SESSIONS, busy: { id: 'old', doing: 'restoring' } }));
     expect(rows.map((row) => row.includes(OFFER_WORDS.restoring))).toEqual([false, false, true]);
-    expect(rows.flatMap(buttonsOf).map((button) => [button.off, button.disabled])).toEqual(Array.from({ length: 8 }, () => [true, false]));
-    expect(rowsOf(draw({ sessions: SESSIONS, busy: { id: 'new', doing: 'discarding' } }))[0]).toContain(OFFER_WORDS.discarding);
+    expect(rows.flatMap(buttonsOf).map((button) => [button.off, button.disabled])).toEqual(
+      Array.from({ length: 8 }, () => [true, false]),
+    );
+    expect(rowsOf(draw({ sessions: SESSIONS, busy: { id: 'new', doing: 'discarding' } }))[0]).toContain(
+      OFFER_WORDS.discarding,
+    );
   });
 
   it('Discard’s question is the kit dialog, naming the session, "Cancel" before "Discard" (point 7)', () => {
     const html = draw({ sessions: SESSIONS, asking: 'old' });
     const dialog = html.slice(html.indexOf('</ul>'));
     expect(dialog).toMatch(/<h2[^>]*>Discard this saved session\?<\/h2>/);
-    expect(dialog).toContain('Saved session, 8 December 2026 at 13:05:09: it will be deleted from this browser and cannot be brought back.');
-    expect(buttonsOf(dialog).map((button) => button.word).filter((word) => word === 'Cancel' || word === 'Discard')).toEqual(['Cancel', 'Discard']);
+    expect(dialog).toContain(
+      'Saved session, 8 December 2026 at 13:05:09: it will be deleted from this browser and cannot be brought back.',
+    );
+    expect(
+      buttonsOf(dialog).map((button) => button.word).filter((word) => word === 'Cancel' || word === 'Discard'),
+    ).toEqual(['Cancel', 'Discard']);
     expect(dialog).toMatch(/cds--btn--danger[^-]/);
   });
 });

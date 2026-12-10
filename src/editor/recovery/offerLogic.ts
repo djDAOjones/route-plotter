@@ -2,30 +2,37 @@
 // open the page looks for sessions no live tab holds (recovery's `offers`, src/adapters/storage/) and offers each:
 // Restore, Keep for later, Discard with a question first. Nothing here names a browser global: recovery, autosave, the
 // page's way of taking a project, the queue's `announce` and a timer are handed in, so Node proves it with stage 1's
-// stand-ins and the editor's real store. `Offer.tsx` draws what this holds; neither is on the page yet (the mount is a
-// later chat's, in App.tsx).
+// stand-ins and the editor's real store. `Offer.tsx` draws what this holds; the page mounts both (App.tsx, through
+// pageRecovery.ts).
 //
 // Its claim (one offer made once a page, `createOffer`):
 // 1. `look()` lists once and never rejects, and the caller need not wait for it: the editor is usable meanwhile. A
 //    listing also clears unreferenced pictures (CORE-09.A1), so it can take a while: after `LOOKING_SAID_AFTER` the
 //    state says it is looking (`looking`), and not before, so a quick listing shows nothing. Sessions are held newest
 //    first. One or more found is said once (`found`); none found says nothing and holds nothing.
-// 2. A listing that rejects (the sessions' keys could not be read) holds `failed`, words that say what to do, says them,
-//    and changes nothing; `look()` again tries again.
-// 3. One answer at a time: while a listing, a restore or a discard is in hand, or the question is up, every other answer
-//    is ignored (two offers answered quickly make one answer). `busy` names the session and what is being done to it.
-// 4. Restore runs inside `autosave.still`: the tab's changes are written first into the session it still has, and no
+// 2. A listing that rejects (the sessions' keys could not be read) holds `failed`, words that say what to do, says
+//    them, and changes nothing; `look()` again tries again.
+// 3. One answer at a time: while a listing, a restore or a discard is in hand, or the question is up, every other
+//    answer is ignored (two offers answered quickly make one answer). `busy` names the session and what is being done
+//    to it.
+// 4. Restore holds the editor first, as a held edit does (CORE-12): it opens the store's gesture, so every edit, Undo
+//    and Redo meanwhile is refused with the store's `gesture-open` ("Another change is in progress": shell/settings.ts)
+//    and nothing changes until Restore ends, restored or not (the owner's "Lock editing during Restore (Recommended)",
+//    2026-12-10; Codex round 1). A gesture already open refuses the Restore, in the same words, and nothing is done.
+//    Then it runs inside `autosave.still`: the tab's changes are written first into the session it still has, and no
 //    write is made while the session changes hands. If those changes could not be kept, nothing is restored and the
-//    words say why (v4 has no save to file yet: they would be lost). Then `recovery.restore`, then `take(project)`
-//    (`takeInto` holds it as changed: CORE-09.A7).
+//    words say why (v4 has no save to file yet: they would be lost). Then `recovery.restore`; the hold is let go and
+//    `take(project)` called at once, in one turn, so nothing comes between (`takeInto` holds it as changed:
+//    CORE-09.A7). A hold an Open ended meanwhile (an Open closes any gesture) restores nothing: the session is given
+//    back, as in point 6, and the row stays with words.
 //    Restored, the row goes, `restored()` counts one more and "Saved session restored" is said. The session the tab
 //    had before is let go by recovery, still saved, so it is offered at the next listing.
 // 5. A restore recovery refuses changes nothing: a session another tab has taken meanwhile, or one no longer there,
 //    leaves the list with recovery's own words said; one that cannot be read or restored stays, kept, with recovery's
 //    words (`RECOVERY_WORDS`) and no Restore; a lock the browser refuses leaves it as it was, with the words.
 // 6. A restore that fails half-way (recovery gave the session to this tab, then the editor could not take its project,
-//    or recovery rejected) gives the session back: the tab takes the session it had again, or, failing that, holds none,
-//    so no later write lands the editor's other project over the record. The row stays, kept, with words.
+//    or recovery rejected) gives the session back: the tab takes the session it had again, or, failing that, holds
+//    none, so no later write lands the editor's other project over the record. The row stays, kept, with words.
 // 7. Keep for later takes the row out of this page's list and changes nothing in storage: it is offered again at the
 //    next listing.
 // 8. Discard asks first (`askDiscard`, then `answerDiscard`). Cancelled, nothing changes and "Discard cancelled" is
@@ -41,21 +48,26 @@ import type { Project } from '../../adapters/io/format';
 import { RECOVERY_WORDS, type Recovery } from '../../adapters/storage/recovery';
 import type { Transport } from '../../player/transport/transport';
 import type { Announce } from '../kit/announce';
+import { WORDS } from '../shell/settings';
 import type { Store } from '../store/store';
 import type { Autosave, Timer } from './autosave';
 
 /** How long a listing runs before the offer says it is looking, in milliseconds. */
 export const LOOKING_SAID_AFTER = 1000;
 
-const savedSession = (when: string | null) => (when === null ? 'Saved session, time not known' : `Saved session, ${when}`);
+const savedSession = (when: string | null) =>
+  (when === null ? 'Saved session, time not known' : `Saved session, ${when}`);
 
 /** Every word of the offer; a session that cannot be restored is worded by recovery (`RECOVERY_WORDS`). */
 export const OFFER_WORDS = Object.freeze({
   title: 'Saved sessions',
   intro: 'The browser kept these from earlier visits. Restore one to carry on with it.',
   looking: 'Looking for saved sessions…',
-  found: (count: number) => (count === 1 ? '1 saved session was found.' : `${String(count)} saved sessions were found.`),
-  listFailed: 'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look again, or reload the page.',
+  found: (count: number) =>
+    (count === 1 ? '1 saved session was found.' : `${String(count)} saved sessions were found.`),
+  listFailed:
+    'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look ' +
+    'again, or reload the page.',
   lookAgain: 'Look again',
   /** A row's name: when it was saved, as the page words a time. */
   session: savedSession,
@@ -68,13 +80,21 @@ export const OFFER_WORDS = Object.freeze({
   kept: 'Saved session kept for later',
   discarded: 'Saved session discarded',
   discardTitle: 'Discard this saved session?',
-  discardText: (when: string | null) => `${savedSession(when)}: it will be deleted from this browser and cannot be brought back.`,
+  discardText: (when: string | null) =>
+    `${savedSession(when)}: it will be deleted from this browser and cannot be brought back.`,
   cancel: 'Cancel',
   discardCancelled: 'Discard cancelled',
   unkept: (why: string) => `Not restored: that would replace changes here that the browser has not kept. ${why}`,
-  restoreFailed: 'This saved session could not be restored: the browser’s storage could not be read. It is kept. Try again, or reload the page.',
+  /** A Restore while another change is held (point 4): the store's own words for a held edit, never a synonym. */
+  held: WORDS.gestureOpen,
+  openedMeanwhile: 'This saved session was not restored: a project was opened while it was being restored. It is kept.',
+  restoreFailed:
+    'This saved session could not be restored: the browser’s storage could not be read. It is kept. Try again, or ' +
+    'reload the page.',
   notTaken: 'This saved session could not be restored: the editor could not open it. It is kept until you discard it.',
-  discardFailed: 'This saved session could not be discarded: the browser’s storage refused. It is kept. Try again, or reload the page.',
+  discardFailed:
+    'This saved session could not be discarded: the browser’s storage refused. It is kept. Try again, or reload ' +
+    'the page.',
 });
 
 /** One session offered: when it was saved, whether Restore is offered, and what was last said of it. */
@@ -101,6 +121,10 @@ interface OfferState {
   readonly focus: { readonly session: string | null } | null;
 }
 
+/**
+ * The page's one offer of saved sessions (`createOffer`): what `Offer.tsx` draws and answers through, so the drawing
+ * holds no rule of its own and Node proves every answer without a page.
+ */
 export interface Offer {
   read(): OfferState;
   /** Calls `listener` when the state changes; gives back the call that stops it. */
@@ -122,6 +146,8 @@ export interface Offer {
 interface OfferOptions<Handle> {
   /** The tab's recovery, the one autosave writes through, or a promise of it. */
   readonly recovery: Recovery | Promise<Recovery>;
+  /** The editor's store, held by its gesture while a Restore runs, so nothing edits it meanwhile (point 4). */
+  readonly store: Pick<Store, 'begin'>;
   readonly autosave: Pick<Autosave, 'read' | 'still'>;
   /** The page's way of putting a restored project in the editor (`takeInto`); not ok, or a throw, restores nothing. */
   readonly take: (project: Project) => { readonly ok: boolean };
@@ -131,9 +157,23 @@ interface OfferOptions<Handle> {
   readonly timer: Timer<Handle>;
 }
 
-const REST: OfferState = Object.freeze({ looking: false, failed: null, sessions: [], busy: null, asking: null, focus: null });
+const REST: OfferState = Object.freeze({
+  looking: false,
+  failed: null,
+  sessions: [],
+  busy: null,
+  asking: null,
+  focus: null,
+});
 
 type Failed = { readonly ok: false; readonly message: string; readonly restorable: boolean };
+
+/**
+ * The editor held by a Restore (point 4): the store's gesture, only ever let go, never applied or committed, so it is
+ * never a step. `letGo` says whether it was still held; `again` holds it once more after a take that failed, until the
+ * Restore ends (a hold still in place, or a change begun meanwhile, leaves it as it is).
+ */
+type Held = { readonly letGo: () => boolean; readonly again: () => void };
 
 /**
  * The page's default way of taking a restored project, as Open takes a file's: the store opens it, as changed (no file
@@ -155,8 +195,12 @@ export function takeInto({ store, player }: {
   };
 }
 
-/** The recovery offer over the tab's recovery and autosave: it lists, restores, keeps and discards, and never rejects. */
-export function createOffer<Handle>({ recovery, autosave, take, id, announce, timer }: OfferOptions<Handle>): Offer {
+/**
+ * The recovery offer over the tab's recovery and autosave: it lists, restores, keeps and discards, and never rejects.
+ */
+export function createOffer<Handle>({
+  recovery, store, autosave, take, id, announce, timer,
+}: OfferOptions<Handle>): Offer {
   let state = REST;
   /** The session the tab writes: its own until a restore, then the one restored. */
   let current = id;
@@ -166,7 +210,8 @@ export function createOffer<Handle>({ recovery, autosave, take, id, announce, ti
 
   const hold = (next: Partial<OfferState>): void => {
     const made = { ...state, ...next };
-    if (made.looking === state.looking && made.failed === state.failed && made.sessions === state.sessions && made.busy === state.busy && made.asking === state.asking && made.focus === state.focus) return;
+    if (made.looking === state.looking && made.failed === state.failed && made.sessions === state.sessions
+      && made.busy === state.busy && made.asking === state.asking && made.focus === state.focus) return;
     state = Object.freeze(made);
     for (const listener of [...listeners]) {
       try {
@@ -199,7 +244,11 @@ export function createOffer<Handle>({ recovery, autosave, take, id, announce, ti
   const failed = (session: string, { message, restorable }: Failed): Pick<OfferState, 'sessions' | 'focus'> => {
     if (message === RECOVERY_WORDS.sessionTaken || message === RECOVERY_WORDS.missing) return without(session);
     return {
-      sessions: state.sessions.map((offered) => (offered.id === session ? Object.freeze({ ...offered, message, restorable: offered.restorable && restorable }) : offered)),
+      sessions: state.sessions.map((offered) =>
+        offered.id === session
+          ? Object.freeze({ ...offered, message, restorable: offered.restorable && restorable })
+          : offered,
+      ),
       focus: Object.freeze({ session }),
     };
   };
@@ -210,20 +259,32 @@ export function createOffer<Handle>({ recovery, autosave, take, id, announce, ti
     if (!back.ok) await kept.stop().catch(() => undefined);
   };
 
-  const restoreStill = async (session: string): Promise<{ readonly ok: true } | Failed> => {
+  const restoreStill = async (session: string, held: Held): Promise<{ readonly ok: true } | Failed> => {
     const { changed, problem } = autosave.read();
     if (changed && problem !== null) return { ok: false, message: OFFER_WORDS.unkept(problem), restorable: true };
     const kept = await recovery;
     let restored: Awaited<ReturnType<Recovery['restore']>> | null = null;
     let taken = false;
+    let lost = false;
     try {
       restored = await kept.restore(session);
-      if (restored.ok) taken = take(restored.project).ok;
+      if (restored.ok) {
+        // Point 4: the hold is let go and the project taken in one turn; a hold already closed was an Open's.
+        lost = !held.letGo();
+        if (!lost) taken = take(restored.project).ok;
+      }
     } catch {
       // a rejected restore or a throwing `take`: handled below, as a restore that failed half-way
     }
     if (taken) return { ok: true };
-    if (restored !== null && !restored.ok) return { ok: false, message: restored.message, restorable: restored.message === RECOVERY_WORDS.locksRefused };
+    // Point 4: held again while the session is given back, so nothing changes until the Restore ends.
+    held.again();
+    if (lost) {
+      await giveBack(kept);
+      return { ok: false, message: OFFER_WORDS.openedMeanwhile, restorable: true };
+    }
+    if (restored !== null && !restored.ok)
+      return { ok: false, message: restored.message, restorable: restored.message === RECOVERY_WORDS.locksRefused };
     await giveBack(kept);
     return restored === null
       ? { ok: false, message: OFFER_WORDS.restoreFailed, restorable: true }
@@ -270,15 +331,37 @@ export function createOffer<Handle>({ recovery, autosave, take, id, announce, ti
       // None found, none held: the state stays the object it was, so nothing is drawn or told.
       const sessions = listed.length === 0 && state.sessions.length === 0 ? state.sessions : listed;
       // Only "Look again" had focus in the offer; once it has gone, focus goes to the first row, or the page's place.
-      hold({ looking: false, failed: null, sessions, focus: again ? Object.freeze({ session: sessions[0]?.id ?? null }) : state.focus });
+      hold({
+        looking: false,
+        failed: null,
+        sessions,
+        focus: again ? Object.freeze({ session: sessions[0]?.id ?? null }) : state.focus,
+      });
       if (sessions.length > 0) say(OFFER_WORDS.found(sessions.length));
     },
     restore: async (session) => {
       if (!idle() || row(session)?.restorable !== true) return;
+      // Point 4: the editor is held before anything else, or, a change being held already, nothing is done.
+      const begun = store.begin(OFFER_WORDS.restore);
+      if (!begun.ok) {
+        hold(failed(session, { ok: false, message: OFFER_WORDS.held, restorable: true }));
+        say(OFFER_WORDS.held, true);
+        return;
+      }
       hold({ busy: Object.freeze({ id: session, doing: 'restoring' }) });
+      let gesture = begun.gesture;
+      const held: Held = {
+        letGo: () => gesture.cancel().ok,
+        again: () => {
+          const back = store.begin(OFFER_WORDS.restore);
+          if (back.ok) gesture = back.gesture;
+        },
+      };
       const answer = await autosave
-        .still(() => restoreStill(session))
+        .still(() => restoreStill(session, held))
         .catch((): Failed => ({ ok: false, message: OFFER_WORDS.restoreFailed, restorable: true }));
+      // Restored, the hold was let go just before the take; else it is let go here, the project as it was found.
+      held.letGo();
       if (answer.ok) {
         current = session;
         count += 1;

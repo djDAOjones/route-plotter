@@ -1,14 +1,14 @@
-// CORE-09 stage 3: autosave's problem drawn, from autosave's state (autosave.ts) and from nothing else; not on the page
-// yet (a later chat mounts it in App.tsx, once the chats writing that file are done). It is said by
-// `sayAutosaveProblems` (noticeLogic.ts), through the queue; this draws only.
+// CORE-09 stage 3: autosave's problem drawn, from autosave's state (autosave.ts) and from nothing else; App.tsx mounts
+// it in the frame's notice place, after Open's notice (sub-chat 275). It is said by `sayAutosaveProblems`
+// (noticeLogic.ts), through the queue; this draws only.
 //
 // Its claim (what the markup and the logic's tests show; what contrast, forced colours and its size really are is the
 // page's to prove once it is mounted, and is not claimed here):
 // 1. With no problem it draws nothing at all: no element, no live region left behind.
-// 2. With one it draws Carbon's `InlineNotification`, kind "error", as Open's refusal is (Open.tsx point 5): changes the
-//    user made are at risk, not a passing note. Its title says what happened, "Changes not kept in the browser"; its
-//    text is the problem's own words exactly as autosave holds them. `failed(...)` says what next; `notKept(...)` does
-//    not, and stands for the page's life: v4 has no Save to file yet, the next step it should name once it exists
+// 2. With one it draws Carbon's `InlineNotification`, kind "error", as Open's refusal is (Open.tsx point 5): changes
+//    the user made are at risk, not a passing note. Its title says what happened, "Changes not kept in the browser";
+//    its text is the problem's own words exactly as autosave holds them. `failed(...)` says what next; `notKept(...)`
+//    does not, and stands for the page's life: v4 has no Save to file yet, the next step it should name once it exists
 //    (noticeLogic.ts point 4). Its icon is named "Error" (ours, as Open's), said before the title. All its words are
 //    `NOTICE_WORDS` (noticeLogic.ts).
 // 3. It offers no close button (`hideCloseButton`). The problem stands until autosave clears it (a write that lands),
@@ -47,6 +47,7 @@ import './noticeLook.css';
  */
 const NO_ROLE: { readonly [attribute: string]: null } = { role: null };
 
+/** What the page hands the notice: only the autosave whose problem it draws, so it can draw nothing else. */
 export interface AutosaveNoticeProps {
   /** The page's one autosave, started by the session. */
   readonly autosave: Pick<Autosave, 'read' | 'subscribe'>;

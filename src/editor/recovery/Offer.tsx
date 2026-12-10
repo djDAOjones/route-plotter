@@ -1,13 +1,13 @@
-// CORE-09 stage 3: the recovery offer, drawn from the offer's state (offerLogic.ts) and from nothing else; not on the
-// page yet (a later chat mounts it in App.tsx, once the chats writing that file are done).
+// CORE-09 stage 3: the recovery offer, drawn from the offer's state (offerLogic.ts) and from nothing else; App.tsx
+// mounts it in the frame's notice place, after autosave's notice (sub-chat 275).
 //
 // Its claim (what the markup and the logic's tests show; what focus, Escape, a press, forced colours, 320 px, targets
 // and contrast really do is the page's to prove once it is mounted, and is not claimed here):
 // 1. At rest, with nothing found, it draws nothing at all: no element, no live region left behind.
 // 2. Otherwise one region, a `section` named by its heading, "Saved sessions". It is not a dialog: the editor stays
 //    usable beside it, it takes no Escape, and it never takes focus when the page opens.
-// 3. While a listing has run long enough to say so, one line, Carbon's `InlineLoading`, "Looking for saved sessions…",
-//    in Carbon's own live region made polite (as Open's busy line is).
+// 3. While a listing has run long enough to say so, one line, Carbon's `InlineLoading`, "Looking for saved
+//    sessions…", in Carbon's own live region made polite (as Open's busy line is).
 // 4. A listing that failed draws its words and one button, "Look again". The words are not a live region here: the
 //    offer says them through the queue (offerLogic.ts point 11), once.
 // 5. Each session is a list item: its name, "Saved session, <when>" (the time in en-GB words, with seconds, so two
@@ -16,8 +16,8 @@
 //    when it can be restored), "Keep for later", "Discard". Each button keeps its visible word as its name and is
 //    described by its session's name (`aria-describedby`), so "Restore" is told from the next row's "Restore".
 // 6. The buttons are Carbon's at its large size (48 px). While an answer is in hand its row shows a busy line
-//    ("Restoring…" or "Discarding…") and every button of the offer carries `aria-disabled`, not `disabled`: focus stays
-//    where it is, and the logic ignores a press (offerLogic.ts point 3).
+//    ("Restoring…" or "Discarding…") and every button of the offer carries `aria-disabled`, not `disabled`: focus
+//    stays where it is, and the logic ignores a press (offerLogic.ts point 3).
 // 7. Discard's question is the kit's `Dialog`, headed "Discard this saved session?", its text naming the session, then
 //    "Cancel" (focused when it opens: the safe answer under a stray Enter) and "Discard". Escape, its close button and
 //    a press outside it cancel. However it closes, focus goes back to that row's "Discard" (the kit's return).
@@ -32,7 +32,9 @@ import { OFFER_WORDS, type Offer } from './offerLogic';
 // CORE-09 stage 3: the offer's own look (contrast, text blocks, buttons held off while an answer is in hand).
 import './offerLook.css';
 
+/** What the page hands the offer it draws: the page's one offer, where focus goes after it, and the time zone. */
 export interface RecoveryOfferProps {
+  /** The page's one offer (pageRecovery.ts): drawn from its state, answered through its calls. */
   readonly offer: Pick<Offer, 'read' | 'subscribe' | 'look' | 'restore' | 'keep' | 'askDiscard' | 'answerDiscard'>;
   /** Where focus goes once the last offer has gone: the page's own place ("Open project", say). */
   readonly fallback: RefObject<HTMLElement | null>;
@@ -46,9 +48,12 @@ const BUTTONS: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '1rem',
 const LIST: CSSProperties = { listStyle: 'none', margin: 0, padding: 0 };
 const ROW: CSSProperties = { marginTop: '1rem' };
 
-/** When a session was saved, in words; null when it is not known. */
+/**
+ * When a session was saved, in words; null when it is not known: none, none after 1970, or one no date can hold (a
+ * damaged record's `1e20`, past the 8.64e15 ms a date reaches), which `format` would throw on (Codex round 1).
+ */
 function whenOf(savedAt: number | null, timeZone: string | undefined): string | null {
-  if (savedAt === null || savedAt <= 0) return null;
+  if (savedAt === null || savedAt <= 0 || Number.isNaN(new Date(savedAt).getTime())) return null;
   return new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'medium', timeZone }).format(savedAt);
 }
 
@@ -132,7 +137,10 @@ export function RecoveryOffer({ offer, fallback, timeZone }: RecoveryOfferProps)
                   <p id={name}>{OFFER_WORDS.session(whenOf(session.savedAt, timeZone))}</p>
                   {session.message === null ? null : <p>{session.message}</p>}
                   {busy?.id === session.id ? (
-                    <InlineLoading description={busy.doing === 'restoring' ? OFFER_WORDS.restoring : OFFER_WORDS.discarding} aria-live="polite" />
+                    <InlineLoading
+                      description={busy.doing === 'restoring' ? OFFER_WORDS.restoring : OFFER_WORDS.discarding}
+                      aria-live="polite"
+                    />
                   ) : null}
                   <div style={BUTTONS}>
                     {session.restorable ? (

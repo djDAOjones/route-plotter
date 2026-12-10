@@ -26,7 +26,10 @@ function counter(prefix: string): IdSource {
 /** A project told from the others by its hold at the end. */
 function projectOf(holdMs: number): Project {
   const seed = counter(`seed${String(holdMs)}`);
-  const store = createStore({ project: { scene: { ...newScene(seed), routes: [newRoute(seed)] }, images: [] }, nextId: counter('n') });
+  const store = createStore({
+    project: { scene: { ...newScene(seed), routes: [newRoute(seed)] }, images: [] },
+    nextId: counter('n'),
+  });
   store.dispatch(setSceneSetting('clock', 'holdAtEndMs', holdMs));
   return store.getState().project;
 }
@@ -97,96 +100,128 @@ function parts({ started = { ok: true } }: { readonly started?: Answer } = {}) {
 const MUST_HEAR = ['assertive', { essential: true }];
 
 describe('the page’s recovery, wired once (pageRecovery.ts)', () => {
-  it('once a page: made once however often App draws, one start and one listing on the one recovery; the page’s count of restores follows the offer', async () => {
-    const page = parts();
-    const make = vi.fn(() => startPageRecovery(page.options));
-    expect(pageOffer.restored()).toBe(0);
-    const first = pageRecovery(make);
-    const second = pageRecovery(make);
-    const third = pageRecovery(() => startPageRecovery(parts().options));
-    expect(make).toHaveBeenCalledTimes(1);
-    expect(second).toBe(first);
-    expect(third).toBe(first);
-    await vi.waitFor(() => { expect(first.offer.read().sessions).toHaveLength(1); });
-    // One start, of the one id, and one listing, both on the one recovery: nothing started or looked for twice.
-    expect(page.calls).toEqual(['start tab', 'offers']);
-    expect(pageOffer.restored()).toBe(0);
-    await first.offer.restore('a');
-    expect(page.take).toHaveBeenCalledTimes(1);
-    expect(pageOffer.restored()).toBe(1);
-    expect(pageOffer.restored()).toBe(first.offer.restored());
-    await first.autosave.stop();
-  });
+  it(
+    'once a page: made once however often App draws, one start and one listing on the one recovery; ' +
+      'the page’s count of restores follows the offer',
+    async () => {
+      const page = parts();
+      const make = vi.fn(() => startPageRecovery(page.options));
+      expect(pageOffer.restored()).toBe(0);
+      const first = pageRecovery(make);
+      const second = pageRecovery(make);
+      const third = pageRecovery(() => startPageRecovery(parts().options));
+      expect(make).toHaveBeenCalledTimes(1);
+      expect(second).toBe(first);
+      expect(third).toBe(first);
+      await vi.waitFor(() => { expect(first.offer.read().sessions).toHaveLength(1); });
+      // One start, of the one id, and one listing, both on the one recovery: nothing started or looked for twice.
+      expect(page.calls).toEqual(['start tab', 'offers']);
+      expect(pageOffer.restored()).toBe(0);
+      await first.offer.restore('a');
+      expect(page.take).toHaveBeenCalledTimes(1);
+      expect(pageOffer.restored()).toBe(1);
+      expect(pageOffer.restored()).toBe(first.offer.restored());
+      await first.autosave.stop();
+    },
+  );
 
-  it('autosave starts first, then the offer looks once, not awaited, and never lists the tab’s own session', async () => {
-    const page = parts();
-    const { offer } = startPageRecovery(page.options);
-    // Not awaited: nothing is listed yet when it gives back.
-    expect(offer.read().sessions).toEqual([]);
-    await vi.waitFor(() => { expect(offer.read().sessions).toHaveLength(1); });
-    // First means asked of the one recovery first: autosave's `then` on the one promise is registered before the
-    // listing's `await`, so recovery hears `start` before `offers`.
-    expect(page.calls).toEqual(['start tab', 'offers']);
-    // The offer leaves out the id autosave started with: the two were handed the same one.
-    expect(offer.read().sessions.map(({ id }) => id)).toEqual(['a']);
-    expect(page.announce.mock.calls).toEqual([[OFFER_WORDS.found(1), 'polite', { essential: true }]]);
-  });
+  it(
+    'autosave starts first, then the offer looks once, not awaited, and never lists the tab’s own session',
+    async () => {
+      const page = parts();
+      const { offer } = startPageRecovery(page.options);
+      // Not awaited: nothing is listed yet when it gives back.
+      expect(offer.read().sessions).toEqual([]);
+      await vi.waitFor(() => { expect(offer.read().sessions).toHaveLength(1); });
+      // First means asked of the one recovery first: autosave's `then` on the one promise is registered before the
+      // listing's `await`, so recovery hears `start` before `offers`.
+      expect(page.calls).toEqual(['start tab', 'offers']);
+      // The offer leaves out the id autosave started with: the two were handed the same one.
+      expect(offer.read().sessions.map(({ id }) => id)).toEqual(['a']);
+      expect(page.announce.mock.calls).toEqual([[OFFER_WORDS.found(1), 'polite', { essential: true }]]);
+    },
+  );
 
-  it('the offer’s Restore runs on the same autosave: a change it could not keep refuses the Restore; the problem is said, then the refusal, which repeats its words (item 7, open)', async () => {
-    const page = parts();
-    const { offer, autosave } = startPageRecovery(page.options);
-    await vi.waitFor(() => { expect(offer.read().sessions).toHaveLength(1); });
-    page.answers.push('rejects');
-    page.store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
-    page.run(AUTOSAVE_DELAY);
-    await vi.waitFor(() => { expect(page.waiting).toHaveLength(1); });
-    page.land();
-    const refused = AUTOSAVE_WORDS.failed(AUTOSAVE_WORDS.writeRefused);
-    await vi.waitFor(() => { expect(autosave.read().problem).toBe(refused); });
-    await offer.restore('a');
-    expect(page.take).not.toHaveBeenCalled();
-    expect(page.calls).not.toContain('restore a');
-    expect(offer.read().sessions[0]?.message).toBe(OFFER_WORDS.unkept(refused));
-    // The problem said by the saying, then the Restore's refusal, which holds the problem's words again after its own:
-    // what is pinned here is the behaviour today, not an answer to the handover's item 7.
-    expect(page.announce.mock.calls.slice(1)).toEqual([[refused, ...MUST_HEAR], [OFFER_WORDS.unkept(refused), ...MUST_HEAR]]);
-    await autosave.stop();
-  });
+  it(
+    'the offer’s Restore runs on the same autosave: a change it could not keep refuses the Restore; ' +
+      'the problem is said, then the refusal, which repeats its words (item 7, open)',
+    async () => {
+      const page = parts();
+      const { offer, autosave } = startPageRecovery(page.options);
+      await vi.waitFor(() => { expect(offer.read().sessions).toHaveLength(1); });
+      page.answers.push('rejects');
+      page.store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+      page.run(AUTOSAVE_DELAY);
+      await vi.waitFor(() => { expect(page.waiting).toHaveLength(1); });
+      page.land();
+      const refused = AUTOSAVE_WORDS.failed(AUTOSAVE_WORDS.writeRefused);
+      await vi.waitFor(() => { expect(autosave.read().problem).toBe(refused); });
+      await offer.restore('a');
+      expect(page.take).not.toHaveBeenCalled();
+      expect(page.calls).not.toContain('restore a');
+      expect(offer.read().sessions[0]?.message).toBe(OFFER_WORDS.unkept(refused));
+      // The problem said by the saying, then the Restore's refusal, which holds the problem's words again after its
+      // own: what is pinned here is the behaviour today, not an answer to the handover's item 7.
+      expect(page.announce.mock.calls.slice(1)).toEqual([
+        [refused, ...MUST_HEAR],
+        [OFFER_WORDS.unkept(refused), ...MUST_HEAR],
+      ]);
+      await autosave.stop();
+    },
+  );
 
-  it('a problem that arrives as autosave starts (the tab’s session refused) is said once, through the one autosave the page draws', async () => {
-    const taken = parts({ started: { ok: false, message: RECOVERY_WORDS.sessionTaken } });
-    const { autosave } = startPageRecovery(taken.options);
-    const notKept = AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken);
-    await vi.waitFor(() => { expect(autosave.read().problem).toBe(notKept); });
-    await vi.waitFor(() => { expect(taken.calls).toContain('offers'); });
-    expect(taken.announce.mock.calls.filter(([words]) => words === notKept)).toEqual([[notKept, ...MUST_HEAR]]);
-    await autosave.stop();
-  });
+  it(
+    'a problem that arrives as autosave starts (the tab’s session refused) is said once, ' +
+      'through the one autosave the page draws',
+    async () => {
+      const taken = parts({ started: { ok: false, message: RECOVERY_WORDS.sessionTaken } });
+      const { autosave } = startPageRecovery(taken.options);
+      const notKept = AUTOSAVE_WORDS.notKept(RECOVERY_WORDS.sessionTaken);
+      await vi.waitFor(() => { expect(autosave.read().problem).toBe(notKept); });
+      await vi.waitFor(() => { expect(taken.calls).toContain('offers'); });
+      expect(taken.announce.mock.calls.filter(([words]) => words === notKept)).toEqual([[notKept, ...MUST_HEAR]]);
+      await autosave.stop();
+    },
+  );
 });
 
 describe('the player sought through the editor’s transport (seekThrough)', () => {
-  it('a restored project leaves the transport at its end, paused, as the player’s own seek to its length does (TST-05.1)', () => {
-    const playerOf = (store: ReturnType<typeof createStore>) =>
-      createTransport({
-        frames: { request: () => 0, cancel: () => undefined },
-        holder: store,
-        inputs: () => ({ scene: store.getState().project.scene, seed: 1, size: { width: 1920, height: 1080 }, image: null }),
-        report: (error) => {
-          throw error;
-        },
+  it(
+    'a restored project leaves the transport at its end, paused, ' +
+      'as the player’s own seek to its length does (TST-05.1)',
+    () => {
+      const playerOf = (store: ReturnType<typeof createStore>) =>
+        createTransport({
+          frames: { request: () => 0, cancel: () => undefined },
+          holder: store,
+          inputs: () => ({
+            scene: store.getState().project.scene,
+            seed: 1,
+            size: { width: 1920, height: 1080 },
+            image: null,
+          }),
+          report: (error) => {
+            throw error;
+          },
+        });
+      const store = createStore({ project: projectOf(4_000), nextId: counter('new') });
+      const said = vi.fn();
+      const transport = createEditorTransport({
+        transport: playerOf(store),
+        playback: () => store.playback(),
+        announce: said,
+        canPlay: () => true,
       });
-    const store = createStore({ project: projectOf(4_000), nextId: counter('new') });
-    const said = vi.fn();
-    const transport = createEditorTransport({ transport: playerOf(store), playback: () => store.playback(), announce: said, canPlay: () => true });
-    expect(takeInto({ store, player: seekThrough(transport) })(projectOf(1_500))).toEqual({ ok: true });
-    expect(holdOf(store.getState().project)).toBe(1_500);
-    const reference = createStore({ project: store.getState().project, nextId: counter('r') });
-    const end = playerOf(reference);
-    end.seek(end.length());
-    expect(end.length()).toBeGreaterThan(0);
-    expect(store.playback()).toEqual(reference.playback());
-    expect(store.playback().playing).toBe(false);
-    // The scrub says nothing, as the opener's seek says nothing.
-    expect(said).not.toHaveBeenCalled();
-  });
+      expect(takeInto({ store, player: seekThrough(transport) })(projectOf(1_500))).toEqual({ ok: true });
+      expect(holdOf(store.getState().project)).toBe(1_500);
+      const reference = createStore({ project: store.getState().project, nextId: counter('r') });
+      const end = playerOf(reference);
+      end.seek(end.length());
+      expect(end.length()).toBeGreaterThan(0);
+      expect(store.playback()).toEqual(reference.playback());
+      expect(store.playback().playing).toBe(false);
+      // The scrub says nothing, as the opener's seek says nothing.
+      expect(said).not.toHaveBeenCalled();
+    },
+  );
 });
