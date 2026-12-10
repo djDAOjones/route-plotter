@@ -138,6 +138,21 @@
       ]
     },
     {
+      "page": "focus-below",
+      "method": "focus",
+      "fails": [
+        "2.4.12"
+      ],
+      "passes": [
+        "2.4.11"
+      ],
+      "reason": "a control focused half below the window",
+      "claims": [
+        "2.4.11",
+        "2.4.12"
+      ]
+    },
+    {
       "page": "motion",
       "method": "reduced-motion",
       "fails": [

@@ -60,7 +60,7 @@ export const test = base.extend<{ a11yBrowser: void }>({
 });
 export { expect };
 
-export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
+export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; cuesRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
 export async function open(page: Page, state: State) {
   await page.goto(state.path);
   if (state.setup) await state.setup({ page });
@@ -403,16 +403,19 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
 // The cue is the pixels that changed; in either state, the changed pixels that border unchanged ones must contrast
 // 3:1 with them — the cue against its adjacent colours — over at least 6 px. An activation that leaves the page or
 // changes no state, a control that cannot be found again, and with colours forced a control that only a click
-// changes (Chromium then repaints its border, which is no cue) leave the cue unresolved.
+// changes (Chromium then repaints its border, which is no cue) leave the cue unresolved. A state's cuesRoot, where it
+// has one, is the only place the check looks: the page's body otherwise. It is for a state that holds the rest of the
+// page by design, where no control outside it can change (CORE-09.A30).
 const STATEFUL = 'input[type=checkbox]:not(:disabled), input[type=radio]:not(:checked):not(:disabled), [role=checkbox]:not([aria-disabled=true]), [role=switch]:not([aria-disabled=true]), [role=radio][aria-checked=false], [aria-pressed]:not([aria-disabled=true]), [role=tab][aria-selected=false], [role=option][aria-selected=false]';
 export async function stateCues(page: Page, state: State, limit = 20) {
   const fails: string[] = [], unresolved: string[] = [];
   let measured = 0;
-  const count = await page.locator(STATEFUL).count();
+  const stateful = () => page.locator(state.cuesRoot ?? 'body').locator(STATEFUL);
+  const count = await stateful().count();
   for (let i = 0; i < Math.min(count, limit); i++) {
     await open(page, state);
-    const url = page.url(), found = page.locator(STATEFUL).nth(i);
-    if (await page.locator(STATEFUL).count() !== count || !(await found.isVisible())) { unresolved.push(`stateful control ${i + 1} not found again`); continue; }
+    const url = page.url(), found = stateful().nth(i);
+    if (await stateful().count() !== count || !(await found.isVisible())) { unresolved.push(`stateful control ${i + 1} not found again`); continue; }
     // Pinned by a mark of its own: STATEFUL names an unselected state ([aria-selected=false], :not(:checked)), so once
     // the activation changes that state the selector no longer finds it, and every later read would wait out the test.
     await found.evaluate((e) => e.setAttribute('data-a11y-cue', ''));
@@ -693,7 +696,15 @@ export async function focusStep(page: Page) {
     const points: number[][] = [];
     for (let x = r.x + 0.5; x < r.x + r.width; x += step) for (let y = r.y + 0.5; y < r.y + r.height; y += step) points.push([x, y]);
     for (const [x, y] of [[r.x + r.width - 0.5, r.y + 0.5], [r.x + 0.5, r.y + r.height - 0.5], [r.x + r.width - 0.5, r.y + r.height - 0.5]]) points.push([x, y]);
-    const hits = points.map(([x, y]) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h) || h.contains(e)); });
+    // CORE-09 stage 3 (round 3 of sub-chat 275): a point less than 1 px past the window's edge is moved onto the edge's
+    // last pixel before it is hit-tested; any point further out is tested where it is, and so still reads as hidden.
+    // elementFromPoint reads a point past the edge as nothing, and the browser scrolls a focused control in by whole
+    // pixels, so a control on a fractional offset (Skip to start, its box to 800.33 in a window 800 high, below the
+    // recovery offer) kept its last third of a pixel past the edge and read as partly hidden by author content. Round
+    // 2 held every point inside the window, which let a control wholly or partly outside it pass (review M1).
+    // (elementFromPoint rounds: Skip to start's last row of points, at y 799.8, already read as nothing.)
+    const edge = (v: number, most: number) => (v > most - 1 && v < most + 1 ? most - 1 : v < 0 && v > -1 ? 0 : v);
+    const hits = points.map(([x, y]) => { const h = document.elementFromPoint(edge(x, innerWidth), edge(y, innerHeight)); return !!h && (h === e || e.contains(h) || h.contains(e)); });
     return { el: e.id ? `#${e.id}` : e.tagName.toLowerCase(), x: r.x, y: r.y, w: r.width, h: r.height, hits };
   });
   if (!box) return null;
