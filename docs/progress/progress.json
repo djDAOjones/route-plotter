@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-10T10:09:36Z",
- "commit": "91685b3",
+ "asOf": "2026-12-10T14:57:42Z",
+ "commit": "e7aa2a1",
  "summary": {
-  "v4Items": 47,
+  "v4Items": 48,
   "v4Done": 28,
   "v4InProgress": 2,
   "v4SignOff": 3,
-  "v4ToDo": 14,
+  "v4ToDo": 15,
   "shipped": 97,
-  "open": 24
+  "open": 25
  },
  "phases": [
   {
@@ -1217,6 +1217,31 @@
        "total": 4
       }
      }
+    },
+    {
+     "id": "DEF-102",
+     "name": "Open's notice readable with colours forced in a dark scheme",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-10",
+     "criteria": {
+      "met": 0,
+      "total": 4,
+      "shown": [
+       {
+        "text": "`OpenNotice` takes a class of its own, and the shell's look gives it, under `forced-colors: active`, the rule autosave's notice has (FINDING-275 option 1): box `Canvas`; title and words `CanvasText`; left edge `CanvasText`; icon `CanvasText`; the Close ring a pair on that box.",
+        "met": false
+       },
+       {
+        "text": "A keep function reads Open's refusal with colours forced in a light and in a dark scheme, as `noticeInk` reads autosave's notice (`tests/a11y/project.mjs`), and finds words, edge, icon and Close ring at their criteria's ratios in both; a planted fault (the unpaired colours back) turns it red alone.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 2
+      }
+     }
     }
    ]
   },
@@ -1966,6 +1991,11 @@
   {
    "date": "2026-12-09",
    "open": 24,
+   "shipped": 97
+  },
+  {
+   "date": "2026-12-10",
+   "open": 25,
    "shipped": 97
   }
  ]
