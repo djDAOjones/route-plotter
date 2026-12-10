@@ -3256,6 +3256,10 @@ const PROJECT = {
         await page.waitForTimeout(400);
       },
       snapshotRoot: OFFER,
+      // Restore holds the editor until it ends (the owner's answer of 2026-12-10, "Lock editing during Restore"), so no
+      // control outside the offer can change here: the state-cue check looks in the offer alone (CORE-09.A30; the
+      // owner's "(a) Check only the offer (Recommended)").
+      cuesRoot: OFFER,
       snapshot: offerRegion([0, 1], '', true).join('\n'),
       dialogs: [],
       interactions: [

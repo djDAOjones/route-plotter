@@ -60,7 +60,7 @@ export const test = base.extend<{ a11yBrowser: void }>({
 });
 export { expect };
 
-export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
+export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; cuesRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
 export async function open(page: Page, state: State) {
   await page.goto(state.path);
   if (state.setup) await state.setup({ page });
@@ -403,16 +403,19 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
 // The cue is the pixels that changed; in either state, the changed pixels that border unchanged ones must contrast
 // 3:1 with them — the cue against its adjacent colours — over at least 6 px. An activation that leaves the page or
 // changes no state, a control that cannot be found again, and with colours forced a control that only a click
-// changes (Chromium then repaints its border, which is no cue) leave the cue unresolved.
+// changes (Chromium then repaints its border, which is no cue) leave the cue unresolved. A state's cuesRoot, where it
+// has one, is the only place the check looks: the page's body otherwise. It is for a state that holds the rest of the
+// page by design, where no control outside it can change (CORE-09.A30).
 const STATEFUL = 'input[type=checkbox]:not(:disabled), input[type=radio]:not(:checked):not(:disabled), [role=checkbox]:not([aria-disabled=true]), [role=switch]:not([aria-disabled=true]), [role=radio][aria-checked=false], [aria-pressed]:not([aria-disabled=true]), [role=tab][aria-selected=false], [role=option][aria-selected=false]';
 export async function stateCues(page: Page, state: State, limit = 20) {
   const fails: string[] = [], unresolved: string[] = [];
   let measured = 0;
-  const count = await page.locator(STATEFUL).count();
+  const stateful = () => page.locator(state.cuesRoot ?? 'body').locator(STATEFUL);
+  const count = await stateful().count();
   for (let i = 0; i < Math.min(count, limit); i++) {
     await open(page, state);
-    const url = page.url(), found = page.locator(STATEFUL).nth(i);
-    if (await page.locator(STATEFUL).count() !== count || !(await found.isVisible())) { unresolved.push(`stateful control ${i + 1} not found again`); continue; }
+    const url = page.url(), found = stateful().nth(i);
+    if (await stateful().count() !== count || !(await found.isVisible())) { unresolved.push(`stateful control ${i + 1} not found again`); continue; }
     // Pinned by a mark of its own: STATEFUL names an unselected state ([aria-selected=false], :not(:checked)), so once
     // the activation changes that state the selector no longer finds it, and every later read would wait out the test.
     await found.evaluate((e) => e.setAttribute('data-a11y-cue', ''));
