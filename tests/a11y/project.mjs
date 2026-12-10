@@ -82,11 +82,16 @@ const READING = [
   ['Route Plotter'],
   ['Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
   ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
+  // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
+  ['Settings', 'Background', 'Show image', 'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length', 'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
 ];
 const FOCUS = [
   ['button "Open project"', 'button "Help"'],
   ['option "Route 1 (0 points)"'],
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
+  // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
+  // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
+  ['switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"', 'slider "Frames a second": "25"'],
 ];
 // Where each item of the sequences stands: within its sequence below the one before; a sequence's first item below the
 // whole sequence before or to the right of it. The problems, each naming the two items.
@@ -1070,7 +1075,13 @@ async function playKeyOnScene(page, key, twice) {
   await page.keyboard.press(key);
   return (await comesToWords(page, PAUSED)) && (await isNamed(page, 'Play', button)) && focusOn(page, PLAY);
 }
-const alerts = (page) => page.locator('[role=alert]');
+// CORE-12 stage 3 (hand-over 266's finding 5): Carbon's `TextInput` always draws an empty `<span role="alert"
+// aria-live="assertive">` for its character counter (TextInput.js; no prop turns it off), so a page with a number field
+// holds one for each field. An alert, to these journeys, is any `role=alert` but those spans; the journey
+// field-counter-alerts-stay-empty checks that the spans are Carbon's, one a field, and never hold a word.
+const COUNTER_ALERT = '.cds--text-input__counter-alert';
+const ALERT = `[role=alert]:not(${COUNTER_ALERT})`;
+const alerts = (page) => page.locator(ALERT);
 // J or L on "Open project" (brief 76's ruling 4: they do what they do on any button). The journeys' project opened by
 // a press of the button (for J, a press on the timeline's track then puts the position at its middle), focus put back
 // on the button and, before the key, a reader started in the page that writes down at every frame the position
@@ -1219,10 +1230,71 @@ const pointsColumn = (route, { selected = false, points = null } = {}) => [
   '    - heading "Points" [level=3]',
   ...(points ? ['    - listbox "Points":', ...points.map(([n, on]) => `      - option "${n}"${on ? ' [selected]' : ''}`)] : ['    - paragraph: Select a route to see its points.']),
 ];
+// CORE-12 stage 3: the scene panel as each state shows it, after the play bar (and Play's reason, where there is one)
+// and before the status region, read from the page's own tree in each of the five states (PROBE-271, probe-adapt-2,
+// 8 Dec 2026): the region "Settings" with its sections "Background" and "Timing", then the region "Export" with its
+// section "Video export"; each control by role, name and value, the words drawn round it (a slider's label and its two
+// ends, the switch's label, a field's label) and Carbon's empty counter span under each number field (an alert with
+// nothing in it, COUNTER_ALERT). Every state holds a new project's settings, but `fixed` (playing's long.zip, on a
+// fixed twenty-minute clock): "Fixed length" chosen, and the Fixed length field, 1200000 milliseconds, under it.
+const sceneColumn = (fixed = false) => [
+  '  - region "Settings":',
+  '    - heading "Settings" [level=2]',
+  '    - region "Background":',
+  '      - heading "Background" [level=3]',
+  '      - switch "Show image" [checked]',
+  '      - text: Show image',
+  `      - paragraph: ${SHOW_IMAGE_HELP}`,
+  '      - text: Tint Darker',
+  '      - slider "Tint": "0"',
+  '      - text: Lighter Zoom 50%',
+  '      - slider "Zoom": "100"',
+  '      - text: 400%',
+  '    - region "Timing":',
+  '      - heading "Timing" [level=3]',
+  '      - text: Scene length',
+  '      - combobox "Scene length":',
+  `        - option "From content"${fixed ? '' : ' [selected]'}`,
+  `        - option "Fixed length"${fixed ? ' [selected]' : ''}`,
+  ...(fixed ? ['      - text: Fixed length (milliseconds)', '      - textbox "Fixed length (milliseconds)": "1200000"', '      - alert'] : []),
+  '      - text: Hold at start 0 seconds',
+  '      - slider "Hold at start": "0"',
+  '      - text: 10 seconds Hold at end 0 seconds',
+  '      - slider "Hold at end": "20"',
+  '      - text: 10 seconds',
+  '  - region "Export":',
+  '    - heading "Export" [level=2]',
+  '    - region "Video export":',
+  '      - heading "Video export" [level=3]',
+  '      - text: Width (pixels)',
+  '      - textbox "Width (pixels)": "1920"',
+  '      - alert',
+  '      - text: Height (pixels)',
+  '      - textbox "Height (pixels)": "1080"',
+  '      - alert',
+  '      - text: Frames a second 10',
+  '      - slider "Frames a second": "25"',
+  '      - text: "60"',
+];
+// CORE-12 stage 3 (review 4, M1): the scene panel's two nodes that show a state, as a snapshot taken after an
+// interaction must list them (snapshotRows, helpers.ts: 4.1.2 is not run while a stated node is left out): the switch
+// "Show image", on, and the chosen option of "Scene length" ("Fixed length" in playing), each under its region and
+// section, at `indent` (two spaces under '- main:', none where a template lists the page's regions at its top).
+// Read from the page after each of the seven interactions (PROBE-271, probe-adapt-3): no interaction changes them.
+const sceneStated = (fixed, indent) => [
+  '- region "Settings":',
+  '  - region "Background":',
+  '    - switch "Show image" [checked]',
+  '  - region "Timing":',
+  '    - combobox "Scene length":',
+  `      - option "${fixed ? 'Fixed length' : 'From content'}" [selected]`,
+].map((l) => `${indent}${l}`);
 const POINT_MENU_OPEN = [
   // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
   '- main:',
   ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', true], ['Stop 2', false]] }),
+  // CORE-12 stage 3: the scene panel's stated nodes, beside the menu.
+  ...sceneStated(false, '  '),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',
@@ -1296,7 +1368,12 @@ function helpWords() {
     const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
     const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
     // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
-    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
+    // CORE-12 stage 3: the kit's switch (Switch.tsx) draws its "On" or "Off" itself, outside the label, in a word of
+    // its own cell beside the track, and lays the same transparent button over it; seen through there too, and only
+    // there (walked at 320 px, the four spacing overrides, colours forced and both orientations, PROBE-271: at each
+    // the switch's own button, opacity 0, is the one box above the word). Anything else over the word is still a cover.
+    const ownState = (hit, el) => { const cell = hit.closest('.rp-switch'); return !!cell && [...cell.children].some((c) => c.classList.contains('rp-switch__state') && c.contains(el)); };
+    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && ([...(hit.labels || [])].some((l) => l.contains(el)) || ownState(hit, el));
     const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
     const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
     // Paint, read from computed style (the sources, read or limit, are listed in the comment above): a box paints if
@@ -1501,6 +1578,8 @@ const helpOpen = (checked) => [
   '  - button "Move route down" [disabled]',
   '- group "Playback":',
   '  - button "Play" [disabled]',
+  // CORE-12 stage 3: the scene panel's stated nodes, behind the dialog.
+  ...sceneStated(false, ''),
   '- dialog "Help":',
   '  - button "Close"',
   '  - heading "Help" [level=2]',
@@ -1575,7 +1654,11 @@ async function tabOrder(page, tab) {
     if (order.includes(name)) break;
     order.push(name);
     const b = (await focused.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-    boxes.push({ top: b.y, left: b.x, bottom: b.y + b.height, right: b.x + b.width });
+    // CORE-12 stage 3: with the scene panel the shell is taller than the run's window, and Tab scrolls it (Width took
+    // focus under the fold, so its box in the window read above Hold at end's, taken before the scroll). A box is
+    // where the control stands on the page: the window's scroll is added. A page that does not scroll reads as before.
+    const [sx, sy] = await page.evaluate(() => [scrollX, scrollY]);
+    boxes.push({ top: b.y + sy, left: b.x + sx, bottom: b.y + sy + b.height, right: b.x + sx + b.width });
   }
   const problems = [], flat = FOCUS.flat();
   if (JSON.stringify(order) !== JSON.stringify(flat)) problems.push(`Tab meets ${JSON.stringify(order)}, reviewed ${JSON.stringify(flat)}`);
@@ -1583,12 +1666,465 @@ async function tabOrder(page, tab) {
   return { order, problems };
 }
 
+// CORE-12 stage 3: the scene panel's settings as the forms journeys know them (keyboard-task's 3.2.2,
+// fields-and-status's 3.3.5, inputs-purpose-and-labels's 1.3.5 and 3.3.2), in the order the page draws them. Each is
+// one of the kit's controls: the switch "Show image", its help under it; a slider, its visible label and a word at
+// each end of it; the choice "Scene length"; a number field, whose visible label carries its unit. `fixed` marks the
+// Fixed length field, shown only while the scene's length is fixed. A field's `good` is a value it takes, `limits` its
+// two ends, taken, `past` the whole number beyond each, refused with `range`, the declaration's own words; what is
+// no number in figures (nothing, letters, 1e3) is refused with NOT_A_NUMBER. All as walked on the page (PROBE-270).
+const NOT_A_NUMBER = 'Enter a number in figures, such as 12 or 0.5.';
+const NO_NUMBERS = ['', 'abc', '1e3'];
+const SHOW_IMAGE_HELP = 'Off hides the image while editing, playing and in exports. Routes stay where they are.';
+const PANEL = [
+  { id: 'background-show-image', kind: 'switch', label: 'Show image', help: SHOW_IMAGE_HELP },
+  { id: 'background-tint', kind: 'slider', label: 'Tint', ends: ['Darker', 'Lighter'] },
+  { id: 'background-zoom', kind: 'slider', label: 'Zoom', ends: ['50%', '400%'] },
+  { id: 'clock-length', kind: 'choice', label: 'Scene length', choices: ['From content', 'Fixed length'] },
+  { id: 'clock-fixed-length', kind: 'field', fixed: true, label: 'Fixed length (milliseconds)', unit: 'milliseconds', good: '2000', limits: ['1', '86400000'], past: ['0', '86400001'], range: 'Enter a whole number from 1 to 86400000 milliseconds.' },
+  { id: 'clock-hold-at-start', kind: 'slider', label: 'Hold at start', ends: ['0 seconds', '10 seconds'] },
+  { id: 'clock-hold-at-end', kind: 'slider', label: 'Hold at end', ends: ['0 seconds', '10 seconds'] },
+  { id: 'export-width', kind: 'field', label: 'Width (pixels)', unit: 'pixels', good: '1280', limits: ['100', '7680'], past: ['99', '7681'], range: 'Enter a whole number from 100 to 7680 pixels.' },
+  { id: 'export-height', kind: 'field', label: 'Height (pixels)', unit: 'pixels', good: '720', limits: ['100', '4320'], past: ['99', '4321'], range: 'Enter a whole number from 100 to 4320 pixels.' },
+  { id: 'export-frame-rate', kind: 'slider', label: 'Frames a second', ends: ['10', '60'] },
+];
+const PANEL_AT_REST = PANEL.filter((s) => !s.fixed).map((s) => s.id);
+// CORE-12 stage 3 (2.5.2, 2.5.7): one scene panel control's pointer journey, as walked on the page (PROBE-271,
+// probe-pointer-1 to -3), read on the control itself after each action (its value, or the switch's state; whether
+// "Fixed length" is shown; the status region; focus) and by Undo. The control is scrolled into view first (the panel
+// runs below the window). A press is moved off to a point clear of every control by 30 px, as pointer-cancellation's.
+// Nothing here sleeps: a read waits two frames (an event's render is done by then), or for the change it expects.
+// - The switch: nothing on the down or by a press moved off; a whole press turns it, on the up, one undo step.
+// - The choice, the browser's own select: the down must reach it (focus on it after the down) and changes neither its
+//   value nor what it shows, nor does a second, whole press. Its list is the browser's: Chromium opens it at the down
+//   and, its list taking the mouse, delivers the press's up and click there too, so a press on it is one event and a
+//   press moved off is not abandoned on it. The list and a choice in it are not driven by the run: no choice by the
+//   pointer is claimed, only that no press on the select itself changes anything.
+// - A number field: a press puts focus in it (the browser's own) and changes nothing, on the down, by a press moved
+//   off, by a whole press or by leaving it; no undo step is made (one Undo changes nothing and says nothing).
+// - A slider: the browser's range input. 2.5.2, abort: a press on its track held and dragged, then Escape before the
+//   release, puts it back where the press found it, focus kept, and the moves and release after change nothing, no
+//   undo step. 2.5.2, undo: a drag of its thumb to 70 % of the track, moved off the control 200 px below and released
+//   there, keeps the value it had at 70 %, and one Undo puts it back. Both remedies are keys (Escape, the Undo chord),
+//   as the timeline's. The drag begins on the thumb: the thumb's width is read from the page's own rule for it
+//   (`::-webkit-slider-thumb`, settingSliderLook.css), its centre found where the value stands (the browser keeps it
+//   inside the track by half its width), and the down there must leave the value where it stood (a down on the track
+//   beside it moves it). 2.5.7 (`drag`), on a fresh page (`fresh`): a whole press on the track at the same point,
+//   no drag, moved from rest, gives the drag's value within two pixels' worth, the drag's value being within that of
+//   70 % of the range, and one Undo puts it back. A drag that fails is named as the drag's fault, not the press's.
+// Gives { bad, done, drag }: bad the 2.5.2 faults, done what was found, drag (sliders) { ok, text } for 2.5.7.
+const PANEL_SLIDERS = PANEL.filter((s) => s.kind === 'slider').map((s) => s.id);
+const panelPointer = async (page, pointer, id, fresh) => {
+  const kind = PANEL.find((s) => s.id === id).kind;
+  const bad = [];
+  const read = async () => {
+    await twoFrames(page);
+    return page.evaluate(([i, s]) => {
+      const e = document.getElementById(i);
+      return { value: e?.getAttribute('role') === 'switch' ? e.getAttribute('aria-checked') : (e?.value ?? null), fixed: !!document.getElementById('clock-fixed-length'), focus: document.activeElement?.id ?? '', words: document.querySelector(s)?.textContent ?? '' };
+    }, [id, STATUS]);
+  };
+  const boxOf = async () => { await page.locator(`#${id}`).scrollIntoViewIfNeeded(); return page.locator(`#${id}`).boundingBox(); };
+  const same = (a, b) => a.value === b.value && a.fixed === b.fixed && a.words === b.words;
+  const show = (r) => `${JSON.stringify(r.value)}${r.words ? `, saying ${JSON.stringify(r.words)}` : ''}`;
+  const undoQuiet = async () => {
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    await page.keyboard.press(UNDO);
+    return read();
+  };
+  const offPoint = () => page.evaluate((sel) => {
+    const all = [...document.querySelectorAll(sel)];
+    for (let py = 10; py < innerHeight; py += 20) for (let px = 10; px < innerWidth; px += 20) {
+      const hit = document.elementFromPoint(px, py);
+      if (hit && !all.some((c) => c.contains(hit) || hit.contains(c)) && all.every((c) => { const r = c.getBoundingClientRect(); return px < r.left - 30 || px > r.right + 30 || py < r.top - 30 || py > r.bottom + 30; })) return { x: px, y: py };
+    }
+    return null;
+  }, CONTROLS);
+  if (kind !== 'slider') {
+    const box = await boxOf();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const off = await offPoint();
+    if (!off) return { bad: ['no clear point beside it to move a press off to'], done: '' };
+    const rest = await read();
+    await pointer.down(x, y);
+    const down = await read();
+    if (!same(down, rest)) bad.push(`the down acted: it read ${show(down)}, at rest ${show(rest)}`);
+    if (kind === 'choice' && down.focus !== id) bad.push(`after the down focus was on ${JSON.stringify(down.focus)}, not on it: the press did not reach it`);
+    await pointer.move(off.x, off.y);
+    await pointer.up();
+    const moved = await read();
+    if (!same(moved, rest)) bad.push(`a press moved off it and released acted: it read ${show(moved)}, at rest ${show(rest)}`);
+    await pointer.down(x, y);
+    await pointer.up();
+    if (kind === 'switch') {
+      const turned = await page.waitForFunction(([i, was]) => document.getElementById(i)?.getAttribute('aria-checked') !== was, [id, rest.value], { timeout: 2000 }).then(() => true, () => false);
+      const whole = await read();
+      if (!turned || whole.words !== rest.words) bad.push(`a whole press read ${show(whole)}, not turned from ${show(rest)} with nothing said`);
+      else if (!(await undoOnce(page)) || (await read()).value !== rest.value) bad.push('one Undo after a whole press did not turn it back: the press was not one undo step');
+      if (!bad.length) return { bad, done: `nothing on the down or by a press moved off; a whole press turned it from ${rest.value === 'true' ? 'on to off' : 'off to on'}, on the up, and one Undo turned it back`, drag: null };
+      return { bad, done: '', drag: null };
+    }
+    const whole = await read();
+    if (!same(whole, rest)) bad.push(`a whole press acted: it read ${show(whole)}, at rest ${show(rest)}`);
+    if (kind === 'field') {
+      if (whole.focus !== id) bad.push(`a whole press left focus on ${JSON.stringify(whole.focus)}, not in it`);
+      const after = await undoQuiet();
+      if (!same(after, rest)) bad.push(`leaving it after a whole press, then one Undo, read ${show(after)}, at rest ${show(rest)}: a press made a change or an undo step`);
+    }
+    if (bad.length) return { bad, done: '', drag: null };
+    return { bad, done: kind === 'field' ? `focus in it on a press, its value ${show(rest)} unchanged by the down, a press moved off, a whole press, leaving it and one Undo` : `the down reached it (focus on it) and, with a second press, left its value ${show(rest)} and what it shows unchanged; its list, which the browser opens at the down, and a choice in it are the browser's own and not driven here, so no choice by the pointer is claimed`, drag: null };
+  }
+  // A slider. Its range; the thumb's width, from the page's own rule for it; a point at a fraction of the track, where
+  // the thumb's centre stands for that fraction of the range.
+  const range = await page.locator(`#${id}`).evaluate((e) => ({ min: Number(e.min), max: Number(e.max) }));
+  const thumb = await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try { rules = sheet.cssRules; } catch { continue; }
+      for (const r of rules) if (r.selectorText === '.setting-slider__input::-webkit-slider-thumb' && r.style.inlineSize) {
+        const probe = document.createElement('div');
+        probe.style.cssText = `position:absolute;inline-size:${r.style.inlineSize}`;
+        document.body.append(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        return w;
+      }
+    }
+    return null;
+  });
+  if (!thumb) return { bad: ['no rule for its thumb\'s width was found on the page'], done: '', drag: { ok: false, text: 'its thumb\'s width could not be read' } };
+  let box = await boxOf();
+  const onIt = (b, f) => ({ x: b.x + thumb / 2 + (b.width - thumb) * f, y: b.y + b.height / 2 });
+  const rest = await read();
+  await pointer.down(onIt(box, 0.8).x, onIt(box, 0.8).y);
+  const held = await read();
+  // To 40 %, a value none of the five holds at rest (Frames a second's 25 lies at 30 %).
+  await pointer.move(onIt(box, 0.4).x, onIt(box, 0.4).y);
+  const dragged = await read();
+  if (held.value === rest.value && dragged.value === rest.value) bad.push(`a press held on its track and dragged left it at ${show(rest)}, so no abort by Escape could be shown`);
+  await page.keyboard.press('Escape');
+  const escaped = await read();
+  if (escaped.value !== rest.value || escaped.words !== '') bad.push(`a press held on its track (${show(held)}) and dragged (${show(dragged)}), then Escape, read ${show(escaped)}, not ${show(rest)} as the press found it`);
+  if (escaped.focus !== id) bad.push(`Escape mid-drag left focus on ${JSON.stringify(escaped.focus)}, not on it`);
+  await pointer.move(onIt(box, 0.6).x, onIt(box, 0.6).y);
+  await pointer.up();
+  const after = await read();
+  if (after.value !== rest.value || after.words !== '') bad.push(`the moves and release after Escape left it at ${show(after)}, not ${show(rest)}`);
+  const noStep = await undoQuiet();
+  if (noStep.value !== rest.value || noStep.words !== '') bad.push(`one Undo after the abandoned press read ${show(noStep)}: the abandoned press made an undo step`);
+  // The drag of the thumb, from its centre where the value stands, to 70 %; then off the control and released there.
+  box = await boxOf();
+  const from = onIt(box, (Number(rest.value) - range.min) / (range.max - range.min)), seventy = onIt(box, 0.7);
+  const tolerance = Math.max(1, Math.ceil((2 * (range.max - range.min)) / (box.width - thumb)));
+  const aim = Math.round(range.min + 0.7 * (range.max - range.min));
+  await pointer.down(from.x, from.y);
+  const onThumb = await read();
+  for (let i = 1; i <= 6; i++) await pointer.move(from.x + ((seventy.x - from.x) * i) / 6, from.y);
+  // As the timeline's: a quick last move can be dropped, so the pointer moves to 70 % once more.
+  await pointer.move(seventy.x, seventy.y);
+  const reached = await read();
+  await pointer.move(seventy.x, seventy.y + 200);
+  await pointer.up();
+  const kept = await read();
+  const dragWrong = [];
+  if (onThumb.value !== rest.value) dragWrong.push(`the drag's down at its thumb's centre (the thumb ${thumb} px wide, by the page's rule) moved it to ${show(onThumb)}, from ${show(rest)}: the down was not on the thumb`);
+  else if (Math.abs(Number(reached.value) - aim) > tolerance) dragWrong.push(`a drag of its thumb to 70 % of the track read ${show(reached)}, not ${aim} (70 % of its range) within ${tolerance}: no drag to compare a press with`);
+  if (reached.value === rest.value) bad.push(`a drag of its thumb to 70 % left it at ${show(reached)}, where it was, so no undo of a drag could be shown`);
+  else if (kept.value !== reached.value || kept.words !== '') bad.push(`a drag of its thumb to 70 % read ${show(reached)}, then, moved off the control and released there, ${show(kept)}`);
+  else if (!(await undoOnce(page)) || (await read()).value !== rest.value) bad.push(`one Undo after the drag released off the control did not put it back to ${show(rest)}: the drag was not one undo step`);
+  const done = `a press on its track dragged then Escape before the release put it back to ${show(rest)} (from ${show(held)} on the down, ${show(dragged)} dragged), focus kept, no undo step; a drag of its thumb (a down on the thumb, the value unmoved) to 70 % (${show(kept)}) released off the control kept, one Undo put it back`;
+  // 2.5.7: on a fresh page (`fresh`), so the status region is quiet again, a whole press on the track at 70 %, no
+  // drag; within two pixels' worth of the drag's value.
+  await fresh();
+  const atRest = await read();
+  if (!dragWrong.length && !same(atRest, rest)) dragWrong.push(`it read ${show(atRest)}, not ${show(rest)}, on a fresh page before the press on its track, so the press could not be shown`);
+  if (!dragWrong.length) {
+    box = await boxOf();
+    const pressAt = onIt(box, 0.7);
+    await pointer.down(pressAt.x, pressAt.y);
+    await pointer.up();
+    const pressed = await read();
+    if (pressed.words !== '') dragWrong.push(`a whole press on its track said ${JSON.stringify(pressed.words)}`);
+    else if (pressed.value === rest.value || Math.abs(Number(pressed.value) - Number(reached.value)) > tolerance) dragWrong.push(`a whole press on its track at 70 % left it at ${show(pressed)}, from ${show(rest)}; the drag of its thumb there read ${show(reached)}, ${tolerance} apart at most`);
+    else if (!(await undoOnce(page)) || (await read()).value !== rest.value) dragWrong.push(`one Undo after a whole press on its track did not put it back to ${show(rest)}`);
+    else return { bad, done: bad.length ? '' : done, drag: { ok: true, text: `the drag of its thumb to 70 % ${show(reached)} (about ${aim}), a whole press on the track there ${show(pressed)}, within ${tolerance}, one Undo each` } };
+  }
+  return { bad, done: bad.length ? '' : done, drag: { ok: false, text: dragWrong.join('; ') } };
+};
+// What each of those reads as on the page. "Shown" is stricter than a box with some height: more than one pixel each
+// way and not hidden, so a label kept for assistive technology alone (Carbon's visually hidden, 1 px by 1 px) is not
+// a visible label. `label` is the control's label as tied (aria-labelledby, or the label whose `for` is its id), its
+// words if shown; `described` the shown words of each element its aria-describedby names; `ends` a slider's own two
+// end words (those of its own `.setting-slider`, no other's) and which side of the track each stands; `choices` a
+// select's options.
+const panelReads = (page, ids) => page.evaluate((all) => {
+  const shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
+  const words = (e) => (shown(e) ? (e.textContent ?? '').replace(/\s+/g, ' ').trim() : '');
+  return Object.fromEntries(all.map((id) => {
+    const e = document.getElementById(id);
+    if (!e) return [id, null];
+    const by = e.getAttribute('aria-labelledby'), box = e.getBoundingClientRect();
+    const ends = [...(e.closest('.setting-slider')?.querySelectorAll('.setting-slider__end') ?? [])].map((x) => { const r = x.getBoundingClientRect(); return { words: words(x), side: r.right <= box.left + 1 ? 'before' : r.left >= box.right - 1 ? 'after' : 'over' }; });
+    return [id, { label: words(by ? document.getElementById(by) : (e.labels?.[0] ?? null)), described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => words(document.getElementById(i))), ends, choices: e.tagName === 'SELECT' ? [...e.options].map((o) => (o.textContent ?? '').trim()) : [] }];
+  }));
+}, ids);
+// A panel control's help, judged: the problems, each naming the control.
+function panelHelpProblems(s, got) {
+  if (!got) return [`#${s.id} is not on the page`];
+  const problems = [];
+  if (got.label !== s.label) problems.push(`#${s.id}'s visible label, as tied to it, reads ${JSON.stringify(got.label)}, not ${JSON.stringify(s.label)}`);
+  if (s.kind === 'switch' && !got.described.includes(s.help)) problems.push(`the switch "${s.label}" has no visible help tied to it by aria-describedby reading ${JSON.stringify(s.help)}: its description reads ${JSON.stringify(got.described)}`);
+  if (s.kind === 'slider' && JSON.stringify(got.ends) !== JSON.stringify([{ words: s.ends[0], side: 'before' }, { words: s.ends[1], side: 'after' }])) problems.push(`the slider "${s.label}" has not its two visible end words, ${JSON.stringify(s.ends[0])} before its track and ${JSON.stringify(s.ends[1])} after: ${JSON.stringify(got.ends)}`);
+  if (s.kind === 'choice' && JSON.stringify(got.choices) !== JSON.stringify(s.choices)) problems.push(`the choice "${s.label}" offers ${JSON.stringify(got.choices)}, not ${JSON.stringify(s.choices)}`);
+  if (s.kind === 'field' && !got.label.endsWith(`(${s.unit})`)) problems.push(`the field "${s.label}" does not carry its unit, ${s.unit}, in its visible label, which reads ${JSON.stringify(got.label)}`);
+  return problems;
+}
+// A panel number field as it stands: its text, whether it is marked invalid, the element its aria-errormessage names
+// and that element's words if shown, whether they stand under the field, its aria-describedby, and whether it holds
+// focus.
+const fieldReads = (page, id) => page.evaluate((i) => {
+  const e = document.getElementById(i);
+  if (!e) return null;
+  const by = e.getAttribute('aria-errormessage'), err = by ? document.getElementById(by) : null, r = err?.getBoundingClientRect();
+  return { value: e.value, invalid: e.getAttribute('aria-invalid') === 'true', tied: by, error: err && r.width > 1 && r.height > 1 && getComputedStyle(err).visibility !== 'hidden' ? (err.textContent ?? '').replace(/\s+/g, ' ').trim() : '', under: !!r && r.top >= e.getBoundingClientRect().bottom - 1, describedBy: e.getAttribute('aria-describedby'), focus: document.activeElement === e };
+}, id);
+// Types `text` over a panel number field's own, by the keyboard: select all, then the text (Delete for none).
+const typeOver = async (page, id, text) => {
+  await page.locator(`#${id}`).focus();
+  await page.keyboard.press(`${COMMAND}+a`);
+  if (text === '') await page.keyboard.press('Delete'); else await page.keyboard.type(text);
+};
+// CORE-12 stage 3: what each declared state keeps of the scene panel under each adaptation that reads the keeps
+// (reflow at 320 px, the four spacing overrides, colours forced, portrait and landscape), as walked on the page
+// (PROBE-271, probe-adapt-1 to -4). The content: the panel's two region headings and three section headings, the
+// switch's help, and each control by its id (the pack's content rule: shown, unclipped, inside the window's width; no
+// hit test). The cue: the switch's state word, inked (the pack's: any pixel at 3:1 in its box).
+// panelSeen, in every state, for each control the state shows (`ids`), by its id, in one call to the page: shown
+// (its visibility visible and its opacity, times every ancestor's, over 0.05; the switch's by its cell, since its
+// button is transparent by design); scrolled to the
+// middle of the window; its box, measured on the page (the window's sideways scroll added), not more than 1 px outside
+// the window's width; and hit tests at its centre and 2 px in from each side (each inside the window) finding the
+// control or a part of it on top, with every element's pointer events forced on for the call (as helpWords does, put
+// back after), so a box over it that takes no pointer still counts as a cover; for the switch, its state word too,
+// on top at its centre under only the switch's own button, and its label's words and its track the same way (the
+// button, transparent and over the whole switch, wins the control's own hit tests). Limits: a control cut away by
+// clip-path or mask, or drawn in its ground's colour, is not seen as lost here; only the five points (three for the
+// switch's parts) are read, so a box between them (over the left of a field's value, say) passes; forcing pointer
+// events on makes a control that takes no pointer read as seen (that is panel-pointer's to catch: plant R33, the
+// select taking no pointer, turns it red); and a wrapper faded to just over 0.05 passes as shown.
+// panelKept, in shell, refused-long-name and pen-drawn (one function, since the orientation test opens the state
+// afresh for each function in both orientations, inside the pack's 60 s a test): panelSeen, then each control worked
+// by its keys as keyboard-task works it (the switch by Space, off and on again; a slider by ArrowRight, one step up,
+// and ArrowLeft, back; the choice by ArrowDown or ArrowUp, else the letter F where an arrow opens the system's list,
+// to the other choice and back; a number field by a value typed over its own and Enter, then Escape, which gives up a
+// draft not taken, and the value read must be the one typed; then its own value typed back, entered and read again,
+// so the page is left as found), each key changing the setting and leaving focus on the control. While the choice
+// stands at "Fixed length" the Fixed length field it shows is seen (panelSeen) and worked as a number field. Last the
+// switch's two states told apart as drawn: each state read with focus and the pointer away, animations stopped for
+// the screenshot; its word ("On", then "Off") on top at its centre under only the switch's own transparent button,
+// pointer events forced on; the word inked (6 px or more at 3:1 against the commonest colour of the switch's box); the
+// word's own box changing between the states (6 px or more at 3:1 between the two states' pixels, so a box over the
+// word, which stays the same, fails); and the pixels that change between the states, where they border pixels that do
+// not, at 3:1 against them over at least 6 px (stateCues' measure, helpers.ts). The words alone can meet the last
+// two: a track drawn alike in both states passes. Each fault begins with what it is about (the pack shows 80
+// characters of the first). Throws what it found.
+const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', '#background-show-image-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
+const PANEL_WORD = '.rp-switch:has(#background-show-image) > .rp-switch__state';
+// In the page: every element's pointer events forced on (and inert lifted) while `fn` runs, then put back exactly.
+const POINTER_ON = (fn) => {
+  const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
+  const force = document.createElement('style');
+  force.textContent = '*::before, *::after { pointer-events: auto !important; }';
+  try {
+    document.head.appendChild(force);
+    for (const [e] of kept) { e.style.setProperty('pointer-events', 'auto', 'important'); e.removeAttribute('inert'); }
+    return fn();
+  } finally {
+    force.remove();
+    for (const [e, style, inert] of kept) { e.setAttribute('style', style ?? ''); if (style === null) e.removeAttribute('style'); if (inert !== null) e.setAttribute('inert', inert); }
+  }
+};
+const panelSeen = (page, ids) => page.evaluate(([all, on]) => {
+  const pointerOn = new Function(`return (${on})`)();
+  const tag = (h) => (!h ? 'nothing' : h.id ? `#${h.id}` : `${h.tagName.toLowerCase()}${typeof h.className === 'string' && h.className.trim() ? `.${h.className.trim().split(/\s+/)[0]}` : ''}`);
+  const bad = [];
+  for (const id of all) {
+    const e = document.getElementById(id);
+    if (!e) { bad.push(`#${id} is not on the page`); continue; }
+    // The switch's button is transparent by design, laid over the switch it takes the press for: the switch is drawn
+    // by its own cell (track and words), whose opacity is read in its place.
+    const drawer = e.getAttribute('role') === 'switch' ? (e.closest('.rp-switch') ?? e) : e;
+    let o = 1; for (let p = drawer; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
+    if (getComputedStyle(drawer).visibility !== 'visible' || o <= 0.05) { bad.push(`#${id} is not shown (visibility ${getComputedStyle(drawer).visibility}, opacity ${+o.toFixed(3)})`); continue; }
+    e.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = e.getBoundingClientRect(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+    if (r.width < 1 || r.height < 1) { bad.push(`#${id} has no box (${Math.round(r.width)} by ${Math.round(r.height)})`); continue; }
+    const left = r.left + scrollX, right = r.right + scrollX;
+    if (left < -1 || right > W + 1) { bad.push(`#${id} stands ${Math.round(Math.max(-left, right - W))} px outside the ${W} px window's width`); continue; }
+    const at = [[(r.left + r.right) / 2, (r.top + r.bottom) / 2], [r.left + 2, (r.top + r.bottom) / 2], [r.right - 2, (r.top + r.bottom) / 2], [(r.left + r.right) / 2, r.top + 2], [(r.left + r.right) / 2, r.bottom - 2]].filter(([x, y]) => x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1);
+    if (!at.length) { bad.push(`#${id} is not inside the window after it was scrolled to`); continue; }
+    const hits = pointerOn(() => at.map(([x, y]) => document.elementFromPoint(x, y)));
+    const over = hits.find((h) => !(h && (h === e || e.contains(h))));
+    if (over !== undefined) { bad.push(`#${id} is covered by ${tag(over)}`); continue; }
+    // The switch's state word, beside its track: on top at its centre, under only the switch's own transparent button.
+    const word = e.getAttribute('role') === 'switch' ? e.closest('.rp-switch')?.querySelector(':scope > .rp-switch__state') : null;
+    if (word) {
+      const q = word.getBoundingClientRect();
+      const stack = pointerOn(() => document.elementsFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)).filter((h) => h !== e);
+      if (stack[0] !== word) bad.push(`#${id}: its word ${JSON.stringify(word.textContent)} is covered by ${tag(stack[0])}`);
+      // Review 4, round 2 (N1): the switch's label and its track too, since its button wins every hit test above. Each
+      // line box of the label's words, and the track, visible and on top (the button left out) at its centre and 2 px
+      // in from each end, pointer events forced on: the label's words' own element or a part of it; the track or its knob.
+      const label = document.getElementById(e.getAttribute('aria-labelledby') ?? '') ?? e.labels?.[0];
+      const track = e.closest('.rp-switch')?.querySelector('.cds--toggle__switch');
+      const parts = [];
+      for (const n of label ? [...(function* t(w) { for (let x = w.nextNode(); x; x = w.nextNode()) if (x.textContent.trim()) yield x; })(document.createTreeWalker(label, NodeFilter.SHOW_TEXT))] : []) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.width > 0 && q.height > 0) parts.push(['its label', n.parentElement, q]); }
+      if (track) parts.push(['its track', track, track.getBoundingClientRect()]);
+      if (!parts.some(([w]) => w === 'its label')) bad.push(`#${id}: its label has no words drawn`);
+      if (!track) bad.push(`#${id}: its track is not on the page`);
+      for (const [what, own, q] of parts) {
+        if (getComputedStyle(own).visibility !== 'visible' || q.width < 1 || q.height < 1) { bad.push(`#${id}: ${what} is not shown`); continue; }
+        const pts = [[(q.left + q.right) / 2, (q.top + q.bottom) / 2], [q.left + 2, (q.top + q.bottom) / 2], [q.right - 2, (q.top + q.bottom) / 2]];
+        if (pts.some(([x, y]) => x < 1 || x > W - 1 || y < 1 || y > H - 1)) { bad.push(`#${id}: ${what} lies outside the window`); continue; }
+        const hit = pts.map(([x, y]) => pointerOn(() => document.elementsFromPoint(x, y)).filter((h) => h !== e)[0]).find((h) => !(h && (h === own || own.contains(h))));
+        if (hit !== undefined) bad.push(`#${id}: ${what} is covered by ${tag(hit)}`);
+      }
+    }
+  }
+  return bad;
+}, [ids, POINTER_ON.toString()]);
+// For a state whose keeps cannot take a function of their own (time): the controls seen, or throws.
+const panelSeenOk = async (page, ids) => { const bad = await panelSeen(page, ids); if (bad.length) throw new Error(bad.join('; ')); return true; };
+const SWITCH_PIXELS = async ([png, word]) => {
+  const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { width: w, height: h, data } = g.getImageData(0, 0, img.width, img.height);
+  const lum = (i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(data[i]) + 0.7152 * f(data[i + 1]) + 0.0722 * f(data[i + 2]); };
+  const counts = new Map();
+  for (let i = 0; i < data.length; i += 4) { const k = `${data[i]},${data[i + 1]},${data[i + 2]}`; counts.set(k, (counts.get(k) ?? 0) + 1); }
+  const mode = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number), base = (() => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(mode[0]) + 0.7152 * f(mode[1]) + 0.0722 * f(mode[2]); })();
+  let inked = 0;
+  for (let y = Math.max(0, word.y); y < Math.min(h, word.y + word.h); y++) for (let x = Math.max(0, word.x); x < Math.min(w, word.x + word.w); x++) { const l = lum((y * w + x) * 4); if ((Math.max(l, base) + 0.05) / (Math.min(l, base) + 0.05) >= 3) inked++; }
+  return { w, h, data: [...data], inked };
+};
+async function panelKept(page, ids) {
+  const bad = await panelSeen(page, ids);
+  const unseen = new Set(bad.map((b) => /^#([\w-]+)/.exec(b)?.[1]));
+  const value = (id) => page.evaluate((i) => { const e = document.getElementById(i); return e ? (e.getAttribute('aria-checked') ?? e.value) : null; }, id);
+  // A number field: `to` typed over its own and entered, then Escape (a draft not taken goes back); the value the page
+  // then holds must be `to`, focus kept, no refusal shown.
+  const entered = async (id, to, how) => {
+    await typeOver(page, id, to);
+    await page.keyboard.press('Enter');
+    await twoFrames(page);
+    await page.keyboard.press('Escape');
+    await twoFrames(page);
+    const now = await fieldReads(page, id);
+    if (now?.value !== to || now.invalid || !now.focus) bad.push(`#${id}: ${to} ${how}, entered, then Escape, read ${JSON.stringify(now && { value: now.value, invalid: now.invalid, focus: now.focus })}: not taken with focus kept`);
+  };
+  const field = async (id) => {
+    const s = PANEL.find((p) => p.id === id);
+    await page.locator(`#${id}`).focus();
+    const was = await value(id);
+    await entered(id, s.good === was ? s.limits[0] : s.good, `typed over ${JSON.stringify(was)}`);
+    await entered(id, was, 'typed back');
+  };
+  for (const id of ids) {
+    if (unseen.has(id)) continue;
+    const s = PANEL.find((p) => p.id === id), el = page.locator(`#${id}`);
+    await el.focus();
+    const was = await value(id);
+    const pressed = async (key, want) => {
+      await page.keyboard.press(key);
+      await twoFrames(page);
+      const now = await value(id), kept = await focusOn(page, `#${id}`);
+      if (now !== want || !kept) bad.push(`#${id}: ${key} left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+    };
+    if (s.kind === 'switch') { await pressed('Space', was === 'true' ? 'false' : 'true'); await pressed('Space', was); }
+    else if (s.kind === 'slider') { await pressed('ArrowRight', String(Number(was) + 1)); await pressed('ArrowLeft', was); }
+    else if (s.kind === 'choice') {
+      for (const [arrow, want] of was === 'fixed' ? [['ArrowUp', 'from content'], ['ArrowDown', 'fixed']] : [['ArrowDown', 'fixed'], ['ArrowUp', 'from content']]) {
+        await el.focus();
+        await page.keyboard.press(arrow);
+        await twoFrames(page);
+        if ((await value(id)) !== want) { await page.keyboard.press('f'); await twoFrames(page); }
+        const now = await value(id), kept = await focusOn(page, `#${id}`);
+        if (now !== want || !kept) bad.push(`#${id}: ${arrow} (else the letter F) left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+        // The Fixed length field, shown while the choice stands at "Fixed length", where the state does not list it.
+        const fixed = PANEL.find((p) => p.fixed).id;
+        if (now === 'fixed' && !ids.includes(fixed)) {
+          const gone = await panelSeen(page, [fixed]);
+          if (gone.length) bad.push(...gone); else await field(fixed);
+        }
+      }
+    } else await field(id);
+  }
+  // The switch's two states, as drawn: one clip for both, the switch's box at the first state and 16 px more to its
+  // right (the box is as wide as its words, so "Off" makes it a pixel wider than "On").
+  const SHOW = '#background-show-image', cell = page.locator('.rp-switch:has(#background-show-image)');
+  if ((await cell.count()) && (await cell.isVisible())) {
+    let clip = null;
+    const drawn = async () => {
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await twoFrames(page);
+      await cell.scrollIntoViewIfNeeded();
+      const box = await cell.boundingBox();
+      const top = await page.locator(PANEL_WORD).evaluate((w, on) => {
+        const r = w.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        const over = new Function(`return (${on})`)()(() => document.elementsFromPoint(x, y)).filter((h) => !(h.getAttribute('role') === 'switch' && getComputedStyle(h).opacity === '0' && h.closest('.rp-switch') === w.parentElement));
+        return { text: w.textContent, first: over[0] === w ? '' : over[0] ? (over[0].id ? `#${over[0].id}` : over[0].tagName.toLowerCase()) : 'nothing', at: { x: r.left, y: r.top, w: r.width, h: r.height } };
+      }, POINTER_ON.toString());
+      clip ??= { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.min(Math.ceil(box.width) + 16, page.viewportSize().width - Math.floor(box.x)), height: Math.ceil(box.height) };
+      const png = (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
+      const word = { x: Math.floor(top.at.x - clip.x), y: Math.floor(top.at.y - clip.y), w: Math.ceil(top.at.w), h: Math.ceil(top.at.h) };
+      const px = await page.evaluate(SWITCH_PIXELS, [png, word]);
+      return { ...top, ...px, word, checked: await page.locator(SHOW).getAttribute('aria-checked') };
+    };
+    const one = await drawn();
+    await page.locator(SHOW).focus();
+    await page.keyboard.press('Space');
+    const two = await drawn();
+    await page.locator(SHOW).focus();
+    await page.keyboard.press('Space');
+    for (const [st, want] of [[one, one.checked === 'true' ? 'On' : 'Off'], [two, two.checked === 'true' ? 'On' : 'Off']]) {
+      if (st.text !== want || st.first) bad.push(`the switch's word, aria-checked ${st.checked}, read ${JSON.stringify(st.text)}${st.first ? ` covered by ${st.first}` : ''}: not ${JSON.stringify(want)}, seen`);
+      if (st.inked < 6) bad.push(`the switch's word ${JSON.stringify(st.text)} is inked in ${st.inked} px at 3:1, not 6 or more`);
+    }
+    if (one.checked === two.checked) bad.push(`the switch: Space did not turn it (aria-checked ${one.checked} both times)`);
+    else if (one.w !== two.w || one.h !== two.h) bad.push(`the switch's box changed size between its states (${one.w} by ${one.h}, then ${two.w} by ${two.h})`);
+    else {
+      const lum = (d, i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); };
+      const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      // Inside the word's own box (the wider of the two states'), the pixels at 3:1 between the two states.
+      const x0 = Math.min(one.word.x, two.word.x), y0 = Math.min(one.word.y, two.word.y), x1 = Math.max(one.word.x + one.word.w, two.word.x + two.word.w), y1 = Math.max(one.word.y + one.word.h, two.word.y + two.word.h);
+      let turned = 0;
+      for (let y = Math.max(0, y0); y < Math.min(one.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(one.w, x1); x++) { const i = (y * one.w + x) * 4; if (ratio(lum(one.data, i), lum(two.data, i)) >= 3) turned++; }
+      if (turned < 6) bad.push(`the switch's word changes in ${turned} px at 3:1 between its states, inside its own box: not 6 or more`);
+      const changed = new Uint8Array(one.w * one.h);
+      for (let p = 0, i = 0; i < one.data.length; i += 4, p++) if (one.data[i] !== two.data[i] || one.data[i + 1] !== two.data[i + 1] || one.data[i + 2] !== two.data[i + 2]) changed[p] = 1;
+      const edge = (d) => {
+        let n = 0;
+        for (let y = 0; y < one.h; y++) for (let x = 0; x < one.w; x++) {
+          const p = y * one.w + x;
+          if (changed[p] && [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(([a, b]) => a >= 0 && b >= 0 && a < one.w && b < one.h && !changed[b * one.w + a] && ratio(lum(d, p * 4), lum(d, (b * one.w + a) * 4)) >= 3)) n++;
+        }
+        return n;
+      };
+      const strong = Math.max(edge(one.data), edge(two.data));
+      if (strong < 6) bad.push(`the switch's two states differ in ${strong} px at 3:1 against their unchanged neighbours, not 6 or more`);
+    }
+  } else bad.push('the switch "Show image" is not shown');
+  if (bad.length) throw new Error(bad.join('; '));
+  return true;
+}
+
 const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
   server: { command: `npm run preview -- --port ${PORT} --strictPort --configLoader native`, url: ORIGIN },
   // Source the lint step reads with the project's ESLint configuration, which imports eslint.a11y.mjs.
-  lint: ['src'],
+  lint: ['src/**/*.{jsx,tsx}'],
   // The house target size for SUP03, in CSS px.
   houseTarget: 44,
   // Each UI state: a name, a path, optional setup with real input, a reviewed ARIA snapshot (a row is credited only
@@ -1620,6 +2156,8 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [{ name: 'help', opener: HELP }],
@@ -1638,8 +2176,13 @@ const PROJECT = {
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
-        content: ['h1', 'main p', PREVIEW, REASON],
+        content: ['h1', 'main p', PREVIEW, REASON, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
@@ -1715,6 +2258,8 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -1724,12 +2269,17 @@ const PROJECT = {
         {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
-          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":', '    - button "Play" [disabled]'].join('\n'),
+          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
         },
       ],
       keeps: {
-        content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle'],
+        content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle', ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, OPEN); } },
           // With the notice showing, the window 320 px wide (put back after): Tab from the document's start through every
           // control, eight by name and in order, and at each the pack's grid of hit tests across the focused control
@@ -1742,7 +2292,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the eight controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the seventeen controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -1750,8 +2300,10 @@ const PROJECT = {
                 const key = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'; // the pack's tabKey
                 // CORE-12 (sub-chat 256): the route list's one row joined the walk, after the notice's Close and before the
                 // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
-                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline'];
-                const walked = [], problems = [], edges = [];
+                // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
+                // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
+                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
                   const at = await page.evaluate(() => {
@@ -1766,17 +2318,19 @@ const PROJECT = {
                     const inside = points.filter(([x, y]) => x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1);
                     const misses = inside.filter(([x, y]) => { const h = document.elementFromPoint(x, y); return !(h && (h === e || e.contains(h) || h.contains(e))); });
                     const by = misses.map(([x, y]) => document.elementFromPoint(x, y)).map((h) => (!h ? 'nothing' : h.closest('[role=alert]') ? 'the alert' : h.tagName.toLowerCase()));
-                    return { out: Math.round(out * 100) / 100, misses: misses.length, of: inside.length, edge: points.length - inside.length, by: [...new Set(by)] };
+                    return { out: Math.round(out * 100) / 100, misses: misses.length, of: inside.length, edge: points.length - inside.length, by: [...new Set(by)], id: e.id };
                   });
                   if (!at) break;
                   const name = /"([^"]*)"/.exec(await page.locator(':focus').ariaSnapshot())?.[1] ?? '?';
                   if (walked.length && name === walked[0]) break;
                   walked.push(name);
+                  ids.push(at.id);
                   if (at.out > 1) problems.push(`${name} ${at.out} px outside the window after Tab`);
                   if (at.misses) problems.push(`${name} covered at ${at.misses}/${at.of} sampled points by ${at.by.join(', ')}`);
                   if (at.edge) edges.push(`${name} ${at.edge}`);
                 }
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
+                if (JSON.stringify(ids.slice(8)) !== JSON.stringify(PANEL_AT_REST)) throw new Error(`the panel's controls walked by id ${ids.slice(8).map((i) => `#${i}`).join(', ')}, not ${PANEL_AT_REST.map((i) => `#${i}`).join(', ')}`);
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -1848,6 +2402,8 @@ const PROJECT = {
         '    - text: Timeline 0:00',
         '    - slider "Timeline"',
         '    - text: 0:04',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -1869,8 +2425,13 @@ const PROJECT = {
         },
       ],
       keeps: {
-        content: [PREVIEW],
+        content: [PREVIEW, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           // Brief 114 (Codex line 24): each mark read where only it draws, at the route's end (marksDrawn).
           { name: 'at the route\'s end, both points and their line are drawn where tapped', run: async ({ page }) => { const m = await marksDrawn(page); return m.first && m.second && m.line; } },
           // CORE-12 stage 1, Codex round 2 (findings 2 and 3): a long unbroken label wraps; a swipe on a point row scrolls.
@@ -1928,6 +2489,8 @@ const PROJECT = {
         '    - text: Timeline 0:06',
         '    - slider "Timeline"',
         '    - text: 0:06',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [{ name: 'help', opener: HELP }],
@@ -1943,12 +2506,18 @@ const PROJECT = {
         {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
-          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":', '      - option "Stop 1"', '      - option "Stop 2"'].join('\n'),
+          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":', '      - option "Stop 1"', '      - option "Stop 2"', ...sceneStated(false, '  ')].join('\n'),
         },
       ],
       keeps: {
-        content: ['h1', PREVIEW],
+        content: ['h1', PREVIEW, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
+          // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
+          // playing (g4-mid1, of the pack's 60 s). Here the nine controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
+          // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
           // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
           // timeline's value and words and the status's words, which follow the press (read at once, they had not
@@ -1956,7 +2525,7 @@ const PROJECT = {
           { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
           // Brief 167 (Codex list line 11): the opened route itself, drawn on the canvas at its end (routeShown).
           { name: 'the opened route drawn on the canvas at its end', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && routeShown(page); } },
-          { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
+          { name: "focus the preview, and the scene panel's nine controls seen", run: async ({ page }) => { await page.locator(PREVIEW).focus(); return (await focusOn(page, PREVIEW)) && panelSeenOk(page, PANEL_AT_REST); } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
           // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
@@ -2022,6 +2591,8 @@ const PROJECT = {
         '    - text: /Timeline \\d+:\\d\\d/',
         '    - slider "Timeline"',
         '    - text: 20:00',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(true),
         '  - status',
       ].join('\n'),
       // Help opens while it plays, as the shell's; the playback runs on behind it and after it closes (measured,
@@ -2034,13 +2605,19 @@ const PROJECT = {
       // inside the pack's 60 s a test. Measured and left out (PROBE-168/discover/run2.txt): Skip to end stops it as
       // Skip to start does; focus on the preview leaves it playing and changes nothing.
       interactions: [
-        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
-        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
-        content: ['h1', PREVIEW],
+        content: ['h1', PREVIEW, ...panelContent(true)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
+          // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
+          // playing (g4-mid1, of the pack's 60 s). Here the ten controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
+          // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
           // route is drawn on the canvas as it plays (routePlaying: the playing's first
           // 2 s draw the golden's line, which then holds while the words run on, PROBE-168/discover/run1.txt) and the
@@ -2048,7 +2625,7 @@ const PROJECT = {
           // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation
           // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
           { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
-          { name: 'pause stops the playback', run: async ({ page }) => pausedStill(page) },
+          { name: "pause stops the playback, and the scene panel's ten controls seen", run: async ({ page }) => (await pausedStill(page)) && panelSeenOk(page, PANEL.map((p) => p.id)) },
         ],
       },
     },
@@ -2223,7 +2800,7 @@ const PROJECT = {
         if (blocks.length !== flat.length) reading.push(`${blocks.length} text block(s), reviewed ${flat.length}: ${blocks.map((b) => JSON.stringify(b.text.slice(0, 30))).join(', ')}`);
         blocks.forEach((b, i) => { if (flat[i] !== undefined && !b.text.startsWith(flat[i])) reading.push(`block ${i + 1} reads ${JSON.stringify(b.text.slice(0, 40))}, reviewed ${JSON.stringify(flat[i])}`); });
         if (!reading.length) reading.push(...inSequences(READING, blocks, blocks.map((b, i) => `block ${i + 1} (${JSON.stringify(b.text.slice(0, 20))})`)));
-        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it), each top to bottom on screen, each next below or to the right of the one before`);
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it, the scene panel's Settings and Export), each top to bottom on screen, each next below or to the right of the one before`);
 
         const { order, problems: focus } = await tabOrder(page, tab);
         const opens = await page.locator(OPENS).count();
@@ -2296,6 +2873,8 @@ const PROJECT = {
       // off. The preview (CORE-06, brief 112): the pen's tap, read while held, after a press moved off and after a whole
       // press: a point on the up only, in one undo step. Any other control needs its
       // own journey.
+      // CORE-12 stage 3: the scene panel's nine controls at rest are met here, each by its id, and walked by panel-pointer
+      // (2.5.2 for each; 2.5.7 for its five sliders), so this journey's 2.5.7 still checks the timeline's drag alone.
       name: 'pointer-cancellation',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -2304,6 +2883,8 @@ const PROJECT = {
         const count = await page.locator(CONTROLS).filter({ visible: true }).count();
         const problems = [], done = [], slider = [];
         let compared = '';
+        // CORE-12 stage 3: the scene panel's controls met, by id.
+        const metPanel = new Set();
         // "Open project" acts by opening the browser's file chooser: each one opened is counted (stage 6).
         let choosers = 0;
         page.on('filechooser', () => { choosers += 1; });
@@ -2440,6 +3021,10 @@ const PROJECT = {
             else done.push(`${name} (nothing chosen or said on the down, nothing by a press moved off, the route chosen and its points shown on the up)`);
             continue;
           }
+          // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
+          // here each is noted as met, by its id.
+          const panelId = await control.evaluate((e, ids) => (ids.includes(e.id) ? e.id : ''), PANEL_AT_REST);
+          if (panelId) { metPanel.add(panelId); continue; }
           if (!href && !isHelp && !skip && !offPlay && !offMove && !isOpen) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
           const box = await control.boundingBox();
           const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -2522,6 +3107,8 @@ const PROJECT = {
           if (!(await arrives(page, target))) problems.push(`${name}: a whole press did not follow it to ${target} (at ${page.url()})`);
           else done.push(name);
         }
+        // CORE-12 stage 3: each of the scene panel's nine met among the shell's controls, by its id (walked by panel-pointer).
+        for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
         const slid = slider.length > 0;
         record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
         record('2.5.2', !problems.length && done.length > 0 && slid, problems.length ? problems.join('; ') : done.length && slid ? `${done.length} button(s), link(s) and switch(es) do nothing on the down-event or on a press moved off before release, and, where enabled, act on a whole press, on the up-event: ${done.join(', ')}; the slider, ${slider.join(', ')}, moves on the down-event as a provisional scrub, which Escape aborts before the release (abort before completion) and the release completes, with no undo step` : 'no control to press, or the timeline not met');
@@ -2926,17 +3513,31 @@ const PROJECT = {
       // under it, visible and tied by aria-describedby. 4.1.3: the shell's one status region, role status, is empty
       // and nothing changes in the 2 s after the shell loads; a real key (Home, with the preview focused) raises
       // the editor's message in it, and focus stays on the preview. A further status region needs its own check here.
+      // CORE-12 stage 3 (3.3.5): the scene panel's fields, PANEL. At rest its nine: the switch "Show image", its help
+      // under it, visible and tied by aria-describedby; each slider, its visible label tied to it and its own two
+      // visible end words, one each side of its track (the timeline's two times are read from its own slider too, no
+      // longer from every slider on the page); the choice "Scene length", its visible label and its two choices; the
+      // fields "Width" and "Height", each its visible label, which carries its unit. Then a project with a fixed
+      // length opened, and the Fixed length field the same. Each number field at its limits, by the keyboard:
+      // nothing, letters and 1e3, the whole number past each end and 1500.5 are each refused, the words shown under
+      // the field, the field marked aria-invalid and the words tied by Carbon with aria-errormessage (read as the
+      // field's error message), the typed text and focus kept. Whether the words are also in the field's accessible
+      // description is computed and said, not required here: CORE-12 stage 3 (FINDING-270's second point, the owner's
+      // "Announce it, as stage 1 does (Recommended)"): the kit's field now names them by aria-describedby as well, and
+      // panel-field-error-announced requires it, with their saying in the status region. The error
+      // clears on Escape, which gives the held value back, and as soon as the text is typed over; each end of the
+      // range, and a value within it, is taken.
       name: 'fields-and-status',
       method: 'j-forms',
       rows: ['3.3.5', '4.1.3'],
-      run: async ({ page, open, record }) => {
+      run: async ({ page, open, record, expect }) => {
         await open('shell');
-        const rest = await shownFields(page).evaluateAll((all, [t, r]) => all.map((e) => (e.matches(t) ? 'timeline' : e.matches(r) ? 'routes' : 'other')), [TIMELINE, ROUTE_LIST]);
+        const rest = await shownFields(page).evaluateAll((all, [t, r, panel]) => all.map((e) => (e.matches(t) ? 'timeline' : e.matches(r) ? 'routes' : panel.includes(e.id) ? e.id : 'other')), [TIMELINE, ROUTE_LIST, PANEL_AT_REST]);
         await helpButton(page).click();
         await helpDialog(page).waitFor();
         const inHelp = await helpDialog(page).locator(FIELDS).filter({ visible: true }).evaluateAll((all, s) => all.map((e) => e.matches(s)), SWITCH);
         const fields = rest.length + inHelp.length;
-        const onlySwitch = [...rest].sort().join() === 'routes,timeline' && inHelp.length === 1 && inHelp[0];
+        const onlySwitch = [...rest].sort().join() === ['routes', 'timeline', ...PANEL_AT_REST].sort().join() && inHelp.length === 1 && inHelp[0];
         // CORE-12: the route list's help, the line under it, visible and tied to it by aria-describedby.
         const routeHelp = await page.locator(ROUTE_LIST).evaluate((e) => {
           const id = e.getAttribute('aria-describedby'), el = id ? document.getElementById(id) : null;
@@ -2956,7 +3557,7 @@ const PROJECT = {
         // The timeline asks for no text: its help is its visible label, tied to it, and the two times at its ends.
         const timeline = await page.locator(TIMELINE).evaluate((e) => {
           const id = e.getAttribute('aria-labelledby'), label = e.labels?.[0] ?? (id ? document.getElementById(id) : null);
-          const ends = [...document.querySelectorAll('.setting-slider__end')].map((x) => x.getBoundingClientRect().height > 0 ? (x.textContent ?? '').trim() : '');
+          const ends = [...(e.closest('.setting-slider')?.querySelectorAll('.setting-slider__end') ?? [])].map((x) => x.getBoundingClientRect().height > 0 ? (x.textContent ?? '').trim() : ''); // CORE-12 stage 3: its own slider's ends
           return { label: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '', ends };
         });
         // CORE-12 (Codex round 1, finding 2): the stop's rename field, opened by F2 on Stop 1 in pen-drawn: its help, the line
@@ -2969,19 +3570,65 @@ const PROJECT = {
           const el = document.getElementById(e.getAttribute('aria-describedby') ?? '');
           return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').trim() : '';
         }, undefined, { timeout: 2000 }).catch(() => 'no field');
+        // CORE-12 stage 3: the scene panel's fields (the comment over this journey). The nine at rest, then the tenth
+        // with a fixed length; then each number field at its limits.
+        await open('shell');
+        const panelProblems = [];
+        const atRestReads = await panelReads(page, PANEL_AT_REST);
+        for (const s of PANEL.filter((x) => !x.fixed)) panelProblems.push(...panelHelpProblems(s, atRestReads[s.id]));
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) panelProblems.push('the project with a fixed length did not open');
+        const fixedField = PANEL.find((s) => s.fixed);
+        panelProblems.push(...panelHelpProblems(fixedField, (await panelReads(page, [fixedField.id]))[fixedField.id]));
+        const inDescription = new Set(), refusals = [];
+        for (const s of PANEL.filter((x) => x.kind === 'field')) {
+          const field = page.locator(`#${s.id}`);
+          const held = (await fieldReads(page, s.id))?.value;
+          if (held === undefined) { panelProblems.push(`the field "${s.label}" is not on the page`); continue; }
+          for (const [text, words] of [...NO_NUMBERS.map((t) => [t, NOT_A_NUMBER]), ...s.past.map((t) => [t, s.range]), ['1500.5', s.range]]) {
+            await typeOver(page, s.id, text);
+            await page.keyboard.press('Enter');
+            const asError = await expect(field).toHaveAccessibleErrorMessage(words, { timeout: 1000 }).then(() => true, () => false);
+            const described = await expect(field).toHaveAccessibleDescription(new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), { timeout: 100 }).then(() => true, () => false);
+            const got = await fieldReads(page, s.id);
+            inDescription.add(described);
+            if (!got.invalid || got.error !== words || !got.under || !got.tied || !asError || got.value !== text || !got.focus) panelProblems.push(`${JSON.stringify(text)} entered in "${s.label}" read ${JSON.stringify({ ...got, asError })}: not refused with ${JSON.stringify(words)} shown under it, the field marked aria-invalid, the words tied to it by aria-errormessage and read as its error message, the typed text kept and focus kept`);
+          }
+          refusals.push(`"${s.label}" refuses ${[...NO_NUMBERS, ...s.past, '1500.5'].map((t) => JSON.stringify(t)).join(', ')} (${JSON.stringify(NOT_A_NUMBER)} for the first ${NO_NUMBERS.length}, ${JSON.stringify(s.range)} for the rest) and takes ${s.limits.join(', ')} and ${s.good}`);
+          // The error clears: Escape gives the held value back; then, refused again, the next text typed over it clears
+          // it before Enter, and Enter takes that text.
+          await page.keyboard.press('Escape');
+          const escaped = await fieldReads(page, s.id);
+          if (escaped.value !== held || escaped.invalid || escaped.tied || escaped.error || !escaped.focus) panelProblems.push(`Escape after a refusal in "${s.label}" read ${JSON.stringify(escaped)}: not the held ${held} back, the error gone and focus kept`);
+          await typeOver(page, s.id, s.past[0]);
+          await page.keyboard.press('Enter');
+          const again = await fieldReads(page, s.id);
+          await typeOver(page, s.id, s.good);
+          const typed = await fieldReads(page, s.id);
+          if (!again.invalid || again.error !== s.range || typed.invalid || typed.tied || typed.error) panelProblems.push(`"${s.label}", refused again with ${s.past[0]}, read ${JSON.stringify(again)}, and with ${s.good} typed over it, before Enter, ${JSON.stringify(typed)}: the error did not show and then clear as the text changed`);
+          for (const text of [s.good, ...s.limits]) {
+            await typeOver(page, s.id, text);
+            await page.keyboard.press('Enter');
+            const taken = await fieldReads(page, s.id);
+            if (taken.value !== text || taken.invalid || taken.tied || taken.error || !taken.focus) panelProblems.push(`${text} entered in "${s.label}" read ${JSON.stringify(taken)}: not taken, with no error and focus kept`);
+          }
+        }
+        const errorWhere = inDescription.has(true) ? (inDescription.has(false) ? 'for some refusals also in the field\'s accessible description and for others not' : 'also in the field\'s accessible description, named by its aria-describedby (the owner\'s answer to FINDING-270; panel-field-error-announced requires it and hears them said)') : 'not in the field\'s accessible description (the field has no aria-describedby), so read only where aria-errormessage is read';
         const fieldProblems = [
           renameHelp !== RENAME_HELP && `the rename field's help reads ${JSON.stringify(renameHelp)}, not ${JSON.stringify(RENAME_HELP)}, visible and tied to it by aria-describedby`,
-          !onlySwitch && `${fields} field(s); the shell has three, the route list, the timeline and the switch in Help: write the check that reaches each other one's help`,
+          !onlySwitch && `${fields} field(s), at rest ${rest.join(', ')}; the shell has twelve, the route list, the timeline, the scene panel's nine and the switch in Help: write the check that reaches each other one's help`,
           routeHelp !== ROUTE_HELP && `the route list's help reads ${JSON.stringify(routeHelp)}, not ${JSON.stringify(ROUTE_HELP)}, visible and tied to it by aria-describedby`,
           !helpText && 'the switch has no visible help tied to it by aria-describedby',
           !playOff && 'Play is not disabled with nothing to play',
           reason !== NOTHING_TO_PLAY && `Play's description reads ${JSON.stringify(reason)}, not ${JSON.stringify(NOTHING_TO_PLAY)}, visible`,
           playName !== 'button "Play" [disabled]' && `Play is named ${playName}: the reason belongs in its description, not its name`,
           (timeline.label !== 'Timeline' || timeline.ends.join(' ') !== '0:00 0:02') && `the timeline's visible label and times read ${JSON.stringify(timeline)}, not "Timeline" with 0:00 and 0:02`,
+          ...panelProblems,
         ].filter(Boolean);
-        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's three fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}`);
+        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's twelve fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show image", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and its own two visible end words, one each side of its track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`).join('; ')}); the choice "Scene length", its visible label tied to it, offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its visible label tied to it and carrying its unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the field, the field is marked aria-invalid and the words are tied to it by aria-errormessage (Carbon's) and read as its error message, the typed text and focus kept; the words are ${errorWhere}; the error clears on Escape, which gives the held value back, and as soon as the text is typed over`);
         await open('shell');
-        const live = await page.locator(LIVE).count();
+        // Carbon's empty counter spans (COUNTER_ALERT) are live regions of the number fields' own, checked by the
+        // journey field-counter-alerts-stay-empty; the shell's one live region is counted apart from them.
+        const live = (await page.locator(LIVE).count()) - (await page.locator(COUNTER_ALERT).count());
         const statuses = await page.locator(STATUS).count();
         const atRest = await said(page);
         const changes = await page.evaluate(() => new Promise((done) => {
@@ -3074,6 +3721,9 @@ const PROJECT = {
       // shell's one task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
       // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
       // opened; CONF03, the shell presents no process (PROCESSES).
+      // CORE-12 stage 3: 3.2.2 takes in the scene panel's nine settings and the Fixed length field its choice shows,
+      // each changed by the keyboard (the comment at the check says by which keys); the shell's settings are known
+      // each by its id, so a further one fails until its check is written.
       name: 'keyboard-task',
       method: 'keyboard',
       rows: ['2.4.3', '3.2.2', '3.2.5', 'P06', 'CONF03'],
@@ -3085,6 +3735,8 @@ const PROJECT = {
         const start = page.url(), pages = page.context().pages().length;
         const context = [];
         const atRest = await shownFields(page).count();
+        // CORE-12 stage 3: which settings the shell shows at rest, each by its id, not only how many.
+        const settingsAtRest = await shownFields(page).evaluateAll((all) => all.map((e) => e.id));
         await page.locator(TIMELINE).focus();
         for (const key of ['Shift+ArrowRight', 'ArrowLeft']) {
           await page.keyboard.press(key);
@@ -3095,7 +3747,7 @@ const PROJECT = {
         await page.keyboard.press('Enter');
         await helpDialog(page).waitFor();
         const settings = atRest + await helpDialog(page).locator(FIELDS).filter({ visible: true }).count();
-        if (settings !== 3 || (await page.locator(ROUTE_LIST).count()) !== 1) context.push(`${settings} setting(s); the shell has three, the route list, the timeline and the switch in Help: write the check for any other`);
+        if (settings !== 12 || JSON.stringify(settingsAtRest) !== JSON.stringify(['route-list', 'timeline', ...PANEL_AT_REST]) || (await page.locator(ROUTE_LIST).count()) !== 1) context.push(`${settings} setting(s), at rest ${settingsAtRest.map((id) => `#${id}`).join(', ')}; the shell has twelve, the route list, the timeline, the scene panel's nine (${PANEL_AT_REST.map((id) => `#${id}`).join(', ')}) and the switch in Help: write the check for any other`);
         await singleKeys(page).focus();
         for (const want of ['false', 'true']) {
           await page.keyboard.press('Space');
@@ -3116,7 +3768,75 @@ const PROJECT = {
           if (page.url() !== start || page.context().pages().length !== pages || (await helpDialog(page).isVisible()) || !(await route.evaluate((e) => e === document.activeElement))) context.push(`${key} on the route list changed the page, opened a window or Help, or moved focus`);
           if ((await route.getAttribute('aria-selected')) !== 'true' || (await page.getByText(NO_ROUTE, { exact: true }).count()) !== 0) context.push(`${key} on the route list did not leave Route 1 chosen with its points shown`);
         }
-        record('3.2.2', !context.length, context.length ? context.join('; ') : 'the shell\'s three settings change no context: the route list, whose ArrowDown, Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch)');
+        // CORE-12 stage 3: the scene panel's nine settings, and the Fixed length field its choice shows, each changed by
+        // the keyboard as walked on the page (PROBE-270): the switch "Show image" by Space, off and on again; each
+        // slider by ArrowRight, one step up, and ArrowLeft, back; each number field by a value typed over its own and
+        // Enter; the choice "Scene length" by ArrowDown and ArrowUp where a closed select takes the arrows itself, and
+        // by the letter F (both its choices begin with it) where an arrow opens the system's own list instead and
+        // changes nothing by itself, as on macOS. After every key: the same page, no new window, Help shut, focus
+        // still on the control; and the key did change the setting, so a key that does nothing proves nothing.
+        // "Fixed length" chosen shows the Fixed length field with focus left on the choice; "From content" chosen
+        // again takes it away, focus still on the choice. A fresh shell before, and the journey opens another after.
+        await open('shell');
+        const panelValue = (id) => page.evaluate((i) => { const e = document.getElementById(i); return e ? (e.getAttribute('aria-checked') ?? e.value) : null; }, id);
+        const kept = async (s, how) => {
+          await twoFrames(page);
+          const lost = [page.url() !== start && 'changed the page', page.context().pages().length !== pages && 'opened a window', (await helpDialog(page).isVisible()) && 'opened Help', !(await focusOn(page, `#${s.id}`)) && 'moved focus'].filter(Boolean);
+          if (lost.length) context.push(`${how} on "${s.label}" ${lost.join(', ')}`);
+        };
+        const pressed = async (s, key, want) => {
+          await page.keyboard.press(key);
+          await kept(s, key);
+          const now = await panelValue(s.id);
+          if (now !== want) context.push(`${key} on "${s.label}" left it at ${JSON.stringify(now)}, not ${JSON.stringify(want)}`);
+        };
+        const entered = async (s) => {
+          const was = await panelValue(s.id);
+          await typeOver(page, s.id, s.good);
+          await page.keyboard.press('Enter');
+          await kept(s, `${s.good} and Enter`);
+          const now = await fieldReads(page, s.id);
+          if (was === s.good || now?.value !== s.good || now.invalid) context.push(`${s.good} typed over ${JSON.stringify(was)} and entered in "${s.label}" left it reading ${JSON.stringify(now)}: not changed to ${s.good} and taken`);
+        };
+        const chosenBy = [];
+        const choose2 = async (s, arrow, want) => {
+          await page.keyboard.press(arrow);
+          await kept(s, arrow);
+          let by = arrow;
+          if ((await panelValue(s.id)) !== want) { await page.keyboard.press('f'); await kept(s, 'the letter F'); by = `${arrow}, which opens the system's own list, then the letter F`; }
+          const now = await panelValue(s.id);
+          if (now !== want) context.push(`${by} on "${s.label}" left it at ${JSON.stringify(now)}, not ${JSON.stringify(want)}`);
+          chosenBy.push(by);
+        };
+        const lengthChoice = PANEL.find((s) => s.kind === 'choice'), fixedField = PANEL.find((s) => s.fixed);
+        for (const s of PANEL) {
+          if (s.fixed) {
+            if ((await panelValue(s.id)) === null) { context.push(`"${s.label}" is not shown with "Fixed length" chosen`); continue; }
+            await entered(s);
+            await page.locator(`#${lengthChoice.id}`).focus();
+            await choose2(lengthChoice, 'ArrowUp', 'from content');
+            const gone = await page.waitForFunction((i) => !document.getElementById(i), s.id, { timeout: 2000 }).then(() => true, () => false);
+            if (!gone || !(await focusOn(page, `#${lengthChoice.id}`))) context.push(`"From content" chosen again ${gone ? 'took' : 'did not take'} the Fixed length field away, focus ${(await focusOn(page, `#${lengthChoice.id}`)) ? 'kept' : 'not kept'} on "Scene length"`);
+            continue;
+          }
+          await page.locator(`#${s.id}`).focus();
+          const was = await panelValue(s.id);
+          if (s.kind === 'switch') {
+            if (was !== 'true') context.push(`"${s.label}" read ${JSON.stringify(was)} in a new project, not on`);
+            await pressed(s, 'Space', 'false');
+            await pressed(s, 'Space', 'true');
+          } else if (s.kind === 'slider') {
+            await pressed(s, 'ArrowRight', String(Number(was) + 1));
+            await pressed(s, 'ArrowLeft', was);
+          } else if (s.kind === 'field') await entered(s);
+          else {
+            if (was !== 'from content' || (await panelValue(fixedField.id)) !== null) context.push(`"${s.label}" read ${JSON.stringify(was)} in a new project, the Fixed length field ${(await panelValue(fixedField.id)) === null ? 'not shown' : 'shown'}: not from content, with no such field`);
+            await choose2(s, 'ArrowDown', 'fixed');
+            const shows = await page.locator(`#${fixedField.id}`).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
+            if (!shows || !(await focusOn(page, `#${s.id}`))) context.push(`"Fixed length" chosen ${shows ? 'showed' : 'did not show'} the Fixed length field, focus ${(await focusOn(page, `#${s.id}`)) ? 'kept' : 'not kept'} on "${s.label}"`);
+          }
+        }
+        record('3.2.2', !context.length, context.length ? context.join('; ') : `the shell's twelve settings change no context: the route list, whose ArrowDown, Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch); and the scene panel's nine, with the Fixed length field its choice shows, each changed by the keyboard with the same page, no new window, Help shut and focus kept on the control: the switch "Show image" turned off and on by Space; the sliders "Tint", "Zoom", "Hold at start", "Hold at end" and "Frames a second" moved one step by ArrowRight and back by ArrowLeft; the choice "Scene length" set to "Fixed length" by ${chosenBy[0]}, which shows the Fixed length field and leaves focus on the choice, and to "From content" again by ${chosenBy[1]}, which takes the field away; the fields "Fixed length", "Width" and "Height" given ${PANEL.filter((s) => s.kind === 'field').map((s) => s.good).join(', ')} by typing and Enter`);
         await open('shell');
         await page.waitForTimeout(3000);
         const idle = page.url() === start && page.context().pages().length === pages;
@@ -3942,6 +4662,12 @@ const PROJECT = {
       // tables). A further field, or any field inside the dialog, fails both until its check is written here.
       // CORE-12 (Codex round 1): the stop's rename field, opened by F2 in pen-drawn, a text input named by its visible
       // label "Rename Stop 1"; it takes typed text, a stop's label, which is no detail about the user.
+      // CORE-12 stage 3: the scene panel adds ten (PANEL), so the journey reads sixteen fields: nine at rest in the
+      // shell (the switch "Show image", five sliders, the choice "Scene length" and the number fields "Width" and
+      // "Height") and the number field "Fixed length", read with a project of fixed length opened. 3.3.2: each is the
+      // kind it is on the page and is named by its visible label, seen (not only present) and tied to it. 1.3.5: the
+      // three number fields take typed text, a scene's length and a video's size, no detail about the user; none
+      // carries `autocomplete`.
       name: 'inputs-purpose-and-labels',
       method: 'j-forms',
       rows: ['1.3.5', '3.3.2'],
@@ -3959,6 +4685,9 @@ const PROJECT = {
               || (e.tagName === 'INPUT' && !['file', 'hidden', 'checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'image', 'color'].includes(e.getAttribute('type') ?? 'text')),
             opener: before && before.id === 'open-project' && before.getBoundingClientRect().height > 0 ? (before.textContent ?? '').trim() : '',
             labelledBy: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '',
+            // CORE-12 stage 3: the label is seen, more than one pixel each way and not hidden (Carbon's visually hidden
+            // label is 1 px by 1 px, so its height alone says nothing); asked of the scene panel's fields.
+            labelSeen: !!label && label.getBoundingClientRect().width > 1 && label.getBoundingClientRect().height > 1 && getComputedStyle(label).visibility !== 'hidden',
           };
         }));
         const seen = [];
@@ -3981,6 +4710,11 @@ const PROJECT = {
         await page.keyboard.press('F2');
         const renaming = await page.locator(RENAME).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
         if (renaming) seen.push(['the rename field open', await read()]);
+        // CORE-12 stage 3: the scene panel's tenth field, Fixed length, is shown only while the scene's length is fixed:
+        // a project with a fixed length opened in the shell, and every field read again.
+        await open('shell');
+        const fixedOpened = (await choose(page, await projectFile(undefined, false, true))) && await saysOpened(page);
+        if (fixedOpened) seen.push(['a project with a fixed length opened', await read()]);
         await open('shell');
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
@@ -3994,10 +4728,21 @@ const PROJECT = {
           // Codex round 1: the rename field, a text input named by its visible label over it.
           // A text area since round 2 of the count begun again (a label may hold line breaks).
           '#stop-rename': (f) => f.tag === 'textarea' && f.labelledBy === 'Rename Stop 1',
+          // CORE-12 stage 3: the scene panel's ten (PANEL), each what its kind is on the page (the switch a button of
+          // role switch, a slider a range input, the choice a select, a number field a text input) and named by its
+          // visible label, seen and tied to it (aria-labelledby for the switch, the label's `for` for the rest).
+          ...Object.fromEntries(PANEL.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
-        const notTheirs = { '#stop-rename': "a stop's label on the user's route, not a detail about the user" };
-        const purpose = [], labels = [], found = new Set();
+        const notTheirs = {
+          '#stop-rename': "a stop's label on the user's route, not a detail about the user",
+          // CORE-12 stage 3: the scene panel's three number fields take a figure about the scene or its video.
+          '#clock-fixed-length': "a scene's length in milliseconds, not a detail about the user",
+          '#export-width': "a video's width in pixels, not a detail about the user",
+          '#export-height': "a video's height in pixels, not a detail about the user",
+        };
+        const purpose = [], labels = [], found = new Set(), typed = new Set();
+        if (!fixedOpened) purpose.push('the project with a fixed length did not open'), labels.push('the project with a fixed length did not open');
         if (!asked) purpose.push('no "Replace your route?" dialog showed over the drawn route'), labels.push('no "Replace your route?" dialog showed over the drawn route');
         if (!renaming) purpose.push('F2 on Stop 1 opened no rename field'), labels.push('F2 on Stop 1 opened no rename field');
         if (inQuestion > 0) {
@@ -4007,6 +4752,7 @@ const PROJECT = {
         for (const [where, fields] of seen) {
           for (const f of fields) {
             found.add(f.what);
+            if (f.typed) typed.add(f.what);
             if (f.autocomplete !== null) purpose.push(`${where}: ${f.what} carries autocomplete="${f.autocomplete}"`);
             if (f.typed && !notTheirs[f.what]) purpose.push(`${where}: ${f.what} takes typed text: check whether it collects the user's own details and carries their purpose`);
             if (!known[f.what]) {
@@ -4018,8 +4764,8 @@ const PROJECT = {
         for (const what of Object.keys(known)) if (!found.has(what)) labels.push(`${what} was not found: the page changed; read it again`);
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
-        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open and with the rename field open (${list}): none carries an autocomplete purpose; the one that takes typed text, the rename field, takes ${notTheirs['#stop-rename']}, so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"`);
+        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open and with a project of fixed length opened (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened)`);
       },
     },
     {
@@ -4522,14 +5268,14 @@ const PROJECT = {
     {
       // 2.1.1 (CORE-06, brief 126, rulings BB and BC; brief 125's BA): the arrow keys nudge the selected points, from
       // the keyboard alone. In pen-drawn, as edit-keys begins (Tab to the preview box, End, Escape), then Cmd/Ctrl+A,
-      // with the rings both read by ringsAt (over 120 pixels each at the taps). The step is 0.5% of the picture over the
+      // with the rings both read by ringsAt (over 100 pixels each at the taps, RINGED). The step is 0.5% of the picture over the
       // zoom (dom.ts NUDGE, NUDGE_FURTHER 2%), in image fractions; the zoom in pen-drawn was read by a probe, not assumed
       // (PROBE-126/mut/probe-1.txt: three presses moved the rings' peak 6 px on a 396 px picture, 3 × 0.005 × 396: zoom
       // 1), and image fractions across are converted by the ratio the copies' reading uses (edit-keys: height over width).
-      // (1) ArrowRight three times at once: each tap's ring reads 1.5% of the picture right (over 120 pixels) and the old
-      // place under half that. (2) One Undo (by keyboard: the dispatch closes the burst before Undo runs, so no wait):
+      // (1) ArrowRight three times at once: each tap's ring reads 1.5% of the picture right (over 100 pixels) and the old
+      // place under two thirds that (LEFT). (2) One Undo (by keyboard: the dispatch closes the burst before Undo runs, so no wait):
       // the whole canvas (pixels' hash) reads as before (1): three presses, one step. (3) Shift+ArrowDown: each ring
-      // reads 2% lower, the old place under half. (4) A wait past NUDGE_QUIET_MS (400 ms), ArrowLeft once, one Undo: the
+      // reads 2% lower, the old place under two thirds. (4) A wait past NUDGE_QUIET_MS (400 ms), ArrowLeft once, one Undo: the
       // canvas reads as after (3): a press after the quiet is a step of its own. (5) The page's listener (keydown.ts's
       // `onElse`, registered for pointerdown and focusout): first a reference, ArrowRight once, a wait past 400 ms, the
       // canvas read (one step from (3)), Undo. Then ArrowRight once; a pointer press on the page where nothing else
@@ -4552,10 +5298,24 @@ const PROJECT = {
         const press = async (key) => { await page.keyboard.press(key); await settle(); };
         const box = await boxOf(page);
         const across = box.height / box.width;
+        // CORE-12 stage 3: a ring at its place reads over 100 pixels (it was 120). The ring stands 4 units out from the
+        // marker's edge, and the marker's radius is 8 reference pixels, of a frame's short edge of 1080 (renderScale, D126),
+        // so it shrinks with the box: with the scene panel in the right column the preview is 512 by 288 at 1280 by 800
+        // (it was 777 by 437 with the lists alone, 704 by 396 at brief 126), the ring's radius 6.1 px (7.2, 6.9), and
+        // its inner edge falls inside ringsAt's band of 5 to 9 units. Probed (PROBE-272/probe-preview-2.txt): after
+        // Cmd+A 123 and 119 at the taps (147 and 146 at brief 124), 115 and 104 at 1 and 2 px off, 80 to 91 at 3 px. 120
+        // was four fifths of the ring at its place and under its reading 2 px off (131); 100 is both again: the same
+        // rule, the new geometry. The old place reads under two thirds of the new (it was half): the step is a share of
+        // the picture, so three presses (1.5%) now move a ring 4.3 px (they moved it 6 px at brief 126), while the ring's
+        // band, in units, is as wide as it was; a ring 4 and 5 px off reads 70 and 55 (probed), 66 and 64 at the taps
+        // after the three presses, half of 122 and 123 being 61. Half, at this size, asks a ring moved 4.6 px of a 4.3 px
+        // move; two thirds asks 3.3 px, so two presses of the three (2.9 px) still fail it.
+        const RINGED = 100;
+        const LEFT = 2 / 3;
         const moved = (dx, dy) => TAPS.map(([fx, fy]) => [fx + dx * across, fy + dy]);
         const ringsMoved = async (to, what) => {
           const [there, before] = [await ringsAt(page, to), await ringsAt(page, TAPS)];
-          return there.some((n) => n <= 120) || before.some((n, i) => n >= (there[i] ?? 0) / 2) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over 120) and ${JSON.stringify(before)} at the taps (each under half)`] : [];
+          return there.some((n) => n <= RINGED) || before.some((n, i) => n >= (there[i] ?? 0) * LEFT) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over ${RINGED}) and ${JSON.stringify(before)} at the taps (each under two thirds)`] : [];
         };
         const wrong = [];
         let tabs = 0;
@@ -4565,7 +5325,7 @@ const PROJECT = {
         await press('Escape');
         await press(`${COMMAND}+a`);
         const all = await ringsAt(page, TAPS);
-        if (all.some((n) => n <= 120)) wrong.push(`after Cmd+A the taps' rings read ${JSON.stringify(all)} pixels, not both over 120`);
+        if (all.some((n) => n <= RINGED)) wrong.push(`after Cmd+A the taps' rings read ${JSON.stringify(all)} pixels, not both over ${RINGED}`);
         const start = await hash();
         // (1) Three quick presses.
         for (let n = 0; n < 3; n += 1) await page.keyboard.press('ArrowRight');
@@ -5517,11 +6277,11 @@ const PROJECT = {
         const wrong = [];
         await choose(page, TEXT_FILE);
         if (!(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('the text file showed no alert');
-        await page.evaluate(([s, w]) => {
+        await page.evaluate(([s, w, a]) => {
           const r = document.querySelector(s);
           window.__alertsAtOpened = null;
-          new MutationObserver(() => { if (r.textContent === w && window.__alertsAtOpened === null) window.__alertsAtOpened = document.querySelectorAll('[role=alert]').length; }).observe(r, { childList: true, characterData: true, subtree: true });
-        }, [STATUS, OPENED]);
+          new MutationObserver(() => { if (r.textContent === w && window.__alertsAtOpened === null) window.__alertsAtOpened = document.querySelectorAll(a).length; }).observe(r, { childList: true, characterData: true, subtree: true });
+        }, [STATUS, OPENED, ALERT]);
         await choose(page, await projectFile());
         if (!(await saysOpened(page))) wrong.push(`the status region never said "${OPENED}"`);
         const atOpened = await page.evaluate(() => window.__alertsAtOpened);
@@ -6258,6 +7018,11 @@ const PROJECT = {
             const reopened = (await field.count()) ? await field.inputValue() : null;
             if (reopened !== again) wrong.push(`Stop ${i + 1}'s field opened again with ${JSON.stringify(reopened)}, not ${JSON.stringify(again)}`);
             if (await field.count()) await page.keyboard.press('Escape');
+            // CORE-12 stage 3: Escape closes the field and gives focus back to its row a frame later; Stop 2's row,
+            // focused before that frame, lost focus to Stop 1's, and F2 opened Stop 1's field. The next stop waits for
+            // the field gone and focus back on this row.
+            const back = await page.waitForFunction(([s, r, n]) => !document.querySelector(r) && document.activeElement === document.querySelectorAll(s)[n], [POINT_OPTION, RENAME, i], { timeout: 2000 }).then(() => true, () => false);
+            if (!back) wrong.push(`Escape in Stop ${i + 1}'s field did not close it with focus back on its row`);
           }
         }
         record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'a label\'s line break by the pointer: "New line" (44 px or more) beside the rename field adds nothing while pressed and, let go, puts a break at the caret and focus back in the field; "North", New line, "Gate" and Enter save "North\\nGate"');
@@ -6673,6 +7438,851 @@ const PROJECT = {
           }
         }
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in the route list, never to the page; Tab from there meets "Add point"');
+      },
+    },
+    {
+      // 3.2.4 (CORE-12 stage 3, hand-over 266's finding 9): one look for every section heading. In the shell the lists'
+      // h3s ("Routes", "Points", stage 1's) and the scene panel's ("Background", "Timing", "Video export") are the same
+      // kind of heading, so each of the panel's is drawn at the lists' size, weight, line height and top margin. A
+      // planted fault (the panel's heading left at Carbon's h3) turns it red alone.
+      name: 'panel-headings-look',
+      method: 'j-routes',
+      rows: ['3.2.4'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const look = (sel) => page.locator(sel).evaluateAll((all) => all.map((h) => { const c = getComputedStyle(h); return { text: h.textContent, look: [c.fontSize, c.fontWeight, c.lineHeight, c.marginTop].join(' ') }; }));
+        const lists = await look('h3.rp-list-heading');
+        const panel = await look('h3.panel__heading');
+        const wrong = [];
+        if (!lists.length || panel.length !== 3) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and three`);
+        else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
+        record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
+      },
+    },
+    {
+      // 4.1.3 (CORE-12 stage 3, hand-over 266's finding 5): Carbon's counter spans. Each number field (Carbon's
+      // `TextInput`) draws an empty `<span role="alert" aria-live="assertive">`; the journeys leave those out of what
+      // they call an alert (ALERT), so this journey holds them to that: in the shell there is one in each text field's
+      // own wrapper and nowhere else, each empty and with no child; after a refusal (Width cleared, then Enter) the
+      // field is marked invalid, its error text is shown and tied to it (Carbon's aria-errormessage), every span is still
+      // empty, and no alert shows, so the refusal is said once, by the field. A planted fault (the field's error
+      // drawn as an alert) turns it red alone.
+      name: 'field-counter-alerts-stay-empty',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const spans = () => page.locator(COUNTER_ALERT).evaluateAll((all) => all.map((e) => ({ own: !!e.closest('.cds--text-input__field-wrapper')?.querySelector('input.cds--text-input'), text: e.textContent, children: e.childNodes.length })));
+        const fields = await page.locator('input.cds--text-input').count();
+        const atRest = await spans();
+        if (!fields || atRest.length !== fields || atRest.some((s) => !s.own)) wrong.push(`the shell showed ${fields} text field(s) and ${atRest.length} counter span(s), ${atRest.filter((s) => s.own).length} in a field's own wrapper: not one for each field`);
+        if (atRest.some((s) => s.text !== '' || s.children)) wrong.push(`at rest the counter spans read ${JSON.stringify(atRest.map((s) => s.text))}, not empty`);
+        const width = page.locator('#export-width');
+        await width.fill('');
+        await page.keyboard.press('Enter');
+        const refused = await page.waitForFunction(() => document.getElementById('export-width')?.getAttribute('aria-invalid') === 'true', null, { timeout: 2000 }).then(() => true, () => false);
+        const error = await width.evaluate((e) => `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(' ').filter(Boolean).map((id) => document.getElementById(id)).filter((d) => d && d.getBoundingClientRect().height > 0).map((d) => d.textContent.trim()).join(' '));
+        if (!refused || !error) wrong.push(`Width cleared and Enter pressed: the field ${refused ? 'was' : 'was not'} marked invalid and its tied, shown error read ${JSON.stringify(error)}`);
+        const after = await spans();
+        if (after.length !== atRest.length || after.some((s) => s.text !== '' || s.children)) wrong.push(`after the refusal the counter spans read ${JSON.stringify(after.map((s) => s.text))}, not empty`);
+        const shown = await alerts(page).count();
+        if (shown) wrong.push(`${shown} alert(s) showed after the field's refusal: its error is the field's own, read with it, and is said once`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `Carbon's ${atRest.length} counter spans stand one in each text field's own wrapper, empty at rest and empty after a refusal; Width's refusal is its own error text, shown and tied to it by aria-errormessage or aria-describedby (${JSON.stringify(error)}), and no alert shows`);
+      },
+    },
+    {
+      // 3.3.2 (CORE-12 stage 3, FINDING-266, option A): the kit's switch has a visible label, shown and tied to it,
+      // which reads its name and no more. Where its state word stands (2.5.3) and its ring of keyboard focus (2.4.13)
+      // are read too and fail 3.3.2, but claim nothing for 2.5.3 or 2.4.13: the catalogue lists only a snapshot for
+      // 2.5.3 and only the focus method for 2.4.13, each of which reads the declared states and no moment a journey
+      // makes, and tools/a11y-run.mjs refuses a journey that claims them. In the shell, in normal colours
+      // and forced, "Show image": the visible text of its `<label>` is "Show image" and no more, which is its name; it
+      // is a switch, on; its state word "On" is shown, hidden from a screen reader, outside the label, 8 px to the
+      // right of the track and on the track's line, inside the box that takes the press (the look Carbon's own words
+      // had), and Carbon's own are empty. Focused by keyboard, a 2 px solid ring is round the whole switch, the box
+      // that has focus. Space turns it off ("Off" shown, aria-checked false) and Space again on. Help's switch,
+      // "Single-key shortcuts", is the same part: its label reads its name alone and its "On" stands outside it.
+      // Two planted faults (Carbon's words left in the label; no ring round the switch) each turn it red alone.
+      // That the label is seen is held by two checks: its innerText, which a label hidden by `visibility` or
+      // `display` fails, and seenLabel, which alone fails a label faded to nothing or clipped to a pixel (a third
+      // planted fault, the label's words at opacity 0, turns the journey red by that check and no other).
+      name: 'switch-state-words-and-ring',
+      method: 'j-forms',
+      rows: ['3.3.2'],
+      run: async ({ page, open, record }) => {
+        const words = [];
+        const ring = [];
+        const read = (sel) => page.locator(sel).evaluate((b) => {
+          const around = b.closest('.rp-switch');
+          const label = document.getElementById(b.getAttribute('aria-labelledby') ?? '');
+          const state = around?.querySelector('.rp-switch__state') ?? null;
+          const track = around?.querySelector('.cds--toggle__switch')?.getBoundingClientRect();
+          const box = b.getBoundingClientRect();
+          const at = state?.getBoundingClientRect();
+          const look = around ? getComputedStyle(around) : null;
+          const wide = around?.getBoundingClientRect();
+          return {
+            label: label?.innerText.trim() ?? null, checked: b.getAttribute('aria-checked'), carbons: around?.querySelector('.cds--toggle__text')?.textContent ?? null,
+            state: state && { text: state.textContent, hidden: state.getAttribute('aria-hidden'), inLabel: !!label?.contains(state), shown: at.width > 0 && at.height > 0 && getComputedStyle(state).visibility === 'visible', gap: Math.round(at.left - track.right), offLine: Math.abs((at.top + at.bottom) / 2 - (track.top + track.bottom) / 2), inBox: at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1 },
+            ring: look && { style: look.outlineStyle, width: look.outlineWidth, sameBox: Math.abs(wide.left - box.left) <= 1 && Math.abs(wide.right - box.right) <= 1 && Math.abs(wide.top - box.top) <= 1 && Math.abs(wide.bottom - box.bottom) <= 1, focus: b.matches(':focus-visible') },
+          };
+        });
+        // The switch's label as seen: the words of each run of its text that is drawn, the element that draws it not
+        // hidden (visibility), not faded to nothing (its own opacity and every box's above it), and it and every box
+        // up to the label over one pixel each way (Carbon's visually hidden is 1 px by 1 px). The label's innerText,
+        // read above, does not see a label faded to nothing or clipped to a pixel.
+        const seenLabel = (sel) => page.locator(sel).evaluate((b) => {
+          const label = document.getElementById(b.getAttribute('aria-labelledby') ?? '');
+          if (!label) return null;
+          const seen = [], walk = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            const r = range.getBoundingClientRect();
+            let shown = getComputedStyle(n.parentElement).visibility === 'visible' && r.width > 1 && r.height > 1;
+            for (let a = n.parentElement; a && shown; a = a.parentElement) {
+              if (Number(getComputedStyle(a).opacity) === 0) shown = false;
+              if (label.contains(a)) { const q = a.getBoundingClientRect(); if (q.width <= 1 || q.height <= 1) shown = false; }
+            }
+            if (shown) seen.push(n.textContent ?? '');
+          }
+          return seen.join('').replace(/\s+/g, ' ').trim();
+        });
+        const SHOW = '#background-show-image';
+        for (const forced of [false, true]) {
+          const where = forced ? 'with colours forced' : 'in normal colours';
+          await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+          await open('shell');
+          const named = await page.getByRole('switch', { name: 'Show image', exact: true }).count();
+          const rest = await read(SHOW);
+          if (named !== 1 || rest.checked !== 'true') words.push(`${where}: ${named} switch(es) named exactly "Show image", aria-checked ${rest.checked}: not one, on`);
+          if (rest.label !== 'Show image') words.push(`${where}: the label's visible text reads ${JSON.stringify(rest.label)}, not the name "Show image" alone`);
+          // 3.3.2: the label is seen, with colours forced too (seenLabel, below `read`).
+          const seen = await seenLabel(SHOW);
+          if (seen !== 'Show image') words.push(`${where}: the switch's label, counting only the words that are seen, reads ${JSON.stringify(seen)}: not "Show image", shown`);
+          if (rest.carbons !== '') words.push(`${where}: Carbon's own state words read ${JSON.stringify(rest.carbons)}, not empty`);
+          const s = rest.state;
+          if (!s || s.text !== 'On' || s.hidden !== 'true' || s.inLabel || !s.shown) words.push(`${where}: the state word read ${JSON.stringify(s)}: not "On", shown, aria-hidden and outside the label`);
+          else if (s.gap !== 8 || s.offLine > 1 || !s.inBox) words.push(`${where}: "On" stood ${s.gap} px from the track, ${s.offLine} px off its line, ${s.inBox ? 'inside' : 'outside'} the box that takes the press: not 8 px, on the line, inside (the look Carbon's own words had)`);
+          await page.locator(SHOW).focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+          const focused = await read(SHOW);
+          if (!focused.ring?.focus || focused.ring.style !== 'solid' || focused.ring.width !== '2px' || !focused.ring.sameBox) ring.push(`${where}: with keyboard focus on "Show image" the switch's own box read ${JSON.stringify(focused.ring)}: not a 2px solid ring round the box that has focus`);
+          await page.keyboard.press('Space');
+          const off = await read(SHOW);
+          await page.keyboard.press('Space');
+          const on = await read(SHOW);
+          if (off.checked !== 'false' || off.state?.text !== 'Off' || on.checked !== 'true' || on.state?.text !== 'On') words.push(`${where}: Space, then Space again, read aria-checked ${off.checked} with ${JSON.stringify(off.state?.text)}, then ${on.checked} with ${JSON.stringify(on.state?.text)}: not false with "Off", then true with "On"`);
+          if (off.label !== 'Show image') words.push(`${where}: turned off, the label's visible text reads ${JSON.stringify(off.label)}`);
+        }
+        await page.emulateMedia({ forcedColors: 'none' });
+        await open('shell');
+        await page.locator(HELP).click();
+        const help = await page.locator(SWITCH).waitFor({ timeout: 3000 }).then(() => read(SWITCH), () => null);
+        if (!help || help.label !== 'Single-key shortcuts' || help.state?.text !== 'On' || help.state.inLabel || help.carbons !== '') words.push(`Help's switch read ${JSON.stringify(help && { label: help.label, state: help.state, carbons: help.carbons })}: not the label "Single-key shortcuts" alone with "On" outside it`);
+        record('3.3.2', !words.length && !ring.length, words.length || ring.length ? [...words, ...ring].join('; ') : ['the kit\'s switch: the visible text of its label is its name alone ("Show image"; in Help, "Single-key shortcuts"); its state word, "On" or "Off", is shown beside the track, 8 px from it and on its line, hidden from a screen reader and outside the label, in normal colours and forced; the switch says its own state (aria-checked), which Space changes', 'with keyboard focus on "Show image" a 2 px solid ring is drawn round the whole switch, the box that has focus and takes the press, in normal colours and forced'].join('; '));
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 3, hand-over 266's finding 4): each of the scene panel's nine controls is met by Tab down
+      // the page, by its id, and Shift+Tab from the last meets each of the others in turn, by its id, back up to the
+      // first (reach by the keyboard; what each key does on a control is keyboard-task's). Where each stands as it
+      // takes focus is read too and fails 2.1.1, but claims nothing for 2.4.12: the catalogue lists only the focus
+      // method for 2.4.12, which reads the declared states, and tools/a11y-run.mjs refuses a journey that claims it.
+      // No panel control is left part under the window's edge by
+      // the scroll its own focus makes. In the shell, at the run's own window, Tab from the top of the page to the
+      // panel's last control, "Frames a second", then Shift+Tab back to its first: each of the panel's controls, as
+      // it takes focus, lies whole inside the window with 4 px to spare at the top and the bottom, the room a ring
+      // drawn outside it takes. (The browser scrolls by whole pixels: before the panel's scroll margin the control at
+      // the fold kept a third of a pixel under it.) A planted fault (no scroll margin) turns it red alone.
+      name: 'panel-focus-clear-of-the-fold',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const met = new Set();
+        const look = () => page.evaluate(() => { const e = document.activeElement; const r = e.getBoundingClientRect(); return { id: e.id, top: r.top, bottom: r.bottom, high: innerHeight }; });
+        const judge = (at, way) => {
+          if (!/^(background|clock|export)-/.test(at.id)) return;
+          met.add(at.id);
+          if (at.top < 4 || at.bottom > at.high - 4) wrong.push(`${way}, #${at.id} took focus at ${at.top.toFixed(2)} to ${at.bottom.toFixed(2)} px in a window ${at.high} px high: not whole inside it with 4 px to spare`);
+        };
+        let at = { id: '' };
+        for (let i = 0; i < 80 && at.id !== 'export-frame-rate'; i += 1) { await tab(); at = await look(); judge(at, 'by Tab'); }
+        if (at.id !== 'export-frame-rate') wrong.push('Tab from the top of the page never met "Frames a second"');
+        // 2.1.1: each of the nine met by Tab, by its id, not only how many.
+        for (const id of PANEL_AT_REST) if (!met.has(id)) wrong.push(`Tab from the top of the page to "Frames a second" never met #${id}`);
+        const back = [];
+        for (let i = 0; i < 20 && at.id !== 'background-show-image'; i += 1) { await tab(true); at = await look(); judge(at, 'by Shift+Tab'); back.push(at.id); }
+        // 2.1.1: each step back by Shift+Tab, by its id: from "Frames a second" the other eight in turn.
+        const steps = [...PANEL_AT_REST].reverse().slice(1);
+        if (JSON.stringify(back) !== JSON.stringify(steps)) wrong.push(`Shift+Tab from "Frames a second" met ${JSON.stringify(back)}, not the panel's other controls in turn back to its first, ${JSON.stringify(steps)}`);
+        if (met.size < 9) wrong.push(`${met.size} of the panel's controls took focus (${[...met].join(', ')}), not its nine`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls is met by Tab down the page, and Shift+Tab from the last meets each of the others in turn back to the first; each, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 3, hand-over 266's finding 7): the Fixed length field's hand-over. The field is shown only
+      // while the scene's length is fixed, so it can go while it holds focus; then focus goes to "Scene length", the
+      // control that says why, never to the page. With focus in the field no key of the editor's undoes the choice
+      // (a typing field keeps every chord but Open project, as stage 1's rename field does: CORE-12.A14), so the one
+      // way it goes under focus is another project opened under it. A project with a fixed length opened; Tab from
+      // "Scene length" puts focus in the field, which reads the project's 1200000; Undo's chord there, with nothing
+      // typed, leaves the field, its value, the choice and focus as they were; then Open project's chord and the
+      // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
+      // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
+      // planted fault (no hand-over as the field goes) turns it red alone.
+      // The scene panel's ten targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
+      // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
+      // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
+      // the journey that opens a project with a fixed length, so all ten are there: the switch "Show image", the
+      // sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start"
+      // and "Hold at end", the fields "Width" and "Height" and the slider "Frames a second". With that project
+      // open, at the run's own window and at 320 px wide, each brought into view: the panel's sections hold those
+      // ten targets and no other, each one's own box is 44 px or more both ways, and a press at its centre lands on
+      // it. A planted fault (the kit's field at Carbon's default size, 40 px) turns it red alone.
+      name: 'fixed-length-hand-over',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const FIELD = '#clock-fixed-length';
+        const LENGTH = '#clock-length';
+        const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's ten targets, the Fixed
+        // length field among them, measured before the hand-over is walked.
+        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        const window0 = page.viewportSize();
+        const read = [];
+        for (const wide of [window0.width, 320]) {
+          await page.setViewportSize({ width: wide, height: window0.height });
+          await twoFrames(page);
+          const met = await page.evaluate((sel) => [...document.querySelectorAll('.panel__section')].flatMap((s) => [...s.querySelectorAll(sel)]).map((e) => {
+            e.scrollIntoView({ block: 'center' });
+            const r = e.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
+          }), TARGET);
+          const where = `at ${wide} px wide`;
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
+          for (const t of met) {
+            if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
+            if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
+          }
+          const least = met.reduce((a, b) => (Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a), met[0]);
+          if (least) read.push(`${where} the smallest #${least.id}, ${Math.round(least.w)} by ${Math.round(least.h)} px`);
+        }
+        await page.setViewportSize(window0);
+        await page.locator(LENGTH).focus();
+        await tab();
+        const inField = await at();
+        if (inField.focus !== 'clock-fixed-length' || inField.field !== String(LONG_MS) || inField.length !== 'fixed') wrong.push(`Tab from "Scene length" read ${JSON.stringify(inField)}: not focus in the Fixed length field, reading ${LONG_MS}, with the length fixed`);
+        await page.keyboard.press(UNDO);
+        await twoFrames(page);
+        const undone = await at();
+        if (JSON.stringify(undone) !== JSON.stringify(inField)) wrong.push(`Undo's chord in the field, with nothing typed, read ${JSON.stringify(undone)}: the field keeps every chord but Open project, so nothing should have changed`);
+        const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+        await page.keyboard.press(OPEN_KEY);
+        const c = await chooser;
+        if (!c) wrong.push('Open project\'s chord, pressed in the field, opened no file chooser');
+        else {
+          await c.setFiles(await projectFile());
+          const gone = await page.waitForFunction((f) => !document.querySelector(f), FIELD, { timeout: 6000 }).then(() => true, () => false);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          if (!gone || asked) wrong.push(`with the journeys' project chosen the Fixed length field ${gone ? 'went' : 'stayed'} and ${asked} question(s) showed: not gone, unasked`);
+          const after = await at();
+          if (after.focus !== 'clock-length' || after.length !== 'from content') wrong.push(`as the field went, focus was on "${after.focus}" and "Scene length" read ${JSON.stringify(after.length)}: not on "Scene length", reading "from content"`);
+          await tab();
+          const next = await at();
+          if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-270, option A): a refusal in the scene panel's number fields and its choice
+      // is marked on its control and described in words shown under it, and those words can be read. Not the whole
+      // panel's: the switch "Show image", refused as the choice is here, stays as it was and showed no words at all
+      // (FINDING-271, a fault of the kit's switch, since mended): it is panel-switch-refusal-shown's, not covered here.
+      // The words' ink is measured too and fails 3.3.1,
+      // but claims nothing for 1.4.6: the catalogue lists only axe and the contrast method for it, neither of which
+      // meets a refused control (no declared state shows one), and tools/a11y-run.mjs refuses a journey that claims
+      // it. A project with a fixed length opened, so the panel's three number fields are shown, "Fixed length
+      // (milliseconds)", "Width (pixels)" and "Height (pixels)"; the panel's sections hold those three typing fields
+      // and no other. In each, the whole number past its lower end is typed and entered: the field is marked
+      // aria-invalid and the element its aria-errormessage names shows the range's words under it. The colour the
+      // page computes for those words, over the background colours of the boxes they stand in (INK; here the page's
+      // white), is at 7:1 or more, and their glyphs are filled with that colour and no other
+      // (-webkit-text-fill-color), in normal colours. With colours forced, in a light and a dark system scheme, the
+      // words are still shown, read the same, are at 7:1 on the forced background (forcedInk) and their colour is the
+      // system's own text colour, CanvasText as the page reads it in that scheme, not a colour of the page's. Escape
+      // then gives the field the value it held, with no error, before the next is tried. Each field is measured
+      // itself. The choice "Scene length" can be refused too, by a pick made while another change is held open: the
+      // pointer is pressed and held on the slider "Tint" (a slider's drag holds its edit open), Tab twice meets
+      // "Scene length", and "From content" is picked by the keyboard (ArrowUp, and where that opens the system's own
+      // list, the letter F): the choice still reads "Fixed length", is marked aria-invalid, and the element its
+      // aria-describedby names (Carbon's tie for a select) shows GESTURE_OPEN under it; those words are measured as
+      // the fields' are, and the pointer let go. Not a reading of the pixels: a picture behind the words or a box
+      // drawn over them is not seen, and with colours forced the glyphs' fill is not read (the page computes it from
+      // the unforced colour there). Planted faults each turn it red alone: the fields' rule left out (Carbon's
+      // #da1e28, 5.00:1, under 7:1 in normal colours); the rule on one field only; the rule keeping its own colour
+      // with colours forced (forced-color-adjust: none); the words filled with another colour than the one measured;
+      // the choice's rule left out.
+      name: 'panel-field-error-ink',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, tab, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        const fields = PANEL.filter((s) => s.kind === 'field');
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
+        // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
+        // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
+        // there, read from a bare span coloured CanvasText, put on the page and taken off again in the one reading.
+        const forcedWords = async (what, words, range) => {
+          const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+          const short = [], seen = [];
+          try {
+            for (const scheme of ['light', 'dark']) {
+              await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+              const m = (await words.count()) ? await words.first().evaluate((e) => {
+                const probe = document.createElement('span');
+                probe.style.color = 'CanvasText';
+                document.body.append(probe);
+                const system = getComputedStyle(probe).color;
+                probe.remove();
+                const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                return { shown: r.width > 1 && r.height > 1 && c.visibility !== 'hidden', text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), ink: c.color, system };
+              }) : null;
+              if (!m || !m.shown || m.text !== range) short.push(`with colours forced (${scheme}), ${what} read ${JSON.stringify(m)}: not shown, reading ${JSON.stringify(range)}`);
+              else if (m.ink !== m.system) short.push(`with colours forced (${scheme}), ${what} is drawn in ${m.ink}, not the system's text colour, ${m.system}`);
+              else seen.push(`forced ${scheme}: in the system's text colour, ${m.system}`);
+            }
+          } finally {
+            await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+          }
+          return { short, seen };
+        };
+        // Refusal words, shown and reading `text`, measured: the computed colour at 7:1 (inkChecks), the glyphs
+        // filled with that colour and no other, then with colours forced (forcedInk, forcedWords).
+        const measure = async (what, words, text) => {
+          const ink = await inkChecks([[what, words, null, 7]]);
+          const drawn = await words.first().evaluate((e) => { const c = getComputedStyle(e); return { colour: c.color, fill: c.getPropertyValue('-webkit-text-fill-color') }; });
+          const fill = drawn.fill === drawn.colour ? [] : [`${what} has its glyphs filled with ${drawn.fill || 'no colour the page gives'} (-webkit-text-fill-color), not with its colour, ${drawn.colour}, the one measured: the words are drawn in another colour`];
+          const forced = await forcedInk(page, [[what, words, null, 7]]);
+          const system = await forcedWords(what, words, text);
+          wrong.push(...ink.short, ...fill, ...forced.short, ...system.short);
+          read.push(`${ink.read.join(', ')} in normal colours${fill.length ? '' : `, the glyphs filled with it (${drawn.fill})`}; ${forced.read.join('; ')}; ${system.seen.join('; ')}`);
+        };
+        for (const s of fields) {
+          if (!typing.includes(s.id)) { wrong.push(`the field "${s.label}" is not on the page, so its error's ink was not measured`); continue; }
+          const held = (await fieldReads(page, s.id))?.value;
+          await typeOver(page, s.id, s.past[0]);
+          await page.keyboard.press('Enter');
+          const got = await fieldReads(page, s.id);
+          if (!got?.invalid || !got.tied || got.error !== s.range || !got.under) { wrong.push(`${JSON.stringify(s.past[0])} entered in "${s.label}" read ${JSON.stringify(got)}: not marked aria-invalid with ${JSON.stringify(s.range)} shown under it by the element its aria-errormessage names, so the words' ink was not measured`); continue; }
+          await measure(`the error under "${s.label}"`, page.locator(`[id="${got.tied}"]`), s.range);
+          await page.keyboard.press('Escape');
+          const back = await fieldReads(page, s.id);
+          if (!back || back.value !== held || back.invalid || back.error) wrong.push(`Escape after the refusal in "${s.label}" read ${JSON.stringify(back)}: not the value it held, ${JSON.stringify(held)}, with no error`);
+        }
+        // The choice, refused by a pick made while a slider's drag is held (the comment over this journey).
+        const LENGTH = PANEL.find((s) => s.kind === 'choice');
+        const choiceReads = () => page.evaluate(([id, text]) => {
+          const e = document.getElementById(id);
+          if (!e) return null;
+          const box = e.getBoundingClientRect();
+          const tied = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).filter((i) => { const x = document.getElementById(i), r = x?.getBoundingClientRect(); return !!x && r.width > 1 && r.height > 1 && getComputedStyle(x).visibility !== 'hidden' && (x.textContent ?? '').replace(/\s+/g, ' ').trim() === text && r.top >= box.bottom - 1; });
+          return { value: e.value, invalid: e.getAttribute('aria-invalid') === 'true', describedBy: e.getAttribute('aria-describedby'), tied: tied[0] ?? null, focus: document.activeElement === e };
+        }, [LENGTH.id, GESTURE_OPEN]);
+        const tint = page.locator('#background-tint');
+        await tint.scrollIntoViewIfNeeded();
+        const press = await centreOf(tint);
+        await pointer.down(press.x, press.y);
+        try {
+          await tab();
+          await tab();
+          if (!(await focusOn(page, `#${LENGTH.id}`))) wrong.push(`with the pointer held on "Tint", Tab twice met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "${LENGTH.label}"`);
+          else {
+            await page.keyboard.press('ArrowUp');
+            if (!(await choiceReads())?.invalid) await page.keyboard.press('f');
+            const got = await choiceReads();
+            if (!got || got.value !== 'fixed' || !got.invalid || !got.tied || !got.focus) wrong.push(`"From content" picked in "${LENGTH.label}" by the keyboard while the pointer was held on "Tint" read ${JSON.stringify(got)}: not still "fixed", marked aria-invalid, with ${JSON.stringify(GESTURE_OPEN)} shown under it by an element its aria-describedby names, and focus kept, so the words' ink was not measured`);
+            else await measure(`the error under "${LENGTH.label}"`, page.locator(`[id="${got.tied}"]`), GESTURE_OPEN);
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a refused value in each of the scene panel's three number fields, and a pick refused in "${LENGTH.label}" while a slider's drag is held, is marked on its control (aria-invalid) and described in words shown under it, which Escape takes away from a field with its held value back; the colour computed for the words is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour (the switch's refusal, FINDING-271, is panel-switch-refusal-shown's, not covered here): ${read.join(' | ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-269, option A; the owner's answer, 8 Dec 2026, "Drop it on open
+      // (Recommended)"): text typed in one of the scene panel's number fields, and a refusal shown for it, are for the
+      // project they were typed for. When another project is opened under the field they are given up, as Escape gives
+      // them up: the field shows the opened project's value, leaving it enters nothing, and the open is said as any
+      // open is, with focus left where it was. Before, the text stayed, read as the opened project's, and leaving the
+      // field entered it into that project.
+      // Two projects with a fixed length, so the panel's three number fields are shown under both: the long one
+      // (1200000 ms, 1920 by 1080) and the same with each of the three values another (3000 ms, 1280 by 720). Each
+      // field is walked itself, twice, with focus in it and Open project's chord pressed there (a typing field keeps
+      // every chord but that one: CORE-12.A14). (1) 1500 typed and not entered, a value every one of the fields takes
+      // and neither project holds; the project that is open chosen again (a copy: the field's value is the very one
+      // held before, so nothing but the opening tells the page to draw it again). (2) "abc" entered, refused: the
+      // field is marked aria-invalid and NOT_A_NUMBER is shown under it by the element its aria-errormessage names;
+      // then the other project chosen. After each open: no question is asked (nothing was changed); all three fields
+      // read the opened project's values, none marked, none with words under it; Tab meets the control after the
+      // field, and the three still read the same; then, focus taken off, Undo's chord, and the status region is waited
+      // empty: it said "Project opened" and nothing after (an entry undone says "Undo"), and the three fields still
+      // read the same. (3) The path with focus elsewhere: in each field the whole number past its upper end typed and
+      // Tab pressed, so leaving refuses it with the range's words and keeps the text; with all three so marked, the
+      // first project chosen by the button "Open project": no question, all three read its values, unmarked, and
+      // Undo's chord again finds nothing.
+      // 3.3.1 is what it claims, earned at (2) and (3): each refusal is marked and worded where it is made, and no
+      // mark or words of a project that is gone stand on a field of the one opened, which would name as in error an
+      // item that is not. Walk (1) has no error in it: what the fields read there, that leaving enters nothing and
+      // that Undo finds nothing fail 3.3.1 too, having no row of their own.
+      // The status region and focus are read at each open and fail 3.3.1, but claim nothing for 4.1.3: the region,
+      // quiet before the open, said "Project opened" and nothing else by the time it was read, and focus was where it
+      // was, in the field (or on "Open project" in (3)). The catalogue does list this method for 4.1.3, but no fault
+      // of this finding can turn the saying red (a stale entry says nothing until Undo); only the focus has a plant,
+      // so as evidence of status messages it is too thin to be credited (fields-and-status holds 4.1.3).
+      // Not covered: New project and a recovered project, which the page does not offer yet; a project the page
+      // refuses to open, which replaces nothing (walked: the text stays, as it should); and that an edit, an Undo and
+      // a Redo elsewhere keep the text (unit tests hold it: ScenePanel.test.ts, controls.test.ts; a fault there, each
+      // step taken for an opening, leaves this journey green). Planted faults each turn it red alone: the rule out of
+      // the kit's field; the field not drawn again at an opening (red at (1) only, where the value is the same); one
+      // field's setting naming no opening (red for that field alone); the field made anew at each opening (the text
+      // goes, and focus with it: red on the focus alone).
+      name: 'panel-field-text-on-open',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [], status = [];
+        const fields = PANEL.filter((s) => s.kind === 'field');
+        const TYPED = '1500';
+        const AFTER = { 'clock-fixed-length': 'clock-hold-at-start', 'export-width': 'export-height', 'export-height': 'export-frame-rate' };
+        const long = await projectFile(undefined, false, true);
+        // The other project: the long one at 1280 by 720, its fixed length made 3000 in the saved text (one
+        // replacement, which throws if the words have moved), zipped again as projectFile zips.
+        const zipped = await projectFile(undefined, false, true, { width: 1280, height: 720 });
+        const zip = await process.getBuiltinModule('node:module').createRequire(`${process.env.A11Y_ROOT || process.cwd()}/package.json`)('jszip').loadAsync(zipped.buffer);
+        const saved = await zip.file('project.json').async('string');
+        const was = `"fixedLengthMs":${LONG_MS},`;
+        if (saved.split(was).length !== 2) throw new Error(`the long project no longer reads ${was} once`);
+        zip.file('project.json', saved.replace(was, '"fixedLengthMs":3000,'));
+        const LONG = { name: 'the long project', file: long, values: { 'clock-fixed-length': String(LONG_MS), 'export-width': '1920', 'export-height': '1080' } };
+        const OTHER = { name: 'the other project', file: { ...zipped, name: 'other.zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) }, values: { 'clock-fixed-length': '3000', 'export-width': '1280', 'export-height': '720' } };
+        for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
+        if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
+        const heard = await hear(page);
+        const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
+        // Each of the three fields as the page draws it, against `project`'s values: its text, no mark, no words.
+        const reads = async (project, when) => {
+          for (const s of fields) {
+            const got = await fieldReads(page, s.id);
+            if (!got || got.value !== project.values[s.id] || got.invalid || got.error) wrong.push(`${when}, "${s.label}" read ${JSON.stringify(got && { value: got.value, invalid: got.invalid, error: got.error })}: not ${project.name}'s ${project.values[s.id]}, unmarked, with no words under it`);
+          }
+        };
+        // `press` opens `project` (false if no chooser opened); the status region is quiet before it, so its "Project
+        // opened" is written at once and is new. Then the status and focus (no row of their own), and the fields.
+        const opens = async (project, press, focusWanted, when) => {
+          if (!(await quiet(page))) status.push(`before ${when} the status region did not empty`);
+          const from = (await heard()).length;
+          if (!(await press(project.file))) { wrong.push(`${when}: no file chooser opened`); return null; }
+          const said = await saysOpened(page);
+          await twoFrames(page);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          if (asked) wrong.push(`${when}, "Replace your route?" was asked: something had been changed`);
+          const words = (await heard()).slice(from), focus = await focused();
+          if (!said || JSON.stringify(words) !== JSON.stringify([OPENED])) status.push(`${when}, the status region said ${JSON.stringify(words)}, not "${OPENED}" alone`);
+          if (focus !== focusWanted) status.push(`${when}, focus was on "${focus}", not left on "${focusWanted}"`);
+          await reads(project, when);
+          return { from, focus };
+        };
+        // Focus taken off, Undo's chord, the status region waited empty: nothing was said after "Project opened", so
+        // no entry was made and none undone; the fields as they were.
+        const undoFindsNothing = async (project, from, when) => {
+          await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+          await page.keyboard.press(UNDO);
+          if (!(await quiet(page))) wrong.push(`${when}, after Undo's chord the status region did not empty`);
+          const words = (await heard()).slice(from);
+          if (JSON.stringify(words) !== JSON.stringify([OPENED])) wrong.push(`${when}, with the field left and Undo's chord pressed, the status region had said ${JSON.stringify(words)}: more than "${OPENED}", so an entry was made of text typed for the project that is gone`);
+          await reads(project, `${when}, after Undo's chord`);
+        };
+        const byChord = async (file) => {
+          const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+          await page.keyboard.press(OPEN_KEY);
+          const c = await chooser;
+          if (c) await c.setFiles(file);
+          return c !== null;
+        };
+        // After an open under the field: Tab leaves it for the control after it, and nothing is entered.
+        const leaves = async (s, project, at, when) => {
+          if (!at) return;
+          if (at.focus === s.id) {
+            await tab();
+            const next = await focused();
+            if (next !== AFTER[s.id]) wrong.push(`${when}, Tab from "${s.label}" met "${next}", not "${AFTER[s.id]}"`);
+          }
+          await twoFrames(page);
+          await reads(project, `${when}, the field left`);
+          await undoFindsNothing(project, at.from, when);
+        };
+        let now = LONG;
+        for (const s of fields) {
+          if (!typing.includes(s.id)) { wrong.push(`the field "${s.label}" is not on the page, so it was not walked`); continue; }
+          // (1) Text typed and not entered; the project that is open chosen again under it.
+          await typeOver(page, s.id, TYPED);
+          const typed = await fieldReads(page, s.id);
+          if (!typed?.focus || typed.value !== TYPED || typed.invalid) wrong.push(`${TYPED} typed in "${s.label}" read ${JSON.stringify(typed)}: not that text, unmarked, with focus in the field`);
+          let when = `with ${TYPED} typed in "${s.label}" and ${now.name} opened again under it by Open project's chord`;
+          await leaves(s, now, await opens(now, byChord, s.id, when), when);
+          // (2) Text entered and refused; the other project chosen under it.
+          await typeOver(page, s.id, 'abc');
+          await page.keyboard.press('Enter');
+          const refused = await fieldReads(page, s.id);
+          if (!refused?.focus || refused.value !== 'abc' || !refused.invalid || !refused.tied || refused.error !== NOT_A_NUMBER || !refused.under) wrong.push(`"abc" entered in "${s.label}" read ${JSON.stringify(refused)}: not kept, marked aria-invalid, with ${JSON.stringify(NOT_A_NUMBER)} shown under it by the element its aria-errormessage names, and focus in the field`);
+          now = now === LONG ? OTHER : LONG;
+          when = `with "abc" refused in "${s.label}" and ${now.name} opened under it by Open project's chord`;
+          await leaves(s, now, await opens(now, byChord, s.id, when), when);
+        }
+        // (3) Focus elsewhere: each field left with a value past its range, refused and kept; then the button.
+        for (const s of fields) {
+          if (!typing.includes(s.id)) continue;
+          await typeOver(page, s.id, s.past[1]);
+          await tab();
+          // CORE-12 stage 3 (FINDING-270's second point): each refusal is now said in the status region and held there
+          // for the queue's 2 s, so three in a row outlast `opens`'s wait for quiet; each saying is let end here, so
+          // the region is quiet before the open, as before (panel-field-error-announced hears the saying itself).
+          await quiet(page);
+        }
+        for (const s of fields) {
+          const got = await fieldReads(page, s.id);
+          if (!got || got.value !== s.past[1] || !got.invalid || !got.tied || got.error !== s.range || !got.under) wrong.push(`${s.past[1]} typed in "${s.label}" and the field left read ${JSON.stringify(got)}: not kept, marked aria-invalid, with ${JSON.stringify(s.range)} shown under it by the element its aria-errormessage names`);
+        }
+        const from = now;
+        now = now === LONG ? OTHER : LONG;
+        const when = `with a value past its range refused in each field of ${from.name} and ${now.name} opened by the button`;
+        const at = await opens(now, (file) => choose(page, file), OPEN.slice(1), when);
+        if (at) await undoFindsNothing(now, at.from, when);
+        wrong.push(...status);
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `in each of the scene panel's three number fields, ${TYPED} typed and not entered, and "abc" entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), is given up when another project is opened under the field by Open project's chord, the same project again or one with other values: no question is asked, the three fields read the opened project's values, none marked and none with words under it, Tab leaves the field for the control after it and enters nothing, and Undo's chord then finds nothing; so too with focus elsewhere: a value past its range, refused in each field as it was left (the range's words under it), goes from all three when a project is opened by the button; held with no row of its own: at each of the seven opens the status region, quiet before it, said "${OPENED}" and nothing else, and focus was left where it was, in the field for Open project's chord, on "Open project" for the button`);
+      },
+    },
+    {
+      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's ten controls by the pointer, each by its id, each walked as
+      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): the nine
+      // at rest on a fresh shell each, then the tenth, Fixed length, with a project whose length is fixed (its open a
+      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets the nine
+      // among the shell's controls and leaves them to this journey. 2.5.2: the switch acts on the up only and one Undo
+      // turns it back; the three number fields change nothing by a press; the choice is reached by a press (focus on
+      // it) and changed by none, its list and a choice in it being the browser's own and not driven, so no choice by
+      // the pointer is claimed; each slider's press held and dragged is abandoned by Escape before the release with no
+      // undo step, and a drag of its thumb released off it is one undo step (both remedies keys, as the timeline's).
+      // 2.5.7: each of the five sliders, a drag of a thumb along a track, has a single-pointer way with the same
+      // result, a whole press on its track at 70 %, no drag, within two pixels' worth of the drag's value there; its
+      // keys are keyboard-task's and are not credited here. Planted faults each turn one row red alone: the switch
+      // turned on the down (2.5.2), one slider's track press doing nothing (2.5.7, that slider alone), one field
+      // committing on the down (2.5.2, that field alone); the reviewer's R30 to R34 (PROBE-271/REVIEW-pointer.md).
+      // Run under the mouse only: no tool runs the touch project today.
+      name: 'panel-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2', '2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const problems = [], found = [], drags = new Map();
+        const walk = async (id, where) => {
+          const name = await named(page.locator(`#${id}`));
+          const walked = await panelPointer(page, pointer, id, () => open('shell'));
+          if (walked.bad.length) problems.push(`${name}: ${walked.bad.join('; ')}`);
+          else found.push(`${name}${where} (${walked.done})`);
+          if (walked.drag) drags.set(id, { name, ...walked.drag });
+        };
+        for (const id of PANEL_AT_REST) {
+          await open('shell');
+          if (!(await page.locator(`#${id}`).isVisible())) { problems.push(`#${id} is not shown in the shell`); continue; }
+          await walk(id, '');
+        }
+        const fixedId = PANEL.find((s) => s.fixed).id;
+        await open('shell');
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) problems.push(`the project with a fixed length did not open, so #${fixedId} was not walked`);
+        else await walk(fixedId, ', shown with a fixed length');
+        const dragWrong = PANEL_SLIDERS.map((id) => (!drags.has(id) ? `#${id}: not walked` : drags.get(id).ok ? '' : `${drags.get(id).name}: ${drags.get(id).text}`)).filter(Boolean);
+        record('2.5.7', !dragWrong.length, dragWrong.length ? dragWrong.join('; ') : `the scene panel's five sliders, each a drag of its thumb along its track, each with a single-pointer way with the same result: ${PANEL_SLIDERS.map((id) => `${drags.get(id).name} (${drags.get(id).text})`).join('; ')}`);
+        const ok = !problems.length && found.length === PANEL.length;
+        record('2.5.2', ok, ok ? `the scene panel's ${found.length} controls, each by its id: ${found.join('; ')}` : problems.join('; ') || `${found.length} of the panel's ${PANEL.length} controls walked`);
+      },
+    },
+    {
+      // CORE-12 stage 3 (3.3.1, 4.1.3; FINDING-270's second point, the owner's "Announce it, as stage 1 does
+      // (Recommended)"): a scene panel number field's refusal is described and said. A project with a fixed length
+      // opened, so the panel's three number fields are shown, and the status region let come back to empty. A watcher
+      // on the page writes down every text put into a live region (LIVE: the status region, any alert, anything
+      // aria-live), so a doubled saying shows. In each field ("Fixed length (milliseconds)", "Width (pixels)",
+      // "Height (pixels)"): the whole number past its lower end typed and entered. The field is marked aria-invalid,
+      // the range's words are shown under it, its aria-describedby names the element that shows them and its computed
+      // accessible description holds them; the status region says those very words, focus staying in the field. Once
+      // the region is empty again, Tab leaves the field with the same text, refused again with the same words still
+      // shown: nothing at all is said, in those words or any other (the assumption 272's coordinator wrote for the
+      // owner's answer: a refusal is said as it begins, or when its words change). Then a value the field takes,
+      // entered: the field is no longer marked, the words are gone from under it and from its description, and nothing
+      // is said after it (the status message itself times out with the queue's hold, as stage 1's does, and the
+      // region is required empty within 5 s of the refusal). In all, each field's live regions written exactly once:
+      // the refusal's words, into the status region; any other text, or the words again, fails 4.1.3 with its words.
+      // 3.3.1: the error is identified, in text, to whoever reads the field's description. 4.1.3: it is said in the
+      // status region without moving focus. A field not refused or not taking a good value fails both; not described
+      // fails 3.3.1; not said, or said twice, fails 4.1.3. Planted faults each turn it red alone (PROBE-272/plants):
+      // the description left out (3.3.1); the status message left out (4.1.3); the refusal said again each time the
+      // same text is refused (4.1.3); the repeated refusal said in other words (4.1.3; the cold review's R1).
+      name: 'panel-field-error-announced',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        await open('shell');
+        const wrong = [], told = [], described = [], said1 = [];
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the open');
+        // Every text put into a live region, in order, with whether that region is the status region.
+        await page.evaluate(([live, st]) => {
+          window.__heard = [];
+          const last = new WeakMap();
+          new MutationObserver(() => {
+            for (const n of document.querySelectorAll(live)) {
+              const text = (n.textContent ?? '').replace(/\s+/g, ' ').trim();
+              if (last.get(n) !== text) { last.set(n, text); if (text) window.__heard.push({ status: n.matches(st), text }); }
+            }
+          }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+        }, [LIVE, STATUS]);
+        const heard = () => page.evaluate(() => window.__heard.splice(0));
+        // The texts the field's aria-describedby names, joined, as the page shows them.
+        const describedBy = (id) => page.evaluate((i) => (document.getElementById(i)?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((d) => (document.getElementById(d)?.textContent ?? '').replace(/\s+/g, ' ').trim()).join(' '), id);
+        for (const s of PANEL.filter((f) => f.kind === 'field')) {
+          const field = page.locator(`#${s.id}`), words = s.range, bad = s.past[0];
+          const holds = new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+          const problems = [], undescribed = [], unsaid = [];
+          await heard();
+          await typeOver(page, s.id, bad);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const refused = await fieldReads(page, s.id), by = await describedBy(s.id);
+          const inDescription = await expect(field).toHaveAccessibleDescription(holds, { timeout: 1000 }).then(() => true, () => false);
+          const saidIt = await comesToWords(page, words);
+          if (!refused?.invalid || refused.error !== words || !refused.focus) problems.push(`${bad} entered read ${JSON.stringify(refused)}: not marked aria-invalid with ${JSON.stringify(words)} shown under it and focus kept`);
+          if (!by.includes(words) || !inDescription) undescribed.push(`refused, its aria-describedby names ${JSON.stringify(by)} and its accessible description ${inDescription ? 'holds' : 'does not hold'} the words shown, ${JSON.stringify(words)}`);
+          if (!saidIt) unsaid.push(`refused, the status region read ${JSON.stringify(await said(page))}, never ${JSON.stringify(words)}`);
+          if (!(await quiet(page))) unsaid.push('the status region did not come back to empty after the refusal');
+          // What the refusal wrote, up to here: its words once, into the status region, and nothing else.
+          const first = await heard(), ours = first.filter((h) => h.text === words);
+          if (ours.length !== 1 || !ours[0].status) unsaid.push(`the words were written into a live region ${ours.length} times (${JSON.stringify(ours)}), not once into the status region`);
+          const besides = first.filter((h) => h.text !== words || !h.status);
+          if (besides.length) unsaid.push(`with the refusal, a live region also said ${JSON.stringify(besides)}`);
+          await page.keyboard.press('Tab');
+          await page.waitForTimeout(600);
+          // Refused again with the same words still shown: nothing at all is said, in those words or any other.
+          const onLeaving = await heard();
+          if (onLeaving.length) unsaid.push(`refused again on leaving, a live region said ${JSON.stringify(onLeaving)}: not nothing`);
+          const again = await fieldReads(page, s.id);
+          if (!again?.invalid || again.error !== words || again.focus) problems.push(`Tab with ${bad} still in it read ${JSON.stringify(again)}: not left, refused with the same words`);
+          await typeOver(page, s.id, s.good);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const taken = await fieldReads(page, s.id), byAfter = await describedBy(s.id);
+          const cleared = await expect(field).not.toHaveAccessibleDescription(holds, { timeout: 1000 }).then(() => true, () => false);
+          if (!taken || taken.invalid || taken.error !== '' || taken.value !== s.good) problems.push(`${s.good} entered read ${JSON.stringify(taken)}: not taken with the error gone`);
+          if (byAfter.includes(words) || !cleared) undescribed.push(`taken, its aria-describedby still names ${JSON.stringify(byAfter)} or its accessible description still holds ${JSON.stringify(words)}`);
+          await page.waitForTimeout(600);
+          // The good value taken: no message of the refusal, and nothing else said, comes after it either.
+          const later = await heard();
+          if (later.length) unsaid.push(`after ${s.good} was taken, a live region said ${JSON.stringify(later)}: not nothing`);
+          // Not shown or not taken fails both rows; not described fails 3.3.1; not said, or said twice, fails 4.1.3.
+          if (problems.length || undescribed.length) wrong.push(`"${s.label}": ${[...problems, ...undescribed].join('; ')}`);
+          if (problems.length || unsaid.length) told.push(`"${s.label}": ${[...problems, ...unsaid].join('; ')}`);
+          if (!problems.length && !undescribed.length) described.push(`"${s.label}": ${bad} refused, ${JSON.stringify(words)} under it and in its description (aria-describedby); ${s.good} taken, the words gone from both`);
+          if (!problems.length && !unsaid.length) said1.push(`"${s.label}": ${bad} refused, ${JSON.stringify(words)} said once in the status region, focus kept; refused again on leaving with the same words, nothing at all said; nothing said after ${s.good} was taken`);
+          await quiet(page);
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `each refusal in the scene panel's three number fields identified in text, under the field and as its description: ${described.join('; ')}`);
+        record('4.1.3', !told.length, told.length ? told.join('; ') : `each refusal in the scene panel's three number fields said once in the one status region, focus kept, into no other live region: ${said1.join('; ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-271, option A; the owner's "Show the words (Recommended)"): a press the kit's
+      // switch refuses is identified in words shown under it. A press is refused while another change is held open:
+      // the pointer is pressed and held on the slider "Tint" (a slider's drag holds its edit open), Shift+Tab from it
+      // meets the switch "Show image" and Space presses it. The switch must read as it did (aria-checked), focus kept;
+      // its aria-describedby must name an element reading exactly GESTURE_OPEN, and that element must be drawn: a box
+      // wider and taller than a pixel, not hidden, inside the window, under the switch. Carbon hides a bare
+      // .cds--form-requirement, so before the mending (switchLook.css) the words were in the description only. Their
+      // ink is measured as panel-field-error-ink measures the fields' (INK, inkChecks): the computed colour at 7:1 or
+      // more on what stands behind it, the glyphs filled with it and no other, in normal colours; with colours forced,
+      // light and dark (forcedInk), still drawn, still those words, at 7:1 on the forced background and in the system's
+      // own text colour (CanvasText as the page reads it there), not a colour of the page's. Then the pointer is let
+      // go. By design (SettingSwitch keeps the refusal until the next press) the words stay after the hold ends, still
+      // drawn and named, until the switch is next pressed and the press is taken: Space then changes the switch, and
+      // the words are gone from the page and from its aria-describedby. Space once more puts the switch back. The words
+      // are no live region (the refusal is not said; A13 for the switch is unchanged), and that is not read here. The
+      // page's other kit switch, Help's "Single-key shortcuts", cannot be refused: Help passes it no problem and its
+      // press sets a value held for the visit, through no store that refuses (Help.tsx), and Help is a modal dialog,
+      // so no slider can be held under it; it is not walked here. Not a reading of the pixels, as panel-field-error-ink
+      // says of its own. Planted faults each turn it red alone (PROBE-272/plants): the rule that shows the words taken
+      // out (05; display: none, 0 by 0); the words in Carbon's #da1e28 (06; 5.00:1, under 7:1).
+      // CORE-12 stage 3 (272's cold review 2, must-fix): a box and a colour are not words that can be read, so the
+      // words are also read as legible (legible, below), in normal colours and with colours forced, light and dark:
+      // at three points across each line of their text (a Range's client rects) the topmost element is the words or
+      // within them, so nothing lies over them and nothing clips them there; each line lies inside the words' own box
+      // and the window (text-indent cannot push it out); no ancestor whose overflow is not visible cuts their box, and
+      // no clip-path is set on them or above them; neither ::before nor ::after draws content of theirs (a layer of
+      // their own over the glyphs hit-tests as the words); their font size is at least Carbon's form-requirement size
+      // as the page draws it (a bare .cds--form-requirement put on the page and taken off: 12 px). The reviewer's
+      // injections each turn it red (PROBE-272/plants/07-result.txt): an ancestor's overflow clipping the words, a
+      // clip-path, text-indent, a white ::after over them, the next block pulled over them, transparent ink, opacity
+      // 0.2, font-size 1 px.
+      name: 'panel-switch-refusal-shown',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const SW = '#background-show-image';
+        // The switch's state, focus, and each element its aria-describedby names reading the refusal's words: whether
+        // it is drawn (box, visibility, inside the window, under the switch), and how many elements the page holds
+        // with those words at all.
+        const switchReads = () => page.evaluate(([sel, text]) => {
+          const e = document.querySelector(sel);
+          if (!e) return null;
+          const box = e.closest('.rp-switch')?.getBoundingClientRect() ?? e.getBoundingClientRect();
+          const words = (x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const ties = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)).filter((x) => !!x && words(x) === text);
+          const x = ties[0];
+          const r = x?.getBoundingClientRect(), c = x ? getComputedStyle(x) : null;
+          return {
+            checked: e.getAttribute('aria-checked'), focus: document.activeElement === e, describedBy: e.getAttribute('aria-describedby'),
+            named: x ? x.id : null,
+            drawn: !!x && r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none',
+            inWindow: !!x && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            under: !!x && r.top >= box.bottom - 1,
+            box: x ? `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}` : null,
+            onPage: [...document.querySelectorAll('body *')].filter((n) => n.children.length === 0 && words(n) === text).length,
+          };
+        }, [SW, GESTURE_OPEN]);
+        // Whether the words named `id` can be read where they are drawn (the comment over this journey): the
+        // shortfalls as words, and the font sizes read.
+        const legible = (id) => page.evaluate((i) => {
+          const e = document.getElementById(i);
+          if (!e) return { short: ['not on the page'], size: null, least: null };
+          const short = [], box = e.getBoundingClientRect(), c = getComputedStyle(e);
+          const bare = document.createElement('p');
+          bare.className = 'cds--form-requirement';
+          document.body.append(bare);
+          const least = parseFloat(getComputedStyle(bare).fontSize);
+          bare.remove();
+          const size = parseFloat(c.fontSize);
+          if (!(size >= least)) short.push(`their font size is ${c.fontSize}, under Carbon's form-requirement size as the page draws it, ${least}px`);
+          for (const pseudo of ['::before', '::after']) { const content = getComputedStyle(e, pseudo).content; if (content !== 'none' && content !== 'normal') short.push(`their ${pseudo} draws content (${content})`); }
+          for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+            const s = getComputedStyle(n), q = n.getBoundingClientRect();
+            const name = n === e ? 'the words' : `their ancestor <${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${n.className && typeof n.className === 'string' ? `.${n.className.trim().split(/\s+/).join('.')}` : ''}>`;
+            if (s.clipPath !== 'none') short.push(`${name} has clip-path ${s.clipPath}`);
+            if (n !== e && (s.overflowX !== 'visible' || s.overflowY !== 'visible') && (q.left > box.left + 1 || q.top > box.top + 1 || q.right < box.right - 1 || q.bottom < box.bottom - 1)) short.push(`${name}, overflow ${s.overflowX} ${s.overflowY}, cuts their box (${Math.round(q.left)},${Math.round(q.top)} to ${Math.round(q.right)},${Math.round(q.bottom)} round ${Math.round(box.left)},${Math.round(box.top)} to ${Math.round(box.right)},${Math.round(box.bottom)})`);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (!lines.length) short.push('their text draws no line');
+          for (const r of lines) {
+            const at = `the line at ${Math.round(r.left)},${Math.round(r.top)} (${Math.round(r.width)}x${Math.round(r.height)})`;
+            if (r.left < box.left - 1 || r.top < box.top - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) short.push(`${at} lies outside their box (${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}x${Math.round(box.height)})`);
+            if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) short.push(`${at} lies outside the window`);
+            for (const f of [0.25, 0.5, 0.75]) {
+              const x = r.left + r.width * f, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+              if (!hit || (hit !== e && !e.contains(hit))) short.push(`at ${Math.round(x)},${Math.round(y)} in ${at} the topmost element is ${hit ? `<${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}>` : 'nothing'}, not the words`);
+            }
+          }
+          return { short, size, least };
+        }, id);
+        const tint = page.locator('#background-tint');
+        await tint.scrollIntoViewIfNeeded();
+        const before = await switchReads();
+        if (!before || before.named) wrong.push(`at rest the switch "Show image" read ${JSON.stringify(before)}: not on the page, or already naming ${JSON.stringify(GESTURE_OPEN)}`);
+        const press = await centreOf(tint);
+        let refused = null;
+        await pointer.down(press.x, press.y);
+        try {
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, SW))) wrong.push(`with the pointer held on "Tint", Shift+Tab met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Show image"`);
+          else {
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(150);
+            refused = await switchReads();
+            if (!refused || refused.checked !== before?.checked || !refused.focus || !refused.named) { wrong.push(`Space on "Show image" while the pointer was held on "Tint" read ${JSON.stringify(refused)}: not left as it was (${before?.checked}), focus kept, with ${JSON.stringify(GESTURE_OPEN)} named by its aria-describedby, so the words were not measured`); refused = null; }
+            else if (!refused.drawn || !refused.inWindow || !refused.under) wrong.push(`refused, "Show image" names ${JSON.stringify(GESTURE_OPEN)} by its aria-describedby, but the words are not drawn under it inside the window: ${JSON.stringify(refused)}`);
+            else {
+              const words = page.locator(`[id="${refused.named}"]`);
+              const ink = await inkChecks([['the refusal under "Show image"', words, null, 7]]);
+              const drawn = await words.evaluate((e) => { const c = getComputedStyle(e); return { colour: c.color, fill: c.getPropertyValue('-webkit-text-fill-color') }; });
+              const fill = drawn.fill === drawn.colour ? [] : [`the refusal under "Show image" has its glyphs filled with ${drawn.fill || 'no colour the page gives'} (-webkit-text-fill-color), not with its colour, ${drawn.colour}, the one measured`];
+              const forced = await forcedInk(page, [['the refusal under "Show image"', words, null, 7]]);
+              const seenNormal = await legible(refused.named);
+              const unread = seenNormal.short.map((w) => `refused, the words under "Show image" cannot be read: ${w}`);
+              // With colours forced, light and dark: still drawn, still those words, in the system's text colour (read
+              // from a bare span coloured CanvasText, put on the page and taken off in the one reading); media put back.
+              const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+              const system = [], seen = [];
+              try {
+                for (const scheme of ['light', 'dark']) {
+                  await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+                  const m = await words.evaluate((e) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = 'CanvasText';
+                    document.body.append(probe);
+                    const canvasText = getComputedStyle(probe).color;
+                    probe.remove();
+                    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                    return { shown: r.width > 1 && r.height > 1 && c.visibility !== 'hidden', text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), ink: c.color, canvasText };
+                  });
+                  if (!m.shown || m.text !== GESTURE_OPEN) system.push(`with colours forced (${scheme}), the refusal under "Show image" read ${JSON.stringify(m)}: not shown, reading ${JSON.stringify(GESTURE_OPEN)}`);
+                  else if (m.ink !== m.canvasText) system.push(`with colours forced (${scheme}), the refusal under "Show image" is drawn in ${m.ink}, not the system's text colour, ${m.canvasText}`);
+                  else seen.push(`forced ${scheme}: in the system's text colour, ${m.canvasText}`);
+                  const seenForced = await legible(refused.named);
+                  unread.push(...seenForced.short.map((w) => `with colours forced (${scheme}), the words under "Show image" cannot be read: ${w}`));
+                }
+              } finally {
+                await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+              }
+              wrong.push(...ink.short, ...fill, ...forced.short, ...system, ...unread);
+              read.push(`refused, the switch left ${refused.checked}, the words drawn ${refused.box}, under it, legible (topmost at three points a line, unclipped, inside their box, ${seenNormal.size}px against Carbon's ${seenNormal.least}px) in normal and forced colours; ${ink.read.join(', ')} in normal colours${fill.length ? '' : `, the glyphs filled with it (${drawn.fill})`}; ${forced.read.join('; ')}; ${seen.join('; ')}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        if (refused) {
+          // The hold ended: the words stay, drawn and named, until the next press is taken.
+          await page.waitForTimeout(150);
+          const after = await switchReads();
+          if (!after || after.checked !== before?.checked || !after.named || !after.drawn) wrong.push(`with the pointer let go, "Show image" read ${JSON.stringify(after)}: not as it was with its refusal's words still drawn and named, as the page keeps them until the next press`);
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(150);
+          const taken = await switchReads();
+          if (!taken || taken.checked === before?.checked || taken.named || taken.onPage || (taken.describedBy ?? '').includes('problem')) wrong.push(`Space on "Show image" with nothing held read ${JSON.stringify(taken)}: not changed with the refusal's words gone from the page and from its aria-describedby`);
+          else read.push(`the pointer let go, the words stay until the next press; Space then changed the switch to ${taken.checked} and the words went from the page and its description`);
+          await page.keyboard.press('Space');
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a press of the switch "Show image" refused while a slider's drag is held leaves it as it was and is identified in words shown under it, the very words its aria-describedby names; their computed colour is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour; they stay until the next press is taken, which takes them away (Help's switch cannot be refused): ${read.join(' | ')}`);
       },
     },
   ],

@@ -7,7 +7,7 @@
 // the page gives it is told to the logic as a widget drawn there (`drawn()`), which awaits nothing, and the logic's
 // awaiting and trail rules (point 3) are never reached. Its `input` is the logic's `report()`: with the pointer down
 // (`press()`, on pointerdown, before the browser moves the thumb) a position of the drag, else a key's nudge. The
-// pointer let go anywhere is `release()`; a pointer cancelled, and Escape during a drag, give the drag up
+// pressing pointer let go anywhere is `release()`; it cancelled, and Escape during a drag, give the drag up
 // (`giveUp()`). A report the logic refuses or that changes nothing leaves the `value` prop as it was, and React puts
 // the input's own value back to it at once (a controlled input): the thumb comes back with no new element.
 //
@@ -27,8 +27,10 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
+  type PointerEvent,
 } from 'react';
 import { createSlider, IDENTITY, sliderKeyMove, type Scale, type Setting } from './controls';
+import { watchRelease } from './pointerRelease';
 import { formatUIValue } from './sliderScales';
 import './settingSliderLook.css';
 
@@ -109,27 +111,28 @@ export function SettingSlider({
     if (position !== undefined) slider.drawn(position);
   }, [slider, position]);
 
-  const onPointerDown = () => {
+  // One pointer owns a press (watchRelease): a second pointer's down while it is held starts nothing, and only the
+  // pressing pointer's release or cancellation ends it (Codex's round 1 of CORE-12 stage 3).
+  const onPointerDown = (event: PointerEvent<HTMLInputElement>) => {
     if (letGo.current !== null) return;
     slider.press();
-    const view = window;
-    const up = () => {
-      off();
-      slider.release();
-    };
-    const cancel = () => {
-      off();
-      slider.giveUp();
-      slider.release();
-    };
-    const off = () => {
-      view.removeEventListener('pointerup', up, true);
-      view.removeEventListener('pointercancel', cancel, true);
+    const stop = watchRelease(
+      window,
+      event.pointerId,
+      () => {
+        letGo.current = null;
+        slider.release();
+      },
+      () => {
+        letGo.current = null;
+        slider.giveUp();
+        slider.release();
+      },
+    );
+    letGo.current = () => {
+      stop();
       letGo.current = null;
     };
-    view.addEventListener('pointerup', up, true);
-    view.addEventListener('pointercancel', cancel, true);
-    letGo.current = off;
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {

@@ -28,7 +28,9 @@
 //        shows; brief 128, BO). A telling that changes none of them (the speed alone) books nothing: a still page draws
 //        nothing;
 //    (c) the request is made when the frame runs, from what is held then: the inputs' scene, seed, size and image (with
-//        the picture's `source` when one is held), `sceneMs` the position, the `surface`; no `viewing` (CORE-06's zoom
+//        the picture's `source` when one is held), `sceneMs` the position, the `surface`, `pixelRatio` (the device's
+//        pixel ratio held to 3, as `canvasSize` takes it, so the line is floored at 1.5 CSS pixels: FINDING-272, Joe's
+//        "1, pass pixel ratio"; no other asker sets it); no `viewing` (CORE-06's zoom
 //        and pan) and no `images`: the preview hands in no pictures yet, so a drone head and the route's marker
 //        picture draw as dots here (their fallback); handing them in is a wish-list line;
 //    (d) while the scene plays (`playback.playing`) no overlays when no route is selected, so the frame is line for line
@@ -340,7 +342,7 @@ export function createDrawer<H>({ store, inputs, pictures, hover = createHover()
     const { playback, selection } = store.getState();
     const picture = image === null ? null : source === null ? image : { ...image, source };
     const overlays = overlaysOf(scene, playback.playing, selection, hover.held());
-    return { scene, sceneMs: playback.atMs, seed, size, image: picture, surface, ...(overlays ? { overlays } : {}) };
+    return { scene, sceneMs: playback.atMs, seed, size, image: picture, surface, pixelRatio: Math.min(globalThis.devicePixelRatio, MOST_RATIO), ...(overlays ? { overlays } : {}) };
   };
 
   /** Draws a frame; true when the paint returned. Only then is its key taken as drawn (Codex line 22). */

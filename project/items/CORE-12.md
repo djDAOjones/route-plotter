@@ -19,9 +19,10 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-08
+Updated: 2026-12-10
 
-Next step: stage 3 of sub-chat 244's seven, after stages 1 and 2; stage 6 records D324.
+Next step: stage 4 of sub-chat 244's seven, the route panel's Line and
+Lead, once stage 3 is on main; stage 6 records D324.
 
 Open question: None.
 
@@ -110,3 +111,30 @@ Open question: None.
   effort: the draft opens with LF endings, so New line lands at its
   caret, and untouched lines keep their endings; a label's drawn line
   breaks are wish CORE-12.5; in the decision of this date.
+- 2026-12-09 — Stage 3, built ahead of the drive: the scene panel, with
+  Background and Timing under Settings and Video export under Export,
+  ten controls of the kit's; a number field's refusal described and said
+  in the status region, the switch's drawn, and typed text dropped when
+  another project opens, on the owner's answers; assumptions A6 to A22,
+  wish CORE-12.7, and FINDING-272 (the preview's line under a pixel
+  wide) open, the owner's, in the decision of this date.
+- 2026-12-09 — FINDING-272 answered and built: in the editor's preview
+  alone the route's line, and its hover redraw, is drawn no thinner than
+  1.5 CSS pixels, told by a pixel ratio only the preview passes, on the
+  owner's answers to FINDING-272 and FINDING-273; the frame's three
+  columns stand; assumptions A23 and A24, in the decision of this date.
+- 2026-12-10 — Drive 4 closes stage 3 for its landing, on the owner's
+  answers of 8 and 9 Dec 2026, quoted word for word: round 6's named
+  limits, "On CORE-12 stage 3 (Recommended)", so wish CORE-12.6 is
+  written and CORE-06.1, met by stage 1's rename, is retired; the race
+  mend, "With stage 3 (Recommended)"; the gate's lint step, "One-line
+  change (Recommended)", so `tests/a11y/project.mjs` lints only the
+  JSX and TSX files under `src/`, an accessibility lint run before and
+  after crediting the same rows over the same JSX and TSX files.
+- 2026-12-10 — Stage 3's round 1 of 7 (Codex gpt-6-astra, max): revise,
+  two findings mended, each test red alone under a planted fault: a
+  number field leaves Enter and Escape to a composing input method
+  (`fieldKeyAct`), and only the pressing pointer ends a slider's press
+  (`watchRelease`); the four sections' props documented; the sliders'
+  visible values and spoken refusals are wishes CORE-12.8 and CORE-12.9;
+  long lines stay with STACK-04.3.
