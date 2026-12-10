@@ -2305,6 +2305,225 @@ async function heldLooksOff(page) {
   return true;
 }
 
+// CORE-09 stage 3 (group 4): autosave's notice (src/editor/recovery/Notice.tsx, noticeLogic.ts), mounted in the frame's
+// notice place before the offer (App.tsx). Autosave writes the tab's session a second after each step; when the
+// browser's storage refuses that write (the storage faults' `window.__a11yWritesRefused`: every `put` of a session's
+// record throws QuotaExceededError), autosave holds AUTOSAVE_WORDS.failed(writeRefused) as its problem, and the
+// notice shows it: Carbon's InlineNotification, kind "error", its title NOTICE_WORDS.title, its text the problem's
+// own words, its icon named "Error", no close button, and no live role (said once through the status region by
+// sayAutosaveProblems instead). Walked on the page (PROBE-275, probe-notice-1 to 6, 10 Dec 2026): the box #393939, its
+// words #ffffff, its icon and left edge (3 px) #fa4d56; with colours forced, Carbon's theme turns the box SelectedItem
+// (rgb(179, 215, 255) in Chromium) with a 1 px outline in CanvasText, its words CanvasText, and leaves the icon red.
+// Round 2 (PROBE-275, probe-notice-r2-1): in a dark scheme those words were white on that light blue, 1.49:1; the
+// notice's own look (src/editor/recovery/noticeLook.css) now draws its box Canvas and its words, edge and icon CanvasText.
+const NOTICE = '.frame__notice > .cds--inline-notification';
+const NOTICE_SAYS = {
+  title: 'Changes not kept in the browser',
+  icon: 'Error',
+  refused: 'Your last change could not be kept in the browser: The browser’s storage refused to keep it. It will be tried again at your next change.',
+  added: 'Point added',
+};
+// CORE-09 stage 3 (group 4): a tap on the preview at fractions of its box, brought into view first (as pen-drawn's taps).
+async function tapPreview(page, [fx, fy]) {
+  await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+  const box = await page.locator(PREVIEW).boundingBox();
+  await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+}
+// CORE-09 stage 3 (group 4): the storage faults put in the page as it stands (no reload: they wrap IndexedDB's methods,
+// read at each call), and the browser's refusal of every session write turned on or off.
+const writesRefused = async (page, on) => {
+  await page.evaluate(STORAGE_FAULTS);
+  await page.evaluate((v) => { window.__a11yWritesRefused = v; }, on);
+};
+// CORE-09 stage 3 (group 4): the settled page with the browser refusing every write of the tab's session, one point drawn
+// (its write refused a second later), the notice shown, "Point added" and then the problem said, the status region
+// quiet again, the page back at its top and the Tab starting point at the document's start (a press on the banner's
+// blank corner, as pen-drawn's), and no transition running.
+async function notKept({ page }) {
+  await settled({ page });
+  await writesRefused(page, true);
+  await tapPreview(page, TAPS[0]);
+  await page.locator(NOTICE).waitFor({ timeout: 6000 });
+  if (!(await comesToWords(page, NOTICE_SAYS.refused))) throw new Error(`the status region never said the problem (it read "${await said(page)}")`);
+  if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the problem');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+}
+// CORE-09 stage 3 (group 4): the notice as the page holds it: how many stand, its title, its words, its icon's name, every
+// element in it with a live role or aria-live, and every control or focusable element in it. Throws what it read when
+// it is not the one notice of the problem, read in place and closed by nothing.
+async function noticeSays(page, words = NOTICE_SAYS.refused) {
+  const read = await page.locator('.frame__notice').evaluate((place) => {
+    const n = place.querySelector(':scope > .cds--inline-notification');
+    if (!n) return { count: 0 };
+    return {
+      count: place.querySelectorAll(':scope > .cds--inline-notification').length,
+      title: n.querySelector('.cds--inline-notification__title')?.textContent ?? '',
+      words: n.querySelector('.cds--inline-notification__subtitle')?.textContent ?? '',
+      icon: n.querySelector('svg')?.getAttribute('aria-label') ?? '',
+      live: [n, ...n.querySelectorAll('*')].filter((e) => e.hasAttribute('aria-live') || ['status', 'alert', 'log', 'marquee', 'timer', 'alertdialog', 'dialog'].includes(e.getAttribute('role') ?? '')).map((e) => `${e.tagName.toLowerCase()}[role=${e.getAttribute('role')}][aria-live=${e.getAttribute('aria-live')}]`),
+      controls: [...n.querySelectorAll('button, a[href], input, select, textarea, [tabindex], [role=button]')].map((e) => `${e.tagName.toLowerCase()} "${e.getAttribute('aria-label') ?? e.textContent ?? ''}"`),
+      focused: n.contains(document.activeElement),
+    };
+  });
+  const wrong = [
+    read.count !== 1 && `${read.count} notices stood, not 1`,
+    read.count && read.title !== NOTICE_SAYS.title && `its title read "${read.title}"`,
+    read.count && read.words !== words && `its words read "${read.words}"`,
+    read.count && read.icon !== NOTICE_SAYS.icon && `its icon was named "${read.icon}"`,
+    read.live?.length && `a live region in it: ${read.live.join(', ')}`,
+    read.controls?.length && `a control in it: ${read.controls.join(', ')}`,
+    read.focused && 'focus was in it',
+  ].filter(Boolean);
+  if (wrong.length) throw new Error(`the notice: ${wrong.join('; ')}`);
+  return true;
+}
+// CORE-09 stage 3 (group 4): what noticeInk reads of the notice in the page, as the page draws it now.
+const NOTICE_INK = (n) => {
+  const forced = matchMedia('(forced-colors: active)').matches;
+  const parse = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c ?? ''); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100; };
+  const over = (c, bg) => (c[3] >= 1 ? c : [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3])).concat(1));
+  const behind = (e) => { for (let a = e; a; a = a.parentElement) { const c = parse(getComputedStyle(a).backgroundColor); if (c && c[3] > 0) return c; } return [255, 255, 255, 1]; };
+  const s = getComputedStyle(n);
+  const outside = behind(n.parentElement);
+  const box = over(parse(s.backgroundColor) ?? [0, 0, 0, 0], outside);
+  const text = ['title', 'subtitle'].map((k) => { const e = n.querySelector(`.cds--inline-notification__${k}`); const c = e && parse(getComputedStyle(e).color); return c ? ratio(over(c, box), box) : 0; });
+  const icon = n.querySelector('svg'), mark = icon?.querySelector('path:not([data-icon-path])');
+  const ib = icon?.getBoundingClientRect();
+  const fill = mark && parse(getComputedStyle(mark).fill);
+  const shown = !!icon && ib.width >= 16 && ib.height >= 16 && getComputedStyle(icon).visibility === 'visible' && Number(getComputedStyle(icon).opacity) > 0 && !!fill && fill[3] >= 1;
+  const edge = parse(s.borderLeftColor);
+  const outline = parse(s.outlineColor);
+  return {
+    forced, box: box.slice(0, 3).join(', '), outside: outside.slice(0, 3).join(', '), text, shown,
+    mark: fill ? ratio(over(fill, box), box) : 0, markInk: fill ? fill.slice(0, 3).join(', ') : 'none',
+    edge: { style: s.borderLeftStyle, width: parseFloat(s.borderLeftWidth), box: edge ? ratio(over(edge, box), box) : 0, outside: edge ? ratio(over(edge, outside), outside) : 0 },
+    outline: { style: s.outlineStyle, width: parseFloat(s.outlineWidth), outside: outline ? ratio(over(outline, outside), outside) : 0 },
+  };
+};
+// CORE-09 stage 3 (group 4): the notice's colours as drawn, each ratio by WCAG's luminance, each colour composited over
+// what lies behind it: its title and words against its box (7:1, 1.4.6), its icon's mark (the circle; its cross is a
+// hole showing the box) against the box and its left edge against the box and against the page outside it (3:1,
+// 1.4.11). With colours forced the same, read in a light and then a dark system scheme (as forcedInk reads, Codex round
+// 5, finding 3; round 2 of 275's group 4: Carbon's own forced theme drew the words 1.49:1 in the dark one), the page's
+// media put back after, and its outline drawn too (a style, at least 1 px, at 3:1 against the page outside it).
+// Throws every shortfall, named by its scheme, when one falls short; else true.
+async function noticeInk(page) {
+  const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  const readings = [];
+  if (!forced) readings.push(['', await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+  else {
+    const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    try {
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+        readings.push([` with colours forced (${scheme})`, await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+      }
+    } finally {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
+    }
+  }
+  const wrong = readings.flatMap(([how, read]) => [
+    ...read.text.map((r, i) => r < 7 && `its ${i ? 'words' : 'title'} at ${r}:1 against its box (rgb(${read.box}))`),
+    !read.shown && "its icon's mark not drawn",
+    read.mark < 3 && `its icon's mark at ${read.mark}:1 against its box (rgb(${read.markInk}) on rgb(${read.box}))`,
+    (read.edge.style === 'none' || read.edge.width < 1) && `its left edge ${read.edge.style} ${read.edge.width} px`,
+    read.edge.box < 3 && `its left edge at ${read.edge.box}:1 against its box`,
+    read.edge.outside < 3 && `its left edge at ${read.edge.outside}:1 against the page (rgb(${read.outside}))`,
+    read.forced && (read.outline.style === 'none' || read.outline.width < 1 || read.outline.outside < 3) && `its outline ${read.outline.style} ${read.outline.width} px at ${read.outline.outside}:1 against the page (rgb(${read.outside}))`,
+  ].filter(Boolean).map((w) => `${how ? `${how.trim()}, ` : ''}${w}`));
+  if (wrong.length) throw new Error(`the notice: ${wrong.join('; ')}`);
+  return true;
+}
+
+// CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6): v3's storage, as v3 names it (v3/src/config/constants.js
+// :141-157, keybindings.js:18, SectionController.js:22-23, playback.js:17; read only): its localStorage keys, every
+// one beginning `routePlotter_` (a kept record's key is the prefix and when it was kept); its image database
+// `routePlotter_recoveryImages`, version 1, one store `images` keyed by `key`, each record `{ key: 'sha256-<hex>',
+// mimeType, width, height, byteLength, bytes }` (RecoveryImageStore.js:117-133, :585-592); and the Web Locks a tab of
+// v3 holds, shared, while it keeps an image, `routePlotter_recoveryImages:<key>` (RecoveryImageStore.js:386). Each
+// value holds an accented letter, a NUL and a character outside the basic plane, so a rewrite that changed its
+// encoding would show.
+const V3_KEYS = ['routePlotter_autosave', 'routePlotter_keptAutosave:1764000000000', 'routePlotter_heldAutosave', 'routePlotter_preferences', 'routePlotter_splashShown', 'routePlotter_customKeybindings', 'routePlotter_sectionState', 'routePlotter_lastSection', 'routePlotter_previewTipDismissed'];
+const V3_DATABASE = 'routePlotter_recoveryImages';
+// CORE-09 stage 3 (group 4): a tab of v3 beside the page: a stand-in page on the app's own origin (so it shares the
+// page's localStorage, IndexedDB and locks), answered by the test, never by the app.
+const V3_TAB = `${ORIGIN}/a11y-v3-tab.html`;
+// CORE-09 stage 3 (group 4): written in the tab of v3, before v4 loads: v3's keys, its image database with two images,
+// the locks v3 holds on them (shared, never let go while the tab stands), and v4's two sessions as `offered` writes them.
+const V3_SEED = async ({ keys, images, sessions }) => {
+  for (const [k, v] of keys) localStorage.setItem(k, v);
+  const opened = (name, version, upgrade) => new Promise((resolve, reject) => {
+    const r = indexedDB.open(name, version);
+    r.onupgradeneeded = () => upgrade(r.result);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  const done = (t) => new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+  const v3 = await opened('routePlotter_recoveryImages', 1, (db) => { if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'key' }); });
+  const t3 = v3.transaction('images', 'readwrite');
+  for (const { key, width, height, bytes } of images) t3.objectStore('images').put({ key, mimeType: 'image/png', width, height, byteLength: bytes.length, bytes: new Uint8Array(bytes).buffer });
+  await done(t3);
+  v3.close();
+  const v4 = await opened('route-plotter-v4.recovery', 1, (db) => { for (const n of ['sessions', 'images']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); });
+  const t4 = v4.transaction(['sessions', 'images'], 'readwrite');
+  t4.objectStore('images').clear();
+  t4.objectStore('sessions').clear();
+  for (const { id, savedAt, text, pictures } of sessions) t4.objectStore('sessions').put({ savedAt, json: new TextEncoder().encode(text), pictures }, id);
+  await done(t4);
+  v4.close();
+  await Promise.all(images.map(({ key }) => new Promise((held) => { navigator.locks.request(`routePlotter_recoveryImages:${key}`, { mode: 'shared' }, () => { held(); return new Promise(() => {}); }); })));
+};
+// CORE-09 stage 3 (group 4): everything of v3's as the tab of v3 reads it: every localStorage key and value; every
+// database named `routePlotter_` and its version; v3's image database's stores, each with its key path, indexes, keys and
+// records (bytes as numbers); the locks held and asked for under v3's names. Opened without a version and never made:
+// an upgrade asked for means the database is gone, and is refused.
+const V3_READ = async () => {
+  const local = Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]);
+  const databases = (await indexedDB.databases()).filter((d) => d.name.startsWith('routePlotter_')).map((d) => `${d.name} v${d.version}`).sort();
+  const stores = await new Promise((resolve) => {
+    const r = indexedDB.open('routePlotter_recoveryImages');
+    r.onupgradeneeded = () => r.transaction.abort();
+    r.onerror = () => resolve('the database is gone');
+    r.onsuccess = async () => {
+      const db = r.result, out = [`version ${db.version}`];
+      const asked = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+      const bytes = (_k, v) => (v instanceof ArrayBuffer ? { arrayBuffer: [...new Uint8Array(v)] } : ArrayBuffer.isView(v) ? { [v.constructor.name]: [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)] } : v);
+      for (const name of [...db.objectStoreNames]) {
+        const s = db.transaction(name).objectStore(name);
+        out.push(JSON.stringify({ name, keyPath: s.keyPath, autoIncrement: s.autoIncrement, indexes: [...s.indexNames], keys: await asked(s.getAllKeys()), records: await asked(s.getAll()) }, bytes));
+      }
+      db.close();
+      resolve(out);
+    };
+  });
+  const q = await navigator.locks.query();
+  const v3 = (l) => l.name.startsWith('routePlotter_');
+  return { local, databases, stores, held: q.held.filter(v3).map((l) => `${l.name} ${l.mode}`).sort(), pending: q.pending.filter(v3).map((l) => `${l.name} ${l.mode}`).sort() };
+};
+// CORE-09 stage 3 (group 4): what v4's page itself does with the browser's storage, from its first moment (an init
+// script): every call of localStorage's or sessionStorage's methods (`clear` by name, the rest with their key), every
+// database opened or deleted by name, every Web Lock asked for by name.
+const V4_STORAGE_WATCH = () => {
+  const w = { storage: [], opened: [], deleted: [], locks: [] };
+  window.__v4Storage = w;
+  const S = Storage.prototype;
+  const which = (s) => (s === window.localStorage ? 'localStorage' : 'sessionStorage');
+  for (const m of ['clear', 'setItem', 'removeItem', 'getItem', 'key']) {
+    const f = S[m];
+    S[m] = function (...args) { w.storage.push(`${which(this)}.${m}(${m === 'clear' ? '' : String(args[0])})`); return f.apply(this, args); };
+  }
+  const open = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function (name, ...rest) { w.opened.push(String(name)); return open.call(this, name, ...rest); };
+  const del = IDBFactory.prototype.deleteDatabase;
+  IDBFactory.prototype.deleteDatabase = function (name) { w.deleted.push(String(name)); return del.call(this, name); };
+  const ask = LockManager.prototype.request;
+  LockManager.prototype.request = function (name, ...rest) { w.locks.push(String(name)); return ask.call(this, name, ...rest); };
+};
+
 const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
@@ -3026,6 +3245,71 @@ const PROJECT = {
         content: [`${OFFER} .cds--inline-loading`, `${OFFER} li:nth-child(1) p`, offerButton(1, OFFER_SAYS.restore), offerButton(2, OFFER_SAYS.discard)],
         functions: [
           { name: 'every button of the offer reads and looks off', run: ({ page }) => heldLooksOff(page) },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; hand-over 274, item 6): autosave's notice, standing: the browser's storage refuses every
+      // write of the tab's session (`notKept`), one point drawn, its write refused a second later; the notice shows the
+      // problem, said once through the status region (the journey autosave-notice-heard-once). The state's own checks
+      // reach it: its words' contrast, its icon among the graphics (1.4.11), reflow at 320 px and the root font at 200 %,
+      // text spacing, forced colours, both orientations; the keeps below read its words and its ink under each.
+      name: 'autosave-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: notKept,
+      // CORE-09 stage 3 (group 4): reviewed against the page (PROBE-275, probe-notice-1, 10 Dec 2026): the shell's tree with
+      // the notice first in main, before the Points region (App.tsx puts it before the offer): its icon an image named
+      // "Error", then its title and words as one text, no role of its own; one route of one point, that point selected.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        `  - img "${NOTICE_SAYS.icon}"`,
+        `  - text: ${JSON.stringify(`${NOTICE_SAYS.title} ${NOTICE_SAYS.refused}`)}`,
+        ...pointsColumn('Route 1 (1 point)', { selected: true, points: [['Stop 1', true]] }),
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play" [disabled]',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:00',
+        '    - slider "Timeline"',
+        '    - text: 0:02',
+        `  - paragraph: ${NOTHING_TO_PLAY}`,
+        ...sceneColumn(),
+        '  - status',
+      ].join('\n'),
+      dialogs: [],
+      // CORE-09 stage 3 (group 4): the browser lets writes through again and a second point is drawn: its write lands and
+      // the notice goes (the journey reads that it goes; a partial snapshot cannot show a node absent). Two points, the
+      // second selected, Play on, the timeline 0:04.
+      interactions: [
+        {
+          name: 'a write that lands, the browser letting writes through again',
+          run: async ({ page }) => {
+            await writesRefused(page, false);
+            await tapPreview(page, TAPS[1]);
+            await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 });
+          },
+          snapshot: ['- main:', ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }), '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"', '    - text: 0:04', ...sceneStated(false, '  ')].join('\n'),
+        },
+      ],
+      keeps: {
+        // CORE-09 stage 3 (group 4): the notice's icon, title and words, beside the preview and the scene panel's content.
+        content: [`${NOTICE} svg`, `${NOTICE} .cds--inline-notification__title`, `${NOTICE} .cds--inline-notification__subtitle`, PREVIEW, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          // CORE-09 stage 3 (group 4): one notice, NOTICE_WORDS.title and the problem's words, its icon named "Error"; no
+          // live role and no aria-live in it, no close button nor any control, focus not in it (noticeSays).
+          { name: "the notice: its title and the problem's words, no live role, no close", run: ({ page }) => noticeSays(page) },
+          // CORE-09 stage 3 (group 4): its ink: words 7:1, icon and left edge 3:1; with colours forced the same in a light and
+          // a dark scheme, and its outline (noticeInk).
+          { name: "the notice's words at 7:1, its icon and left edge at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => noticeInk(page) },
         ],
       },
     },
@@ -8984,6 +9268,238 @@ const PROJECT = {
         const ok = 'the rows and the question named each session in the reader\'s zone (America/New_York); Discard asked "Discard this saved session?", naming the session and saying it cannot be brought back; "Cancel" kept it (offered again after a reload) and "Discard" deleted it (not offered after a reload); after Restore an Open asked "Replace your route?", "Keep my route" kept the restored route (0:06, one route of two points) and "Replace" opened the file; with nothing restored the same Open asked nothing; Restore over a point not yet saved to a file wrote it first, and the page loaded again offered that session, whose Restore brought the point back; Restore over a point the browser refused to keep was refused in the offer\'s words, the point left in place';
         record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : ok);
         record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; hand-over 274, item 6; 4.1.3): autosave's problem heard once through the page's one status
+      // region, as walked on the page (PROBE-275, probe-notice-1). The recorder (LIVE_RECORDER, from the page's first
+      // moment) writes down every text of the status region and of every other live region. From the shell, the browser
+      // refusing every write of the tab's session: a point drawn, "Point added", and a second later the write refused:
+      // the notice shows and the status region says the problem's words; a second point, its write refused the same way:
+      // "Point added" only, the problem not said again and the notice still the one; the browser lets writes through, a
+      // third point: its write lands and the notice goes, and nothing more is said of it; refused again, a fourth point:
+      // the problem is news again, said once more and the notice back. The status region says exactly those, in order;
+      // no other live region holds the notice's words, and no live region is in the notice (noticeSays).
+      name: 'autosave-notice-heard-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await page.addInitScript(LIVE_RECORDER);
+        await open('shell');
+        const heard = (n) => page.waitForFunction(([w, k]) => (window.__offerSaid ?? []).filter((t) => t === w).length >= k, [NOTICE_SAYS.refused, n], { timeout: 6000 }).then(() => true, () => false);
+        const notice = (when) => noticeSays(page).then(() => true, (e) => { wrong.push(`${when}: ${e.message}`); return false; });
+        // (1) Refused: the problem said, the notice shown.
+        await writesRefused(page, true);
+        await tapPreview(page, TAPS[0]);
+        if (!(await heard(1))) wrong.push(`the first refused write: the status region never said "${NOTICE_SAYS.refused}"`);
+        await notice('the first refused write');
+        await quiet(page);
+        // (2) Refused again: not said again; the notice stands.
+        await tapPreview(page, TAPS[1]);
+        await page.waitForFunction((w) => (window.__offerSaid ?? []).filter((t) => t === w).length >= 2, NOTICE_SAYS.added, { timeout: 4000 }).catch(() => {});
+        // autosave's 1 s delay, the write's refusal, and room for a second saying to land in the status region.
+        await page.waitForTimeout(3000);
+        await quiet(page);
+        await notice('the second refused write');
+        // (3) A write that lands: the notice goes, nothing said of it.
+        await writesRefused(page, false);
+        await tapPreview(page, DRAG_TO);
+        if (!(await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false))) wrong.push('after a write landed the notice still stood');
+        await page.waitForTimeout(1000);
+        await quiet(page);
+        // (4) Refused once more: said again, the notice back.
+        await writesRefused(page, true);
+        await tapPreview(page, [0.35, 0.3]);
+        if (!(await heard(2))) wrong.push('the problem, back after a write had landed, was not said again');
+        await notice('the problem back');
+        await quiet(page);
+        await writesRefused(page, false);
+        const got = await page.evaluate(() => window.__offerSaid ?? []);
+        const live = await page.evaluate(() => window.__offerLive ?? []);
+        const want = [NOTICE_SAYS.added, NOTICE_SAYS.refused, NOTICE_SAYS.added, NOTICE_SAYS.added, NOTICE_SAYS.added, NOTICE_SAYS.refused];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+        const doubled = live.filter((l) => l.includes(NOTICE_SAYS.refused) || l.includes(NOTICE_SAYS.title));
+        if (doubled.length) wrong.push(`a live region beside the status region held the notice's words: ${JSON.stringify(doubled)}`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `autosave's problem heard once through the status region as it appeared, not again at the next refused write, nothing said as the notice went after a write landed, and said again when it came back; the notice no live region and no other live region holding its words (status ${JSON.stringify(got)})`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6, 265's one journey; 3.3.4, 3.3.6): v3's storage is
+      // the user's data too, autosaves and pictures v3 kept on the same origin; v4 deletes only what the user confirms
+      // (Discard's question), and none of v3's. Before v4 loads, a tab of v3 beside it (V3_TAB, the same origin) writes
+      // every v3 name (V3_KEYS, each value with an accented letter, a NUL and an astral character; the image database
+      // `routePlotter_recoveryImages` with two images; v3's locks on them, held shared) and v4's two sessions (as
+      // `offered`), and reads all of v3's back (V3_READ). v4 then loads, watched from its first moment
+      // (V4_STORAGE_WATCH): "2 saved sessions were found."; Restore on the restorable one, "Saved session restored", and
+      // the transport and the drawn route read (TST-05.1 on the page: the timeline at the restored project's end, 1000
+      // "0:06 of 0:06", one route of two points, and its line and start drawn on the canvas, routeShown); Discard on the
+      // kept one, its question answered "Discard", "Saved session discarded", and it gone from v4's database; a point
+      // drawn and autosave's write let land. Then the tab of v3 reads all of v3's again: every key and value, the
+      // database's version, stores, keys and records byte for byte, the databases named `routePlotter_`, and v3's locks
+      // still held, nothing asked under v3's names; and v4's page called no `clear()` on either storage, touched no key
+      // named `routePlotter_`, opened only `route-plotter-v4.recovery`, deleted no database, asked for locks only under
+      // `route-plotter-v4.`. The transport and route ride on the same rows (CORE-09.A?): a Restore that broke them would
+      // be the user's data put back wrong. Round 2 (review S3): v3's read the same, and v4's calls the same, after v4's
+      // page reloads, and v3's once more after it has left for about:blank.
+      name: 'v3-storage-kept-through-recovery',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, record }) => {
+        const wrong = [];
+        const context = page.context();
+        await context.route(V3_TAB, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en-GB"><title>A tab of v3</title><main><p>A stand-in for a tab of Route Plotter v3.</p></main></html>' }));
+        const v3 = await context.newPage();
+        try {
+          await v3.goto(V3_TAB);
+          const root = process.env.A11Y_ROOT || process.cwd();
+          const fs = process.getBuiltinModule('node:fs'), crypto = process.getBuiltinModule('node:crypto');
+          const golden = fs.readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8');
+          const pngs = [await plainPng(v3, 200, 100, '#3366cc'), await plainPng(v3, 64, 48, '#d55e00')];
+          const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+          const images = pngs.map((b, i) => ({ key: `sha256-${sha(b)}`, width: [200, 64][i], height: [100, 48][i], bytes: [...b] }));
+          const sessions = SESSIONS.map(({ id, savedAt, picture }) => (picture
+            ? { id, savedAt, text: golden.replace(/"images":\[\]}$/, '"images":[{"id":"golden-5","type":"image/png"}]}'), pictures: [{ hash: sha(pngs[0]), name: 'images/1.png' }] }
+            : { id, savedAt, text: golden, pictures: [] }));
+          const keys = V3_KEYS.map((k, i) => [k, JSON.stringify({ v3: i, key: k, text: 'é\u0000😀 routePlotter' })]);
+          await v3.evaluate(V3_SEED, { keys, images, sessions });
+          const before = await v3.evaluate(V3_READ);
+          const seeded = before.local.length === keys.length && before.stores.length === 2 && before.held.length === images.length && before.databases.length === 1;
+          if (!seeded) throw new Error(`v3's storage was not seeded as written: ${JSON.stringify(before).slice(0, 400)}`);
+          // v4 loads, watched.
+          await page.addInitScript(V4_STORAGE_WATCH);
+          await offline({ page });
+          await page.goto('/');
+          await page.locator('header h1').waitFor();
+          await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+          if (!(await comesToWords(page, OFFER_SAYS.found))) wrong.push(`v4 never said "${OFFER_SAYS.found}" (it read "${await said(page)}")`);
+          await quiet(page);
+          // Restore, and TST-05.1 on the page.
+          await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+          if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore never said "${OFFER_SAYS.restored}" (it read "${await said(page)}")`);
+          await quiet(page);
+          if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after Restore the timeline read ${JSON.stringify(await atNow(page))}, not the restored project's end, 1000 "0:06 of 0:06"`);
+          const routes = (await page.locator(ROUTE_OPTION).allTextContents()).map((t) => t.replace(/^\W+/, ''));
+          if (JSON.stringify(routes) !== JSON.stringify(['Route 1(2 points)'])) wrong.push(`after Restore the route list read ${JSON.stringify(routes)}`);
+          await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+          await routeShown(page).catch((e) => wrong.push(`after Restore the route was not drawn: ${e.message}`));
+          // Discard the kept one, confirmed.
+          await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+          const question = page.locator(OFFER_QUESTION);
+          if (!(await question.waitFor({ timeout: 3000 }).then(() => true, () => false))) wrong.push('Discard asked no question');
+          else {
+            await question.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+            if (!(await comesToWords(page, OFFER_SAYS.discarded))) wrong.push(`Discard never said "${OFFER_SAYS.discarded}" (it read "${await said(page)}")`);
+            await quiet(page);
+          }
+          // One edit, and autosave's write let land in v4's own database.
+          await tapPreview(page, [0.35, 0.3]);
+          await page.waitForTimeout(1800);
+          const v4 = await v3.evaluate(() => new Promise((resolve) => {
+            const r = indexedDB.open('route-plotter-v4.recovery');
+            r.onsuccess = () => { const q = r.result.transaction('sessions').objectStore('sessions').getAllKeys(); q.onsuccess = () => { resolve(q.result); r.result.close(); }; };
+            r.onerror = () => resolve(null);
+          }));
+          if (!v4 || v4.includes(SESSIONS[1].id)) wrong.push(`v4's sessions after Discard read ${JSON.stringify(v4)}, still holding the discarded ${SESSIONS[1].id}`);
+          if (!v4?.length) wrong.push('v4 wrote no session of its own into its database');
+          // v3's, read again; v4's own calls. CORE-09 stage 3 (round 2, review S3): read with v4's page open, again after
+          // it reloads (its next start, watched afresh, so a sweep at a start shows), and again once it has gone to
+          // about:blank (its pagehide and unload run; the watch goes with the page, so only v3's own reading is taken).
+          const compare = (after, when) => {
+            for (const part of ['local', 'databases', 'stores', 'held', 'pending']) if (JSON.stringify(after[part]) !== JSON.stringify(before[part])) wrong.push(`${when}, v3's ${part} changed: ${JSON.stringify(before[part]).slice(0, 300)} became ${JSON.stringify(after[part]).slice(0, 300)}`);
+          };
+          const watched = (w, when) => {
+            const cleared = w.storage.filter((c) => c.endsWith('.clear()'));
+            const touched = w.storage.filter((c) => c.includes('routePlotter_'));
+            if (cleared.length) wrong.push(`${when}, v4 called ${cleared.join(', ')}`);
+            if (touched.length) wrong.push(`${when}, v4 touched v3's keys: ${touched.join(', ')}`);
+            if (!w.opened.length || w.opened.some((n) => n !== 'route-plotter-v4.recovery')) wrong.push(`${when}, v4 opened the databases ${JSON.stringify(w.opened)}`);
+            if (w.deleted.length) wrong.push(`${when}, v4 deleted the databases ${JSON.stringify(w.deleted)}`);
+            if (!w.locks.length || w.locks.some((n) => !n.startsWith('route-plotter-v4.'))) wrong.push(`${when}, v4 asked for the locks ${JSON.stringify(w.locks)}`);
+          };
+          compare(await v3.evaluate(V3_READ), 'with v4 open');
+          const w = await page.evaluate(() => window.__v4Storage);
+          watched(w, 'with v4 open');
+          await page.reload();
+          await page.locator('header h1').waitFor();
+          const started = await page.waitForFunction(() => window.__v4Storage?.opened.length > 0 && window.__v4Storage.locks.length > 0, undefined, { timeout: 6000 }).then(() => true, () => false);
+          if (!started) wrong.push('after a reload v4 opened no database or asked for no lock within 6 s');
+          await page.waitForTimeout(1800);
+          compare(await v3.evaluate(V3_READ), 'after v4 reloaded');
+          const again = await page.evaluate(() => window.__v4Storage);
+          watched(again, 'after v4 reloaded');
+          await page.goto('about:blank');
+          await v3.waitForTimeout(500);
+          compare(await v3.evaluate(V3_READ), 'after v4 left');
+          const ok = `v3's ${before.local.length} keys and values, its database ${V3_DATABASE} (${before.stores[0]}; its store's keys and records byte for byte) and its ${before.held.length} held locks were as seeded after v4 offered, restored and discarded, and wrote its own session, again after v4's page reloaded and again after it left; v4 called no clear(), touched no key named routePlotter_ (${w.storage.length} storage calls, then ${again.storage.length} after the reload), opened only ${[...new Set([...w.opened, ...again.opened])].join(', ')}, deleted no database, asked only for locks named route-plotter-v4. (${w.locks.length}, then ${again.locks.length}); after Restore the timeline read 0:06 of 0:06 and the route list one route of two points, drawn`;
+          record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+          record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+        } finally {
+          await v3.close();
+        }
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 2 of group 4, review S4; ENTRIES-mount's CORE-09.A?: Open's notice, then autosave's
+      // problem, then the offer): the notice place with all three standing (the state recovery-offered, the browser then
+      // refusing every write of the tab's session and a point drawn, so the problem shows; then a text file chosen with
+      // Open, so its refusal shows). 1.3.2: the place's three children in that order in the document, drawn top to
+      // bottom, and read in that order in main's tree (Open's alert, the problem's icon and words, the region "Saved
+      // sessions"), all before the region "Points". 2.4.3: from the banner's blank corner Tab meets "Open project",
+      // "Help", Open's "Close" (in its alert), then the offer's six buttons in their rows' order, and nothing in the
+      // problem's box, which has no control.
+      name: 'recovery-notices-in-order',
+      method: 'j-order',
+      rows: ['1.3.2', '2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('recovery-offered');
+        await writesRefused(page, true);
+        await tapPreview(page, TAPS[0]);
+        await page.locator(`.frame__notice > .cds--inline-notification:has(.cds--inline-notification__title:text-is("${NOTICE_SAYS.title}"))`).waitFor({ timeout: 6000 });
+        await choose(page, TEXT_FILE);
+        await alerts(page).first().waitFor({ timeout: 5000 }).catch(() => undefined);
+        const reading = [], focus = [];
+        const place = await page.locator('.frame__notice').evaluate((n, title) => [...n.children].map((c) => {
+          const r = c.getBoundingClientRect();
+          const which = c.getAttribute('role') === 'alert' ? 'Open\'s notice'
+            : c.querySelector('.cds--inline-notification__title')?.textContent === title ? 'the problem'
+              : c.matches('section') && c.querySelector('h2')?.textContent === 'Saved sessions' ? 'the offer' : `${c.tagName.toLowerCase()} ${c.className}`;
+          return { which, top: r.top, bottom: r.bottom };
+        }), NOTICE_SAYS.title);
+        const want = ["Open's notice", 'the problem', 'the offer'];
+        if (JSON.stringify(place.map((p) => p.which)) !== JSON.stringify(want)) reading.push(`the notice place holds ${JSON.stringify(place.map((p) => p.which))}, reviewed ${JSON.stringify(want)}`);
+        place.forEach((p, i) => { if (i && p.top < place[i - 1].bottom - 1) reading.push(`${p.which} starts at ${Math.round(p.top)} px, above the end of ${place[i - 1].which} (${Math.round(place[i - 1].bottom)} px)`); });
+        const tree = (await page.locator('main').ariaSnapshot()).split('\n');
+        const at = (test) => tree.findIndex(test);
+        const lines = [
+          ["Open's alert", at((l) => l === '  - alert:')],
+          ["the problem's icon", at((l) => l === `  - img "${NOTICE_SAYS.icon}"`)],
+          ["the problem's words", at((l) => l.startsWith('  - text: ') && l.includes(NOTICE_SAYS.title))],
+          ['the region "Saved sessions"', at((l) => l === '  - region "Saved sessions":')],
+          ['the region "Points"', at((l) => l === '  - region "Points":')],
+        ];
+        for (const [what, i] of lines) if (i < 0) reading.push(`main's tree held no line for ${what}`);
+        if (lines.every(([, i]) => i >= 0)) lines.forEach(([what, i], k) => { if (k && i <= lines[k - 1][1]) reading.push(`main's tree reads ${what} (line ${i + 1}) before ${lines[k - 1][0]} (line ${lines[k - 1][1] + 1})`); });
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `with Open's refusal, autosave's problem and the offer all standing, the notice place holds them in that order, drawn top to bottom, and main's tree reads Open's alert (line ${lines[0][1] + 1}), the problem's icon and words (${lines[1][1] + 1}, ${lines[2][1] + 1}) and the region "Saved sessions" (${lines[3][1] + 1}) before the region "Points" (${lines[4][1] + 1})`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.mouse.click(1, 1);
+        const met = [];
+        for (let i = 0; i < 9; i++) {
+          await page.keyboard.press('Tab');
+          met.push(await page.evaluate((title) => {
+            const e = document.activeElement, c = e?.closest('.frame__notice > *');
+            const where = !c ? 'outside the notice place' : c.getAttribute('role') === 'alert' ? "in Open's notice" : c.querySelector('.cds--inline-notification__title')?.textContent === title ? 'in the problem' : c.matches('section') ? `in the offer's row ${[...c.querySelectorAll('li')].findIndex((li) => li.contains(e)) + 1}` : 'elsewhere in the notice place';
+            return `"${e?.getAttribute('aria-label') ?? e?.textContent?.trim() ?? ''}" ${where}`;
+          }, NOTICE_SAYS.title));
+        }
+        const reviewed = ['"Open project" outside the notice place', '"Help" outside the notice place', `"Close" in Open's notice`, ...[1, 2].flatMap((r) => [...(r === 1 ? ['Restore'] : []), 'Keep for later', 'Discard'].map((b) => `"${b}" in the offer's row ${r}`))];
+        // The second row (a kept session) has no Restore, so Tab meets eight in the place and the banner; the ninth press
+        // goes on past the offer.
+        const first = met.slice(0, reviewed.length);
+        if (JSON.stringify(first) !== JSON.stringify(reviewed)) focus.push(`Tab met ${JSON.stringify(first)}, reviewed ${JSON.stringify(reviewed)}`);
+        if (met.some((m) => m.endsWith('in the problem'))) focus.push('Tab met a control in the problem\'s box');
+        if (met[reviewed.length]?.includes('notice place') && !met[reviewed.length].includes('outside')) focus.push(`after the offer Tab met ${met[reviewed.length]}`);
+        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `from the banner's corner Tab met ${reviewed.join(', ')}, then ${met[reviewed.length]}: Open's notice before the offer, nothing in the problem's box`);
       },
     },
   ],

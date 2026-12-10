@@ -27,15 +27,19 @@
 //    the page's accessibility run measures the title and text on that background, and the red icon and left edge
 //    against it (non-text, 3:1).
 // 6. Forced colours: Carbon draws an outline round the box (its high-contrast-mode 'outline') and the system colours
-//    replace the inverse background and white text. The page must check the box's edge shows, the text is readable,
-//    and whether the icon's filled mark survives; the title says "not kept" in words, so the icon carries nothing the
-//    words do not.
+//    replace the inverse background and white text. Carbon pairs them badly: its box SelectedItem, its words and left
+//    edge the browser's CanvasText, its icon left red, so in a dark scheme the words were 1.49:1 (CORE-09 stage 3:
+//    measured, sub-chat 275 group 4 round 2). Its own look (noticeLook.css, `.recovery-notice`) draws the box in
+//    Canvas and its words, left edge and icon in CanvasText, a pair in every scheme; the page measures it in a light
+//    and a dark one (`noticeInk`). The title says "not kept" in words, so the icon carries nothing the words do not.
 // 7. Drawn from autosave's state by `useSyncExternalStore`, with the same `read` for the server's render, so Node draws
 //    it, as Open's notice and the offer are. The problem's words are drawn as text, never as markup.
 import { InlineNotification } from '@carbon/react';
 import { useSyncExternalStore } from 'react';
 import type { Autosave } from './autosave';
 import { NOTICE_WORDS } from './noticeLogic';
+// CORE-09 stage 3: the notice's own look with colours forced (point 6).
+import './noticeLook.css';
 
 /**
  * No role at all (point 4): Carbon's default, "status", applies only to undefined, and React writes no null. Spread,
@@ -59,6 +63,7 @@ export function AutosaveNotice({ autosave }: AutosaveNoticeProps) {
     <InlineNotification
       {...NO_ROLE}
       kind="error"
+      className="recovery-notice"
       hideCloseButton
       title={NOTICE_WORDS.title}
       subtitle={problem}
