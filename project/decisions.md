@@ -25,6 +25,12 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-10 — CORE-09 — Restore holds the editor by CORE-12's held edit until it ends, on the owner's answer
+**Decision:** The recovery offer's Restore opens the store's gesture (`store.begin`, CORE-12's held edit) before anything else and lets it go only when Restore ends, on every path; meanwhile an edit, Undo or Redo is refused with `gesture-open`, worded "Another change is in progress. Finish it, then try again."; a change already held refuses the Restore in those words; an Open meanwhile ends the hold, and the Restore then restores nothing, gives the tab its session back and leaves the row restorable (`OFFER_WORDS.openedMeanwhile`). No second lock is built (`src/editor/recovery/offerLogic.ts`, point 4).
+**Rationale:** Codex round 1 of 7 at #244 (revise) found an edit made while Restore was pending lost, with Undo answering `nothing-to-undo`. The owner chose, by question card on 2026-12-10, verbatim: "Lock editing during Restore (Recommended)". Built by sub-chat 277 (`400b1b3`, hand-over `HANDOVER-277-core-09-s3.md` in the lane), proved in `offerLogic.test.ts` by Codex's case, each test red without the mend; a cold review found nothing blocking. Two of its lows stand: a selection made during a Restore that fails is put back by the gesture's `cancel`, and a refused Restore's row keeps the words until the next answer. Round 1's named limits not mended are wishes CORE-09.1 to CORE-09.5.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-10 — DEF-102 — Open's notice in dark forced colours filed as a small item of its own, for a lane chat to build
 **Decision:** FINDING-275 becomes DEF-102 under Phase 7: Open's notice takes the forced-colours rule autosave's notice has (the finding's option 1), with a keep check in a light and a dark scheme and a planted fault; a lane chat builds it, not the drive. Because the owner answered "Own small item (Recommended)" on 2026-12-10.
 **Rationale:** Sub-chat 275 measured Open's refusal with colours forced in a dark scheme: words and edge 1.49:1, icon 2.25:1, the Close ring 1.04:1, where Carbon maps the box to `SelectedItem` and leaves the words to `CanvasText`. `src/editor/shell/` was outside CORE-09's paths, so it reported and did not mend. Filed under Phase 7 beside CORE-09, whose stage 3 holds the model rule.
