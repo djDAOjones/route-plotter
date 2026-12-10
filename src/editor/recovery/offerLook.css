@@ -36,9 +36,12 @@
 }
 
 /* 1.4.8: a row's name and what recovery says of it are two paragraphs, a paragraph apart (1.5 times the line), and no
-   paragraph of the offer runs past 80 characters a line (it ran about 133 in the 1,216 px notice place). */
+   paragraph of the offer runs past 80 characters a line (it ran about 133 in the 1,216 px notice place). CORE-09 stage
+   3 (sub-chat 276): 45ch, not 60ch. At 60ch a line held 84.9 characters of IBM Plex Sans on macOS (the check counted
+   79.3) and the check counted about 86 on CI's Linux; at 45ch a line holds 64 in IBM Plex Sans and 45 to 67 in Arial,
+   Helvetica Neue, Verdana, Georgia, Times New Roman and Menlo (PROBE-276/probe-width-45ch.txt). */
 .recovery-offer p {
-  max-inline-size: 60ch;
+  max-inline-size: 45ch;
 }
 .recovery-offer p:has(+ p) {
   margin-block-end: 1.5lh;
