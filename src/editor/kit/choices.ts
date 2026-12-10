@@ -3,6 +3,8 @@
 // value held (controls.ts, point 1): what it shows is read each time it is asked. A pick is an edit of one, begun, set
 // and committed at once, so it is one undo step, and none when it picks what is held (the store's rule, D170). A pick
 // the control cannot take is refused in words a field can show, and nothing changes.
+// CORE-12, stage 4: a colour may also follow another colour, such as a head in its line's colour (D296, the owner's
+// criterion 4): the setting then holds FOLLOW, a word and never a hex, and the control offers it first, by name.
 import { editOfOne, type Result, type Setting } from './controls';
 
 /** What a control says while the selected stops hold different values (the house’s UI standards, multi-edit controls). */
@@ -79,33 +81,59 @@ export interface Swatch {
   readonly name: string;
 }
 
+/**
+ * What a colour setting holds while it follows another colour rather than holding its own, such as a head drawn in its
+ * line's colour (D296): a word, never a hex, so it can never be taken for a colour the model saves. The setting's
+ * fitter turns it into the model's own words (the head's `headColourFrom`, stage 5's marker `colourFrom`).
+ */
+export const FOLLOW = 'follow';
+
+/**
+ * The option, offered before the swatches, that follows another colour: its name, shown and said (such as "Line’s
+ * colour"), and the colour it follows now, to fill its chip, undefined when there is none. The caller gives both, so
+ * one control serves the head's choice and the marker's alike.
+ */
+export interface Follow {
+  readonly name: string;
+  readonly hex?: string | undefined;
+}
+
 export interface Colour {
-  /** The colour held now and the swatch that is it (null when none is), or undefined when there is none to show. */
-  shown(): { readonly hex: string; readonly swatch: Swatch | null } | undefined;
-  /** The colour in words, for the line under the swatches: its hex and swatch name, or what stands for none. */
+  /**
+   * The colour held now and the swatch that is it (null when none is); null while it follows (FOLLOW held), so no
+   * swatch is picked; undefined when there is none to show.
+   */
+  shown(): { readonly hex: string; readonly swatch: Swatch | null } | null | undefined;
+  /** The colour in words, for the line under the swatches: its hex and swatch name, the follow option's name, or what stands for none. */
   said(): string;
-  /** Picks `hex`: refused, changing nothing, when it is not `#` and six hex digits. */
+  /** Picks `hex`, or FOLLOW where the colour may follow: refused, changing nothing, when it is neither. */
   choose(hex: string): Result;
 }
 
-/** A colour for `setting`, offered as `swatches`; any colour the model saves may be held, a swatch or not. */
-export function createColour(setting: Setting<string>, swatches: readonly Swatch[]): Colour {
+/**
+ * A colour for `setting`, offered as `swatches`; any colour the model saves may be held, a swatch or not. Given
+ * `follow`, it may also follow another colour (FOLLOW held); without it, FOLLOW is refused as any other word is.
+ */
+export function createColour(setting: Setting<string>, swatches: readonly Swatch[], follow?: Follow): Colour {
   const same = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
   const shown = (): ReturnType<Colour['shown']> => {
     const hex = setting.read();
     if (hex === undefined) return undefined;
+    if (follow !== undefined && hex === FOLLOW) return null;
     return { hex, swatch: swatches.find((each) => same(each.hex, hex)) ?? null };
   };
   return {
     shown,
     said: () => {
+      if (follow !== undefined && setting.read() === FOLLOW) return follow.name;
       const now = shown();
-      if (now === undefined) return unheldWords(setting);
+      if (now === undefined || now === null) return unheldWords(setting);
       return now.swatch === null ? now.hex.toLowerCase() : `${now.swatch.name}, ${now.hex.toLowerCase()}`;
     },
     // The colour held, in whatever case, picked again is kept as it is spelt, so it is no step (D170); a mix holds
-    // none, so a pick sets every stop.
+    // none, so a pick sets every stop. FOLLOW picked while held is no step either: the fitter's edit sets what is held.
     choose: (hex) => {
+      if (follow !== undefined && hex === FOLLOW) return editOfOne(setting, FOLLOW);
       if (!HEX.test(hex)) return { ok: false, why: NOT_A_COLOUR };
       const held = setting.read();
       return editOfOne(setting, held !== undefined && same(held, hex) ? held : hex.toLowerCase());

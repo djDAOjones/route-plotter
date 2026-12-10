@@ -9,9 +9,12 @@
 // point 2). The store's Opens are counted from `heed`, the one call that hears an Open as an Open (D327): the store's
 // Open is the only thing that replaces the project it holds (the page's "Open project" today; whatever comes to
 // replace it later, a new project or a recovered one, is told here only if it goes through that Open), and an edit,
-// an Undo and a Redo never raise the count. Only these settings say it: the shell's own fitters for a route and a
-// stop (src/editor/shell/settings.ts) name no opening yet, so a number field over one of those keeps its typed text
-// across an Open until its panel does as `fittedOf` does.
+// an Undo and a Redo never raise the count.
+// CORE-12, stage 4: the count is now the store's, not the scene panel's: `withOpening` keeps one heeder a store for
+// the scene's settings and the route's (routeSections.ts, `routeFittedOf`) alike, so both say the same opening. The
+// shell's bare fitters (src/editor/shell/settings.ts) still name none: a stop's fields (`stopSetting`), and a
+// `routeSetting` or `sceneSetting` made outside these panels, keep their typed text across an Open until their panel
+// wraps them as these are.
 import type { ReactNode } from 'react';
 import type { Scene } from '../../core/model/scene';
 import type { Setting } from '../kit/controls';
@@ -44,19 +47,20 @@ export interface SceneSection {
   readonly draw: (fitted: Fitted) => ReactNode;
 }
 
-const FITTED = new WeakMap<Store, Fitted>();
+/** Each store's count of Opens, read by every setting `withOpening` makes over it. */
+const OPENINGS = new WeakMap<Store, () => number>();
 
 /**
- * The one set of settings for `store`: made the first time they are asked for and kept. Making them heeds the store,
- * to count its Opens, and never stops: one heeder a store, for the store's life, gone with it. Each setting's
- * `subscribe` heeds too, and stops when its listener stops.
+ * How many projects `store` has opened, read now: one heeder a store counts them, made the first time it is asked for
+ * and kept for the store's life, gone with it. One for the scene's settings and the route's alike, so a scene field
+ * and a route field never disagree about which opening they are read from.
  */
-export function fittedOf(store: Store): Fitted {
-  const found = FITTED.get(store);
+function openingsOf(store: Store): () => number {
+  const found = OPENINGS.get(store);
   if (found !== undefined) return found;
   let opening = 0;
-  // Heeded before any setting below can be subscribed to, and those that heed are told in the order they asked: so
-  // the count has risen by the time a setting's own listener is told of the Open.
+  // Heeded before any setting `withOpening` makes can be subscribed to, and those that heed are told in the order they
+  // asked: so the count has risen by the time a setting's own listener is told of the Open.
   // Until then, inside the store's own telling of that Open, the store holds the opened project and the count is
   // still the old one: a field's commit made there would enter text typed for the project that is gone. Not
   // reachable on the page today because nothing commits or moves focus inside that telling (React's listeners only
@@ -64,31 +68,48 @@ export function fittedOf(store: Store): Fitted {
   store.heed((heard) => {
     if (heard.kind === 'open') opening += 1;
   });
-  /**
-   * The shell's setting, saying its opening as well. The store's subscribers are told of an Open before those that
-   * heed, so before the count has risen; the listener is therefore told once more after it, or a control whose value
-   * the Open left the same would never be drawn again.
-   */
+  const read = () => opening;
+  OPENINGS.set(store, read);
+  return read;
+}
+
+/**
+ * The shell's `setting` over `store`, saying its opening as well (FINDING-269), so a number field over it gives up
+ * text typed for a project since replaced. The store's subscribers are told of an Open before those that heed, so
+ * before the count has risen; the listener is therefore told once more after it, or a control whose value the Open
+ * left the same would never be drawn again. Each setting's `subscribe` heeds too, and stops when its listener stops.
+ */
+export function withOpening<V>(store: Store, setting: Setting<V>): Setting<V> {
+  const opening = openingsOf(store);
+  return {
+    ...setting,
+    opening,
+    subscribe: (listener) => {
+      const quit = setting.subscribe(listener);
+      const deaf = store.heed((heard) => {
+        if (heard.kind === 'open') listener();
+      });
+      return () => {
+        quit();
+        deaf();
+      };
+    },
+  };
+}
+
+const FITTED = new WeakMap<Store, Fitted>();
+
+/**
+ * The one set of settings for `store`: made the first time they are asked for and kept. Each says which opening of a
+ * project it is read from (`withOpening`).
+ */
+export function fittedOf(store: Store): Fitted {
+  const found = FITTED.get(store);
+  if (found !== undefined) return found;
   const fit = <M extends keyof SceneSettings, K extends keyof SceneSettings[M]>(
     module: M,
     key: K,
-  ): Setting<SceneSettings[M][K]> => {
-    const setting = sceneSetting(store, module, key);
-    return {
-      ...setting,
-      opening: () => opening,
-      subscribe: (listener) => {
-        const quit = setting.subscribe(listener);
-        const deaf = store.heed((heard) => {
-          if (heard.kind === 'open') listener();
-        });
-        return () => {
-          quit();
-          deaf();
-        };
-      },
-    };
-  };
+  ): Setting<SceneSettings[M][K]> => withOpening(store, sceneSetting(store, module, key));
   const fitted: Fitted = {
     background: {
       showImage: fit('background', 'showImage'),

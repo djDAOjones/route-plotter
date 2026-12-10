@@ -7,9 +7,13 @@
 // the line under it, tied by `aria-describedby` (UI-06 B-06, J-21). The colour held is said in words under the swatches
 // (its swatch's name and hex, its hex alone when it is no swatch, "Mixed" for stops that differ), so a colour no swatch
 // is, or a mix, which leaves every swatch unpicked, is never shown as nothing (the house’s UI standards, palette controls).
+// CORE-12, stage 4: given `follow`, the group's first radio follows another colour (D296, the owner's criterion 4: the
+// head's colour "offers 'Line's colour', worded as such"). Its name is its visible text, beside a chip filled with the
+// colour it follows now, so the words said and the words seen are one (WCAG 2.5.3); it is checked while FOLLOW is held,
+// and it is a 44 px target with the swatches' picked and focus rings, as each swatch is.
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import './swatchLook.css';
-import { createColour, heldOf, refusalOf, type Swatch } from './choices';
+import { createColour, FOLLOW, heldOf, refusalOf, type Follow, type Swatch } from './choices';
 import type { Setting } from './controls';
 
 export interface SettingColourProps {
@@ -20,11 +24,13 @@ export interface SettingColourProps {
   readonly swatches: readonly Swatch[];
   /** The line under it, read with it: "as route", or why it cannot change. */
   readonly help?: string;
+  /** The option first in the group that follows another colour, such as the line's: its visible name and the colour it fills its chip with. */
+  readonly follow?: Follow;
 }
 
-/** A colour for `setting`, picked from `swatches`. */
-export function SettingColour({ id, labelText, setting, swatches, help }: SettingColourProps) {
-  const colour = useMemo(() => createColour(setting, swatches), [setting, swatches]);
+/** A colour for `setting`, picked from `swatches`, or following another colour first when `follow` is given. */
+export function SettingColour({ id, labelText, setting, swatches, help, follow }: SettingColourProps) {
+  const colour = useMemo(() => createColour(setting, swatches, follow), [setting, swatches, follow]);
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useMemo(() => heldOf(setting), [setting]);
   const held = useSyncExternalStore(subscribe, read, read);
@@ -42,6 +48,19 @@ export function SettingColour({ id, labelText, setting, swatches, help }: Settin
       aria-describedby={describedBy.join(' ') || undefined}>
       <legend className="cds--label">{labelText}</legend>
       <div className="rp-swatches__row">
+        {follow === undefined ? null : (
+          <label className="rp-swatch rp-swatch--follow">
+            <input
+              type="radio"
+              name={id}
+              value={FOLLOW}
+              checked={held.value === FOLLOW}
+              onChange={() => setProblem(refusalOf(colour.choose(FOLLOW)))}
+            />
+            <span className="rp-swatch__chip" style={follow.hex === undefined ? undefined : { backgroundColor: follow.hex }} />
+            <span className="rp-swatch__text">{follow.name}</span>
+          </label>
+        )}
         {swatches.map((swatch) => (
           <label key={swatch.hex} className="rp-swatch" title={swatch.name}>
             <input

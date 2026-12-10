@@ -5,15 +5,26 @@
    gap in the background, then 2 px of border-inverse), focus is Carbon's focus ring outside it (2 px clear, then
    2 px of the focus token), drawn as an outline, which forced colours keep. In forced colours the chip keeps its own
    colour (forced-color-adjust: none, else every swatch would be the same), its edge and picked ring take CanvasText
-   and Canvas, and focus takes Highlight (choiceControls.test.ts reads these rules). */
+   and Canvas, and focus takes Highlight (choiceControls.test.ts reads these rules).
+   CORE-12, stage 4: the option that follows another colour (rp-swatch--follow) is a swatch with its name beside its
+   chip: as tall, at least as wide, and with the same picked and focus rules, as its chip follows its radio as a swatch's
+   does. Its text is Carbon's primary text; in forced colours it stays system text, CanvasText (followColour.test.ts).
+   PROBE-279 (the cold review's point 1, WCAG 2.4.13): its focus ring goes round the whole option, chip and name, as
+   the option is the target, not round its chip alone; the plain swatches' ring is unchanged. */
 .rp-swatches__row { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-02, 0.25rem); }
 .rp-swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
 .rp-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .rp-swatch__chip { inline-size: 32px; block-size: 32px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
 .rp-swatch input:checked + .rp-swatch__chip { box-shadow: inset 0 0 0 2px var(--cds-background, #ffffff), inset 0 0 0 4px var(--cds-border-inverse, #161616); }
 .rp-swatch input:focus-visible + .rp-swatch__chip { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+.rp-swatch--follow { inline-size: auto; min-inline-size: 44px; gap: var(--cds-spacing-03, 0.5rem); padding-inline: 6px var(--cds-spacing-03, 0.5rem); }
+.rp-swatch--follow:has(input:focus-visible) { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
+.rp-swatch--follow input:focus-visible + .rp-swatch__chip { outline: none; }
+.rp-swatch__text { color: var(--cds-text-primary, #161616); font-size: var(--cds-body-compact-01-font-size, 0.875rem); line-height: var(--cds-body-compact-01-line-height, 1.28572); }
 @media (forced-colors: active) {
   .rp-swatch__chip { forced-color-adjust: none; border-color: CanvasText; }
   .rp-swatch input:checked + .rp-swatch__chip { box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px CanvasText; }
   .rp-swatch input:focus-visible + .rp-swatch__chip { outline-color: Highlight; }
+  .rp-swatch__text { color: CanvasText; }
+  .rp-swatch--follow:has(input:focus-visible) { outline-color: Highlight; }
 }

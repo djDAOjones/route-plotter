@@ -43,3 +43,18 @@
 .panel__section .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement {
   color: #a2191f;
 }
+/* CORE-12, stage 4: the route panel's container takes focus when the route shown changes under focus and the new
+   route has no control with the id that held it (RoutePanel.tsx); its ring is Carbon's focus token outside it, as a
+   control's, and in forced colours the system's Highlight. Its line with no route selected is body text, unspaced. */
+.route-panel:focus-visible {
+  outline: 2px solid var(--cds-focus, #0f62fe);
+  outline-offset: 2px;
+}
+.route-panel__none {
+  margin: 0;
+}
+@media (forced-colors: active) {
+  .route-panel:focus-visible {
+    outline-color: Highlight;
+  }
+}
