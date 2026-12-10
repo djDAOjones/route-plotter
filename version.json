@@ -1,13 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.29",
-  "preview": 29,
-  "source": "0b0b3969e2630c5222bdc0138181f4eb877757c9",
-  "published": "2026-12-09T14:47:36Z",
+  "version": "4.0.0-preview.30",
+  "preview": 30,
+  "source": "91685b3f968f5dab4e90eef6c76cf98a1c2d8b73",
+  "published": "2026-12-10T10:37:39Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "REFRESH-514 — the project runs pm-skills 5.1.4, canon's build 07dc1f5: the stamp and five tools replaced (the landing, settings generator, ledger, migration and drive tools), the accessibility pack's four tools kept by decision, nothing under project/ written and no settings file, by pull request (2026-12-09)",
-    "TST-18 — the drawing property's limits test, about 2.6 s alone, has a 60 s timeout, so a loaded machine no longer fails it by chance; no case, run count or assertion changed, by pull request (2026-12-09)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
