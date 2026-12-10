@@ -1,14 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.30",
-  "preview": 30,
-  "source": "91685b3f968f5dab4e90eef6c76cf98a1c2d8b73",
-  "published": "2026-12-10T10:37:39Z",
+  "version": "4.0.0-preview.31",
+  "preview": 31,
+  "source": "6967995e57be66fc45f8d14c06092ad2ebc5fc79",
+  "published": "2026-12-10T17:02:38Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
+    "Nothing in the app changes. After merging, `git -C ~/Code/route-plotter pull --ff-only` on `main` leaves that checkout clean (its working files already equal these)."
   ]
 }
