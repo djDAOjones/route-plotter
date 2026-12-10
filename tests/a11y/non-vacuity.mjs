@@ -19,7 +19,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // STACK-08 (brief 169): the pack's other nine pages, so all 14 run (Joe, 27 Nov: "the pack's other known-bad pages run
 // in `a11y:known-bad`").
 const PAGES = ['contrast-5', 'target-30', 'aside-miscount', 'aside-control', 'canvas-undeclared', 'unnamed-button', 'unlabelled-input',
-  'dialog-trap', 'dialog-drop', 'timed-keys', 'reflow-320', 'spacing-clip', 'sticky-focus', 'motion'];
+  'dialog-trap', 'dialog-drop', 'timed-keys', 'reflow-320', 'spacing-clip', 'sticky-focus', 'focus-below', 'motion'];
 const { pages } = JSON.parse(readFileSync(join(ROOT, 'tests/a11y/known-bad/known-bad.json'), 'utf8'));
 
 // One known-bad page through the gate: what it should have done, against what its report recorded.

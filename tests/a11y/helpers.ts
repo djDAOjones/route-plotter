@@ -693,7 +693,15 @@ export async function focusStep(page: Page) {
     const points: number[][] = [];
     for (let x = r.x + 0.5; x < r.x + r.width; x += step) for (let y = r.y + 0.5; y < r.y + r.height; y += step) points.push([x, y]);
     for (const [x, y] of [[r.x + r.width - 0.5, r.y + 0.5], [r.x + 0.5, r.y + r.height - 0.5], [r.x + r.width - 0.5, r.y + r.height - 0.5]]) points.push([x, y]);
-    const hits = points.map(([x, y]) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h) || h.contains(e)); });
+    // CORE-09 stage 3 (round 3 of sub-chat 275): a point less than 1 px past the window's edge is moved onto the edge's
+    // last pixel before it is hit-tested; any point further out is tested where it is, and so still reads as hidden.
+    // elementFromPoint reads a point past the edge as nothing, and the browser scrolls a focused control in by whole
+    // pixels, so a control on a fractional offset (Skip to start, its box to 800.33 in a window 800 high, below the
+    // recovery offer) kept its last third of a pixel past the edge and read as partly hidden by author content. Round
+    // 2 held every point inside the window, which let a control wholly or partly outside it pass (review M1).
+    // (elementFromPoint rounds: Skip to start's last row of points, at y 799.8, already read as nothing.)
+    const edge = (v: number, most: number) => (v > most - 1 && v < most + 1 ? most - 1 : v < 0 && v > -1 ? 0 : v);
+    const hits = points.map(([x, y]) => { const h = document.elementFromPoint(edge(x, innerWidth), edge(y, innerHeight)); return !!h && (h === e || e.contains(h) || h.contains(e)); });
     return { el: e.id ? `#${e.id}` : e.tagName.toLowerCase(), x: r.x, y: r.y, w: r.width, h: r.height, hits };
   });
   if (!box) return null;

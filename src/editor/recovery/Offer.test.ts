@@ -49,7 +49,8 @@ describe('RecoveryOffer, as it draws', () => {
 
   it('is one region named by its heading, and no dialog (point 2)', () => {
     const html = draw({ sessions: SESSIONS });
-    const title = /<section aria-labelledby="([^"]+)">/.exec(html)?.[1];
+    // CORE-09 stage 3 (round 2): the section carries its look's class (offerLook.css) before its name.
+    const title = /<section class="recovery-offer" aria-labelledby="([^"]+)">/.exec(html)?.[1];
     expect(title).toBeDefined();
     expect(html).toContain(`<h2 id="${String(title)}">Saved sessions</h2>`);
     expect(html).not.toMatch(/role="dialog"|cds--modal/);

@@ -29,6 +29,8 @@ import { useEffect, useId, useMemo, useRef, useSyncExternalStore, type CSSProper
 import { flushSync } from 'react-dom';
 import { Dialog } from '../kit/Dialog';
 import { OFFER_WORDS, type Offer } from './offerLogic';
+// CORE-09 stage 3: the offer's own look (contrast, text blocks, buttons held off while an answer is in hand).
+import './offerLook.css';
 
 export interface RecoveryOfferProps {
   readonly offer: Pick<Offer, 'read' | 'subscribe' | 'look' | 'restore' | 'keep' | 'askDiscard' | 'answerDiscard'>;
@@ -95,7 +97,7 @@ export function RecoveryOffer({ offer, fallback, timeZone }: RecoveryOfferProps)
   const off = busy === null ? undefined : true;
   const askedAbout = state.sessions.find((session) => session.id === asking) ?? null;
   return (
-    <section aria-labelledby={`${base}-title`}>
+    <section className="recovery-offer" aria-labelledby={`${base}-title`}>
       <h2 id={`${base}-title`}>{OFFER_WORDS.title}</h2>
       {state.looking ? <InlineLoading description={OFFER_WORDS.looking} aria-live="polite" /> : null}
       {state.failed === null ? null : (
