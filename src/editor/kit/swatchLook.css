@@ -18,7 +18,14 @@
    drawn as the swatch, with its own 2 px edge in border-inverse (3:1 or more on Carbon's surfaces), so the box pressed,
    focused and seen are one; a swatch's chip fills the radio inside that edge, with no edge of its own, and the picked
    ring stays inside the chip, the focus ring outside the radio. "Line's colour" is a bordered option round its chip
-   (a smaller chip, which keeps its own edge) and its words. In forced colours the radio's edge takes CanvasText. */
+   (a smaller chip, which keeps its own edge) and its words. In forced colours the radio's edge takes CanvasText.
+   Sub-chat 284 (Codex round 1 of CORE-12's landing, blocking; wish CORE-12.7; WCAG 3.3.1): a pick refused (another
+   change held open, as a slider's drag holds one) puts its words in the .cds--form-requirement under the swatches,
+   which the radio group's aria-describedby names. Carbon hides that element (display: none) unless it follows a
+   control of its own marked [data-invalid], which the group is not, so a sighted user saw nothing. It is shown here as
+   switchLook.css shows the switch's (FINDING-271): block, Carbon's own type and 4 px above it, at most 200 px high and
+   60ch wide, in the panel's ink for refused words, red 70 #a2191f, 7.8:1 on the page's white (Carbon's red 60 is
+   5.0:1); with colours forced, the system's text colour. It is in the page only while there is a refusal. */
 .rp-swatches__row { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-02, 0.25rem); }
 .rp-swatch { display: inline-flex; inline-size: 44px; block-size: 44px; }
 .rp-swatch__radio { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; cursor: pointer; }
@@ -28,11 +35,24 @@
 .rp-swatch--follow { inline-size: auto; min-inline-size: 44px; }
 .rp-swatch--follow .rp-swatch__radio { gap: var(--cds-spacing-03, 0.5rem); padding-inline: 4px var(--cds-spacing-03, 0.5rem); }
 .rp-swatch--follow .rp-swatch__chip { flex: none; align-self: center; inline-size: 28px; block-size: 28px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
-.rp-swatch__text { color: var(--cds-text-primary, #161616); font-size: var(--cds-body-compact-01-font-size, 0.875rem); line-height: var(--cds-body-compact-01-line-height, 1.28572); }
+.rp-swatch__text {
+  color: var(--cds-text-primary, #161616);
+  font-size: var(--cds-body-compact-01-font-size, 0.875rem);
+  line-height: var(--cds-body-compact-01-line-height, 1.28572);
+}
+.rp-swatches > .cds--form-requirement {
+  display: block;
+  overflow: visible;
+  max-block-size: 12.5rem;
+  max-inline-size: 60ch;
+  font-weight: 400;
+  color: #a2191f;
+}
 @media (forced-colors: active) {
   .rp-swatch__radio { border-color: CanvasText; }
   .rp-swatch__chip { forced-color-adjust: none; border-color: CanvasText; }
   .rp-swatch__radio[aria-checked="true"] .rp-swatch__chip { box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px CanvasText; }
   .rp-swatches .rp-swatch__radio:focus-visible { outline-color: Highlight !important; }
   .rp-swatch__text { color: CanvasText; }
+  .rp-swatches > .cds--form-requirement { color: CanvasText; }
 }

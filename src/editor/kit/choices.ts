@@ -150,15 +150,28 @@ export function createColour(setting: Setting<string>, swatches: readonly Swatch
  * WAI-ARIA's radio group pattern has them. From the radio at `at` of `count`, ArrowRight and ArrowDown go to the next,
  * ArrowLeft and ArrowUp to the one before, each round from the end to the start, and Home and End to the first and the
  * last, each picking the radio it reaches; Space picks the one focused. Null when the key is not the group's: any other
- * key, a chord (Undo's among them, which stays the page's), or any key while the group is disabled.
+ * key, a chord (Undo's among them, which stays the page's), a key while an input method composes, or any key while
+ * the group is disabled.
  */
 export function radioKey(
-  press: { readonly key: string; readonly altKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean },
+  press: {
+    readonly key: string;
+    readonly altKey: boolean;
+    readonly ctrlKey: boolean;
+    readonly metaKey: boolean;
+    readonly isComposing?: boolean;
+    readonly keyCode?: number;
+    readonly nativeEvent?: { readonly isComposing?: boolean };
+  },
   at: number,
   count: number,
   disabled: boolean,
 ): { readonly focus: number | null; readonly pick: number } | null {
   if (disabled || count <= 0 || press.altKey || press.ctrlKey || press.metaKey) return null;
+  // Sub-chat 284 (Codex round 1, a named limit): a key an input method is composing with (isComposing, or key code 229
+  // where a browser marks it so) is the input method's, as the house's composition rule has it, never a pick.
+  // React's event carries the flag on its native event.
+  if (press.isComposing === true || press.nativeEvent?.isComposing === true || press.keyCode === 229) return null;
   if (press.key === ' ') return { focus: null, pick: at };
   const next = (step: number): { readonly focus: number; readonly pick: number } => {
     const to = (((at + step) % count) + count) % count;

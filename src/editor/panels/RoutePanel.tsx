@@ -1,7 +1,7 @@
 // CORE-12, stage 4: the route panel's frame, as the scene panel's (ScenePanel.tsx) for the route selected: each
 // section the catalogue lists for a route is a `<section>` named by a real `<h3>`, handed that route's settings
-// (routeSections.ts) and never the store, inside the page's announcer. It is not on the page yet (App.tsx does not
-// mount it): the stage that places it mounts it.
+// (routeSections.ts) and never the store, inside the page's announcer. App.tsx mounts it in the Settings region,
+// above the scene's sections (stage 4, sub-chat 280).
 // - With no route selected, or the one selected gone, it draws one line saying what to do, in the same container.
 // - Its contents are keyed by the route's id, so a route's controls are made afresh for another route: text typed in a
 //   field and not entered is never carried to another route's field (it is given up, as an Open gives it up).

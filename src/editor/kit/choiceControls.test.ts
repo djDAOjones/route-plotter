@@ -135,6 +135,10 @@ describe('a colour’s swatches, one Tab stop with native radios’ keys', () =>
 
   it('the arrows move to the next or the one before, round at the ends, and pick it; Home and End the first and last', () => {
     expect(radioKey(press('ArrowRight'), 0, 3, false)).toEqual({ focus: 1, pick: 1 });
+    // Sub-chat 284: a key an input method is composing with is not the group's.
+    expect(radioKey({ ...press('ArrowRight'), isComposing: true }, 0, 3, false)).toBeNull();
+    expect(radioKey({ ...press(' '), keyCode: 229 }, 0, 3, false)).toBeNull();
+    expect(radioKey({ ...press('Home'), nativeEvent: { isComposing: true } }, 2, 3, false)).toBeNull();
     expect(radioKey(press('ArrowDown'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
     expect(radioKey(press('ArrowLeft'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
     expect(radioKey(press('ArrowUp'), 2, 3, false)).toEqual({ focus: 1, pick: 1 });

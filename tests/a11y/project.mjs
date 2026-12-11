@@ -10116,6 +10116,170 @@ const PROJECT = {
       },
     },
     {
+      // 3.3.1 (sub-chat 284, Codex round 1 of CORE-12's landing, blocking; wish CORE-12.7): a pick of the route
+      // panel's Colour refused while a slider's drag is held open is identified in words shown under the swatches.
+      // Route 1 chosen by Enter. The pointer held on Width, Shift+Tab meets Colour on its picked swatch and ArrowRight
+      // asks for the next: the pick is refused, the picked swatch stays picked, and the refusal's words are the element
+      // the radio group's aria-describedby names, drawn under the swatches inside the window. They can be read where
+      // they are drawn (the topmost element at three points across each line of their text is the words or within
+      // them, no ancestor's overflow or clip-path cuts them), their computed colour is at 7:1 or more on what stands
+      // behind them (inkChecks), and with colours forced, light and dark, they are still shown at 7:1, in the system's
+      // own text colour. The pointer let go, they stay until the next pick is taken: ArrowRight then picks, and the
+      // words go from the page and from the group's description. A planted fault (the rule in swatchLook.css that shows
+      // them taken out, so Carbon's display: none hides them again) turns it red alone (PROBE-284/plant-P11.log).
+      name: 'route-panel-colour-refusal',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const GROUP = '#line-colour [role=radiogroup]';
+        // The group's picked swatch, focus, and the element its aria-describedby names with the refusal's words:
+        // whether it is drawn, inside the window and under the swatches, and how many such words the page holds.
+        const colourReads = () => page.evaluate(([sel, text]) => {
+          const g = document.querySelector(sel);
+          if (!g) return null;
+          const words = (x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const ids = (g.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+          const x = ids.map((i) => document.getElementById(i)).find((e) => !!e && words(e) === text);
+          const r = x?.getBoundingClientRect(), c = x ? getComputedStyle(x) : null, row = g.getBoundingClientRect();
+          const near = (n) => n.children.length === 0 && words(n) === text && !n.closest('[role=status]');
+          return {
+            picked: g.querySelector('[role=radio][aria-checked=true]')?.getAttribute('aria-label') ?? null,
+            focus: !!document.activeElement?.closest(sel), describedBy: g.getAttribute('aria-describedby'),
+            named: x ? x.id : null,
+            drawn: !!x && r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none',
+            inWindow: !!x && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            under: !!x && r.top >= row.bottom - 1,
+            box: x ? `${Math.round(r.width)}x${Math.round(r.height)}`
+              + ` at ${Math.round(r.left)},${Math.round(r.top)}` : null,
+            onPage: [...document.querySelectorAll('body *')].filter(near).length,
+          };
+        }, [GROUP, GESTURE_OPEN]);
+        // Whether the words named `id` can be read where they are drawn: the shortfalls as words.
+        const legible = (id) => page.evaluate((i) => {
+          const e = document.getElementById(i);
+          if (!e) return ['not on the page'];
+          const short = [], box = e.getBoundingClientRect();
+          for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+            const s = getComputedStyle(n), q = n.getBoundingClientRect();
+            const name = n === e ? 'the words' : `<${n.tagName}>`;
+            if (s.clipPath !== 'none') short.push(`${name} has clip-path ${s.clipPath}`);
+            const cuts = q.left > box.left + 1 || q.top > box.top + 1
+              || q.right < box.right - 1 || q.bottom < box.bottom - 1;
+            const clips = s.overflowX !== 'visible' || s.overflowY !== 'visible';
+            if (n !== e && clips && cuts) short.push(`${name}, overflow ${s.overflowX} ${s.overflowY}, cuts them`);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (!lines.length) short.push('their text draws no line');
+          for (const r of lines) {
+            for (const f of [0.25, 0.5, 0.75]) {
+              const x = r.left + r.width * f, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+              const top = hit ? `<${hit.tagName}>` : 'nothing';
+              if (!hit || (hit !== e && !e.contains(hit))) {
+                short.push(`at ${Math.round(x)},${Math.round(y)} the topmost element is ${top}, not the words`);
+              }
+            }
+          }
+          return short;
+        }, id);
+        await routeByKey(page, 0);
+        const width = page.locator('#line-width');
+        await width.scrollIntoViewIfNeeded();
+        const before = await colourReads();
+        if (!before || !before.picked || before.named) {
+          wrong.push(`at rest "Colour" read ${JSON.stringify(before)}: not on the page with a picked swatch,`
+            + ' or already naming the refusal');
+        }
+        const press = await centreOf(width);
+        let refused = null;
+        await pointer.down(press.x, press.y);
+        try {
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, `${GROUP} [role=radio]`))) {
+            const met = await named(page.locator(':focus')).catch(() => 'nothing');
+            wrong.push(`with the pointer held on "Width", Shift+Tab met ${met}, not a swatch of "Colour"`);
+          } else {
+            await page.keyboard.press('ArrowRight');
+            await page.waitForTimeout(150);
+            refused = await colourReads();
+            if (!refused || refused.picked !== before?.picked || !refused.focus || !refused.named) {
+              wrong.push(`ArrowRight in "Colour" while the pointer was held on "Width" read ${JSON.stringify(refused)}:`
+                + ` not left on ${before?.picked}, focus in the group, with ${JSON.stringify(GESTURE_OPEN)} named by`
+                + ' its aria-describedby');
+              refused = null;
+            } else if (!refused.drawn || !refused.inWindow || !refused.under) {
+              wrong.push('refused, "Colour" names the refusal by its aria-describedby, but the words are not drawn'
+                + ` under the swatches inside the window: ${JSON.stringify(refused)}`);
+            } else {
+              const words = page.locator(`[id="${refused.named}"]`);
+              const check = [['the refusal under "Colour"', words, null, 7]];
+              const ink = await inkChecks(check);
+              const forced = await forcedInk(page, check);
+              const cannot = (when) => (w) => `${when}, the words under "Colour" cannot be read: ${w}`;
+              const unread = (await legible(refused.named)).map(cannot('refused'));
+              const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+              const system = [];
+              try {
+                for (const scheme of ['light', 'dark']) {
+                  await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+                  const m = await words.evaluate((e) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = 'CanvasText';
+                    document.body.append(probe);
+                    const canvasText = getComputedStyle(probe).color;
+                    probe.remove();
+                    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                    const shown = r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none';
+                    return { shown, ink: c.color, canvasText };
+                  });
+                  if (!m.shown || m.ink !== m.canvasText) {
+                    system.push(`with colours forced (${scheme}), the refusal under "Colour" read ${JSON.stringify(m)}:`
+                      + ' not shown in the system\'s text colour');
+                  }
+                  unread.push(...(await legible(refused.named)).map(cannot(`with colours forced (${scheme})`)));
+                }
+              } finally {
+                await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+              }
+              wrong.push(...ink.short, ...forced.short, ...system, ...unread);
+              read.push(`refused, "Colour" left on ${refused.picked}, the words drawn ${refused.box}, under the`
+                + ` swatches, legible in normal and forced colours; ${ink.read.join(', ')}; ${forced.read.join('; ')}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        if (refused) {
+          await page.waitForTimeout(150);
+          const after = await colourReads();
+          if (!after || !after.named || !after.drawn) {
+            wrong.push(`with the pointer let go, "Colour" read ${JSON.stringify(after)}: its refusal's words not`
+              + ' still drawn and named until the next pick');
+          }
+          await page.keyboard.press('ArrowRight');
+          await page.waitForTimeout(150);
+          const taken = await colourReads();
+          const gone = !!taken && !taken.named && !taken.onPage && !(taken.describedBy ?? '').includes('problem');
+          if (!gone || taken.picked === before?.picked) {
+            wrong.push(`ArrowRight in "Colour" with nothing held read ${JSON.stringify(taken)}: not a new pick with`
+              + ' the refusal\'s words gone from the page and from its aria-describedby');
+          } else {
+            read.push('the pointer let go, the words stayed until the next pick; ArrowRight then picked'
+              + ` ${taken.picked} and the words went`);
+          }
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : 'a pick of the route panel\'s "Colour"'
+          + ' refused while a slider\'s drag is held leaves its swatch picked and is identified in words shown under'
+          + ' the swatches, the very words the group\'s aria-describedby names, legible, at 7:1 or more in normal'
+          + ' colours and, with colours forced, light and dark, in the system\'s own text colour; they stay until the'
+          + ` next pick is taken, which takes them away: ${read.join(' | ')}`);
+      },
+    },
+    {
       // 3.3.1 (CORE-12 stage 4, PROBE-279's journey 6; FINDING-269's rule, which the walk could not reach, WALK-279 W-5):
       // text typed in a route's number field, and a refusal shown for it, are for the project they were typed for.
       // Two projects with a second route, alike but for the lead's speed: the first's routes at 0.2, the other's at 0.6
