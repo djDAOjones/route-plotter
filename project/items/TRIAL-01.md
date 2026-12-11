@@ -122,3 +122,13 @@ TRIAL-01.3 holds it.
   in his words withdraws the advance grant of 2026-12-05, widened on
   2026-12-06, so it stands. Wish TRIAL-01.1 stays open until he says
   whether it outlives the trial.
+- 2026-12-11 — Two corrections, from Codex's named limits at the
+  close (#249, round 2). The week ran about 5 days and 9 hours, from
+  01:13 UTC on 2026-12-06 to the close at about 10:38 UTC on
+  2026-12-11, not "5 days and 23 hours" as the note above says.
+  CORE-09's stage 3 also landed in the window (6365d64), so the
+  landed stages were CORE-12's 1 and 3 and CORE-09's 2b and 3; the
+  count of shipped items is unchanged at 4. Measure 2 was read by
+  calendar date. The first chat counted was opened at 11:06 UTC on
+  2026-12-06, after the run at 01:13, so read from the run the count
+  is the same 16.
