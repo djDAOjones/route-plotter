@@ -24,7 +24,7 @@ Open question: None.
 
 ## Context and sources
 
-- project/decisions.md, 2026-12-03 — PROG-02 (D314)
+- project/decisions-2026-12.md, 2026-12-03 — PROG-02 (D314)
 - scripts/publish-progress.mjs, progress/progress.js, progress/process-lines.json
 - the owner's words: the lane's JOE-MESSAGE-2026-12-03-progress-page-criteria.md and JOE-ANSWERS-2026-12-03-1600-prog-02.md
 
