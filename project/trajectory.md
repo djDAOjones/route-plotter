@@ -8,6 +8,10 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## The 5.1.0 trial — the owner's word of 2026-12-05
+
+- TRIAL-01 — the first week of landing and driving is read, ended by the owner two days early: 4 shipped items, below the count of ten; 14 owner stops, 3.5 an item against the fortnight before's 1.6; 16 chats he started, 4.0 an item, with no baseline; what could not be counted said beside them, by pull request (2026-12-11) — see decisions
+
 ## pm-skills 5.1.4 — the owner's word of 2026-12-09
 
 - REFRESH-514 — the project runs pm-skills 5.1.4, canon's build 07dc1f5: the stamp and five tools replaced (the landing, settings generator, ledger, migration and drive tools), the accessibility pack's four tools kept by decision, nothing under project/ written and no settings file, by pull request (2026-12-09) — see decisions

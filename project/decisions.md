@@ -49,6 +49,41 @@
 **Supersedes:** none
 **Deferred:** CORE-12
 
+## 2026-12-11 — TRIAL-01 — The trial is read and closed two days early, on the owner's word: 4 shipped items, 3.5 owner stops and 4.0 chats an item
+
+**Decision:** TRIAL-01 closes on 2026-12-11, its two measures counted
+as registered for 6 to 11 December and put to the owner: 4 shipped
+items, below the count of ten; 14 owner stops (3.5 an item, against
+1.6 for the fortnight before); 16 chats he started (4.0 an item, no
+baseline). Because he ended the trial that day and asked for the
+reading.
+**Rationale:** The owner's words, typed in chat on 2026-12-11: "I
+ended the trial today, 2026-12-11, two days early. Close TRIAL-01 now:
+count the two measures as registered for 2026-12-06 to 2026-12-11, say
+what could not be counted, and put the figures to me. Canon has taken
+its own reading from GitHub (4 shipped items, 15 pull requests merged
+from my account)." The figures were then put to him, and he was asked
+whether to record the close and land it by the landing tool. His
+answer: "Yes, record it". The counts, each source and what could not
+be counted are in the item's Notes of 2026-12-11. In short: canon's 15
+counts #227, merged at 01:12 UTC, a minute before the first drive's
+first run, which is where the registered week starts. Sessions merge
+from his account too, so Measure 1 cannot tell their merges from his.
+Questions he answered in a chat are not counted. Landed stages ship
+no item. Readings before and after 2026-12-08 are not one series. Chats
+outside this Mac are not in its stores. The session's readings, for
+the owner to confirm: 14 rather than 15; the closing chat counted;
+five chats tidying the Mac left out; his ending the trial early taken
+as his choice to read it below the count rather than run on. Nothing
+in his words withdraws the advance grant (2026-12-05, widened
+2026-12-06), so sessions still land their own closed items and
+stages. Wish TRIAL-01.1 waits on his word that the grant outlives the
+trial. New wish TRIAL-01.3 holds Measure 2's baseline, now readable
+on this Mac but not yet sorted. Canon's item AUTO-FIELD was waiting
+for this reading.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-10 — CORE-09 — The owner reviews 43 assumptions: all stand but CORE-12.A13, whose switch refusal is spoken next, and CORE-12.A6 gains a wish
 **Decision:** CORE-09.A1, A2 and A9 to A30, and CORE-12.A6 to A24, stand as written, reviewed by the owner, but for two: CORE-12.A13 is objected to, so CORE-12's next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing (CORE-12's Next step); CORE-12.A6 stands and gains wish CORE-12.12, Fixed length as a seconds field.
 **Rationale:** The owner reviewed them by question card in an outside chat on 10 Dec 2026, recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-10.md`: eight by card, among them A13, "Object: speak it (Recommended)", and A6, "Accept, add a wish (Recommended)"; then, typed, verbatim: "accept your reccomendation on all assumptions", which was Accept for each of the rest; and CORE-09.A30, added by drive 5 at `1e2833e`, by card: "Accept (Recommended)". Written once CORE-09 stage 3 was on main (`6365d64`), where A9 to A30 first stand.
@@ -369,11 +404,5 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 ## 2026-12-04 — CORE-12 — The paths criterion widened to the shell, kit, store, App.tsx, the order command and the measures
 **Decision:** CORE-12's seventh criterion adds `src/editor/App.tsx`, `src/editor/kit/`, `src/editor/shell/settings.ts`, `src/editor/store/command.ts` (each with its tests), `src/core/model/commands/order.ts` (with its test) and `scripts/measures.mjs` to the paths it may change, since the panels cannot be built inside the paths first written. This is D322, the orchestrator's choice, standing unless the owner objects.
 **Rationale:** Sub-chat 244's staging plan (lane `PLAN-244-core-12-stages.md`, "What the code says first", from `6467cee`): filling a shell slot edits `src/editor/App.tsx`; `shell/settings.ts` fits number settings only; the kit has no choice or colour control; no command sets or clears a field on several stops, or reorders routes or points; M5 is owed in `scripts/measures.mjs` (line 238). The alternative, a separate item for the kit and fitters, costs a filing and a gate for no gain. Orchestrator 103 took the plan's recommendation (brief 245); the item's words are amended with a Notes line.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-04 — CORE-09 — Its paths criterion widens to what autosave and recovery need
-**Decision:** CORE-09's paths criterion now also names `vite.config.mjs` (one test line for `src/adapters/storage/`), `src/editor/store/store.ts` and `src/editor/App.tsx` (stage 2's autosave hears the store and starts with the editor) and `tests/a11y/` (stage 3's real-browser test that v3's saved data is untouched), since without the test line the storage's tests never run in CI and the unused-code check fails. This is D327, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
-**Rationale:** Vitest's `include` named `src/adapters/io` and `src/adapters/render` but not `src/adapters/storage`, so CI would skip the adapter's 12 tests and knip would call its six files unused (lane FINDING-250). CORE-03, CORE-04 and CORE-05 each added their own include line the same way. The other option, a separate item for one line, adds a filing and a gate for no gain. It costs nothing to change later: it only names where the code may go. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on".
 **Supersedes:** none
 **Deferred:** none
