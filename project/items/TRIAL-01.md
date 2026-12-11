@@ -23,17 +23,13 @@ has this reading.
 
 ## Now
 
-Updated: 2026-12-06
+Updated: 2026-12-11
 
-Week's start: 2026-12-06, the first drive's first run (`node
-tools/drive.mjs start` at main 428ebb4); the week runs seven days, to 2026-12-13.
+Next step: None. The owner ended the trial on 2026-12-11 and its
+reading is in the Notes below and in the decision of that day.
 
-Next step: The week runs; at its end the two measures are counted
-and put to the owner beside the baseline.
-
-Open question: Owner: where Route Plotter's chats of 2026-11-21 to
-2026-12-04 are kept, since the Mac this was written on holds none,
-so the baseline for chats could not be counted.
+Open question: None. Measure 2's baseline is still uncounted; wish
+TRIAL-01.3 holds it.
 
 ## Context and sources
 
@@ -70,3 +66,59 @@ so the baseline for chats could not be counted.
   window, the count and a stop's meaning; the two measures are
   canon's, from its item AUTO-FIELD.
 - 2026-12-08 — From this day the trial runs on pm-skills 5.1.2 (REFRESH-512, #233), the second check on Codex gpt-6-astra at max effort; before it, 5.1.0 and gpt-6.2-sol at the default effort, so readings before and after are not one series.
+- 2026-12-11 — The owner's words, typed in chat that day: "I ended
+  the trial today, 2026-12-11, two days early. Close TRIAL-01 now:
+  count the two measures as registered for 2026-12-06 to 2026-12-11,
+  say what could not be counted, and put the figures to me. Canon has
+  taken its own reading from GitHub (4 shipped items, 15 pull
+  requests merged from my account)." Then, when the figures had been
+  put to him and he was asked whether to record the close and land it
+  by the landing tool: "Yes, record it". No other instruction of his
+  for this item is still in force.
+- 2026-12-11 — Counted at `main` f6c735e. Shipped items: 4, the
+  trajectory lines dated in the window (REFRESH-512, REFRESH-513,
+  REFRESH-514, TST-18), as canon read them. REFRESH-510 is dated
+  2026-12-05, before the window.
+- 2026-12-11 — Measure 1, owner stops: 14, which is 3.5 for each
+  shipped item, against the baseline's 1.6. These are the pull
+  requests merged from his account after the first drive's first run
+  (01:13 UTC 2026-12-06): #229, #230, #231, #232, #233, #234, #235,
+  #236, #237, #238, #241, #242, #243 and #245. #227 was merged at
+  01:12 UTC, a minute before the run, and its merge commit 428ebb4 is
+  where the run started. Counting it gives 15 (3.75), canon's figure,
+  read by calendar date. The one parked item, CORE-12, had a notice
+  and an answer (#231, #232), both already in the 14. No pull request
+  the landing left open for him was still open at close. The five
+  that crossed the floor (#233, #235, #237, #238, #242) were merged
+  and are in the 14, each counted once.
+- 2026-12-11 — Measure 2, chats he started on this project: 16, which
+  is 4.0 for each shipped item (15, or 3.75, without the chat that
+  closed the trial). Read from the app's session list and the Mac's
+  session stores. A chat was counted where it was created on 6 to 11
+  December, no session started it and its first message was typed by
+  him. Not counted: the drive chat, created 23:39 UTC on 2026-12-05;
+  the helpers sessions started (25 opened in the window); five runs
+  of the scheduled questions task; and five chats tidying the Mac on
+  2026-12-06, in its scratch folders. Baseline: not counted.
+- 2026-12-11 — What could not be counted. The week ran 5 days and 23
+  hours and shipped 4 items, below the count of ten; the owner ended
+  it, which the session reads as his choice to read it rather than
+  run on. Sessions merge from his GitHub account too (his word of
+  2026-12-08 for their own record-only pull requests; drive 5's
+  merge of #241). GitHub cannot tell a merge he made from one a
+  session made, so Measure 1 counts both. Questions he answered in a
+  chat are not counted, as registered; the lane outside the
+  repository holds 17 answer files and one message from him dated 6
+  to 10 December. Stages that landed (CORE-12's 1 and 3, CORE-09's
+  2b) ship no item, so they add nothing to the count of shipped items.
+  Three of the four shipped items are pm-skills refreshes. Readings
+  before and after 2026-12-08 are not one series. Chats outside this
+  Mac are not in its stores; canon's chat, which did REFRESH-513 and
+  REFRESH-514, is one of them.
+- 2026-12-11 — The session's own readings, for the owner to confirm:
+  14 rather than 15, because the registered week starts at the run;
+  this chat counted, because he started it in the window; the Mac's
+  tidy-up chats left out as machine work, not this project. Nothing
+  in his words withdraws the advance grant of 2026-12-05, widened on
+  2026-12-06, so it stands. Wish TRIAL-01.1 stays open until he says
+  whether it outlives the trial.

@@ -116,3 +116,9 @@
 **Rationale:** The smooth curve stays the same from frame to frame and keeps each line's two ends; an outside review of #203 found that nothing said it differs from v3, so the words now do.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-04 — CORE-09 — Its paths criterion widens to what autosave and recovery need
+**Decision:** CORE-09's paths criterion now also names `vite.config.mjs` (one test line for `src/adapters/storage/`), `src/editor/store/store.ts` and `src/editor/App.tsx` (stage 2's autosave hears the store and starts with the editor) and `tests/a11y/` (stage 3's real-browser test that v3's saved data is untouched), since without the test line the storage's tests never run in CI and the unused-code check fails. This is D327, the orchestrator's choice (orchestrator 103, 4 Dec 2026), standing unless the owner objects.
+**Rationale:** Vitest's `include` named `src/adapters/io` and `src/adapters/render` but not `src/adapters/storage`, so CI would skip the adapter's 12 tests and knip would call its six files unused (lane FINDING-250). CORE-03, CORE-04 and CORE-05 each added their own include line the same way. The other option, a separate item for one line, adds a filing and a gate for no gain. It costs nothing to change later: it only names where the code may go. The owner's word for the lane on 4 Dec 2026, 13:02 UTC: "carry on".
+**Supersedes:** none
+**Deferred:** none
