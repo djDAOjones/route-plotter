@@ -144,7 +144,12 @@ export function App() {
       panels={
         <>
           <RoutePanel store={pageSession().store} sections={EDITOR_SECTIONS.route} announce={pageSession().announce} />
-          <ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="panels" announce={pageSession().announce} />
+          <ScenePanel
+            store={pageSession().store}
+            sections={EDITOR_SECTIONS.scene}
+            slot="panels"
+            announce={pageSession().announce}
+          />
         </>
       }
       exportPanel={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="exportPanel" announce={pageSession().announce} />}

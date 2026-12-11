@@ -79,22 +79,25 @@ describe('the route panel’s settings', () => {
     expect(after[0]).not.toBe(atFirst[0]);
   });
 
-  it('tell a listener of an Open once the opening has risen, though the value is the same, until it stops listening', () => {
-    const store = storeOf();
-    const { thickness } = routeFittedOf(store, 'route-1').line;
-    const read: (number | undefined)[] = [];
-    const stop = thickness.subscribe(() => read.push(thickness.opening?.()));
-    const before = thickness.opening?.();
-    expect(store.open(store.getState().project).ok).toBe(true);
-    const after = thickness.opening?.();
-    expect(after).not.toBe(before);
-    expect(read.at(-1)).toBe(after);
-    stop();
-    const stopped = read.length;
-    expect(store.open(store.getState().project).ok).toBe(true);
-    expect(editOfOne(thickness, 20).ok).toBe(true);
-    expect(read).toHaveLength(stopped);
-  });
+  it(
+    'tell a listener of an Open once the opening has risen, though the value is the same, until it stops listening',
+    () => {
+      const store = storeOf();
+      const { thickness } = routeFittedOf(store, 'route-1').line;
+      const read: (number | undefined)[] = [];
+      const stop = thickness.subscribe(() => read.push(thickness.opening?.()));
+      const before = thickness.opening?.();
+      expect(store.open(store.getState().project).ok).toBe(true);
+      const after = thickness.opening?.();
+      expect(after).not.toBe(before);
+      expect(read.at(-1)).toBe(after);
+      stop();
+      const stopped = read.length;
+      expect(store.open(store.getState().project).ok).toBe(true);
+      expect(editOfOne(thickness, 20).ok).toBe(true);
+      expect(read).toHaveLength(stopped);
+    },
+  );
 
   it('a number field over one gives up text typed for a project since replaced, and enters none of it', () => {
     const store = storeOf();
@@ -108,23 +111,26 @@ describe('the route panel’s settings', () => {
     expect(store.getState().undo).toBeNull();
   });
 
-  it('count a store’s Opens with the scene’s settings by one heeder, so the two panels say the same opening', () => {
-    const store = storeOf();
-    const heed = vi.spyOn(store, 'heed');
-    const scene = fittedOf(store);
-    expect(heed).toHaveBeenCalledTimes(1);
-    const route = routeFittedOf(store, 'route-1');
-    routeFittedOf(store, 'route-2');
-    expect(heed).toHaveBeenCalledTimes(1);
-    expect(store.open(store.getState().project).ok).toBe(true);
-    expect(route.line.colour.opening?.()).toBe(scene.clock.length.opening?.());
-    // The route's settings asked for first count with the same one heeder.
-    const other = storeOf();
-    const heard = vi.spyOn(other, 'heed');
-    const first = routeFittedOf(other, 'route-1');
-    fittedOf(other);
-    expect(heard).toHaveBeenCalledTimes(1);
-    expect(other.open(other.getState().project).ok).toBe(true);
-    expect(first.lead.speed.opening?.()).toBe(fittedOf(other).export.width.opening?.());
-  });
+  it(
+    'count a store’s Opens with the scene’s settings by one heeder, so the two panels say the same opening',
+    () => {
+      const store = storeOf();
+      const heed = vi.spyOn(store, 'heed');
+      const scene = fittedOf(store);
+      expect(heed).toHaveBeenCalledTimes(1);
+      const route = routeFittedOf(store, 'route-1');
+      routeFittedOf(store, 'route-2');
+      expect(heed).toHaveBeenCalledTimes(1);
+      expect(store.open(store.getState().project).ok).toBe(true);
+      expect(route.line.colour.opening?.()).toBe(scene.clock.length.opening?.());
+      // The route's settings asked for first count with the same one heeder.
+      const other = storeOf();
+      const heard = vi.spyOn(other, 'heed');
+      const first = routeFittedOf(other, 'route-1');
+      fittedOf(other);
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(other.open(other.getState().project).ok).toBe(true);
+      expect(first.lead.speed.opening?.()).toBe(fittedOf(other).export.width.opening?.());
+    },
+  );
 });

@@ -57,7 +57,10 @@ describe('the choice, colour and switch components', () => {
     );
     // One group: the fieldset is no role of its own, its legend names the swatches' row, the radio group.
     expect(html).toMatch(/<fieldset id="tint" class="cds--fieldset rp-swatches" role="none">/);
-    expect(html).toContain('<div class="rp-swatches__row" role="radiogroup" aria-labelledby="tint-legend" aria-describedby="tint-value tint-help">');
+    expect(html).toContain(
+      '<div class="rp-swatches__row" role="radiogroup" aria-labelledby="tint-legend" ' +
+        'aria-describedby="tint-value tint-help">',
+    );
     expect(html).toContain('<p id="tint-value" class="cds--form__helper-text">Vermillion, #d55e00</p>');
     expect(html).not.toContain('disabled');
     expect(html).toContain('<legend id="tint-legend" class="cds--label">Colour</legend>');
@@ -119,7 +122,11 @@ describe('a colour’s swatches, one Tab stop with native radios’ keys', () =>
     { hex: '#0072b2', name: 'Blue' },
   ];
   const stops = (setting: Setting<string>) =>
-    [...renderToStaticMarkup(createElement(SettingColour, { id: 'tint', labelText: 'Colour', setting, swatches })).matchAll(/<span role="radio"[^>]*>/g)].map(
+    [
+      ...renderToStaticMarkup(
+        createElement(SettingColour, { id: 'tint', labelText: 'Colour', setting, swatches }),
+      ).matchAll(/<span role="radio"[^>]*>/g),
+    ].map(
       (found) => / tabindex="(-?\d+)"/.exec(found[0])?.[1],
     );
 
@@ -131,20 +138,29 @@ describe('a colour’s swatches, one Tab stop with native radios’ keys', () =>
     expect([radioTabStop(2), radioTabStop(-1)]).toEqual([2, 0]);
   });
 
-  const press = (key: string, chord: Partial<Record<'altKey' | 'ctrlKey' | 'metaKey', boolean>> = {}) => ({ key, altKey: false, ctrlKey: false, metaKey: false, ...chord });
-
-  it('the arrows move to the next or the one before, round at the ends, and pick it; Home and End the first and last', () => {
-    expect(radioKey(press('ArrowRight'), 0, 3, false)).toEqual({ focus: 1, pick: 1 });
-    // Sub-chat 284: a key an input method is composing with is not the group's.
-    expect(radioKey({ ...press('ArrowRight'), isComposing: true }, 0, 3, false)).toBeNull();
-    expect(radioKey({ ...press(' '), keyCode: 229 }, 0, 3, false)).toBeNull();
-    expect(radioKey({ ...press('Home'), nativeEvent: { isComposing: true } }, 2, 3, false)).toBeNull();
-    expect(radioKey(press('ArrowDown'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
-    expect(radioKey(press('ArrowLeft'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
-    expect(radioKey(press('ArrowUp'), 2, 3, false)).toEqual({ focus: 1, pick: 1 });
-    expect(radioKey(press('Home'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
-    expect(radioKey(press('End'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
+  const press = (key: string, chord: Partial<Record<'altKey' | 'ctrlKey' | 'metaKey', boolean>> = {}) => ({
+    key,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    ...chord,
   });
+
+  it(
+    'the arrows move to the next or the one before, round at the ends, and pick it; Home and End the first and last',
+    () => {
+      expect(radioKey(press('ArrowRight'), 0, 3, false)).toEqual({ focus: 1, pick: 1 });
+      // Sub-chat 284: a key an input method is composing with is not the group's.
+      expect(radioKey({ ...press('ArrowRight'), isComposing: true }, 0, 3, false)).toBeNull();
+      expect(radioKey({ ...press(' '), keyCode: 229 }, 0, 3, false)).toBeNull();
+      expect(radioKey({ ...press('Home'), nativeEvent: { isComposing: true } }, 2, 3, false)).toBeNull();
+      expect(radioKey(press('ArrowDown'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
+      expect(radioKey(press('ArrowLeft'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
+      expect(radioKey(press('ArrowUp'), 2, 3, false)).toEqual({ focus: 1, pick: 1 });
+      expect(radioKey(press('Home'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
+      expect(radioKey(press('End'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
+    },
+  );
 
   it('Space picks the radio focused and moves nothing', () => {
     expect(radioKey(press(' '), 1, 3, false)).toEqual({ focus: null, pick: 1 });
@@ -156,7 +172,8 @@ describe('a colour’s swatches, one Tab stop with native radios’ keys', () =>
     expect(radioKey(press('z', { metaKey: true }), 1, 3, false)).toBeNull();
     expect(radioKey(press('ArrowRight', { ctrlKey: true }), 1, 3, false)).toBeNull();
     expect(radioKey(press('ArrowRight', { altKey: true }), 1, 3, false)).toBeNull();
-    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' ']) expect(radioKey(press(key), 1, 3, true)).toBeNull();
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' '])
+      expect(radioKey(press(key), 1, 3, true)).toBeNull();
   });
 
   it('the handler follows radioKey, takes what it acts on, and a click picks only while enabled', () => {

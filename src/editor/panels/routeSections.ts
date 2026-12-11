@@ -1,9 +1,10 @@
 // CORE-12, stage 4: what a route section is to the panel's frame, and the settings it is handed, as sections.ts holds
 // them for the scene. A route section draws one route's controls; the frame owns the wiring to the store, as the shell
 // owns dispatch (the plan's rule 3), so a feature's section is handed `Setting`s and never the store. `routeFittedOf`
-// makes each route's settings once for the store's life, so a control is handed the same `Setting` at every draw (D277's
-// second debt, read since CORE-16 as: one slider, one setting, for the page's life), and each says which opening of a
-// project it is read from through the scene's own `withOpening` (FINDING-269), one count a store for both panels.
+// makes each route's settings once for the store's life, so a control is handed the same `Setting` at every draw
+// (D277's second debt, read since CORE-16 as: one slider, one setting, for the page's life), and each says which
+// opening of a project it is read from through the scene's own `withOpening` (FINDING-269), one count a store for both
+// panels.
 // Only the line's and the lead's settings are fitted: the markers' and the labels' have no route section yet.
 // CORE-12, stage 4 (point 5, wired by builder C): beside the fields' own settings, the head's colour as one setting
 // over two fields (`headColourSetting`, D296), so the Lead section offers "Line’s colour" first and is still handed

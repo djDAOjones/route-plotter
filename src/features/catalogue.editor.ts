@@ -26,8 +26,8 @@ export const OVERLAY_MAKERS = { points: pointOverlay, lines: lineOverlay, guideL
  * own module and never the store. Background and Timing stand in the Settings region; Video export, under the
  * model's own title, in the Export region (CORE-12.A8).
  * The route panel's sections (CORE-12, stage 4), in reading order: Line, then Lead, each handed the selected route's
- * settings (src/editor/panels/RoutePanel.tsx) and never the store; the Lead section reads the line's colour besides, for
- * its head's "Line’s colour".
+ * settings (src/editor/panels/RoutePanel.tsx) and never the store; the Lead section reads the line's colour besides,
+ * for its head's "Line’s colour".
  */
 export const EDITOR_SECTIONS = {
   scene: [
@@ -37,6 +37,15 @@ export const EDITOR_SECTIONS = {
   ],
   route: [
     { id: 'line', title: 'Line', draw: (fitted) => createElement(LineSection, { settings: fitted.line }) },
-    { id: 'lead', title: 'Lead', draw: (fitted) => createElement(LeadSection, { settings: fitted.lead, headColour: fitted.headColourOrLine, lineColour: fitted.line.colour }) },
+    {
+      id: 'lead',
+      title: 'Lead',
+      draw: (fitted) =>
+        createElement(LeadSection, {
+          settings: fitted.lead,
+          headColour: fitted.headColourOrLine,
+          lineColour: fitted.line.colour,
+        }),
+    },
   ],
 } satisfies { readonly scene: readonly SceneSection[]; readonly route: readonly RouteSection[] };

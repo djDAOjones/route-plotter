@@ -159,7 +159,13 @@ describe('DEF-97, as drawn: text typed stays as typed, with why it was refused',
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
 function readText(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  )
+    return '';
   const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
   return typeof text === 'string' ? text : '';
 }
@@ -170,7 +176,9 @@ describe('a refused field, nothing drawn over its box', () => {
     const typed = createNumberField(routeSetting(store, route, 'line', 'thickness'));
     typed.type('12px');
     expect(typed.commit().ok).toBe(false);
-    const refused = renderToStaticMarkup(createElement(NumberFieldView, { id: 'f', labelText: 'Thickness', field: typed }));
+    const refused = renderToStaticMarkup(
+      createElement(NumberFieldView, { id: 'f', labelText: 'Thickness', field: typed }),
+    );
     expect(refused).toMatch(/^<div class="cds--form-item rp-number-field /);
     expect(errorFor(refused)).toBe('Enter a number in figures, such as 12 or 0.5.');
     const css = readText(new URL('../kit/settingFieldLook.css', import.meta.url)).replace(/\/\*[\s\S]*?\*\//g, '');

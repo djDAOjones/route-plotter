@@ -11,7 +11,18 @@ import { newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { EDITOR_SECTIONS } from '../../features/catalogue.editor';
 import { editOfOne } from '../kit/controls';
 import { createStore, type Store } from '../store/store';
-import { contentsOf, focusAgain, focusHeldIn, NO_ROUTE, ROUTE_SETTINGS, RoutePanel, routeShown, stopsFor, type Container, type Contents } from './RoutePanel';
+import {
+  contentsOf,
+  focusAgain,
+  focusHeldIn,
+  NO_ROUTE,
+  ROUTE_SETTINGS,
+  RoutePanel,
+  routeShown,
+  stopsFor,
+  type Container,
+  type Contents,
+} from './RoutePanel';
 import { routeFittedOf } from './routeSections';
 import { ScenePanel } from './ScenePanel';
 
@@ -23,18 +34,27 @@ function counter(prefix: string): IdSource {
 function storeOf(): Store {
   const ids = counter('route');
   const scene = newScene(ids);
-  return createStore({ project: { scene: { ...scene, routes: [...scene.routes, newRoute(ids)] }, images: [] }, nextId: counter('new') });
+  return createStore({
+    project: { scene: { ...scene, routes: [...scene.routes, newRoute(ids)] }, images: [] },
+    nextId: counter('new'),
+  });
 }
-const drawn = (store: Store) => renderToStaticMarkup(createElement(RoutePanel, { store, sections: EDITOR_SECTIONS.route })).replace(/ style="[^"]*"/g, '');
+const drawn = (store: Store) =>
+  renderToStaticMarkup(createElement(RoutePanel, { store, sections: EDITOR_SECTIONS.route }))
+    .replace(/ style="[^"]*"/g, '');
 const select = (store: Store, route: string | null) => {
   expect(store.select({ route, points: [] }).ok).toBe(true);
 };
 /** The ids of the controls drawn, in reading order: a switch, a select, a group of swatches, a field or a slider. */
-const controls = (html: string) => [...html.matchAll(/<(?:button|fieldset|input|select)\b[^>]*?\sid="([^"]+)"/g)].map((found) => found[1]);
+const controls = (html: string) =>
+  [...html.matchAll(/<(?:button|fieldset|input|select)\b[^>]*?\sid="([^"]+)"/g)].map((found) => found[1]);
 
 describe('the route panel’s frame', () => {
   it('with no route selected draws one line, in a named group that takes focus and is out of the tab order', () => {
-    expect(drawn(storeOf())).toBe(`<div class="route-panel" role="group" aria-label="${ROUTE_SETTINGS}" tabindex="-1"><p class="route-panel__none">${NO_ROUTE}</p></div>`);
+    expect(drawn(storeOf())).toBe(
+      `<div class="route-panel" role="group" aria-label="${ROUTE_SETTINGS}" tabindex="-1">` +
+        `<p class="route-panel__none">${NO_ROUTE}</p></div>`,
+    );
     expect(NO_ROUTE).toBe('Choose a route to see its line and lead');
     // The group focus may land on is named (the cold review's point 2, WCAG 4.1.2).
     expect(ROUTE_SETTINGS).toBe('Route settings');
@@ -51,8 +71,17 @@ describe('the route panel’s frame', () => {
     const store = storeOf();
     select(store, 'route-1');
     const html = drawn(store);
-    expect(html.startsWith(`<div class="route-panel" role="group" aria-label="${ROUTE_SETTINGS}" tabindex="-1"><div><section class="panel__section" aria-labelledby="route-line-heading"><h3 id="route-line-heading" class="panel__heading">Line</h3><div class="panel__controls">`)).toBe(true);
-    expect(html).toContain('<section class="panel__section" aria-labelledby="route-lead-heading"><h3 id="route-lead-heading" class="panel__heading">Lead</h3><div class="panel__controls">');
+    expect(
+      html.startsWith(
+        `<div class="route-panel" role="group" aria-label="${ROUTE_SETTINGS}" tabindex="-1"><div>` +
+          `<section class="panel__section" aria-labelledby="route-line-heading">` +
+          `<h3 id="route-line-heading" class="panel__heading">Line</h3><div class="panel__controls">`,
+      ),
+    ).toBe(true);
+    expect(html).toContain(
+      '<section class="panel__section" aria-labelledby="route-lead-heading">' +
+        '<h3 id="route-lead-heading" class="panel__heading">Lead</h3><div class="panel__controls">',
+    );
     expect(html.indexOf('route-line-heading')).toBeLessThan(html.indexOf('route-lead-heading'));
     expect(html).not.toContain(NO_ROUTE);
   });
@@ -73,22 +102,37 @@ describe('the route panel’s frame', () => {
     expect(drawn(store)).toContain(NO_ROUTE);
   });
 
-  it('keys its contents by the route’s id, so another route’s controls are made afresh, with no text typed carried over', () => {
-    const store = storeOf();
-    const held = createRef<string | null>();
-    const one = contentsOf(store, EDITOR_SECTIONS.route, 'route-1', held);
-    const two = contentsOf(store, EDITOR_SECTIONS.route, 'route-2', held);
-    expect(isValidElement(one) && isValidElement(two)).toBe(true);
-    expect(one.key).toBe('route-1');
-    expect(two.key).toBe('route-2');
-    expect(contentsOf(store, EDITOR_SECTIONS.route, 'route-1', held).key).toBe('route-1');
-  });
+  it(
+    'keys its contents by the route’s id, so another route’s controls are made afresh, ' +
+      'with no text typed carried over',
+    () => {
+      const store = storeOf();
+      const held = createRef<string | null>();
+      const one = contentsOf(store, EDITOR_SECTIONS.route, 'route-1', held);
+      const two = contentsOf(store, EDITOR_SECTIONS.route, 'route-2', held);
+      expect(isValidElement(one) && isValidElement(two)).toBe(true);
+      expect(one.key).toBe('route-1');
+      expect(two.key).toBe('route-2');
+      expect(contentsOf(store, EDITOR_SECTIONS.route, 'route-1', held).key).toBe('route-1');
+    },
+  );
 
   it('shows ten controls on a new route: four for its line and six for its lead (criterion 6, M5 at most 15)', () => {
     const store = storeOf();
     select(store, 'route-1');
     const ids = controls(drawn(store));
-    expect(ids).toEqual(['line-colour', 'line-width', 'line-dash', 'line-appearance', 'lead-visible', 'lead-head', 'lead-head-colour', 'lead-timing', 'lead-speed', 'lead-starts-at']);
+    expect(ids).toEqual([
+      'line-colour',
+      'line-width',
+      'line-dash',
+      'line-appearance',
+      'lead-visible',
+      'lead-head',
+      'lead-head-colour',
+      'lead-timing',
+      'lead-speed',
+      'lead-starts-at',
+    ]);
     expect(ids).toHaveLength(10);
   });
 
@@ -118,7 +162,10 @@ describe('as the route shown changes', () => {
     const made: Spot = { id, inside, named, closest: () => (id === '' ? named : made) };
     return made;
   };
-  const contents = (active: Spot | null): Contents<Spot> => ({ ownerDocument: { activeElement: active }, contains: (node) => node?.inside === true });
+  const contents = (active: Spot | null): Contents<Spot> => ({
+    ownerDocument: { activeElement: active },
+    contains: (node) => node?.inside === true,
+  });
 
   it('keeps the id of the control that held focus in the contents as they went', () => {
     expect(focusHeldIn(contents(spot('lead-speed', true)))).toBe('lead-speed');
@@ -133,7 +180,10 @@ describe('as the route shown changes', () => {
     expect(focusHeldIn(null)).toBeNull();
   });
 
-  /** A stand-in container: the controls its new contents hold, by the selectors that find them; what took focus, in order. */
+  /**
+   * A stand-in container: the controls its new contents hold, by the selectors that find them; what took focus, in
+   * order.
+   */
   function container(found: Readonly<Record<string, string>>, takes = true) {
     const focused: string[] = [];
     let now: unknown = null;
@@ -167,8 +217,15 @@ describe('as the route shown changes', () => {
 
   it('hands focus to the radio picked in a group of swatches with that id, else its first control', () => {
     const first = '[id="lead-head-colour"] :is(input, select, textarea, button, [role="radio"][tabindex="0"])';
-    expect(stopsFor('lead-head-colour')).toEqual(['[id="lead-head-colour"]:is(input, select, textarea, button)', '[id="lead-head-colour"] [role="radio"][aria-checked="true"]', first]);
-    const picked = container({ '[id="lead-head-colour"] [role="radio"][aria-checked="true"]': 'the picked swatch', [first]: 'the first swatch' });
+    expect(stopsFor('lead-head-colour')).toEqual([
+      '[id="lead-head-colour"]:is(input, select, textarea, button)',
+      '[id="lead-head-colour"] [role="radio"][aria-checked="true"]',
+      first,
+    ]);
+    const picked = container({
+      '[id="lead-head-colour"] [role="radio"][aria-checked="true"]': 'the picked swatch',
+      [first]: 'the first swatch',
+    });
     focusAgain(picked.room, 'lead-head-colour');
     expect(picked.focused).toEqual(['the picked swatch']);
     const mixed = container({ [first]: 'the first swatch' });
@@ -176,17 +233,23 @@ describe('as the route shown changes', () => {
     expect(mixed.focused).toEqual(['the first swatch']);
   });
 
-  it('hands focus to the container when the new contents have no control with that id, or it will not take focus', () => {
-    const none = container({});
-    focusAgain(none.room, 'line-trail-length');
-    expect(none.focused).toEqual(['the container']);
-    const unnamed = container({});
-    focusAgain(unnamed.room, '');
-    expect(unnamed.focused).toEqual(['the container']);
-    const refuses = container({ '[id="lead-speed"]:is(input, select, textarea, button)': 'a Speed that takes no focus' }, false);
-    focusAgain(refuses.room, 'lead-speed');
-    expect(refuses.focused).toEqual(['a Speed that takes no focus', 'the container']);
-  });
+  it(
+    'hands focus to the container when the new contents have no control with that id, or it will not take focus',
+    () => {
+      const none = container({});
+      focusAgain(none.room, 'line-trail-length');
+      expect(none.focused).toEqual(['the container']);
+      const unnamed = container({});
+      focusAgain(unnamed.room, '');
+      expect(unnamed.focused).toEqual(['the container']);
+      const refuses = container(
+        { '[id="lead-speed"]:is(input, select, textarea, button)': 'a Speed that takes no focus' },
+        false,
+      );
+      focusAgain(refuses.room, 'lead-speed');
+      expect(refuses.focused).toEqual(['a Speed that takes no focus', 'the container']);
+    },
+  );
 
   it('moves no focus when it was not in the contents', () => {
     const { room, focused } = container({ '[id="lead-speed"]:is(input, select, textarea, button)': 'the new Speed' });

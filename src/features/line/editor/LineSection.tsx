@@ -98,7 +98,16 @@ function TrailLength({ setting }: { readonly setting: Setting }) {
   }, []);
   return (
     <div ref={around}>
-      <SettingSlider id="line-trail-length" labelText="Trail length" setting={setting} min={HUNDREDTHS.toPosition(trailLength.min)} max={HUNDREDTHS.toPosition(trailLength.max)} step={1} readout={TRAIL_WORDS} scale={HUNDREDTHS} />
+      <SettingSlider
+        id="line-trail-length"
+        labelText="Trail length"
+        setting={setting}
+        min={HUNDREDTHS.toPosition(trailLength.min)}
+        max={HUNDREDTHS.toPosition(trailLength.max)}
+        step={1}
+        readout={TRAIL_WORDS}
+        scale={HUNDREDTHS}
+      />
     </div>
   );
 }
@@ -114,7 +123,15 @@ export function LineSection({ settings }: LineSectionProps) {
   return (
     <>
       <SettingColour id="line-colour" labelText="Colour" setting={settings.colour} swatches={OKABE_ITO} />
-      <SettingSlider id="line-width" labelText="Width" setting={settings.thickness} min={thickness.min} max={thickness.max} step={1} readout={WIDTH_WORDS} />
+      <SettingSlider
+        id="line-width"
+        labelText="Width"
+        setting={settings.thickness}
+        min={thickness.min}
+        max={thickness.max}
+        step={1}
+        readout={WIDTH_WORDS}
+      />
       <SettingChoice id="line-dash" labelText="Dash" setting={settings.dash} choices={DASH_CHOICES} />
       <SettingChoice id={APPEARANCE_ID} labelText="Appearance" setting={appearance} choices={APPEARANCE_CHOICES} />
       {trail ? <TrailLength setting={settings.trailLength} /> : null}

@@ -8,7 +8,10 @@
 // controls go, then puts focus on the same control in the new route itself (RoutePanel.tsx). Moving focus in the
 // cleanup itself took focus from the route panel's choice to "Show lead" on the page, and so it waits and looks.
 
-/** What the hand-over reads of an element on a page (an `HTMLElement`'s own members), so it can be proved on stand-ins. */
+/**
+ * What the hand-over reads of an element on a page (an `HTMLElement`'s own members), so it can be proved on
+ * stand-ins.
+ */
 export interface Around<N> {
   readonly ownerDocument: {
     readonly activeElement: N | null;
@@ -24,7 +27,11 @@ export interface Around<N> {
  * focus left on the page's body (or nowhere) is moved, so focus another part of the page has placed is kept. Nothing
  * moves when focus is elsewhere as it goes, or when `around` was never drawn.
  */
-export function handFocusOn<N>(around: Around<N> | null, to: string, later: (look: () => void) => void = queueMicrotask): void {
+export function handFocusOn<N>(
+  around: Around<N> | null,
+  to: string,
+  later: (look: () => void) => void = queueMicrotask,
+): void {
   if (around === null) return;
   const page = around.ownerDocument;
   if (!around.contains(page.activeElement)) return;

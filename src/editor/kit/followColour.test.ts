@@ -85,7 +85,13 @@ function fixed(value: string | undefined): Setting<string> {
 
 const draw = (setting: Setting<string>, follow?: { name: string; hex?: string }) =>
   renderToStaticMarkup(
-    createElement(SettingColour, { id: 'head', labelText: 'Head colour', setting, swatches: SWATCHES, ...(follow === undefined ? {} : { follow }) }),
+    createElement(SettingColour, {
+      id: 'head',
+      labelText: 'Head colour',
+      setting,
+      swatches: SWATCHES,
+      ...(follow === undefined ? {} : { follow }),
+    }),
   );
 
 describe('the follow option drawn', () => {
@@ -93,7 +99,9 @@ describe('the follow option drawn', () => {
     const html = draw(fixed(FOLLOW), LINES);
     expect(html.match(/role="radio"/g)).toHaveLength(3);
     const radios = [...html.matchAll(/<span role="radio"[^>]*>/g)].map((each) => each[0]);
-    expect(html).toContain('<div class="rp-swatches__row" role="radiogroup" aria-labelledby="head-legend" aria-describedby="head-value">');
+    expect(html).toContain(
+      '<div class="rp-swatches__row" role="radiogroup" aria-labelledby="head-legend" aria-describedby="head-value">',
+    );
     expect(radios[0]).toMatch(/aria-checked="true"/);
     expect(radios[0]).not.toMatch(/aria-label/);
     expect(html).toMatch(
@@ -103,11 +111,15 @@ describe('the follow option drawn', () => {
     expect(html).toContain('<p id="head-value" class="cds--form__helper-text">Line’s colour</p>');
   });
 
-  it('is unchecked while a colour is held, that colour’s swatch checked, and has a plain chip with no colour to follow', () => {
-    const html = draw(fixed('#d55e00'), { name: 'Line’s colour' });
-    expect(html).toMatch(/<span class="rp-swatch rp-swatch--follow"><span role="radio" class="rp-swatch__radio" aria-checked="false" tabindex="-1"><span class="rp-swatch__chip"><\/span>/);
-    expect(html).toMatch(/aria-checked="true" aria-label="Vermillion"/);
-  });
+  it(
+    'is unchecked while a colour is held, that colour’s swatch checked, ' +
+      'and has a plain chip with no colour to follow',
+    () => {
+      const html = draw(fixed('#d55e00'), { name: 'Line’s colour' });
+      expect(html).toMatch(/<span class="rp-swatch rp-swatch--follow"><span role="radio" class="rp-swatch__radio" aria-checked="false" tabindex="-1"><span class="rp-swatch__chip"><\/span>/);
+      expect(html).toMatch(/aria-checked="true" aria-label="Vermillion"/);
+    },
+  );
 
   it('is not drawn when `follow` is not given (the scene’s colours unchanged)', () => {
     const html = draw(fixed('#d55e00'));
@@ -120,13 +132,22 @@ describe('the follow option drawn', () => {
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
 function readText(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  )
+    return '';
   const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
   return typeof text === 'string' ? text : '';
 }
 const SWATCH_LOOK = readText(new URL('swatchLook.css', import.meta.url)).replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** The declarations of the rule for `selector` in swatchLook.css, inside `@media (forced-colors: active)` or outside it. */
+/**
+ * The declarations of the rule for `selector` in swatchLook.css, inside `@media (forced-colors: active)` or outside
+ * it.
+ */
 function rule(selector: string, forced: boolean): string {
   const at = SWATCH_LOOK.indexOf('@media (forced-colors: active)');
   const part = forced ? SWATCH_LOOK.slice(at) : SWATCH_LOOK.slice(0, at);
@@ -145,7 +166,9 @@ describe('the follow option’s look (swatchLook.css)', () => {
 
   it('draws its focus ring round the whole option, chip and name, and none round its chip alone (2.4.13)', () => {
     // PROBE-282: the radio is the whole option, a swatch's as the follow option's, so one rule rings both.
-    expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', false)).toMatch(/outline: 2px solid var\(--cds-focus.*outline-offset: 2px/);
+    expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', false)).toMatch(
+      /outline: 2px solid var\(--cds-focus.*outline-offset: 2px/,
+    );
     expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', true)).toMatch(/outline-color: Highlight/);
     expect(SWATCH_LOOK).not.toMatch(/\.rp-swatch__chip[^{]*\{[^}]*outline/);
     expect(SWATCH_LOOK).not.toMatch(/focus[^{]*\.rp-swatch__chip/);

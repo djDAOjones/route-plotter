@@ -140,8 +140,8 @@ function inTurn(label: string, first: Command, then: Command): Command {
 
 /**
  * The head's colour on the route `routeId` as one colour control (D296): it holds FOLLOW while the head takes its
- * line's colour (`headColourFrom` 'line'), else the head's own colour. FOLLOW picked sets `headColourFrom` alone, so the
- * own colour, hidden meanwhile, keeps its value for a later return; a colour picked sets `headColourFrom` 'own' and
+ * line's colour (`headColourFrom` 'line'), else the head's own colour. FOLLOW picked sets `headColourFrom` alone, so
+ * the own colour, hidden meanwhile, keeps its value for a later return; a colour picked sets `headColourFrom` 'own' and
  * `headColour` in one command, so picking a swatch while following is one undo step. Each step is named as the head
  * colour's own is. Nothing held while that route is gone.
  */

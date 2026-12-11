@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { handFocusOn, type Around } from './handFocus';
 
 describe('as Trail length goes', () => {
-  /** A stand-in for the page: which element holds focus, the ids focused, in order, and the looks put off till later. */
+  /**
+   * A stand-in for the page: which element holds focus, the ids focused, in order, and the looks put off till
+   * later.
+   */
   function page(focusedInside: boolean) {
     const focused: string[] = [];
     const inside = { name: 'the trail slider' };
@@ -40,17 +43,21 @@ describe('as Trail length goes', () => {
     expect(focused).toEqual(['line-appearance']);
   });
 
-  it('keeps focus that was placed elsewhere before it looks (a change of route), or never left (a cleanup with nothing gone)', () => {
-    const placed = page(true);
-    handFocusOn(placed.around, 'lead-visible', placed.later);
-    placed.document.activeElement = placed.outside;
-    placed.looks.forEach((look) => look());
-    expect(placed.focused).toEqual([]);
-    const stayed = page(true);
-    handFocusOn(stayed.around, 'lead-visible', stayed.later);
-    stayed.looks.forEach((look) => look());
-    expect(stayed.focused).toEqual([]);
-  });
+  it(
+    'keeps focus that was placed elsewhere before it looks (a change of route), ' +
+      'or never left (a cleanup with nothing gone)',
+    () => {
+      const placed = page(true);
+      handFocusOn(placed.around, 'lead-visible', placed.later);
+      placed.document.activeElement = placed.outside;
+      placed.looks.forEach((look) => look());
+      expect(placed.focused).toEqual([]);
+      const stayed = page(true);
+      handFocusOn(stayed.around, 'lead-visible', stayed.later);
+      stayed.looks.forEach((look) => look());
+      expect(stayed.focused).toEqual([]);
+    },
+  );
 
   it('moves no focus held elsewhere, and nothing when it was never on a page', () => {
     const { around, focused, looks, later } = page(false);

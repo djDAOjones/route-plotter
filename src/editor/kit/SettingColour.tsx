@@ -1,11 +1,11 @@
 // CORE-12, stage 2: a colour for one setting, offered as swatches, thin over choices.ts. Carbon has no colour picker or
 // swatch control, so this one is the house's own on Carbon's tokens (the app-opinion digest: a custom control records
 // why). Each swatch is a 44 px target (UI-06 B-01), its edge Carbon's `border-inverse` token, 3:1 or more on Carbon's
-// surfaces so a white or yellow swatch keeps its edge (UI-06 B-13; measured in choices.test.ts). The group's name is its
-// legend; "as route" or a reason is the line under it, tied by `aria-describedby` (UI-06 B-06, J-21). The colour held is
-// said in words under the swatches (its swatch's name and hex, its hex alone when it is no swatch, "Mixed" for stops that
-// differ), so a colour no swatch is, or a mix, which leaves every swatch unpicked, is never shown as nothing (the house’s
-// UI standards, palette controls).
+// surfaces so a white or yellow swatch keeps its edge (UI-06 B-13; measured in choices.test.ts). The group's name is
+// its legend; "as route" or a reason is the line under it, tied by `aria-describedby` (UI-06 B-06, J-21). The colour
+// held is said in words under the swatches (its swatch's name and hex, its hex alone when it is no swatch, "Mixed" for
+// stops that differ), so a colour no swatch is, or a mix, which leaves every swatch unpicked, is never shown as nothing
+// (the house’s UI standards, palette controls).
 // PROBE-282 (WCAG 2.1.1): the swatches are ARIA radios in a radio group, WAI-ARIA's radio group pattern with a roving
 // tabindex, not native radios. Native radios sharing a name are one Tab stop, so a check that counts every enabled
 // input as a stop of its own found each unpicked swatch unreached; an ARIA radio out of the Tab order is not counted.
@@ -36,11 +36,17 @@ export interface SettingColourProps {
   readonly swatches: readonly Swatch[];
   /** The line under it, read with it: "as route", or why it cannot change. */
   readonly help?: string;
-  /** The option first in the group that follows another colour, such as the line's: its visible name and the colour it fills its chip with. */
+  /**
+   * The option first in the group that follows another colour, such as the line's: its visible name and the colour it
+   * fills its chip with.
+   */
   readonly follow?: Follow;
 }
 
-/** One radio of the group: what picking it chooses, its name, its chip's colour, and whether it is the follow option. */
+/**
+ * One radio of the group: what picking it chooses, its name, its chip's colour, and whether it is the follow
+ * option.
+ */
 interface Option {
   readonly value: string;
   readonly name: string;
@@ -62,7 +68,9 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow }
     ...(follow === undefined ? [] : [{ value: FOLLOW, name: follow.name, hex: follow.hex, follows: true }]),
     ...swatches.map((swatch) => ({ value: swatch.hex, name: swatch.name, hex: swatch.hex, follows: false })),
   ];
-  const picked = options.findIndex((option) => (option.follows ? held.value === FOLLOW : shown?.swatch?.hex === option.value));
+  const picked = options.findIndex(
+    (option) => (option.follows ? held.value === FOLLOW : shown?.swatch?.hex === option.value),
+  );
   const stop = radioTabStop(picked);
   const valueId = `${id}-value`;
   const helpId = `${id}-help`;
@@ -87,9 +95,16 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow }
   return (
     <fieldset id={id} className="cds--fieldset rp-swatches" role="none" disabled={disabled}>
       <legend id={legendId} className="cds--label">{labelText}</legend>
-      <div className="rp-swatches__row" role="radiogroup" aria-labelledby={legendId} aria-describedby={describedBy.join(' ') || undefined}>
+      <div
+        className="rp-swatches__row"
+        role="radiogroup"
+        aria-labelledby={legendId}
+        aria-describedby={describedBy.join(' ') || undefined}>
         {options.map((option, at) => (
-          <span key={option.value} className={option.follows ? 'rp-swatch rp-swatch--follow' : 'rp-swatch'} title={option.follows ? undefined : option.name}>
+          <span
+            key={option.value}
+            className={option.follows ? 'rp-swatch rp-swatch--follow' : 'rp-swatch'}
+            title={option.follows ? undefined : option.name}>
             <span
               ref={(element) => {
                 radios.current[at] = element;
@@ -110,7 +125,10 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow }
                 radios.current[at]?.focus();
                 pick(at);
               }}>
-              <span className="rp-swatch__chip" style={option.hex === undefined ? undefined : { backgroundColor: option.hex }} />
+              <span
+                className="rp-swatch__chip"
+                style={option.hex === undefined ? undefined : { backgroundColor: option.hex }}
+              />
               {option.follows ? <span className="rp-swatch__text">{option.name}</span> : null}
             </span>
           </span>

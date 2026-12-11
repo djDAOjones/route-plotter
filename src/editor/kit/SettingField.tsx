@@ -25,7 +25,10 @@ import type { Announce } from './announce';
 import './settingFieldLook.css';
 import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
 
-/** The announcer a number field, and a switch, say their refusals through: the shell's one status region. None, nothing is said. */
+/**
+ * The announcer a number field, and a switch, say their refusals through: the shell's one status region. None,
+ * nothing is said.
+ */
 export const FieldAnnouncer = createContext<Announce | undefined>(undefined);
 
 interface FieldProps {

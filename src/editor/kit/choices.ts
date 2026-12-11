@@ -108,7 +108,10 @@ export interface Colour {
    * swatch is picked; undefined when there is none to show.
    */
   shown(): { readonly hex: string; readonly swatch: Swatch | null } | null | undefined;
-  /** The colour in words, for the line under the swatches: its hex and swatch name, the follow option's name, or what stands for none. */
+  /**
+   * The colour in words, for the line under the swatches: its hex and swatch name, the follow option's name, or what
+   * stands for none.
+   */
   said(): string;
   /** Picks `hex`, or FOLLOW where the colour may follow: refused, changing nothing, when it is neither. */
   choose(hex: string): Result;
@@ -186,7 +189,8 @@ export function radioKey(
 
 /**
  * The one radio of a group Tab stops on (a roving tabindex): the picked one, else the first, so the group is one Tab
- * stop as native radios sharing a name are, and none is left out when no radio is picked (a colour no swatch is, a mix).
+ * stop as native radios sharing a name are, and none is left out when no radio is picked (a colour no swatch is, a
+ * mix).
  */
 export function radioTabStop(picked: number): number {
   return picked < 0 ? 0 : picked;
@@ -224,7 +228,12 @@ export function createToggle(setting: Setting<boolean>): Toggle {
  * Words not already `shown` are said once through `announce`, so a refusal is heard as well as seen (CORE-12.A40);
  * the same words pressed into again are not said again, as a number field's are not. No announcer, nothing is said.
  */
-export function pressSwitch(toggle: Toggle, next: boolean, shown: string | null, announce: Announce | undefined): string | null {
+export function pressSwitch(
+  toggle: Toggle,
+  next: boolean,
+  shown: string | null,
+  announce: Announce | undefined,
+): string | null {
   const why = refusalOf(toggle.set(next));
   if (why !== null && why !== shown) announce?.(why);
   return why;

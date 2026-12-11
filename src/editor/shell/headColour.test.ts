@@ -53,32 +53,38 @@ describe('the head’s colour as one control', () => {
     expect(setting.read()).toBe(FOLLOW);
   });
 
-  it('picking FOLLOW sets only headColourFrom, as one step named "Change the lead settings", the own colour kept', () => {
-    const { store, route } = made();
-    const colour = createColour(headColourSetting(store, route), SWATCHES, { name: LINES_COLOUR });
-    expect(colour.choose(VERMILLION)).toEqual({ ok: true, changed: true });
-    expect(colour.choose(FOLLOW)).toEqual({ ok: true, changed: true });
-    expect(lead(store)).toEqual({ from: 'line', own: VERMILLION });
-    // The literal label (the cold review's point 4): every lead field's step carries this one name, so comparing with
-    // another lead command's label could not fail.
-    expect(undoName(store)).toBe('Change the lead settings');
-    expect(colour.said()).toBe('Line’s colour');
-    expect(colour.choose(FOLLOW)).toEqual({ ok: true, changed: false });
-  });
+  it(
+    'picking FOLLOW sets only headColourFrom, as one step named "Change the lead settings", the own colour kept',
+    () => {
+      const { store, route } = made();
+      const colour = createColour(headColourSetting(store, route), SWATCHES, { name: LINES_COLOUR });
+      expect(colour.choose(VERMILLION)).toEqual({ ok: true, changed: true });
+      expect(colour.choose(FOLLOW)).toEqual({ ok: true, changed: true });
+      expect(lead(store)).toEqual({ from: 'line', own: VERMILLION });
+      // The literal label (the cold review's point 4): every lead field's step carries this one name, so comparing with
+      // another lead command's label could not fail.
+      expect(undoName(store)).toBe('Change the lead settings');
+      expect(colour.said()).toBe('Line’s colour');
+      expect(colour.choose(FOLLOW)).toEqual({ ok: true, changed: false });
+    },
+  );
 
-  it('a swatch picked while following is ONE undo step setting both; one Undo restores the following and the own colour', () => {
-    const { store, route } = made();
-    const colour = createColour(headColourSetting(store, route), SWATCHES, { name: LINES_COLOUR });
-    store.dispatch(setRouteSetting(route, 'lead', 'headColourFrom', 'line'));
-    expect(colour.choose(VERMILLION)).toEqual({ ok: true, changed: true });
-    expect(lead(store)).toEqual({ from: 'own', own: VERMILLION });
-    expect(undoName(store)).toBe('Change the lead settings');
-    expect(store.undo()).toEqual({ ok: true, changed: true });
-    expect(lead(store)).toEqual({ from: 'line', own: NEAR_BLACK });
-    expect(colour.shown()).toBeNull();
-    expect(store.redo()).toEqual({ ok: true, changed: true });
-    expect(lead(store)).toEqual({ from: 'own', own: VERMILLION });
-  });
+  it(
+    'a swatch picked while following is ONE undo step setting both; one Undo restores the following and the own colour',
+    () => {
+      const { store, route } = made();
+      const colour = createColour(headColourSetting(store, route), SWATCHES, { name: LINES_COLOUR });
+      store.dispatch(setRouteSetting(route, 'lead', 'headColourFrom', 'line'));
+      expect(colour.choose(VERMILLION)).toEqual({ ok: true, changed: true });
+      expect(lead(store)).toEqual({ from: 'own', own: VERMILLION });
+      expect(undoName(store)).toBe('Change the lead settings');
+      expect(store.undo()).toEqual({ ok: true, changed: true });
+      expect(lead(store)).toEqual({ from: 'line', own: NEAR_BLACK });
+      expect(colour.shown()).toBeNull();
+      expect(store.redo()).toEqual({ ok: true, changed: true });
+      expect(lead(store)).toEqual({ from: 'own', own: VERMILLION });
+    },
+  );
 
   it('picking the colour held while the head has its own is no step, and Redo is kept', () => {
     const { store, route } = made();
@@ -98,7 +104,10 @@ describe('the head’s colour as one control', () => {
     const setting = headColourSetting(store, route);
     store.dispatch(removeRoute(route));
     expect(setting.read()).toBeUndefined();
-    expect(createColour(setting, SWATCHES, { name: LINES_COLOUR }).choose(FOLLOW)).toEqual({ ok: false, why: 'This setting is no longer there.' });
+    expect(createColour(setting, SWATCHES, { name: LINES_COLOUR }).choose(FOLLOW)).toEqual({
+      ok: false,
+      why: 'This setting is no longer there.',
+    });
   });
 });
 
@@ -127,11 +136,16 @@ describe('a head that follows the line', () => {
       return found;
     };
     expect(headColours(routeNow(), 4_500)).toEqual([null]);
-    expect(createColour(headColourSetting(store, route), SWATCHES, { name: LINES_COLOUR }).choose(FOLLOW).ok).toBe(true);
+    expect(
+      createColour(headColourSetting(store, route), SWATCHES, { name: LINES_COLOUR }).choose(FOLLOW).ok,
+    ).toBe(true);
     const line = routeNow().settings.line.colour;
     expect(line).not.toBe(GREEN);
     expect(headColours(routeNow(), 4_500)).toEqual([line]);
-    expect(createColour(routeSetting(store, route, 'line', 'colour'), []).choose(GREEN)).toEqual({ ok: true, changed: true });
+    expect(createColour(routeSetting(store, route, 'line', 'colour'), []).choose(GREEN)).toEqual({
+      ok: true,
+      changed: true,
+    });
     expect(headColours(routeNow(), 4_500)).toEqual([GREEN]);
   });
 });

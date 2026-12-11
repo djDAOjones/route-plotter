@@ -31,7 +31,8 @@ function counter(prefix: string): IdSource {
   return () => `${prefix}-${String((n += 1))}`;
 }
 const ROUTE = 'route-1';
-const storeOf = (): Store => createStore({ project: { scene: newScene(counter('route')), images: [] }, nextId: counter('new') });
+const storeOf = (): Store =>
+  createStore({ project: { scene: newScene(counter('route')), images: [] }, nextId: counter('new') });
 
 /** One edit of `setting` to `value`, committed, as a control makes it; a refused value is given up. */
 function author<V>(setting: Setting<V>, value: V): Result {
@@ -57,7 +58,10 @@ type RouteSettings = Project['scene']['routes'][number]['settings'];
 /** What the panel's twelve route controls hold, by module, and what the head colour's control is then given. */
 interface Authored {
   readonly line: Pick<RouteSettings['line'], 'colour' | 'thickness' | 'dash' | 'appearance' | 'trailLength'>;
-  readonly lead: Pick<RouteSettings['lead'], 'visible' | 'timing' | 'speed' | 'totalTimeMs' | 'startsAtMs' | 'headStyle' | 'headColour'>;
+  readonly lead: Pick<
+    RouteSettings['lead'],
+    'visible' | 'timing' | 'speed' | 'totalTimeMs' | 'startsAtMs' | 'headStyle' | 'headColour'
+  >;
   /** The head colour's control's pick, after the raw field: FOLLOW ("Line’s colour") or a plain hex. */
   readonly headColourOrLine: string;
 }
@@ -68,7 +72,10 @@ const headExpected = (values: Authored) =>
     ? { headColourFrom: 'line', headColour: values.lead.headColour }
     : { headColourFrom: 'own', headColour: values.headColourOrLine };
 
-/** Sets all twelve through the route's settings, each its own step, then the head colour's control; proves each took. */
+/**
+ * Sets all twelve through the route's settings, each its own step, then the head colour's control; proves each
+ * took.
+ */
 function authorAll(store: Store, values: Authored): void {
   const { line, lead, headColourOrLine } = routeFittedOf(store, ROUTE);
   const set = <V>(name: string, setting: Setting<V>, value: V): void => {
@@ -107,7 +114,8 @@ interface Range {
 /** A whole number in the range, its two limits drawn often. */
 const whole = ({ min, max }: Range) => fc.oneof(fc.constantFrom(min, max), fc.integer({ min, max }));
 /** A trail length: a whole number of hundredths, as its slider gives it. */
-const hundredths = ({ min, max }: Range) => whole({ min: Math.round(min * 100), max: Math.round(max * 100) }).map((position) => position / 100);
+const hundredths = ({ min, max }: Range) =>
+  whole({ min: Math.round(min * 100), max: Math.round(max * 100) }).map((position) => position / 100);
 /** Any number a field takes in the range, its two limits drawn often. */
 const anyIn = ({ min, max }: Range) => fc.oneof(fc.constantFrom(min, max), fc.double({ min, max, noNaN: true }));
 /** A colour as a plain `#rrggbb`, any of the sixteen million, in either case. */
@@ -168,17 +176,21 @@ const atLimits = (end: 'min' | 'max'): Authored => {
 
 /** The words a refusal of `field` gives: the declaration's own, as the shell words a model's problem. */
 const wordsOf = (field: Range & { readonly integer?: boolean; readonly unit: string }) =>
-  `Enter ${field.integer === true ? 'a whole number' : 'a number'} from ${String(field.min)} to ${String(field.max)} ${field.unit}.`;
+  `Enter ${field.integer === true ? 'a whole number' : 'a number'} from ${String(field.min)} ` +
+  `to ${String(field.max)} ${field.unit}.`;
 
 describe('what the route panel can author, a project can open', () => {
-  it.each(['min', 'max'] as const)('with every setting at its %s, the project saves and opens the same', async (end) => {
-    const store = storeOf();
-    authorAll(store, atLimits(end));
-    const { project } = store.getState();
-    const limits = atLimits(end);
-    expect(routeIn(project)).toMatchObject({ line: limits.line, lead: { ...limits.lead, ...headExpected(limits) } });
-    expect(await savedAndOpened(project)).toEqual(project);
-  });
+  it.each(['min', 'max'] as const)(
+    'with every setting at its %s, the project saves and opens the same',
+    async (end) => {
+      const store = storeOf();
+      authorAll(store, atLimits(end));
+      const { project } = store.getState();
+      const limits = atLimits(end);
+      expect(routeIn(project)).toMatchObject({ line: limits.line, lead: { ...limits.lead, ...headExpected(limits) } });
+      expect(await savedAndOpened(project)).toEqual(project);
+    },
+  );
 
   it('with the twelve settings at any values their controls give, the project saves and opens the same', async () => {
     await fc.assert(
@@ -186,33 +198,39 @@ describe('what the route panel can author, a project can open', () => {
         const store = storeOf();
         authorAll(store, values);
         const { project } = store.getState();
-        expect(routeIn(project)).toMatchObject({ line: values.line, lead: { ...values.lead, ...headExpected(values) } });
+        expect(routeIn(project)).toMatchObject({
+          line: values.line,
+          lead: { ...values.lead, ...headExpected(values) },
+        });
         expect(await savedAndOpened(project)).toEqual(project);
       }),
       { numRuns: 100 },
     );
   });
 
-  it('a step past either limit of a range is refused in the declaration’s words, and leaves no value and no undo step', () => {
-    const store = storeOf();
-    const { line, lead } = routeFittedOf(store, ROUTE);
-    const before = store.getState().project;
-    const ranged = [
-      ['thickness', line.thickness, thickness, 1],
-      ['trailLength', line.trailLength, trailLength, 0.01],
-      ['speed', lead.speed, speed, 0.001],
-      ['totalTimeMs', lead.totalTimeMs, totalTimeMs, 1],
-      ['startsAtMs', lead.startsAtMs, startsAtMs, 1],
-    ] as const;
-    expect(ranged.length + 7).toBe(12);
-    for (const [name, setting, field, step] of ranged) {
-      for (const past of [field.min - step, field.max + step]) {
-        const result = author<number>(setting, past);
-        expect(result.ok, `${name} at ${String(past)}`).toBe(false);
-        if (!result.ok) expect(result.why, name).toBe(wordsOf(field));
-        expect(store.getState().project, name).toBe(before);
+  it(
+    'a step past either limit of a range is refused in the declaration’s words, and leaves no value and no undo step',
+    () => {
+      const store = storeOf();
+      const { line, lead } = routeFittedOf(store, ROUTE);
+      const before = store.getState().project;
+      const ranged = [
+        ['thickness', line.thickness, thickness, 1],
+        ['trailLength', line.trailLength, trailLength, 0.01],
+        ['speed', lead.speed, speed, 0.001],
+        ['totalTimeMs', lead.totalTimeMs, totalTimeMs, 1],
+        ['startsAtMs', lead.startsAtMs, startsAtMs, 1],
+      ] as const;
+      expect(ranged.length + 7).toBe(12);
+      for (const [name, setting, field, step] of ranged) {
+        for (const past of [field.min - step, field.max + step]) {
+          const result = author<number>(setting, past);
+          expect(result.ok, `${name} at ${String(past)}`).toBe(false);
+          if (!result.ok) expect(result.why, name).toBe(wordsOf(field));
+          expect(store.getState().project, name).toBe(before);
+        }
       }
-    }
-    expect(store.undo().ok).toBe(false);
-  });
+      expect(store.undo().ok).toBe(false);
+    },
+  );
 });

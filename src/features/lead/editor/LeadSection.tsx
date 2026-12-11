@@ -1,8 +1,8 @@
 // CORE-12, stage 4: the lead's editor part, the route panel's Lead section (the plan's §8, rule 3). It is handed one
 // `Setting` for each of the lead's settings, the head's colour as one setting over two fields (D296), and the line's
 // colour, read only, for the chip of "Line’s colour"; never the store. In reading order: Show lead, a switch; while
-// the lead shows, Head, a choice, and Head colour, "Line’s colour" first, then v3's near black and the Okabe-Ito eight;
-// Timed by, a choice; Speed or Total time, a number field, whichever Timed by names; Starts at, a number field.
+// the lead shows, Head, a choice, and Head colour, "Line’s colour" first, then v3's near black and the Okabe-Ito
+// eight; Timed by, a choice; Speed or Total time, a number field, whichever Timed by names; Starts at, a number field.
 // - A control that does nothing is not shown: a hidden lead draws no head, so Head and Head colour go with it, and
 //   only the timing chosen has its field. The fields are in the model's own units, so a refusal's words (the
 //   declaration's own) and the field agree (CORE-12.A6).
@@ -89,15 +89,31 @@ export function LeadSection({ settings, headColour, lineColour }: LeadSectionPro
   const follow = useMemo(() => ({ name: LINES_COLOUR, hex: lineHex }), [lineHex]);
   return (
     <>
-      <SettingSwitch id={VISIBLE_ID} labelText="Show lead" help="Off hides the head. The route keeps its timing." setting={settings.visible} />
+      <SettingSwitch
+        id={VISIBLE_ID}
+        labelText="Show lead"
+        help="Off hides the head. The route keeps its timing."
+        setting={settings.visible}
+      />
       {shows ? (
         <HandsBack to={VISIBLE_ID}>
-          <SettingChoice id="lead-head" labelText="Head" setting={settings.headStyle} choices={head === 'custom' ? HEAD_CHOICES_WITH_PICTURE : HEAD_CHOICES} />
+          <SettingChoice
+            id="lead-head"
+            labelText="Head"
+            setting={settings.headStyle}
+            choices={head === 'custom' ? HEAD_CHOICES_WITH_PICTURE : HEAD_CHOICES}
+          />
         </HandsBack>
       ) : null}
       {shows ? (
         <HandsBack to={VISIBLE_ID}>
-          <SettingColour id="lead-head-colour" labelText="Head colour" setting={headColour} swatches={HEAD_SWATCHES} follow={follow} />
+          <SettingColour
+            id="lead-head-colour"
+            labelText="Head colour"
+            setting={headColour}
+            swatches={HEAD_SWATCHES}
+            follow={follow}
+          />
         </HandsBack>
       ) : null}
       <SettingChoice id={TIMING_ID} labelText="Timed by" setting={settings.timing} choices={TIMING_CHOICES} />

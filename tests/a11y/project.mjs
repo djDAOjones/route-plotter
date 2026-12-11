@@ -83,8 +83,11 @@ const READING = [
   ['Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
   ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
   // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
-  // CORE-12 stage 4: the route panel's line, with no route selected, between the region's heading and its first section.
-  ['Settings', 'Choose a route to see its line and lead', 'Background', 'Show image', 'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length', 'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
+  // CORE-12 stage 4: the route panel's line, with no route selected, between the region's heading and its first
+  // section.
+  ['Settings', 'Choose a route to see its line and lead', 'Background', 'Show image',
+    'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length',
+    'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
 ];
 const FOCUS = [
   ['button "Open project"', 'button "Help"'],
@@ -1232,21 +1235,22 @@ const pointsColumn = (route, { selected = false, points = null } = {}) => [
   ...(points ? ['    - listbox "Points":', ...points.map(([n, on]) => `      - option "${n}"${on ? ' [selected]' : ''}`)] : ['    - paragraph: Select a route to see its points.']),
 ];
 // CORE-12 stage 4: the route panel (src/editor/panels/RoutePanel.tsx), mounted in the Settings region above the scene's
-// sections (App.tsx's `panels` slot): a group "Route settings" (tabIndex -1, out of the tab order) holding, with no route
-// selected, one line saying what to do, and with one selected, its sections "Line" (LineSection.tsx) and "Lead"
+// sections (App.tsx's `panels` slot): a group "Route settings" (tabIndex -1, out of the tab order) holding, with no
+// route selected, one line saying what to do, and with one selected, its sections "Line" (LineSection.tsx) and "Lead"
 // (LeadSection.tsx). Read from the page's own tree (PROBE-280, probe/snap.out and probe/refusal.mjs, 11 Dec 2026).
 // routeTree gives the group's lines at the root (indent 0): `none` the line alone; else a route of the page's new
 // route's settings (the golden's too: Vermillion, 3 px, solid, grows; the lead shown, an arrow in near black, timed by
 // speed, 0.2 image widths a second, starting at 0), but `trail` (Appearance "Trail", so Trail length shows, at 20%),
-// `hidden` (Show lead off, so Head and Head colour are gone), `follow` (Head colour on "Line’s colour"), `total` (Timed
-// by "Total time", so Total time shows, 10000 ms, in Speed's place) and `refused` (5 entered in Speed and refused, its
-// words under it). routeStated keeps of it what a snapshot after an interaction must list (snapshotRows, helpers.ts):
-// the group, its regions and choices, and every node with a state.
+// `hidden` (Show lead off, so Head and Head colour are gone), `follow` (Head colour on "Line’s colour"), `total`
+// (Timed by "Total time", so Total time shows, 10000 ms, in Speed's place) and `refused` (5 entered in Speed and
+// refused, its words under it). routeStated keeps of it what a snapshot after an interaction must list (snapshotRows,
+// helpers.ts): the group, its regions and choices, and every node with a state.
 const ROUTE_PANEL = '.route-panel';
 const ROUTE_SETTINGS = 'Route settings';
 const ROUTE_NONE = 'Choose a route to see its line and lead';
 const LINES_COLOUR = 'Line’s colour';
-const ROUTE_SWATCHES = ['Black', 'Orange', 'Sky blue', 'Bluish green', 'Yellow', 'Blue', 'Vermillion', 'Reddish purple'];
+const ROUTE_SWATCHES =
+  ['Black', 'Orange', 'Sky blue', 'Bluish green', 'Yellow', 'Blue', 'Vermillion', 'Reddish purple'];
 const SPEED_LABEL = 'Speed (image widths a second)';
 const TOTAL_LABEL = 'Total time (milliseconds)';
 const STARTS_LABEL = 'Starts at (milliseconds)';
@@ -1254,7 +1258,9 @@ const SPEED_RANGE = 'Enter a number from 0.001 to 4 image widths per second.';
 const STARTS_RANGE = 'Enter a whole number from 0 to 86400000 milliseconds.';
 const LEAD_HELP = 'Off hides the head. The route keeps its timing.';
 const choices = (all, chosen, indent) => all.map((n) => `${indent}- option "${n}"${n === chosen ? ' [selected]' : ''}`);
-const routeTree = ({ none = false, trail = false, hidden = false, follow = false, total = false, refused = false } = {}) => (none ? [`- group "${ROUTE_SETTINGS}":`, `  - paragraph: ${ROUTE_NONE}`] : [
+const routeTree = ({
+  none = false, trail = false, hidden = false, follow = false, total = false, refused = false
+} = {}) => (none ? [`- group "${ROUTE_SETTINGS}":`, `  - paragraph: ${ROUTE_NONE}`] : [
   `- group "${ROUTE_SETTINGS}":`,
   '  - region "Line":',
   '    - heading "Line" [level=3]',
@@ -1271,7 +1277,8 @@ const routeTree = ({ none = false, trail = false, hidden = false, follow = false
   ...choices(['Solid', 'Dashed', 'Dotted'], 'Solid', '      '),
   '    - text: Appearance',
   '    - combobox "Appearance":',
-  ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'], trail ? 'Trail' : 'Grows behind the lead', '      '),
+  ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
+    trail ? 'Trail' : 'Grows behind the lead', '      '),
   ...(trail ? ['    - text: Trail length 4%', '    - slider "Trail length": "20"', '    - text: 400%'] : []),
   '  - region "Lead":',
   '    - heading "Lead" [level=3]',
@@ -1292,24 +1299,35 @@ const routeTree = ({ none = false, trail = false, hidden = false, follow = false
   '    - text: Timed by',
   '    - combobox "Timed by":',
   ...choices(['Speed', 'Total time'], total ? 'Total time' : 'Speed', '      '),
-  ...(total ? [`    - text: ${TOTAL_LABEL}`, `    - textbox "${TOTAL_LABEL}": "10000"`, '    - alert'] : [`    - text: ${SPEED_LABEL}`, `    - textbox "${SPEED_LABEL}": "${refused ? '5' : '0.2'}"`, '    - alert']),
+  ...(total
+    ? [`    - text: ${TOTAL_LABEL}`, `    - textbox "${TOTAL_LABEL}": "10000"`, '    - alert']
+    : [`    - text: ${SPEED_LABEL}`, `    - textbox "${SPEED_LABEL}": "${refused ? '5' : '0.2'}"`, '    - alert']),
   `    - text: ${refused ? `${SPEED_RANGE} ` : ''}${STARTS_LABEL}`,
   `    - textbox "${STARTS_LABEL}": "0"`,
   '    - alert',
 ]);
 // Everything the state-cue check looks at but the route panel's sections: the page's main columns but the right one,
 // and in that the scene's own sections (a state whose route is selected and whose set-up is slow, see pen-drawn).
-const ROUTE_ELSEWHERE = 'main > :not(.frame__column--right), .frame__column--right .panel__section:not([aria-labelledby^="route-"])';
+const ROUTE_ELSEWHERE =
+  'main > :not(.frame__column--right), .frame__column--right .panel__section:not([aria-labelledby^="route-"])';
 // The route panel's controls with an id, each by its kind and visible label (inputs-purpose-and-labels).
 const ROUTE_FIELDS = [
-  { id: 'line-width', kind: 'slider', label: 'Width' }, { id: 'line-dash', kind: 'choice', label: 'Dash' }, { id: 'line-appearance', kind: 'choice', label: 'Appearance' },
-  { id: 'line-trail-length', kind: 'slider', label: 'Trail length' }, { id: 'lead-visible', kind: 'switch', label: 'Show lead' }, { id: 'lead-head', kind: 'choice', label: 'Head' },
-  { id: 'lead-timing', kind: 'choice', label: 'Timed by' }, { id: 'lead-speed', kind: 'field', label: SPEED_LABEL }, { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
+  { id: 'line-width', kind: 'slider', label: 'Width' }, { id: 'line-dash', kind: 'choice', label: 'Dash' },
+  { id: 'line-appearance', kind: 'choice', label: 'Appearance' },
+  { id: 'line-trail-length', kind: 'slider', label: 'Trail length' },
+  { id: 'lead-visible', kind: 'switch', label: 'Show lead' }, { id: 'lead-head', kind: 'choice', label: 'Head' },
+  { id: 'lead-timing', kind: 'choice', label: 'Timed by' }, { id: 'lead-speed', kind: 'field', label: SPEED_LABEL },
+  { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
   { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
 ];
-const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|radiogroup|region|combobox|switch)\b/.test(l) || /\[(checked|selected)\]$/.test(l));
+const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|radiogroup|region|combobox|switch)\b/.test(l)
+  || /\[(checked|selected)\]$/.test(l));
 // The route panel's controls a state shows, by id, in reading order (a swatch group by its own id).
-const routeIds = ({ trail = false, hidden = false, total = false } = {}) => ['line-colour', 'line-width', 'line-dash', 'line-appearance', ...(trail ? ['line-trail-length'] : []), 'lead-visible', ...(hidden ? [] : ['lead-head', 'lead-head-colour']), 'lead-timing', total ? 'lead-total-time' : 'lead-speed', 'lead-starts-at'];
+const routeIds = ({ trail = false, hidden = false, total = false } = {}) => [
+  'line-colour', 'line-width', 'line-dash', 'line-appearance', ...(trail ? ['line-trail-length'] : []), 'lead-visible',
+  ...(hidden ? [] : ['lead-head', 'lead-head-colour']), 'lead-timing', total ? 'lead-total-time' : 'lead-speed',
+  'lead-starts-at'
+];
 // A route panel state's setup: the page settled; with `drawn`, the journeys' project with a second route opened
 // (openTwoRoutes: the golden's Route 1, two points, the same settings as a new route's), else the page's own new route
 // (no points); Route 1 chosen by a press on its row, then each [selector, key] pressed with focus on that control; last
@@ -1325,9 +1343,12 @@ const routeOpened = (keys, drawn = true) => async ({ page }) => {
   if (drawn && !(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
   await page.locator(ROUTE_OPTION).first().click();
   await page.locator('#line-width').waitFor();
-  for (const [sel, key] of keys) { await page.locator(sel).first().focus(); await page.keyboard.press(key); await twoFrames(page); }
+  for (const [sel, key] of keys) {
+    await page.locator(sel).first().focus(); await page.keyboard.press(key); await twoFrames(page);
+  }
   await page.evaluate(() => {
-    for (const each of [document.scrollingElement, ...document.querySelectorAll('*')]) if (each && (each.scrollTop || each.scrollLeft)) each.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    for (const each of [document.scrollingElement, ...document.querySelectorAll('*')])
+      if (each && (each.scrollTop || each.scrollLeft)) each.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   });
   await twoFrames(page);
   await page.mouse.click(1, 1);
@@ -1339,9 +1360,9 @@ const routeOpened = (keys, drawn = true) => async ({ page }) => {
 // whose stateful controls the state-cue check measures here (cuesRoot): the panel's seventeen, each opening the state
 // afresh, would pass the pack's 60 s a test, so the states share them out, every one measured in at least one state
 // (the Line section's swatches in route-panel-new-route and route-panel-trail; Show lead in route-panel-lead-hidden and
-// route-panel-refusal; Head colour's swatches shared between route-panel-follow, the four after "Line’s colour", which
-// is picked there, and route-panel-total-time, "Line’s colour" and the last five: nine measured in one state took 45 s
-// of the 60, PROBE-280/a11y-n3.log). The rest of the page's are measured in the shell and the other states.
+// route-panel-refusal; Head colour's swatches shared between route-panel-follow, the four after "Line’s colour",
+// which is picked there, and route-panel-total-time, "Line’s colour" and the last five: nine measured in one state
+// took 45 s of the 60, PROBE-280/a11y-n3.log). The rest of the page's are measured in the shell and the other states.
 function routePanelState(name, what, keys, o, interaction, cues, more = [], drawn = true) {
   return {
     name,
@@ -1356,7 +1377,9 @@ function routePanelState(name, what, keys, o, interaction, cues, more = [], draw
     keeps: {
       content: ['#route-line-heading', '#route-lead-heading', ...routeIds(o).map((id) => `#${id}`)],
       cues: ['.rp-switch:has(#lead-visible) > .rp-switch__state'],
-      functions: [{ name: `the route panel, ${what}: each control seen`, run: ({ page }) => panelSeenOk(page, routeIds(o)) }, ...more],
+      functions: [
+        { name: `the route panel, ${what}: each control seen`, run: ({ page }) => panelSeenOk(page, routeIds(o)) },
+        ...more],
     },
   };
 }
@@ -1364,13 +1387,18 @@ function routePanelState(name, what, keys, o, interaction, cues, more = [], draw
 const routesFile = async (name, mod) => {
   const root = process.env.A11Y_ROOT || process.cwd();
   const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
-  const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
+  const golden = JSON.parse(process.getBuiltinModule('node:fs')
+    .readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
   const [route] = golden.scene.routes;
-  if (golden.scene.routes.length !== 1 || route.points.length !== 2) throw new Error('the golden no longer holds one route of two points');
-  golden.scene.routes.push(JSON.parse(JSON.stringify({ ...route, points: [route.points[0]], lines: [] }).replaceAll('golden-', 'second-')));
+  if (golden.scene.routes.length !== 1 || route.points.length !== 2)
+    throw new Error('the golden no longer holds one route of two points');
+  golden.scene.routes.push(JSON.parse(JSON.stringify({ ...route, points: [route.points[0]], lines: [] })
+    .replaceAll('golden-', 'second-')));
   mod?.(golden);
   zip.file('project.json', JSON.stringify(golden));
-  return { name, mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
+  return {
+    name, mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
+  };
 };
 // Where focus is, as the route panel journeys name it: the page, the group "Route settings", a control by its id, or a
 // swatch by its name (a radio has no id; an ARIA radio since PROBE-282, named by its aria-label or its words), with
@@ -1383,9 +1411,15 @@ const routeFocus = (page) => page.evaluate((sel) => {
   return e.id ? `#${e.id}` : e.tagName.toLowerCase();
 }, ROUTE_PANEL);
 // Waits up to 2 s for focus to be `want` (routeFocus's words), as a hand-over may land a frame or a microtask late.
-const routeFocusComes = async (page, want) => { const end = Date.now() + 2000; let at = await routeFocus(page); while (at !== want && Date.now() < end) { await twoFrames(page); at = await routeFocus(page); } return at; };
+const routeFocusComes = async (page, want) => {
+  const end = Date.now() + 2000; let at = await routeFocus(page);
+  while (at !== want && Date.now() < end) { await twoFrames(page); at = await routeFocus(page); }
+  return at;
+};
 // Chooses route `i` (0 for Route 1) by its row's key: focus on the row, Enter.
-const routeByKey = async (page, i) => { await page.locator(ROUTE_OPTION).nth(i).focus(); await page.keyboard.press('Enter'); await twoFrames(page); };
+const routeByKey = async (page, i) => {
+  await page.locator(ROUTE_OPTION).nth(i).focus(); await page.keyboard.press('Enter'); await twoFrames(page);
+};
 // Opens `file` by Open project's chord pressed where focus is (a typing field keeps that chord: CORE-12.A14); false
 // if no chooser opened.
 const openByChord = async (page, file) => {
@@ -2868,7 +2902,12 @@ const PROJECT = {
         {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
-          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ', {})].join('\n'),
+          snapshot: [
+            '- main:', '  - region "Points":', '    - listbox "Routes":',
+            '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`,
+            '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":',
+            '    - button "Play" [disabled]', ...sceneStated(false, '  ', {})].join('\n'),
         },
       ],
       keeps: {
@@ -2955,11 +2994,11 @@ const PROJECT = {
       name: 'pen-drawn',
       path: '/',
       setAside: PEN_DRAWN_ASIDE,
-      // CORE-12 stage 4: with a route selected the route panel shows its seventeen stateful controls (its swatches, Show
-      // lead), and the state-cue check opens this slow state afresh for each, past the pack's 60 s a test (the forced-colours
-      // and contrast tests timed out at 1.0m, PROBE-280/a11y-baseline.log). The check looks here at everything it looked at
-      // before the route panel was mounted, the page but the route panel's sections; those are measured in the
-      // route-panel-* states, each opening a light state.
+      // CORE-12 stage 4: with a route selected the route panel shows its seventeen stateful controls (its swatches,
+      // Show lead), and the state-cue check opens this slow state afresh for each, past the pack's 60 s a test (the
+      // forced-colours and contrast tests timed out at 1.0m, PROBE-280/a11y-baseline.log). The check looks here at
+      // everything it looked at before the route panel was mounted, the page but the route panel's sections; those are
+      // measured in the route-panel-* states, each opening a light state.
       cuesRoot: ROUTE_ELSEWHERE,
       setup: async ({ page }) => {
         await settled({ page });
@@ -3111,7 +3150,11 @@ const PROJECT = {
         {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
-          snapshot: ['- main:', '  - region "Points":', '    - listbox "Routes":', '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":', '      - option "Stop 1"', '      - option "Stop 2"', ...sceneStated(false, '  ', {})].join('\n'),
+          snapshot: [
+            '- main:', '  - region "Points":', '    - listbox "Routes":',
+            '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":',
+            '      - option "Stop 1"', '      - option "Stop 2"', ...sceneStated(false, '  ', {})].join('\n'),
         },
       ],
       keeps: {
@@ -3461,11 +3504,11 @@ const PROJECT = {
       name: 'autosave-refused',
       path: '/',
       setAside: PREVIEW_ASIDE,
-      // CORE-12 stage 4: with a route selected the route panel shows its seventeen stateful controls (its swatches, Show
-      // lead), and the state-cue check opens this slow state afresh for each, past the pack's 60 s a test (the forced-colours
-      // and contrast tests timed out at 1.0m, PROBE-280/a11y-baseline.log). The check looks here at everything it looked at
-      // before the route panel was mounted, the page but the route panel's sections; those are measured in the
-      // route-panel-* states, each opening a light state.
+      // CORE-12 stage 4: with a route selected the route panel shows its seventeen stateful controls (its swatches,
+      // Show lead), and the state-cue check opens this slow state afresh for each, past the pack's 60 s a test (the
+      // forced-colours and contrast tests timed out at 1.0m, PROBE-280/a11y-baseline.log). The check looks here at
+      // everything it looked at before the route panel was mounted, the page but the route panel's sections; those are
+      // measured in the route-panel-* states, each opening a light state.
       cuesRoot: ROUTE_ELSEWHERE,
       setup: notKept,
       // CORE-09 stage 3 (group 4): reviewed against the page (PROBE-275, probe-notice-1, 10 Dec 2026): the shell's tree with
@@ -3506,7 +3549,11 @@ const PROJECT = {
             await tapPreview(page, TAPS[1]);
             await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 });
           },
-          snapshot: ['- main:', ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }), '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"', '    - text: 0:04', ...sceneStated(false, '  ', {})].join('\n'),
+          snapshot: [
+            '- main:',
+            ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
+            '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"',
+            '    - text: 0:04', ...sceneStated(false, '  ', {})].join('\n'),
         },
       ],
       keeps: {
@@ -3529,12 +3576,12 @@ const PROJECT = {
     // CORE-12 stage 4: the route panel's states (PROBE-279's ENTRIES-route-panel.md, put into this file's shape by
     // PROBE-280). Each is the page with the route panel showing what the state names, its snapshot the group "Route
     // settings" alone (snapshotRoot; the rest of the page is the shell's and the other states'), so the state's own
-    // checks reach the panel: axe, its words' contrast (the refusal's #a2191f among them), its targets, its text blocks,
-    // the focus walk across its controls (the follow option's ring among them, 2.4.13), reflow at 320 px, the root font
-    // at 200 %, text spacing, forced colours, both orientations and reduced motion. The keeps: the sections' headings
-    // and each control the state shows, by its id (the pack's content rule), Show lead's state word inked (the cue), and
-    // each control seen (panelSeen, as the scene panel's: shown, inside the window's width, on top at its centre and 2 px
-    // in from each side). Each declares one interaction with the stated nodes after it (4.1.2).
+    // checks reach the panel: axe, its words' contrast (the refusal's #a2191f among them), its targets, its text
+    // blocks, the focus walk across its controls (the follow option's ring among them, 2.4.13), reflow at 320 px, the
+    // root font at 200 %, text spacing, forced colours, both orientations and reduced motion. The keeps: the sections'
+    // headings and each control the state shows, by its id (the pack's content rule), Show lead's state word inked (the
+    // cue), and each control seen (panelSeen, as the scene panel's: shown, inside the window's width, on top at its
+    // centre and 2 px in from each side). Each declares one interaction with the stated nodes after it (4.1.2).
     {
       // route-panel-none: no route selected, after an Open, which clears the selection (WALK-279, W-5): the group holds
       // one line, saying what to do. The journeys' project with a second route opened.
@@ -3546,45 +3593,91 @@ const PROJECT = {
         if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
         await page.mouse.click(1, 1);
       },
-      // No route selected: the group holds no stateful control; the page's others are the shell's and the other states'.
+      // No route selected: the group holds no stateful control; the page's others are the shell's and the other
+      // states'.
       cuesRoot: ROUTE_PANEL,
       snapshotRoot: ROUTE_PANEL,
       snapshot: routeTree({ none: true }).join('\n'),
       dialogs: [],
       interactions: [
-        { name: 'choose Route 1 by a click', run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); await page.locator('#line-width').waitFor(); }, snapshot: routeStated().join('\n') },
+        {
+          name: 'choose Route 1 by a click',
+          run: async ({ page }) => {
+            await page.locator(ROUTE_OPTION).first().click(); await page.locator('#line-width').waitFor();
+          },
+          snapshot: routeStated().join('\n') },
       ],
       keeps: {
         content: ['.route-panel__none'],
-        functions: [{ name: 'the route panel: its line seen', run: ({ page }) => panelSeenOk(page, []).then(() => page.locator('.route-panel__none').isVisible()) }],
+        functions: [{
+          name: 'the route panel: its line seen',
+          run: ({ page }) => panelSeenOk(page, []).then(() => page.locator('.route-panel__none').isVisible()) }],
       },
     },
-    routePanelState('route-panel-new-route', 'a new route selected (the page\'s own Route 1): Line\'s Colour, Width, Dash and Appearance; Lead\'s Show lead, Head, Head colour ("Line’s colour" first, its words shown), Timed by, Speed and Starts at, ten controls', [], {}, {
-      name: `pick "${LINES_COLOUR}" by ArrowLeft`, run: async ({ page }) => { await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus(); await page.keyboard.press('ArrowLeft'); }, snapshot: routeStated({ follow: true }).join('\n'),
+    routePanelState('route-panel-new-route', 'a new route selected (the page\'s own Route 1): Line\'s Colour, Width, '
+      + 'Dash and Appearance; Lead\'s Show lead, Head, Head colour ("Line’s colour" first, its words shown), '
+      + 'Timed by, Speed and Starts at, ten controls', [], {}, {
+      name: `pick "${LINES_COLOUR}" by ArrowLeft`,
+      run: async ({ page }) => {
+        await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus();
+        await page.keyboard.press('ArrowLeft');
+      },
+      snapshot: routeStated({ follow: true }).join('\n'),
     }, '[aria-labelledby="route-line-heading"]', [], false),
-    // route-panel-trail: Trail length's slider (ends "4%" and "400%", its thumb "20% of the route") is held at 320 px wide
-    // by its own keep: its track 44 px or more both ways (WALK-279, W-2: the long ends left it 12 px wide at 320 px).
-    routePanelState('route-panel-trail', 'Appearance "Trail", so Trail length shows', [['#line-appearance', 't']], { trail: true }, {
-      name: 'move Trail length one step by ArrowRight', run: async ({ page }) => { await page.locator('#line-trail-length').focus(); await page.keyboard.press('ArrowRight'); }, snapshot: routeStated({ trail: true }).join('\n'),
-    }, '[aria-labelledby="route-line-heading"]', [{ name: 'Trail length\'s track: 44 px or more both ways', run: async ({ page }) => {
-      const box = await page.locator('#line-trail-length').evaluate((e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, text: e.getAttribute('aria-valuetext') }; });
-      if (box.w < 44 || box.h < 44) throw new Error(`Trail length's track is ${box.w.toFixed(2)} by ${box.h.toFixed(2)} px at a window ${page.viewportSize().width} px wide: under 44 px`);
+    // route-panel-trail: Trail length's slider (ends "4%" and "400%", its thumb "20% of the route") is held at 320 px
+    // wide by its own keep: its track 44 px or more both ways (WALK-279, W-2: the long ends left it 12 px wide at 320
+    // px).
+    routePanelState('route-panel-trail', 'Appearance "Trail", so Trail length shows', [['#line-appearance', 't']],
+      { trail: true }, {
+      name: 'move Trail length one step by ArrowRight',
+      run: async ({ page }) => {
+        await page.locator('#line-trail-length').focus(); await page.keyboard.press('ArrowRight');
+      },
+      snapshot: routeStated({ trail: true }).join('\n'),
+    }, '[aria-labelledby="route-line-heading"]', [{
+      name: 'Trail length\'s track: 44 px or more both ways', run: async ({ page }) => {
+      const box = await page.locator('#line-trail-length').evaluate((e) => {
+        e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect();
+        return { w: r.width, h: r.height, text: e.getAttribute('aria-valuetext') };
+      });
+      if (box.w < 44 || box.h < 44) throw new Error(`Trail length's track is ${box.w.toFixed(2)} by `
+        + `${box.h.toFixed(2)} px at a window ${page.viewportSize().width} px wide: under 44 px`);
       return box.text === '20% of the route';
     } }]),
-    routePanelState('route-panel-lead-hidden', 'Show lead off, so Head and Head colour are gone', [['#lead-visible', 'Space']], { hidden: true }, {
-      name: 'turn Show lead on by Space', run: async ({ page }) => { await page.locator('#lead-visible').focus(); await page.keyboard.press('Space'); }, snapshot: routeStated().join('\n'),
+    routePanelState('route-panel-lead-hidden', 'Show lead off, so Head and Head colour are gone',
+      [['#lead-visible', 'Space']], { hidden: true }, {
+      name: 'turn Show lead on by Space',
+      run: async ({ page }) => { await page.locator('#lead-visible').focus(); await page.keyboard.press('Space'); },
+      snapshot: routeStated().join('\n'),
     }, '[aria-labelledby="route-lead-heading"]'),
-    routePanelState('route-panel-total-time', 'Timed by "Total time", so Total time (milliseconds) shows in Speed\'s place', [['#lead-timing', 't']], { total: true }, {
-      name: `pick "${LINES_COLOUR}" by ArrowLeft`, run: async ({ page }) => { await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus(); await page.keyboard.press('ArrowLeft'); }, snapshot: routeStated({ total: true, follow: true }).join('\n'),
+    routePanelState('route-panel-total-time',
+      'Timed by "Total time", so Total time (milliseconds) shows in Speed\'s place', [['#lead-timing', 't']],
+      { total: true }, {
+      name: `pick "${LINES_COLOUR}" by ArrowLeft`,
+      run: async ({ page }) => {
+        await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus();
+        await page.keyboard.press('ArrowLeft');
+      },
+      snapshot: routeStated({ total: true, follow: true }).join('\n'),
     }, '#lead-head-colour .rp-swatch:is(:nth-child(1), :nth-child(n+6))'),
-    routePanelState('route-panel-follow', `Head colour on "${LINES_COLOUR}": its radio checked, its picked ring, its chip the line's colour`, [['#lead-head-colour [role=radio][aria-checked=true]', 'ArrowLeft']], { follow: true }, {
-      name: 'pick "Near black" by ArrowRight', run: async ({ page }) => { await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus(); await page.keyboard.press('ArrowRight'); }, snapshot: routeStated().join('\n'),
+    routePanelState('route-panel-follow',
+      `Head colour on "${LINES_COLOUR}": its radio checked, its picked ring, its chip the line's colour`,
+      [['#lead-head-colour [role=radio][aria-checked=true]', 'ArrowLeft']], { follow: true }, {
+      name: 'pick "Near black" by ArrowRight',
+      run: async ({ page }) => {
+        await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus();
+        await page.keyboard.press('ArrowRight');
+      },
+      snapshot: routeStated().join('\n'),
     }, '#lead-head-colour .rp-swatch:nth-child(-n+5)'),
     // route-panel-refusal: 5 entered in Speed (past 4), refused: the field keeps the text, marked aria-invalid, and the
-    // range's words stand under it in #a2191f (the state's contrast test measures them); the press on the banner's blank
-    // corner after it leaves the field with the refusal standing.
-    routePanelState('route-panel-refusal', 'a number field holding a value past its limit, its words shown under it', [['#lead-speed', `${COMMAND}+a`], ['#lead-speed', '5'], ['#lead-speed', 'Enter']], { refused: true }, {
-      name: 'give Speed its held value back by Escape', run: async ({ page }) => { await page.locator('#lead-speed').focus(); await page.keyboard.press('Escape'); }, snapshot: routeStated().join('\n'),
+    // range's words stand under it in #a2191f (the state's contrast test measures them); the press on the banner's
+    // blank corner after it leaves the field with the refusal standing.
+    routePanelState('route-panel-refusal', 'a number field holding a value past its limit, its words shown under it',
+      [['#lead-speed', `${COMMAND}+a`], ['#lead-speed', '5'], ['#lead-speed', 'Enter']], { refused: true }, {
+      name: 'give Speed its held value back by Escape',
+      run: async ({ page }) => { await page.locator('#lead-speed').focus(); await page.keyboard.press('Escape'); },
+      snapshot: routeStated().join('\n'),
     }, '.rp-switch:has(#lead-visible)'),
   ],
   // Keyboard functions run at no delay and with long gaps between keys: steps of { focus }, { press } or { type }.
@@ -5638,7 +5731,8 @@ const PROJECT = {
           const before = e.previousElementSibling;
           return {
             // PROBE-282: a swatch is an ARIA radio with no id, named by its role.
-            what: e.id ? `#${e.id}` : e.matches('[role=radio]') ? '[role=radio]' : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
+            what: e.id ? `#${e.id}` : e.matches('[role=radio]') ? '[role=radio]'
+              : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
             tag: e.tagName.toLowerCase(), type: e.getAttribute('type') ?? '', role: e.getAttribute('role') ?? '',
             autocomplete: e.getAttribute('autocomplete'), hidden: e.hidden, tabIndex: e.tabIndex,
             typed: e.isContentEditable || e.tagName === 'TEXTAREA' || ['textbox', 'searchbox', 'combobox'].includes(e.getAttribute('role') ?? '')
@@ -5648,12 +5742,22 @@ const PROJECT = {
             // CORE-12 stage 3: the label is seen, more than one pixel each way and not hidden (Carbon's visually hidden
             // label is 1 px by 1 px, so its height alone says nothing); asked of the scene panel's fields.
             labelSeen: !!label && label.getBoundingClientRect().width > 1 && label.getBoundingClientRect().height > 1 && getComputedStyle(label).visibility !== 'hidden',
-            // CORE-12 stage 4: a swatch (a radio of the kit's SettingColour): its group's legend, seen, its own name (its
-            // aria-label, or its own words, "Line’s colour"), and the words its group is described by, seen. PROBE-282:
-            // the group is the radio group the legend names (aria-labelledby), inside the fieldset.
-            legend: (() => { const l = e.closest('fieldset')?.querySelector(':scope > legend'); const r = l?.getBoundingClientRect(); return l && r.width > 1 && r.height > 1 && getComputedStyle(l).visibility !== 'hidden' ? (l.textContent ?? '').trim() : ''; })(),
-            ownName: e.getAttribute('aria-label') ?? (e.labels ? e.labels[0]?.textContent ?? '' : e.textContent ?? '').trim(),
-            groupSaid: (() => { const f = e.closest('[role=radiogroup]') ?? e.closest('fieldset'); const d = f ? document.getElementById((f.getAttribute('aria-describedby') ?? '').split(' ')[0]) : null; const r = d?.getBoundingClientRect(); return d && r.width > 1 && r.height > 1 ? (d.textContent ?? '').trim() : ''; })(),
+            // CORE-12 stage 4: a swatch (a radio of the kit's SettingColour): its group's legend, seen, its own name
+            // (its aria-label, or its own words, "Line’s colour"), and the words its group is described by, seen.
+            // PROBE-282: the group is the radio group the legend names (aria-labelledby), inside the fieldset.
+            legend: (() => {
+              const l = e.closest('fieldset')?.querySelector(':scope > legend'); const r = l?.getBoundingClientRect();
+              return l && r.width > 1 && r.height > 1 && getComputedStyle(l).visibility !== 'hidden'
+                ? (l.textContent ?? '').trim() : '';
+            })(),
+            ownName: e.getAttribute('aria-label')
+              ?? (e.labels ? e.labels[0]?.textContent ?? '' : e.textContent ?? '').trim(),
+            groupSaid: (() => {
+              const f = e.closest('[role=radiogroup]') ?? e.closest('fieldset');
+              const d = f ? document.getElementById((f.getAttribute('aria-describedby') ?? '').split(' ')[0]) : null;
+              const r = d?.getBoundingClientRect();
+              return d && r.width > 1 && r.height > 1 ? (d.textContent ?? '').trim() : '';
+            })(),
           };
         }));
         const seen = [];
@@ -5706,9 +5810,11 @@ const PROJECT = {
           ...Object.fromEntries(PANEL.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
           // CORE-12 stage 4: the route panel's controls (ROUTE_FIELDS), each what its kind is and named by its visible
           // label, seen and tied to it; and its swatches, radios in a group whose legend ("Colour", "Head colour") is
-          // seen, each named (a colour's name, or "Line’s colour" in words beside its chip), the group described by the
-          // words under it naming the colour picked, seen.
-          ...Object.fromEntries(ROUTE_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
+          // seen, each named (a colour's name, or "Line’s colour" in words beside its chip), the group described by
+          // the words under it naming the colour picked, seen.
+          ...Object.fromEntries(ROUTE_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && {
+            switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range',
+            choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
           '[role=radio]': (f) => ['Colour', 'Head colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
@@ -9122,8 +9228,8 @@ const PROJECT = {
       // the words are gone from the page and from its aria-describedby. Space once more puts the switch back. The words
       // are no live region. CORE-12 stage 4 (the owner's objection to CORE-12.A13, 10 Dec 2026, "Object: speak it
       // (Recommended)"; SettingSwitch.tsx's pressSwitch): the refusal is now also said once in the shell's one status
-      // region, which holds the words for its queue's seconds, so "gone from the page" leaves the status region out, and
-      // the region is heard to have said the words once and nothing else (4.1.3 is not claimed here). The
+      // region, which holds the words for its queue's seconds, so "gone from the page" leaves the status region out,
+      // and the region is heard to have said the words once and nothing else (4.1.3 is not claimed here). The
       // page's other kit switch, Help's "Single-key shortcuts", cannot be refused: Help passes it no problem and its
       // press sets a value held for the visit, through no store that refuses (Help.tsx), and Help is a modal dialog,
       // so no slider can be held under it; it is not walked here. Not a reading of the pixels, as panel-field-error-ink
@@ -9166,7 +9272,8 @@ const PROJECT = {
             inWindow: !!x && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
             under: !!x && r.top >= box.bottom - 1,
             box: x ? `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}` : null,
-            onPage: [...document.querySelectorAll('body *')].filter((n) => n.children.length === 0 && words(n) === text && !n.closest('[role=status]')).length,
+            onPage: [...document.querySelectorAll('body *')]
+              .filter((n) => n.children.length === 0 && words(n) === text && !n.closest('[role=status]')).length,
           };
         }, [SW, GESTURE_OPEN]);
         // Whether the words named `id` can be read where they are drawn (the comment over this journey): the
@@ -9273,11 +9380,14 @@ const PROJECT = {
           else read.push(`the pointer let go, the words stay until the next press; Space then changed the switch to ${taken.checked} and the words went from the page and its description`);
           await page.keyboard.press('Space');
           // CORE-12 stage 4: said once in the status region, and nothing else said.
-          // onPage skips [role=status], so this keeps the rule that the refusal's words leave the whole page once the queue lets go (sub-chat 282's cold review).
-          if (!(await quiet(page))) wrong.push('the status region still held words 5 s after the refusal: its copy of them did not go');
+          // onPage skips [role=status], so this keeps the rule that the refusal's words leave the whole page once the
+          // queue lets go (sub-chat 282's cold review).
+          if (!(await quiet(page)))
+            wrong.push('the status region still held words 5 s after the refusal: its copy of them did not go');
           else read.push('the status region was empty again');
           const spoken = await heard();
-          if (JSON.stringify(spoken) !== JSON.stringify([GESTURE_OPEN])) wrong.push(`the status region said ${JSON.stringify(spoken)}, not the refusal's words once and nothing else`);
+          if (JSON.stringify(spoken) !== JSON.stringify([GESTURE_OPEN])) wrong.push(`the status region said `
+            + `${JSON.stringify(spoken)}, not the refusal's words once and nothing else`);
           else read.push('the status region said the refusal\'s words once');
         }
         record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a press of the switch "Show image" refused while a slider's drag is held leaves it as it was and is identified in words shown under it, the very words its aria-describedby names; their computed colour is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour; they stay until the next press is taken, which takes them away (Help's switch cannot be refused): ${read.join(' | ')}`);
@@ -9817,16 +9927,16 @@ const PROJECT = {
       },
     },
     {
-      // 2.1.1 (CORE-12 stage 4, PROBE-279's journey 1): Head colour by its keys, "Line’s colour" among its picks. Route 1
-      // chosen by Enter on its row; Tab from "Head" enters Head colour on its picked swatch, "Near black"; ArrowLeft
-      // picks "Line’s colour" (its words under the group read "Line’s colour"), ArrowRight "Near black" again and
-      // ArrowRight once more "Black"; then Undo's chord, three times from the radio (not a typing place), gives back
-      // "Near black", then "Line’s colour", then "Near black", one pick a step, each said "Undo". With "Line’s colour"
-      // focused by the keyboard its ring is read too and fails 2.1.1, but claims nothing for 2.4.13 (the catalogue lists
-      // only the focus method for it, which the route panel's states give it): in normal colours and forced, a 2 px solid
-      // outline, 2 px off, round the whole option, its chip and its words inside that box, and none on the chip alone
-      // (PROBE-279, the cold review's point 1). A planted fault (the ring back round the chip only, swatchLook.css) turns
-      // it red alone.
+      // 2.1.1 (CORE-12 stage 4, PROBE-279's journey 1): Head colour by its keys, "Line’s colour" among its picks.
+      // Route 1 chosen by Enter on its row; Tab from "Head" enters Head colour on its picked swatch, "Near black";
+      // ArrowLeft picks "Line’s colour" (its words under the group read "Line’s colour"), ArrowRight "Near black"
+      // again and ArrowRight once more "Black"; then Undo's chord, three times from the radio (not a typing place),
+      // gives back "Near black", then "Line’s colour", then "Near black", one pick a step, each said "Undo". With
+      // "Line’s colour" focused by the keyboard its ring is read too and fails 2.1.1, but claims nothing for 2.4.13
+      // (the catalogue lists only the focus method for it, which the route panel's states give it): in normal colours
+      // and forced, a 2 px solid outline, 2 px off, round the whole option, its chip and its words inside that box, and
+      // none on the chip alone (PROBE-279, the cold review's point 1). A planted fault (the ring back round the chip
+      // only, swatchLook.css) turns it red alone.
       name: 'route-panel-follow-pick',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -9837,31 +9947,48 @@ const PROJECT = {
           const g = document.getElementById('lead-head-colour');
           const name = (i) => (i ? i.getAttribute('aria-label') ?? i.textContent ?? '' : null);
           const f = document.activeElement;
-          return { picked: name(g?.querySelector('[role=radio][aria-checked=true]')), focus: f && g?.contains(f) ? name(f) : (f?.id || 'elsewhere'), words: document.getElementById('lead-head-colour-value')?.textContent ?? null };
+          return {
+            picked: name(g?.querySelector('[role=radio][aria-checked=true]')),
+            focus: f && g?.contains(f) ? name(f) : (f?.id || 'elsewhere'),
+            words: document.getElementById('lead-head-colour-value')?.textContent ?? null
+          };
         });
         const ring = () => page.evaluate(() => {
           // PROBE-282: the radio is the whole option, its chip and words inside it; its ring is the radio's own.
-          const i = document.activeElement, opt = i?.matches('[role=radio]') ? i : null, chip = opt?.querySelector('.rp-swatch__chip');
+          const i = document.activeElement, opt = i?.matches('[role=radio]') ? i : null,
+            chip = opt?.querySelector('.rp-swatch__chip');
           if (!opt || !chip) return null;
-          const o = getComputedStyle(opt), ob = opt.getBoundingClientRect(), cb = chip.getBoundingClientRect(), tb = opt.querySelector('.rp-swatch__text')?.getBoundingClientRect();
-          const inside = (b) => !!b && b.left >= ob.left - 0.5 && b.right <= ob.right + 0.5 && b.top >= ob.top - 0.5 && b.bottom <= ob.bottom + 0.5;
-          return { visible: i.matches(':focus-visible'), option: `${o.outlineStyle} ${o.outlineWidth} ${o.outlineOffset}`, chip: getComputedStyle(chip).outlineStyle, holds: inside(cb) && inside(tb) };
+          const o = getComputedStyle(opt), ob = opt.getBoundingClientRect(), cb = chip.getBoundingClientRect(),
+            tb = opt.querySelector('.rp-swatch__text')?.getBoundingClientRect();
+          const inside = (b) => !!b && b.left >= ob.left - 0.5 && b.right <= ob.right + 0.5 && b.top >= ob.top - 0.5
+            && b.bottom <= ob.bottom + 0.5;
+          return {
+            visible: i.matches(':focus-visible'), option: `${o.outlineStyle} ${o.outlineWidth} ${o.outlineOffset}`,
+            chip: getComputedStyle(chip).outlineStyle, holds: inside(cb) && inside(tb)
+          };
         });
         await routeByKey(page, 0);
         await page.locator('#lead-head').focus();
         await page.keyboard.press('Tab');
-        const steps = [['Tab from "Head"', null, 'Near black', '"Near black, #111111"'], ['ArrowLeft', 'ArrowLeft', LINES_COLOUR, LINES_COLOUR], ['ArrowRight', 'ArrowRight', 'Near black', 'Near black, #111111'], ['ArrowRight again', 'ArrowRight', 'Black', 'Black, #000000']];
+        const steps = [['Tab from "Head"', null, 'Near black', '"Near black, #111111"'],
+          ['ArrowLeft', 'ArrowLeft', LINES_COLOUR, LINES_COLOUR],
+          ['ArrowRight', 'ArrowRight', 'Near black', 'Near black, #111111'],
+          ['ArrowRight again', 'ArrowRight', 'Black', 'Black, #000000']];
         for (const [what, key, want, words] of steps) {
           if (key) await page.keyboard.press(key);
           await twoFrames(page);
           const at = await read();
           const shown = words.replace(/^"|"$/g, '');
-          if (at.picked !== want || at.focus !== want || at.words !== shown) wrong.push(`${what}: Head colour read ${JSON.stringify(at)}, not "${want}" picked and focused, "${shown}" under it`);
+          if (at.picked !== want || at.focus !== want || at.words !== shown) wrong.push(`${what}: Head colour read `
+            + `${JSON.stringify(at)}, not "${want}" picked and focused, "${shown}" under it`);
           if (want === LINES_COLOUR) {
             for (const forced of [false, true]) {
               await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
               const r = await ring();
-              if (!r || !r.visible || r.option !== 'solid 2px 2px' || r.chip !== 'none' || !r.holds) rings.push(`${forced ? 'with colours forced' : 'in normal colours'}, "${LINES_COLOUR}" focused by the keyboard read ${JSON.stringify(r)}: not a 2px solid ring 2px off round the whole option, chip and words inside it, none on the chip`);
+              if (!r || !r.visible || r.option !== 'solid 2px 2px' || r.chip !== 'none' || !r.holds)
+                rings.push(`${forced ? 'with colours forced' : 'in normal colours'}, "${LINES_COLOUR}" focused by the `
+                  + `keyboard read ${JSON.stringify(r)}: not a 2px solid ring 2px off round the whole option, chip and `
+                  + `words inside it, none on the chip`);
             }
             await page.emulateMedia({ forcedColors: 'none' });
           }
@@ -9872,17 +9999,24 @@ const PROJECT = {
           const undone = await comesToWords(page, 'Undo');
           await twoFrames(page);
           const at = await read();
-          if (!undone || at.picked !== want) wrong.push(`Undo's chord on Head colour ${undone ? 'said "Undo"' : 'did not say "Undo"'} and Head colour read ${JSON.stringify(at)}: not "${want}" picked again, one pick undone`);
+          if (!undone || at.picked !== want) wrong.push(`Undo's chord on Head colour `
+            + `${undone ? 'said "Undo"' : 'did not say "Undo"'} and Head colour read ${JSON.stringify(at)}: `
+            + `not "${want}" picked again, one pick undone`);
         }
-        record('2.1.1', !wrong.length && !rings.length, [...wrong, ...rings].join('; ') || `Head colour by its keys: Tab from "Head" enters it on its picked swatch, "Near black"; ArrowLeft picks "${LINES_COLOUR}" (its words under the group say so), ArrowRight "Near black" and again "Black"; Undo's chord on it three times gives back "Near black", "${LINES_COLOUR}" and "Near black", one pick a step, each said "Undo"; held with no row of its own: "${LINES_COLOUR}", focused by the keyboard, has a 2px solid ring 2px off round the whole option, its chip and words inside it, and none on the chip, in normal colours and forced`);
+        record('2.1.1', !wrong.length && !rings.length, [...wrong, ...rings].join('; ') || `Head colour by its keys: `
+          + `Tab from "Head" enters it on its picked swatch, "Near black"; ArrowLeft picks "${LINES_COLOUR}" `
+          + `(its words under the group say so), ArrowRight "Near black" and again "Black"; Undo's chord on it three `
+          + `times gives back "Near black", "${LINES_COLOUR}" and "Near black", one pick a step, each said "Undo"; `
+          + `held with no row of its own: "${LINES_COLOUR}", focused by the keyboard, has a 2px solid ring 2px off `
+          + `round the whole option, its chip and words inside it, and none on the chip, in normal colours and forced`);
       },
     },
     {
       // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 2): Trail length's hand-over. Trail length is shown only while the
-      // line appears as a trail, so it can go while it holds focus; focus then goes to Appearance, the control that says
-      // why (LineSection.tsx, the kit's handFocusOn), never to the page. Appearance is a select, a typing place, so
-      // changing it by its keys takes focus there first and proves nothing; the one way Trail length goes under its own
-      // focus is an Undo pressed in it (a slider is no typing place: keydown.ts). Route 1 chosen by Enter; "Trail"
+      // line appears as a trail, so it can go while it holds focus; focus then goes to Appearance, the control that
+      // says why (LineSection.tsx, the kit's handFocusOn), never to the page. Appearance is a select, a typing place,
+      // so changing it by its keys takes focus there first and proves nothing; the one way Trail length goes under its
+      // own focus is an Undo pressed in it (a slider is no typing place: keydown.ts). Route 1 chosen by Enter; "Trail"
       // picked on Appearance by its letter T; Tab meets Trail length (20%); ArrowRight makes it 21; Undo's chord there
       // gives back 20 with focus kept; Undo's chord again gives back "Grows behind the lead", Trail length goes and
       // focus is on Appearance; Tab from there meets "Show lead". A planted fault (no hand-over as Trail length goes)
@@ -9893,44 +10027,57 @@ const PROJECT = {
       run: async ({ page, open, record, tab }) => {
         await open('shell');
         const wrong = [];
-        const at = () => page.evaluate(() => ({ appearance: document.getElementById('line-appearance')?.value ?? null, trail: document.getElementById('line-trail-length')?.value ?? null }));
+        const at = () => page.evaluate(() => ({
+          appearance: document.getElementById('line-appearance')?.value ?? null,
+          trail: document.getElementById('line-trail-length')?.value ?? null }));
         await routeByKey(page, 0);
         await page.locator('#line-appearance').focus();
         await page.keyboard.press('t');
         await twoFrames(page);
         await tab();
         const inTrail = await routeFocus(page);
-        if (inTrail !== '#line-trail-length' || JSON.stringify(await at()) !== JSON.stringify({ appearance: 'trail', trail: '20' })) wrong.push(`"Trail" picked by T and Tab pressed: focus on ${inTrail}, the line read ${JSON.stringify(await at())}: not Trail length, at 20, the line a trail`);
+        if (inTrail !== '#line-trail-length'
+          || JSON.stringify(await at()) !== JSON.stringify({ appearance: 'trail', trail: '20' }))
+          wrong.push(`"Trail" picked by T and Tab pressed: focus on ${inTrail}, the line read `
+            + `${JSON.stringify(await at())}: not Trail length, at 20, the line a trail`);
         await page.keyboard.press('ArrowRight');
         await twoFrames(page);
         await page.keyboard.press(UNDO);
         const kept = await routeFocusComes(page, '#line-trail-length');
-        if (kept !== '#line-trail-length' || (await at()).trail !== '20') wrong.push(`ArrowRight then Undo's chord in Trail length: focus on ${kept}, it read ${JSON.stringify(await at())}: not kept in it, back at 20`);
+        if (kept !== '#line-trail-length' || (await at()).trail !== '20') wrong.push(`ArrowRight then Undo's chord in `
+          + `Trail length: focus on ${kept}, it read ${JSON.stringify(await at())}: not kept in it, back at 20`);
         await page.keyboard.press(UNDO);
         const handed = await routeFocusComes(page, '#line-appearance');
         const after = await at();
-        if (handed !== '#line-appearance' || after.appearance !== 'grows' || after.trail !== null) wrong.push(`Undo's chord again: focus on ${handed}, the line read ${JSON.stringify(after)}: not on Appearance, back to "Grows behind the lead", Trail length gone`);
+        if (handed !== '#line-appearance' || after.appearance !== 'grows' || after.trail !== null)
+          wrong.push(`Undo's chord again: focus on ${handed}, the line read ${JSON.stringify(after)}: not on `
+            + `Appearance, back to "Grows behind the lead", Trail length gone`);
         else {
           await tab();
           const next = await routeFocus(page);
           if (next !== '#lead-visible') wrong.push(`Tab from Appearance met ${next}, not "Show lead"`);
         }
-        record('2.4.3', !wrong.length, wrong.join('; ') || 'with focus in Trail length (the line a trail), Undo\'s chord takes the trail away and Trail length with it; focus goes to Appearance, the control that took it away, never to the page, and Tab from there meets "Show lead"; an Undo of a step of Trail length\'s own keeps focus in it');
+        record('2.4.3', !wrong.length, wrong.join('; ') || 'with focus in Trail length (the line a trail), Undo\'s '
+          + 'chord takes the trail away and Trail length with it; focus goes to Appearance, the control that took it '
+          + 'away, never to the page, and Tab from there meets "Show lead"; an Undo of a step of Trail length\'s own '
+          + 'keeps focus in it');
       },
     },
     {
-      // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 3): Head and Head colour go with Show lead, while one may hold focus;
-      // focus then goes to Show lead, never to the page. Route 1 chosen by Enter; Show lead turned off and on by Space
-      // (two steps); Tab from "Head" enters Head colour on "Near black"; Undo's chord there (a radio, no typing place)
-      // turns Show lead off again: Head and Head colour go and focus is on Show lead, which reads off; Tab from there
-      // meets "Timed by".
+      // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 3): Head and Head colour go with Show lead, while one may hold
+      // focus; focus then goes to Show lead, never to the page. Route 1 chosen by Enter; Show lead turned off and on by
+      // Space (two steps); Tab from "Head" enters Head colour on "Near black"; Undo's chord there (a radio, no typing
+      // place) turns Show lead off again: Head and Head colour go and focus is on Show lead, which reads off; Tab from
+      // there meets "Timed by".
       name: 'route-panel-lead-off',
       method: 'keyboard',
       rows: ['2.4.3'],
       run: async ({ page, open, record, tab }) => {
         await open('shell');
         const wrong = [];
-        const lead = () => page.evaluate(() => ({ shows: document.getElementById('lead-visible')?.getAttribute('aria-checked') ?? null, head: !!document.getElementById('lead-head'), colour: !!document.getElementById('lead-head-colour') }));
+        const lead = () => page.evaluate(() => ({
+          shows: document.getElementById('lead-visible')?.getAttribute('aria-checked') ?? null,
+          head: !!document.getElementById('lead-head'), colour: !!document.getElementById('lead-head-colour') }));
         await routeByKey(page, 0);
         await page.locator('#lead-visible').focus();
         await page.keyboard.press('Space');
@@ -9939,21 +10086,28 @@ const PROJECT = {
         await page.keyboard.press('Space');
         await twoFrames(page);
         const on = await lead();
-        if (off.shows !== 'false' || off.head || off.colour || on.shows !== 'true' || !on.head || !on.colour) wrong.push(`Space on Show lead, then again, read ${JSON.stringify(off)} then ${JSON.stringify(on)}: not off with Head and Head colour gone, then on with both back`);
+        if (off.shows !== 'false' || off.head || off.colour || on.shows !== 'true' || !on.head || !on.colour)
+          wrong.push(`Space on Show lead, then again, read ${JSON.stringify(off)} then ${JSON.stringify(on)}: not off `
+            + `with Head and Head colour gone, then on with both back`);
         await page.locator('#lead-head').focus();
         await tab();
         const inColour = await routeFocus(page);
-        if (inColour !== 'radio "Near black"') wrong.push(`Tab from "Head" met ${inColour}, not Head colour's "Near black"`);
+        if (inColour !== 'radio "Near black"')
+          wrong.push(`Tab from "Head" met ${inColour}, not Head colour's "Near black"`);
         await page.keyboard.press(UNDO);
         const handed = await routeFocusComes(page, '#lead-visible');
         const after = await lead();
-        if (handed !== '#lead-visible' || after.shows !== 'false' || after.head || after.colour) wrong.push(`Undo's chord in Head colour: focus on ${handed}, the lead read ${JSON.stringify(after)}: not on Show lead, off, Head and Head colour gone`);
+        if (handed !== '#lead-visible' || after.shows !== 'false' || after.head || after.colour)
+          wrong.push(`Undo's chord in Head colour: focus on ${handed}, the lead read ${JSON.stringify(after)}: not on `
+            + `Show lead, off, Head and Head colour gone`);
         else {
           await tab();
           const next = await routeFocus(page);
           if (next !== '#lead-timing') wrong.push(`Tab from Show lead met ${next}, not "Timed by"`);
         }
-        record('2.4.3', !wrong.length, wrong.join('; ') || 'with focus in Head colour, Undo\'s chord turns Show lead off again and takes Head and Head colour away; focus goes to Show lead, never to the page, and Tab from there meets "Timed by"');
+        record('2.4.3', !wrong.length, wrong.join('; ') || 'with focus in Head colour, Undo\'s chord turns Show lead '
+          + 'off again and takes Head and Head colour away; focus goes to Show lead, never to the page, and Tab from '
+          + 'there meets "Timed by"');
       },
     },
     {
@@ -9962,63 +10116,82 @@ const PROJECT = {
       // On the page no key reaches that: Timed by is a select, a typing place, so its keys take focus there first (and
       // Undo's chord there is the browser's, W-3), and in either field Undo's chord is the field's own text undo. What
       // does take either field away under its focus is another project opened under it by Open project's chord (the
-      // one chord a typing field keeps, CORE-12.A14): the Open clears the selection (W-5), so the route's whole contents
-      // go, and focus then goes to the group "Route settings" (RoutePanel.tsx), never to the page. So: (1) Route 1
-      // chosen by Enter, Timed by changed by its letters, T then S, focus kept on it each time, the field shown as named
-      // (Total time 10000, then Speed 0.2) and met by Tab after it; (2) the journeys' project with a second route
-      // opened, Route 1 chosen, focus in Speed, Open project's chord and the same project chosen: no question, the
-      // group shows its line and holds focus; (3) the same with Route 1 timed by total time and focus in Total time.
-      // The hand-over to Timed by itself is held by unit tests only (LeadSection.test.ts, handFocus.test.ts). A planted
-      // fault (the panel's container left unfocusable) would turn (2) and (3) red.
+      // one chord a typing field keeps, CORE-12.A14): the Open clears the selection (W-5), so the route's whole
+      // contents go, and focus then goes to the group "Route settings" (RoutePanel.tsx), never to the page. So: (1)
+      // Route 1 chosen by Enter, Timed by changed by its letters, T then S, focus kept on it each time, the field shown
+      // as named (Total time 10000, then Speed 0.2) and met by Tab after it; (2) the journeys' project with a second
+      // route opened, Route 1 chosen, focus in Speed, Open project's chord and the same project chosen: no question,
+      // the group shows its line and holds focus; (3) the same with Route 1 timed by total time and focus in Total
+      // time. The hand-over to Timed by itself is held by unit tests only (LeadSection.test.ts, handFocus.test.ts). A
+      // planted fault (the panel's container left unfocusable) would turn (2) and (3) red.
       name: 'route-panel-speed-goes',
       method: 'keyboard',
       rows: ['2.4.3'],
       run: async ({ page, open, record, tab }) => {
         await open('shell');
         const wrong = [];
-        const field = () => page.evaluate(() => ({ speed: document.getElementById('lead-speed')?.value ?? null, total: document.getElementById('lead-total-time')?.value ?? null }));
+        const field = () => page.evaluate(() => ({
+          speed: document.getElementById('lead-speed')?.value ?? null,
+          total: document.getElementById('lead-total-time')?.value ?? null }));
         await routeByKey(page, 0);
         // A select's letters search as one word for a second (the browser's); T and S are a second apart.
-        for (const [key, want, id] of [['t', { speed: null, total: '10000' }, '#lead-total-time'], ['s', { speed: '0.2', total: null }, '#lead-speed']]) {
+        for (const [key, want, id] of [['t', { speed: null, total: '10000' }, '#lead-total-time'],
+          ['s', { speed: '0.2', total: null }, '#lead-speed']]) {
           await page.locator('#lead-timing').focus();
           await page.waitForTimeout(1100);
           await page.keyboard.press(key);
           await twoFrames(page);
           const kept = await routeFocus(page), now = await field();
-          if (kept !== '#lead-timing' || JSON.stringify(now) !== JSON.stringify(want)) wrong.push(`${key.toUpperCase()} on Timed by: focus on ${kept}, the fields read ${JSON.stringify(now)}: not kept on Timed by, reading ${JSON.stringify(want)}`);
+          if (kept !== '#lead-timing' || JSON.stringify(now) !== JSON.stringify(want))
+            wrong.push(`${key.toUpperCase()} on Timed by: focus on ${kept}, the fields read ${JSON.stringify(now)}: `
+              + `not kept on Timed by, reading ${JSON.stringify(want)}`);
           await tab();
           const next = await routeFocus(page);
           if (next !== id) wrong.push(`Tab from Timed by met ${next}, not ${id}`);
         }
-        for (const [what, id, mod] of [['Speed', 'lead-speed', null], ['Total time', 'lead-total-time', (g) => { g.scene.routes[0].settings.lead.timing = 'total time'; }]]) {
+        for (const [what, id, mod] of [['Speed', 'lead-speed', null],
+          ['Total time', 'lead-total-time', (g) => { g.scene.routes[0].settings.lead.timing = 'total time'; }]]) {
           await open('shell');
           const file = await routesFile(`${id}.zip`, mod);
-          if (!(await choose(page, file)) || !(await saysOpened(page)) || !(await quiet(page))) { wrong.push(`the project for ${what} did not open`); continue; }
+          if (!(await choose(page, file)) || !(await saysOpened(page)) || !(await quiet(page))) {
+            wrong.push(`the project for ${what} did not open`); continue;
+          }
           await routeByKey(page, 0);
           await page.locator(`#${id}`).focus();
-          if (!(await openByChord(page, file))) { wrong.push(`Open project's chord in ${what} opened no file chooser`); continue; }
+          if (!(await openByChord(page, file))) {
+            wrong.push(`Open project's chord in ${what} opened no file chooser`); continue;
+          }
           const said = await saysOpened(page);
           const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
-          const gone = await page.waitForFunction((i) => !document.getElementById(i), id, { timeout: 3000 }).then(() => true, () => false);
+          const gone = await page.waitForFunction((i) => !document.getElementById(i), id, { timeout: 3000 })
+            .then(() => true, () => false);
           const at = await routeFocusComes(page, `the group "${ROUTE_SETTINGS}"`);
           const line = await page.locator('.route-panel__none').textContent().catch(() => null);
-          if (!said || asked || !gone || at !== `the group "${ROUTE_SETTINGS}"` || line !== ROUTE_NONE) wrong.push(`with focus in ${what}, the project opened under it by Open project's chord: ${said ? 'said' : 'not said'}, ${asked} question(s), the field ${gone ? 'gone' : 'still there'}, the panel's line ${JSON.stringify(line)}, focus on ${at}: not opened unasked, the field gone with the route's contents, focus on the group "${ROUTE_SETTINGS}", never the page`);
+          if (!said || asked || !gone || at !== `the group "${ROUTE_SETTINGS}"` || line !== ROUTE_NONE)
+            wrong.push(`with focus in ${what}, the project opened under it by Open project's chord: `
+              + `${said ? 'said' : 'not said'}, ${asked} question(s), the field ${gone ? 'gone' : 'still there'}, the `
+              + `panel's line ${JSON.stringify(line)}, focus on ${at}: not opened unasked, the field gone with the `
+              + `route's contents, focus on the group "${ROUTE_SETTINGS}", never the page`);
         }
-        record('2.4.3', !wrong.length, wrong.join('; ') || `Timed by changed by its letters keeps focus on it and shows the field it names (Total time, then Speed), met by Tab after it; with focus in Speed, and in Total time for a route timed by total time, another project opened under it by Open project's chord (the one way either goes under its own focus on the page) takes the field away with the route's contents (no route is selected after an Open), and focus goes to the group "${ROUTE_SETTINGS}", never to the page`);
+        record('2.4.3', !wrong.length, wrong.join('; ') || `Timed by changed by its letters keeps focus on it and `
+          + `shows the field it names (Total time, then Speed), met by Tab after it; with focus in Speed, and in Total `
+          + `time for a route timed by total time, another project opened under it by Open project's chord (the one `
+          + `way either goes under its own focus on the page) takes the field away with the route's contents (no route `
+          + `is selected after an Open), and focus goes to the group "${ROUTE_SETTINGS}", never to the page`);
       },
     },
     {
       // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 4): a change of the route shown under focus. RoutePanel.tsx makes a
       // route's controls afresh for another route (keyed by its id) and puts focus on the control with the same id in
       // the new contents, else on the group "Route settings", never on the page. The journeys' project with a second
-      // route opened. (1) Route 2 chosen by Enter on its row, Width moved one step by ArrowRight (4); Route 1 chosen, focus
-      // on its Width (3, the element marked); Undo's chord there (a slider, no typing place) undoes Route 2's step, which
-      // shows Route 2 again: Route 2's row is selected, Width reads 3 and holds focus, and it is a new element, not
-      // Route 1's. (2) "abc" entered in Route 1's Speed and refused (marked); Route 2 chosen by Enter on its row: Route 2's
-      // Speed reads its own 0.2, unmarked, with no words, the refusal not carried across. (3) The journeys' project with
-      // no route opened, "Add route" pressed by Enter, focus on the new route's Width; Undo's chord takes the route away:
-      // the group shows its line and holds focus. A planted fault (the contents not keyed by the route's id) turns it
-      // red alone.
+      // route opened. (1) Route 2 chosen by Enter on its row, Width moved one step by ArrowRight (4); Route 1 chosen,
+      // focus on its Width (3, the element marked); Undo's chord there (a slider, no typing place) undoes Route 2's
+      // step, which shows Route 2 again: Route 2's row is selected, Width reads 3 and holds focus, and it is a new
+      // element, not Route 1's. (2) "abc" entered in Route 1's Speed and refused (marked); Route 2 chosen by Enter on
+      // its row: Route 2's Speed reads its own 0.2, unmarked, with no words, the refusal not carried across. (3) The
+      // journeys' project with no route opened, "Add route" pressed by Enter, focus on the new route's Width; Undo's
+      // chord takes the route away: the group shows its line and holds focus. A planted fault (the contents not keyed
+      // by the route's id) turns it red alone.
       name: 'route-panel-route-change',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -10036,25 +10209,34 @@ const PROJECT = {
           await routeByKey(page, 0);
           await page.locator('#line-width').evaluate((e) => { e.dataset.a11yRouteOne = ''; e.focus(); });
           const one = await page.locator('#line-width').inputValue();
-          if (moved !== '4' || one !== '3') wrong.push(`Route 2's Width moved by ArrowRight read ${moved}, Route 1's ${one}: not 4 and 3`);
+          if (moved !== '4' || one !== '3')
+            wrong.push(`Route 2's Width moved by ArrowRight read ${moved}, Route 1's ${one}: not 4 and 3`);
           await page.keyboard.press(UNDO);
           await comesToWords(page, 'Undo');
           const at = await routeFocusComes(page, '#line-width');
-          const fresh = await page.evaluate(() => document.activeElement?.id === 'line-width' && !('a11yRouteOne' in document.activeElement.dataset));
+          const fresh = await page.evaluate(() => document.activeElement?.id === 'line-width'
+            && !('a11yRouteOne' in document.activeElement.dataset));
           const row = await chosen(), width = await page.locator('#line-width').inputValue().catch(() => null);
-          if (row !== 1 || width !== '3' || at !== '#line-width' || !fresh) wrong.push(`Undo's chord in Route 1's Width: row ${row + 1} selected, Width ${width}, focus on ${at}${fresh ? '' : ', the element Route 1\'s own'}: not Route 2 shown again, its Width back at 3, focus on Width made afresh for it`);
+          if (row !== 1 || width !== '3' || at !== '#line-width' || !fresh) wrong.push(`Undo's chord in Route 1's `
+            + `Width: row ${row + 1} selected, Width ${width}, focus on ${at}`
+            + `${fresh ? '' : ', the element Route 1\'s own'}: not Route 2 shown again, its Width back at 3, focus on `
+            + `Width made afresh for it`);
           await routeByKey(page, 0);
           await typeOver(page, 'lead-speed', 'abc');
           await page.keyboard.press('Enter');
           const refused = await fieldReads(page, 'lead-speed');
-          if (!refused?.invalid || refused.error !== NOT_A_NUMBER) wrong.push(`"abc" entered in Route 1's Speed read ${JSON.stringify(refused)}: not marked, ${JSON.stringify(NOT_A_NUMBER)} under it`);
+          if (!refused?.invalid || refused.error !== NOT_A_NUMBER) wrong.push(`"abc" entered in Route 1's Speed read `
+            + `${JSON.stringify(refused)}: not marked, ${JSON.stringify(NOT_A_NUMBER)} under it`);
           await routeByKey(page, 1);
           const other = await fieldReads(page, 'lead-speed');
-          if ((await chosen()) !== 1 || !other || other.value !== '0.2' || other.invalid || other.error) wrong.push(`Route 2 chosen after a refusal in Route 1's Speed: row ${(await chosen()) + 1} selected, its Speed read ${JSON.stringify(other)}: not Route 2's own 0.2, unmarked, with no words`);
+          if ((await chosen()) !== 1 || !other || other.value !== '0.2' || other.invalid || other.error)
+            wrong.push(`Route 2 chosen after a refusal in Route 1's Speed: row ${(await chosen()) + 1} selected, its `
+              + `Speed read ${JSON.stringify(other)}: not Route 2's own 0.2, unmarked, with no words`);
         }
         await open('shell');
         const add = page.getByRole('button', { name: 'Add route', exact: true });
-        if (!(await openNoRoutes(page)) || !(await add.isVisible())) wrong.push('the journeys\' project with no route did not open to "Add route"');
+        if (!(await openNoRoutes(page)) || !(await add.isVisible()))
+          wrong.push('the journeys\' project with no route did not open to "Add route"');
         else {
           await add.focus();
           await page.keyboard.press('Enter');
@@ -10063,9 +10245,14 @@ const PROJECT = {
           await page.keyboard.press(UNDO);
           const at = await routeFocusComes(page, `the group "${ROUTE_SETTINGS}"`);
           const line = await page.locator('.route-panel__none').textContent().catch(() => null);
-          if (at !== `the group "${ROUTE_SETTINGS}"` || line !== ROUTE_NONE) wrong.push(`with focus in the new route's Width, Undo's chord took the route away and focus was on ${at}, the panel's line ${JSON.stringify(line)}: not on the group "${ROUTE_SETTINGS}" with its line`);
+          if (at !== `the group "${ROUTE_SETTINGS}"` || line !== ROUTE_NONE) wrong.push(`with focus in the new route's `
+            + `Width, Undo's chord took the route away and focus was on ${at}, the panel's line `
+            + `${JSON.stringify(line)}: not on the group "${ROUTE_SETTINGS}" with its line`);
         }
-        record('2.4.3', !wrong.length, wrong.join('; ') || `with focus on Route 1's Width, an Undo that shows Route 2 again puts focus on Route 2's Width, a control made afresh for it; a refusal in Route 1's Speed is not carried to Route 2's, which reads its own value; with focus on a route's Width, an Undo that takes the route away puts focus on the group "${ROUTE_SETTINGS}", which says to choose a route, never on the page`);
+        record('2.4.3', !wrong.length, wrong.join('; ') || `with focus on Route 1's Width, an Undo that shows Route 2 `
+          + `again puts focus on Route 2's Width, a control made afresh for it; a refusal in Route 1's Speed is not `
+          + `carried to Route 2's, which reads its own value; with focus on a route's Width, an Undo that takes the `
+          + `route away puts focus on the group "${ROUTE_SETTINGS}", which says to choose a route, never on the page`);
       },
     },
     {
@@ -10074,9 +10261,10 @@ const PROJECT = {
       // keeps the text, is marked aria-invalid, and the range's words (the declaration's own) are shown under it, tied
       // by aria-errormessage and in its accessible description (aria-describedby), focus kept; the status region says
       // the words once; Escape gives the held value back with no error. Before them Width was moved one step by
-      // ArrowRight (3 to 4), a real step; after them, focus taken off, Undo's chord says "Undo" and gives Width back its
-      // 3 while Speed and Starts at still read 0.2 and 0, so the last step was Width's: no refusal set anything or made
-      // an undo step. In all the status region said the two refusals' words and "Undo", in order, and nothing else.
+      // ArrowRight (3 to 4), a real step; after them, focus taken off, Undo's chord says "Undo" and gives Width back
+      // its 3 while Speed and Starts at still read 0.2 and 0, so the last step was Width's: no refusal set anything or
+      // made an undo step. In all the status region said the two refusals' words and "Undo", in order, and nothing
+      // else.
       name: 'route-panel-field-refusal',
       method: 'j-forms',
       rows: ['3.3.1', '4.1.3'],
@@ -10087,32 +10275,52 @@ const PROJECT = {
         await page.locator('#line-width').focus();
         await page.keyboard.press('ArrowRight');
         await twoFrames(page);
-        if ((await page.locator('#line-width').inputValue()) !== '4') wrong.push(`ArrowRight on Width read ${await page.locator('#line-width').inputValue()}, not 4`);
+        if ((await page.locator('#line-width').inputValue()) !== '4')
+          wrong.push(`ArrowRight on Width read ${await page.locator('#line-width').inputValue()}, not 4`);
         await quiet(page);
         const heard = await hear(page);
-        for (const [id, label, typed, held, words] of [['lead-speed', 'Speed', '5', '0.2', SPEED_RANGE], ['lead-starts-at', 'Starts at', '-1', '0', STARTS_RANGE]]) {
+        for (const [id, label, typed, held, words] of [['lead-speed', 'Speed', '5', '0.2', SPEED_RANGE],
+          ['lead-starts-at', 'Starts at', '-1', '0', STARTS_RANGE]]) {
           await typeOver(page, id, typed);
           await page.keyboard.press('Enter');
           await twoFrames(page);
           const r = await fieldReads(page, id);
-          if (!r || r.value !== typed || !r.invalid || !r.tied || r.error !== words || !r.under || !r.focus || !(r.describedBy ?? '').split(' ').includes(r.tied)) wrong.push(`${typed} entered in ${label} read ${JSON.stringify(r)}: not kept, marked aria-invalid, ${JSON.stringify(words)} shown under it, tied by aria-errormessage and aria-describedby, focus kept`);
-          if (!(await comesToWords(page, words))) status.push(`the status region did not say ${JSON.stringify(words)} for ${label}`);
+          if (!r || r.value !== typed || !r.invalid || !r.tied || r.error !== words || !r.under || !r.focus
+            || !(r.describedBy ?? '').split(' ').includes(r.tied)) wrong.push(`${typed} entered in ${label} read `
+            + `${JSON.stringify(r)}: not kept, marked aria-invalid, ${JSON.stringify(words)} shown under it, tied by `
+            + `aria-errormessage and aria-describedby, focus kept`);
+          if (!(await comesToWords(page, words)))
+            status.push(`the status region did not say ${JSON.stringify(words)} for ${label}`);
           await page.keyboard.press('Escape');
           await twoFrames(page);
           const back = await fieldReads(page, id);
-          if (!back || back.value !== held || back.invalid || back.error) wrong.push(`Escape in ${label} after the refusal read ${JSON.stringify(back)}: not its held ${held}, with no error`);
-          if (!(await quiet(page))) status.push(`the status region did not come back to empty after ${label}'s refusal`);
+          if (!back || back.value !== held || back.invalid || back.error)
+            wrong.push(`Escape in ${label} after the refusal read ${JSON.stringify(back)}: not its held ${held}, `
+              + `with no error`);
+          if (!(await quiet(page)))
+            status.push(`the status region did not come back to empty after ${label}'s refusal`);
         }
-        await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+        await page.evaluate(() => (document.activeElement instanceof HTMLElement
+          ? document.activeElement.blur() : undefined));
         await page.keyboard.press(UNDO);
         const undone = await comesToWords(page, 'Undo');
-        const values = await page.evaluate(() => [document.getElementById('line-width')?.value, document.getElementById('lead-speed')?.value, document.getElementById('lead-starts-at')?.value]);
-        if (!undone || JSON.stringify(values) !== JSON.stringify(['3', '0.2', '0'])) wrong.push(`Undo's chord after the two refusals ${undone ? 'said "Undo"' : 'did not say "Undo"'} and Width, Speed and Starts at read ${JSON.stringify(values)}: not Width's step undone (3) with 0.2 and 0 as they were, so a refusal set something or made an undo step`);
+        const values = await page.evaluate(() => [document.getElementById('line-width')?.value,
+          document.getElementById('lead-speed')?.value, document.getElementById('lead-starts-at')?.value]);
+        if (!undone || JSON.stringify(values) !== JSON.stringify(['3', '0.2', '0'])) wrong.push(`Undo's chord after `
+          + `the two refusals ${undone ? 'said "Undo"' : 'did not say "Undo"'} and Width, Speed and Starts at read `
+          + `${JSON.stringify(values)}: not Width's step undone (3) with 0.2 and 0 as they were, so a refusal set `
+          + `something or made an undo step`);
         await quiet(page);
         const all = await heard();
-        if (JSON.stringify(all) !== JSON.stringify([SPEED_RANGE, STARTS_RANGE, 'Undo'])) status.push(`the status region said ${JSON.stringify(all)}, not the two refusals' words once each, then "Undo"`);
-        record('3.3.1', !wrong.length, wrong.join('; ') || `5 entered in Speed and -1 in Starts at are each refused where they are made: the text kept, the field marked aria-invalid, the range's words shown under it (${JSON.stringify(SPEED_RANGE)}, ${JSON.stringify(STARTS_RANGE)}), tied by aria-errormessage and aria-describedby, focus kept; Escape gives the held value back; nothing was set and no undo step made (Undo's chord after them undoes the step before them, Width's)`);
-        record('4.1.3', !status.length, status.join('; ') || 'each refusal\'s words were said once in the status region, focus left in the field, and nothing else was said but "Undo" for the Undo after');
+        if (JSON.stringify(all) !== JSON.stringify([SPEED_RANGE, STARTS_RANGE, 'Undo'])) status.push(`the status `
+          + `region said ${JSON.stringify(all)}, not the two refusals' words once each, then "Undo"`);
+        record('3.3.1', !wrong.length, wrong.join('; ') || `5 entered in Speed and -1 in Starts at are each refused `
+          + `where they are made: the text kept, the field marked aria-invalid, the range's words shown under it `
+          + `(${JSON.stringify(SPEED_RANGE)}, ${JSON.stringify(STARTS_RANGE)}), tied by aria-errormessage and `
+          + `aria-describedby, focus kept; Escape gives the held value back; nothing was set and no undo step made `
+          + `(Undo's chord after them undoes the step before them, Width's)`);
+        record('4.1.3', !status.length, status.join('; ') || 'each refusal\'s words were said once in the status '
+          + 'region, focus left in the field, and nothing else was said but "Undo" for the Undo after');
       },
     },
     {
@@ -10280,16 +10488,16 @@ const PROJECT = {
       },
     },
     {
-      // 3.3.1 (CORE-12 stage 4, PROBE-279's journey 6; FINDING-269's rule, which the walk could not reach, WALK-279 W-5):
-      // text typed in a route's number field, and a refusal shown for it, are for the project they were typed for.
-      // Two projects with a second route, alike but for the lead's speed: the first's routes at 0.2, the other's at 0.6
-      // and 0.7. The first opened by the button, Route 1 chosen by Enter. (1) 1.5 typed in Speed and not entered; Open
-      // project's chord pressed there and the other project chosen: no question is asked (nothing was changed), "Project
-      // opened" is said, and no route is selected (an Open clears it), so the panel says to choose one; Route 1 chosen:
-      // its Speed reads 0.6, unmarked, with no words; Route 2's 0.7; focus taken off, Undo's chord finds nothing: the
-      // status region, heard from before the open, says "Project opened" and nothing after it within a second, and
-      // Route 1's Speed still reads 0.6, so nothing typed was entered into the project opened (an entry undone says
-      // "Undo"). (2) "abc" entered in Route 1's Speed
+      // 3.3.1 (CORE-12 stage 4, PROBE-279's journey 6; FINDING-269's rule, which the walk could not reach, WALK-279
+      // W-5): text typed in a route's number field, and a refusal shown for it, are for the project they were typed
+      // for. Two projects with a second route, alike but for the lead's speed: the first's routes at 0.2, the other's
+      // at 0.6 and 0.7. The first opened by the button, Route 1 chosen by Enter. (1) 1.5 typed in Speed and not
+      // entered; Open project's chord pressed there and the other project chosen: no question is asked (nothing was
+      // changed), "Project opened" is said, and no route is selected (an Open clears it), so the panel says to choose
+      // one; Route 1 chosen: its Speed reads 0.6, unmarked, with no words; Route 2's 0.7; focus taken off, Undo's chord
+      // finds nothing: the status region, heard from before the open, says "Project opened" and nothing after it within
+      // a second, and Route 1's Speed still reads 0.6, so nothing typed was entered into the project opened (an entry
+      // undone says "Undo"). (2) "abc" entered in Route 1's Speed
       // and refused (marked, its words under it); the first project opened under it by the chord: Route 1's Speed reads
       // 0.2, unmarked, with no words. Where focus goes at each Open (the group "Route settings") is
       // route-panel-speed-goes's.
@@ -10300,11 +10508,15 @@ const PROJECT = {
         await open('shell');
         const wrong = [];
         const first = await routesFile('first.zip');
-        const other = await routesFile('other.zip', (g) => { g.scene.routes[0].settings.lead.speed = 0.6; g.scene.routes[1].settings.lead.speed = 0.7; });
+        const other = await routesFile('other.zip', (g) => {
+          g.scene.routes[0].settings.lead.speed = 0.6; g.scene.routes[1].settings.lead.speed = 0.7;
+        });
         const speedOf = async (i, want, when) => {
           await routeByKey(page, i);
           const r = await fieldReads(page, 'lead-speed');
-          if (!r || r.value !== want || r.invalid || r.error) wrong.push(`${when}, Route ${i + 1}'s Speed read ${JSON.stringify(r && { value: r.value, invalid: r.invalid, error: r.error })}: not ${want}, unmarked, with no words`);
+          if (!r || r.value !== want || r.invalid || r.error) wrong.push(`${when}, Route ${i + 1}'s Speed read `
+            + `${JSON.stringify(r && { value: r.value, invalid: r.invalid, error: r.error })}: not ${want}, unmarked, `
+            + `with no words`);
         };
         const opensUnder = async (file, when) => {
           if (!(await quiet(page))) wrong.push(`before ${when} the status region did not empty`);
@@ -10313,38 +10525,54 @@ const PROJECT = {
           await twoFrames(page);
           const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
           const line = await page.locator('.route-panel__none').textContent().catch(() => null);
-          if (!ok || asked || line !== ROUTE_NONE) wrong.push(`${when}: ${ok ? '"Project opened" said' : 'no "Project opened"'}, ${asked} question(s), the panel's line ${JSON.stringify(line)}: not opened unasked, no route selected`);
+          if (!ok || asked || line !== ROUTE_NONE)
+            wrong.push(`${when}: ${ok ? '"Project opened" said' : 'no "Project opened"'}, ${asked} question(s), the `
+              + `panel's line ${JSON.stringify(line)}: not opened unasked, no route selected`);
           return ok && !asked;
         };
-        if (!(await choose(page, first)) || !(await saysOpened(page)) || !(await quiet(page))) wrong.push('the first project did not open');
+        if (!(await choose(page, first)) || !(await saysOpened(page)) || !(await quiet(page)))
+          wrong.push('the first project did not open');
         else {
           await routeByKey(page, 0);
           await typeOver(page, 'lead-speed', '1.5');
           const typed = await fieldReads(page, 'lead-speed');
-          if (!typed?.focus || typed.value !== '1.5' || typed.invalid) wrong.push(`1.5 typed in Route 1's Speed read ${JSON.stringify(typed)}: not that text, unmarked, focus in the field`);
-          let when = 'with 1.5 typed in Route 1\'s Speed and the other project opened under it by Open project\'s chord';
+          if (!typed?.focus || typed.value !== '1.5' || typed.invalid) wrong.push(`1.5 typed in Route 1's Speed read `
+            + `${JSON.stringify(typed)}: not that text, unmarked, focus in the field`);
+          let when = 'with 1.5 typed in Route 1\'s Speed and the other project opened under it by Open project\'s '
+            + 'chord';
           await quiet(page);
           const heard = await hear(page);
           if (await opensUnder(other, when)) {
             await speedOf(0, '0.6', when);
             await speedOf(1, '0.7', when);
-            await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+            await page.evaluate(() => (document.activeElement instanceof HTMLElement
+              ? document.activeElement.blur() : undefined));
             if (!(await quiet(page))) wrong.push(`${when}, the status region did not empty`);
             await page.keyboard.press(UNDO);
             await page.waitForTimeout(1000);
             const words = await heard();
-            if (JSON.stringify(words) !== JSON.stringify([OPENED])) wrong.push(`${when}, with the field left and Undo's chord pressed, the status region had said ${JSON.stringify(words)}: more than "${OPENED}", so an entry was made of text typed for the project that is gone`);
+            if (JSON.stringify(words) !== JSON.stringify([OPENED])) wrong.push(`${when}, with the field left and `
+              + `Undo's chord pressed, the status region had said ${JSON.stringify(words)}: more than "${OPENED}", so `
+              + `an entry was made of text typed for the project that is gone`);
             await speedOf(0, '0.6', `${when}, after Undo's chord`);
           }
           await typeOver(page, 'lead-speed', 'abc');
           await page.keyboard.press('Enter');
           const refused = await fieldReads(page, 'lead-speed');
-          if (!refused?.focus || refused.value !== 'abc' || !refused.invalid || refused.error !== NOT_A_NUMBER || !refused.under) wrong.push(`"abc" entered in Route 1's Speed read ${JSON.stringify(refused)}: not kept, marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it, focus in the field`);
+          if (!refused?.focus || refused.value !== 'abc' || !refused.invalid || refused.error !== NOT_A_NUMBER
+            || !refused.under) wrong.push(`"abc" entered in Route 1's Speed read ${JSON.stringify(refused)}: not kept, `
+            + `marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it, focus in the field`);
           await quiet(page);
-          when = 'with "abc" refused in Route 1\'s Speed and the first project opened under it by Open project\'s chord';
+          when = 'with "abc" refused in Route 1\'s Speed and the first project opened under it by Open project\'s '
+            + 'chord';
           if (await opensUnder(first, when)) await speedOf(0, '0.2', when);
         }
-        record('3.3.1', !wrong.length, wrong.join('; ') || `in a route's Speed, 1.5 typed and not entered, and "abc" entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), are given up when another project is opened under the field by Open project's chord: no question is asked, no route is selected after it, and the route chosen again reads the opened project's value (0.6 and 0.7, then 0.2), unmarked and with no words under it; Undo's chord then finds nothing (nothing said after "${OPENED}"), so nothing typed was entered into the project opened`);
+        record('3.3.1', !wrong.length, wrong.join('; ') || `in a route's Speed, 1.5 typed and not entered, and "abc" `
+          + `entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), are given up when `
+          + `another project is opened under the field by Open project's chord: no question is asked, no route is `
+          + `selected after it, and the route chosen again reads the opened project's value (0.6 and 0.7, then 0.2), `
+          + `unmarked and with no words under it; Undo's chord then finds nothing (nothing said after "${OPENED}"), so `
+          + `nothing typed was entered into the project opened`);
       },
     },
   ],

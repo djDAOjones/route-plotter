@@ -5,9 +5,9 @@
 // - With no route selected, or the one selected gone, it draws one line saying what to do, in the same container.
 // - Its contents are keyed by the route's id, so a route's controls are made afresh for another route: text typed in a
 //   field and not entered is never carried to another route's field (it is given up, as an Open gives it up).
-// - The container is a group named "Route settings" and takes focus (tabIndex -1, out of the tab order): when the route shown changes while focus is in the
-//   contents, focus goes to the control with the same id in the new route's contents, else to the container, and
-//   never falls to the page's body as the old contents go.
+// - The container is a group named "Route settings" and takes focus (tabIndex -1, out of the tab order): when the route
+//   shown changes while focus is in the contents, focus goes to the control with the same id in the new route's
+//   contents, else to the container, and never falls to the page's body as the old contents go.
 // - Its headings' ids are the section's id after `route-` (`route-line-heading`), so they never meet the scene's own
 //   on one page.
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore, type ReactElement, type RefObject } from 'react';
@@ -47,7 +47,10 @@ export function routeShown(state: Held): string | null {
   return route !== null && state.project.scene.routes.some((each) => each.id === route) ? route : null;
 }
 
-/** What the rule reads of the contents as they go (an `HTMLElement`'s own members), so it can be proved on stand-ins. */
+/**
+ * What the rule reads of the contents as they go (an `HTMLElement`'s own members), so it can be proved on
+ * stand-ins.
+ */
 export interface Contents<N> {
   readonly ownerDocument: { readonly activeElement: N | null };
   contains(node: N | null): boolean;
@@ -57,7 +60,9 @@ export interface Contents<N> {
  * Which control held focus in `contents` as they go: the id of the focused element or of its nearest ancestor with
  * one; '' when focus was in them on nothing with an id; null when focus was elsewhere, so nothing is to be moved.
  */
-export function focusHeldIn<N extends { closest(selectors: string): { readonly id: string } | null }>(contents: Contents<N> | null): string | null {
+export function focusHeldIn<N extends { closest(selectors: string): { readonly id: string } | null }>(
+  contents: Contents<N> | null,
+): string | null {
   if (contents === null) return null;
   const active = contents.ownerDocument.activeElement;
   if (active === null || !contents.contains(active)) return null;
@@ -96,13 +101,25 @@ export function stopsFor(id: string): readonly string[] {
 export function focusAgain<N extends { focus(): void }>(container: Container<N>, held: string | null): void {
   if (held === null) return;
   const plain = held !== '' && !/["\\]/.test(held);
-  const into = plain ? (stopsFor(held).map((selectors) => container.find(selectors)).find((found) => found !== null) ?? null) : null;
+  const into = plain
+    ? (stopsFor(held).map((selectors) => container.find(selectors)).find((found) => found !== null) ?? null)
+    : null;
   into?.focus();
   if (into === null || container.focused() !== into) container.focus();
 }
 
 /** One route's sections; as they go, which control held focus in them is kept in `held` for the panel. */
-function RouteContents({ store, sections, routeId, held }: { readonly store: Store; readonly sections: readonly RouteSection[]; readonly routeId: string; readonly held: RefObject<string | null> }) {
+function RouteContents({
+  store,
+  sections,
+  routeId,
+  held,
+}: {
+  readonly store: Store;
+  readonly sections: readonly RouteSection[];
+  readonly routeId: string;
+  readonly held: RefObject<string | null>;
+}) {
   const contents = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const around = contents.current;
@@ -130,7 +147,12 @@ function RouteContents({ store, sections, routeId, held }: { readonly store: Sto
  * What the container holds for the route `routeId`: its sections, keyed by its id, so React makes them afresh for
  * another route and no control, nor text typed in it, is carried over; or, with none, the line saying to choose one.
  */
-export function contentsOf(store: Store, sections: readonly RouteSection[], routeId: string | null, held: RefObject<string | null>): ReactElement {
+export function contentsOf(
+  store: Store,
+  sections: readonly RouteSection[],
+  routeId: string | null,
+  held: RefObject<string | null>,
+): ReactElement {
   if (routeId === null) return <p className="route-panel__none">{NO_ROUTE}</p>;
   return <RouteContents key={routeId} store={store} sections={sections} routeId={routeId} held={held} />;
 }
@@ -147,7 +169,14 @@ export function RoutePanel({ store, sections, announce }: RoutePanelProps) {
     const found = held.current;
     held.current = null;
     if (panel === null) return;
-    focusAgain({ find: (selectors) => panel.querySelector<HTMLElement>(selectors), focus: () => panel.focus(), focused: () => panel.ownerDocument.activeElement }, found);
+    focusAgain(
+      {
+        find: (selectors) => panel.querySelector<HTMLElement>(selectors),
+        focus: () => panel.focus(),
+        focused: () => panel.ownerDocument.activeElement,
+      },
+      found,
+    );
   }, [routeId]);
   return (
     <FieldAnnouncer value={announce}>
