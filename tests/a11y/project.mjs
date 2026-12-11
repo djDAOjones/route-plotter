@@ -2119,6 +2119,435 @@ async function panelKept(page, ids) {
   return true;
 }
 
+// CORE-09 stage 3: the recovery offer (src/editor/recovery/Offer.tsx and offerLogic.ts), mounted in the frame's notice
+// place, before the preview (App.tsx). Its state and journeys need saved sessions in the browser's storage before the
+// page that offers them loads: `offered` opens the page settled, writes two v4 sessions into IndexedDB
+// `route-plotter-v4.recovery` as recovery.ts writes them (store `sessions`, keyed by the session's id, each record
+// `{ savedAt, json, pictures }`: json is project.json as Save writes it, each picture `{ hash, name }` with its bytes
+// kept apart in `images`), then reloads, so the page that offers them loads with them there. The restorable one is the
+// journeys' golden (two-stops.project.json, no picture). The kept one (CORE-09 stage 3, round 3, review S4) is a record
+// as recovery.ts's write leaves one for a project with one picture: its json declares the picture
+// (`{ id, type: 'image/png' }`, as projectJson writes it), its `pictures` name it in step (`images/1.png` with the
+// SHA-256 of a real PNG made on the page), and that picture's bytes are not in `images`. recovery.ts itself never
+// deletes a picture a record names (its sweeps keep every hash a record refers to, and Discard deletes the record
+// first): the bytes are gone from under it, storage lost or damaged, which is the case RECOVERY_WORDS.picturesUnreadable
+// answers. So recovery keeps it with those words and offers no Restore.
+// Both stores are cleared first, so each open offers these two and no other (a session this tab wrote at an earlier
+// open is gone). The offer lists newest first: the restorable one (9 December 2026, 14:30:05 UTC) over the kept one
+// (8 December, 09:05:40 UTC). The browser words a time in its own zone; the words expected are made here in Node's,
+// on the same machine (offerWhen), as Offer.tsx makes them.
+const SESSIONS = [
+  { id: '0d6f2a4e-1b3c-4d5e-8f60-7a8b9c0d1e2f', savedAt: Date.UTC(2026, 11, 9, 14, 30, 5), picture: false },
+  { id: '5e4d3c2b-1a09-4f8e-9d7c-6b5a49382716', savedAt: Date.UTC(2026, 11, 8, 9, 5, 40), picture: true },
+];
+const offerWhen = (ms, timeZone) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'medium', timeZone }).format(ms);
+// CORE-09 stage 3: the offer's words (OFFER_WORDS, offerLogic.ts) as the page shows and says them, and the kept session's
+// (RECOVERY_WORDS.picturesUnreadable, recovery.ts).
+const OFFER_SAYS = {
+  title: 'Saved sessions',
+  intro: 'The browser kept these from earlier visits. Restore one to carry on with it.',
+  found: '2 saved sessions were found.',
+  listFailed: 'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look again, or reload the page.',
+  lookAgain: 'Look again',
+  restore: 'Restore',
+  keep: 'Keep for later',
+  discard: 'Discard',
+  cancel: 'Cancel',
+  restoring: 'Restoring the saved session…',
+  discarding: 'Discarding the saved session…',
+  restored: 'Saved session restored',
+  kept: 'Saved session kept for later',
+  discarded: 'Saved session discarded',
+  discardTitle: 'Discard this saved session?',
+  discardCancelled: 'Discard cancelled',
+};
+const OFFER_ROWS = SESSIONS.map(({ savedAt }) => `Saved session, ${offerWhen(savedAt)}`);
+const OFFER_DISCARD_TEXT = `${OFFER_ROWS[0]}: it will be deleted from this browser and cannot be brought back.`;
+const PICTURES_UNREADABLE = 'Some of this saved session’s pictures are missing or could not be read, so it could not be restored. It is kept until you discard it.';
+// CORE-09 stage 3: the offer on the page: its section in the notice place; a row's button by its row (1 is the top) and its word; the
+// question Discard asks (the kit's Dialog, named by its heading).
+const OFFER = '.frame__notice > section';
+const offerButton = (row, words) => `${OFFER} li:nth-child(${row}) button:text-is("${words}")`;
+const OFFER_QUESTION = `[role=dialog][aria-label="${OFFER_SAYS.discardTitle}"]`;
+const offerRows = (page) => page.locator(`${OFFER} li`).count();
+// CORE-09 stage 3: two faults of the browser's storage the offer's checks ask for, by an init script on every load of the page, each
+// asleep until asked: the listing refused (the `sessions` store's getAllKeys throws, once, at the first load after
+// sessionStorage's `a11y-listing-refused` is set), and every `get` and `getAllKeys` answered `window.__a11yLate` ms late
+// while that is set, so an answer (a Restore's read, a Discard's sweep of its pictures) stays in hand long enough to
+// read the offer meanwhile.
+const STORAGE_FAULTS = () => {
+  if (window.__a11yStorageFaults) return;
+  window.__a11yStorageFaults = true;
+  let refuse = sessionStorage.getItem('a11y-listing-refused') !== null;
+  sessionStorage.removeItem('a11y-listing-refused');
+  const lateAnswer = (request) => {
+    const late = window.__a11yLate;
+    if (!late) return request;
+    let heard = null;
+    Object.defineProperty(request, 'onsuccess', { configurable: true, get: () => heard, set: (f) => { heard = f; } });
+    request.addEventListener('success', (e) => { setTimeout(() => heard?.call(request, e), late); });
+    return request;
+  };
+  const keys = IDBObjectStore.prototype.getAllKeys;
+  IDBObjectStore.prototype.getAllKeys = function (...args) {
+    if (refuse && this.name === 'sessions') { refuse = false; throw new DOMException('refused by the accessibility run', 'UnknownError'); }
+    return lateAnswer(keys.apply(this, args));
+  };
+  const get = IDBObjectStore.prototype.get;
+  IDBObjectStore.prototype.get = function (...args) { return lateAnswer(get.apply(this, args)); };
+  // CORE-09 stage 3 (round 3, review S6): while window.__a11yWritesRefused is set, the browser refuses every write
+  // of a session's record (autosave's write fails, and its problem is said).
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (...args) {
+    if (window.__a11yWritesRefused && this.name === 'sessions') throw new DOMException('refused by the accessibility run', 'QuotaExceededError');
+    return put.apply(this, args);
+  };
+};
+const faulted = new WeakSet();
+// CORE-09 stage 3: the two sessions written as recovery.ts writes them, both stores cleared first; the page then reloaded, drawn, laid
+// out and its fonts loaded, the offer's two rows shown, "2 saved sessions were found." said and the status region quiet
+// again. The storage faults' init script is added once a page, before the reload.
+async function offered({ page }) {
+  await settled({ page });
+  if (!faulted.has(page)) { faulted.add(page); await page.addInitScript(STORAGE_FAULTS); }
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const golden = process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8');
+  if (!golden.endsWith('"images":[]}')) throw new Error('the golden no longer ends with its empty images list');
+  const png = await plainPng(page, 200, 100, '#3366cc');
+  const hash = process.getBuiltinModule('node:crypto').createHash('sha256').update(png).digest('hex');
+  const records = SESSIONS.map(({ id, savedAt, picture }) => (picture
+    ? { id, savedAt, text: golden.replace(/"images":\[\]}$/, '"images":[{"id":"golden-5","type":"image/png"}]}'), pictures: [{ hash, name: 'images/1.png' }] }
+    : { id, savedAt, text: golden, pictures: [] }));
+  await page.evaluate(async (sessions) => {
+    const db = await new Promise((resolve, reject) => {
+      const r = indexedDB.open('route-plotter-v4.recovery', 1);
+      r.onupgradeneeded = () => { for (const n of ['sessions', 'images']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const t = db.transaction(['sessions', 'images'], 'readwrite');
+    t.objectStore('images').clear();
+    t.objectStore('sessions').clear();
+    for (const { id, savedAt, text, pictures } of sessions) t.objectStore('sessions').put({ savedAt, json: new TextEncoder().encode(text), pictures }, id);
+    await new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+    db.close();
+  }, records);
+  await page.reload();
+  await page.locator('header h1').waitFor();
+  await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+  if (!(await comesToWords(page, OFFER_SAYS.found))) throw new Error(`the status region never said "${OFFER_SAYS.found}" (it read "${await said(page)}")`);
+  if ((await offerRows(page)) !== 2) throw new Error(`the offer showed ${await offerRows(page)} row(s), not 2`);
+  if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OFFER_SAYS.found}"`);
+}
+// CORE-09 stage 3 (sub-chat 275, group 5): since the mount, the page offers every session an earlier load left, and a
+// journey's own changes on one load leave its session for the next load in the same browser context: that load says
+// "1 saved session was found." (held 2 s, so a message asked for in that time is heard after it) and draws the offer
+// over the columns, moving them down. A journey whose next step needs a fresh page, as a first visit has it, with no
+// saved session, calls this on a page opened after the one that made the changes (so no write of that page's lands
+// later) and opens again: both stores are cleared, as `offered` clears them, and the next load offers nothing.
+async function noSavedSessions(page) {
+  const left = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const r = indexedDB.open('route-plotter-v4.recovery', 1);
+      r.onupgradeneeded = () => { for (const n of ['sessions', 'images']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const t = db.transaction(['sessions', 'images'], 'readwrite');
+    t.objectStore('images').clear();
+    t.objectStore('sessions').clear();
+    const count = t.objectStore('sessions').count();
+    await new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+    db.close();
+    return count.result;
+  });
+  if (left !== 0) throw new Error(`${left} saved session(s) were left in the browser's storage after both stores were cleared`);
+}
+// CORE-09 stage 3: the offer's region as the page reads it with `rows` of the two shown (0 the restorable, 1 the kept), at `indent`;
+// with `busy`, the answer in hand on the restorable row: its busy line (Carbon's InlineLoading, its spinner an image
+// named "loading") and every button of the offer read as off (aria-disabled).
+const offerRegion = (rows, indent = '  ', busy = false) => [
+  '- region "Saved sessions":',
+  '  - heading "Saved sessions" [level=2]',
+  `  - paragraph: ${OFFER_SAYS.intro}`,
+  '  - list:',
+  ...rows.flatMap((i) => [
+    '    - listitem:',
+    `      - paragraph: ${OFFER_ROWS[i]}`,
+    ...(i === 1 ? [`      - paragraph: ${PICTURES_UNREADABLE}`] : []),
+    ...(busy && i === 0 ? ['      - img "loading"', `      - text: ${OFFER_SAYS.restoring}`] : []),
+    ...(i === 0 ? [`      - button "Restore"${busy ? ' [disabled]' : ''}`] : []),
+    `      - button "Keep for later"${busy ? ' [disabled]' : ''}`,
+    `      - button "Discard"${busy ? ' [disabled]' : ''}`,
+  ]),
+].map((l) => `${indent}${l}`);
+// CORE-09 stage 3: what every live region holds, from the page's first moment (an init script): each new text of the status region
+// (`window.__offerSaid`) and of every other live region, Carbon's empty counter spans left out (`window.__offerLive`,
+// each as "<its live value>: <its text>"), read at every change of the document.
+const LIVE_RECORDER = () => {
+  window.__offerSaid = [];
+  window.__offerLive = [];
+  const last = new WeakMap();
+  new MutationObserver(() => {
+    const status = document.querySelector('[role=status]');
+    for (const e of document.querySelectorAll('[role=status], [role=alert], [role=log], [aria-live]')) {
+      if (e.matches('.cds--text-input__counter-alert')) continue;
+      const text = e.textContent ?? '';
+      if (last.get(e) === text) continue;
+      last.set(e, text);
+      if (!text) continue;
+      if (e === status) window.__offerSaid.push(text);
+      else window.__offerLive.push(`${e.getAttribute('aria-live') ?? e.getAttribute('role')}: ${text}`);
+    }
+  }).observe(document, { childList: true, characterData: true, subtree: true });
+};
+
+// CORE-09 stage 3 (round 3, review S1): every button of the offer, while an answer is in hand, read and drawn as off,
+// each held to the off look itself, not to its look at rest (a focused button differs from its rest look whatever it
+// draws): aria-disabled; its words in Carbon's text-disabled colour (GrayText with colours forced), read from a probe
+// element in the same place; no fill (transparent) unless colours are forced; the pointer "not-allowed". Read once
+// Carbon's 110 ms ease has run. Throws what it read when a button is not off.
+async function heldLooksOff(page) {
+  await page.waitForTimeout(400);
+  const read = await page.locator(OFFER).evaluate((o) => {
+    const forced = matchMedia('(forced-colors: active)').matches;
+    const probe = document.createElement('span');
+    probe.style.color = forced ? 'GrayText' : 'var(--cds-text-disabled)';
+    o.append(probe);
+    const off = getComputedStyle(probe).color;
+    probe.remove();
+    return { forced, off, buttons: [...o.querySelectorAll('li button')].map((b) => { const s = getComputedStyle(b); return { word: b.textContent ?? '', held: b.getAttribute('aria-disabled') === 'true', color: s.color, fill: s.backgroundColor, cursor: s.cursor, focused: b === document.activeElement }; }) };
+  });
+  const wrong = read.buttons.flatMap((b) => [
+    !b.held && `"${b.word}" not aria-disabled`,
+    b.color !== read.off && `"${b.word}"${b.focused ? ' (focused)' : ''} drawn in ${b.color}, not the off colour ${read.off}`,
+    !read.forced && b.fill !== 'rgba(0, 0, 0, 0)' && `"${b.word}"${b.focused ? ' (focused)' : ''} filled ${b.fill}`,
+    b.cursor !== 'not-allowed' && `"${b.word}" shows the pointer "${b.cursor}"`,
+  ].filter(Boolean));
+  if (read.buttons.length !== 5) wrong.push(`${read.buttons.length} buttons held, not 5`);
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+}
+
+// CORE-09 stage 3 (group 4): autosave's notice (src/editor/recovery/Notice.tsx, noticeLogic.ts), mounted in the frame's
+// notice place before the offer (App.tsx). Autosave writes the tab's session a second after each step; when the
+// browser's storage refuses that write (the storage faults' `window.__a11yWritesRefused`: every `put` of a session's
+// record throws QuotaExceededError), autosave holds AUTOSAVE_WORDS.failed(writeRefused) as its problem, and the
+// notice shows it: Carbon's InlineNotification, kind "error", its title NOTICE_WORDS.title, its text the problem's
+// own words, its icon named "Error", no close button, and no live role (said once through the status region by
+// sayAutosaveProblems instead). Walked on the page (PROBE-275, probe-notice-1 to 6, 10 Dec 2026): the box #393939, its
+// words #ffffff, its icon and left edge (3 px) #fa4d56; with colours forced, Carbon's theme turns the box SelectedItem
+// (rgb(179, 215, 255) in Chromium) with a 1 px outline in CanvasText, its words CanvasText, and leaves the icon red.
+// Round 2 (PROBE-275, probe-notice-r2-1): in a dark scheme those words were white on that light blue, 1.49:1; the
+// notice's own look (src/editor/recovery/noticeLook.css) now draws its box Canvas and its words, edge and icon CanvasText.
+const NOTICE = '.frame__notice > .cds--inline-notification';
+const NOTICE_SAYS = {
+  title: 'Changes not kept in the browser',
+  icon: 'Error',
+  refused: 'Your last change could not be kept in the browser: The browser’s storage refused to keep it. It will be tried again at your next change.',
+  added: 'Point added',
+};
+// CORE-09 stage 3 (group 4): a tap on the preview at fractions of its box, brought into view first (as pen-drawn's taps).
+async function tapPreview(page, [fx, fy]) {
+  await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+  const box = await page.locator(PREVIEW).boundingBox();
+  await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+}
+// CORE-09 stage 3 (group 4): the storage faults put in the page as it stands (no reload: they wrap IndexedDB's methods,
+// read at each call), and the browser's refusal of every session write turned on or off.
+const writesRefused = async (page, on) => {
+  await page.evaluate(STORAGE_FAULTS);
+  await page.evaluate((v) => { window.__a11yWritesRefused = v; }, on);
+};
+// CORE-09 stage 3 (group 4): the settled page with the browser refusing every write of the tab's session, one point drawn
+// (its write refused a second later), the notice shown, "Point added" and then the problem said, the status region
+// quiet again, the page back at its top and the Tab starting point at the document's start (a press on the banner's
+// blank corner, as pen-drawn's), and no transition running.
+async function notKept({ page }) {
+  await settled({ page });
+  await writesRefused(page, true);
+  await tapPreview(page, TAPS[0]);
+  await page.locator(NOTICE).waitFor({ timeout: 6000 });
+  if (!(await comesToWords(page, NOTICE_SAYS.refused))) throw new Error(`the status region never said the problem (it read "${await said(page)}")`);
+  if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the problem');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+}
+// CORE-09 stage 3 (group 4): the notice as the page holds it: how many stand, its title, its words, its icon's name, every
+// element in it with a live role or aria-live, and every control or focusable element in it. Throws what it read when
+// it is not the one notice of the problem, read in place and closed by nothing.
+async function noticeSays(page, words = NOTICE_SAYS.refused) {
+  const read = await page.locator('.frame__notice').evaluate((place) => {
+    const n = place.querySelector(':scope > .cds--inline-notification');
+    if (!n) return { count: 0 };
+    return {
+      count: place.querySelectorAll(':scope > .cds--inline-notification').length,
+      title: n.querySelector('.cds--inline-notification__title')?.textContent ?? '',
+      words: n.querySelector('.cds--inline-notification__subtitle')?.textContent ?? '',
+      icon: n.querySelector('svg')?.getAttribute('aria-label') ?? '',
+      live: [n, ...n.querySelectorAll('*')].filter((e) => e.hasAttribute('aria-live') || ['status', 'alert', 'log', 'marquee', 'timer', 'alertdialog', 'dialog'].includes(e.getAttribute('role') ?? '')).map((e) => `${e.tagName.toLowerCase()}[role=${e.getAttribute('role')}][aria-live=${e.getAttribute('aria-live')}]`),
+      controls: [...n.querySelectorAll('button, a[href], input, select, textarea, [tabindex], [role=button]')].map((e) => `${e.tagName.toLowerCase()} "${e.getAttribute('aria-label') ?? e.textContent ?? ''}"`),
+      focused: n.contains(document.activeElement),
+    };
+  });
+  const wrong = [
+    read.count !== 1 && `${read.count} notices stood, not 1`,
+    read.count && read.title !== NOTICE_SAYS.title && `its title read "${read.title}"`,
+    read.count && read.words !== words && `its words read "${read.words}"`,
+    read.count && read.icon !== NOTICE_SAYS.icon && `its icon was named "${read.icon}"`,
+    read.live?.length && `a live region in it: ${read.live.join(', ')}`,
+    read.controls?.length && `a control in it: ${read.controls.join(', ')}`,
+    read.focused && 'focus was in it',
+  ].filter(Boolean);
+  if (wrong.length) throw new Error(`the notice: ${wrong.join('; ')}`);
+  return true;
+}
+// CORE-09 stage 3 (group 4): what noticeInk reads of the notice in the page, as the page draws it now.
+const NOTICE_INK = (n) => {
+  const forced = matchMedia('(forced-colors: active)').matches;
+  const parse = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c ?? ''); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100; };
+  const over = (c, bg) => (c[3] >= 1 ? c : [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3])).concat(1));
+  const behind = (e) => { for (let a = e; a; a = a.parentElement) { const c = parse(getComputedStyle(a).backgroundColor); if (c && c[3] > 0) return c; } return [255, 255, 255, 1]; };
+  const s = getComputedStyle(n);
+  const outside = behind(n.parentElement);
+  const box = over(parse(s.backgroundColor) ?? [0, 0, 0, 0], outside);
+  const text = ['title', 'subtitle'].map((k) => { const e = n.querySelector(`.cds--inline-notification__${k}`); const c = e && parse(getComputedStyle(e).color); return c ? ratio(over(c, box), box) : 0; });
+  const icon = n.querySelector('svg'), mark = icon?.querySelector('path:not([data-icon-path])');
+  const ib = icon?.getBoundingClientRect();
+  const fill = mark && parse(getComputedStyle(mark).fill);
+  const shown = !!icon && ib.width >= 16 && ib.height >= 16 && getComputedStyle(icon).visibility === 'visible' && Number(getComputedStyle(icon).opacity) > 0 && !!fill && fill[3] >= 1;
+  const edge = parse(s.borderLeftColor);
+  const outline = parse(s.outlineColor);
+  return {
+    forced, box: box.slice(0, 3).join(', '), outside: outside.slice(0, 3).join(', '), text, shown,
+    mark: fill ? ratio(over(fill, box), box) : 0, markInk: fill ? fill.slice(0, 3).join(', ') : 'none',
+    edge: { style: s.borderLeftStyle, width: parseFloat(s.borderLeftWidth), box: edge ? ratio(over(edge, box), box) : 0, outside: edge ? ratio(over(edge, outside), outside) : 0 },
+    outline: { style: s.outlineStyle, width: parseFloat(s.outlineWidth), outside: outline ? ratio(over(outline, outside), outside) : 0 },
+  };
+};
+// CORE-09 stage 3 (group 4): the notice's colours as drawn, each ratio by WCAG's luminance, each colour composited over
+// what lies behind it: its title and words against its box (7:1, 1.4.6), its icon's mark (the circle; its cross is a
+// hole showing the box) against the box and its left edge against the box and against the page outside it (3:1,
+// 1.4.11). With colours forced the same, read in a light and then a dark system scheme (as forcedInk reads, Codex round
+// 5, finding 3; round 2 of 275's group 4: Carbon's own forced theme drew the words 1.49:1 in the dark one), the page's
+// media put back after, and its outline drawn too (a style, at least 1 px, at 3:1 against the page outside it).
+// Throws every shortfall, named by its scheme, when one falls short; else true.
+async function noticeInk(page) {
+  const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  const readings = [];
+  if (!forced) readings.push(['', await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+  else {
+    const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    try {
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+        readings.push([` with colours forced (${scheme})`, await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+      }
+    } finally {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
+    }
+  }
+  const wrong = readings.flatMap(([how, read]) => [
+    ...read.text.map((r, i) => r < 7 && `its ${i ? 'words' : 'title'} at ${r}:1 against its box (rgb(${read.box}))`),
+    !read.shown && "its icon's mark not drawn",
+    read.mark < 3 && `its icon's mark at ${read.mark}:1 against its box (rgb(${read.markInk}) on rgb(${read.box}))`,
+    (read.edge.style === 'none' || read.edge.width < 1) && `its left edge ${read.edge.style} ${read.edge.width} px`,
+    read.edge.box < 3 && `its left edge at ${read.edge.box}:1 against its box`,
+    read.edge.outside < 3 && `its left edge at ${read.edge.outside}:1 against the page (rgb(${read.outside}))`,
+    read.forced && (read.outline.style === 'none' || read.outline.width < 1 || read.outline.outside < 3) && `its outline ${read.outline.style} ${read.outline.width} px at ${read.outline.outside}:1 against the page (rgb(${read.outside}))`,
+  ].filter(Boolean).map((w) => `${how ? `${how.trim()}, ` : ''}${w}`));
+  if (wrong.length) throw new Error(`the notice: ${wrong.join('; ')}`);
+  return true;
+}
+
+// CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6): v3's storage, as v3 names it (v3/src/config/constants.js
+// :141-157, keybindings.js:18, SectionController.js:22-23, playback.js:17; read only): its localStorage keys, every
+// one beginning `routePlotter_` (a kept record's key is the prefix and when it was kept); its image database
+// `routePlotter_recoveryImages`, version 1, one store `images` keyed by `key`, each record `{ key: 'sha256-<hex>',
+// mimeType, width, height, byteLength, bytes }` (RecoveryImageStore.js:117-133, :585-592); and the Web Locks a tab of
+// v3 holds, shared, while it keeps an image, `routePlotter_recoveryImages:<key>` (RecoveryImageStore.js:386). Each
+// value holds an accented letter, a NUL and a character outside the basic plane, so a rewrite that changed its
+// encoding would show.
+const V3_KEYS = ['routePlotter_autosave', 'routePlotter_keptAutosave:1764000000000', 'routePlotter_heldAutosave', 'routePlotter_preferences', 'routePlotter_splashShown', 'routePlotter_customKeybindings', 'routePlotter_sectionState', 'routePlotter_lastSection', 'routePlotter_previewTipDismissed'];
+const V3_DATABASE = 'routePlotter_recoveryImages';
+// CORE-09 stage 3 (group 4): a tab of v3 beside the page: a stand-in page on the app's own origin (so it shares the
+// page's localStorage, IndexedDB and locks), answered by the test, never by the app.
+const V3_TAB = `${ORIGIN}/a11y-v3-tab.html`;
+// CORE-09 stage 3 (group 4): written in the tab of v3, before v4 loads: v3's keys, its image database with two images,
+// the locks v3 holds on them (shared, never let go while the tab stands), and v4's two sessions as `offered` writes them.
+const V3_SEED = async ({ keys, images, sessions }) => {
+  for (const [k, v] of keys) localStorage.setItem(k, v);
+  const opened = (name, version, upgrade) => new Promise((resolve, reject) => {
+    const r = indexedDB.open(name, version);
+    r.onupgradeneeded = () => upgrade(r.result);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  const done = (t) => new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+  const v3 = await opened('routePlotter_recoveryImages', 1, (db) => { if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'key' }); });
+  const t3 = v3.transaction('images', 'readwrite');
+  for (const { key, width, height, bytes } of images) t3.objectStore('images').put({ key, mimeType: 'image/png', width, height, byteLength: bytes.length, bytes: new Uint8Array(bytes).buffer });
+  await done(t3);
+  v3.close();
+  const v4 = await opened('route-plotter-v4.recovery', 1, (db) => { for (const n of ['sessions', 'images']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); });
+  const t4 = v4.transaction(['sessions', 'images'], 'readwrite');
+  t4.objectStore('images').clear();
+  t4.objectStore('sessions').clear();
+  for (const { id, savedAt, text, pictures } of sessions) t4.objectStore('sessions').put({ savedAt, json: new TextEncoder().encode(text), pictures }, id);
+  await done(t4);
+  v4.close();
+  await Promise.all(images.map(({ key }) => new Promise((held) => { navigator.locks.request(`routePlotter_recoveryImages:${key}`, { mode: 'shared' }, () => { held(); return new Promise(() => {}); }); })));
+};
+// CORE-09 stage 3 (group 4): everything of v3's as the tab of v3 reads it: every localStorage key and value; every
+// database named `routePlotter_` and its version; v3's image database's stores, each with its key path, indexes, keys and
+// records (bytes as numbers); the locks held and asked for under v3's names. Opened without a version and never made:
+// an upgrade asked for means the database is gone, and is refused.
+const V3_READ = async () => {
+  const local = Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]);
+  const databases = (await indexedDB.databases()).filter((d) => d.name.startsWith('routePlotter_')).map((d) => `${d.name} v${d.version}`).sort();
+  const stores = await new Promise((resolve) => {
+    const r = indexedDB.open('routePlotter_recoveryImages');
+    r.onupgradeneeded = () => r.transaction.abort();
+    r.onerror = () => resolve('the database is gone');
+    r.onsuccess = async () => {
+      const db = r.result, out = [`version ${db.version}`];
+      const asked = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+      const bytes = (_k, v) => (v instanceof ArrayBuffer ? { arrayBuffer: [...new Uint8Array(v)] } : ArrayBuffer.isView(v) ? { [v.constructor.name]: [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)] } : v);
+      for (const name of [...db.objectStoreNames]) {
+        const s = db.transaction(name).objectStore(name);
+        out.push(JSON.stringify({ name, keyPath: s.keyPath, autoIncrement: s.autoIncrement, indexes: [...s.indexNames], keys: await asked(s.getAllKeys()), records: await asked(s.getAll()) }, bytes));
+      }
+      db.close();
+      resolve(out);
+    };
+  });
+  const q = await navigator.locks.query();
+  const v3 = (l) => l.name.startsWith('routePlotter_');
+  return { local, databases, stores, held: q.held.filter(v3).map((l) => `${l.name} ${l.mode}`).sort(), pending: q.pending.filter(v3).map((l) => `${l.name} ${l.mode}`).sort() };
+};
+// CORE-09 stage 3 (group 4): what v4's page itself does with the browser's storage, from its first moment (an init
+// script): every call of localStorage's or sessionStorage's methods (`clear` by name, the rest with their key), every
+// database opened or deleted by name, every Web Lock asked for by name.
+const V4_STORAGE_WATCH = () => {
+  const w = { storage: [], opened: [], deleted: [], locks: [] };
+  window.__v4Storage = w;
+  const S = Storage.prototype;
+  const which = (s) => (s === window.localStorage ? 'localStorage' : 'sessionStorage');
+  for (const m of ['clear', 'setItem', 'removeItem', 'getItem', 'key']) {
+    const f = S[m];
+    S[m] = function (...args) { w.storage.push(`${which(this)}.${m}(${m === 'clear' ? '' : String(args[0])})`); return f.apply(this, args); };
+  }
+  const open = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function (name, ...rest) { w.opened.push(String(name)); return open.call(this, name, ...rest); };
+  const del = IDBFactory.prototype.deleteDatabase;
+  IDBFactory.prototype.deleteDatabase = function (name) { w.deleted.push(String(name)); return del.call(this, name); };
+  const ask = LockManager.prototype.request;
+  LockManager.prototype.request = function (name, ...rest) { w.locks.push(String(name)); return ask.call(this, name, ...rest); };
+};
+
 const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
@@ -2626,6 +3055,289 @@ const PROJECT = {
           // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
           { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
           { name: "pause stops the playback, and the scene panel's ten controls seen", run: async ({ page }) => (await pausedStill(page)) && panelSeenOk(page, PANEL.map((p) => p.id)) },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, item 6): the recovery offer, two saved sessions offered as the page opens
+      // (`offered`): the restorable one with Restore, Keep for later and Discard, the kept one with its words and Keep
+      // for later and Discard. The offer is a region, not a dialog: the editor stays usable beside it, and the page
+      // takes no focus as it shows (the journey the-offer-by-keyboard reads that).
+      name: 'recovery-offered',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: offered,
+      // CORE-09 stage 3: reviewed against the page (PROBE-275, probe-offer-1, 10 Dec 2026): the shell's tree, with the region "Saved
+      // sessions" first in main, before the Points region (the frame's notice place); its heading at level 2 under the
+      // banner's h1, as the Points, Preview, Settings and Export regions' are; the intro, then a list of two rows, each
+      // named by when it was saved, the kept one with recovery's words, each with its buttons by their visible words.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        ...offerRegion([0, 1]),
+        ...pointsColumn('Route 1 (0 points)'),
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play" [disabled]',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:00',
+        '    - slider "Timeline"',
+        '    - text: 0:02',
+        `  - paragraph: ${NOTHING_TO_PLAY}`,
+        ...sceneColumn(),
+        '  - status',
+      ].join('\n'),
+      // CORE-09 stage 3: Discard's question, from the restorable row's Discard: Enter opens it with focus inside, Escape closes it and
+      // gives focus back to that Discard (the kit's Dialog).
+      dialogs: [{ name: 'discard question', opener: offerButton(1, OFFER_SAYS.discard), dialog: OFFER_QUESTION }],
+      // CORE-09 stage 3: each answer, from a fresh open, and the page after it as reviewed (PROBE-275, probe-offer-2 to 4): the rows that
+      // stay, with the scene panel's and the Points region's stated nodes (sceneStated, pointsColumn). After Restore the
+      // golden is in the editor: one route of two points, Play on, the timeline at its end, 0:06. "Look again" is
+      // offered only after a listing the browser refused: the run asks the storage faults for one at a reload, then
+      // presses it; the reduced-motion check's recorder does not outlive that reload, so for this one interaction it
+      // reads only what runs at its samples. The last holds a Restore in hand (every `get` 5 s late): its busy line
+      // shown, and every button of the offer read as off.
+      interactions: [
+        {
+          name: 'restore a session by its button',
+          run: async ({ page }) => { await page.locator(offerButton(1, OFFER_SAYS.restore)).click(); await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 }); },
+          snapshot: ['- main:', ...offerRegion([1]), ...pointsColumn('Route 1 (2 points)'), '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:06', '    - slider "Timeline"', '    - text: 0:06', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'keep a session for later by its button',
+          run: async ({ page }) => { await page.locator(offerButton(1, OFFER_SAYS.keep)).click(); await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 }); },
+          snapshot: ['- main:', ...offerRegion([1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'discard a session, then cancel',
+          run: async ({ page }) => {
+            await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+            await page.locator(OFFER_QUESTION).waitFor();
+            await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+            await page.locator(OFFER_QUESTION).waitFor({ state: 'detached' });
+          },
+          snapshot: ['- main:', ...offerRegion([0, 1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'discard a session, then discard',
+          run: async ({ page }) => {
+            await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+            await page.locator(OFFER_QUESTION).waitFor();
+            await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+            await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 });
+          },
+          snapshot: ['- main:', ...offerRegion([1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'look again after a listing the browser refused',
+          run: async ({ page }) => {
+            await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+            await page.reload();
+            await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
+            await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 2, OFFER, { timeout: 5000 });
+          },
+          snapshot: ['- main:', ...offerRegion([0, 1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'restore a session, the answer still in hand',
+          run: async ({ page }) => {
+            await page.evaluate(() => { window.__a11yLate = 5000; });
+            await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+            await page.keyboard.press('Enter');
+            await page.locator(`${OFFER} .cds--inline-loading`).waitFor();
+          },
+          snapshot: ['- main:', ...offerRegion([0, 1], '  ', true), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+      ],
+      keeps: {
+        // CORE-09 stage 3: the offer's heading, intro, the two rows' names, the kept row's words and the five buttons, beside the shell's.
+        content: ['h1', `${OFFER} h2`, `${OFFER} > p`, `${OFFER} li:nth-child(1) p`, `${OFFER} li:nth-child(2) p`, `${OFFER} li:nth-child(2) p + p`,
+          offerButton(1, OFFER_SAYS.restore), offerButton(1, OFFER_SAYS.keep), offerButton(1, OFFER_SAYS.discard), offerButton(2, OFFER_SAYS.keep), offerButton(2, OFFER_SAYS.discard),
+          PREVIEW, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          // CORE-09 stage 3: the region's name, by its heading at level 2.
+          { name: 'the offer is the region "Saved sessions", named by its heading at level 2', run: async ({ page }) => { const region = page.getByRole('region', { name: OFFER_SAYS.title, exact: true }); return (await region.count()) === 1 && region.getByRole('heading', { name: OFFER_SAYS.title, level: 2, exact: true }).isVisible(); } },
+          // CORE-09 stage 3: OFFER_WORDS as the page shows them: the heading, the intro, each row's name (and the kept one's words), each
+          // button's word, each button described by its row's name.
+          {
+            name: "the offer's words, each button described by its row's name",
+            run: async ({ page }) => {
+              const read = await page.locator(OFFER).evaluate((s) => ({
+                heading: s.querySelector('h2')?.textContent ?? '',
+                intro: s.querySelector(':scope > p')?.textContent ?? '',
+                rows: [...s.querySelectorAll('li')].map((li) => ({
+                  words: [...li.querySelectorAll('p')].map((p) => p.textContent ?? ''),
+                  buttons: [...li.querySelectorAll('button')].map((b) => ({ word: b.textContent ?? '', by: (b.getAttribute('aria-describedby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') })),
+                })),
+              }));
+              const buttons = (words, row) => words.map((word) => ({ word, by: OFFER_ROWS[row] }));
+              const want = { heading: OFFER_SAYS.title, intro: OFFER_SAYS.intro, rows: [
+                { words: [OFFER_ROWS[0]], buttons: buttons([OFFER_SAYS.restore, OFFER_SAYS.keep, OFFER_SAYS.discard], 0) },
+                { words: [OFFER_ROWS[1], PICTURES_UNREADABLE], buttons: buttons([OFFER_SAYS.keep, OFFER_SAYS.discard], 1) },
+              ] };
+              if (JSON.stringify(read) !== JSON.stringify(want)) throw new Error(`the offer read ${JSON.stringify(read).slice(0, 240)}`);
+              return true;
+            },
+          },
+          // CORE-09 stage 3 (round 2; round 3, review S1): while an answer is in hand (every read 5 s late, a Restore
+          // pressed by Enter, so Restore keeps focus) every button of the offer is aria-disabled and drawn as off
+          // (heldLooksOff).
+          {
+            name: 'while an answer is in hand, every button of the offer reads and looks off',
+            run: async ({ page }) => {
+              await page.evaluate(() => { window.__a11yLate = 5000; });
+              await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+              await page.keyboard.press('Enter');
+              await page.locator(`${OFFER} .cds--inline-loading`).waitFor({ timeout: 3000 });
+              return heldLooksOff(page);
+            },
+          },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 3, review S2): the offer after a listing the browser refused (the storage faults, at a
+      // reload after `offered`): its words and "Look again", so the state's checks (contrast, targets, text blocks,
+      // adaptations) reach them. Its snapshot is the offer's region alone (snapshotRoot); the rest of the page is the
+      // shell's, read in recovery-offered.
+      name: 'recovery-listing-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await offered({ page });
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        await page.locator('header h1').waitFor();
+        await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+        if (!(await comesToWords(page, OFFER_SAYS.listFailed))) throw new Error(`the status region never said "${OFFER_SAYS.listFailed}"`);
+        await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).waitFor();
+        if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the refused listing');
+      },
+      snapshotRoot: OFFER,
+      snapshot: ['- region "Saved sessions":', '  - heading "Saved sessions" [level=2]', `  - paragraph: ${OFFER_SAYS.listFailed}`, '  - button "Look again"'].join('\n'),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'look again by its button',
+          run: async ({ page }) => { await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click(); await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 2, OFFER, { timeout: 5000 }); },
+          snapshot: offerRegion([0, 1], '').join('\n'),
+        },
+      ],
+      keeps: {
+        content: [`${OFFER} h2`, `${OFFER} > p`, `${OFFER} button`],
+        functions: [
+          { name: '"Look again" lists the two sessions', run: async ({ page }) => { await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click(); return page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 2, OFFER, { timeout: 5000 }).then(() => true, () => false); } },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 3, review S2): the offer with an answer in hand: Restore pressed while every
+      // read is two minutes late, so its busy line (Carbon's InlineLoading) shows and every button is held off, for the
+      // whole of each check. Its snapshot is the offer's region alone (snapshotRoot). Held buttons are aria-disabled, so
+      // the contrast check sets their words aside as a disabled widget's (helpers.ts); the busy line's words are measured.
+      name: 'recovery-answer-held',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await offered({ page });
+        await page.evaluate(() => { window.__a11yLate = 120000; });
+        // Restore is pressed by the element's own click(), which moves neither focus nor the point Tab starts from, so
+        // the state's Tab walk starts, as every state's does, at the page's start (pressed by a key, the walk began
+        // at Restore and never reached the three controls before it).
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).evaluate((b) => b.click());
+        await page.locator(`${OFFER} .cds--inline-loading`).waitFor({ timeout: 3000 });
+        await page.waitForTimeout(400);
+      },
+      snapshotRoot: OFFER,
+      // Restore holds the editor until it ends (the owner's answer of 2026-12-10, "Lock editing during Restore"), so no
+      // control outside the offer can change here: the state-cue check looks in the offer alone (CORE-09.A30; the
+      // owner's "(a) Check only the offer (Recommended)").
+      cuesRoot: OFFER,
+      snapshot: offerRegion([0, 1], '', true).join('\n'),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'press "Keep for later" while the answer is in hand',
+          run: async ({ page }) => { await page.locator(offerButton(2, OFFER_SAYS.keep)).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300); },
+          snapshot: offerRegion([0, 1], '', true).join('\n'),
+        },
+      ],
+      keeps: {
+        content: [`${OFFER} .cds--inline-loading`, `${OFFER} li:nth-child(1) p`, offerButton(1, OFFER_SAYS.restore), offerButton(2, OFFER_SAYS.discard)],
+        functions: [
+          { name: 'every button of the offer reads and looks off', run: ({ page }) => heldLooksOff(page) },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; hand-over 274, item 6): autosave's notice, standing: the browser's storage refuses every
+      // write of the tab's session (`notKept`), one point drawn, its write refused a second later; the notice shows the
+      // problem, said once through the status region (the journey autosave-notice-heard-once). The state's own checks
+      // reach it: its words' contrast, its icon among the graphics (1.4.11), reflow at 320 px and the root font at 200 %,
+      // text spacing, forced colours, both orientations; the keeps below read its words and its ink under each.
+      name: 'autosave-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: notKept,
+      // CORE-09 stage 3 (group 4): reviewed against the page (PROBE-275, probe-notice-1, 10 Dec 2026): the shell's tree with
+      // the notice first in main, before the Points region (App.tsx puts it before the offer): its icon an image named
+      // "Error", then its title and words as one text, no role of its own; one route of one point, that point selected.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        `  - img "${NOTICE_SAYS.icon}"`,
+        `  - text: ${JSON.stringify(`${NOTICE_SAYS.title} ${NOTICE_SAYS.refused}`)}`,
+        ...pointsColumn('Route 1 (1 point)', { selected: true, points: [['Stop 1', true]] }),
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play" [disabled]',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:00',
+        '    - slider "Timeline"',
+        '    - text: 0:02',
+        `  - paragraph: ${NOTHING_TO_PLAY}`,
+        ...sceneColumn(),
+        '  - status',
+      ].join('\n'),
+      dialogs: [],
+      // CORE-09 stage 3 (group 4): the browser lets writes through again and a second point is drawn: its write lands and
+      // the notice goes (the journey reads that it goes; a partial snapshot cannot show a node absent). Two points, the
+      // second selected, Play on, the timeline 0:04.
+      interactions: [
+        {
+          name: 'a write that lands, the browser letting writes through again',
+          run: async ({ page }) => {
+            await writesRefused(page, false);
+            await tapPreview(page, TAPS[1]);
+            await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 });
+          },
+          snapshot: ['- main:', ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }), '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"', '    - text: 0:04', ...sceneStated(false, '  ')].join('\n'),
+        },
+      ],
+      keeps: {
+        // CORE-09 stage 3 (group 4): the notice's icon, title and words, beside the preview and the scene panel's content.
+        content: [`${NOTICE} svg`, `${NOTICE} .cds--inline-notification__title`, `${NOTICE} .cds--inline-notification__subtitle`, PREVIEW, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          // CORE-09 stage 3 (group 4): one notice, NOTICE_WORDS.title and the problem's words, its icon named "Error"; no
+          // live role and no aria-live in it, no close button nor any control, focus not in it (noticeSays).
+          { name: "the notice: its title and the problem's words, no live role, no close", run: ({ page }) => noticeSays(page) },
+          // CORE-09 stage 3 (group 4): its ink: words 7:1, icon and left edge 3:1; with colours forced the same in a light and
+          // a dark scheme, and its outline (noticeInk).
+          { name: "the notice's words at 7:1, its icon and left edge at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => noticeInk(page) },
         ],
       },
     },
@@ -3625,6 +4337,11 @@ const PROJECT = {
           ...panelProblems,
         ].filter(Boolean);
         record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's twelve fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show image", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and its own two visible end words, one each side of its track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`).join('; ')}); the choice "Scene length", its visible label tied to it, offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its visible label tied to it and carrying its unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the field, the field is marked aria-invalid and the words are tied to it by aria-errormessage (Carbon's) and read as its error message, the typed text and focus kept; the words are ${errorWhere}; the error clears on Escape, which gives the held value back, and as soon as the text is typed over`);
+        // CORE-09 stage 3 (sub-chat 275, group 5): the fields entered above were steps, so autosave kept this load's
+        // session, and the shell opened next would offer it and say so. The shell this row reads is a first visit's,
+        // with no saved session (noSavedSessions); the found message's hold is the announcer's rule, not checked here.
+        await open('shell');
+        await noSavedSessions(page);
         await open('shell');
         // Carbon's empty counter spans (COUNTER_ALERT) are live regions of the number fields' own, checked by the
         // journey field-counter-alerts-stay-empty; the shell's one live region is counted apart from them.
@@ -6512,6 +7229,11 @@ const PROJECT = {
           // nothing and says LIST_CHANGED. Then Route 1 chosen and moved down by its button (MOVED_ROWS), a finger drags
           // the first row onto the second and holds it, one Undo puts TWO_ROUTES back, and the finger lifted over the list
           // moves nothing and says LIST_CHANGED.
+          // CORE-09 stage 3 (sub-chat 275, group 5): the moves above were steps, so autosave kept this load's session;
+          // offered on the next load, it moved the lists 192 px down, and (11)'s rename then scrolled Route 1's row out
+          // of the window above, so the finger pressed nothing. The fresh page here has no saved session (noSavedSessions).
+          await open('shell');
+          await noSavedSessions(page);
           await open('shell');
           let changed = 'not reached';
           if (!(await openTwoRoutes(page))) cancel.push('the journeys\' project was not opened for the held drag across an Open');
@@ -8283,6 +9005,539 @@ const PROJECT = {
           await page.keyboard.press('Space');
         }
         record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a press of the switch "Show image" refused while a slider's drag is held leaves it as it was and is identified in words shown under it, the very words its aria-describedby names; their computed colour is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour; they stay until the next press is taken, which takes them away (Help's switch cannot be refused): ${read.join(' | ')}`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, item 9): the recovery offer by the keyboard alone, from recovery-offered, as
+      // walked on the page (PROBE-275, probe-offer-2 and 4). As it opens the offer takes no focus: focus is still on
+      // the page once its rows show. Escape on a row's button does nothing to the offer (no row goes, no question,
+      // nothing said, focus stays). Each answer by its key, and focus after it where the offer's logic names
+      // (offerLogic.ts point 9, Offer.tsx point 8): Enter on the top row's "Restore", and focus on the first button of
+      // the row that took its place, the kept row's "Keep for later"; Space on that, the last row gone, and focus on
+      // "Open project" (the page's own place). Afresh, Enter on the last row's "Keep for later": focus on the row
+      // before, its "Restore". Afresh, Enter on the top row's "Discard": the question "Discard this saved session?" with
+      // focus on its "Cancel"; Escape closes it and focus is back on that row's "Discard"; asked again, Enter on
+      // "Cancel" closes it the same way, both rows kept; asked again, Tab moves on to the question's "Discard" and Enter
+      // there takes the row away, focus on the first button of the row in its place. Afresh, a listing the browser
+      // refused (the storage faults) shows "Look again", and Enter on it lists the two rows with focus on the top row's
+      // "Restore". 2.1.1: each answer done by its key; 2.1.2: Escape leaves the question, and Tab moves on inside it;
+      // 2.4.3: focus at each step as above.
+      name: 'the-offer-by-keyboard',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.1.2', '2.4.3'],
+      run: async ({ page, open, record }) => {
+        const keys = [], trap = [], order = [];
+        // Where focus is: its words ("the page" on the body), the name of the offer's row it is in, in the question or not.
+        const at = () => page.evaluate((o) => { const a = document.activeElement; const li = a?.closest(`${o} li`); return { words: !a || a === document.body ? 'the page' : (a.textContent ?? '').trim(), row: li?.querySelector('p')?.textContent ?? '', question: !!a?.closest('[role=dialog]') }; }, OFFER);
+        const comes = (words, row, question) => page.waitForFunction(([o, w, r, q]) => { const a = document.activeElement; const li = a?.closest(`${o} li`); return !!a && a !== document.body && (a.textContent ?? '').trim() === w && (li?.querySelector('p')?.textContent ?? '') === r && !!a.closest('[role=dialog]') === q; }, [OFFER, words, row, question], { timeout: 3000 }).then(() => true, () => false);
+        const focusAt = async (words, row, question, when) => { if (!(await comes(words, row, question))) order.push(`${when}: focus was on ${JSON.stringify(await at())}, not "${words}"${row ? ` in the row "${row}"` : ''}${question ? ' in the question' : ''}`); };
+        const rowsAre = async (n, when) => { if (!(await page.waitForFunction(([o, k]) => document.querySelectorAll(`${o} li`).length === k, [OFFER, n], { timeout: 5000 }).then(() => true, () => false))) keys.push(`${when}: the offer showed ${await offerRows(page)} row(s), not ${n}`); };
+        const question = page.locator(OFFER_QUESTION);
+        const asked = () => question.waitFor({ timeout: 3000 }).then(() => true, () => false);
+        // (1) No focus taken as the offer shows; Escape on a row's button does nothing to it.
+        await open('recovery-offered');
+        const first = await at();
+        if (first.words !== 'the page') order.push(`as the offer showed, focus was on ${JSON.stringify(first)}, not left on the page`);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+        await page.keyboard.press('Escape');
+        if (!(await saysNothing(page, 1000))) keys.push(`Escape on "Restore" said "${await said(page)}"`);
+        if ((await offerRows(page)) !== 2 || (await question.count())) keys.push(`Escape on "Restore" changed the offer: ${await offerRows(page)} row(s), ${await question.count()} question(s)`);
+        await focusAt(OFFER_SAYS.restore, OFFER_ROWS[0], false, 'after Escape on "Restore"');
+        // (2) Restore by Enter, then the last row kept for later by Space.
+        await page.keyboard.press('Enter');
+        await rowsAre(1, 'after Enter on "Restore"');
+        await focusAt(OFFER_SAYS.keep, OFFER_ROWS[1], false, 'after Restore');
+        await page.keyboard.press('Space');
+        await rowsAre(0, 'after Space on the last row\'s "Keep for later"');
+        if (!(await page.waitForFunction((s) => !!document.activeElement?.matches(s), OPEN, { timeout: 3000 }).then(() => true, () => false))) order.push(`after the last row was kept for later focus was on ${JSON.stringify(await at())}, not "Open project"`);
+        // (3) The last row kept for later: focus on the row before.
+        await open('recovery-offered');
+        await page.locator(offerButton(2, OFFER_SAYS.keep)).focus();
+        await page.keyboard.press('Enter');
+        await rowsAre(1, 'after Enter on the last row\'s "Keep for later"');
+        await focusAt(OFFER_SAYS.restore, OFFER_ROWS[0], false, 'after the last row was kept for later');
+        // (4) Discard's question: closed by Escape, then by "Cancel", then answered "Discard".
+        await open('recovery-offered');
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).focus();
+        for (const [how, close] of [['Escape', () => page.keyboard.press('Escape')], ['Enter on "Cancel"', () => page.keyboard.press('Enter')]]) {
+          await page.keyboard.press('Enter');
+          if (!(await asked())) { keys.push(`Enter on "Discard" asked no question (before ${how})`); continue; }
+          await focusAt(OFFER_SAYS.cancel, '', true, `as the question opened (before ${how})`);
+          await close();
+          if (!(await question.waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false))) (how === 'Escape' ? trap : keys).push(`${how} left the question open`);
+          await focusAt(OFFER_SAYS.discard, OFFER_ROWS[0], false, `after ${how} closed the question`);
+          await rowsAre(2, `after ${how} closed the question`);
+        }
+        await page.keyboard.press('Enter');
+        if (!(await asked())) keys.push('Enter on "Discard" asked no question (before its "Discard")');
+        else {
+          await page.keyboard.press('Tab');
+          if (!(await comes(OFFER_SAYS.discard, '', true))) trap.push(`Tab from "Cancel" in the question put focus on ${JSON.stringify(await at())}, not the question's "Discard"`);
+          await page.keyboard.press('Enter');
+          await rowsAre(1, 'after Enter on the question\'s "Discard"');
+          await focusAt(OFFER_SAYS.keep, OFFER_ROWS[1], false, 'after the row was discarded');
+        }
+        // (5) "Look again" after a listing the browser refused.
+        await open('recovery-offered');
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        const again = page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true });
+        if (!(await again.waitFor({ timeout: 5000 }).then(() => true, () => false))) keys.push('a listing the browser refused showed no "Look again"');
+        else {
+          const shown = await at();
+          if (shown.words !== 'the page') order.push(`as "Look again" showed, focus was on ${JSON.stringify(shown)}, not left on the page`);
+          await again.focus();
+          await page.keyboard.press('Enter');
+          await rowsAre(2, 'after Enter on "Look again"');
+          await focusAt(OFFER_SAYS.restore, OFFER_ROWS[0], false, 'after "Look again" listed the rows');
+        }
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ') : 'the offer answered by its keys alone: Enter on Restore restored, Space and Enter on "Keep for later" kept, Enter on Discard asked and Enter on the question\'s Discard discarded, Enter on "Look again" listed again; Escape on a row\'s button changed nothing and said nothing');
+        record('2.1.2', !trap.length, trap.length ? trap.join('; ') : 'Escape closed Discard\'s question, and Tab moved on inside it from "Cancel" to "Discard"');
+        record('2.4.3', !order.length, order.length ? order.join('; ') : 'the offer took no focus as it showed (nor "Look again"); after each answer focus went to the first button of the row in the answered row\'s place, else the row before, else "Open project"; the question opened on "Cancel" and gave focus back to its row\'s "Discard" when closed by Escape or "Cancel"; "Look again" gave it to the top row\'s "Restore"');
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, item 9; 4.1.3): each answer of the recovery offer heard once, through the page's
+      // one status region, and Carbon's busy line (InlineLoading, a polite live region of its own) never saying a
+      // status's words as well, as walked on the page (PROBE-275, probe-offer-3). A recorder (an init script) writes
+      // down every text of the status region and of every other live region from the page's first moment (Carbon's
+      // empty counter spans left out). The storage faults hold each answer in hand (every read 1.5 s late), so its busy
+      // line shows. Afresh: "2 saved sessions were found." as the offer shows; Restore, its busy line "Restoring the
+      // saved session…", then "Saved session restored"; "Keep for later", then "Saved session kept for later". Afresh:
+      // Discard, then "Cancel", "Discard cancelled"; Discard, then "Discard", its busy line "Discarding the saved
+      // session…", then "Saved session discarded". Afresh, a listing the browser refused: its words said, then "Look
+      // again" and "2 saved sessions were found.". Each time the status region said exactly those, each once, in that
+      // order, and no other live region held a status's words; each busy line held its words.
+      name: 'the-offer-says-each-answer-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [], read = [];
+        await page.addInitScript(LIVE_RECORDER);
+        const statusWords = [OFFER_SAYS.found, OFFER_SAYS.listFailed, OFFER_SAYS.restored, OFFER_SAYS.kept, OFFER_SAYS.discarded, OFFER_SAYS.discardCancelled];
+        const heard = async (words, when) => {
+          if (!(await page.waitForFunction((w) => (window.__offerSaid ?? []).includes(w), words, { timeout: 8000 }).then(() => true, () => false))) wrong.push(`${when}: the status region never said "${words}"`);
+          await quiet(page);
+        };
+        const late = (ms) => page.evaluate((m) => { window.__a11yLate = m; }, ms);
+        const check = async (want, busy, when) => {
+          const got = await page.evaluate(() => window.__offerSaid ?? []);
+          const live = await page.evaluate(() => window.__offerLive ?? []);
+          if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${when}: the status region said ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+          const doubled = live.filter((l) => statusWords.some((w) => l.includes(w)));
+          if (doubled.length) wrong.push(`${when}: a live region beside the status region said a status's words too: ${JSON.stringify(doubled)}`);
+          for (const b of busy) if (!live.some((l) => l.endsWith(b))) wrong.push(`${when}: no busy line held "${b}" (the live regions beside the status region held ${JSON.stringify(live)})`);
+          read.push(`${when}: status ${JSON.stringify(got)}, beside it ${JSON.stringify(live)}`);
+        };
+        // (1) Restore, then Keep for later.
+        await open('recovery-offered');
+        await late(1500);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+        await page.keyboard.press('Enter');
+        await heard(OFFER_SAYS.restored, 'Restore');
+        await late(0);
+        await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
+        await heard(OFFER_SAYS.kept, 'Keep for later');
+        await check([OFFER_SAYS.found, OFFER_SAYS.restored, OFFER_SAYS.kept], [OFFER_SAYS.restoring], 'Restore, then Keep for later');
+        // (2) Discard, cancelled; Discard, discarded.
+        await open('recovery-offered');
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+        await heard(OFFER_SAYS.discardCancelled, 'Discard, then Cancel');
+        await late(1500);
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+        await heard(OFFER_SAYS.discarded, 'Discard, then Discard');
+        await late(0);
+        await check([OFFER_SAYS.found, OFFER_SAYS.discardCancelled, OFFER_SAYS.discarded], [OFFER_SAYS.discarding], 'Discard cancelled, then Discard');
+        // (3) A listing the browser refused, then "Look again".
+        await open('recovery-offered');
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        await heard(OFFER_SAYS.listFailed, 'a listing the browser refused');
+        await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
+        await heard(OFFER_SAYS.found, 'Look again');
+        await check([OFFER_SAYS.listFailed, OFFER_SAYS.found], [], 'a listing refused, then Look again');
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `each of the offer's answers heard once through the status region, in order, and no other live region said a status's words; the busy lines held their own (${read.join(' | ').slice(0, 900)})`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, items 6 and 9; 3.3.4, 3.3.6): what the recovery offer would throw away is
+      // confirmed first, as walked on the page (PROBE-275, probe-offer-2 and 3). Discard deletes a saved session from the
+      // browser for good, so it asks first: "Discard this saved session?", naming the session and saying it cannot be
+      // brought back. "Cancel" keeps it: the row stays, and the page loaded again still offers both. "Discard" deletes
+      // it: the row goes, and the page loaded again offers only the other ("1 saved session was found."). Restore puts
+      // the session's project in the editor as changed (CORE-09.A7: no file holds it), so an Open over it asks "Replace
+      // your route?" naming the file chosen (here long.zip, a twenty-minute clock), and "Keep my route" keeps the restored
+      // route: "Open cancelled", the timeline still at the restored project's end, 0:06, and one route of two points;
+      // asked again, "Replace" opens the file (the timeline 20:00). The same Open on a page where nothing was restored
+      // asks nothing and opens the file: the question came from the Restore.
+      // CORE-09 stage 3 (round 3, review S3): the page runs in New York's zone (the browser's own override, CDP's
+      // Emulation.setTimezoneOverride, before the first open), so each session is named, and the question names it,
+      // by the time the reader's own clock showed (9 December 2026 at 09:30:05, not 14:30:05 UTC).
+      // CORE-09 stage 3 (round 3, review S6): Restore over work not yet saved to a file is reversible: a point drawn,
+      // then at once Restore (inside autosave's delay, so the point is still waiting to be written): the tab's work is
+      // written into its own session first, and once the page is loaded again that session is offered with the others,
+      // newest, with Restore, and restoring it brings the drawn point back (Route 1, 1 point). When the browser refuses
+      // to keep the tab's work (every write of a session refused), Restore is refused with OFFER_WORDS.unkept's words
+      // and the drawn point stays.
+      name: 'the-offer-asks-before-it-deletes',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const zone = 'America/New_York';
+        await (await page.context().newCDPSession(page)).send('Emulation.setTimezoneOverride', { timezoneId: zone });
+        const rows = SESSIONS.map(({ savedAt }) => `Saved session, ${offerWhen(savedAt, zone)}`);
+        const question = page.locator(OFFER_QUESTION);
+        const asked = () => question.waitFor({ timeout: 3000 }).then(() => true, () => false);
+        const named = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone).catch(() => '');
+        const relisted = async (words, n, when) => {
+          await page.reload();
+          if (!(await comesToWords(page, words))) wrong.push(`${when}, the page loaded again never said "${words}" (it read "${await said(page)}")`);
+          const names = await page.locator(`${OFFER} li > p:first-child`).allTextContents();
+          if (names.length !== n || (n === 1 && names[0] !== rows[1])) wrong.push(`${when}, the page loaded again offered ${JSON.stringify(names)}`);
+        };
+        // (1) Discard asks; "Cancel" keeps the session. The rows named in the reader's zone.
+        await open('recovery-offered');
+        const zoned = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+        if (zoned !== zone) wrong.push(`the page ran in the zone ${zoned} (before the open ${named}), not ${zone}`);
+        const shown = await page.locator(`${OFFER} li > p:first-child`).allTextContents();
+        if (JSON.stringify(shown) !== JSON.stringify(rows)) wrong.push(`in ${zone} the rows were named ${JSON.stringify(shown)}, not ${JSON.stringify(rows)}`);
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        if (!(await asked())) wrong.push('Discard asked no question');
+        else {
+          const text = (await question.locator('p').allTextContents()).join(' ');
+          const want = `${rows[0]}: it will be deleted from this browser and cannot be brought back.`;
+          if (text !== want) wrong.push(`the question read "${text}", not "${want}"`);
+          const answers = await question.getByRole('button').allTextContents();
+          if (!answers.includes(OFFER_SAYS.cancel) || !answers.includes(OFFER_SAYS.discard)) wrong.push(`the question's buttons read ${JSON.stringify(answers)}`);
+          await question.getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+          if ((await offerRows(page)) !== 2) wrong.push(`after "Cancel" the offer showed ${await offerRows(page)} row(s), not 2`);
+          await relisted(OFFER_SAYS.found, 2, 'after "Cancel"');
+        }
+        // (2) "Discard" deletes it from the browser.
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        if (!(await asked())) wrong.push('Discard asked no question the second time');
+        else {
+          await question.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+          if (!(await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 }).then(() => true, () => false))) wrong.push(`after "Discard" the offer showed ${await offerRows(page)} row(s), not 1`);
+          await relisted('1 saved session was found.', 1, 'after "Discard"');
+        }
+        // (3) Restore, then an Open over it: asked, kept, then replaced.
+        await open('recovery-offered');
+        await catchChoosers(page);
+        const long = await projectFile(undefined, false, true);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+        if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore never said "${OFFER_SAYS.restored}"`);
+        await quiet(page);
+        const routes = async () => (await page.locator(ROUTE_OPTION).allTextContents()).map((t) => t.replace(/^\W+/, ''));
+        const restored = await routes();
+        if (JSON.stringify(restored) !== JSON.stringify(['Route 1(2 points)'])) wrong.push(`after Restore the route list read ${JSON.stringify(restored)}`);
+        if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after Restore the timeline read ${JSON.stringify(await atNow(page))}, not 1000 "0:06 of 0:06"`);
+        const replace = page.getByRole('dialog', { name: 'Replace your route?' });
+        if (!(await choose(page, long))) wrong.push('a press on "Open project" after Restore opened no file chooser');
+        else if (!(await replace.waitFor({ timeout: 6000 }).then(() => true, () => false))) wrong.push('an Open over the restored project asked no "Replace your route?"');
+        else {
+          const text = await replace.innerText();
+          if (!text.includes('Replace your route with long.zip?')) wrong.push(`the question read "${text.replace(/\s+/g, ' ')}", not naming long.zip`);
+          await replace.getByRole('button', { name: 'Keep my route', exact: true }).click();
+          if (!(await comesToWords(page, 'Open cancelled'))) wrong.push('"Keep my route" did not say "Open cancelled"');
+          await quiet(page);
+          if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after "Keep my route" the timeline read ${JSON.stringify(await atNow(page))}, not the restored 1000 "0:06 of 0:06"`);
+          if (JSON.stringify(await routes()) !== JSON.stringify(restored)) wrong.push(`after "Keep my route" the route list read ${JSON.stringify(await routes())}`);
+          if (!(await choose(page, long))) wrong.push('the second press on "Open project" opened no file chooser');
+          else if (!(await replace.waitFor({ timeout: 6000 }).then(() => true, () => false))) wrong.push('the second Open over the restored project asked nothing');
+          else {
+            await replace.getByRole('button', { name: 'Replace', exact: true }).click();
+            if (!(await saysOpened(page))) wrong.push(`"Replace" never said "${OPENED}"`);
+            await quiet(page);
+            if (!(await timelineReads(page, 1000, '20:00 of 20:00'))) wrong.push(`after "Replace" the timeline read ${JSON.stringify(await atNow(page))}, not 1000 "20:00 of 20:00"`);
+          }
+        }
+        // (4) The same Open with nothing restored asks nothing.
+        await open('recovery-offered');
+        if (!(await choose(page, long))) wrong.push('a press on "Open project" with nothing restored opened no file chooser');
+        else {
+          if (!(await saysOpened(page))) wrong.push(`with nothing restored the Open never said "${OPENED}"`);
+          if (await replace.count()) wrong.push('with nothing restored the Open asked "Replace your route?"');
+          await quiet(page);
+        }
+        // (5) Restore over work not yet kept: the tab's own session written first and offered again.
+        await open('recovery-offered');
+        await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+        const box = await page.locator(PREVIEW).boundingBox();
+        await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1]);
+        // Restore is pressed as soon as the route list shows the point: inside autosave's delay (1 s), before the
+        // point's write is timed to land, so only Restore's own "written first" can keep it.
+        const drawnAt = Date.now();
+        const drawn = await page.waitForFunction((sel) => [...document.querySelectorAll(sel)].some((o) => /1 point\)/.test(o.textContent ?? '')), ROUTE_OPTION, { timeout: 900, polling: 20 }).then(() => true, () => false);
+        if (!drawn) wrong.push('a tap on the preview drew no point within 0.9 s');
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+        const pressedAfter = Date.now() - drawnAt;
+        if (pressedAfter >= 1000) wrong.push(`Restore was pressed ${pressedAfter} ms after the tap, not inside autosave's 1 s delay`);
+        if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore over a drawn point never said "${OFFER_SAYS.restored}" (it read "${await said(page)}")`);
+        await page.reload();
+        if (!(await comesToWords(page, '3 saved sessions were found.'))) wrong.push(`after Restore over a drawn point the page loaded again never said "3 saved sessions were found." (it read "${await said(page)}")`);
+        const offeredNow = await page.locator(`${OFFER} li > p:first-child`).allTextContents();
+        if (offeredNow.length !== 3 || rows.includes(offeredNow[0]) || JSON.stringify(offeredNow.slice(1)) !== JSON.stringify(rows)) wrong.push(`after Restore over a drawn point the page loaded again offered ${JSON.stringify(offeredNow)}, not the tab's own session first, then ${JSON.stringify(rows)}`);
+        else {
+          await quiet(page);
+          await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+          if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push('the tab\'s own session, offered again, was not restored');
+          const back = await routes();
+          if (JSON.stringify(back) !== JSON.stringify(['Route 1(1 point)'])) wrong.push(`the tab's own session restored read ${JSON.stringify(back)}, not the drawn point back (Route 1, 1 point)`);
+        }
+        // (6) Restore over work the browser refused to keep: refused, with the offer's words, and nothing replaced.
+        await open('recovery-offered');
+        await page.evaluate(() => { window.__a11yWritesRefused = true; });
+        await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+        const box2 = await page.locator(PREVIEW).boundingBox();
+        await page.mouse.click(box2.x + box2.width * TAPS[0][0], box2.y + box2.height * TAPS[0][1]);
+        await page.waitForTimeout(1800);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+        const unkept = 'Not restored: that would replace changes here that the browser has not kept.';
+        const refusedWith = await page.getByText(unkept, { exact: false }).first().waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false);
+        if (!refusedWith) wrong.push(`Restore over a point the browser refused to keep never said "${unkept} …"`);
+        const kept = await routes();
+        if (JSON.stringify(kept) !== JSON.stringify(['Route 1(1 point)'])) wrong.push(`Restore over a point the browser refused to keep left the routes ${JSON.stringify(kept)}, not the drawn point (Route 1, 1 point)`);
+        if ((await page.locator(offerButton(1, OFFER_SAYS.restore)).count()) !== 1) wrong.push('after the refusal the session was no longer offered with Restore');
+        await page.evaluate(() => { window.__a11yWritesRefused = false; });
+        const ok = 'the rows and the question named each session in the reader\'s zone (America/New_York); Discard asked "Discard this saved session?", naming the session and saying it cannot be brought back; "Cancel" kept it (offered again after a reload) and "Discard" deleted it (not offered after a reload); after Restore an Open asked "Replace your route?", "Keep my route" kept the restored route (0:06, one route of two points) and "Replace" opened the file; with nothing restored the same Open asked nothing; Restore over a point not yet saved to a file wrote it first, and the page loaded again offered that session, whose Restore brought the point back; Restore over a point the browser refused to keep was refused in the offer\'s words, the point left in place';
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; hand-over 274, item 6; 4.1.3): autosave's problem heard once through the page's one status
+      // region, as walked on the page (PROBE-275, probe-notice-1). The recorder (LIVE_RECORDER, from the page's first
+      // moment) writes down every text of the status region and of every other live region. From the shell, the browser
+      // refusing every write of the tab's session: a point drawn, "Point added", and a second later the write refused:
+      // the notice shows and the status region says the problem's words; a second point, its write refused the same way:
+      // "Point added" only, the problem not said again and the notice still the one; the browser lets writes through, a
+      // third point: its write lands and the notice goes, and nothing more is said of it; refused again, a fourth point:
+      // the problem is news again, said once more and the notice back. The status region says exactly those, in order;
+      // no other live region holds the notice's words, and no live region is in the notice (noticeSays).
+      name: 'autosave-notice-heard-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await page.addInitScript(LIVE_RECORDER);
+        await open('shell');
+        const heard = (n) => page.waitForFunction(([w, k]) => (window.__offerSaid ?? []).filter((t) => t === w).length >= k, [NOTICE_SAYS.refused, n], { timeout: 6000 }).then(() => true, () => false);
+        const notice = (when) => noticeSays(page).then(() => true, (e) => { wrong.push(`${when}: ${e.message}`); return false; });
+        // (1) Refused: the problem said, the notice shown.
+        await writesRefused(page, true);
+        await tapPreview(page, TAPS[0]);
+        if (!(await heard(1))) wrong.push(`the first refused write: the status region never said "${NOTICE_SAYS.refused}"`);
+        await notice('the first refused write');
+        await quiet(page);
+        // (2) Refused again: not said again; the notice stands.
+        await tapPreview(page, TAPS[1]);
+        await page.waitForFunction((w) => (window.__offerSaid ?? []).filter((t) => t === w).length >= 2, NOTICE_SAYS.added, { timeout: 4000 }).catch(() => {});
+        // autosave's 1 s delay, the write's refusal, and room for a second saying to land in the status region.
+        await page.waitForTimeout(3000);
+        await quiet(page);
+        await notice('the second refused write');
+        // (3) A write that lands: the notice goes, nothing said of it.
+        await writesRefused(page, false);
+        await tapPreview(page, DRAG_TO);
+        if (!(await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false))) wrong.push('after a write landed the notice still stood');
+        await page.waitForTimeout(1000);
+        await quiet(page);
+        // (4) Refused once more: said again, the notice back.
+        await writesRefused(page, true);
+        await tapPreview(page, [0.35, 0.3]);
+        if (!(await heard(2))) wrong.push('the problem, back after a write had landed, was not said again');
+        await notice('the problem back');
+        await quiet(page);
+        await writesRefused(page, false);
+        const got = await page.evaluate(() => window.__offerSaid ?? []);
+        const live = await page.evaluate(() => window.__offerLive ?? []);
+        const want = [NOTICE_SAYS.added, NOTICE_SAYS.refused, NOTICE_SAYS.added, NOTICE_SAYS.added, NOTICE_SAYS.added, NOTICE_SAYS.refused];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+        const doubled = live.filter((l) => l.includes(NOTICE_SAYS.refused) || l.includes(NOTICE_SAYS.title));
+        if (doubled.length) wrong.push(`a live region beside the status region held the notice's words: ${JSON.stringify(doubled)}`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `autosave's problem heard once through the status region as it appeared, not again at the next refused write, nothing said as the notice went after a write landed, and said again when it came back; the notice no live region and no other live region holding its words (status ${JSON.stringify(got)})`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6, 265's one journey; 3.3.4, 3.3.6): v3's storage is
+      // the user's data too, autosaves and pictures v3 kept on the same origin; v4 deletes only what the user confirms
+      // (Discard's question), and none of v3's. Before v4 loads, a tab of v3 beside it (V3_TAB, the same origin) writes
+      // every v3 name (V3_KEYS, each value with an accented letter, a NUL and an astral character; the image database
+      // `routePlotter_recoveryImages` with two images; v3's locks on them, held shared) and v4's two sessions (as
+      // `offered`), and reads all of v3's back (V3_READ). v4 then loads, watched from its first moment
+      // (V4_STORAGE_WATCH): "2 saved sessions were found."; Restore on the restorable one, "Saved session restored", and
+      // the transport and the drawn route read (TST-05.1 on the page: the timeline at the restored project's end, 1000
+      // "0:06 of 0:06", one route of two points, and its line and start drawn on the canvas, routeShown); Discard on the
+      // kept one, its question answered "Discard", "Saved session discarded", and it gone from v4's database; a point
+      // drawn and autosave's write let land. Then the tab of v3 reads all of v3's again: every key and value, the
+      // database's version, stores, keys and records byte for byte, the databases named `routePlotter_`, and v3's locks
+      // still held, nothing asked under v3's names; and v4's page called no `clear()` on either storage, touched no key
+      // named `routePlotter_`, opened only `route-plotter-v4.recovery`, deleted no database, asked for locks only under
+      // `route-plotter-v4.`. The transport and route ride on the same rows (CORE-09.A?): a Restore that broke them would
+      // be the user's data put back wrong. Round 2 (review S3): v3's read the same, and v4's calls the same, after v4's
+      // page reloads, and v3's once more after it has left for about:blank.
+      name: 'v3-storage-kept-through-recovery',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, record }) => {
+        const wrong = [];
+        const context = page.context();
+        await context.route(V3_TAB, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en-GB"><title>A tab of v3</title><main><p>A stand-in for a tab of Route Plotter v3.</p></main></html>' }));
+        const v3 = await context.newPage();
+        try {
+          await v3.goto(V3_TAB);
+          const root = process.env.A11Y_ROOT || process.cwd();
+          const fs = process.getBuiltinModule('node:fs'), crypto = process.getBuiltinModule('node:crypto');
+          const golden = fs.readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8');
+          const pngs = [await plainPng(v3, 200, 100, '#3366cc'), await plainPng(v3, 64, 48, '#d55e00')];
+          const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+          const images = pngs.map((b, i) => ({ key: `sha256-${sha(b)}`, width: [200, 64][i], height: [100, 48][i], bytes: [...b] }));
+          const sessions = SESSIONS.map(({ id, savedAt, picture }) => (picture
+            ? { id, savedAt, text: golden.replace(/"images":\[\]}$/, '"images":[{"id":"golden-5","type":"image/png"}]}'), pictures: [{ hash: sha(pngs[0]), name: 'images/1.png' }] }
+            : { id, savedAt, text: golden, pictures: [] }));
+          const keys = V3_KEYS.map((k, i) => [k, JSON.stringify({ v3: i, key: k, text: 'é\u0000😀 routePlotter' })]);
+          await v3.evaluate(V3_SEED, { keys, images, sessions });
+          const before = await v3.evaluate(V3_READ);
+          const seeded = before.local.length === keys.length && before.stores.length === 2 && before.held.length === images.length && before.databases.length === 1;
+          if (!seeded) throw new Error(`v3's storage was not seeded as written: ${JSON.stringify(before).slice(0, 400)}`);
+          // v4 loads, watched.
+          await page.addInitScript(V4_STORAGE_WATCH);
+          await offline({ page });
+          await page.goto('/');
+          await page.locator('header h1').waitFor();
+          await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+          if (!(await comesToWords(page, OFFER_SAYS.found))) wrong.push(`v4 never said "${OFFER_SAYS.found}" (it read "${await said(page)}")`);
+          await quiet(page);
+          // Restore, and TST-05.1 on the page.
+          await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+          if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore never said "${OFFER_SAYS.restored}" (it read "${await said(page)}")`);
+          await quiet(page);
+          if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after Restore the timeline read ${JSON.stringify(await atNow(page))}, not the restored project's end, 1000 "0:06 of 0:06"`);
+          const routes = (await page.locator(ROUTE_OPTION).allTextContents()).map((t) => t.replace(/^\W+/, ''));
+          if (JSON.stringify(routes) !== JSON.stringify(['Route 1(2 points)'])) wrong.push(`after Restore the route list read ${JSON.stringify(routes)}`);
+          await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+          await routeShown(page).catch((e) => wrong.push(`after Restore the route was not drawn: ${e.message}`));
+          // Discard the kept one, confirmed.
+          await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+          const question = page.locator(OFFER_QUESTION);
+          if (!(await question.waitFor({ timeout: 3000 }).then(() => true, () => false))) wrong.push('Discard asked no question');
+          else {
+            await question.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+            if (!(await comesToWords(page, OFFER_SAYS.discarded))) wrong.push(`Discard never said "${OFFER_SAYS.discarded}" (it read "${await said(page)}")`);
+            await quiet(page);
+          }
+          // One edit, and autosave's write let land in v4's own database.
+          await tapPreview(page, [0.35, 0.3]);
+          await page.waitForTimeout(1800);
+          const v4 = await v3.evaluate(() => new Promise((resolve) => {
+            const r = indexedDB.open('route-plotter-v4.recovery');
+            r.onsuccess = () => { const q = r.result.transaction('sessions').objectStore('sessions').getAllKeys(); q.onsuccess = () => { resolve(q.result); r.result.close(); }; };
+            r.onerror = () => resolve(null);
+          }));
+          if (!v4 || v4.includes(SESSIONS[1].id)) wrong.push(`v4's sessions after Discard read ${JSON.stringify(v4)}, still holding the discarded ${SESSIONS[1].id}`);
+          if (!v4?.length) wrong.push('v4 wrote no session of its own into its database');
+          // v3's, read again; v4's own calls. CORE-09 stage 3 (round 2, review S3): read with v4's page open, again after
+          // it reloads (its next start, watched afresh, so a sweep at a start shows), and again once it has gone to
+          // about:blank (its pagehide and unload run; the watch goes with the page, so only v3's own reading is taken).
+          const compare = (after, when) => {
+            for (const part of ['local', 'databases', 'stores', 'held', 'pending']) if (JSON.stringify(after[part]) !== JSON.stringify(before[part])) wrong.push(`${when}, v3's ${part} changed: ${JSON.stringify(before[part]).slice(0, 300)} became ${JSON.stringify(after[part]).slice(0, 300)}`);
+          };
+          const watched = (w, when) => {
+            const cleared = w.storage.filter((c) => c.endsWith('.clear()'));
+            const touched = w.storage.filter((c) => c.includes('routePlotter_'));
+            if (cleared.length) wrong.push(`${when}, v4 called ${cleared.join(', ')}`);
+            if (touched.length) wrong.push(`${when}, v4 touched v3's keys: ${touched.join(', ')}`);
+            if (!w.opened.length || w.opened.some((n) => n !== 'route-plotter-v4.recovery')) wrong.push(`${when}, v4 opened the databases ${JSON.stringify(w.opened)}`);
+            if (w.deleted.length) wrong.push(`${when}, v4 deleted the databases ${JSON.stringify(w.deleted)}`);
+            if (!w.locks.length || w.locks.some((n) => !n.startsWith('route-plotter-v4.'))) wrong.push(`${when}, v4 asked for the locks ${JSON.stringify(w.locks)}`);
+          };
+          compare(await v3.evaluate(V3_READ), 'with v4 open');
+          const w = await page.evaluate(() => window.__v4Storage);
+          watched(w, 'with v4 open');
+          await page.reload();
+          await page.locator('header h1').waitFor();
+          const started = await page.waitForFunction(() => window.__v4Storage?.opened.length > 0 && window.__v4Storage.locks.length > 0, undefined, { timeout: 6000 }).then(() => true, () => false);
+          if (!started) wrong.push('after a reload v4 opened no database or asked for no lock within 6 s');
+          await page.waitForTimeout(1800);
+          compare(await v3.evaluate(V3_READ), 'after v4 reloaded');
+          const again = await page.evaluate(() => window.__v4Storage);
+          watched(again, 'after v4 reloaded');
+          await page.goto('about:blank');
+          await v3.waitForTimeout(500);
+          compare(await v3.evaluate(V3_READ), 'after v4 left');
+          const ok = `v3's ${before.local.length} keys and values, its database ${V3_DATABASE} (${before.stores[0]}; its store's keys and records byte for byte) and its ${before.held.length} held locks were as seeded after v4 offered, restored and discarded, and wrote its own session, again after v4's page reloaded and again after it left; v4 called no clear(), touched no key named routePlotter_ (${w.storage.length} storage calls, then ${again.storage.length} after the reload), opened only ${[...new Set([...w.opened, ...again.opened])].join(', ')}, deleted no database, asked only for locks named route-plotter-v4. (${w.locks.length}, then ${again.locks.length}); after Restore the timeline read 0:06 of 0:06 and the route list one route of two points, drawn`;
+          record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+          record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+        } finally {
+          await v3.close();
+        }
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 2 of group 4, review S4; ENTRIES-mount's CORE-09.A?: Open's notice, then autosave's
+      // problem, then the offer): the notice place with all three standing (the state recovery-offered, the browser then
+      // refusing every write of the tab's session and a point drawn, so the problem shows; then a text file chosen with
+      // Open, so its refusal shows). 1.3.2: the place's three children in that order in the document, drawn top to
+      // bottom, and read in that order in main's tree (Open's alert, the problem's icon and words, the region "Saved
+      // sessions"), all before the region "Points". 2.4.3: from the banner's blank corner Tab meets "Open project",
+      // "Help", Open's "Close" (in its alert), then the offer's six buttons in their rows' order, and nothing in the
+      // problem's box, which has no control.
+      name: 'recovery-notices-in-order',
+      method: 'j-order',
+      rows: ['1.3.2', '2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('recovery-offered');
+        await writesRefused(page, true);
+        await tapPreview(page, TAPS[0]);
+        await page.locator(`.frame__notice > .cds--inline-notification:has(.cds--inline-notification__title:text-is("${NOTICE_SAYS.title}"))`).waitFor({ timeout: 6000 });
+        await choose(page, TEXT_FILE);
+        await alerts(page).first().waitFor({ timeout: 5000 }).catch(() => undefined);
+        const reading = [], focus = [];
+        const place = await page.locator('.frame__notice').evaluate((n, title) => [...n.children].map((c) => {
+          const r = c.getBoundingClientRect();
+          const which = c.getAttribute('role') === 'alert' ? 'Open\'s notice'
+            : c.querySelector('.cds--inline-notification__title')?.textContent === title ? 'the problem'
+              : c.matches('section') && c.querySelector('h2')?.textContent === 'Saved sessions' ? 'the offer' : `${c.tagName.toLowerCase()} ${c.className}`;
+          return { which, top: r.top, bottom: r.bottom };
+        }), NOTICE_SAYS.title);
+        const want = ["Open's notice", 'the problem', 'the offer'];
+        if (JSON.stringify(place.map((p) => p.which)) !== JSON.stringify(want)) reading.push(`the notice place holds ${JSON.stringify(place.map((p) => p.which))}, reviewed ${JSON.stringify(want)}`);
+        place.forEach((p, i) => { if (i && p.top < place[i - 1].bottom - 1) reading.push(`${p.which} starts at ${Math.round(p.top)} px, above the end of ${place[i - 1].which} (${Math.round(place[i - 1].bottom)} px)`); });
+        const tree = (await page.locator('main').ariaSnapshot()).split('\n');
+        const at = (test) => tree.findIndex(test);
+        const lines = [
+          ["Open's alert", at((l) => l === '  - alert:')],
+          ["the problem's icon", at((l) => l === `  - img "${NOTICE_SAYS.icon}"`)],
+          ["the problem's words", at((l) => l.startsWith('  - text: ') && l.includes(NOTICE_SAYS.title))],
+          ['the region "Saved sessions"', at((l) => l === '  - region "Saved sessions":')],
+          ['the region "Points"', at((l) => l === '  - region "Points":')],
+        ];
+        for (const [what, i] of lines) if (i < 0) reading.push(`main's tree held no line for ${what}`);
+        if (lines.every(([, i]) => i >= 0)) lines.forEach(([what, i], k) => { if (k && i <= lines[k - 1][1]) reading.push(`main's tree reads ${what} (line ${i + 1}) before ${lines[k - 1][0]} (line ${lines[k - 1][1] + 1})`); });
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `with Open's refusal, autosave's problem and the offer all standing, the notice place holds them in that order, drawn top to bottom, and main's tree reads Open's alert (line ${lines[0][1] + 1}), the problem's icon and words (${lines[1][1] + 1}, ${lines[2][1] + 1}) and the region "Saved sessions" (${lines[3][1] + 1}) before the region "Points" (${lines[4][1] + 1})`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.mouse.click(1, 1);
+        const met = [];
+        for (let i = 0; i < 9; i++) {
+          await page.keyboard.press('Tab');
+          met.push(await page.evaluate((title) => {
+            const e = document.activeElement, c = e?.closest('.frame__notice > *');
+            const where = !c ? 'outside the notice place' : c.getAttribute('role') === 'alert' ? "in Open's notice" : c.querySelector('.cds--inline-notification__title')?.textContent === title ? 'in the problem' : c.matches('section') ? `in the offer's row ${[...c.querySelectorAll('li')].findIndex((li) => li.contains(e)) + 1}` : 'elsewhere in the notice place';
+            return `"${e?.getAttribute('aria-label') ?? e?.textContent?.trim() ?? ''}" ${where}`;
+          }, NOTICE_SAYS.title));
+        }
+        const reviewed = ['"Open project" outside the notice place', '"Help" outside the notice place', `"Close" in Open's notice`, ...[1, 2].flatMap((r) => [...(r === 1 ? ['Restore'] : []), 'Keep for later', 'Discard'].map((b) => `"${b}" in the offer's row ${r}`))];
+        // The second row (a kept session) has no Restore, so Tab meets eight in the place and the banner; the ninth press
+        // goes on past the offer.
+        const first = met.slice(0, reviewed.length);
+        if (JSON.stringify(first) !== JSON.stringify(reviewed)) focus.push(`Tab met ${JSON.stringify(first)}, reviewed ${JSON.stringify(reviewed)}`);
+        if (met.some((m) => m.endsWith('in the problem'))) focus.push('Tab met a control in the problem\'s box');
+        if (met[reviewed.length]?.includes('notice place') && !met[reviewed.length].includes('outside')) focus.push(`after the offer Tab met ${met[reviewed.length]}`);
+        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `from the banner's corner Tab met ${reviewed.join(', ')}, then ${met[reviewed.length]}: Open's notice before the offer, nothing in the problem's box`);
       },
     },
   ],

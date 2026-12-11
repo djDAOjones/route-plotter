@@ -21,11 +21,10 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 Updated: 2026-12-10
 
-Next step: stage 4's route panel, built unmounted on the branch core-12/stage-4
-(sub-chat 279), is mounted once CORE-09 stage 3 (#244) is on main: the
-mount in App.tsx, its a11y entries and coverage, the decision entry with
-CORE-12.A25 to A39 and wishes CORE-12.12 to CORE-12.16, as drafted in
-the lane's PROBE-279; then stage 5; stage 6 records D324.
+Next step: stage 4 of sub-chat 244's seven, the route panel's Line and
+Lead, once stage 3 is on main; stage 6 records D324. The next stage also
+speaks the switch's refusal (announcer, `SettingSwitch.tsx`), on the owner's
+objection to CORE-12.A13 of 2026-12-10.
 
 Open question: the count (M5, at most 15 on a new route): Line and Lead
 take 10, leaving 5 for stage 5's Marker, Label and Pause; keep 10 and
@@ -144,6 +143,7 @@ details behind the head's choice (CORE-12.A39), the owner's call.
   (`watchRelease`); the four sections' props documented; the sliders'
   visible values and spoken refusals are wishes CORE-12.8 and CORE-12.9;
   long lines stay with STACK-04.3.
+- 2026-12-10 — The owner reviewed CORE-12.A6 to A24 with CORE-09's (the lane's `ASSUMPTION-REVIEW-2026-12-10.md`; decisions, "The owner reviews 43 assumptions"). A13, verbatim: "Object: speak it (Recommended)": the next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing. A6: "Accept, add a wish (Recommended)", wish CORE-12.12. The rest accepted.
 - 2026-12-10 — Stage 4 built unmounted (sub-chat 279, on 278's design):
   the route panel draws Line and Lead for the selected route, keyed by
   its id, ten controls on a new route; the head's colour offers "Line's

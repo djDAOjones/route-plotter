@@ -640,3 +640,46 @@ describe('the store checks the scene with the project’s pictures in view, as O
     expect(store.dispatch(setRouteSetting(route, 'lead', 'headPicture', 'own'))).toMatchObject({ ok: true, changed: true });
   });
 });
+
+describe('an Open as changed: a restored project, which no file holds (CORE-09.A7, sub-chat 267)', () => {
+  it('reads changed at once with no step to undo; Undo after a step gives it back, still changed; an Open from a file clears it', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    const next = twoStops();
+    expect(store.open(next.project, { changed: true })).toEqual({ ok: true, changed: true });
+    expect(store.changed()).toBe(true);
+    // A restore is not a step: the step before it is gone with the project it was made on, as at any Open.
+    expect(store.getState().undo).toBeNull();
+    expect(store.undo()).toMatchObject({ ok: false, refusal: { why: 'nothing-to-undo' } });
+    expect(store.changed()).toBe(true);
+    const restored = store.getState().project;
+    store.dispatch(movePoint(next.route, next.a, { x: 0.6, y: 0.1 }));
+    expect(store.undo().ok).toBe(true);
+    expect(store.getState().project).toBe(restored);
+    expect(store.changed()).toBe(true);
+    expect(store.open(twoStops().project).ok).toBe(true);
+    expect(store.changed()).toBe(false);
+  });
+
+  it('those that heed hear an Open as changed, and an Open from a file as unchanged', () => {
+    const store = storeOf(twoStops().project);
+    const heard: unknown[] = [];
+    store.heed((told) => heard.push(told.kind === 'open' ? { kind: told.kind, changed: told.changed } : told.kind));
+    store.open(twoStops().project, { changed: true });
+    store.open(twoStops().project);
+    store.open(twoStops().project, { changed: false });
+    expect(heard).toEqual([{ kind: 'open', changed: true }, { kind: 'open', changed: false }, { kind: 'open', changed: false }]);
+  });
+
+  it('a refused Open as changed changes nothing: an unchanged store still reads unchanged, and nothing is heard', () => {
+    const { project } = twoStops();
+    const store = storeOf(project);
+    const heard = vi.fn();
+    store.heed(heard);
+    const broken = { ...project, scene: { ...project.scene, routes: [...project.scene.routes, ...project.scene.routes] } };
+    expect(store.open(broken, { changed: true }).ok).toBe(false);
+    expect(store.changed()).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
+  });
+});
