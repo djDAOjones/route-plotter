@@ -103,17 +103,19 @@ describe('the Lead section', () => {
   it('offers “Line’s colour” first, its chip in the line’s colour now, then near black and the Okabe-Ito eight', () => {
     const html = drawn({}, FOLLOW, '#009e73');
     const group = /<fieldset id="lead-head-colour"[^>]*>(.*?)<\/fieldset>/.exec(html)?.[1] ?? '';
-    const radios = [...group.matchAll(/<input[^>]* type="radio"[^>]*>/g)].map((found) => found[0]);
-    const value = (tag: string) => / value="([^"]*)"/.exec(tag)?.[1];
-    expect(radios.map(value)).toEqual([FOLLOW, '#111111', ...OKABE_ITO.map((swatch) => swatch.hex)]);
-    expect(radios[0]).toContain('checked=""');
-    expect(group).toMatch(/^<legend[^>]*>Head colour<\/legend><div class="rp-swatches__row"><label class="rp-swatch rp-swatch--follow"><input [^>]*value="follow"\/><span class="rp-swatch__chip" style="background-color:#009e73"><\/span><span class="rp-swatch__text">Line’s colour<\/span><\/label>/);
+    // Each radio and its chip: the follow option named by its words, each swatch by its aria-label, its chip its colour.
+    const radios = [...group.matchAll(/<span role="radio"[^>]*>(?:<span[^>]*><\/span>)(?:<span class="rp-swatch__text">[^<]*<\/span>)?/g)].map((found) => found[0]);
+    const hex = (tag: string) => /background-color:(#[0-9a-f]{6})/i.exec(tag)?.[1];
+    expect(radios.slice(1).map(hex)).toEqual(['#111111', ...OKABE_ITO.map((swatch) => swatch.hex)]);
+    expect(radios.slice(1).map((tag) => / aria-label="([^"]*)"/.exec(tag)?.[1])).toEqual(HEAD_SWATCHES.map((swatch) => swatch.name));
+    expect(radios[0]).toContain('aria-checked="true"');
+    expect(group).toMatch(/^<legend[^>]*>Head colour<\/legend><div class="rp-swatches__row" role="radiogroup"[^>]*><span class="rp-swatch rp-swatch--follow"><span role="radio" class="rp-swatch__radio" aria-checked="true" tabindex="0"><span class="rp-swatch__chip" style="background-color:#009e73"><\/span><span class="rp-swatch__text">Line’s colour<\/span><\/span><\/span>/);
     expect(HEAD_SWATCHES[0]).toEqual({ hex: LEAD.settings.headColour.default, name: 'Near black' });
     expect(LEAD.settings.headColour.default).toBe('#111111');
     // A head with its own colour picks its swatch, and "Line’s colour" is not picked.
     const own = drawn({}, '#111111');
-    expect(own).toMatch(/<input type="radio" aria-label="Near black" name="lead-head-colour" checked="" value="#111111"\/>/);
-    expect(own).not.toMatch(/checked="" value="follow"/);
+    expect(own).toMatch(/<span role="radio" class="rp-swatch__radio" aria-checked="true" aria-label="Near black" tabindex="0"><span class="rp-swatch__chip" style="background-color:#111111"><\/span><\/span>/);
+    expect(own).toMatch(/<span role="radio" class="rp-swatch__radio" aria-checked="false" tabindex="-1"><span class="rp-swatch__chip"[^>]*><\/span><span class="rp-swatch__text">Line’s colour<\/span>/);
   });
 
   it('shows no control for the head’s size, rotation, turn or picture, under any head or timing', () => {

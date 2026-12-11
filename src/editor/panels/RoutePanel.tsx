@@ -76,11 +76,16 @@ export interface Container<N extends { focus(): void }> {
 
 /**
  * Where focus goes inside the element with the id `id`: the element itself when it takes focus, else the radio picked
- * in it (a group of swatches), else its first control.
+ * in it (a group of swatches, ARIA radios since PROBE-282), else its first control, a group's Tab stop among them (the
+ * radio with tabindex 0, the first when none is picked).
  */
 export function stopsFor(id: string): readonly string[] {
   const at = `[id="${id}"]`;
-  return [`${at}:is(input, select, textarea, button)`, `${at} input:checked`, `${at} :is(input, select, textarea, button)`];
+  return [
+    `${at}:is(input, select, textarea, button)`,
+    `${at} [role="radio"][aria-checked="true"]`,
+    `${at} :is(input, select, textarea, button, [role="radio"][tabindex="0"])`,
+  ];
 }
 
 /**

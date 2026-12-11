@@ -4,6 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { radioKey, radioTabStop } from './choices';
 import type { Setting } from './controls';
 import { SettingChoice } from './SettingChoice';
 import { SettingColour } from './SettingColour';
@@ -54,13 +55,15 @@ describe('the choice, colour and switch components', () => {
     const html = renderToStaticMarkup(
       createElement(SettingColour, { id: 'tint', labelText: 'Colour', setting: fixed('#D55E00'), swatches, help: 'As route' }),
     );
-    expect(html).toMatch(/<fieldset id="tint"[^>]*aria-describedby="tint-value tint-help"/);
+    // One group: the fieldset is no role of its own, its legend names the swatches' row, the radio group.
+    expect(html).toMatch(/<fieldset id="tint" class="cds--fieldset rp-swatches" role="none">/);
+    expect(html).toContain('<div class="rp-swatches__row" role="radiogroup" aria-labelledby="tint-legend" aria-describedby="tint-value tint-help">');
     expect(html).toContain('<p id="tint-value" class="cds--form__helper-text">Vermillion, #d55e00</p>');
     expect(html).not.toContain('disabled');
-    expect(html).toContain('<legend class="cds--label">Colour</legend>');
-    expect(html.match(/type="radio"/g)).toHaveLength(2);
-    expect(html).toMatch(/aria-label="Vermillion"[^>]*checked=""/);
-    expect(html).not.toMatch(/aria-label="White"[^>]*checked=""/);
+    expect(html).toContain('<legend id="tint-legend" class="cds--label">Colour</legend>');
+    expect(html.match(/role="radio"/g)).toHaveLength(2);
+    expect(html).toMatch(/aria-checked="true" aria-label="Vermillion"/);
+    expect(html).toMatch(/aria-checked="false" aria-label="White"/);
     expect(html).toContain('<p id="tint-help" class="cds--form__helper-text">As route</p>');
   });
 
@@ -69,10 +72,11 @@ describe('the choice, colour and switch components', () => {
     const draw = (setting: Setting<string>) => renderToStaticMarkup(createElement(SettingColour, { id: 'tint', labelText: 'Colour', setting, swatches }));
     for (const [setting, words] of [[fixed('#336699'), '#336699'], [fixed<string>(undefined, true), 'Mixed']] as const) {
       const html = draw(setting);
-      expect(html).not.toContain('checked');
+      expect(html).not.toContain('aria-checked="true"');
       expect(html).toContain(`<p id="tint-value" class="cds--form__helper-text">${words}</p>`);
     }
     expect(draw(fixed<string>(undefined))).toMatch(/<fieldset id="tint"[^>]*disabled=""[\s\S]*>Not available<\/p>/);
+    expect(draw(fixed<string>(undefined))).toMatch(/role="radio"[^>]*aria-disabled="true"/);
   });
 
   it('a switch shows the setting held, on, with its help described', () => {
@@ -106,6 +110,59 @@ describe('the choice, colour and switch components', () => {
   });
 });
 
+// PROBE-282 (WCAG 2.1.1): the swatches are ARIA radios with a roving tabindex, one Tab stop a group, taking native
+// radios' keys. Drawn to markup, the Tab stop is read; the keys are radioKey's, which the swatches' handler follows.
+describe('a colour’s swatches, one Tab stop with native radios’ keys', () => {
+  const swatches = [
+    { hex: '#ffffff', name: 'White' },
+    { hex: '#d55e00', name: 'Vermillion' },
+    { hex: '#0072b2', name: 'Blue' },
+  ];
+  const stops = (setting: Setting<string>) =>
+    [...renderToStaticMarkup(createElement(SettingColour, { id: 'tint', labelText: 'Colour', setting, swatches })).matchAll(/<span role="radio"[^>]*>/g)].map(
+      (found) => / tabindex="(-?\d+)"/.exec(found[0])?.[1],
+    );
+
+  it('has one radio in the Tab order, the picked one, else the first; none while disabled', () => {
+    expect(stops(fixed('#D55E00'))).toEqual(['-1', '0', '-1']);
+    expect(stops(fixed('#336699'))).toEqual(['0', '-1', '-1']);
+    expect(stops(fixed<string>(undefined, true))).toEqual(['0', '-1', '-1']);
+    expect(stops(fixed<string>(undefined))).toEqual(['-1', '-1', '-1']);
+    expect([radioTabStop(2), radioTabStop(-1)]).toEqual([2, 0]);
+  });
+
+  const press = (key: string, chord: Partial<Record<'altKey' | 'ctrlKey' | 'metaKey', boolean>> = {}) => ({ key, altKey: false, ctrlKey: false, metaKey: false, ...chord });
+
+  it('the arrows move to the next or the one before, round at the ends, and pick it; Home and End the first and last', () => {
+    expect(radioKey(press('ArrowRight'), 0, 3, false)).toEqual({ focus: 1, pick: 1 });
+    expect(radioKey(press('ArrowDown'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
+    expect(radioKey(press('ArrowLeft'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
+    expect(radioKey(press('ArrowUp'), 2, 3, false)).toEqual({ focus: 1, pick: 1 });
+    expect(radioKey(press('Home'), 2, 3, false)).toEqual({ focus: 0, pick: 0 });
+    expect(radioKey(press('End'), 0, 3, false)).toEqual({ focus: 2, pick: 2 });
+  });
+
+  it('Space picks the radio focused and moves nothing', () => {
+    expect(radioKey(press(' '), 1, 3, false)).toEqual({ focus: null, pick: 1 });
+  });
+
+  it('leaves every other key and chord to the page, and takes no key while disabled', () => {
+    expect(radioKey(press('Tab'), 1, 3, false)).toBeNull();
+    expect(radioKey(press('Enter'), 1, 3, false)).toBeNull();
+    expect(radioKey(press('z', { metaKey: true }), 1, 3, false)).toBeNull();
+    expect(radioKey(press('ArrowRight', { ctrlKey: true }), 1, 3, false)).toBeNull();
+    expect(radioKey(press('ArrowRight', { altKey: true }), 1, 3, false)).toBeNull();
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End', ' ']) expect(radioKey(press(key), 1, 3, true)).toBeNull();
+  });
+
+  it('the handler follows radioKey, takes what it acts on, and a click picks only while enabled', () => {
+    const text = readText(new URL('SettingColour.tsx', import.meta.url));
+    expect(text).toMatch(/const act = radioKey\(event, at, options\.length, disabled\);\s+if \(act === null\) return;[\s\S]*?event\.preventDefault\(\);/);
+    expect(text).toMatch(/onClick=\{\(\) => \{\s+if \(disabled\) return;/);
+    expect(text).toMatch(/onMouseDown=\{\(event\) => \{[\s\S]*?if \(disabled\) event\.preventDefault\(\);/);
+  });
+});
+
 // The tests run in Node, where Vitest hands a stylesheet in empty; Node reads the file itself (no Node types here).
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
@@ -129,8 +186,8 @@ const PROPERTY = /([a-z-]+)\s*:/g;
 
 describe('a swatch picked and focused (swatchLook.css)', () => {
   it('picked and focus paint apart, so a picked swatch with focus shows both', () => {
-    const picked = rule('.rp-swatch input:checked + .rp-swatch__chip', false);
-    const focus = rule('.rp-swatch input:focus-visible + .rp-swatch__chip', false);
+    const picked = rule('.rp-swatch__radio[aria-checked="true"] .rp-swatch__chip', false);
+    const focus = rule('.rp-swatches .rp-swatch__radio:focus-visible', false);
     expect(picked).toMatch(/box-shadow: inset/);
     expect(focus).toMatch(/outline: 2px solid var\(--cds-focus/);
     const painted = (each: string) => new Set([...each.matchAll(PROPERTY)].map((match) => (match[1] ?? '').split('-')[0]));
@@ -139,8 +196,8 @@ describe('a swatch picked and focused (swatchLook.css)', () => {
 
   it('forced colours keep the swatch’s colour, its picked ring and a focus ring in system colours', () => {
     expect(rule('.rp-swatch__chip', true)).toMatch(/forced-color-adjust: none/);
-    expect(rule('.rp-swatch input:checked + .rp-swatch__chip', true)).toMatch(/CanvasText/);
-    expect(rule('.rp-swatch input:focus-visible + .rp-swatch__chip', true)).toMatch(/outline-color: Highlight/);
+    expect(rule('.rp-swatch__radio[aria-checked="true"] .rp-swatch__chip', true)).toMatch(/CanvasText/);
+    expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', true)).toMatch(/outline-color: Highlight/);
   });
 });
 

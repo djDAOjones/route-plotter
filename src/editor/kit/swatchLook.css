@@ -1,30 +1,31 @@
 /* CORE-12, stage 2: SettingColour's swatches, on Carbon's tokens. Each is a 44 px target (UI-06 B-01) whose chip has a
-   2 px edge in border-inverse, 3:1 or more on Carbon's surfaces (UI-06 B-13). The radio is laid, transparent, over the
-   whole swatch, so the box pressed and the box focused are one.
+   2 px edge in border-inverse, 3:1 or more on Carbon's surfaces (UI-06 B-13). The radio (an ARIA radio since PROBE-282)
+   fills its cell, the whole swatch, so the box pressed and the box focused are one.
    Picked and focused paint apart, so a picked swatch with focus shows both: picked is a ring inside the chip (a 2 px
-   gap in the background, then 2 px of border-inverse), focus is Carbon's focus ring outside it (2 px clear, then
+   gap in the background, then 2 px of border-inverse), focus is Carbon's focus ring outside the radio (2 px clear, then
    2 px of the focus token), drawn as an outline, which forced colours keep. In forced colours the chip keeps its own
    colour (forced-color-adjust: none, else every swatch would be the same), its edge and picked ring take CanvasText
    and Canvas, and focus takes Highlight (choiceControls.test.ts reads these rules).
    CORE-12, stage 4: the option that follows another colour (rp-swatch--follow) is a swatch with its name beside its
-   chip: as tall, at least as wide, and with the same picked and focus rules, as its chip follows its radio as a swatch's
-   does. Its text is Carbon's primary text; in forced colours it stays system text, CanvasText (followColour.test.ts).
-   PROBE-279 (the cold review's point 1, WCAG 2.4.13): its focus ring goes round the whole option, chip and name, as
-   the option is the target, not round its chip alone; the plain swatches' ring is unchanged. */
+   chip: as tall, at least as wide, and with the same picked and focus rules. Its text is Carbon's primary text; in
+   forced colours it stays system text, CanvasText (followColour.test.ts).
+   PROBE-279 (the cold review's point 1, WCAG 2.4.13) and PROBE-282: the focus ring goes round the whole target, the
+   44 px radio, for every swatch and the follow option alike (its chip and name inside it), as the radio is the target;
+   round the 32 px chip alone it was under a 2 px perimeter of the target. The radio takes focus itself (tabindex), so
+   the theme's ring for any focused control (theme.scss, 3 px, !important) would draw over this one: as the lists' rows
+   do (listLook.css), the rule carries !important and outranks the theme's by one more class, the theme left alone. */
 .rp-swatches__row { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-02, 0.25rem); }
-.rp-swatch { position: relative; display: inline-flex; align-items: center; justify-content: center; inline-size: 44px; block-size: 44px; cursor: pointer; }
-.rp-swatch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.rp-swatch { display: inline-flex; inline-size: 44px; block-size: 44px; }
+.rp-swatch__radio { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; box-sizing: border-box; cursor: pointer; }
 .rp-swatch__chip { inline-size: 32px; block-size: 32px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
-.rp-swatch input:checked + .rp-swatch__chip { box-shadow: inset 0 0 0 2px var(--cds-background, #ffffff), inset 0 0 0 4px var(--cds-border-inverse, #161616); }
-.rp-swatch input:focus-visible + .rp-swatch__chip { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
-.rp-swatch--follow { inline-size: auto; min-inline-size: 44px; gap: var(--cds-spacing-03, 0.5rem); padding-inline: 6px var(--cds-spacing-03, 0.5rem); }
-.rp-swatch--follow:has(input:focus-visible) { outline: 2px solid var(--cds-focus, #0f62fe); outline-offset: 2px; }
-.rp-swatch--follow input:focus-visible + .rp-swatch__chip { outline: none; }
+.rp-swatch__radio[aria-checked="true"] .rp-swatch__chip { box-shadow: inset 0 0 0 2px var(--cds-background, #ffffff), inset 0 0 0 4px var(--cds-border-inverse, #161616); }
+.rp-swatches .rp-swatch__radio:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe) !important; outline-offset: 2px !important; }
+.rp-swatch--follow { inline-size: auto; min-inline-size: 44px; }
+.rp-swatch--follow .rp-swatch__radio { gap: var(--cds-spacing-03, 0.5rem); padding-inline: 6px var(--cds-spacing-03, 0.5rem); }
 .rp-swatch__text { color: var(--cds-text-primary, #161616); font-size: var(--cds-body-compact-01-font-size, 0.875rem); line-height: var(--cds-body-compact-01-line-height, 1.28572); }
 @media (forced-colors: active) {
   .rp-swatch__chip { forced-color-adjust: none; border-color: CanvasText; }
-  .rp-swatch input:checked + .rp-swatch__chip { box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px CanvasText; }
-  .rp-swatch input:focus-visible + .rp-swatch__chip { outline-color: Highlight; }
+  .rp-swatch__radio[aria-checked="true"] .rp-swatch__chip { box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px CanvasText; }
+  .rp-swatches .rp-swatch__radio:focus-visible { outline-color: Highlight !important; }
   .rp-swatch__text { color: CanvasText; }
-  .rp-swatch--follow:has(input:focus-visible) { outline-color: Highlight; }
 }

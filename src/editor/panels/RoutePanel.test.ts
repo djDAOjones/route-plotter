@@ -166,11 +166,12 @@ describe('as the route shown changes', () => {
   });
 
   it('hands focus to the radio picked in a group of swatches with that id, else its first control', () => {
-    expect(stopsFor('lead-head-colour')).toEqual(['[id="lead-head-colour"]:is(input, select, textarea, button)', '[id="lead-head-colour"] input:checked', '[id="lead-head-colour"] :is(input, select, textarea, button)']);
-    const picked = container({ '[id="lead-head-colour"] input:checked': 'the picked swatch', '[id="lead-head-colour"] :is(input, select, textarea, button)': 'the first swatch' });
+    const first = '[id="lead-head-colour"] :is(input, select, textarea, button, [role="radio"][tabindex="0"])';
+    expect(stopsFor('lead-head-colour')).toEqual(['[id="lead-head-colour"]:is(input, select, textarea, button)', '[id="lead-head-colour"] [role="radio"][aria-checked="true"]', first]);
+    const picked = container({ '[id="lead-head-colour"] [role="radio"][aria-checked="true"]': 'the picked swatch', [first]: 'the first swatch' });
     focusAgain(picked.room, 'lead-head-colour');
     expect(picked.focused).toEqual(['the picked swatch']);
-    const mixed = container({ '[id="lead-head-colour"] :is(input, select, textarea, button)': 'the first swatch' });
+    const mixed = container({ [first]: 'the first swatch' });
     focusAgain(mixed.room, 'lead-head-colour');
     expect(mixed.focused).toEqual(['the first swatch']);
   });

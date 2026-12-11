@@ -19,7 +19,8 @@ function fixed<V>(value: V): Setting<V> {
 }
 /** A new route's line, as the model makes it. */
 const NEW: Values = newRoute(() => 'route-1').settings.line;
-const drawn = (line: Partial<Values> = {}) => {
+/** The section's markup on `line`, its inline styles left out unless `styled` (a swatch's chip shows its colour by one). */
+const drawn = (line: Partial<Values> = {}, styled = false) => {
   const values: Values = { ...NEW, ...line };
   const settings = {
     colour: fixed(values.colour),
@@ -31,7 +32,8 @@ const drawn = (line: Partial<Values> = {}) => {
     amplitude: fixed(values.amplitude),
     frequency: fixed(values.frequency),
   };
-  return renderToStaticMarkup(createElement(LineSection, { settings })).replace(/ style="[^"]*"/g, '');
+  const html = renderToStaticMarkup(createElement(LineSection, { settings }));
+  return styled ? html : html.replace(/ style="[^"]*"/g, '');
 };
 /** The ids of the section's controls in reading order: a group of swatches, a slider, a select. */
 const controls = (html: string) => [...html.matchAll(/<(?:fieldset|input|select) id="([^"]+)"/g)].map((found) => found[1]);
@@ -47,12 +49,14 @@ describe('the Line section', () => {
   });
 
   it('offers the Okabe-Ito eight as the colour’s swatches, the new route’s vermillion picked', () => {
-    const html = drawn();
-    const radios = [...html.matchAll(/<input[^>]* type="radio"[^>]*>/g)].map((found) => found[0]);
+    const html = drawn({}, true);
+    // Each radio with its chip, which is filled with its colour.
+    const radios = [...html.matchAll(/<span role="radio"[^>]*><span class="rp-swatch__chip"[^>]*><\/span>/g)].map((found) => found[0]);
     const attribute = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
-    expect(radios.map((tag) => ({ hex: attribute(tag, 'value'), name: attribute(tag, 'aria-label') }))).toEqual(OKABE_ITO);
+    const hex = (tag: string) => /background-color:(#[0-9a-f]{6})/i.exec(tag)?.[1];
+    expect(radios.map((tag) => ({ hex: hex(tag), name: attribute(tag, 'aria-label') }))).toEqual(OKABE_ITO);
     expect(new Set(OKABE_ITO.map((swatch) => swatch.hex.toLowerCase())).size).toBe(8);
-    expect(radios.filter((tag) => tag.includes('checked=""')).map((tag) => attribute(tag, 'aria-label'))).toEqual(['Vermillion']);
+    expect(radios.filter((tag) => tag.includes('aria-checked="true"')).map((tag) => attribute(tag, 'aria-label'))).toEqual(['Vermillion']);
   });
 
   it('gives Width the model’s own thickness range in whole pixels, read out in pixels', () => {

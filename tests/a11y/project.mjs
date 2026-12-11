@@ -1258,10 +1258,12 @@ const routeTree = ({ none = false, trail = false, hidden = false, follow = false
   `- group "${ROUTE_SETTINGS}":`,
   '  - region "Line":',
   '    - heading "Line" [level=3]',
-  '    - group "Colour":',
-  '      - text: Colour',
+  // PROBE-282: the swatches' radio group, named by the fieldset's legend (the fieldset no role of its own), the words
+  // under it beside it.
+  '    - text: Colour',
+  '    - radiogroup "Colour":',
   ...ROUTE_SWATCHES.map((n) => `      - radio "${n}"${n === 'Vermillion' ? ' [checked]' : ''}`),
-  '      - paragraph: "Vermillion, #d55e00"',
+  '    - paragraph: "Vermillion, #d55e00"',
   '    - text: Width 1 pixel',
   '    - slider "Width": "3"',
   '    - text: 40 pixels Dash',
@@ -1280,13 +1282,12 @@ const routeTree = ({ none = false, trail = false, hidden = false, follow = false
     '    - text: Head',
     '    - combobox "Head":',
     ...choices(['Dot', 'Arrow', 'Drone'], 'Arrow', '      '),
-    '    - group "Head colour":',
-    '      - text: Head colour',
+    '    - text: Head colour',
+    '    - radiogroup "Head colour":',
     `      - radio "${LINES_COLOUR}"${follow ? ' [checked]' : ''}`,
-    `      - text: ${LINES_COLOUR}`,
     `      - radio "Near black"${follow ? '' : ' [checked]'}`,
     ...ROUTE_SWATCHES.map((n) => `      - radio "${n}"`),
-    `      - paragraph: ${follow ? LINES_COLOUR : '"Near black, #111111"'}`,
+    `    - paragraph: ${follow ? LINES_COLOUR : '"Near black, #111111"'}`,
   ]),
   '    - text: Timed by',
   '    - combobox "Timed by":',
@@ -1306,7 +1307,7 @@ const ROUTE_FIELDS = [
   { id: 'lead-timing', kind: 'choice', label: 'Timed by' }, { id: 'lead-speed', kind: 'field', label: SPEED_LABEL }, { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
   { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
 ];
-const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|region|combobox|switch)\b/.test(l) || /\[(checked|selected)\]$/.test(l));
+const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|radiogroup|region|combobox|switch)\b/.test(l) || /\[(checked|selected)\]$/.test(l));
 // The route panel's controls a state shows, by id, in reading order (a swatch group by its own id).
 const routeIds = ({ trail = false, hidden = false, total = false } = {}) => ['line-colour', 'line-width', 'line-dash', 'line-appearance', ...(trail ? ['line-trail-length'] : []), 'lead-visible', ...(hidden ? [] : ['lead-head', 'lead-head-colour']), 'lead-timing', total ? 'lead-total-time' : 'lead-speed', 'lead-starts-at'];
 // A route panel state's setup: the page settled; with `drawn`, the journeys' project with a second route opened
@@ -1366,12 +1367,13 @@ const routesFile = async (name, mod) => {
   return { name, mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
 };
 // Where focus is, as the route panel journeys name it: the page, the group "Route settings", a control by its id, or a
-// swatch by its name (a radio has no id), with whether it is inside the route panel.
+// swatch by its name (a radio has no id; an ARIA radio since PROBE-282, named by its aria-label or its words), with
+// whether it is inside the route panel.
 const routeFocus = (page) => page.evaluate((sel) => {
   const e = document.activeElement;
   if (!e || e === document.body) return 'the page';
   if (e.matches(sel)) return `the group "${e.getAttribute('aria-label')}"`;
-  if (e.matches('input[type=radio]')) return `radio "${e.getAttribute('aria-label') ?? e.closest('label')?.textContent ?? ''}"`;
+  if (e.matches('[role=radio]')) return `radio "${e.getAttribute('aria-label') ?? e.textContent ?? ''}"`;
   return e.id ? `#${e.id}` : e.tagName.toLowerCase();
 }, ROUTE_PANEL);
 // Waits up to 2 s for focus to be `want` (routeFocus's words), as a hand-over may land a frame or a microtask late.
@@ -3552,7 +3554,7 @@ const PROJECT = {
       },
     },
     routePanelState('route-panel-new-route', 'a new route selected (the page\'s own Route 1): Line\'s Colour, Width, Dash and Appearance; Lead\'s Show lead, Head, Head colour ("Line’s colour" first, its words shown), Timed by, Speed and Starts at, ten controls', [], {}, {
-      name: `pick "${LINES_COLOUR}" by ArrowLeft`, run: async ({ page }) => { await page.locator('#lead-head-colour input:checked').focus(); await page.keyboard.press('ArrowLeft'); }, snapshot: routeStated({ follow: true }).join('\n'),
+      name: `pick "${LINES_COLOUR}" by ArrowLeft`, run: async ({ page }) => { await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus(); await page.keyboard.press('ArrowLeft'); }, snapshot: routeStated({ follow: true }).join('\n'),
     }, '[aria-labelledby="route-line-heading"]', [], false),
     // route-panel-trail: Trail length's slider (ends "4%" and "400%", its thumb "20% of the route") is held at 320 px wide
     // by its own keep: its track 44 px or more both ways (WALK-279, W-2: the long ends left it 12 px wide at 320 px).
@@ -3567,10 +3569,10 @@ const PROJECT = {
       name: 'turn Show lead on by Space', run: async ({ page }) => { await page.locator('#lead-visible').focus(); await page.keyboard.press('Space'); }, snapshot: routeStated().join('\n'),
     }, '[aria-labelledby="route-lead-heading"]'),
     routePanelState('route-panel-total-time', 'Timed by "Total time", so Total time (milliseconds) shows in Speed\'s place', [['#lead-timing', 't']], { total: true }, {
-      name: `pick "${LINES_COLOUR}" by ArrowLeft`, run: async ({ page }) => { await page.locator('#lead-head-colour input:checked').focus(); await page.keyboard.press('ArrowLeft'); }, snapshot: routeStated({ total: true, follow: true }).join('\n'),
+      name: `pick "${LINES_COLOUR}" by ArrowLeft`, run: async ({ page }) => { await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus(); await page.keyboard.press('ArrowLeft'); }, snapshot: routeStated({ total: true, follow: true }).join('\n'),
     }, '#lead-head-colour .rp-swatch:is(:nth-child(1), :nth-child(n+6))'),
-    routePanelState('route-panel-follow', `Head colour on "${LINES_COLOUR}": its radio checked, its picked ring, its chip the line's colour`, [['#lead-head-colour input:checked', 'ArrowLeft']], { follow: true }, {
-      name: 'pick "Near black" by ArrowRight', run: async ({ page }) => { await page.locator('#lead-head-colour input:checked').focus(); await page.keyboard.press('ArrowRight'); }, snapshot: routeStated().join('\n'),
+    routePanelState('route-panel-follow', `Head colour on "${LINES_COLOUR}": its radio checked, its picked ring, its chip the line's colour`, [['#lead-head-colour [role=radio][aria-checked=true]', 'ArrowLeft']], { follow: true }, {
+      name: 'pick "Near black" by ArrowRight', run: async ({ page }) => { await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus(); await page.keyboard.press('ArrowRight'); }, snapshot: routeStated().join('\n'),
     }, '#lead-head-colour .rp-swatch:nth-child(-n+5)'),
     // route-panel-refusal: 5 entered in Speed (past 4), refused: the field keeps the text, marked aria-invalid, and the
     // range's words stand under it in #a2191f (the state's contrast test measures them); the press on the banner's blank
@@ -5629,7 +5631,8 @@ const PROJECT = {
           const by = e.getAttribute('aria-labelledby'), label = by ? document.getElementById(by) : (e.labels?.[0] ?? null);
           const before = e.previousElementSibling;
           return {
-            what: e.id ? `#${e.id}` : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
+            // PROBE-282: a swatch is an ARIA radio with no id, named by its role.
+            what: e.id ? `#${e.id}` : e.matches('[role=radio]') ? '[role=radio]' : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
             tag: e.tagName.toLowerCase(), type: e.getAttribute('type') ?? '', role: e.getAttribute('role') ?? '',
             autocomplete: e.getAttribute('autocomplete'), hidden: e.hidden, tabIndex: e.tabIndex,
             typed: e.isContentEditable || e.tagName === 'TEXTAREA' || ['textbox', 'searchbox', 'combobox'].includes(e.getAttribute('role') ?? '')
@@ -5640,10 +5643,11 @@ const PROJECT = {
             // label is 1 px by 1 px, so its height alone says nothing); asked of the scene panel's fields.
             labelSeen: !!label && label.getBoundingClientRect().width > 1 && label.getBoundingClientRect().height > 1 && getComputedStyle(label).visibility !== 'hidden',
             // CORE-12 stage 4: a swatch (a radio of the kit's SettingColour): its group's legend, seen, its own name (its
-            // aria-label, or the words of its label, "Line’s colour"), and the words its group is described by, seen.
+            // aria-label, or its own words, "Line’s colour"), and the words its group is described by, seen. PROBE-282:
+            // the group is the radio group the legend names (aria-labelledby), inside the fieldset.
             legend: (() => { const l = e.closest('fieldset')?.querySelector(':scope > legend'); const r = l?.getBoundingClientRect(); return l && r.width > 1 && r.height > 1 && getComputedStyle(l).visibility !== 'hidden' ? (l.textContent ?? '').trim() : ''; })(),
-            ownName: e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent ?? '').trim(),
-            groupSaid: (() => { const f = e.closest('fieldset'); const d = f ? document.getElementById((f.getAttribute('aria-describedby') ?? '').split(' ')[0]) : null; const r = d?.getBoundingClientRect(); return d && r.width > 1 && r.height > 1 ? (d.textContent ?? '').trim() : ''; })(),
+            ownName: e.getAttribute('aria-label') ?? (e.labels ? e.labels[0]?.textContent ?? '' : e.textContent ?? '').trim(),
+            groupSaid: (() => { const f = e.closest('[role=radiogroup]') ?? e.closest('fieldset'); const d = f ? document.getElementById((f.getAttribute('aria-describedby') ?? '').split(' ')[0]) : null; const r = d?.getBoundingClientRect(); return d && r.width > 1 && r.height > 1 ? (d.textContent ?? '').trim() : ''; })(),
           };
         }));
         const seen = [];
@@ -5699,7 +5703,7 @@ const PROJECT = {
           // seen, each named (a colour's name, or "Line’s colour" in words beside its chip), the group described by the
           // words under it naming the colour picked, seen.
           ...Object.fromEntries(ROUTE_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
-          'input[type=radio]': (f) => ['Colour', 'Head colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
+          '[role=radio]': (f) => ['Colour', 'Head colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
         const notTheirs = {
@@ -9263,7 +9267,9 @@ const PROJECT = {
           else read.push(`the pointer let go, the words stay until the next press; Space then changed the switch to ${taken.checked} and the words went from the page and its description`);
           await page.keyboard.press('Space');
           // CORE-12 stage 4: said once in the status region, and nothing else said.
-          await quiet(page);
+          // onPage skips [role=status], so this keeps the rule that the refusal's words leave the whole page once the queue lets go (sub-chat 282's cold review).
+          if (!(await quiet(page))) wrong.push('the status region still held words 5 s after the refusal: its copy of them did not go');
+          else read.push('the status region was empty again');
           const spoken = await heard();
           if (JSON.stringify(spoken) !== JSON.stringify([GESTURE_OPEN])) wrong.push(`the status region said ${JSON.stringify(spoken)}, not the refusal's words once and nothing else`);
           else read.push('the status region said the refusal\'s words once');
@@ -9823,12 +9829,13 @@ const PROJECT = {
         const wrong = [], rings = [];
         const read = () => page.evaluate(() => {
           const g = document.getElementById('lead-head-colour');
-          const name = (i) => (i ? i.getAttribute('aria-label') ?? i.closest('label')?.textContent ?? '' : null);
+          const name = (i) => (i ? i.getAttribute('aria-label') ?? i.textContent ?? '' : null);
           const f = document.activeElement;
-          return { picked: name(g?.querySelector('input:checked')), focus: f && g?.contains(f) ? name(f) : (f?.id || 'elsewhere'), words: document.getElementById('lead-head-colour-value')?.textContent ?? null };
+          return { picked: name(g?.querySelector('[role=radio][aria-checked=true]')), focus: f && g?.contains(f) ? name(f) : (f?.id || 'elsewhere'), words: document.getElementById('lead-head-colour-value')?.textContent ?? null };
         });
         const ring = () => page.evaluate(() => {
-          const i = document.activeElement, opt = i?.closest('.rp-swatch'), chip = i?.nextElementSibling;
+          // PROBE-282: the radio is the whole option, its chip and words inside it; its ring is the radio's own.
+          const i = document.activeElement, opt = i?.matches('[role=radio]') ? i : null, chip = opt?.querySelector('.rp-swatch__chip');
           if (!opt || !chip) return null;
           const o = getComputedStyle(opt), ob = opt.getBoundingClientRect(), cb = chip.getBoundingClientRect(), tb = opt.querySelector('.rp-swatch__text')?.getBoundingClientRect();
           const inside = (b) => !!b && b.left >= ob.left - 0.5 && b.right <= ob.right + 0.5 && b.top >= ob.top - 0.5 && b.bottom <= ob.bottom + 0.5;

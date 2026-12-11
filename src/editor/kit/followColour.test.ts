@@ -91,29 +91,27 @@ const draw = (setting: Setting<string>, follow?: { name: string; hex?: string })
 describe('the follow option drawn', () => {
   it('is the first radio, named by its visible text, its chip in the colour it follows, checked while held', () => {
     const html = draw(fixed(FOLLOW), LINES);
-    expect(html.match(/type="radio"/g)).toHaveLength(3);
-    const inputs = [...html.matchAll(/<input [^>]*>/g)].map((each) => each[0]);
-    expect(inputs[0]).toMatch(/name="head"/);
-    expect(inputs[0]).toMatch(/checked=""/);
-    expect(inputs[0]).toMatch(/value="follow"/);
+    expect(html.match(/role="radio"/g)).toHaveLength(3);
+    const radios = [...html.matchAll(/<span role="radio"[^>]*>/g)].map((each) => each[0]);
+    expect(html).toContain('<div class="rp-swatches__row" role="radiogroup" aria-labelledby="head-legend" aria-describedby="head-value">');
+    expect(radios[0]).toMatch(/aria-checked="true"/);
+    expect(radios[0]).not.toMatch(/aria-label/);
     expect(html).toMatch(
-      /<label class="rp-swatch rp-swatch--follow"><input [^>]*value="follow"[^>]*\/><span class="rp-swatch__chip" style="background-color:#0072b2"><\/span><span class="rp-swatch__text">Line’s colour<\/span><\/label>/,
+      /<span class="rp-swatch rp-swatch--follow"><span role="radio" class="rp-swatch__radio" aria-checked="true" tabindex="0"><span class="rp-swatch__chip" style="background-color:#0072b2"><\/span><span class="rp-swatch__text">Line’s colour<\/span><\/span><\/span>/,
     );
-    expect(html).not.toMatch(/value="follow"[^>]*aria-label/);
-    expect(html).not.toMatch(/aria-label="[^"]+"[^>]*checked=""/);
+    expect(html).not.toMatch(/aria-checked="true" aria-label=/);
     expect(html).toContain('<p id="head-value" class="cds--form__helper-text">Line’s colour</p>');
   });
 
   it('is unchecked while a colour is held, that colour’s swatch checked, and has a plain chip with no colour to follow', () => {
     const html = draw(fixed('#d55e00'), { name: 'Line’s colour' });
-    expect(html).not.toMatch(/value="follow"[^>]*checked/);
-    expect(html).toMatch(/aria-label="Vermillion"[^>]*checked=""/);
-    expect(html).toMatch(/value="follow"\/><span class="rp-swatch__chip"><\/span>/);
+    expect(html).toMatch(/<span class="rp-swatch rp-swatch--follow"><span role="radio" class="rp-swatch__radio" aria-checked="false" tabindex="-1"><span class="rp-swatch__chip"><\/span>/);
+    expect(html).toMatch(/aria-checked="true" aria-label="Vermillion"/);
   });
 
   it('is not drawn when `follow` is not given (the scene’s colours unchanged)', () => {
     const html = draw(fixed('#d55e00'));
-    expect(html.match(/type="radio"/g)).toHaveLength(2);
+    expect(html.match(/role="radio"/g)).toHaveLength(2);
     expect(html).not.toContain('follow');
   });
 });
@@ -146,11 +144,11 @@ describe('the follow option’s look (swatchLook.css)', () => {
   });
 
   it('draws its focus ring round the whole option, chip and name, and none round its chip alone (2.4.13)', () => {
-    expect(rule('.rp-swatch--follow:has(input:focus-visible)', false)).toMatch(/outline: 2px solid var\(--cds-focus/);
-    expect(rule('.rp-swatch--follow input:focus-visible + .rp-swatch__chip', false)).toMatch(/outline: none/);
-    expect(rule('.rp-swatch--follow:has(input:focus-visible)', true)).toMatch(/outline-color: Highlight/);
-    // The plain swatches keep their own ring round the chip.
-    expect(rule('.rp-swatch input:focus-visible + .rp-swatch__chip', false)).toMatch(/outline: 2px solid var\(--cds-focus/);
+    // PROBE-282: the radio is the whole option, a swatch's as the follow option's, so one rule rings both.
+    expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', false)).toMatch(/outline: 2px solid var\(--cds-focus.*outline-offset: 2px/);
+    expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', true)).toMatch(/outline-color: Highlight/);
+    expect(SWATCH_LOOK).not.toMatch(/\.rp-swatch__chip[^{]*\{[^}]*outline/);
+    expect(SWATCH_LOOK).not.toMatch(/focus[^{]*\.rp-swatch__chip/);
   });
 
   it('its text is system text in forced colours, while its chip keeps the swatches’ forced rules', () => {

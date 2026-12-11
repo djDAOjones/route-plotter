@@ -145,6 +145,40 @@ export function createColour(setting: Setting<string>, swatches: readonly Swatch
   };
 }
 
+/**
+ * PROBE-282 (WCAG 2.1.1): a group of radios drawn as ARIA radios (SettingColour) takes the keys native radios take, as
+ * WAI-ARIA's radio group pattern has them. From the radio at `at` of `count`, ArrowRight and ArrowDown go to the next,
+ * ArrowLeft and ArrowUp to the one before, each round from the end to the start, and Home and End to the first and the
+ * last, each picking the radio it reaches; Space picks the one focused. Null when the key is not the group's: any other
+ * key, a chord (Undo's among them, which stays the page's), or any key while the group is disabled.
+ */
+export function radioKey(
+  press: { readonly key: string; readonly altKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean },
+  at: number,
+  count: number,
+  disabled: boolean,
+): { readonly focus: number | null; readonly pick: number } | null {
+  if (disabled || count <= 0 || press.altKey || press.ctrlKey || press.metaKey) return null;
+  if (press.key === ' ') return { focus: null, pick: at };
+  const next = (step: number): { readonly focus: number; readonly pick: number } => {
+    const to = (((at + step) % count) + count) % count;
+    return { focus: to, pick: to };
+  };
+  if (press.key === 'ArrowRight' || press.key === 'ArrowDown') return next(1);
+  if (press.key === 'ArrowLeft' || press.key === 'ArrowUp') return next(-1);
+  if (press.key === 'Home') return next(-at);
+  if (press.key === 'End') return next(count - 1 - at);
+  return null;
+}
+
+/**
+ * The one radio of a group Tab stops on (a roving tabindex): the picked one, else the first, so the group is one Tab
+ * stop as native radios sharing a name are, and none is left out when no radio is picked (a colour no swatch is, a mix).
+ */
+export function radioTabStop(picked: number): number {
+  return picked < 0 ? 0 : picked;
+}
+
 /** The relative luminance of `hex` (WCAG 2.2's definition, for its contrast ratio). */
 function luminance(hex: string): number {
   const channel = (at: number): number => {
