@@ -19,17 +19,14 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-10
+Updated: 2026-12-11
 
-Next step: stage 4 of sub-chat 244's seven, the route panel's Line and
-Lead, once stage 3 is on main; stage 6 records D324. The next stage also
-speaks the switch's refusal (announcer, `SettingSwitch.tsx`), on the owner's
-objection to CORE-12.A13 of 2026-12-10.
+Next step: stage 5's design, the stop panel (Marker, Label and Pause in
+the 5 controls left of M5's 15), which settles the count (CORE-12.A39);
+stage 4, mounted on core-12/stage-4 (sub-chat 280), goes to the drive for
+Codex and landing first; stage 6 records D324.
 
-Open question: the count (M5, at most 15 on a new route): Line and Lead
-take 10, leaving 5 for stage 5's Marker, Label and Pause; keep 10 and
-settle it when stage 5 is designed, or fold the head's and the timing's
-details behind the head's choice (CORE-12.A39), the owner's call.
+Open question: None
 
 ## Context and sources
 
@@ -150,4 +147,12 @@ details behind the head's choice (CORE-12.A39), the owner's call.
   colour" first, one undo step over two fields; the route's settings
   share the scene's Open count. Walked under a local mount: two mended
   (focus under StrictMode, the trail slider's track at 320 px), one for
-  the owner (Undo and Redo on a choice, wish CORE-12.15 drafted).
+  the owner (Undo and Redo on a choice, wish CORE-12.16 drafted).
+- 2026-12-11 — Stage 4 mounted (sub-chat 280): the route panel above the
+  scene's in App.tsx's `panels` slot, its accessibility entries and
+  coverage rows, the decision entry with CORE-12.A25 to A42 and wishes
+  CORE-12.13 to CORE-12.17 (279's drafts, renumbered past main's
+  CORE-12.12). On the owner's objection to A13, the switch says its
+  refusal once through the panel's announcer (A40 to A42). The owner's
+  answers of 10 Dec, verbatim: on the count, "Keep 10, settle at stage 5
+  (Recommended)"; on W-3, "Wish, as drafted (Recommended)" (CORE-12.16).

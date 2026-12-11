@@ -5,6 +5,10 @@
 // the control cannot take is refused in words a field can show, and nothing changes.
 // CORE-12, stage 4: a colour may also follow another colour, such as a head in its line's colour (D296, the owner's
 // criterion 4): the setting then holds FOLLOW, a word and never a hex, and the control offers it first, by name.
+// CORE-12, stage 4 (the owner's objection to CORE-12.A13, 10 Dec 2026, "Object: speak it (Recommended)"): a switch's
+// refusal is said as a number field's is (controls.ts, `refused`): its words once, as the refusal begins, through the
+// announcer the panel hands down; a press refused again with the same words still showing says nothing (`pressSwitch`).
+import type { Announce } from './announce';
 import { editOfOne, type Result, type Setting } from './controls';
 
 /** What a control says while the selected stops hold different values (the house’s UI standards, multi-edit controls). */
@@ -166,4 +170,15 @@ export interface Toggle {
 /** A switch for `setting`, a setting that is on or off. */
 export function createToggle(setting: Setting<boolean>): Toggle {
   return { shown: () => setting.read(), set: (on) => editOfOne(setting, on) };
+}
+
+/**
+ * A press of a switch: turns it to `next` and gives back the refusal's words to show under it, or null when taken.
+ * Words not already `shown` are said once through `announce`, so a refusal is heard as well as seen (CORE-12.A40);
+ * the same words pressed into again are not said again, as a number field's are not. No announcer, nothing is said.
+ */
+export function pressSwitch(toggle: Toggle, next: boolean, shown: string | null, announce: Announce | undefined): string | null {
+  const why = refusalOf(toggle.set(next));
+  if (why !== null && why !== shown) announce?.(why);
+  return why;
 }

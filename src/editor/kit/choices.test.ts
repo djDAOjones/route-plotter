@@ -1,7 +1,7 @@
 // CORE-12, stage 2: the choice, colour and switch logic at its limits (CORE-12 criterion 5's groundwork), on a setting
 // held in memory that counts its steps as the store does (a step only when the value changes, D170).
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, createChoice, createColour, createToggle, MIXED, NOT_A_COLOUR, NOT_AVAILABLE, notAChoice, refusalOf, unheldWords } from './choices';
+import { contrastRatio, createChoice, createColour, createToggle, MIXED, NOT_A_COLOUR, NOT_AVAILABLE, notAChoice, pressSwitch, refusalOf, unheldWords } from './choices';
 import type { Setting } from './controls';
 
 function held<V>(start: V | undefined, accept: (value: V) => boolean = () => true) {
@@ -175,5 +175,24 @@ describe('a switch', () => {
     expect(toggle.set(true)).toEqual({ ok: true, changed: false });
     expect(toggle.set(false)).toEqual({ ok: true, changed: true });
     expect(log.steps).toBe(2);
+  });
+
+  // CORE-12.A40 (the owner's objection to A13): a refused press is said once, as a number field's refusal is.
+  it('a refused press says its words once through the announcer, not again while they show, and a taken one says nothing', () => {
+    const { setting, log } = held(false, (on) => !on);
+    const toggle = createToggle(setting);
+    const said: string[] = [];
+    const announce = (message: string) => {
+      said.push(message);
+    };
+    const shown = pressSwitch(toggle, true, null, announce);
+    expect(shown).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pressSwitch(toggle, true, shown, announce)).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pressSwitch(toggle, false, shown, announce)).toBeNull();
+    expect(said).toEqual(['refused']);
+    expect(log.steps).toBe(0);
+    expect(pressSwitch(toggle, true, null, undefined)).toBe('refused');
   });
 });

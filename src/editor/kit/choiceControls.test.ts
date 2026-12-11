@@ -153,3 +153,13 @@ describe('the choice, colour and switch draw from one snapshot of the value and 
     }
   });
 });
+
+// CORE-12.A40, A41 (the owner's objection to CORE-12.A13): the switch presses through pressSwitch (choices.test.ts
+// proves it says a refusal once), handed the announcer the panel gives its number fields.
+describe('the switch says its refusal through the panel’s announcer', () => {
+  it('reads FieldAnnouncer and hands it, with the words showing, to pressSwitch', () => {
+    const text = readText(new URL('SettingSwitch.tsx', import.meta.url));
+    expect(text).toMatch(/const announce = useContext\(FieldAnnouncer\);/);
+    expect(text).toMatch(/onChange=\{\(next\) => setProblem\(pressSwitch\(toggle, next, problem, announce\)\)\}/);
+  });
+});

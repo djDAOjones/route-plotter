@@ -23,6 +23,8 @@
 // Export.
 // CORE-12, stage 3 (FINDING-270's second point, the owner's "Announce it, as stage 1 does (Recommended)"): each scene
 // panel is handed the session's announcer, as the lists are, so a number field's refusal is said in the status region.
+// CORE-12, stage 4: the route panel (RoutePanel) above the scene's, in the `panels` slot, drawing Line and Lead
+// (EDITOR_SECTIONS.route) for the selected route, handed the session's announcer as the scene's is.
 // CORE-09 stage 2: autosave starts with the editor and stops with it, a new session for each page, so every step the
 // store makes is kept in v4's own browser storage (src/editor/recovery/). Nothing of it is drawn yet: stage 3 offers
 // recovery and shows the changed mark and any problem.
@@ -37,6 +39,7 @@ import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { Lists } from './lists/Lists';
+import { RoutePanel } from './panels/RoutePanel';
 import { ScenePanel } from './panels/ScenePanel';
 import { browserRecovery, type Timer } from './recovery/autosave';
 import { AutosaveNotice } from './recovery/Notice';
@@ -138,7 +141,12 @@ export function App() {
         </>
       }
       pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
-      panels={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="panels" announce={pageSession().announce} />}
+      panels={
+        <>
+          <RoutePanel store={pageSession().store} sections={EDITOR_SECTIONS.route} announce={pageSession().announce} />
+          <ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="panels" announce={pageSession().announce} />
+        </>
+      }
       exportPanel={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="exportPanel" announce={pageSession().announce} />}
       help={
         <Button
