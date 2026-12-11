@@ -13,17 +13,24 @@
    44 px radio, for every swatch and the follow option alike (its chip and name inside it), as the radio is the target;
    round the 32 px chip alone it was under a 2 px perimeter of the target. The radio takes focus itself (tabindex), so
    the theme's ring for any focused control (theme.scss, 3 px, !important) would draw over this one: as the lists' rows
-   do (listLook.css), the rule carries !important and outranks the theme's by one more class, the theme left alone. */
+   do (listLook.css), the rule carries !important and outranks the theme's by one more class,  the theme left alone.
+   PROBE-283, the owner's answer on 1.4.11, "Chip fills the 44 px target (Recommended)": the radio, the 44 px target, is
+   drawn as the swatch, with its own 2 px edge in border-inverse (3:1 or more on Carbon's surfaces), so the box pressed,
+   focused and seen are one; a swatch's chip fills the radio inside that edge, with no edge of its own, and the picked
+   ring stays inside the chip, the focus ring outside the radio. "Line's colour" is a bordered option round its chip
+   (a smaller chip, which keeps its own edge) and its words. In forced colours the radio's edge takes CanvasText. */
 .rp-swatches__row { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-02, 0.25rem); }
 .rp-swatch { display: inline-flex; inline-size: 44px; block-size: 44px; }
-.rp-swatch__radio { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; box-sizing: border-box; cursor: pointer; }
-.rp-swatch__chip { inline-size: 32px; block-size: 32px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
+.rp-swatch__radio { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; cursor: pointer; }
+.rp-swatch__chip { flex: 1 1 auto; align-self: stretch; }
 .rp-swatch__radio[aria-checked="true"] .rp-swatch__chip { box-shadow: inset 0 0 0 2px var(--cds-background, #ffffff), inset 0 0 0 4px var(--cds-border-inverse, #161616); }
 .rp-swatches .rp-swatch__radio:focus-visible { outline: 2px solid var(--cds-focus, #0f62fe) !important; outline-offset: 2px !important; }
 .rp-swatch--follow { inline-size: auto; min-inline-size: 44px; }
-.rp-swatch--follow .rp-swatch__radio { gap: var(--cds-spacing-03, 0.5rem); padding-inline: 6px var(--cds-spacing-03, 0.5rem); }
+.rp-swatch--follow .rp-swatch__radio { gap: var(--cds-spacing-03, 0.5rem); padding-inline: 4px var(--cds-spacing-03, 0.5rem); }
+.rp-swatch--follow .rp-swatch__chip { flex: none; align-self: center; inline-size: 28px; block-size: 28px; border: 2px solid var(--cds-border-inverse, #161616); border-radius: 2px; }
 .rp-swatch__text { color: var(--cds-text-primary, #161616); font-size: var(--cds-body-compact-01-font-size, 0.875rem); line-height: var(--cds-body-compact-01-line-height, 1.28572); }
 @media (forced-colors: active) {
+  .rp-swatch__radio { border-color: CanvasText; }
   .rp-swatch__chip { forced-color-adjust: none; border-color: CanvasText; }
   .rp-swatch__radio[aria-checked="true"] .rp-swatch__chip { box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px CanvasText; }
   .rp-swatches .rp-swatch__radio:focus-visible { outline-color: Highlight !important; }

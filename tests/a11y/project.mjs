@@ -1317,13 +1317,19 @@ const routeIds = ({ trail = false, hidden = false, total = false } = {}) => ['li
 // transition left running and the status region quiet again (a refusal's words are held there for the queue's
 // seconds, in a visually hidden box the reflow and spacing tests read as clipped). A route with points shows no "Add
 // point" button, so only route-panel-new-route's checks meet it (its words #0f62fe on white, 5.00:1: PROBE-280's
-// finding, stage 1's button, not the route panel's).
+// finding, stage 1's button, not the route panel's). PROBE-283: focusing a control low on the panel scrolls the page or
+// its columns, so before the press on the corner each is scrolled back to the top, else (1,1) lands on main and the
+// walk starts after the banner's controls (PROBE-282's impl-start-probe.txt).
 const routeOpened = (keys, drawn = true) => async ({ page }) => {
   await settled({ page });
   if (drawn && !(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
   await page.locator(ROUTE_OPTION).first().click();
   await page.locator('#line-width').waitFor();
   for (const [sel, key] of keys) { await page.locator(sel).first().focus(); await page.keyboard.press(key); await twoFrames(page); }
+  await page.evaluate(() => {
+    for (const each of [document.scrollingElement, ...document.querySelectorAll('*')]) if (each && (each.scrollTop || each.scrollLeft)) each.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  });
+  await twoFrames(page);
   await page.mouse.click(1, 1);
   await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
   if (!(await quiet(page))) throw new Error('the status region did not come back to empty');
