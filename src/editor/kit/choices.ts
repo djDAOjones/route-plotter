@@ -3,6 +3,12 @@
 // value held (controls.ts, point 1): what it shows is read each time it is asked. A pick is an edit of one, begun, set
 // and committed at once, so it is one undo step, and none when it picks what is held (the store's rule, D170). A pick
 // the control cannot take is refused in words a field can show, and nothing changes.
+// CORE-12, stage 4: a colour may also follow another colour, such as a head in its line's colour (D296, the owner's
+// criterion 4): the setting then holds FOLLOW, a word and never a hex, and the control offers it first, by name.
+// CORE-12, stage 4 (the owner's objection to CORE-12.A13, 10 Dec 2026, "Object: speak it (Recommended)"): a switch's
+// refusal is said as a number field's is (controls.ts, `refused`): its words once, as the refusal begins, through the
+// announcer the panel hands down; a press refused again with the same words still showing says nothing (`pressSwitch`).
+import type { Announce } from './announce';
 import { editOfOne, type Result, type Setting } from './controls';
 
 /** What a control says while the selected stops hold different values (the house’s UI standards, multi-edit controls). */
@@ -79,38 +85,115 @@ export interface Swatch {
   readonly name: string;
 }
 
+/**
+ * What a colour setting holds while it follows another colour rather than holding its own, such as a head drawn in its
+ * line's colour (D296): a word, never a hex, so it can never be taken for a colour the model saves. The setting's
+ * fitter turns it into the model's own words (the head's `headColourFrom`, stage 5's marker `colourFrom`).
+ */
+export const FOLLOW = 'follow';
+
+/**
+ * The option, offered before the swatches, that follows another colour: its name, shown and said (such as "Line’s
+ * colour"), and the colour it follows now, to fill its chip, undefined when there is none. The caller gives both, so
+ * one control serves the head's choice and the marker's alike.
+ */
+export interface Follow {
+  readonly name: string;
+  readonly hex?: string | undefined;
+}
+
 export interface Colour {
-  /** The colour held now and the swatch that is it (null when none is), or undefined when there is none to show. */
-  shown(): { readonly hex: string; readonly swatch: Swatch | null } | undefined;
-  /** The colour in words, for the line under the swatches: its hex and swatch name, or what stands for none. */
+  /**
+   * The colour held now and the swatch that is it (null when none is); null while it follows (FOLLOW held), so no
+   * swatch is picked; undefined when there is none to show.
+   */
+  shown(): { readonly hex: string; readonly swatch: Swatch | null } | null | undefined;
+  /**
+   * The colour in words, for the line under the swatches: its hex and swatch name, the follow option's name, or what
+   * stands for none.
+   */
   said(): string;
-  /** Picks `hex`: refused, changing nothing, when it is not `#` and six hex digits. */
+  /** Picks `hex`, or FOLLOW where the colour may follow: refused, changing nothing, when it is neither. */
   choose(hex: string): Result;
 }
 
-/** A colour for `setting`, offered as `swatches`; any colour the model saves may be held, a swatch or not. */
-export function createColour(setting: Setting<string>, swatches: readonly Swatch[]): Colour {
+/**
+ * A colour for `setting`, offered as `swatches`; any colour the model saves may be held, a swatch or not. Given
+ * `follow`, it may also follow another colour (FOLLOW held); without it, FOLLOW is refused as any other word is.
+ */
+export function createColour(setting: Setting<string>, swatches: readonly Swatch[], follow?: Follow): Colour {
   const same = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
   const shown = (): ReturnType<Colour['shown']> => {
     const hex = setting.read();
     if (hex === undefined) return undefined;
+    if (follow !== undefined && hex === FOLLOW) return null;
     return { hex, swatch: swatches.find((each) => same(each.hex, hex)) ?? null };
   };
   return {
     shown,
     said: () => {
+      if (follow !== undefined && setting.read() === FOLLOW) return follow.name;
       const now = shown();
-      if (now === undefined) return unheldWords(setting);
+      if (now === undefined || now === null) return unheldWords(setting);
       return now.swatch === null ? now.hex.toLowerCase() : `${now.swatch.name}, ${now.hex.toLowerCase()}`;
     },
     // The colour held, in whatever case, picked again is kept as it is spelt, so it is no step (D170); a mix holds
-    // none, so a pick sets every stop.
+    // none, so a pick sets every stop. FOLLOW picked while held is no step either: the fitter's edit sets what is held.
     choose: (hex) => {
+      if (follow !== undefined && hex === FOLLOW) return editOfOne(setting, FOLLOW);
       if (!HEX.test(hex)) return { ok: false, why: NOT_A_COLOUR };
       const held = setting.read();
       return editOfOne(setting, held !== undefined && same(held, hex) ? held : hex.toLowerCase());
     },
   };
+}
+
+/**
+ * PROBE-282 (WCAG 2.1.1): a group of radios drawn as ARIA radios (SettingColour) takes the keys native radios take, as
+ * WAI-ARIA's radio group pattern has them. From the radio at `at` of `count`, ArrowRight and ArrowDown go to the next,
+ * ArrowLeft and ArrowUp to the one before, each round from the end to the start, and Home and End to the first and the
+ * last, each picking the radio it reaches; Space picks the one focused. Null when the key is not the group's: any other
+ * key, a chord (Undo's among them, which stays the page's), a key while an input method composes, or any key while
+ * the group is disabled.
+ */
+export function radioKey(
+  press: {
+    readonly key: string;
+    readonly altKey: boolean;
+    readonly ctrlKey: boolean;
+    readonly metaKey: boolean;
+    readonly isComposing?: boolean;
+    readonly keyCode?: number;
+    readonly nativeEvent?: { readonly isComposing?: boolean };
+  },
+  at: number,
+  count: number,
+  disabled: boolean,
+): { readonly focus: number | null; readonly pick: number } | null {
+  if (disabled || count <= 0 || press.altKey || press.ctrlKey || press.metaKey) return null;
+  // Sub-chat 284 (Codex round 1, a named limit): a key an input method is composing with (isComposing, or key code 229
+  // where a browser marks it so) is the input method's, as the house's composition rule has it, never a pick.
+  // React's event carries the flag on its native event.
+  if (press.isComposing === true || press.nativeEvent?.isComposing === true || press.keyCode === 229) return null;
+  if (press.key === ' ') return { focus: null, pick: at };
+  const next = (step: number): { readonly focus: number; readonly pick: number } => {
+    const to = (((at + step) % count) + count) % count;
+    return { focus: to, pick: to };
+  };
+  if (press.key === 'ArrowRight' || press.key === 'ArrowDown') return next(1);
+  if (press.key === 'ArrowLeft' || press.key === 'ArrowUp') return next(-1);
+  if (press.key === 'Home') return next(-at);
+  if (press.key === 'End') return next(count - 1 - at);
+  return null;
+}
+
+/**
+ * The one radio of a group Tab stops on (a roving tabindex): the picked one, else the first, so the group is one Tab
+ * stop as native radios sharing a name are, and none is left out when no radio is picked (a colour no swatch is, a
+ * mix).
+ */
+export function radioTabStop(picked: number): number {
+  return picked < 0 ? 0 : picked;
 }
 
 /** The relative luminance of `hex` (WCAG 2.2's definition, for its contrast ratio). */
@@ -138,4 +221,53 @@ export interface Toggle {
 /** A switch for `setting`, a setting that is on or off. */
 export function createToggle(setting: Setting<boolean>): Toggle {
   return { shown: () => setting.read(), set: (on) => editOfOne(setting, on) };
+}
+
+/**
+ * A press of a switch: turns it to `next` and gives back the refusal's words to show under it, or null when taken.
+ * Words not already `shown` are said once through `announce`, so a refusal is heard as well as seen (CORE-12.A40);
+ * the same words pressed into again are not said again, as a number field's are not. No announcer, nothing is said.
+ */
+export function pressSwitch(
+  toggle: Toggle,
+  next: boolean,
+  shown: string | null,
+  announce: Announce | undefined,
+): string | null {
+  const why = refusalOf(toggle.set(next));
+  if (why !== null && why !== shown) announce?.(why);
+  return why;
+}
+
+/**
+ * A pick of a colour (CORE-12 stage 4, Codex round 2, WCAG 4.1.3; CORE-12.A48): chooses `value` and gives back the
+ * refusal's words to show under the swatches, or null when taken. As a switch's press (`pressSwitch`), words not
+ * already `shown` are said once through `announce`; the same words refused again are not said again.
+ */
+export function pickColour(
+  colour: Colour,
+  value: string,
+  shown: string | null,
+  announce: Announce | undefined,
+): string | null {
+  const why = refusalOf(colour.choose(value));
+  if (why !== null && why !== shown) announce?.(why);
+  return why;
+}
+
+/**
+ * A pick of a word (CORE-12 stage 4, Codex round 3, WCAG 4.1.3; CORE-12.A54): chooses `word` and gives back the
+ * refusal's words to show under the select, or null when taken. As a colour's pick (`pickColour`) and a switch's press
+ * (`pressSwitch`), words not already `shown` are said once through `announce`; the same words refused again are not
+ * said again.
+ */
+export function pickChoice<C extends string>(
+  choice: Choice<C>,
+  word: string,
+  shown: string | null,
+  announce: Announce | undefined,
+): string | null {
+  const why = refusalOf(choice.choose(word));
+  if (why !== null && why !== shown) announce?.(why);
+  return why;
 }

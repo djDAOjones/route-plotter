@@ -89,3 +89,18 @@
     border-bottom: 2px solid Highlight;
   }
 }
+/* 1.4.6 (CORE-12 stage 4, sub-chat 282): "Add point" and "Add route", Carbon's tertiary, drew #0f62fe text and edge on
+   white, 5.00:1, under AAA's 7:1 (PROBE-280's run, route-panel-new-route, the first settled state to show Add point).
+   As the recovery offer's "Restore" (offerLook.css) and the rename field's error words above (wish CORE-12.2), scoped
+   here, the theme's tokens left alone: Carbon's blue 70 #0043ce at rest, 7.8:1; under the pointer, with focus and
+   pressed, its filled look in blue 80 #002d9c under white text, 11.3:1. */
+.rp-list-empty .cds--btn--tertiary {
+  border-color: #0043ce;
+  color: #0043ce;
+}
+.rp-list-empty .cds--btn--tertiary:hover,
+.rp-list-empty .cds--btn--tertiary:focus,
+.rp-list-empty .cds--btn--tertiary:active {
+  background-color: #002d9c;
+  color: #ffffff;
+}

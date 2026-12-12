@@ -4,6 +4,13 @@
 .panel__section + .panel__section {
   margin-block-start: 2rem;
 }
+
+/* CORE-12, stage 4 (Codex round 2's named limit; CORE-12.A53): the route panel's sections sit in its own wrapper
+   (RoutePanel's `.route-panel`), so the scene panel's first section, Background, is the wrapper's sibling, not Lead's,
+   and took no space above it. It takes the sections' own space after the wrapper. */
+.route-panel + .panel__section {
+  margin-block-start: 2rem;
+}
 /* A section's heading looks as the lists' headings do (stage 1's `.rp-list-heading`: the same size, weight and reset
    margin), so every h3 on the page is one kind of heading to the eye; it keeps its own space under it. */
 .panel__heading {
@@ -42,4 +49,19 @@
    The theme-wide colour is wish CORE-12.2, as there. */
 .panel__section .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement {
   color: #a2191f;
+}
+/* CORE-12, stage 4: the route panel's container takes focus when the route shown changes under focus and the new
+   route has no control with the id that held it (RoutePanel.tsx); its ring is Carbon's focus token outside it, as a
+   control's, and in forced colours the system's Highlight. Its line with no route selected is body text, unspaced. */
+.route-panel:focus-visible {
+  outline: 2px solid var(--cds-focus, #0f62fe);
+  outline-offset: 2px;
+}
+.route-panel__none {
+  margin: 0;
+}
+@media (forced-colors: active) {
+  .route-panel:focus-visible {
+    outline-color: Highlight;
+  }
 }

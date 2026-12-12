@@ -3,10 +3,14 @@
 // What it shows is the setting's word, read each time it draws; its help ("as route", or why it cannot change) is
 // Carbon's helper text, which Carbon ties to the select by `aria-describedby`, so the name stays the visible label and
 // never changes with the value or a reason (UI-06 B-06, J-21). A refused pick is shown as Carbon's error text.
+// CORE-12, stage 4 (Codex round 3, WCAG 4.1.3; CORE-12.A54): its words are also said once through the panel's
+// announcer (`pickChoice`, choices.ts), as a colour's are by `pickColour` and a switch's by `pressSwitch` (CORE-12.A40),
+// focus left on the select.
 import { Select, SelectItem } from '@carbon/react';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { createChoice, heldOf, heldWords } from './choices';
+import { useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
+import { createChoice, heldOf, heldWords, pickChoice } from './choices';
 import type { Setting } from './controls';
+import { FieldAnnouncer } from './SettingField';
 
 export interface SettingChoiceProps<C extends string> {
   readonly id: string;
@@ -27,6 +31,7 @@ export function SettingChoice<C extends string>({ id, labelText, setting, choice
   const now = useSyncExternalStore(subscribe, read, read);
   const held = now.value;
   const [problem, setProblem] = useState<string | null>(null);
+  const announce = useContext(FieldAnnouncer);
   return (
     <Select
       id={id}
@@ -37,8 +42,7 @@ export function SettingChoice<C extends string>({ id, labelText, setting, choice
       invalid={problem !== null}
       invalidText={problem ?? undefined}
       onChange={(event) => {
-        const result = choice.choose(event.target.value);
-        setProblem(result.ok ? null : result.why);
+        setProblem(pickChoice(choice, event.target.value, problem, announce));
       }}
     >
       {held === undefined ? <SelectItem value="" text={heldWords(now)} disabled /> : null}
