@@ -4,8 +4,8 @@
 // Carbon's helper text, which Carbon ties to the select by `aria-describedby`, so the name stays the visible label and
 // never changes with the value or a reason (UI-06 B-06, J-21). A refused pick is shown as Carbon's error text.
 // CORE-12, stage 4 (Codex round 3, WCAG 4.1.3; CORE-12.A54): its words are also said once through the panel's
-// announcer (`pickChoice`, choices.ts), as a colour's are by `pickColour` and a switch's by `pressSwitch` (CORE-12.A40),
-// focus left on the select.
+// announcer (`pickChoice`, choices.ts), as a colour's are by `pickColour` and a switch's by `pressSwitch`
+// (CORE-12.A40), focus left on the select.
 import { Select, SelectItem } from '@carbon/react';
 import { useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import { createChoice, heldOf, heldWords, pickChoice } from './choices';

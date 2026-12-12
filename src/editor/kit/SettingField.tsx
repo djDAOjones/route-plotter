@@ -23,6 +23,7 @@ import { TextInput } from '@carbon/react';
 import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { Announce } from './announce';
 import './settingFieldLook.css';
+import { fieldRefusal } from './choices';
 import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
 
 /**
@@ -52,7 +53,8 @@ export function SettingField({ id, labelText, setting, format }: SettingFieldPro
   // The page's announcer is one function for the page's life, so the field is made once for its setting as before.
   const announce = useContext(FieldAnnouncer);
   const field = useMemo(
-    () => createNumberField(setting, undefined, announce === undefined ? undefined : (why) => { announce(why); }),
+    // Sub-chat 288 (Codex round 4, WCAG 4.1.3; CORE-12.A57): said as essential, so the queue never drops a refusal.
+    () => createNumberField(setting, undefined, fieldRefusal(announce)),
     [setting, announce],
   );
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);

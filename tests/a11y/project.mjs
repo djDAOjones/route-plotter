@@ -10546,10 +10546,11 @@ const PROJECT = {
     },
     {
       // 4.1.3 (sub-chat 287, Codex round 3 of CORE-12's landing, blocking; the owner's "Speak it now, lane chat
-      // (Recommended)", which drive 7 read as covering this finding too; CORE-12.A54): a pick of the route panel's Dash,
-      // a select (SettingChoice, as are Appearance, Head and Timed by), refused while a slider's drag is held open is
-      // said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer held on
-      // Width, the status region heard from then on; Tab meets Dash and D asks for another dash: the refusal's words
+      // (Recommended)", which drive 7 read as covering this finding too; CORE-12.A54): a pick of the route panel's
+      // Dash, a select (SettingChoice, as are Appearance, Head and Timed by), refused while a slider's drag is held
+      // open is said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer
+      // held on Width, the status region heard from then on; Tab meets Dash and D asks for another dash: the refusal's
+      // words
       // are said, shown under the select, the select still reads what is held, and focus stays on it. Once the status
       // region is quiet again, D again, refused with the same words still shown: nothing more is said. All that the
       // status region said while the pointer was held is the refusal's words, once. Two planted faults each turn it red
@@ -10566,7 +10567,8 @@ const PROJECT = {
         const reads = () => page.evaluate((sel) => {
           const el = document.querySelector(sel);
           const ids = (el?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
-          return { value: el?.value ?? null, described: ids.map((id) => document.getElementById(id)?.textContent ?? '') };
+          const described = ids.map((id) => document.getElementById(id)?.textContent ?? '');
+          return { value: el?.value ?? null, described };
         }, DASH);
         await routeByKey(page, 0);
         const before = (await reads()).value;

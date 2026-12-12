@@ -224,6 +224,23 @@ export function createToggle(setting: Setting<boolean>): Toggle {
 }
 
 /**
+ * Says a refusal's words through `announce` unless they already show (CORE-12.A40's once-only rule). Sub-chat 288
+ * (Codex round 4, WCAG 4.1.3; CORE-12.A57): they are said as essential, so the queue never lets them give way to
+ * routine messages (announce.ts); words remembered as shown are then words that reach the live region.
+ */
+export function sayRefusal(why: string | null, shown: string | null, announce: Announce | undefined): void {
+  if (why !== null && why !== shown) announce?.(why, 'polite', { essential: true });
+}
+
+/**
+ * What a number field is handed to say its refusal (`createNumberField`'s `refused`, which says each once itself): the
+ * words through `sayRefusal`, essential; nothing without an announcer.
+ */
+export function fieldRefusal(announce: Announce | undefined): ((why: string) => void) | undefined {
+  return announce === undefined ? undefined : (why) => { sayRefusal(why, null, announce); };
+}
+
+/**
  * A press of a switch: turns it to `next` and gives back the refusal's words to show under it, or null when taken.
  * Words not already `shown` are said once through `announce`, so a refusal is heard as well as seen (CORE-12.A40);
  * the same words pressed into again are not said again, as a number field's are not. No announcer, nothing is said.
@@ -235,7 +252,7 @@ export function pressSwitch(
   announce: Announce | undefined,
 ): string | null {
   const why = refusalOf(toggle.set(next));
-  if (why !== null && why !== shown) announce?.(why);
+  sayRefusal(why, shown, announce);
   return why;
 }
 
@@ -251,7 +268,7 @@ export function pickColour(
   announce: Announce | undefined,
 ): string | null {
   const why = refusalOf(colour.choose(value));
-  if (why !== null && why !== shown) announce?.(why);
+  sayRefusal(why, shown, announce);
   return why;
 }
 
@@ -268,6 +285,6 @@ export function pickChoice<C extends string>(
   announce: Announce | undefined,
 ): string | null {
   const why = refusalOf(choice.choose(word));
-  if (why !== null && why !== shown) announce?.(why);
+  sayRefusal(why, shown, announce);
   return why;
 }

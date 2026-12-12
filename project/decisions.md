@@ -269,6 +269,27 @@ shared slider, which CORE-12.8 left to the owner) is wish CORE-12.22, and a
 route edit pushing a project past Save's size limit (`routeSections.ts`, D304's
 text-size basis) is wish CORE-12.23, as each reaches beyond stage 4's own files
 — undo: mend either in its own item
+**Assumption:** CORE-12.A57 — a kit control's refusal is said as essential, so the
+announcement queue never lets it give way to routine messages (Codex round 4,
+blocking, WCAG 4.1.3: an Undo showing, Width held, a colour refused, Width let
+go, then Undo, Redo, Undo dropped the refusal as the oldest routine message and
+the helper, remembering its words as shown, stayed silent on a retry). The
+colour's, choice's and switch's helpers say through `sayRefusal` and a number
+field through `fieldRefusal` (`choices.ts`), so words remembered as shown are
+words delivered and A40's once-only rule holds only for those; the test
+`refusalQueue.test.ts` walks Codex's sequence on the real store, helpers and
+queue for all four kinds, and plant P16 (no `essential`) turns it alone red
+with Codex's own log. On the owner's "Speak it now, lane chat (Recommended)",
+read by drive 7 as covering this finding too and confirmed by the owner's card
+about 20:50 UTC 12 Dec 2026, "This chat starts 288 now (Recommended)" — undo:
+drop `essential` in `sayRefusal`
+**Assumption:** CORE-12.A58 — Codex's round 4 limits are wished, not mended,
+as each changes behaviour or an existing check: a route picked during a held
+slider drag (CORE-12.24), Trail length's range words (CORE-12.25), Head colour
+for picture heads (CORE-12.26) and the follow option's colour in text
+(CORE-12.27, pinned by `headColour.test.ts`); the lists' and the transport's
+own refusals, still routine, beyond stage 4's paths (CORE-12.28); three added lines over 120
+characters are wrapped — undo: mend each in its own item
 **Supersedes:** none
 **Deferred:** CORE-12
 
