@@ -25,6 +25,36 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-12 — DEF-102 — Open's refusal drawn in paired system colours when colours are forced, as autosave's notice is
+**Decision:** `OpenNotice` (`src/editor/shell/Open.tsx`) carries the class
+`open-notice`, and the shell's look (`src/editor/shell/frameLook.css`) draws it,
+with colours forced, in Canvas with its words, left edge, icon and Close's cross
+in CanvasText; because Carbon's forced theme left its words at 1.49:1 and its
+Close ring at 1.04:1 in a dark scheme (FINDING-275), and the owner chose the
+finding's option 1, autosave's mend (2026-12-10).
+**Rationale:** Built by sub-chat 281 after CORE-12 stage 4 landed (`604a9c5`).
+The keep function `openNoticeInk` (`tests/a11y/project.mjs`, in the state
+refused-long-name, before the notice is closed) reads the notice by `noticeInk`
+and its Close, reached by Tab from Help, plain and with colours forced in a
+light and a dark scheme; a planted fault, the forced-colours rule taken away,
+turns it red alone (the lane's `PROBE-281/`). Coverage: the feature user-input,
+beside autosave's notice.
+**Assumption:** DEF-102.A1 — The Close ring keeps the notice place's own forced
+rule, Highlight (`frameLook.css`), now drawn on a Canvas box, the pair the
+browser draws every focus ring on, not a new colour — undo: a ring colour of its
+own for `.open-notice`'s Close in `frameLook.css`
+**Assumption:** DEF-102.A2 — Close's cross is also drawn in CanvasText, beyond
+the criteria's list, as Carbon's forced cross is dark in both schemes and would
+vanish on a Canvas box in a dark one — undo: drop
+`.cds--inline-notification__close-icon` from the rule in `frameLook.css`
+**Assumption:** DEF-102.A3 — One line of `src/editor/shell/Open.test.ts`,
+beyond criterion 3's paths, now expects the class: it pinned the alert's whole
+class attribute, so any class of its own (criterion 1) broke it; the assertion
+asks more, not less — undo: the owner names another way to give the notice its
+class, or widens criterion 3 by that line
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-11 — CORE-12 — Stage 4: the route panel's Line and Lead, mounted
 **Decision:** The route panel (`src/editor/panels/RoutePanel.tsx`) draws the
 catalogue's Line and Lead for the selected route above the scene's panel, ten
