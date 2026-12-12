@@ -10492,10 +10492,12 @@ const PROJECT = {
       // (Recommended)"; CORE-12.A48): a pick of the route panel's Colour refused while a slider's drag is held open is
       // said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer held on
       // Width, the status region heard from then on; Shift+Tab meets Colour on a swatch and ArrowRight asks for the
-      // next: the refusal's words are said, and focus stays on a radio of the group. ArrowRight again, refused with the
-      // same words still shown under the swatches: nothing more is said. All that the status region said while the
-      // pointer was held is the refusal's words, once. A planted fault (`pickColour` in choices.ts without its
-      // announcer's call) turns it red alone (PROBE-286/plant-P12.log).
+      // next: the refusal's words are said, and focus stays on a radio of the group. Once the status region is quiet
+      // again (its hold over, so the queue would take the same words anew), ArrowRight again, refused with the same
+      // words still shown under the swatches: nothing more is said. All that the status region said while the pointer
+      // was held is the refusal's words, once. Two planted faults each turn it red alone: `pickColour` in choices.ts
+      // without its announcer's call (PROBE-286/plant-P12.log), and without its guard on the words shown, so the
+      // same words are said again (PROBE-286/plant-P13.log; the cold review's point 1).
       name: 'route-panel-colour-refusal-said',
       method: 'j-forms',
       rows: ['4.1.3'],
@@ -10524,6 +10526,7 @@ const PROJECT = {
                 + ` region read ${JSON.stringify(await said(page))}, not ${JSON.stringify(GESTURE_OPEN)}`);
             }
             if (!(await focusOn(page, RADIO))) wrong.push('the refusal moved focus out of "Colour"');
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the refusal');
             await page.keyboard.press('ArrowRight');
             await page.waitForTimeout(600);
             if (!(await focusOn(page, RADIO))) wrong.push('the second refusal moved focus out of "Colour"');

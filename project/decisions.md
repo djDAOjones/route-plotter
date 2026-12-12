@@ -55,7 +55,7 @@ are CORE-12.13 to 17 here, CORE-12.12 being taken on main. Accessibility: seven
 states, nine journeys and five plants in `tests/a11y/project.mjs` (the lane's
 `PROBE-280/PLANTS-a11y.md`), the eighth journey, `route-panel-colour-refusal`,
 sub-chat 284's with its plant P11 (`PROBE-284/`), the ninth,
-`route-panel-colour-refusal-said`, sub-chat 286's with its plant P12
+`route-panel-colour-refusal-said`, sub-chat 286's with its plants P12 and P13
 (`PROBE-286/`); the switch's three plants in
 `PROBE-280/PLANTS-switch.md`. Codex's round 1 of stage 4 was mended by sub-chats
 284 and 285, on the owner's answers by question card in an outside chat on 11
@@ -209,7 +209,8 @@ Messages (AA), which blocks. The owner, on A48's review card, 12 Dec 2026:
 "Object: speak it in stage 5 (Recommended)"; then, on drive 7's card for round
 2: "Speak it now, lane chat (Recommended)"; and to drive 7 at 09:57 UTC: "please
 check we are proceeding and fix if not then proceed", so it is said in stage 4
-(sub-chat 286; journey `route-panel-colour-refusal-said`, plant P12) — undo:
+(sub-chat 286; journey `route-panel-colour-refusal-said`, plants P12 and P13) —
+undo:
 drop the announcer's call in `pickColour`, on the owner's word
 **Assumption:** CORE-12.A49 — the swatches' keys leave a composing key alone:
 `radioKey` (`src/editor/kit/choices.ts`) returns nothing on `isComposing`,

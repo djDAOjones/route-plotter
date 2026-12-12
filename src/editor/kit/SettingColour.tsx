@@ -24,8 +24,8 @@
 // colour it follows now, so the words said and the words seen are one (WCAG 2.5.3); it is checked while FOLLOW is held,
 // and it is a 44 px target with the swatches' picked and focus rings, as each swatch is.
 // CORE-12, stage 4 (Codex round 2, WCAG 4.1.3; the owner's "Speak it now, lane chat (Recommended)"; CORE-12.A48): a
-// refused pick's words, shown under the swatches, are also said once through the panel's announcer, as a switch's are
-// (`pickColour`, choices.ts; CORE-12.A40), focus left on the radio.
+// refused pick's words, shown under the swatches, are also said once through the panel's announcer
+// (`pickColour`, choices.ts), as a switch's are by `pressSwitch` (CORE-12.A40), focus left on the radio.
 import { useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import './swatchLook.css';
 import { createColour, FOLLOW, heldOf, pickColour, radioKey, radioTabStop, type Follow, type Swatch } from './choices';
