@@ -17,12 +17,19 @@
 // status region, through the announcer the panel hands down (`FieldAnnouncer`, set by the scene panel from the page's
 // session as the lists are handed theirs). When to say them is the logic's (controls.ts, `refused`). The description
 // goes with the error; the status message is the queue's, and times out as stage 1's does.
+// PROBE-282 (WCAG 2.4.12): Carbon's warning icon, drawn inside a refused field's box over its text, is not drawn
+// (settingFieldLook.css): the words under the field carry the refusal, so nothing hides part of the focused field.
 import { TextInput } from '@carbon/react';
 import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { Announce } from './announce';
+import './settingFieldLook.css';
+import { fieldRefusal } from './choices';
 import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
 
-/** The announcer a number field says its refusals through: the shell's one status region. None, nothing is said. */
+/**
+ * The announcer a number field, a switch, a colour and a choice say their refusals through: the shell's one status
+ * region. None, nothing is said.
+ */
 export const FieldAnnouncer = createContext<Announce | undefined>(undefined);
 
 interface FieldProps {
@@ -46,7 +53,8 @@ export function SettingField({ id, labelText, setting, format }: SettingFieldPro
   // The page's announcer is one function for the page's life, so the field is made once for its setting as before.
   const announce = useContext(FieldAnnouncer);
   const field = useMemo(
-    () => createNumberField(setting, undefined, announce === undefined ? undefined : (why) => { announce(why); }),
+    // Sub-chat 288 (Codex round 4, WCAG 4.1.3; CORE-12.A57): said as essential, so the queue never drops a refusal.
+    () => createNumberField(setting, undefined, fieldRefusal(announce)),
     [setting, announce],
   );
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
@@ -90,6 +98,7 @@ export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
   return (
     <TextInput
       id={id}
+      className="rp-number-field"
       labelText={labelText}
       size="lg"
       type="text"
