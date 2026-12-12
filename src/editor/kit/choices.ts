@@ -238,3 +238,19 @@ export function pressSwitch(
   if (why !== null && why !== shown) announce?.(why);
   return why;
 }
+
+/**
+ * A pick of a colour (CORE-12 stage 4, Codex round 2, WCAG 4.1.3; CORE-12.A48): chooses `value` and gives back the
+ * refusal's words to show under the swatches, or null when taken. As a switch's press (`pressSwitch`), words not
+ * already `shown` are said once through `announce`; the same words refused again are not said again.
+ */
+export function pickColour(
+  colour: Colour,
+  value: string,
+  shown: string | null,
+  announce: Announce | undefined,
+): string | null {
+  const why = refusalOf(colour.choose(value));
+  if (why !== null && why !== shown) announce?.(why);
+  return why;
+}

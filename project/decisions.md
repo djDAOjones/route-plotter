@@ -52,9 +52,11 @@ stands as built and stage 5's design settles it; on W-3, "Wish, as drafted
 (`src/editor/kit/choices.ts`) with `FieldAnnouncer`; the rest of A13 stands.
 279's five wish drafts, numbered CORE-12.12 to 16 in the lane's `PROBE-279/`,
 are CORE-12.13 to 17 here, CORE-12.12 being taken on main. Accessibility: seven
-states, eight journeys and five plants in `tests/a11y/project.mjs` (the lane's
+states, nine journeys and five plants in `tests/a11y/project.mjs` (the lane's
 `PROBE-280/PLANTS-a11y.md`), the eighth journey, `route-panel-colour-refusal`,
-sub-chat 284's with its plant P11 (`PROBE-284/`); the switch's three plants in
+sub-chat 284's with its plant P11 (`PROBE-284/`), the ninth,
+`route-panel-colour-refusal-said`, sub-chat 286's with its plant P12
+(`PROBE-286/`); the switch's three plants in
 `PROBE-280/PLANTS-switch.md`. Codex's round 1 of stage 4 was mended by sub-chats
 284 and 285, on the owner's answers by question card in an outside chat on 11
 Dec 2026, verbatim: "This chat starts 284 now (Recommended)", "This chat starts
@@ -195,13 +197,20 @@ pressed, focused and seen are one and the suite measures the radio's own edge
 (1.4.11), no check changed; the owner's answer, "Chip fills the 44 px target
 (Recommended)", 11 Dec 2026 — undo: the 32 px chip with its edge inside a
 transparent radio, with a check that measures an ARIA radio by its pixels
-**Assumption:** CORE-12.A48 — a colour's refusal is shown, not said: its words
+**Assumption:** CORE-12.A48 — a colour's refusal is shown and said: its words
 are drawn under the swatches (`.rp-swatches > .cds--form-requirement` in
 `src/editor/kit/swatchLook.css`, as `switchLook.css` draws the switch's), red 70
-#a2191f at 7.79:1, tied by the group's `aria-describedby`, and not put in the
-status region, since the owner asked that the switch's be said (A13 objected to)
-and no one asked it of the colour — undo: call the announcer in
-`SettingColour`'s `pick`
+#a2191f at 7.79:1, tied by the group's `aria-describedby`, and said once in the
+shell's status region through the panel's announcer (`pickColour`,
+`src/editor/kit/choices.ts`, called in `SettingColour`'s `pick`), under A40's
+rule: the same words refused again while shown are not said again, and focus
+stays on the radio. Codex's round 2 found the silence fails WCAG 4.1.3, Status
+Messages (AA), which blocks. The owner, on A48's review card, 12 Dec 2026:
+"Object: speak it in stage 5 (Recommended)"; then, on drive 7's card for round
+2: "Speak it now, lane chat (Recommended)"; and to drive 7 at 09:57 UTC: "please
+check we are proceeding and fix if not then proceed", so it is said in stage 4
+(sub-chat 286; journey `route-panel-colour-refusal-said`, plant P12) — undo:
+drop the announcer's call in `pickColour`, on the owner's word
 **Assumption:** CORE-12.A49 — the swatches' keys leave a composing key alone:
 `radioKey` (`src/editor/kit/choices.ts`) returns nothing on `isComposing`,
 `nativeEvent.isComposing` or key code 229, so an input method's keys never move
@@ -224,6 +233,12 @@ past 120, each one regex literal that cannot be split without changing it
 (`LeadSection.test.ts`, `LineSection.test.ts`, `followColour.test.ts`,
 `choiceControls.test.ts`) — undo: rewrap the wish lines once the checker reads a
 wrapped wish
+**Assumption:** CORE-12.A53 — the scene panel's first section, Background,
+takes the sections' 2rem above it after the route panel's wrapper
+(`.route-panel + .panel__section` in `src/editor/panels/panelLook.css`), as
+Codex's round 2 named Background sat against Lead, the wrapper keeping them from
+being siblings; mended, not wished, as one rule on the panels' own sheet with no
+snapshot of pixels to change — undo: drop the rule
 **Supersedes:** none
 **Deferred:** CORE-12
 

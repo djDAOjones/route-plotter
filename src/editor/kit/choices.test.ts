@@ -10,6 +10,7 @@ import {
   NOT_A_COLOUR,
   NOT_AVAILABLE,
   notAChoice,
+  pickColour,
   pressSwitch,
   refusalOf,
   unheldWords,
@@ -211,4 +212,29 @@ describe('a switch', () => {
       expect(pressSwitch(toggle, true, null, undefined)).toBe('refused');
     },
   );
+});
+
+// CORE-12 stage 4 (Codex round 2, WCAG 4.1.3; CORE-12.A48): a refused pick of a colour is said once, as a switch's is.
+describe('a colour pick refused', () => {
+  it('says its words once through the announcer, not again while they show, and a taken pick says nothing', () => {
+    let open = true;
+    const { setting, log } = held('#336699', () => !open);
+    const colour = createColour(setting, SWATCHES);
+    const said: string[] = [];
+    const announce = (message: string) => {
+      said.push(message);
+    };
+    const other = '#f0e442';
+    const third = '#d55e00';
+    const shown = pickColour(colour, other, null, announce);
+    expect(shown).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickColour(colour, third, shown, announce)).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickColour(colour, other, null, undefined)).toBe('refused');
+    open = false;
+    expect(pickColour(colour, other, shown, announce)).toBeNull();
+    expect(said).toEqual(['refused']);
+    expect(log.steps).toBe(1);
+  });
 });

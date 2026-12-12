@@ -23,10 +23,14 @@
 // head's colour "offers 'Line's colour', worded as such"). Its name is its visible text, beside a chip filled with the
 // colour it follows now, so the words said and the words seen are one (WCAG 2.5.3); it is checked while FOLLOW is held,
 // and it is a 44 px target with the swatches' picked and focus rings, as each swatch is.
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+// CORE-12, stage 4 (Codex round 2, WCAG 4.1.3; the owner's "Speak it now, lane chat (Recommended)"; CORE-12.A48): a
+// refused pick's words, shown under the swatches, are also said once through the panel's announcer, as a switch's are
+// (`pickColour`, choices.ts; CORE-12.A40), focus left on the radio.
+import { useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import './swatchLook.css';
-import { createColour, FOLLOW, heldOf, radioKey, radioTabStop, refusalOf, type Follow, type Swatch } from './choices';
+import { createColour, FOLLOW, heldOf, pickColour, radioKey, radioTabStop, type Follow, type Swatch } from './choices';
 import type { Setting } from './controls';
+import { FieldAnnouncer } from './SettingField';
 
 export interface SettingColourProps {
   readonly id: string;
@@ -61,6 +65,7 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow }
   const read = useMemo(() => heldOf(setting), [setting]);
   const held = useSyncExternalStore(subscribe, read, read);
   const [problem, setProblem] = useState<string | null>(null);
+  const announce = useContext(FieldAnnouncer);
   const radios = useRef<(HTMLElement | null)[]>([]);
   const shown = colour.shown();
   const disabled = held.value === undefined && !held.mixed;
@@ -81,7 +86,7 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow }
   const pick = (at: number): void => {
     const option = options[at];
     if (disabled || option === undefined || at === picked) return;
-    setProblem(refusalOf(colour.choose(option.value)));
+    setProblem(pickColour(colour, option.value, problem, announce));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, at: number): void => {
     const act = radioKey(event, at, options.length, disabled);

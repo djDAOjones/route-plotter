@@ -10488,6 +10488,60 @@ const PROJECT = {
       },
     },
     {
+      // 4.1.3 (sub-chat 286, Codex round 2 of CORE-12's landing, blocking; the owner's "Speak it now, lane chat
+      // (Recommended)"; CORE-12.A48): a pick of the route panel's Colour refused while a slider's drag is held open is
+      // said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer held on
+      // Width, the status region heard from then on; Shift+Tab meets Colour on a swatch and ArrowRight asks for the
+      // next: the refusal's words are said, and focus stays on a radio of the group. ArrowRight again, refused with the
+      // same words still shown under the swatches: nothing more is said. All that the status region said while the
+      // pointer was held is the refusal's words, once. A planted fault (`pickColour` in choices.ts without its
+      // announcer's call) turns it red alone (PROBE-286/plant-P12.log).
+      name: 'route-panel-colour-refusal-said',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const RADIO = '#line-colour [role=radiogroup] [role=radio]';
+        await routeByKey(page, 0);
+        const width = page.locator('#line-width');
+        await width.scrollIntoViewIfNeeded();
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the press');
+        const press = await centreOf(width);
+        let texts = [];
+        await pointer.down(press.x, press.y);
+        try {
+          const heard = await hear(page);
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, RADIO))) {
+            const met = await named(page.locator(':focus')).catch(() => 'nothing');
+            wrong.push(`with the pointer held on "Width", Shift+Tab met ${met}, not a swatch of "Colour"`);
+          } else {
+            await page.keyboard.press('ArrowRight');
+            if (!(await comesToWords(page, GESTURE_OPEN))) {
+              wrong.push(`ArrowRight in "Colour" while the pointer was held on "Width" was not said: the status`
+                + ` region read ${JSON.stringify(await said(page))}, not ${JSON.stringify(GESTURE_OPEN)}`);
+            }
+            if (!(await focusOn(page, RADIO))) wrong.push('the refusal moved focus out of "Colour"');
+            await page.keyboard.press('ArrowRight');
+            await page.waitForTimeout(600);
+            if (!(await focusOn(page, RADIO))) wrong.push('the second refusal moved focus out of "Colour"');
+            texts = await heard();
+            if (JSON.stringify(texts) !== JSON.stringify([GESTURE_OPEN])) {
+              wrong.push(`while the pointer was held the status region said ${JSON.stringify(texts)}, not the`
+                + ` refusal's words once, ${JSON.stringify([GESTURE_OPEN])}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : 'a pick of the route panel\'s "Colour"'
+          + ' refused while a slider\'s drag is held is said in the status region, once, focus left on its radio;'
+          + ` refused again with the same words shown, nothing more is said: heard ${JSON.stringify(texts)}`);
+      },
+    },
+    {
       // 3.3.1 (CORE-12 stage 4, PROBE-279's journey 6; FINDING-269's rule, which the walk could not reach, WALK-279
       // W-5): text typed in a route's number field, and a refusal shown for it, are for the project they were typed
       // for. Two projects with a second route, alike but for the lead's speed: the first's routes at 0.2, the other's
