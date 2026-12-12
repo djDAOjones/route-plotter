@@ -52,11 +52,12 @@ stands as built and stage 5's design settles it; on W-3, "Wish, as drafted
 (`src/editor/kit/choices.ts`) with `FieldAnnouncer`; the rest of A13 stands.
 279's five wish drafts, numbered CORE-12.12 to 16 in the lane's `PROBE-279/`,
 are CORE-12.13 to 17 here, CORE-12.12 being taken on main. Accessibility: seven
-states, nine journeys and five plants in `tests/a11y/project.mjs` (the lane's
+states, ten journeys and five plants in `tests/a11y/project.mjs` (the lane's
 `PROBE-280/PLANTS-a11y.md`), the eighth journey, `route-panel-colour-refusal`,
 sub-chat 284's with its plant P11 (`PROBE-284/`), the ninth,
 `route-panel-colour-refusal-said`, sub-chat 286's with its plants P12 and P13
-(`PROBE-286/`); the switch's three plants in
+(`PROBE-286/`), the tenth, `route-panel-choice-refusal-said`, sub-chat 287's
+with its plants P14 and P15 (`PROBE-287/`); the switch's three plants in
 `PROBE-280/PLANTS-switch.md`. Codex's round 1 of stage 4 was mended by sub-chats
 284 and 285, on the owner's answers by question card in an outside chat on 11
 Dec 2026, verbatim: "This chat starts 284 now (Recommended)", "This chat starts
@@ -240,6 +241,34 @@ takes the sections' 2rem above it after the route panel's wrapper
 Codex's round 2 named Background sat against Lead, the wrapper keeping them from
 being siblings; mended, not wished, as one rule on the panels' own sheet with no
 snapshot of pixels to change — undo: drop the rule
+**Assumption:** CORE-12.A54 — a choice's refusal is shown and said: the kit's
+SettingChoice (Dash, Appearance, Head and Timed by, and the scene panel's Scene
+length) shows its words as Carbon's error text and says them once in the shell's
+status region through the panel's announcer (`pickChoice`,
+`src/editor/kit/choices.ts`), under A40's rule: the same words refused again
+while shown are not said again, and focus stays on the select. Codex's round 3
+found the silence fails WCAG 4.1.3, Status Messages (AA), which blocks. The
+owner, on drive 7's card for round 2: "Speak it now, lane chat (Recommended)";
+to drive 7 at 09:57 UTC 12 Dec 2026: "please check we are proceeding and fix if
+not then proceed"; drive 7's reading, for the owner to correct, that round 3's
+finding is the same kind and covered; and the owner's answer by question card in
+an outside chat about 14:15 UTC, "This chat starts 287 now (Recommended)", which
+confirmed that reading (sub-chat 287; journey `route-panel-choice-refusal-said`,
+plants P14 and P15) — undo: drop the announcer's call in `pickChoice`, on the
+owner's word
+**Assumption:** CORE-12.A55 — stage 4's sweep of its controls finds every
+refusal shown and said (the colours A48, the switch A40, the choices A54, the
+number fields `controls.ts`'s `refused`) but the two sliders', Width and Trail
+length, which discard a refusal, neither shown nor said: that is the shared
+slider and stays wish CORE-12.9, on the owner's answer by question card about
+14:15 UTC 12 Dec 2026, "Leave it as the wish (Recommended)" — undo: show and say
+the slider's refusal in `SettingSlider`, on the owner's word
+**Assumption:** CORE-12.A56 — two of Codex's round 3 limits are wished, not
+mended: the slider's keys ignoring composition flags (`SettingSlider.tsx`, the
+shared slider, which CORE-12.8 left to the owner) is wish CORE-12.22, and a
+route edit pushing a project past Save's size limit (`routeSections.ts`, D304's
+text-size basis) is wish CORE-12.23, as each reaches beyond stage 4's own files
+— undo: mend either in its own item
 **Supersedes:** none
 **Deferred:** CORE-12
 

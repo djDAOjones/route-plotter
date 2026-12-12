@@ -254,3 +254,20 @@ export function pickColour(
   if (why !== null && why !== shown) announce?.(why);
   return why;
 }
+
+/**
+ * A pick of a word (CORE-12 stage 4, Codex round 3, WCAG 4.1.3; CORE-12.A54): chooses `word` and gives back the
+ * refusal's words to show under the select, or null when taken. As a colour's pick (`pickColour`) and a switch's press
+ * (`pressSwitch`), words not already `shown` are said once through `announce`; the same words refused again are not
+ * said again.
+ */
+export function pickChoice<C extends string>(
+  choice: Choice<C>,
+  word: string,
+  shown: string | null,
+  announce: Announce | undefined,
+): string | null {
+  const why = refusalOf(choice.choose(word));
+  if (why !== null && why !== shown) announce?.(why);
+  return why;
+}

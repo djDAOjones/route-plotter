@@ -10545,6 +10545,75 @@ const PROJECT = {
       },
     },
     {
+      // 4.1.3 (sub-chat 287, Codex round 3 of CORE-12's landing, blocking; the owner's "Speak it now, lane chat
+      // (Recommended)", which drive 7 read as covering this finding too; CORE-12.A54): a pick of the route panel's Dash,
+      // a select (SettingChoice, as are Appearance, Head and Timed by), refused while a slider's drag is held open is
+      // said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer held on
+      // Width, the status region heard from then on; Tab meets Dash and D asks for another dash: the refusal's words
+      // are said, shown under the select, the select still reads what is held, and focus stays on it. Once the status
+      // region is quiet again, D again, refused with the same words still shown: nothing more is said. All that the
+      // status region said while the pointer was held is the refusal's words, once. Two planted faults each turn it red
+      // alone: `pickChoice` in choices.ts without its announcer's call (PROBE-287/plant-P14.log), and without its guard
+      // on the words shown, so the same words are said again (PROBE-287/plant-P15.log).
+      name: 'route-panel-choice-refusal-said',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const DASH = '#line-dash';
+        const reads = () => page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          const ids = (el?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+          return { value: el?.value ?? null, described: ids.map((id) => document.getElementById(id)?.textContent ?? '') };
+        }, DASH);
+        await routeByKey(page, 0);
+        const before = (await reads()).value;
+        const width = page.locator('#line-width');
+        await width.scrollIntoViewIfNeeded();
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the press');
+        const press = await centreOf(width);
+        let texts = [];
+        await pointer.down(press.x, press.y);
+        try {
+          const heard = await hear(page);
+          await page.keyboard.press('Tab');
+          if (!(await focusOn(page, DASH))) {
+            const met = await named(page.locator(':focus')).catch(() => 'nothing');
+            wrong.push(`with the pointer held on "Width", Tab met ${met}, not "Dash"`);
+          } else {
+            await page.keyboard.press('d');
+            if (!(await comesToWords(page, GESTURE_OPEN))) {
+              wrong.push(`D in "Dash" while the pointer was held on "Width" was not said: the status region read`
+                + ` ${JSON.stringify(await said(page))}, not ${JSON.stringify(GESTURE_OPEN)}`);
+            }
+            if (!(await focusOn(page, DASH))) wrong.push('the refusal moved focus out of "Dash"');
+            const after = await reads();
+            if (after.value !== before || !after.described.includes(GESTURE_OPEN)) {
+              wrong.push(`after the refusal "Dash" read ${JSON.stringify(after)}: not ${JSON.stringify(before)} with`
+                + ` the refusal's words among those its aria-describedby names`);
+            }
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the refusal');
+            await page.keyboard.press('d');
+            await page.waitForTimeout(600);
+            if (!(await focusOn(page, DASH))) wrong.push('the second refusal moved focus out of "Dash"');
+            texts = await heard();
+            if (JSON.stringify(texts) !== JSON.stringify([GESTURE_OPEN])) {
+              wrong.push(`while the pointer was held the status region said ${JSON.stringify(texts)}, not the`
+                + ` refusal's words once, ${JSON.stringify([GESTURE_OPEN])}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : 'a pick of the route panel\'s "Dash"'
+          + ' refused while a slider\'s drag is held is said in the status region, once, shown under the select, focus'
+          + ' left on it; refused again with the same words shown, nothing more is said: heard'
+          + ` ${JSON.stringify(texts)}`);
+      },
+    },
+    {
       // 3.3.1 (CORE-12 stage 4, PROBE-279's journey 6; FINDING-269's rule, which the walk could not reach, WALK-279
       // W-5): text typed in a route's number field, and a refusal shown for it, are for the project they were typed
       // for. Two projects with a second route, alike but for the lead's speed: the first's routes at 0.2, the other's

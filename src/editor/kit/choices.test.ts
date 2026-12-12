@@ -10,6 +10,7 @@ import {
   NOT_A_COLOUR,
   NOT_AVAILABLE,
   notAChoice,
+  pickChoice,
   pickColour,
   pressSwitch,
   refusalOf,
@@ -235,6 +236,32 @@ describe('a colour pick refused', () => {
     open = false;
     expect(pickColour(colour, other, shown, announce)).toBeNull();
     expect(said).toEqual(['refused']);
+    expect(log.steps).toBe(1);
+  });
+});
+
+// CORE-12 stage 4 (Codex round 3, WCAG 4.1.3; CORE-12.A54): a refused pick of a word is said once, as a colour's is.
+describe('a choice pick refused', () => {
+  it('says its words once through the announcer, not again while they show, and a taken pick says nothing', () => {
+    let open = true;
+    const { setting, log } = held<'solid' | 'dashed' | 'dotted'>('solid', () => !open);
+    const choice = createChoice(setting, ['solid', 'dashed', 'dotted']);
+    const said: string[] = [];
+    const announce = (message: string) => {
+      said.push(message);
+    };
+    const shown = pickChoice(choice, 'dashed', null, announce);
+    expect(shown).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickChoice(choice, 'dotted', shown, announce)).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickChoice(choice, 'dashed', null, undefined)).toBe('refused');
+    expect(pickChoice(choice, 'wavy', shown, announce)).toBe(notAChoice(['solid', 'dashed', 'dotted']));
+    expect(said).toEqual(['refused', notAChoice(['solid', 'dashed', 'dotted'])]);
+    open = false;
+    expect(pickChoice(choice, 'dashed', 'refused', announce)).toBeNull();
+    expect(said).toEqual(['refused', notAChoice(['solid', 'dashed', 'dotted'])]);
+    expect(setting.read()).toBe('dashed');
     expect(log.steps).toBe(1);
   });
 });
