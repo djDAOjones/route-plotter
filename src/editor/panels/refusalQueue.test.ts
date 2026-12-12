@@ -7,7 +7,6 @@
 // remembering its words as shown, stayed silent on a retry. The refusal is essential now, so it never gives way.
 import { describe, expect, it } from 'vitest';
 import { newScene, type IdSource } from '../../core/model/scene';
-import { DASH_CHOICES } from '../../features/line/editor/LineSection';
 import { createAnnouncementQueue } from '../kit/announce';
 import {
   createChoice,
@@ -60,6 +59,9 @@ function page() {
   return { heard, flush, store, fitted: routeFittedOf(store, route.id), announce: queue.announce };
 }
 
+/** The line's dashes, as its section offers them (a feature is reached only through the catalogues). */
+const DASHES = ['solid', 'dashed', 'dotted'] as const;
+
 type Page = ReturnType<typeof page>;
 /** A control on the page: each try, while Width is held, gives the refusal's words, given the words showing. */
 type Control = (fitted: RouteFitted, announce: Page['announce']) => (shown: string | null) => string | null;
@@ -75,11 +77,11 @@ const CONTROLS: readonly (readonly [string, Control])[] = [
     };
   }],
   ['a choice pick', (fitted, announce) => {
-    const choice = createChoice(fitted.line.dash, DASH_CHOICES.map((each) => each.value));
+    const choice = createChoice(fitted.line.dash, DASHES);
     return (shown) => {
-      const other = DASH_CHOICES.find((each) => each.value !== fitted.line.dash.read());
+      const other = DASHES.find((each) => each !== fitted.line.dash.read());
       if (other === undefined) throw new Error('no other dash');
-      return pickChoice(choice, other.value, shown, announce);
+      return pickChoice(choice, other, shown, announce);
     };
   }],
   ['a switch press', (fitted, announce) => {
