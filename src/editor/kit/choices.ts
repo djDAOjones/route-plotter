@@ -228,7 +228,7 @@ export function createToggle(setting: Setting<boolean>): Toggle {
  * (Codex round 4, WCAG 4.1.3; CORE-12.A57): they are said as essential, so the queue never lets them give way to
  * routine messages (announce.ts); words remembered as shown are then words that reach the live region.
  */
-export function sayRefusal(why: string | null, shown: string | null, announce: Announce | undefined): void {
+function sayRefusal(why: string | null, shown: string | null, announce: Announce | undefined): void {
   if (why !== null && why !== shown) announce?.(why, 'polite', { essential: true });
 }
 
