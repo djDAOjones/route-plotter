@@ -16,7 +16,7 @@ features to come (FEAT-01 first) build on one copy.
   the core's easing (wish CORE-04.11).
 - [x] frame-source-stand-in: four tests import one hand-made frame
   source beside `FrameSource` instead of each carrying a copy.
-- [ ] io-refusals: the open path's shared refusals come from makers in
+- [x] io-refusals: the open path's shared refusals come from makers in
   `src/adapters/io/words.ts`.
 - [ ] overlay-own: the line's overlays call the kit's own-styles helper,
   and the guide and the redraw are one stroke.
@@ -30,7 +30,7 @@ features to come (FEAT-01 first) build on one copy.
 
 Updated: 2026-12-13
 
-Next step: land io-refusals, with main merged in first.
+Next step: land overlay-own, with main merged in first.
 
 Open question: None.
 
@@ -57,3 +57,14 @@ Open question: None.
 - 2026-12-13 — frame-source-stand-in: `src/player/transport/standins.ts`
   holds the hand-made frame source four tests import; the three copies
   that differ stay where they are.
+- 2026-12-13 — frame-source-stand-in landed as `953672c` (#256; Codex
+  gpt-6-astra round 1 of 7: approve). CI's push run failed once on an
+  accessibility journey this change does not reach (3.3.1, "no file
+  chooser opened") while the pull request's run on the same head passed;
+  the failed job, run again, passed. As Codex named, a fifth identical
+  hand-made frame source stays in
+  `src/editor/panels/sceneRebuild.test.ts` (REFACTOR-02.5).
+- 2026-12-13 — io-refusals: `REFUSAL` in `src/adapters/io/words.ts`
+  makes the open path's three shared refusals; makers, not constants,
+  because `src/editor/shell/openLogic.ts` compares a held refusal by
+  identity.

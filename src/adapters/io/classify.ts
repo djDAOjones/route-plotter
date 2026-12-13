@@ -9,7 +9,7 @@ import { check } from '../../core/schema/check';
 import { ruleBrokenBy } from '../../core/schema/field';
 import { FORMAT_VERSION, PROJECT_FILE } from './format';
 import type { ProjectFile } from './format';
-import { WORDS } from './words';
+import { REFUSAL, WORDS } from './words';
 import type { Problem, Refusal } from './words';
 
 /** Keys only a v3 project.json holds at its top (v3/src/app/persistence.js:1498–1502). */
@@ -26,11 +26,11 @@ const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 /** The file's kind, when it is not a v4 project of this preview's format; null when the check should judge it. */
 export function classify(value: unknown): Refusal | null {
-  if (!isObject(value)) return { reason: 'not-a-project', message: WORDS.openedNotAProject };
+  if (!isObject(value)) return REFUSAL.openedNotAProject();
   if (!has(value, 'app') && !has(value, 'format')) {
     return V3_KEYS.some((key) => has(value, key))
       ? { reason: 'v3', message: WORDS.openedV3 }
-      : { reason: 'not-a-project', message: WORDS.openedNotAProject };
+      : REFUSAL.openedNotAProject();
   }
   const { app, format, version } = PROJECT_FILE.of;
   const marked = ruleBrokenBy(app, value.app) === null && ruleBrokenBy(format, value.format) === null;

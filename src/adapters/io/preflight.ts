@@ -7,7 +7,7 @@
 // :248–286): it stops at its own limit and at the budget all entries share, however small the compressed file.
 import type { ZipEntry } from 'jszip/dist/jszip.min.js';
 import { ARCHIVE_LIMITS } from './limits';
-import { WORDS } from './words';
+import { REFUSAL } from './words';
 import type { Refusal } from './words';
 
 const SIGNATURE = Object.freeze({ directory: 0x02014b50, end: 0x06054b50, end64: 0x06064b50, locator64: 0x07064b50 });
@@ -37,8 +37,8 @@ class Stop extends Error {
   }
 }
 
-const damaged = (why: string) => new Stop({ reason: 'unsafe', message: WORDS.openedUnsafe(why) });
-const tooLarge = (what: string) => new Stop({ reason: 'too-large', message: WORDS.openedTooLarge(what) });
+const damaged = (why: string) => new Stop(REFUSAL.openedUnsafe(why));
+const tooLarge = (what: string) => new Stop(REFUSAL.openedTooLarge(what));
 const tooMany = () => tooLarge(`it holds more than ${ARCHIVE_LIMITS.entries} files`);
 const MB = (bytes: number) => `${bytes / (1024 * 1024)} MB`;
 
@@ -61,7 +61,7 @@ function findEnd(bytes: Uint8Array, view: DataView): number {
     }
     return offset;
   }
-  throw new Stop({ reason: 'not-a-project', message: WORDS.openedNotAProject });
+  throw new Stop(REFUSAL.openedNotAProject());
 }
 
 interface Directory {
@@ -182,13 +182,13 @@ function readEntries(bytes: Uint8Array, view: DataView, directory: Directory): E
 /** The ZIP's structure, its names and its declared sizes, checked raw before jszip reads a byte. Never throws. */
 export function preflight(bytes: Uint8Array): Preflight {
   try {
-    if (bytes.byteLength === 0) throw new Stop({ reason: 'not-a-project', message: WORDS.openedNotAProject });
+    if (bytes.byteLength === 0) throw new Stop(REFUSAL.openedNotAProject());
     if (bytes.byteLength > ARCHIVE_LIMITS.zipBytes) throw tooLarge(`a project file holds at most ${MB(ARCHIVE_LIMITS.zipBytes)}`);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     return { ok: true, entries: readEntries(bytes, view, readDirectory(view, findEnd(bytes, view))) };
   } catch (stopped) {
     if (stopped instanceof Stop) return { ok: false, refusal: stopped.refusal };
-    return { ok: false, refusal: { reason: 'unsafe', message: WORDS.openedUnsafe('its table of contents is damaged') } };
+    return { ok: false, refusal: REFUSAL.openedUnsafe('its table of contents is damaged') };
   }
 }
 

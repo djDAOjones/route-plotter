@@ -77,3 +77,15 @@ export const WORDS = {
     `This project could not be opened, because some of it is outside what Route Plotter allows (${listed(problems)}). ` +
     'Choose a project saved by Route Plotter v4 and not changed since. Nothing was opened.',
 };
+
+/**
+ * The refusals more than one stage of Open gives, each made in one place: a stage wraps the refusal in its own result,
+ * and none can drift from the others in its reason or its words. Named as their words are in WORDS. Each call makes a
+ * new object, as each stage did by hand: the editor's opener knows a new refusal by its being another object
+ * (src/editor/shell/openLogic.ts), so these are makers, never one shared value.
+ */
+export const REFUSAL = {
+  openedNotAProject: (): Refusal => ({ reason: 'not-a-project', message: WORDS.openedNotAProject }),
+  openedUnsafe: (why: string): Refusal => ({ reason: 'unsafe', message: WORDS.openedUnsafe(why) }),
+  openedTooLarge: (what: string): Refusal => ({ reason: 'too-large', message: WORDS.openedTooLarge(what) }),
+};
