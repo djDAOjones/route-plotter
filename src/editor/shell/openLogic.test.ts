@@ -11,7 +11,8 @@ import { saveProject } from '../../adapters/io/save';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
 import { WORDS as IO_WORDS } from '../../adapters/io/words';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
-import { createTransport, FIRST_FRAME_MS, heldPlayback, type FrameSource } from '../../player/transport/transport';
+import { handMade } from '../../player/transport/standins';
+import { createTransport, FIRST_FRAME_MS, heldPlayback } from '../../player/transport/transport';
 import { setSceneSetting } from '../store/command';
 import { createFrameInputs } from './previewLogic';
 import { createStore } from '../store/store';
@@ -95,31 +96,6 @@ async function fileOf(project: Project): Promise<Uint8Array> {
   const saved = await saveProject(project, atOnce);
   if (!saved.ok) throw new Error(saved.refusal.message);
   return saved.bytes;
-}
-
-/** A frame source a test runs by hand: `run` calls the frames booked now, at the time it is given. */
-function handMade() {
-  let next = 0;
-  const booked = new Map<number, (timeMs: number) => void>();
-  const source: FrameSource<number> = {
-    request: (callback) => {
-      next += 1;
-      booked.set(next, callback);
-      return next;
-    },
-    cancel: (handle) => {
-      booked.delete(handle);
-    },
-  };
-  return {
-    source,
-    booked: () => booked.size,
-    run(timeMs: number) {
-      const due = [...booked.values()];
-      booked.clear();
-      for (const callback of due) callback(timeMs);
-    },
-  };
 }
 
 /** The store, both transports, a queue that records and the opener, as the session will make them. */
