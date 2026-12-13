@@ -57,8 +57,9 @@ vanish on a Canvas box in a dark one — undo: drop
 **Assumption:** DEF-102.A3 — One line of `src/editor/shell/Open.test.ts`,
 beyond criterion 3's paths, now expects the class: it pinned the alert's whole
 class attribute, so any class of its own (criterion 1) broke it; the assertion
-asks more, not less — undo: the owner names another way to give the notice its
-class, or widens criterion 3 by that line
+asks more, not less; the owner's answer by question card, about 01:55 UTC 13
+Dec 2026, verbatim: "Allow the one line (Recommended)" — undo: the owner names
+another way to give the notice its class, or widens criterion 3 by that line
 **Supersedes:** none
 **Deferred:** none
 
