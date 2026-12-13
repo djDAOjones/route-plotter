@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-13T17:00:45Z",
- "commit": "1de11f2",
+ "asOf": "2026-12-13T20:34:35Z",
+ "commit": "953672c",
  "summary": {
   "v4Items": 49,
   "v4Done": 29,
@@ -1250,7 +1250,7 @@
      "done": null,
      "since": "2026-12-13",
      "criteria": {
-      "met": 1,
+      "met": 2,
       "total": 6,
       "shown": [
        {
@@ -1259,7 +1259,7 @@
        },
        {
         "text": "frame-source-stand-in: four tests import one hand-made frame source beside `FrameSource` instead of each carrying a copy.",
-        "met": false
+        "met": true
        },
        {
         "text": "io-refusals: the open path's shared refusals come from makers in `src/adapters/io/words.ts`.",
