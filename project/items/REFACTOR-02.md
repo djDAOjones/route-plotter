@@ -14,7 +14,7 @@ features to come (FEAT-01 first) build on one copy.
 - [x] feature-timing-core: the markers and the labels take their walk
   order from one core module, `src/core/timing/order.ts`, and the labels
   the core's easing (wish CORE-04.11).
-- [ ] frame-source-stand-in: four tests import one hand-made frame
+- [x] frame-source-stand-in: four tests import one hand-made frame
   source beside `FrameSource` instead of each carrying a copy.
 - [ ] io-refusals: the open path's shared refusals come from makers in
   `src/adapters/io/words.ts`.
@@ -30,7 +30,7 @@ features to come (FEAT-01 first) build on one copy.
 
 Updated: 2026-12-13
 
-Next step: land frame-source-stand-in, with main merged in first.
+Next step: land io-refusals, with main merged in first.
 
 Open question: None.
 
@@ -49,3 +49,11 @@ Open question: None.
 - 2026-12-13 — filed by drive 9 with the first branch's landing, after
   CORE-12 stage 4 and DEF-102, as the owner set: "After stage 4
   (Recommended)".
+- 2026-12-13 — feature-timing-core landed as `1de11f2` (#255; Codex
+  gpt-6-astra round 1 of 7: approve; CI passed). As Codex named,
+  DEF-102's Now and Notes mending rode in that commit, another item's
+  lines, on the drive's brief (#254's owed limits); its other limits are
+  REFACTOR-02.1 to .3.
+- 2026-12-13 — frame-source-stand-in: `src/player/transport/standins.ts`
+  holds the hand-made frame source four tests import; the three copies
+  that differ stay where they are.
