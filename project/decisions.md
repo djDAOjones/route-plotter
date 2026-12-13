@@ -25,6 +25,13 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-13 — CORE-12 — The owner reviews CORE-12.A25 to A58: all stand, A30 gains a wish, A48's objection is met
+**Decision:** CORE-12.A25 to A58 stand as written, reviewed by the owner. A30 (Speed in image widths a second) gains wish CORE-12.30, a friendlier unit over a scale. A48 was objected to, its refusal to be spoken at stage 5; stage 4 as landed (`604a9c5`) already says it (A48 as rewritten, A57), so no wish is written. A43 stands, no check changing.
+**Rationale:** The owner reviewed A25 to A52 by question card in an outside chat on 12 Dec 2026 (about 01:25 UTC), recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-12.md`: on A48, "Object: speak it in stage 5 (Recommended)"; on A30, "Accept, add a wish (Recommended)"; on A43, "Accept (Recommended)"; then, typed, verbatim: "I accept all the changes, bring up the most contensious ones for me to approve with your reccomendation", which covers the other 25. A53 to A58, added by sub-chats 286 to 288 in Codex's rounds 3 and 4, he accepted by card on 13 Dec 2026 (about 01:00 UTC), verbatim: "Accept all six (Recommended)". Written once stage 4 was on main (`604a9c5`), where A25 to A58 first stand, by drive 8, on his answer by card at about 02:50 UTC 13 Dec, verbatim: "Drive 8 does it now (Recommended)".
+**Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-11 — CORE-12 — Stage 4: the route panel's Line and Lead, mounted
 **Decision:** The route panel (`src/editor/panels/RoutePanel.tsx`) draws the
 catalogue's Line and Lead for the selected route above the scene's panel, ten
