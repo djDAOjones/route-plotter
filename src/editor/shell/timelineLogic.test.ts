@@ -8,7 +8,8 @@ import type { Project } from '../../adapters/io/format';
 import type { Opened } from '../../adapters/io/open';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { CATALOGUE, type Catalogue, type SceneFeature } from '../../features/catalogue';
-import { createTransport, type FrameSource } from '../../player/transport/transport';
+import { handMade } from '../../player/transport/standins';
+import { createTransport } from '../../player/transport/transport';
 import { createSlider } from '../kit/controls';
 import { setSceneSetting } from '../store/command';
 import { createStore } from '../store/store';
@@ -33,31 +34,6 @@ function twoStops(): Project {
 /** An empty scene: nothing to play, and Hold at end's 2,000 ms long. */
 function empty(): Project {
   return { scene: newScene(counter('empty')), images: [] };
-}
-
-/** A frame source a test runs by hand: `run` calls the frames booked now, at the time it is given. */
-function handMade() {
-  let next = 0;
-  const booked = new Map<number, (timeMs: number) => void>();
-  const source: FrameSource<number> = {
-    request: (callback) => {
-      next += 1;
-      booked.set(next, callback);
-      return next;
-    },
-    cancel: (handle) => {
-      booked.delete(handle);
-    },
-  };
-  return {
-    source,
-    booked: () => booked.size,
-    run(timeMs: number) {
-      const due = [...booked.values()];
-      booked.clear();
-      for (const callback of due) callback(timeMs);
-    },
-  };
 }
 
 /** The real catalogue and one scene module more that ends at 0 and counts each time it is asked: once a build. */

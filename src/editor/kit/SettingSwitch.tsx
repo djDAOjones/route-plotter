@@ -2,9 +2,13 @@
 // that is on or off, thin over choices.ts: it shows the setting, read each time it draws, and a press is one step. With
 // none to show it says so in place of "On"/"Off" ("Mixed" for stops that differ, a press then sets them all; "Not
 // available", held, when there is nothing to change), never Off; a refused press shows the refusal's words.
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { createToggle, heldOf, heldWords, refusalOf } from './choices';
+// CORE-12, stage 4 (the owner's objection to CORE-12.A13, 10 Dec 2026, "Object: speak it (Recommended)"): and says them
+// once in the shell's one status region, through the announcer the panel hands down to its number fields
+// (`FieldAnnouncer`), as a field says its own (`pressSwitch`, choices.ts; CORE-12.A40, A41).
+import { useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
+import { createToggle, heldOf, heldWords, pressSwitch } from './choices';
 import type { Setting } from './controls';
+import { FieldAnnouncer } from './SettingField';
 import { Switch } from './Switch';
 
 export interface SettingSwitchProps {
@@ -23,6 +27,7 @@ export function SettingSwitch({ id, labelText, help, setting }: SettingSwitchPro
   const held = useSyncExternalStore(subscribe, read, read);
   const on = held.value;
   const [problem, setProblem] = useState<string | null>(null);
+  const announce = useContext(FieldAnnouncer);
   const state = on === undefined ? heldWords(held) : undefined;
   return (
     <Switch
@@ -33,7 +38,7 @@ export function SettingSwitch({ id, labelText, help, setting }: SettingSwitchPro
       state={state}
       disabled={on === undefined && !held.mixed}
       problem={problem}
-      onChange={(next) => setProblem(refusalOf(toggle.set(next)))}
+      onChange={(next) => setProblem(pressSwitch(toggle, next, problem, announce))}
     />
   );
 }

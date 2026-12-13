@@ -8,6 +8,18 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## The 5.1.0 trial — the owner's word of 2026-12-05
+
+- TRIAL-01 — the first week of landing and driving is read, ended by the owner two days early: 4 shipped items, below the count of ten; 14 owner stops, 3.5 an item against the fortnight before's 1.6; 16 chats he started, 4.0 an item, with no baseline; what could not be counted said beside them, by pull request (2026-12-11) — see decisions
+
+## pm-skills 5.1.4 — the owner's word of 2026-12-09
+
+- REFRESH-514 — the project runs pm-skills 5.1.4, canon's build 07dc1f5: the stamp and five tools replaced (the landing, settings generator, ledger, migration and drive tools), the accessibility pack's four tools kept by decision, nothing under project/ written and no settings file, by pull request (2026-12-09) — see decisions
+
+## pm-skills 5.1.3 — the owner's word of 2026-12-08
+
+- REFRESH-513 — the project runs pm-skills 5.1.3, canon's tag v5.1.3 at f8b926e: the stamp and the settings generator replaced, the Claude settings as that generator writes them, rules added and none removed, nothing under project/ written, by pull request (2026-12-08) — see decisions
+
 ## pm-skills 5.1.2 — the owner's word of 2026-12-08
 
 - REFRESH-512 — the project runs pm-skills 5.1.2, canon's tag v5.1.2 at e379b2e: seven files replaced (the landing, drive, ledger and check tools, the close and drive verbs, the stamp), the accessibility pack's four tools kept by decision, nothing under project/ written, by pull request (2026-12-08) — see decisions
@@ -37,6 +49,8 @@
 - CORE-15 — long routes play smoothly in the editor: 60 frames a second at 1,000 stops and no gap over 33.4 ms at 10,000, plain or wavy, in four stages; each wavy or randomised line keeps its own samples while its stops stay put (D316); the route limit and the file limit agree, by pull request (2026-12-04) — see decisions
 - CORE-14 — a label fades over half a second of the lead's moving, whatever the pauses: the fade is worked on the walk's moving time (D318), so a straight route's label fades over 500 ms with or without pauses, the review's walk 500 ms where v3 gave 312, and a route with no pause as before, by pull request (2026-12-04) — see decisions
 - CORE-18 — the slider's four planted faults run in every accessibility check and must each fail: a faint knob, a knob drawn away from its value, a fill that ignores its variable and a bubble shown on hover or focus, each a known-bad test that lets the run pass only while it fails for its own fault, and the real slider passes the same checks; about 34 s of test time added; nothing in the app changed, by pull request (2026-12-04) — see decisions
+- TST-18 — the drawing property's limits test, about 2.6 s alone, has a 60 s timeout, so a loaded machine no longer fails it by chance; no case, run count or assertion changed, by pull request (2026-12-09) — see decisions
+- DEF-102 — Open's refusal stays readable with colours forced: a Canvas box with its words, edge, icon and Close's cross in CanvasText and its Close ring on that box, read plain and forced in a light and a dark scheme, as autosave's notice is, by pull request (2026-12-13) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 

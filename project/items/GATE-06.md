@@ -23,7 +23,7 @@ Open question: None.
 
 ## Context and sources
 
-- [The decisions](../decisions.md): GATE-06, which files and builds this item (D312)
+- [The decisions](../decisions-2026-12.md): GATE-06, which files and builds this item (D312)
 - `src/editor/canvas/gesture.property.test.ts`: the gesture property
 - `src/core/model/commands/graph.property.test.ts`: the graph property
 - `tests/a11y/project.mjs`: the-echo journey's checks

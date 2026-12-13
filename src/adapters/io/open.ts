@@ -16,14 +16,14 @@ import type { Decode } from './images';
 import { parseProjectJson } from './json';
 import { ARCHIVE_LIMITS, IMAGE_LIMITS } from './limits';
 import { newBudget, preflight, readEntry } from './preflight';
-import { WORDS } from './words';
+import { REFUSAL, WORDS } from './words';
 import type { Problem, Refusal } from './words';
 
 export type Opened = { readonly ok: true; readonly project: Project } | { readonly ok: false; readonly refusal: Refusal };
 
 const refused = (refusal: Refusal): Opened => ({ ok: false, refusal });
-const unsafe = (why: string) => refused({ reason: 'unsafe', message: WORDS.openedUnsafe(why) });
-const tooLarge = (what: string) => refused({ reason: 'too-large', message: WORDS.openedTooLarge(what) });
+const unsafe = (why: string) => refused(REFUSAL.openedUnsafe(why));
+const tooLarge = (what: string) => refused(REFUSAL.openedTooLarge(what));
 const MB = (bytes: number) => `${bytes / (1024 * 1024)} MB`;
 
 async function stages(bytes: Uint8Array, decode: Decode): Promise<Opened> {
@@ -39,7 +39,7 @@ async function stages(bytes: Uint8Array, decode: Decode): Promise<Opened> {
 
   const budget = newBudget();
   const json = zip.file(PROJECT_FILE_NAME);
-  if (json === null || json.dir) return refused({ reason: 'not-a-project', message: WORDS.openedNotAProject });
+  if (json === null || json.dir) return refused(REFUSAL.openedNotAProject());
   const jsonBytes = await readEntry(json, ARCHIVE_LIMITS.projectJsonBytes, budget);
   if (jsonBytes === null) return tooLarge(`its routes and settings take more than ${MB(ARCHIVE_LIMITS.projectJsonBytes)}`);
   const parsed = parseProjectJson(jsonBytes);

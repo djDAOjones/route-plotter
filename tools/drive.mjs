@@ -8,7 +8,8 @@
 // A session that drives the backlog (verbs/drive.md) asks this tool what to do next and acts on its last line. The tool
 // holds what words cannot: which item is next, every count and every brake, and the steps of a park. It runs inside a
 // client's sandbox: it reads the checkout and Git's own directory, may run the profile's gate, and never reads or writes
-// a remote. What is on origin it knows from the remote-tracking refs and from what `tools/land.mjs land` wrote into the
+// a remote. Where the profile's Sandbox line lets the gate out (3.30), the generated settings let `next`, which runs it
+// before any work, out with it; `park` stays inside. What is on origin it knows from the remote-tracking refs and from what `tools/land.mjs land` wrote into the
 // run's state once it had seen origin itself.
 // start records the run: the default branch's head as the remote-tracking ref holds it, and the phase to begin from.
 // next names the next item, or says why the run starts none. Before it names anything it holds the checkout to the

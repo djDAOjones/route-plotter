@@ -9,6 +9,15 @@
 // lets the session go, still saved, once any write in hand has landed. Nothing here is drawn yet: stage 3 and the
 // shell read `read()` and `subscribe`. The time a write is saved at is read from `now`, and the delay runs on `timer`,
 // both handed in, so the tests run with neither a clock nor a real timer.
+//
+// CORE-09 stage 3 (sub-chat 265) adds two things. A listener is called in its own `try`, as the opener's are: `change`
+// runs inside the chain of writes and inside `ready`, so one listener that threw rejected the chain, and no later step
+// was written and `stop()` rejected (sub-chat 261's review). And `still(work)`, for the offer's Restore, which changes
+// the session the tab writes: what waits is written first, into the session the tab still has; `work` then runs with
+// no write made or timed (a step meanwhile waits, marked); then autosave goes on, writing what waits, if anything does.
+//
+// Sub-chat 267 (CORE-09.A7): a project opened as changed (a restore: store.ts) sets the mark instead of clearing it, and
+// still drops the write not yet made and schedules none: the restored session's record holds that project already.
 import { openDatabase } from '../../adapters/storage/indexeddb';
 import { createRecovery, type Recovery } from '../../adapters/storage/recovery';
 import type { Decode } from '../../adapters/io/images';
@@ -27,7 +36,7 @@ export const AUTOSAVE_WORDS = {
 
 /** What the shell and stage 3 read: whether the project changed since it was opened or saved, and any problem. */
 interface AutosaveState {
-  /** Changed since the project was opened or last saved to file (DEF-66). */
+  /** Changed since the project was opened from a file or last saved to file (DEF-66); a restored project reads changed. */
   readonly changed: boolean;
   /** Why changes are not being kept in the browser, in words a user can read; null while they are. */
   readonly problem: string | null;
@@ -39,12 +48,17 @@ export interface Autosave {
   subscribe(listener: () => void): () => void;
   /** The project was saved to file: the mark is cleared until the next step. */
   saved(): void;
+  /**
+   * Runs `work` with autosave still: what waits is written first, then no write is made or timed until `work` settles
+   * (a step meanwhile waits). Settles as `work` does.
+   */
+  still<T>(work: () => Promise<T>): Promise<T>;
   /** Ends the timer, hears no more steps, and lets the session go once any write in hand has landed. */
   stop(): Promise<void>;
 }
 
-/** The part of the browser's timers autosave uses. */
-interface Timer<Handle> {
+/** The part of the browser's timers autosave and the offer use. */
+export interface Timer<Handle> {
   set(call: () => void, ms: number): Handle;
   clear(handle: Handle): void;
 }
@@ -74,7 +88,15 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
     const made = { ...state, ...next };
     if (made.changed === state.changed && made.problem === state.problem) return;
     state = Object.freeze(made);
-    for (const listener of [...listeners]) listener.call();
+    for (const listener of [...listeners]) {
+      // A listener's throw is dropped: the state is written already, the others must still be told, and a throw here
+      // would reject the chain of writes (or `ready`) and so stop every later autosave.
+      try {
+        listener.call();
+      } catch {
+        // dropped
+      }
+    }
   };
 
   /** Recovery with this tab's session taken, or null (and the problem said) when it cannot be. */
@@ -98,6 +120,9 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
     if (handle !== null) timer.clear(handle);
     handle = null;
   };
+
+  /** How many `still` calls are running: while any is, no write is timed. */
+  let stilled = 0;
 
   const flush = () => {
     handle = null;
@@ -123,12 +148,12 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
     if (heard.kind === 'open') {
       cancel();
       pending = null;
-      change({ changed: false });
+      change({ changed: heard.changed });
       return;
     }
     pending = heard.after.project;
     cancel();
-    handle = timer.set(flush, delay);
+    if (stilled === 0) handle = timer.set(flush, delay);
     change({ changed: true });
   });
 
@@ -143,6 +168,18 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
     },
     saved: () => {
       change({ changed: false });
+    },
+    still: async (work) => {
+      stilled += 1;
+      cancel();
+      flush();
+      try {
+        await written;
+        return await work();
+      } finally {
+        stilled -= 1;
+        if (stilled === 0 && pending !== null && !stopped && handle === null) handle = timer.set(flush, delay);
+      }
     },
     stop: async () => {
       if (stopped) return written;

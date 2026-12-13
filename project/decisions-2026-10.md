@@ -1034,3 +1034,545 @@ part advance; CROWD-08 remains open for E–G.
 **Supersedes:** none
 
 **Deferred:** none
+
+## 2026-10-21 — V31-UPGRADE — The project runs pm-next v3.1: tools, verbs and the start-notice hook replaced as a set, the record kept
+
+**Decision:** the project runs pm-next v3.1 (PM-Skills lab b5c6f4b) from the commit carrying this entry — its twelve tools and four verbs, the item schema's Now section, the start notice as a third session hook — and, each in a commit of its own after it, the wish lines take permanent IDs, each trajectory phase goes oldest first, and the WCAG 2.2 AAA digest takes v3's repair; because the owner's relayed word of 2026-10-21 approved v3.1 and asked for the upgrade, after this project's day-21 reading was sealed.
+
+**Rationale:** The lab's V31-FIELD-2, by v3.1's upgrade route (lab/next-v31/CHANGELOG.md, "Existing installations — v3 to v3.1", and the lab's V31-DEPLOY procedure). The archived decisions and their index moved beside decisions.md in a commit of its own (27c6f1e: project/decisions-2026-10.md, project/archive-index.md, no byte changed, no entry archived or pruned) and v3.1's migrate tool was committed alone (b8c64e6), both before the snapshot, which refuses chunks under project/archive/. The snapshot at b8c64e6, against the pinned build 155f145: 1112 tracked files; 54 open and 58 shipped lines, 103 decision entries, 137 wish lines, 95 item files, 5 digests, 2 archive files. Its inventory, project/migration/upgrade-v3.1.json, sits beside the canon migration's inventory and census, kept byte for byte. `node tools/migrate.mjs --verify --upgrade v3.1` before the commit: migrate: 0 failure(s), 2 warning(s) — that no commit was named yet, and that .claude/settings.json changed, the hook merge this route calls for, on the owner's word below. project/items/_schema.md was v3's unedited copy and takes v3.1's (V31-NOW). `node tools/harness.mjs --hooks-only --harness claude` merged the start notice (tools/handover.mjs on SessionStart startup and clear) into .claude/settings.json as a third group, every other setting kept; .claude/settings.intake.json, for intake only, is unchanged. The Session line stays at 200k. The comments in wish-list.md, decisions.md and trajectory.md now state v3.1's wish-line form, the archive's place and the order within a phase; structure.md's tools and verbs rows name v3.1's set. The profile, rules file and brief are unchanged and keep the owner's signatures; the profile's Gate line, "the v3 checker", still names the v3 family's checker, and a wording correction is proposed to the owner in the pull request. The 55 live entries stay over the budget of 45: archiving is on the owner's word (the rules file), and the upgrade moves no entry. Between this commit and the stamp, v3.1's checker fails each of the 137 unstamped wish lines, as V31-WISH-IDS's note foresees. This entry supersedes the intake's in its build clause only, "pm-next v3's (PM-Skills-lab commit 155f145)"; the rest of it stands. Authority: the owner's words of 2026-10-21 in the lab's orchestrator chat, relayed and not seen by him in this chat: "I approve all the 3.1 aspects and want AI to proceed through to the upgrade as much as possible, proceeding on the basi of recommendations." (01:05 BST) and "you have permission for everything including model changes, proceed" (about 01:10). The pull request is his to merge. Local edits, each disposed:
+
+- Migration edit: tools/migrate.mjs — re-applied — v3.1's copy, committed alone before the snapshot
+
+**Supersedes:** 2026-10-01 — INTAKE — Route Plotter adopts pm-next v3 from canon 4.7.0
+
+**Deferred:** none
+
+## 2026-10-19 — REL-726 — v3.3.726 publishes Background → Show image
+
+**Decision:** v3.3.726 publishes UI-08's Background → Show image on the owner's call; the player changes, so the owner's MP4 and HTML saved-file check is owed for this release.
+
+**Rationale:**
+- **The owner's words, verbatim:** "https://djdaojones.github.io/route-plotter/ is still missing the hide background toggle" (2026-10-19), then, offered the release, "Release v3.3.726 now. I've paused OneDrive syncing and the Mac is plugged in."
+- **Why it was missing:** PR #160 merged at 15:21 UTC, and a merge does not release (`DEV-INFRASTRUCTURE.md` → Deployment), so Pages served v3.3.725's `docs/` until this release.
+- **Source:** PR #160, squash merge 5df463e8d481b474d2c8cc5ed1ca8cab5a9a6f17 of final head fac7713; pull_request Verify 39277077754 and push Verify 39276962667 on the head and main push Verify 39277148335 on the merge succeeded.
+- **Release:** from the `route-plotter/` working clone on clean main 5df463e matching origin/main, Pages source main /docs built at 5df463e, rollback tag rollback-v3.3.725-5df463e pushed. release.sh's gate passed (203 files, 4,385 passed, 2 todo; check 0 failures, 2 warnings) and its dry-run passed. Its `npm run push` then failed its own check and pushed nothing: the Mac slept, lid closed on battery, from 17:14 to 18:01 BST, and seven tests in `tests/networkBudget.test.js` and `tests/staleRouteState.test.js` timed out (up to 909,089 ms against 10,000); main, origin/main and Pages stayed at 5df463e. release-from-push.sh on the same SHA re-ran the dry-run and `npm run push`, which passed its full check (203 files, 4,385 passed, 2 todo; restartSafety; build) and pushed deploy c1690c6 "chore: deploy v3.3.726", which changes `docs/app.js`, its map, `docs/index.html`, `docs/meta.json`, `docs/player.js`, `docs/styles/main.css`, the five example ZIPs and `version.json`.
+- **Publication:** main-branch Verify 39297723567 and the Pages build, deploy and report checks succeeded; github-pages deployment 7180856432 reached c1690c6; the published comparison of every file under docs/ was match 24, mismatch 0, errors 0. Three of the script's status polls could not reach api.github.com and were retried.
+- **Live,** after clearing localStorage, sessionStorage and IndexedDB, in the browser pane with a 1280×800 viewport emulated: the title shows v3.3.726 and Help "Version 3.3.726"; Open day played to 3,002 ms and on to its end (1,442 frames) with no queued frame; MP4 9,819,817 bytes, 1920×1080, 29.03 s (v3.3.725's size); HTML 2,070,772 bytes carrying the project, the CSP and the exact live player; no failed resource. Match day (1,827,679 bytes; 180, 938 and 117 dots; 35.4 s), Reform riot, 1831 (1,821,528 bytes; 132 to 480 dots; 24 s), Site walk and Signal flow open with the image shown. Each example ZIP is 5 to 8 bytes smaller: unzipped against v3.3.725's, its background is byte-identical and `project.json` loses only `exportSettings.pathOnly: false`, which UI-08 no longer writes.
+- **Show image, live,** on Open day: the Background card's Show image starts ticked, as does Include in export → Background image, and unticking it unticks both and sets `background.hidden`. Shown, the editor draws the image once (97,525 colours on its 1,404×790 canvas); hidden, it draws no image (839 colours, one colour on 95 %). Video exports driven through the app's own `exportVideo`, with the encoder replaced by one that reads the canvas at 25 %, 50 % and the end: hidden, no frame draws the image (707 to 761 colours, one colour on about 95 %); shown, every frame draws it once (106,084 to 135,698 colours). A real hidden MP4 (2,814,048 bytes, 1920×1080, 29.03 s, the size of v3.3.725's path-only MP4) decodes at its middle and at 90 % to one colour on 94 % of the frame. The hidden HTML export (483,876 bytes) carries the project, the CSP and `background.imageSize` 2,914×2,061, the image's own, and no background image; the shown one (2,070,772 bytes) embeds it as `__ROUTE_PLOTTER_BG__` (1,586,916 base64 characters); the one image both carry is the player's own bundled PNG. Ticked again, the editor redraws pixel-identical to before the hide; a hide is one undo step. The check's first run failed three checks on its own faults (spreading 100,000+ colour counts into `Math.max` overflowed the stack on map frames, which `exportVideo` caught, and two thresholds); fixed and rerun on a fresh load, all 12 passed. The console's only errors are that first run's three "Video export failed: RangeError" lines from the replaced encoder.
+- This answers UI-08's wish line in part, in the page: an MP4 shows a flat field where the image was. A WebM, and a saved HTML export with the image left out opened from disk, are still unchecked, and so is the owner's saved-file check (a wish line).
+- Annotated tag v3.3.726 (3c8a299) at deploy c1690c6c9782fea240bb0be2ef37712438b6daec.
+- House conventions: positive publication evidence and one owning record per fact; these browser checks do not replace the owner's saved-file check.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-19 — UI-08 — Background → Show image hides the background everywhere, one setting with the export checkbox
+
+**Decision:** On the owner's word, Background → Show image shows or hides the background image while editing, in playback and in MP4, WebM and HTML exports, Include in export → Background image follows it, and a save from before it opens shown; as the lead's reading of "keep code lean", for the owner to confirm, the one setting is saved as `background.hidden` and `exportSettings.pathOnly` is no longer read.
+
+**Rationale:**
+- **The owner's words, verbatim.** Filing, 2026-10-18: "for the backlog, the background section needs a toggle to hide the background - this could be the next feature added", then "Everywhere (Recommended)". The plan, 2026-10-19: the name, "Show image (Recommended)"; a save made with the export checkbox unticked, offered "Image hidden (Recommended)" and "Image shown": "image shown, but we need no backward compatibility, so keep code lean"; an HTML export with the image hidden: "Leave it out (Recommended)"; an image chosen while hidden: "Show it".
+- **Readings, proposed for the owner to confirm:** the setting is a new saved field and the old one is ignored on load and no longer written, so an old save opens shown with no migration code; the flip to shown when an image is chosen is an undo step of its own, so Undo hides the new image again and keeps it.
+- **Design:** one setter, `setBackgroundHidden` (`src/app/backgroundLoading.js`), behind one bus event, `background:hidden-change`, which both checkboxes send; `video:layers-change` is gone. A slider edit still inside its undo debounce is saved first, so it stays a step of its own. A video export draws every frame as Show image stood when it began, and a tick meanwhile shows once it ends, as DEF-53 does for a size. While hidden the renderer's background pass draws nothing, neither the image, its white margins, its tint nor a reveal mask, in every Reveal mode (Reveal's Hide still draws the tint). The image keeps its place, so a video export no longer clears it: DEF-100's placement holds by construction, and its clearing step is gone. A hidden image's HTML export embeds no background bytes, only `background.imageSize`, from which the player places everything. The undo entry and the load's baseline both carry `backgroundHidden`, byte for byte (CON-04). Clear All starts shown.
+- **UI:** a native checkbox labelled Show image in the Background card, between Zoom and Upload, its help on the label's hint, its row a 44 px target by the Path emphasis rule; Space is the checkbox's own. Design review gate: Carbon's checkbox, as Path casing and Include in export use it; Nielsen's consistency (one name per state) and user control (undo) most at risk; no AAA exception.
+- **Tests:** `tests/showImage.test.js` (22 cases) and two hidden-export cases, MP4 and WebM, in `tests/exportFraming.test.js`: no background call in any frame, the path layer call for call as with the image, the image kept. Each part of the build, removed in turn, fails at least one. Re-pointed from `exportSettings.pathOnly` to `background.hidden`: the authored-extras fixture's off-default; three finish-context tests that asserted the image cleared during a path-only export now assert it kept and hidden, and change the background zoom mid-export, so they still fail without the contexts' freeze; videoExportConcurrency's frame record reads the background the renderer is given. Control, event and snapshot goldens regenerated for the new control, event and field; draw goldens unchanged. They still draw no hidden export (the wish list's TST-17 line), now because their harness loads the background after the project, which shows it.
+- **Review:** gpt-6-astra (Codex CLI, high), read-only, r1 on 39bdf41: not yet. Taken: a pending slider edit was folded into the toggle's undo step (blocking); a tick during a running export changed its later frames; this heading's close lacked rule 11's record; the Decision line and criteria put the lead's readings under the owner's word; the re-pointed finish-context tests no longer challenged the freeze.
+- **Phase close** (rule 11): "Next feature — the owner's word of 2026-10-18" held UI-08 alone, which this closes. Asked what is built next (offered DEF-15, REFACTOR-01, or leaving it open), the owner, verbatim: "we stop dev for now. close everything out cleanly, merge and commit as appropiate, and close out chats". So no next item is named; it waits on his word.
+- **Recall, local** (verbs/recall.md), 8/8, answers produced before the result was written: (1) the last four shipped: UI-08, DEF-99, DEF-100, EX-03, as the trajectory reader takes them, each phase's last line first (`project/trajectory.md`, under Next feature, Export framing and The built-in examples; EX-03's line moves below EX-02's for it, as CROWD-08's close moved its own); (2) one decision: this one, one setting, because the owner picked "Everywhere" with the export checkbox following; (3) deferred: none here; the backlog's `— (from: …)` lines and `project/wish-list.md`'s open lines, two of them UI-08's; (4) no next item: development stops on the owner's word above.
+- Untested in a real browser: an MP4 or WebM where the image was, and a saved HTML export with the image left out, opened from disk (a wish line).
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-19 — REL-725 — v3.3.725 publishes the video export framing fixes
+
+**Decision:** v3.3.725 publishes DEF-99's and DEF-100's video export framing on the owner's call; the player changes, so the owner's MP4 and HTML saved-file check is owed for this release.
+
+**Rationale:**
+- **The owner's words, verbatim:** "CI on #158 is green now. Merge it and fast-forward my checkout." (2026-10-19), then "Release v3.3.725 now. I've paused OneDrive syncing."
+- **Source:** PR #158, squash merge c5f707aad05a5e9c05c7f22f19aacf356b437908, whose tree is the final head 04e94402eb7ee2f84e7d166c1c409ddfee10840a's; independent gpt-6-astra review approved 8773e1e in round 2 and both conflict merges in round 3 (the diff equal to 8773e1e's); pull_request Verify 39232154623 and push Verify 39232147556 on the head and main push Verify 39237394562 on the merge succeeded. Main also carries UI-08's filing (7308885, record only) and REL-724's record (382b8b0).
+- **Release:** from the `route-plotter/` working clone on clean main c5f707a matching origin/main, Pages source main /docs built at c5f707a, rollback tag rollback-v3.3.724-c5f707a pushed. release.sh's gate passed (202 files, 4,361 passed, 2 todo; check 0 failures, 2 warnings); its dry-run passed; npm run push passed its own full check on main's commit (202 files, 4,361 passed, 2 todo; restartSafety; build) and pushed deploy 3f3c2da "chore: deploy v3.3.725", which changes `docs/app.js`, its map, `docs/index.html`, `docs/meta.json`, `docs/player.js` and `version.json`.
+- **Publication:** main-branch Verify 39248792160 and the Pages build, deploy and report checks succeeded; github-pages deployment 7173173748 reached 3f3c2da; the published comparison of every file under docs/ was match 24, mismatch 0, errors 0.
+- **Live,** after clearing localStorage, sessionStorage and IndexedDB, in a hidden browser pane with a 1280×800 viewport emulated: the title shows v3.3.725; Open day played to 3,002 ms and on to its end with no queued frame; MP4 9,819,817 bytes, 1920×1080, 29.03 s (the same size as v3.3.724's, as an unzoomed export with its background should be); HTML 2,070,480 bytes carrying the project, the CSP and the exact live player; no failed resource. Match day (1,827,687 bytes; 180, 938 and 117 dots; 35.4 s) and Reform riot, 1831 (1,821,536 bytes; 132 to 480 dots) are unchanged; a first fetch of the Match day archive failed in the pane once and passed on retry.
+- **The fixes, live,** on Open day with waypoint 3 selected and Camera movement off, exports driven through the app's own `exportVideo` with the encoder replaced by one that reads the canvas at 25 %, 50 % and the end: a path-only export places the image where the export with its background does (1,527 × 1,080 at x 196.5) and draws its route across x 292–1,468, y 214–725 of the 1,920 × 1,080 frame. On v3.3.724, checked the same way before the release, it used the display's placement (558 × 395 at x 71.8) and drew in the top-left 588 × 293. With the editor zoomed to 7.59× by five wheel steps, the renderer gets no viewport, path-only frames are pixel-identical to the 1× export's, and the editor keeps its zoom and pan. A real path-only MP4 from the zoomed editor (2,814,048 bytes, 1920×1080, 29.03 s) decodes at 17.4 s to the same drawn area. Frames with the background drawn from the zoomed editor match the 1× frames too, except for the first export after the project opens: its middle frame's background differs from every later export's, zoomed or not, in 524,329 pixels by up to 84 levels; later exports at 1× and zoomed are pixel-identical. That is a wish line, not DEF-99, as is the owner's saved-file check.
+- Annotated tag v3.3.725 (df39de7) at deploy 3f3c2da3be4616f9e975ae93d5dd3d67c38a88bf.
+- House conventions: positive publication evidence and one owning record per fact; these browser checks do not replace the owner's saved-file check.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-19 — REL-724 — v3.3.724 publishes the Match day upgrade
+
+**Decision:** v3.3.724 publishes EX-03's Match day upgrade on the owner's call; only the example definitions changed and the player is byte-identical to v3.3.723's, so no saved-file check is owed.
+
+**Rationale:**
+- **The owner's words, verbatim:** "can we commit / merge" (2026-10-18, after "Once CI is green I'll decide on merge and release."), then "Release v3.3.724 now. I've paused OneDrive syncing." and "I am going to be, so need to you conclude gateless. stop at 01:30 gmt if not done".
+- **Source:** PR #155, squash merge c2a6072186f05cf257c1e725b617aa0c3dc0ca8a, whose tree is the reviewed head 088d5124fbc749c22da2a5950d611714cd74ef44's; independent gpt-6-astra xhigh round 1 approved the same tree; pull_request Verify 39163149154 and push Verify 39163111877 on the head and main push Verify 39169575115 on the merge succeeded.
+- **Release:** from the `route-plotter/` working clone on clean main c2a6072 matching origin/main, Pages source main /docs built at c2a6072, rollback tag rollback-v3.3.723-c2a6072 pushed. release.sh's separate gate was not repeated: the identical tree had passed the full gate on 2026-10-18 (201 files, 4,357 passed, 2 todo), and the session read the owner's 01:30 stop as leaving no room for a second one behind another session's gate, so the resume script ran under the gate lock. Its dry-run passed, npm run push passed its own full check on main's commit (201 files, 4,357 passed, 2 todo; restartSafety; build) and pushed deploy a0256ff "chore: deploy v3.3.724".
+- **Publication:** main-branch Verify 39175594435 and the Pages build, deploy and report checks succeeded; github-pages deployment 7162188451 reached a0256ff; the published comparison of every file under docs/ was match 24, mismatch 0, errors 0.
+- **Live,** after clearing localStorage, sessionStorage and IndexedDB, in a hidden browser pane with a 1280×800 viewport emulated (hidden, it is 0×0 and a route has no duration): the title shows v3.3.724; Open day played to 3,002 ms and on to its end with no queued frame; MP4 9,819,817 bytes, 1920×1080, 29.03 s; HTML 2,070,460 bytes carrying the project, the CSP and the exact live player; no failed resource. Match day opens from File → Example projects: archive served 200 (1,827,687 bytes, as built from the merge), eight crowds on the 3,371-pixel aerial, Play available, its 30 s base timeline playing 35.4 s; 180 fans wait at the pubs at the start, 938 dots are out at the half, and the 117 seated fans remain at the end. Reform riot, 1831 is unchanged (1,821,536 bytes; 132 to 480 dots).
+- Annotated tag v3.3.724 (b5b64b4) at deploy a0256ff3c524b8bae1f8487fd5cb4d0ceb023108.
+- House conventions: positive publication evidence and one owning record per fact.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-18 — DEF-99 — Video exports frame at their own size, with no editor zoom and path-only placed for the export
+
+**Decision:** On the owner's word, two faults in his Match day MP4s are filed and fixed: a video export draws no editor zoom (DEF-99), and a path-only export hides the background only once the canvas has the export size (DEF-100).
+
+**Items:** DEF-99, DEF-100
+
+**Rationale:**
+- **The owner's words, 2026-10-18, verbatim:** "exports and playback of the football example are coming out weird", with two MP4s; then "Yes, file both as defects and fix them in a scratch clone with a path-only test; stop before pushing or opening a PR."
+- Both MP4s run 27.8 s, Match day's 25.77 s and the export's 2 s start buffer, so they are v3.3.723's; EX-03 (merged as c2a6072, live in v3.3.724) changes only the example, so v3.3.724 carries both faults too.
+- **DEF-99:** the render state gave export frames the editor's viewport, and `_calculateCameraState` dropped the camera under it (DEF-61). In export mode the render state now carries no viewport and the camera stands, as the HTML export's player has always framed. DEF-61 recorded that export mode keeps the author's viewport but decided nothing on whether it should, and its three export checks pinned that framing. Asked whether a video exported while zoomed should ignore the zoom or copy it, the owner picked "Ignore the zoom (Recommended)"; those checks now expect the camera, as at 1×, the map, mask and route still under one transform.
+- **DEF-100:** `exportVideo` cleared the image before `_enterExportMode`, which refits the image only while there is one; the image is now cleared after it.
+- `tests/exportFraming.test.js`: four cases, with text labels on, all failing before the fix; the camera-on case also fails without the `camera.js` change alone. A clock moving 2 s a read lets two apps' camera-on exports match call for call (TST-09's wall-clock zoom limit).
+- Codex r1 asked for the DEF-61 checks, labels in the tests, a visible camera check, a narrower DEF-100 claim and wish lines for open questions; all taken.
+- What looked weird in playback is not yet known: asked, unanswered, a wish line. So is a selected waypoint's selection box drawn into exports.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-18 — UI-08 — A toggle to hide the background is filed as the next feature, and the backlog budget rises to 1,100 words for now
+
+**Decision:** On the owner's word, UI-08, a toggle in the Background card that hides the background while editing, in playback and in exports, is filed at the top of Current as the next feature; the backlog's hard budget rises from 1,000 to 1,100 words for now, also on the owner's word, so that the filing fits.
+
+**Rationale:**
+- **The owner's words, 2026-10-18, verbatim:** "for the backlog, the background section needs a toggle to hide the background - this could be the next feature added". Picks: "Everywhere (Recommended)", for one switch that hides the image while editing, in playback and in exports, with the export checkbox following it; "Top of Current (Recommended)". On the budget, at 988 of 1,000 words before this filing: "temporarily raise to 1100".
+- **Placement:** a heading of its own, "Next feature — the owner's word of 2026-10-18", above Phase 2. Phase 2 and Phase 3 keep their items and order; EX-03 (PR #155) is unchanged.
+- **Budget:** the profile's Budget line changes above the signature by this decision, as the checker's escalation requires ("a budget the project cannot meet is raised by the owner's recorded decision"). When it returns to 1,000 is not decided; the item file holds the filing session's proposal.
+- The item's criteria and design are the filing session's proposals in `project/items/UI-08.md`, for a plan to settle with the owner.
+
+**Supersedes:** none
+
+**Deferred:** UI-08
+
+## 2026-10-18 — EX-03 — Match day gets solid dots and fans from all over
+
+**Decision:** On the owner's word, Match day's dots double to 0.15 so they read as solid, each stand seats as many fans as fit and walks the rest in, and fans arrive from every direction and kind of transit, including pubs, park and ride and cycle paths.
+
+**Rationale:**
+- **The owner's words, 2026-10-18, verbatim:** "alrighty, the demos need an upgrade. lets start with the football dots. these need to be more solid (less transparent), and gather at the stadium from all over, such as town square, train station, all directions of transit". His picks: "Bigger + walk-in fans (Recommended)"; arrivals "City centre", "Rail, tram and bus", "On foot, every edge" and "Cars and coaches", then "Park and ride, bikes" and "and pubs!".
+- **The filing session's readings, for the owner to confirm:** the dots were never drawn transparent (the renderer fills them opaque), so "more solid" means larger; the park-and-ride drop-off, pubs, cycle routes and bike racks are illustrative places; walkers who cross Trent Bridge leave the map at its approach and arrive by the Trent Bridge Entry.
+- Built from CROWD-08's parts only. Disappear dots take no seat, so each stand pairs a Collect emitter sized to its capacity with a larger Disappear one; every Finish area still seats all the dots that collect there.
+- Reform riot, 1831 is unchanged; the owner's next demo upgrade gets a wish line.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-18 — REL-723 — v3.3.723 publishes the Match day and Reform riot, 1831 examples
+
+**Decision:** v3.3.723 publishes EX-02's two example projects on the owner's call; only the example definitions changed and the player is byte-identical to v3.3.722's, so no saved-file check is owed.
+
+**Rationale:**
+- **The owner's words, verbatim:** "CI is green on #153. Merge it and release v3.3.723." (2026-10-17), and after the second stop, "please see this through".
+- **Source:** PR #153, merge 79362925fdfeef195040b050f2640d26a98eecef, final head d72ebfa1b3b813d6ddad585be5b7cfd40c603574 (the merge's tree), independent gpt-6-astra xhigh round 2 approved, pull_request Verify 39058681590 and push Verify 39058652539 succeeded.
+- **Release:** from the `route-plotter/` working clone on clean main 7936292 matching origin/main, Pages source main /docs built at 7936292, rollback tag rollback-v3.3.722-7936292 pushed. Three attempts stopped before any commit, each on a time limit, not a wrong result, while other work loaded the Mac: the first gate (labelInName's shell test at 10.7 s against 10 s, another project's suite running), then npm run push's own check twice (three keyTable tests at 10.4–11.9 s when that suite restarted; goldenControls' "major" row at its 180 s limit during an OneDrive sync burst). The second attempt's gate had passed (201 files, 4,357 passed, 2 todo). With OneDrive syncing paused by the owner, npm run push passed its check (201 files, 4,357 passed, 2 todo; restartSafety; build) and pushed deploy 806713b "chore: deploy v3.3.723".
+- **Publication:** main-branch Verify 39083599338 and the Pages build, deploy and report checks succeeded; github-pages deployment 7147914039 reached 806713b; the published comparison of every file under docs/ was match 24, mismatch 0, errors 0.
+- **Live,** after clearing localStorage, sessionStorage and IndexedDB: the title shows v3.3.723; Open day played to 3,002 ms and on to its end with no queued frame; MP4 9,910,489 bytes, 1920×1080, 28.77 s; HTML 2,070,479 bytes carrying the project, the CSP and the exact live player; no failed resource. Both new examples open from File → Example projects: archives served 200 (1,823,409 and 1,821,536 bytes), the 3,371-pixel aerial, Play available; Match day goes from 0 to 543 dots, and the riot from 132 waiting in the square to 480.
+- Annotated tag v3.3.723 (4cdd645) at deploy 806713b99520bf69a606319ac98ad730a756e564.
+- The time limits that stopped this release get one wish line. House conventions: positive publication evidence and one owning record per fact.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-17 — EX-02 — Match day and Reform riot, 1831, join the example projects
+
+**Decision:** On the owner's word, two crowd-only example projects on the PARM aerial of Nottingham join File → Example projects, Match day (fans fill the City Ground's four stands from several routes) and Reform riot, 1831 (a mob passes through the Market Square to the Castle), and both archives are approved for publication.
+
+**Rationale:**
+- **The owner's words, 2026-10-17, verbatim:** "can you create some presets for the examples of crowds going to a football stadium and a mob narrative. the source imagery for the map is attached" and "these can be included in the current build"; "it's nottingham. the crowd should go to the city ground stands in the south. the mob should go through the square, which is the white area in the central north west"; "no wait, two presets. one for football crowds coming from multiple routes into the four stands. a completely different preset shows a historical mob scenario passing through the square". His picks: "1831 Reform riot (Recommended)", "Both bridges (Recommended)" and "Home red, away blue (Recommended)".
+- The attached map is a downscaled copy of the approved `images/PARM_Aerial.jpg`, whose full-size source has the same SHA-256, so no new image bytes are published. The two archives join `public-assets.json` and `.gitignore` on his word.
+- **The filing session's readings, for the owner to confirm:** "presets" are example projects, not an Add crowd offer; "included in the current build" approves publishing both archives and shipping them in the next v3.3 release; the stand outlines, routes, place names and the riot's history are the session's reading of the image, unchecked by a historian.
+- Both use CROWD-08's parts only (A, B, C, D, F, G). Every Finish area seats all its dots at the render reference, so no place is reused; dots are small because the stands are small at city scale.
+- CROWD-08 excluded presets from the MVP only; EX-01 stays blocked on the owner's direction. PLAN-4's presets wish line is retired, paid by these two examples; its unpaid part, offering them from Add crowd, stays as a wish line of its own.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-16 — CROWD-08 — All seven MVP parts shipped; phase closed
+
+**Decision:** CROWD-08's seven-part football and mob MVP is shipped and its
+phase closes; REFACTOR-01 remains first next because the owner put refactoring
+before v4, and the lead asks what comes next before starting it.
+
+**Rationale:** Reconciled against PLAN-4's list and every A–G acceptance section
+in project/items/CROWD-08.md: A crowds without a route shipped in v3.3.719 (PR
+#139, also DEF-84); B centred Start areas in v3.3.720 (PR #142); C
+arrival-ranked Finish areas in v3.3.721 (PR #144 and checked area-storage
+correction #145); D relative Entry weights (#147), E independent checked copies
+(#148), F Groups (#150), and G waiting/nearest-first Final whistle (#151) ship
+together in v3.3.722. Source PRs own design/code reviews, full gates,
+legacy/mutation proofs and committed browser/export evidence; REL-719 through
+REL-722 own publication. Both private football and mob scenes were exercised
+without publishing examples. Legacy off/inactive paths, additive persistence,
+separate per-emitter settings, finite lifecycle bounds and the Groups/Final
+whistle exclusion remain the recorded MVP limits. Carbon's native
+controls/helpers, Nielsen 3 and 9's reversible actions and actionable refusals,
+WCAG 2.2 AAA's 44 px targets/keyboard/focus/contrast, and house conventions'
+event ownership, persistence and tests were applied. REV-03/REV-05 still own
+manual assurance; the existing export wishes and general ZIP, layout and cache
+observations remain open, with no scope added. The new very long crowd-name
+observation gets one unjudged wish line.
+
+Before the owner’s v3.3.722 waiver, local recall on this reconciled record
+was first self-scored 8/8; independent record review R1 corrects it to
+7/8 (1,2,2,2). Its original answers, produced before writing the result, are
+retained: (1) project/trajectory.md → MVP and Ahead of
+Phase 2's last defects names CROWD-08, DEF-84, DEF-98 and DEF-94, newest first;
+(2) decisions.md → Part G: waiting crowds leave nearest first preserves seeded
+identities while ranking release slots, for the football leaving scene; (3)
+project/wish-list.md retains the 719/721/722 saved-file checks, presets/v4 area
+proposal and general ZIP/cache/layout observations, while backlog.md's
+REV-03/REV-05/EX-01 and defect lines retain their scope; (4) backlog.md → Next →
+After CROWD-08 names REFACTOR-01 before MERGE-01, because the 14 October
+REFACTOR-01 decision puts modularisation before v4. This is local recall, not a
+fresh-session handoff test. The earlier pre-close baseline was separate and is
+not this phase-close result. After the owner’s explicit 722 waiver changed the
+open checks, a separate local recheck was also self-scored 8/8 and is corrected
+to 7/8 (1,2,2,2). Its original answers, produced before its result write, are
+retained. Answers (1), (2) and (4) keep the same anchors;
+answer (3) now cites REL-722’s waiver and wish-list.md’s remaining 719/721 checks.
+Both corrected scores and original answers are retained in order. R1 found
+answer (1) partial in both rounds: DEF-94 should have been DEF-89 and the
+Phase 3 — Design reviews anchor was missing. tools/ledger.mjs reads the latest
+line of each phase first, so CROWD-08 now follows DEF-84 within the MVP phase;
+this restores the reader’s newest-first order without moving any prior item.
+After both R1 repairs, a separate local recall scored 8/8 (2,2,2,2), with
+answers produced before its result write: (1) the canonical trajectory reader
+now returns CROWD-08, DEF-84, DEF-98, DEF-89, under MVP, Ahead of Phase 2’s last
+defects and Phase 3 — Design reviews; (2) Part G’s decision explains seeded
+identities and nearest-first release for the football scene; (3) REL-722 and
+wish-list.md retain the 719/721 saved-file checks and all earlier open export
+wishes, including REL-703/REL-706; other deferred work remains in backlog.md; (4) backlog.md → Next and project/items/REFACTOR-01.md retain the
+owner’s refactor-before-v4 sequence and owner-decided plan. This third result
+has its own trajectory line and remains local. REFACTOR-01 is not begun; the
+lead asks what comes next.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-16 — REL-722 — v3.3.722 publishes CROWD-08 D–G together
+
+**Decision:** v3.3.722 publishes Entry weights, checked crowd duplication,
+Groups and Final whistle together under the owner's consolidated-release call.
+
+**Rationale:** The existing part decisions own their implementation choices.
+Each source merge matched its independently approved final source/PNG tree: D:
+PR #147, merge b0e883862e3e6982ef962a1a01b0aaea038cfe7d, final head
+6c8052912fa52234b816b8f382f0ba024b7b29a9, independent gpt-6-astra xhigh round 3
+approved, pull_request Verify 38726961801 succeeded; E: PR #148, merge
+6ba84d388816b4ff1e050b343bdaa9f6f0410456, final head
+a21a6d26704ea9812e3cd99c0aaa77188f52dcf0, independent gpt-6-astra xhigh round 3
+approved, pull_request Verify 38789757329 succeeded; F: PR #150, merge
+6650e7645dc8357190641837882484172500a5f3, final head
+ac5edb1b385e9a98afa6f0562cccec0a0a33807a, independent gpt-6-astra xhigh round 3
+approved, pull_request Verify 38844165787 succeeded; G: PR #151, merge
+5daf698687a3b98d6d31aebfeb138b3d4af9566a, final head
+69083409bb89718a0380d6e66272825bc869f469, independent gpt-6-astra xhigh round 1
+approved, pull_request Verify 38860680318 succeeded. The final combined
+runtime's local gate and both mandatory publication gates retained every test:
+201 test files, 4323 passing tests and 2 existing todos; shell/build/check
+passed, zero unhandled errors. Deploy 148de6114b3091179b20545bf9af5ccc232f1f99
+was pushed from clean matching main; main-branch Verify 38871256324 and Pages
+checks succeeded, github-pages deployment 7114094439 reached that SHA, and
+published comparison was match 22, mismatch 0, errors 0. The player is
+byte-identical to the final G committed archive; the app differs only in
+build.js's single build-time comment, with every other byte identical. Live
+checks after cleared localStorage, sessionStorage and IndexedDB, six-waypoint
+Open day played to 3002 ms and reached its end with zero queued frames; MP4
+9819817 bytes, 1920×1080, 29.033333 s, decoded frames differ in 7525 sampled
+pixels; original HTML 2070460 bytes carries CSP/project/exact live player and
+plays to exact end with moving pixels, no external resources or exceptions;
+rendered version stamp visible, no unexpected console/JS errors or failed
+application resources. Annotated tag v3.3.722 was pushed at that deploy SHA.
+Part G's PR owns 32 exact saved-ZIP reopens, five decoded moving MP4 variants
+with 131 matching normalised evaluations, the original current-player HTML
+reaching its exact end/idle, 37 inspected PNGs and the preserved failed attempts
+preceding successful corrections. These browser checks do not replace the
+separate owner saved-file check. After publication, the owner answered
+“Waive v3.3.722’s disk check”. That explicit waiver retires only v3.3.722's
+saved-file check. The existing v3.3.719 promise and v3.3.721 question stay
+pending; v3.3.720's earlier waiver remains limited to 720. House conventions: testing and persistence, positive publication
+evidence and one owning record per fact; no general accessibility assurance is
+claimed.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-16 — CROWD-08 — Part G: waiting crowds leave nearest first
+
+**Decision:** Final whistle shows seeded waiting dots from zero and assigns
+ordinary release slots nearest-first, with checked per-emitter Apply/Cancel.
+
+**Rationale:** These are the lead's MVP choices under the owner's Sol High
+D–G continuation, not new owner instructions. Fresh Astra xhigh approved the
+canonical design against the actual Part F merge, after preliminary review.
+The strict optional boolean defaults false and omits false from saved data.
+It acts on an emitter's own nonempty network with explicit Entries, every Entry
+carrying a Start area, and Disappear or Collect. Zero-length paths and stranded
+Entries remain valid. Inactive settings persist with a reason and an off escape;
+authored-on Final whistle suppresses Groups even while waiting is ineligible.
+
+Original dot indices retain D's Entry choice, B's sample, pace, junction hashes
+and drawing order. Intrinsic-image distance to each chosen Entry ranks dots,
+ties by index. The numerically sorted ordinary onset-fraction multiset is
+assigned by that rank, so variance and Busyness retain their distribution
+without reversing departures. Waiting has no sway. Negative instants are absent;
+at exactly zero the initial sample wins even for a zero-duration journey.
+At positive instants cumulative terminal time wins. No epsilon or artificial
+duration is added; the actual export callers retain their no-duration refusal.
+
+Every active waiting dot uses C/F's reference clock, including without a Finish
+area, across hosts, migration, load rollback and export freezes. B keeps its
+no-image aspect1 while C keeps reference packing. Active waiting reuses F's
+compact indexed true-arc routes independently per original dot; the new-G-only
+junction rounding/arc exception is explicit. Inactive motion stays exact. C
+ranks actual arrivals jointly across all emitter kinds; nonending bounded walks
+park without a place or scene extension. At20,000 full2048-hop routes, codes and
+checkpoints occupy92,320,000 typed bytes, excluding descriptors and other heap.
+Ranks and release slots are cached, with no per-frame ranking or route rebuild.
+
+A separate app method group owns waiting drafts and complete canonical loader,
+text, retained-background and ZIP-bound admission before mutation or undo flush.
+Acceptance records one undo/save. Waiting tokens bind actual identities and the
+accepted flag, separately from Groups serials. Eligibility is rechecked at Apply,
+preserving clearable pending-on drafts through prerequisite edits. Other-kind,
+cross-panel and hidden drafts refuse acceptance; duplication exempts neither
+and rechecks ownership after its asynchronous ZIP. Newer feedback remains owned.
+Carbon native fields/tokens, Nielsen visible status and recovery, WCAG AAA
+keyboard/targets/focus/checked submissions and house ownership/persistence/tests
+apply. Source verification belongs to the PR, combined publication to REL-722.
+This advances G; the whole item remains open until that publication and close.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-16 — CROWD-08 — Verify has room for the complete crowd suite
+
+**Decision:** Verify's job ceiling rises from 30 to 90 minutes so the complete
+crowd suite can finish on the hosted runner without dropping checks.
+
+**Rationale:** GitHub cancelled PR #150's Verify run `38829142491` on
+`35b480799c4f34c10e11312c83bfce5e35e23804` after 30 minutes, annotating
+“The job has exceeded the maximum execution time of 30m0s”. Its log records
+3,800 passing test rows across 139 files and no assertion failure before the
+cutoff; the complete local R3 gate passed 184 files and 4,187 tests. This is
+the lead's capacity adjustment under GATELESS-1 and the owner's continuation
+with all tests retained, not a new owner instruction. The ceiling gives the
+remaining storage cases and subsequent parts room; it does not make a run
+passing or extend any individual test timeout. Every test, assertion, fixture,
+canonical command, independent review and exact-head CI requirement remains.
+The earlier interrupted local R4 attempt is preserved and is not passing;
+the complete correction, configuration and record receive a fresh full gate.
+House conventions' truthful verification and behavioural testing rules apply.
+
+**Supersedes:** 2026-10-07 — DEF-81 — Verify gets 30 minutes, since the suite reached 15
+
+**Deferred:** none
+
+## 2026-10-15 — AI-01 — AI-editable saves are filed in Next as a medium-term feature
+
+**Decision:** On the owner's word, AI-01 is filed at the end of Next as a medium-term feature, so that authors can one day describe a scene and have a chat-based AI build or seed a save that the app then opens.
+
+**Rationale:**
+- **The owner's words, 2026-10-15, verbatim:** after asking how feasible it is "to export a save from route plotter, have an AI agent edit a file for you, and upload that back into the app", and hearing the filing session's analysis, he said "add to the backlog as a medium term future feature".
+- **Placement:** a heading of its own at the end of Next, "Medium term — the owner's word of 2026-10-15". The item's order among Next's items, its timing relative to MERGE-01 and its design are the filing session's proposals in the item file (`project/items/AI-01.md`), for a plan to settle with the owner.
+- CROWD-08, REFACTOR-01 and MERGE-01 are unchanged.
+
+**Supersedes:** none
+
+**Deferred:** AI-01
+
+## 2026-10-15 — CROWD-08 — Part F: shared group journeys and checked edits
+
+**Decision:** Groups share seeded choices, release and pace on a reference
+clock, while checked crowd edits prove whole-project ZIP headroom before mutation.
+
+**Rationale:** These are the lead's narrow MVP choices under PLAN-4 and the
+owner's instruction to continue D–G on Sol High with tests and independent
+reviews, then publish together. Independent Astra xhigh approved the design
+and the storage proof before implementation; approval of the code remains a
+separate requirement. Defaults are off, four dots and 2% width; strict size
+1–5,000 and finite width 0–20% persist additively, retaining inactive settings.
+Off, ineligible and configured-size1 keep the old movement and clocks.
+
+Each emitter's group index owns its Entry, release, pace and junction hashes;
+original member indices own start samples, sway and render identity. Actual
+members occupy a fixed row-major grid across and behind the front. Width is
+normalised Euclidean image distance, so a square looks rectangular on a
+nonsquare image. True arc distance pins canonical spline endpoints. A bounded
+chord normal narrows U-turns without normalising tiny chords. Members approach
+their staging places, wait for the last, lag along the network, then collapse
+at a terminal and take C's places in actual arrival order. Walking variation
+stops at collapse or nonterminal parking; a nonzero-sway phase step is explicit,
+not a promise of general formation continuity. Nonending walks park after the
+2,048-hop bound and do not extend the scene or count as arrivals.
+
+Active groups use indexed topology and shared logarithmic weighted sum trees,
+rebuilding the excluded arrival path rather than subtracting a huge weight
+from a rounded root. New active-group junction rounding is accepted; ordinary
+choices retain their exact arithmetic. Packed per-group routes and 32-hop
+checkpoints share edge arcs. All active groups use C's reference clock, even
+without an Exit area, across editor/player/export/load/rollback. This is a
+new-group-only exception to the previous clock choice, not an unrelated fix.
+
+Groups forms use native fields under Motion More and per-emitter outline
+forms, context-owned provisional drafts, Apply groups and Cancel edits.
+Inactive-on controls permit turning off. Shared readiness errors name applying
+groups for this form while ordinary copy feedback stays literal. All three
+fields keep their own parameter hints alongside the form instructions through
+refreshes and errors. The native Groups grid and checkbox styles are scoped to
+these controls, preserving the existing beacon scope. Motion keeps Speed, Pace
+variation and At journey end in its primary tier, with Groups under More. Empty
+crowds retain disabled Groups controls and usable hints; scoped disabled tokens
+and cursors restore on an eligible emitter. Feedback remains with its original
+emitter across an empty selection. One app owner checks the complete
+canonical candidate before undo flush, mutation or one undo/save. Cross-panel
+conflicts name the other panel's cancel route; pending drafts and accepted
+edits invalidate E's asynchronous copy. Unrelated newer errors stay owned.
+
+The proven B/C/D completed-ZIP gap is closed by the same checked-edit helper.
+Node areas, Entry weights and Groups count exact prepared UTF-8 JSON, every
+binary, both path copies, the assets folder and ZIP overhead using the reviewed
+browser DEFLATE upper bound. Retained background bytes cannot be omitted.
+This sufficient guarantee can refuse a compressible project that still saves;
+that deliberate tradeoff keeps these actions synchronous and is explained in
+README. The refusal recommends smaller background/fewer images; text failures
+retain their own correction. Global Save/prepareArchive/exportZip admission
+is unchanged. Exact prepared/post-accept JSON equality is required.
+
+Digest rules: house app ownership, additive persistence and behavioural tests;
+Carbon native fields/disclosure/tokens; Nielsen provisional status, prevention
+and recovery; WCAG 2.1.3 keyboard, 2.5.5 targets, 3.3.6 checked reversible edits.
+Physical-device and screen-reader assurance remains REV-03/REV-05.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-15 — CROWD-08 — Checked crowd copies preserve drafts and ZIP text
+
+**Decision:** Duplication preserves pending edits and refuses prepared ZIP text
+that the browser would split or replace before accepting a checked copy.
+
+**Rationale:** The independent storage preflight found that successful ZIP
+creation alone does not prove text can reopen intact. A browser reproduction
+saved and reopened the original with its emoji, then accepted a copy whose
+extra metadata shifted that emoji across a 16,384-code-unit string boundary;
+the generated ZIP failed the loader's fatal UTF-8 decoder. Node's encoder can
+instead replace the character, so tests compare exact restored text as well.
+
+The independently approved correction checks the exact prepared JSON for
+surrogate pairs crossing every chunk boundary and for raw lone surrogates.
+Well-formed JSON escapes remain safe. A regression pins the reviewed browser
+JSZip distribution, because its chunking and encoder own this assumption.
+Duplication still validates the complete model and actual compressed ZIP, with
+its existing asynchronous ownership guards. A refusal preserves source,
+selection, inspection, history and recovery; a label or image-name correction
+permits retry. The existing native error owners link the recovery instruction.
+Readiness also checks live Node-area, all Entry-weight rows, both Path-weight
+editors and Busyness number drafts before validation and acceptance. Tracking
+compares the last displayed value, preserving unchanged rounded readouts. An inline rename can blur and commit during a strip rebuild
+after validation. Starting one now abandons the current check before creating
+the new input; its old completion cannot redraw, commit or steal focus. An
+already open rename is refused without rebuilding its row, preserving the
+field even when a native action activates without first moving focus. The user
+finishes the name and retries as a separate reversible action.
+
+This applies house persistence and behavioural testing, Nielsen prevention and
+recovery, Carbon helper text, and WCAG checked reversible submissions.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-15 — CROWD-08 — Part E: a checked independent crowd copy
+
+**Decision:** Both native authoring surfaces duplicate a crowd above its source
+in drawing order, with fresh identities and seeds, only after its complete
+candidate passes the loader and actual ZIP exporter.
+
+**Rationale:** The lead follows the independently approved E design under the
+owner's Sol High continuation and consolidated-publication instruction. Above
+means source index plus one in the existing bottom-first scene order; UI-07
+remains parked. The detached canonical copy keeps hidden state, dormant graphs,
+all emitters, areas, shares, curves, precision and waypoint/image references.
+Compact IDs avoid the project's existing identities and remap graph endpoints;
+Emitter.reseed supplies fresh authoring-time seeds with its same-value fallback.
+The bounded copy name avoids splitting a surrogate pair. Redo restores these
+allocated values rather than generating another pattern.
+
+One app-owned operation performs JSON/load and metadata checks, then awaits
+successful real compressed ZIP generation with retained original background
+bytes. Preparation alone cannot prove the completed 50 MiB limit. While checking,
+no model, selection, history or save changes. A project/channel token plus scene,
+source identity, authored revision, canonical model, asset values/references,
+background, selection and undo owner checks reject obsolete completion. Pointer
+transactions and unsubmitted Crowd number/seed drafts are refused before checking
+and again before acceptance. Copied waypoint anchors resolve before the first
+draw; original live layers remain intact. Accepted insertion selects the copy,
+records one reversible change and autosaves once.
+
+Layers and the outline expose native actions, visible loading and persistent
+linked refusal reasons. Outline duplication alone owns asynchronous settlement;
+its per-form/context feedback cannot erase or replace an unrelated form's newer
+error, and ordinary commands retain their synchronous contract. Source replacement
+invalidates old controls; obsolete project work cannot steal selection or focus.
+Carbon native actions/tokens; Nielsen 1/3/4/5/9; WCAG AAA contrast, 44 px targets,
+keyboard, focus and checked reversible submissions; and house app ownership,
+persistence and behavioural tests apply. REV-03/REV-05 retain device and screen
+reader assurance. The source PR owns regression, mutation, golden and browser
+verification. This is a part advance, not whole-item closure or publication;
+F and G precede the one combined release and record.
+
+**Supersedes:** none
+
+**Deferred:** none
+
+## 2026-10-15 — CROWD-08 — Sol High implements D–G with consolidated publication
+
+**Decision:** On the owner's word, GPT-6.1 Sol High implements the remaining
+CROWD-08 parts, and their releases are consolidated while tests and independent
+Astra Extra High reviews remain required.
+
+**Rationale:** The owner, verbatim: “at a timely point, switch the route plotter
+CRM task to Sol High and consolidate the releases to speed it up, while keeping
+the tests and independent reviews.” This instruction was verified in his human
+message in the coordinating chat and relayed with the implementing task's
+model/effort override. The running Part D gate was preserved through its
+successful exit: 158 files, 3770 passing tests and two existing todos, with
+shell/build/check passing. The switch takes its checkpoint there.
+
+The lead's concrete plan is independently reviewed source parts D, E, F and G,
+merged in that order, followed by one combined deployment and one release-record
+PR where feasible. This replaces GATELESS-1 condition 7's release after every
+shipping merge for these remaining parts only. Earlier release evidence and
+owner checks stand: v3.3.719's promise is not completion, v3.3.720 alone was
+waived, and v3.3.721's saved-file question is still pending. No feature or
+required verification is dropped. Fresh read-only reviewers remain
+`gpt-6-astra` at `xhigh`, round after round until approval; the implementing
+session never approves itself. Source tests, regression and browser/export
+checks, exact-head CI and final integration verification remain required.
+Focused checks run early; evidence is reused only while the code it checked
+is unchanged. The final combined runtime receives the full gate and release
+verification. The deadline and A–E priority remain PLAN-4's; changing F/G scope
+still requires the owner's word. House conventions: record the authority and
+its narrow replacement without rewriting historical decisions.
+
+**Supersedes:** 2026-10-05 — GATELESS-1 — The run goes gateless: each merge lands and ships as it goes, with Codex reviewing
+
+**Deferred:** none

@@ -24,7 +24,8 @@
 //    held, and one close button named "Close", handed `opener.dismiss` (read: pressing it is the page's to prove). It
 //    never closes by itself (an inline notification has no timer) and never hides itself: Carbon's own closing is
 //    refused (`onClose` gives false), so what shows is always the opener's state. No loading line with it. Its error
-//    icon is named "Error" (ours, not Carbon's "error icon"), said before the title.
+//    icon is named "Error" (ours, not Carbon's "error icon"), said before the title. It carries the class `open-notice`
+//    (DEF-102), which frameLook.css draws with colours forced.
 // 6. How it is spoken (ruled by brief 75): the open itself through the queue ("Project opened", openLogic.ts); a refusal
 //    by its own `role="alert"`, never through the queue as well; the opening line by its polite live region.
 // 7. A file's name is text a user's file brought: it is drawn as text, never as markup.
@@ -44,6 +45,9 @@ import { ReplaceQuestion, type ReplaceAsker } from './ReplaceQuestion';
 const OPEN_ID = 'open-project';
 /** The kinds of file the chooser offers first: v3's. */
 const ACCEPT = ['.zip'];
+/** DEF-102: the refusal's own class, so the shell's look (frameLook.css) draws it in paired system colours when colours
+ * are forced, as autosave's notice is drawn (noticeLook.css). */
+const NOTICE_CLASS = 'open-notice';
 
 export interface OpenProps {
   /** The page's one opener, made by the session. */
@@ -86,6 +90,7 @@ export function OpenNotice({ opener }: OpenProps) {
   if (refusal === null) return null;
   return (
     <InlineNotification
+      className={NOTICE_CLASS}
       kind="error"
       role="alert"
       title={name === null ? OPEN_WORDS.refusedNoName : OPEN_WORDS.refused(name)}
