@@ -1,0 +1,51 @@
+# REFACTOR-02 — The five staged refactors of the review of 8 December
+
+## Intent
+
+Sub-chat 261's refactor review of v4 (8 Dec 2026, on `4177492`) staged
+five local branches, each a change with no new behaviour and no test
+assertion moved. The owner chose to file one small item for the five and
+to land each branch singly, in the review's order, under this ID. Each
+removes code carried twice or splits a file too large to read, so the
+features to come (FEAT-01 first) build on one copy.
+
+## Acceptance criteria
+
+- [x] feature-timing-core: the markers and the labels take their walk
+  order from one core module, `src/core/timing/order.ts`, and the labels
+  the core's easing (wish CORE-04.11).
+- [ ] frame-source-stand-in: four tests import one hand-made frame
+  source beside `FrameSource` instead of each carrying a copy.
+- [ ] io-refusals: the open path's shared refusals come from makers in
+  `src/adapters/io/words.ts`.
+- [ ] overlay-own: the line's overlays call the kit's own-styles helper,
+  and the guide and the redraw are one stroke.
+- [ ] canvas-dom-split: `src/editor/canvas/dom.ts` is split into its
+  geometry, pen, live bindings and editing keys, `bindCanvas` unchanged.
+- [ ] Each lands alone, main merged in first by an ordinary merge and a
+  quiet `npm test` run; the gate is green in CI, Codex (gpt-6-astra) has
+  reviewed it read-only, and `node tools/check.mjs` gives 0 failures.
+
+## Now
+
+Updated: 2026-12-13
+
+Next step: land frame-source-stand-in, with main merged in first.
+
+Open question: None.
+
+## Context and sources
+
+- `src/core/timing/order.ts`: the walk order the two features share.
+- `src/core/geometry/easing.ts`: the core's easing.
+- `src/editor/canvas/dom.ts`: the canvas module the last branch splits.
+- `project/decisions.md`: the filing entry of 2026-12-13.
+
+## Notes
+
+- 2026-12-09 — the owner's answer, word for word, by question card in
+  the outside chat local_a7d04aec (about 00:40 UTC), on filing the five
+  branches: "One small item (Recommended)".
+- 2026-12-13 — filed by drive 9 with the first branch's landing, after
+  CORE-12 stage 4 and DEF-102, as the owner set: "After stage 4
+  (Recommended)".

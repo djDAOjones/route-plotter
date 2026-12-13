@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-06T01:28:40Z",
- "commit": "c254a9d",
+ "asOf": "2026-12-13T04:12:13Z",
+ "commit": "9a05692",
  "summary": {
-  "v4Items": 46,
-  "v4Done": 27,
-  "v4InProgress": 2,
+  "v4Items": 48,
+  "v4Done": 29,
+  "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 14,
-  "shipped": 93,
-  "open": 24
+  "v4ToDo": 15,
+  "shipped": 99,
+  "open": 23
  },
  "phases": [
   {
@@ -1025,6 +1025,60 @@
      }
     },
     {
+     "id": "TST-18",
+     "name": "The drawing property's limits test gets a longer timeout",
+     "status": "Done",
+     "done": "2026-12-09",
+     "since": null,
+     "criteria": {
+      "met": 3,
+      "total": 3,
+      "shown": [
+       {
+        "text": "That one test is given a longer timeout, in the form its sibling `src/adapters/io/project.property.test.ts` uses (`}, 60_000);`).",
+        "met": true
+       },
+       {
+        "text": "No case, run count, seed or assertion of the file changes; no other test and no product code changes.",
+        "met": true
+       },
+       {
+        "text": "The file passes alone, and `node scripts/gate.mjs` is green on the head.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 0
+      }
+     }
+    },
+    {
+     "id": "DEF-102",
+     "name": "Open's notice readable with colours forced in a dark scheme",
+     "status": "Done",
+     "done": "2026-12-13",
+     "since": null,
+     "criteria": {
+      "met": 4,
+      "total": 4,
+      "shown": [
+       {
+        "text": "`OpenNotice` takes a class of its own, and the shell's look gives it, under `forced-colors: active`, the rule autosave's notice has (FINDING-275 option 1): box `Canvas`; title and words `CanvasText`; left edge `CanvasText`; icon `CanvasText`; the Close ring a pair on that box.",
+        "met": true
+       },
+       {
+        "text": "A keep function reads Open's refusal with colours forced in a light and in a dark scheme, as `noticeInk` reads autosave's notice (`tests/a11y/project.mjs`), and finds words, edge, icon and Close ring at their criteria's ratios in both; a planted fault (the unpaired colours back) turns it red alone.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
+    },
+    {
      "id": "CORE-12",
      "name": "The core panels and the points list",
      "status": "In progress",
@@ -1159,7 +1213,7 @@
     {
      "id": "CORE-09",
      "name": "Autosave and recovery",
-     "status": "In progress",
+     "status": "To do",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1633,10 +1687,16 @@
  "otherOpen": [],
  "otherWork": [
   {
+   "name": "The 5.1.0 trial",
+   "items": 1,
+   "started": "2026-12-11",
+   "finished": "2026-12-11"
+  },
+  {
    "name": "Project tooling updates",
-   "items": 8,
+   "items": 11,
    "started": "2026-10-21",
-   "finished": "2026-12-05"
+   "finished": "2026-12-09"
   },
   {
    "name": "The progress page's criteria",
@@ -1718,14 +1778,6 @@
    "status": "To do",
    "done": null,
    "since": "2026-10-15",
-   "group": "After v4.0"
-  },
-  {
-   "id": "TRIAL-01",
-   "name": "the first week of landing and driving, read against two measures",
-   "status": "Needs sign-off",
-   "done": null,
-   "since": "2026-12-05",
    "group": "After v4.0"
   },
   {
@@ -1923,6 +1975,36 @@
    "date": "2026-12-06",
    "open": 24,
    "shipped": 93
+  },
+  {
+   "date": "2026-12-07",
+   "open": 24,
+   "shipped": 93
+  },
+  {
+   "date": "2026-12-08",
+   "open": 24,
+   "shipped": 95
+  },
+  {
+   "date": "2026-12-09",
+   "open": 24,
+   "shipped": 97
+  },
+  {
+   "date": "2026-12-10",
+   "open": 25,
+   "shipped": 97
+  },
+  {
+   "date": "2026-12-11",
+   "open": 24,
+   "shipped": 98
+  },
+  {
+   "date": "2026-12-13",
+   "open": 23,
+   "shipped": 99
   }
  ]
 }

@@ -12,8 +12,8 @@
 // reads as a change. There is one timer at a time, so no clear can land on a later message.
 //
 // - A message the author must hear never gives way: one its caller marks essential (what recovery did or could not
-//   do, which nothing says again) and every assertive one. Only routine messages, which confirm what the author has
-//   just done, ever give way. Any message can merge, below.
+//   do, or a kit control's refusal, which nothing says again) and every assertive one. Only routine messages, which
+//   confirm what the author has just done, ever give way. Any message can merge, below.
 // - An assertive message waits ahead of the polite ones, but never cuts short the message showing. The region is
 //   assertive only while it shows one.
 // - A message identical to the one it would follow is merged into it: the region already says it, or will next, and
