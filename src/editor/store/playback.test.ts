@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
-import { AT_START, createTransport, FIRST_FRAME_MS, type FrameSource, type Playback } from '../../player/transport/transport';
+import { handMade } from '../../player/transport/standins';
+import { AT_START, createTransport, FIRST_FRAME_MS, type Playback } from '../../player/transport/transport';
 import { setRouteSetting } from './command';
 import { createStore, type Store } from './store';
 
@@ -27,31 +28,6 @@ function twoStops(): { project: Project; route: string } {
 function storeOf(reports: unknown[] = []): { store: Store; project: Project; route: string } {
   const { project, route } = twoStops();
   return { store: createStore({ project, nextId: counter('new'), report: (error) => reports.push(error) }), project, route };
-}
-
-/** A frame source a test runs by hand: `run` calls the frames booked now, at the time it is given. */
-function handMade() {
-  let next = 0;
-  const booked = new Map<number, (timeMs: number) => void>();
-  const source: FrameSource<number> = {
-    request: (callback) => {
-      next += 1;
-      booked.set(next, callback);
-      return next;
-    },
-    cancel: (handle) => {
-      booked.delete(handle);
-    },
-  };
-  return {
-    source,
-    booked: () => booked.size,
-    run(timeMs: number) {
-      const due = [...booked.values()];
-      booked.clear();
-      for (const callback of due) callback(timeMs);
-    },
-  };
 }
 
 const PLAYING: Playback = Object.freeze({ playing: true, atMs: 1200, speed: 2 });

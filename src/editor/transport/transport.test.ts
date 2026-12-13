@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
-import { createTransport, FIRST_FRAME_MS, type FrameSource, type Transport } from '../../player/transport/transport';
+import { handMade } from '../../player/transport/standins';
+import { createTransport, FIRST_FRAME_MS, type Transport } from '../../player/transport/transport';
 import type { Announce } from '../kit/announce';
 import { createStore } from '../store/store';
 import { createEditorTransport, hasSomethingToPlay, JKL_FASTEST, WORDS } from './transport';
@@ -23,31 +24,6 @@ function twoStops(): Project {
   const b = newPoint(nextId, { x: 0.8, y: 0.8, kind: 'stop' });
   const route = { ...newRoute(nextId), points: [a, b], lines: [newLine(nextId, a.id, b.id)], leadStart: a.id };
   return { scene: { ...newScene(nextId), routes: [route] }, images: [] };
-}
-
-/** A frame source a test runs by hand: `run` calls the frames booked now, at the time it is given. */
-function handMade() {
-  let next = 0;
-  const booked = new Map<number, (timeMs: number) => void>();
-  const source: FrameSource<number> = {
-    request: (callback) => {
-      next += 1;
-      booked.set(next, callback);
-      return next;
-    },
-    cancel: (handle) => {
-      booked.delete(handle);
-    },
-  };
-  return {
-    source,
-    booked: () => booked.size,
-    run(timeMs: number) {
-      const due = [...booked.values()];
-      booked.clear();
-      for (const callback of due) callback(timeMs);
-    },
-  };
 }
 
 /** The same with nothing to play: an empty scene. */

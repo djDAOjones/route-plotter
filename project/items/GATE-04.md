@@ -30,7 +30,7 @@ Open question: None.
 - `tests/a11y/project.mjs`: `ORIGIN`, line 11, and the server's command, line 72, on `main` at 1a819a5
 - `scripts/gate.test.mjs`: the test that pins the server's command, line 645 on `main` at 1a819a5
 - [CORE-05](./CORE-05.md): the item whose branch changes `tests/a11y/project.mjs`
-- [The decisions](../decisions.md): D317, the setting's name `ACCESSIBILITY_PORT` and its range
+- [The decisions](../decisions-2026-12.md): D317, the setting's name `ACCESSIBILITY_PORT` and its range
 
 ## Notes
 

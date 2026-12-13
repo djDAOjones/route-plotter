@@ -74,12 +74,255 @@ function runPort(value) {
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
-const READING = ['Route Plotter', 'Preview', 'Timeline', 'Add at least two points to a route to play.'];
-const FOCUS = ['button "Open project"', 'button "Help"', 'application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"']; // CORE-16: the range input's name carries its value
+// CORE-12 stage 1 (brief 259, decided by orchestrator 103): READING and FOCUS are sequences, read in turn. Each runs top
+// to bottom on its own; each next one stands wholly below the one before (the banner over the page) or wholly to its
+// right (at 1280 wide the Points column, then the Preview column beside it: the left column is read first, as the DOM
+// and Tab already go).
+const READING = [
+  ['Route Plotter'],
+  ['Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
+  ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
+  // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
+  // CORE-12 stage 4: the route panel's line, with no route selected, between the region's heading and its first
+  // section.
+  ['Settings', 'Choose a route to see its line and lead', 'Background', 'Show image',
+    'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length',
+    'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
+];
+const FOCUS = [
+  ['button "Open project"', 'button "Help"'],
+  ['option "Route 1 (0 points)"'],
+  ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
+  // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
+  // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
+  ['switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"', 'slider "Frames a second": "25"'],
+];
+// Where each item of the sequences stands: within its sequence below the one before; a sequence's first item below the
+// whole sequence before or to the right of it. The problems, each naming the two items.
+function inSequences(seqs, boxes, names) {
+  const problems = [];
+  let at = 0;
+  seqs.forEach((seq, k) => {
+    const mine = boxes.slice(at, at + seq.length);
+    if (k > 0 && mine.length) {
+      const prev = boxes.slice(at - seqs[k - 1].length, at), first = mine[0];
+      const bottom = Math.max(...prev.map((b) => b.bottom)), right = Math.max(...prev.map((b) => b.right));
+      if (!(first.top >= bottom - 1 || first.left >= right - 1)) problems.push(`${names[at]} stands neither below nor to the right of ${names[at - 1]}'s sequence, which is met first`);
+    }
+    mine.forEach((b, i) => { const a = mine[i - 1]; if (a && (b.top < a.top - 1 || (Math.abs(b.top - a.top) <= 1 && b.left < a.left))) problems.push(`${names[at + i]} sits above or before ${names[at + i - 1]}, which is met first`); });
+    at += seq.length;
+  });
+  return problems;
+}
 const ROUTES = [{ path: '/', title: 'Route Plotter' }];
 // The shell's one status region, and the words the editor's keys say in it (the editor's transport's own, WORDS).
 const STATUS = '[role=status]';
 const said = async (page) => (await page.locator(STATUS).textContent()) ?? '';
+// CORE-12 stage 1: the route list, its rows, its help line, and the Points column's line while no route is chosen.
+const ROUTE_LIST = '#route-list';
+const ROUTE_OPTION = '#route-list [role=option]';
+const ROUTE_HELP = 'In each layer, the lines or the labels for example, the first route is drawn first, under the rest. Drag a route, press Alt with an arrow key, or use Move route up and Move route down, to change the order.';
+const NO_ROUTE = 'Select a route to see its points.';
+// CORE-12 stage 1, after Codex's round 1 (finding 1, 2.5.7): the route list's single-pointer way to reorder, two buttons
+// under its help acting on the selected route; a button that is off is described by the line under them (as Play is),
+// in the words of listLogic.ts's moveOff. Every state here holds one route, so both are off there.
+const MOVE_UP = '#move-route-up';
+const MOVE_DOWN = '#move-route-down';
+const ONE_ROUTE = 'With one route, there is no order to change.';
+const SELECT_TO_MOVE = 'Select a route to move it.';
+// What the status region says after a route moved (listLogic.ts's movedWords), or a drag dropped outside the list.
+const MOVED_FIRST = 'Route moved to place 1 of 2, now Route 1, drawn first in each layer, under the others';
+const MOVED_LAST = 'Route moved to place 2 of 2, now Route 2, drawn last in each layer, over the others';
+const NOT_MOVED = 'Route not moved: dropped outside the list';
+// Codex round 6 (listLogic.ts's listChanged, heldSaid and moveOff): a drag released after the list changed under it,
+// Alt with an arrow key while a press is held, and the line that says why both move buttons are off meanwhile.
+const LIST_CHANGED = 'Route not moved: the route list changed during the drag';
+const HELD_SAID = 'Route not moved: a route is pressed or dragged. Release it first.';
+const HELD_WHY = 'A route is pressed or dragged, so these buttons are off until it is released.';
+// The route list's rows as read, each its name and [selected] when chosen.
+const routeRows = async (page) => (await page.locator(ROUTE_LIST).ariaSnapshot()).split('\n').map((l) => /option "([^"]*)"( \[selected\])?/.exec(l)).filter(Boolean).map((m) => `${m[1]}${m[2] ? ' [selected]' : ''}`);
+// The points list's rows as read, the same way.
+const POINTS_LIST = '#points-list';
+const POINT_OPTION = '#points-list [role=option]';
+const pointRows = async (page) => (await page.locator(POINTS_LIST).ariaSnapshot()).split('\n').map((l) => /option "([^"]*)"( \[selected\])?/.exec(l)).filter(Boolean).map((m) => `${m[1]}${m[2] ? ' [selected]' : ''}`);
+// The stop's rename field (finding 2): under the points list, outside the listbox.
+const RENAME = '#stop-rename';
+const RENAMED = 'Stop renamed';
+const RENAME_HELP = 'Enter saves the label; Shift+Enter or New line starts a new line; Escape leaves it as it was.';
+// Codex round 3, finding 3: a label over the model's 100,000 characters is refused, and the field shows why under it
+// (listLogic.ts's labelProblem), tied to it as Carbon's invalid state ties it: aria-invalid, and aria-errormessage
+// naming the words under the field (Carbon 1.x's TextInput; its helper text, by aria-describedby, gives way to them).
+const TOO_LONG = 'That label is too long: a label holds at most 100,000 characters. Shorten it and press Enter again.';
+// The rename field's error as the page shows it: aria-invalid, and the visible words of what it names as its error
+// message or its description.
+const renameError = (page) => page.locator(RENAME).evaluate((e) => ({
+  invalid: e.getAttribute('aria-invalid') === 'true',
+  shown: `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((n) => n && n.getBoundingClientRect().height > 0).map((n) => (n.textContent ?? '').trim()),
+}));
+// Codex round 2, finding 2 (1.4.10): Stop 1 given a label of 600 characters with no space (the model takes up to
+// 100,000), by F2 and Enter; true when its words wrap inside its row, the row stands inside the points list, the list
+// inside the window, and the page has no sideways scroll.
+const LONG_LABEL = 'W'.repeat(600);
+const longLabelWraps = async (page) => {
+  const row = page.locator(POINT_OPTION).first();
+  await row.focus();
+  await page.keyboard.press('F2');
+  await page.locator(RENAME).fill(LONG_LABEL);
+  await page.keyboard.press('Enter');
+  if (!(await page.waitForFunction(([s, l]) => !!document.querySelector(s)?.textContent?.includes(l), [POINT_OPTION, LONG_LABEL], { timeout: 3000 }).then(() => true, () => false))) return false;
+  return row.evaluate((e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const words = range.getBoundingClientRect(), box = e.getBoundingClientRect(), list = e.parentElement.getBoundingClientRect();
+    return words.right <= box.right + 1 && box.right <= list.right + 1 && list.right <= window.innerWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
+  });
+};
+// Codex round 2, finding 3: a point row has no drag, so it leaves touch panning on. In Chromium, a touch swipe up
+// from Stop 1's row (CDP's synthesised scroll gesture, a touch source, which meets touch-action as a finger does) at
+// 320 by 640 scrolls the page at least 50 px (the window put back after); Firefox and WebKit have no synthesised touch
+// here, so there the row's computed touch-action is read, and must be auto.
+const swipeFromPointRow = async (page) => {
+  const row = page.locator(POINT_OPTION).first();
+  if (page.context().browser()?.browserType().name() !== 'chromium') return (await row.evaluate((e) => getComputedStyle(e).touchAction)) === 'auto';
+  const was = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 640 });
+  try {
+    await row.scrollIntoViewIfNeeded();
+    const b = await row.boundingBox(), before = await page.evaluate(() => window.scrollY);
+    const cdp = await page.context().newCDPSession(page);
+    // A finger's own touches, by the same CDP input as the journeys' fingers (Input.dispatchTouchEvent), which reach the
+    // page's scrolling on Linux's headless shell as on macOS's; Input.synthesizeScrollGesture's touch scrolled nothing
+    // in CI's Linux run (scroll 0 before and after, the page 1331 px tall in a 640 px window).
+    const x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    for (let i = 1; i <= 10; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 20 * i, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    if (await page.waitForFunction((y) => window.scrollY >= y + 50, before, { timeout: 2000 }).then(() => true, () => false)) return true;
+    // Where the swipe went, first, within the 80 characters a kept function's failure shows: the page's scroll before
+    // and after, its scroll height against the window's, and the row's top.
+    const now = await page.evaluate(() => [Math.round(window.scrollY), document.documentElement.scrollHeight, window.innerHeight]);
+    throw new Error(`y ${Math.round(before)}>${now[0]} sh ${now[1]} ih ${now[2]} row ${Math.round(b.y)}`);
+  } finally {
+    if (was) await page.setViewportSize(was);
+  }
+};
+// The centre of a locator's box, where a press lands.
+const centreOf = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+// Codex round 4, finding 5: the contrasts the round-3 moments measured through helpers.ts are measured here, in the
+// journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: its text
+// colour (its alpha times every ancestor's opacity) composited over the background it stands on, that background the
+// ancestors' background colours walked up from it and composited, the nearest opaque one last (white past the root);
+// with `edge` ('outline' or 'border-top'), that line's colour against its own background and against its parent's
+// (each the walked-up background), the lower of the two. WCAG's ratio, (L1 + 0.05) / (L2 + 0.05). Returns
+// { ratio, words }; ratio NaN when no colour could be read or the line is not drawn.
+const INK = (e, edge) => {
+  const parse = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v ?? ''); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const backdrop = (n) => {
+    const layers = [];
+    for (; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } }
+    return layers.reverse().reduce((bg, l) => over(l, bg), [255, 255, 255, 1]);
+  };
+  const fade = (n) => { let a = 1; for (; n; n = n.parentElement) a *= Number(getComputedStyle(n).opacity); return a; };
+  const rgb = (c) => `rgb(${c.slice(0, 3).map(Math.round).join(', ')})`;
+  const s = getComputedStyle(e);
+  if (!edge) {
+    const ink = parse(s.color), bg = backdrop(e);
+    if (!ink) return { ratio: NaN, words: `no colour read (${s.color})` };
+    const drawn = over([ink[0], ink[1], ink[2], ink[3] * fade(e)], bg);
+    return { ratio: ratio(drawn, bg), words: `${rgb(drawn)} on ${rgb(bg)}` };
+  }
+  const style = s.getPropertyValue(`${edge}-style`), width = parseFloat(s.getPropertyValue(`${edge}-width`)), line = parse(s.getPropertyValue(`${edge}-color`));
+  if (style === 'none' || !(width >= 1) || !line || line[3] < 1) return { ratio: NaN, words: `no ${edge} drawn (${style} ${width} px ${s.getPropertyValue(`${edge}-color`)})` };
+  const own = backdrop(e), behind = backdrop(e.parentElement ?? e);
+  return { ratio: Math.min(ratio(line, own), ratio(line, behind)), words: `a ${width} px ${edge} ${rgb(line)} on ${rgb(own)} and ${rgb(behind)}` };
+};
+// Each of `checks`, [what, locator, edge, least], measured by INK; the shortfalls as words (none when all reach their
+// least), and every reading for the record.
+const inkChecks = async (checks) => {
+  const short = [], read = [];
+  for (const [what, locator, edge, least] of checks) {
+    const m = (await locator.count()) ? await locator.first().evaluate(INK, edge ?? null) : { ratio: NaN, words: 'not on the page' };
+    read.push(`${what} ${Number.isFinite(m.ratio) ? m.ratio.toFixed(2) : 'unread'}:1`);
+    if (!(m.ratio >= least)) short.push(`${what}: ${m.words}, ${Number.isFinite(m.ratio) ? `${m.ratio.toFixed(2)}:1` : 'no ratio'}, under ${least}:1`);
+  }
+  return { short, read };
+};
+// Codex round 5, finding 3: `checks`, as inkChecks takes them, read with colours forced, in a light and then a dark
+// system scheme (Chromium's forced Canvas white, then black), the page's media put back after; the shortfalls and the
+// readings as inkChecks gives them, each named by its scheme.
+const forcedInk = async (page, checks) => {
+  const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  const short = [], read = [];
+  try {
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+      const m = await inkChecks(checks);
+      short.push(...m.short.map((w) => `with colours forced (${scheme}), ${w}`));
+      read.push(`forced ${scheme}: ${m.read.join(', ')}`);
+    }
+  } finally {
+    await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+  }
+  return { short, read };
+};
+// Codex round 4, finding 3: the drop destination's cue, read from the pixels as drawn, so a cue forced colours drops
+// (a box-shadow) reads as none. A band 10 px tall at the row's top (`edge` 'top') or bottom ('bottom') is taken; across
+// the row (its 4 px edge and 8 px each end left out), the pixel half a pixel inside that edge against the one 8 px
+// further in, the row's own background beside the glyphs' line; the columns that differ there by 3:1, of those read.
+const LANDS = async ([png, edge]) => {
+  const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { width: w, height: h, data } = g.getImageData(0, 0, img.width, img.height), scale = h / 10;
+  const lum = (i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(data[i]) + 0.7152 * f(data[i + 1]) + 0.0722 * f(data[i + 2]); };
+  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const [line, under] = edge === 'top' ? [Math.floor(0.5 * scale), Math.floor(8 * scale)] : [Math.floor(9.5 * scale), Math.floor(1.5 * scale)];
+  const x0 = Math.ceil(12 * scale), x1 = Math.floor(w - 8 * scale);
+  let on = 0;
+  for (let x = x0; x < x1; x++) if (ratio(lum((line * w + x) * 4), lum((under * w + x) * 4)) >= 3) on++;
+  return { on, of: x1 - x0 };
+};
+// Codex round 5, finding 4: the cue for a move up and for a move down. In the journeys' project with a second route
+// (two rows), `way` 'up' drags Route 2's row by the mouse onto Route 1's upper quarter, where the route will stand
+// above Route 1, and 'down' Route 1's onto Route 2's lower quarter, where it will stand below Route 2; the press is
+// held on return. The destination row carries the class for that edge, and its two edges are read from the pixels:
+// `shown` the edge the route will stand against, `other` the opposite one, which must stay plain.
+const dropCueShown = async (page, way) => {
+  const rows = page.locator(ROUTE_OPTION);
+  const [fromAt, ontoAt, edge, depth] = way === 'up' ? [1, 0, 'top', 1 / 4] : [0, 1, 'bottom', 3 / 4];
+  const from = await centreOf(rows.nth(fromAt)), onto = await rows.nth(ontoAt).boundingBox();
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 6; i += 1) await page.mouse.move(from.x, from.y + ((onto.y + onto.height * depth - from.y) * i) / 6);
+  // The list draws the cue on its next render, which a slower machine (CI's Linux run) has not reached the moment the
+  // last move resolves: wait for it, up to 2 s, rather than read it at once.
+  const lands = await page.waitForFunction(([i, c]) => document.querySelectorAll('#route-list [role=option]')[i]?.classList.contains(c), [ontoAt, `rp-list-row--lands-${edge}`], { timeout: 2000 }).then(() => true, () => false);
+  // Where the drag stood, for a failure's first 80 characters: the press and pointer's y, the two rows' and the list's
+  // top and bottom, the window's height and scroll.
+  const at = await page.evaluate(() => { const r = (e) => (e ? `${Math.round(e.getBoundingClientRect().top)}-${Math.round(e.getBoundingClientRect().bottom)}` : '?'); const o = [...document.querySelectorAll('#route-list [role=option]')]; return `${o.map(r).join(',')} L${r(document.querySelector('#route-list'))} ih${window.innerHeight} sy${Math.round(window.scrollY)}`; });
+  const where = `${Math.round(from.y)}>${Math.round(onto.y + onto.height * depth)} ${at}`;
+  const box = await rows.nth(ontoAt).boundingBox();
+  const band = async (at) => {
+    const y = at === 'top' ? Math.ceil(box.y) : Math.floor(box.y + box.height) - 10;
+    const png = (await page.screenshot({ clip: { x: box.x, y, width: box.width, height: 10 } })).toString('base64');
+    return page.evaluate(LANDS, [png, at]);
+  };
+  return { edge, lands, where, shown: await band(edge), other: await band(edge === 'top' ? 'bottom' : 'top') };
+};
+// One Undo from the page, focus first taken off any control (as pointer-cancellation's): true once "Undo" is said.
+const undoOnce = async (page) => {
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+  await page.keyboard.press(UNDO);
+  return comesToWords(page, 'Undo');
+};
+// Each move button's state: off or on, and the visible words that describe it, if any.
+const moveButtons = (page) => page.evaluate(([u, d]) => Object.fromEntries([['up', u], ['down', d]].map(([k, sel]) => {
+  const e = document.querySelector(sel), id = e?.getAttribute('aria-describedby'), why = id ? document.getElementById(id) : null;
+  return [k, { off: !!e?.disabled, why: why && why.getBoundingClientRect().height > 0 ? (why.textContent ?? '').trim() : '' }];
+})), [MOVE_UP, MOVE_DOWN]);
 const SKIPPED_TO_START = 'Skipped to start';
 const SKIPPED_TO_END = 'Skipped to end';
 // What the status region says after an edit (CORE-06, brief 134, ruling CV; D263's answer, "Yes, every edit", in D268's
@@ -468,6 +711,49 @@ const projectFile = async (png, upright, long = false, video = null, trail = fal
   }
   return { name: png ? 'with-image.zip' : long ? 'long.zip' : trail ? 'trail.zip' : 'two-stops.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
 };
+// CORE-12 stage 1, after Codex's round 1 (findings 1 and 4): the golden with a second route after its own, of one stop,
+// the golden's first stop copied (every id's "golden-" made "second-", so each id is new; no line). The route list then
+// reads TWO_ROUTES; a route is named by its place, so a move shows in the counts: MOVED_ROWS. Opened on a fresh page
+// (no "Replace your route?": nothing was drawn), "Project opened" said and the status region quiet again: true when so.
+const TWO_ROUTES = ['Route 1 (2 points)', 'Route 2 (1 point)'];
+const MOVED_ROWS = ['Route 1 (1 point)', 'Route 2 (2 points)'];
+const openTwoRoutes = async (page) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
+  const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
+  const [route] = golden.scene.routes;
+  if (golden.scene.routes.length !== 1 || route.points.length !== 2) throw new Error('the golden no longer holds one route of two points');
+  golden.scene.routes.push(JSON.parse(JSON.stringify({ ...route, points: [route.points[0]], lines: [] }).replaceAll('golden-', 'second-')));
+  zip.file('project.json', JSON.stringify(golden));
+  const file = { name: 'two-routes.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
+  return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
+};
+// Codex round 4, finding 2: the golden with no route, so the route list shows its empty state and "Add route" (a
+// new page always starts with one route). Opened as openTwoRoutes opens its project: true once said and quiet again.
+const openNoRoutes = async (page) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
+  const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
+  golden.scene.routes = [];
+  zip.file('project.json', JSON.stringify(golden));
+  const file = { name: 'no-routes.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
+  return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
+};
+// CORE-12 stage 1, round 5 of the count begun again, finding 1: the golden with its two stops labelled as a file
+// may hold them and a text area never shows them, Stop 1 "North\r\nGate" (CRLF) and Stop 2 "A\rB" (a lone CR).
+// Opened as openNoRoutes opens its project: true once said and quiet again.
+const openLabelEndings = async (page) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
+  const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
+  const points = golden.scene.routes[0]?.points ?? [];
+  if (points.length !== 2 || points.some((p) => p.kind !== 'stop')) throw new Error('the golden no longer holds two stops');
+  points[0].label = 'North\r\nGate';
+  points[1].label = 'A\rB';
+  zip.file('project.json', JSON.stringify(golden));
+  const file = { name: 'label-endings.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
+  return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
+};
 // A real PNG, 4 by 4, made by the page's own canvas (`toBlob`) in the run.
 const canvasPng = async (page) => Buffer.from(await page.evaluate(() => new Promise((resolve) => {
   const c = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
@@ -543,11 +829,15 @@ const penMarksRead = (c, [first, second, when]) => {
     // The way arrow (D275; brief 151), two thirds along from the first tap, pointing to the second: 9 places along by
     // 2 to 4 px each side of the line, where the 2-wide guide never reaches; of those the route's hue at alpha 200 or
     // more, red over blue by more than 100 (routeHue alone lets the white edge's rgb(255, 254, 254) through: probed,
-    // PROBE-151/probe-3.txt), is the arrow's fill inside its white edge, the most opaque its pixel.
+    // PROBE-151/probe-3.txt), is the arrow's fill inside its white edge, the most opaque its pixel and, among equally
+    // opaque, the strongest hue (red over blue): at 1280 by 800 with the lists (CORE-12, sub-chat 258; canvas 777 px)
+    // the first opaque one met was the fill blended into its white edge, rgb(220, 122, 45), while the fill itself,
+    // rgb(213, 94, 0), stood two places on (PROBE-258/checks/probe-arrow2.log). A faint fill still fails: planted
+    // #e9967a reads 2.10:1 (PROBE-258/plants/arrow-faint.log).
     const [ax, ay] = [qx + ((px - qx) * 2) / 3, qy + ((py - qy) * 2) / 3];
     const fills = [];
     for (let s = -4; s <= 4; s += 1) for (const d of [-4, -3, -2, 2, 3, 4]) { const p = at(ax + ux * s - uy * d, ay + uy * s + ux * d); if (routeHue(p) && p[3] >= 200 && p[0] - p[2] > 100) fills.push(p); }
-    const fill = fills.reduce((best, p) => (p[3] > best[3] ? p : best), [0, 0, 0, 0]);
+    const fill = fills.reduce((best, p) => (p[3] > best[3] || (p[3] === best[3] && p[0] - p[2] > best[0] - best[2]) ? p : best), [0, 0, 0, 0]);
     return { bg: `rgb(${bg.join(', ')})`, pixel, hued: hued.length, bare, ratio: hued.length && bare ? ratio(pixel) : NaN, arrow: { pixel: fill, hued: fills.length, ratio: fills.length ? ratio(fill) : NaN } };
   }
   let line = [0, 0, 0, 0];
@@ -566,6 +856,13 @@ const PEN_DRAWN_ASIDE = [{
   count: 1,
   reason: "the user's own picture and routes in their own colours, as the export will draw them, are still set aside (1.4.11, essential); measured are only the editor's own marks at the default settings (the guide's line where only it draws, its way arrow, the line, both points, the selected point's ring) on the plain background with no picture, each against the box's own background",
   measure: async ({ page }) => {
+    // CORE-12 (sub-chat 258): the state is opened again before the marks are read. The state-cue check runs first and
+    // leaves its last press in place: with the points list it selects each unselected option in turn, so it ended with
+    // Stop 1 selected and the ring round the first point (probed, PROBE-258/checks/probe-ring.log), and the ring read on
+    // the second point's ray found nothing (0.00:1). Opened again, the second point is selected as the taps left it.
+    const self = PROJECT.states.find((s) => s.name === 'pen-drawn');
+    await page.goto(self.path);
+    await self.setup({ page });
     await page.getByRole('button', { name: 'Skip to start' }).click();
     await twoFrames(page);
     const guide = await page.locator(CANVAS).evaluate(penMarksRead, [...TAPS, 'start']);
@@ -782,7 +1079,13 @@ async function playKeyOnScene(page, key, twice) {
   await page.keyboard.press(key);
   return (await comesToWords(page, PAUSED)) && (await isNamed(page, 'Play', button)) && focusOn(page, PLAY);
 }
-const alerts = (page) => page.locator('[role=alert]');
+// CORE-12 stage 3 (hand-over 266's finding 5): Carbon's `TextInput` always draws an empty `<span role="alert"
+// aria-live="assertive">` for its character counter (TextInput.js; no prop turns it off), so a page with a number field
+// holds one for each field. An alert, to these journeys, is any `role=alert` but those spans; the journey
+// field-counter-alerts-stay-empty checks that the spans are Carbon's, one a field, and never hold a word.
+const COUNTER_ALERT = '.cds--text-input__counter-alert';
+const ALERT = `[role=alert]:not(${COUNTER_ALERT})`;
+const alerts = (page) => page.locator(ALERT);
 // J or L on "Open project" (brief 76's ruling 4: they do what they do on any button). The journeys' project opened by
 // a press of the button (for J, a press on the timeline's track then puts the position at its middle), focus put back
 // on the button and, before the key, a reader started in the page that writes down at every frame the position
@@ -913,7 +1216,289 @@ async function flipByKeyboard(page) {
 // (PROBE-141/run-snap): "Point actions" in document.body, its items in order with their states. "Set lead start" is
 // off, its reason beside it, as the lead already starts at the first point (D267 (a)); a separator stands before
 // Delete. The rest of the page is as pen-drawn's snapshot has it, behind the menu.
+// CORE-12 stage 1: the Points column as each state shows it, above the preview in the reading order (reviewed from the
+// page's own tree, 6 Dec 2026). The points list's help is left out: its words name Command or Ctrl by platform. After
+// Codex's round 1 (6 Dec 2026, read from the page's tree again): the two move buttons under the route list's help, each
+// off, and the line that says why, since every state holds one route.
+const pointsColumn = (route, { selected = false, points = null } = {}) => [
+  '  - region "Points":',
+  '    - heading "Points" [level=2]',
+  '    - heading "Routes" [level=3]',
+  '    - listbox "Routes":',
+  `      - option "${route}"${selected ? ' [selected]' : ''}`,
+  `    - paragraph: ${ROUTE_HELP}`,
+  // Codex round 1, finding 1: the two move buttons, off with one route, and the line that says why.
+  '    - button "Move route up" [disabled]',
+  '    - button "Move route down" [disabled]',
+  `    - paragraph: ${ONE_ROUTE}`,
+  '    - heading "Points" [level=3]',
+  ...(points ? ['    - listbox "Points":', ...points.map(([n, on]) => `      - option "${n}"${on ? ' [selected]' : ''}`)] : ['    - paragraph: Select a route to see its points.']),
+];
+// CORE-12 stage 4: the route panel (src/editor/panels/RoutePanel.tsx), mounted in the Settings region above the scene's
+// sections (App.tsx's `panels` slot): a group "Route settings" (tabIndex -1, out of the tab order) holding, with no
+// route selected, one line saying what to do, and with one selected, its sections "Line" (LineSection.tsx) and "Lead"
+// (LeadSection.tsx). Read from the page's own tree (PROBE-280, probe/snap.out and probe/refusal.mjs, 11 Dec 2026).
+// routeTree gives the group's lines at the root (indent 0): `none` the line alone; else a route of the page's new
+// route's settings (the golden's too: Vermillion, 3 px, solid, grows; the lead shown, an arrow in near black, timed by
+// speed, 0.2 image widths a second, starting at 0), but `trail` (Appearance "Trail", so Trail length shows, at 20%),
+// `hidden` (Show lead off, so Head and Head colour are gone), `follow` (Head colour on "Line’s colour"), `total`
+// (Timed by "Total time", so Total time shows, 10000 ms, in Speed's place) and `refused` (5 entered in Speed and
+// refused, its words under it). routeStated keeps of it what a snapshot after an interaction must list (snapshotRows,
+// helpers.ts): the group, its regions and choices, and every node with a state.
+const ROUTE_PANEL = '.route-panel';
+const ROUTE_SETTINGS = 'Route settings';
+const ROUTE_NONE = 'Choose a route to see its line and lead';
+const LINES_COLOUR = 'Line’s colour';
+const ROUTE_SWATCHES =
+  ['Black', 'Orange', 'Sky blue', 'Bluish green', 'Yellow', 'Blue', 'Vermillion', 'Reddish purple'];
+const SPEED_LABEL = 'Speed (image widths a second)';
+const TOTAL_LABEL = 'Total time (milliseconds)';
+const STARTS_LABEL = 'Starts at (milliseconds)';
+const SPEED_RANGE = 'Enter a number from 0.001 to 4 image widths per second.';
+const STARTS_RANGE = 'Enter a whole number from 0 to 86400000 milliseconds.';
+const LEAD_HELP = 'Off hides the head. The route keeps its timing.';
+const choices = (all, chosen, indent) => all.map((n) => `${indent}- option "${n}"${n === chosen ? ' [selected]' : ''}`);
+const routeTree = ({
+  none = false, trail = false, hidden = false, follow = false, total = false, refused = false
+} = {}) => (none ? [`- group "${ROUTE_SETTINGS}":`, `  - paragraph: ${ROUTE_NONE}`] : [
+  `- group "${ROUTE_SETTINGS}":`,
+  '  - region "Line":',
+  '    - heading "Line" [level=3]',
+  // PROBE-282: the swatches' radio group, named by the fieldset's legend (the fieldset no role of its own), the words
+  // under it beside it.
+  '    - text: Colour',
+  '    - radiogroup "Colour":',
+  ...ROUTE_SWATCHES.map((n) => `      - radio "${n}"${n === 'Vermillion' ? ' [checked]' : ''}`),
+  '    - paragraph: "Vermillion, #d55e00"',
+  '    - text: Width 1 pixel',
+  '    - slider "Width": "3"',
+  '    - text: 40 pixels Dash',
+  '    - combobox "Dash":',
+  ...choices(['Solid', 'Dashed', 'Dotted'], 'Solid', '      '),
+  '    - text: Appearance',
+  '    - combobox "Appearance":',
+  ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
+    trail ? 'Trail' : 'Grows behind the lead', '      '),
+  ...(trail ? ['    - text: Trail length 4%', '    - slider "Trail length": "20"', '    - text: 400%'] : []),
+  '  - region "Lead":',
+  '    - heading "Lead" [level=3]',
+  `    - switch "Show lead"${hidden ? '' : ' [checked]'}`,
+  '    - text: Show lead',
+  `    - paragraph: ${LEAD_HELP}`,
+  ...(hidden ? [] : [
+    '    - text: Head',
+    '    - combobox "Head":',
+    ...choices(['Dot', 'Arrow', 'Drone'], 'Arrow', '      '),
+    '    - text: Head colour',
+    '    - radiogroup "Head colour":',
+    `      - radio "${LINES_COLOUR}"${follow ? ' [checked]' : ''}`,
+    `      - radio "Near black"${follow ? '' : ' [checked]'}`,
+    ...ROUTE_SWATCHES.map((n) => `      - radio "${n}"`),
+    `    - paragraph: ${follow ? LINES_COLOUR : '"Near black, #111111"'}`,
+  ]),
+  '    - text: Timed by',
+  '    - combobox "Timed by":',
+  ...choices(['Speed', 'Total time'], total ? 'Total time' : 'Speed', '      '),
+  ...(total
+    ? [`    - text: ${TOTAL_LABEL}`, `    - textbox "${TOTAL_LABEL}": "10000"`, '    - alert']
+    : [`    - text: ${SPEED_LABEL}`, `    - textbox "${SPEED_LABEL}": "${refused ? '5' : '0.2'}"`, '    - alert']),
+  `    - text: ${refused ? `${SPEED_RANGE} ` : ''}${STARTS_LABEL}`,
+  `    - textbox "${STARTS_LABEL}": "0"`,
+  '    - alert',
+]);
+// Everything the state-cue check looks at but the route panel's sections: the page's main columns but the right one,
+// and in that the scene's own sections (a state whose route is selected and whose set-up is slow, see pen-drawn).
+const ROUTE_ELSEWHERE =
+  'main > :not(.frame__column--right), .frame__column--right .panel__section:not([aria-labelledby^="route-"])';
+// The route panel's controls with an id, each by its kind and visible label (inputs-purpose-and-labels).
+const ROUTE_FIELDS = [
+  { id: 'line-width', kind: 'slider', label: 'Width' }, { id: 'line-dash', kind: 'choice', label: 'Dash' },
+  { id: 'line-appearance', kind: 'choice', label: 'Appearance' },
+  { id: 'line-trail-length', kind: 'slider', label: 'Trail length' },
+  { id: 'lead-visible', kind: 'switch', label: 'Show lead' }, { id: 'lead-head', kind: 'choice', label: 'Head' },
+  { id: 'lead-timing', kind: 'choice', label: 'Timed by' }, { id: 'lead-speed', kind: 'field', label: SPEED_LABEL },
+  { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
+  { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
+];
+const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|radiogroup|region|combobox|switch)\b/.test(l)
+  || /\[(checked|selected)\]$/.test(l));
+// The route panel's controls a state shows, by id, in reading order (a swatch group by its own id).
+const routeIds = ({ trail = false, hidden = false, total = false } = {}) => [
+  'line-colour', 'line-width', 'line-dash', 'line-appearance', ...(trail ? ['line-trail-length'] : []), 'lead-visible',
+  ...(hidden ? [] : ['lead-head', 'lead-head-colour']), 'lead-timing', total ? 'lead-total-time' : 'lead-speed',
+  'lead-starts-at'
+];
+// A route panel state's setup: the page settled; with `drawn`, the journeys' project with a second route opened
+// (openTwoRoutes: the golden's Route 1, two points, the same settings as a new route's), else the page's own new route
+// (no points); Route 1 chosen by a press on its row, then each [selector, key] pressed with focus on that control; last
+// a press on the banner's blank corner, as refused-long-name's, so the Tab walk starts at the page's start, no
+// transition left running and the status region quiet again (a refusal's words are held there for the queue's
+// seconds, in a visually hidden box the reflow and spacing tests read as clipped). A route with points shows no "Add
+// point" button, so only route-panel-new-route's checks meet it (its words #0f62fe on white, 5.00:1: PROBE-280's
+// finding, stage 1's button, not the route panel's). PROBE-283: focusing a control low on the panel scrolls the page or
+// its columns, so before the press on the corner each is scrolled back to the top, else (1,1) lands on main and the
+// walk starts after the banner's controls (PROBE-282's impl-start-probe.txt).
+const routeOpened = (keys, drawn = true) => async ({ page }) => {
+  await settled({ page });
+  if (drawn && !(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
+  await page.locator(ROUTE_OPTION).first().click();
+  await page.locator('#line-width').waitFor();
+  for (const [sel, key] of keys) {
+    await page.locator(sel).first().focus(); await page.keyboard.press(key); await twoFrames(page);
+  }
+  await page.evaluate(() => {
+    for (const each of [document.scrollingElement, ...document.querySelectorAll('*')])
+      if (each && (each.scrollTop || each.scrollLeft)) each.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  });
+  await twoFrames(page);
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+  if (!(await quiet(page))) throw new Error('the status region did not come back to empty');
+};
+// One route panel state, `o` as routeTree's, with one interaction and its stated nodes, keeps `more` beside the panel's
+// own (its headings and controls shown, Show lead's word inked, each control seen), and `cues`, the part of the panel
+// whose stateful controls the state-cue check measures here (cuesRoot): the panel's seventeen, each opening the state
+// afresh, would pass the pack's 60 s a test, so the states share them out, every one measured in at least one state
+// (the Line section's swatches in route-panel-new-route and route-panel-trail; Show lead in route-panel-lead-hidden and
+// route-panel-refusal; Head colour's swatches shared between route-panel-follow, the four after "Line’s colour",
+// which is picked there, and route-panel-total-time, "Line’s colour" and the last five: nine measured in one state
+// took 45 s of the 60, PROBE-280/a11y-n3.log). The rest of the page's are measured in the shell and the other states.
+function routePanelState(name, what, keys, o, interaction, cues, more = [], drawn = true) {
+  return {
+    name,
+    path: '/',
+    setAside: PREVIEW_ASIDE,
+    setup: routeOpened(keys, drawn),
+    cuesRoot: cues,
+    snapshotRoot: ROUTE_PANEL,
+    snapshot: routeTree(o).join('\n'),
+    dialogs: [],
+    interactions: [interaction],
+    keeps: {
+      content: ['#route-line-heading', '#route-lead-heading', ...routeIds(o).map((id) => `#${id}`)],
+      cues: ['.rp-switch:has(#lead-visible) > .rp-switch__state'],
+      functions: [
+        { name: `the route panel, ${what}: each control seen`, run: ({ page }) => panelSeenOk(page, routeIds(o)) },
+        ...more],
+    },
+  };
+}
+// The journeys' project with a second route (openTwoRoutes's), `mod` given the parsed project first; a file to choose.
+const routesFile = async (name, mod) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
+  const golden = JSON.parse(process.getBuiltinModule('node:fs')
+    .readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
+  const [route] = golden.scene.routes;
+  if (golden.scene.routes.length !== 1 || route.points.length !== 2)
+    throw new Error('the golden no longer holds one route of two points');
+  golden.scene.routes.push(JSON.parse(JSON.stringify({ ...route, points: [route.points[0]], lines: [] })
+    .replaceAll('golden-', 'second-')));
+  mod?.(golden);
+  zip.file('project.json', JSON.stringify(golden));
+  return {
+    name, mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
+  };
+};
+// Where focus is, as the route panel journeys name it: the page, the group "Route settings", a control by its id, or a
+// swatch by its name (a radio has no id; an ARIA radio since PROBE-282, named by its aria-label or its words), with
+// whether it is inside the route panel.
+const routeFocus = (page) => page.evaluate((sel) => {
+  const e = document.activeElement;
+  if (!e || e === document.body) return 'the page';
+  if (e.matches(sel)) return `the group "${e.getAttribute('aria-label')}"`;
+  if (e.matches('[role=radio]')) return `radio "${e.getAttribute('aria-label') ?? e.textContent ?? ''}"`;
+  return e.id ? `#${e.id}` : e.tagName.toLowerCase();
+}, ROUTE_PANEL);
+// Waits up to 2 s for focus to be `want` (routeFocus's words), as a hand-over may land a frame or a microtask late.
+const routeFocusComes = async (page, want) => {
+  const end = Date.now() + 2000; let at = await routeFocus(page);
+  while (at !== want && Date.now() < end) { await twoFrames(page); at = await routeFocus(page); }
+  return at;
+};
+// Chooses route `i` (0 for Route 1) by its row's key: focus on the row, Enter.
+const routeByKey = async (page, i) => {
+  await page.locator(ROUTE_OPTION).nth(i).focus(); await page.keyboard.press('Enter'); await twoFrames(page);
+};
+// Opens `file` by Open project's chord pressed where focus is (a typing field keeps that chord: CORE-12.A14); false
+// if no chooser opened.
+const openByChord = async (page, file) => {
+  const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+  await page.keyboard.press(OPEN_KEY);
+  const c = await chooser;
+  if (c) await c.setFiles(file);
+  return c !== null;
+};
+// CORE-12 stage 3: the scene panel as each state shows it, after the play bar (and Play's reason, where there is one)
+// and before the status region, read from the page's own tree in each of the five states (PROBE-271, probe-adapt-2,
+// 8 Dec 2026): the region "Settings" with its sections "Background" and "Timing", then the region "Export" with its
+// section "Video export"; each control by role, name and value, the words drawn round it (a slider's label and its two
+// ends, the switch's label, a field's label) and Carbon's empty counter span under each number field (an alert with
+// nothing in it, COUNTER_ALERT). Every state holds a new project's settings, but `fixed` (playing's long.zip, on a
+// fixed twenty-minute clock): "Fixed length" chosen, and the Fixed length field, 1200000 milliseconds, under it.
+// CORE-12 stage 4: `route`, routeTree's options for the route panel above the scene's sections (its line alone, with no
+// route selected, unless given).
+const sceneColumn = (fixed = false, route = { none: true }) => [
+  '  - region "Settings":',
+  '    - heading "Settings" [level=2]',
+  ...routeTree(route).map((l) => `    ${l}`),
+  '    - region "Background":',
+  '      - heading "Background" [level=3]',
+  '      - switch "Show image" [checked]',
+  '      - text: Show image',
+  `      - paragraph: ${SHOW_IMAGE_HELP}`,
+  '      - text: Tint Darker',
+  '      - slider "Tint": "0"',
+  '      - text: Lighter Zoom 50%',
+  '      - slider "Zoom": "100"',
+  '      - text: 400%',
+  '    - region "Timing":',
+  '      - heading "Timing" [level=3]',
+  '      - text: Scene length',
+  '      - combobox "Scene length":',
+  `        - option "From content"${fixed ? '' : ' [selected]'}`,
+  `        - option "Fixed length"${fixed ? ' [selected]' : ''}`,
+  ...(fixed ? ['      - text: Fixed length (milliseconds)', '      - textbox "Fixed length (milliseconds)": "1200000"', '      - alert'] : []),
+  '      - text: Hold at start 0 seconds',
+  '      - slider "Hold at start": "0"',
+  '      - text: 10 seconds Hold at end 0 seconds',
+  '      - slider "Hold at end": "20"',
+  '      - text: 10 seconds',
+  '  - region "Export":',
+  '    - heading "Export" [level=2]',
+  '    - region "Video export":',
+  '      - heading "Video export" [level=3]',
+  '      - text: Width (pixels)',
+  '      - textbox "Width (pixels)": "1920"',
+  '      - alert',
+  '      - text: Height (pixels)',
+  '      - textbox "Height (pixels)": "1080"',
+  '      - alert',
+  '      - text: Frames a second 10',
+  '      - slider "Frames a second": "25"',
+  '      - text: "60"',
+];
+// CORE-12 stage 3 (review 4, M1): the scene panel's two nodes that show a state, as a snapshot taken after an
+// interaction must list them (snapshotRows, helpers.ts: 4.1.2 is not run while a stated node is left out): the switch
+// "Show image", on, and the chosen option of "Scene length" ("Fixed length" in playing), each under its region and
+// section, at `indent` (two spaces under '- main:', none where a template lists the page's regions at its top).
+// Read from the page after each of the seven interactions (PROBE-271, probe-adapt-3): no interaction changes them.
+// CORE-12 stage 4: with `route` (routeTree's options, a route selected), the route panel's stated nodes above them.
+const sceneStated = (fixed, indent, route = null) => [
+  '- region "Settings":',
+  ...(route ? routeStated(route).map((l) => `  ${l}`) : []),
+  '  - region "Background":',
+  '    - switch "Show image" [checked]',
+  '  - region "Timing":',
+  '    - combobox "Scene length":',
+  `      - option "${fixed ? 'Fixed length' : 'From content'}" [selected]`,
+].map((l) => `${indent}${l}`);
 const POINT_MENU_OPEN = [
+  // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
+  '- main:',
+  ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', true], ['Stop 2', false]] }),
+  // CORE-12 stage 3: the scene panel's stated nodes, beside the menu (stage 4: the route panel's above them).
+  ...sceneStated(false, '  ', {}),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',
@@ -987,7 +1572,12 @@ function helpWords() {
     const inner = (p) => { const q = p.getBoundingClientRect(); return { top: q.top + p.clientTop, left: q.left + p.clientLeft, bottom: q.top + p.clientTop + p.clientHeight, right: q.left + p.clientLeft + p.clientWidth }; };
     const clippers = (el) => { const out = []; let pos = css(el).position; for (let p = el.parentElement; p && p !== document.documentElement && pos !== 'fixed'; p = p.parentElement) { const s = css(p); if (pos === 'absolute' && s.position === 'static' && s.transform === 'none') continue; if (s.overflowX !== 'visible' || s.overflowY !== 'visible') out.push(p); pos = s.position; } return out; };
     // The one cover allowed: Carbon's switch, a transparent button laid over its own label.
-    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && [...(hit.labels || [])].some((l) => l.contains(el));
+    // CORE-12 stage 3: the kit's switch (Switch.tsx) draws its "On" or "Off" itself, outside the label, in a word of
+    // its own cell beside the track, and lays the same transparent button over it; seen through there too, and only
+    // there (walked at 320 px, the four spacing overrides, colours forced and both orientations, PROBE-271: at each
+    // the switch's own button, opacity 0, is the one box above the word). Anything else over the word is still a cover.
+    const ownState = (hit, el) => { const cell = hit.closest('.rp-switch'); return !!cell && [...cell.children].some((c) => c.classList.contains('rp-switch__state') && c.contains(el)); };
+    const seenThrough = (hit, el) => hit.getAttribute('role') === 'switch' && dlg.contains(hit) && css(hit).opacity === '0' && ([...(hit.labels || [])].some((l) => l.contains(el)) || ownState(hit, el));
     const alpha = (c) => { if (c === 'transparent') return 0; const m = /\(([^)]*)\)/.exec(c); if (!m) return 1; const s = m[1].includes('/') ? m[1].split('/')[1] : m[1].split(',')[3]; if (s === undefined) return 1; const a = parseFloat(s); return s.trim().endsWith('%') ? a / 100 : a; };
     const tag = (e) => e.id ? `#${e.id}` : e.tagName.toLowerCase();
     // Paint, read from computed style (the sources, read or limit, are listed in the comment above): a box paints if
@@ -1186,8 +1776,14 @@ async function helpWordsReachable(page) {
   return true;
 }
 const helpOpen = (checked) => [
+  // CORE-12 (Codex round 1): the route list's two move buttons, off with the one route, behind the dialog.
+  '- region "Points":',
+  '  - button "Move route up" [disabled]',
+  '  - button "Move route down" [disabled]',
   '- group "Playback":',
   '  - button "Play" [disabled]',
+  // CORE-12 stage 3: the scene panel's stated nodes, behind the dialog.
+  ...sceneStated(false, ''),
   '- dialog "Help":',
   '  - button "Close"',
   '  - heading "Help" [level=2]',
@@ -1253,7 +1849,7 @@ const named = async (locator) => (await locator.ariaSnapshot()).split('\n')[0].r
 // Tab from a fresh open until focus leaves the page or comes round: each control met, by role and name, and where it
 // sits; the problems against the reviewed order (2.4.3).
 async function tabOrder(page, tab) {
-  const order = [], tops = [];
+  const order = [], boxes = [];
   for (let i = 0; i < 40; i++) {
     await tab();
     const focused = page.locator(':focus');
@@ -1261,20 +1857,962 @@ async function tabOrder(page, tab) {
     const name = await named(focused);
     if (order.includes(name)) break;
     order.push(name);
-    tops.push((await focused.boundingBox())?.y ?? 0);
+    const b = (await focused.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    // CORE-12 stage 3: with the scene panel the shell is taller than the run's window, and Tab scrolls it (Width took
+    // focus under the fold, so its box in the window read above Hold at end's, taken before the scroll). A box is
+    // where the control stands on the page: the window's scroll is added. A page that does not scroll reads as before.
+    const [sx, sy] = await page.evaluate(() => [scrollX, scrollY]);
+    boxes.push({ top: b.y + sy, left: b.x + sx, bottom: b.y + sy + b.height, right: b.x + sx + b.width });
   }
-  const problems = [];
-  if (JSON.stringify(order) !== JSON.stringify(FOCUS)) problems.push(`Tab meets ${JSON.stringify(order)}, reviewed ${JSON.stringify(FOCUS)}`);
-  tops.forEach((t, i) => { if (i && t < tops[i - 1] - 1) problems.push(`${order[i]} sits above ${order[i - 1]}, which Tab meets first`); });
+  const problems = [], flat = FOCUS.flat();
+  if (JSON.stringify(order) !== JSON.stringify(flat)) problems.push(`Tab meets ${JSON.stringify(order)}, reviewed ${JSON.stringify(flat)}`);
+  else problems.push(...inSequences(FOCUS, boxes, order));
   return { order, problems };
 }
 
-export default {
+// CORE-12 stage 3: the scene panel's settings as the forms journeys know them (keyboard-task's 3.2.2,
+// fields-and-status's 3.3.5, inputs-purpose-and-labels's 1.3.5 and 3.3.2), in the order the page draws them. Each is
+// one of the kit's controls: the switch "Show image", its help under it; a slider, its visible label and a word at
+// each end of it; the choice "Scene length"; a number field, whose visible label carries its unit. `fixed` marks the
+// Fixed length field, shown only while the scene's length is fixed. A field's `good` is a value it takes, `limits` its
+// two ends, taken, `past` the whole number beyond each, refused with `range`, the declaration's own words; what is
+// no number in figures (nothing, letters, 1e3) is refused with NOT_A_NUMBER. All as walked on the page (PROBE-270).
+const NOT_A_NUMBER = 'Enter a number in figures, such as 12 or 0.5.';
+const NO_NUMBERS = ['', 'abc', '1e3'];
+const SHOW_IMAGE_HELP = 'Off hides the image while editing, playing and in exports. Routes stay where they are.';
+const PANEL = [
+  { id: 'background-show-image', kind: 'switch', label: 'Show image', help: SHOW_IMAGE_HELP },
+  { id: 'background-tint', kind: 'slider', label: 'Tint', ends: ['Darker', 'Lighter'] },
+  { id: 'background-zoom', kind: 'slider', label: 'Zoom', ends: ['50%', '400%'] },
+  { id: 'clock-length', kind: 'choice', label: 'Scene length', choices: ['From content', 'Fixed length'] },
+  { id: 'clock-fixed-length', kind: 'field', fixed: true, label: 'Fixed length (milliseconds)', unit: 'milliseconds', good: '2000', limits: ['1', '86400000'], past: ['0', '86400001'], range: 'Enter a whole number from 1 to 86400000 milliseconds.' },
+  { id: 'clock-hold-at-start', kind: 'slider', label: 'Hold at start', ends: ['0 seconds', '10 seconds'] },
+  { id: 'clock-hold-at-end', kind: 'slider', label: 'Hold at end', ends: ['0 seconds', '10 seconds'] },
+  { id: 'export-width', kind: 'field', label: 'Width (pixels)', unit: 'pixels', good: '1280', limits: ['100', '7680'], past: ['99', '7681'], range: 'Enter a whole number from 100 to 7680 pixels.' },
+  { id: 'export-height', kind: 'field', label: 'Height (pixels)', unit: 'pixels', good: '720', limits: ['100', '4320'], past: ['99', '4321'], range: 'Enter a whole number from 100 to 4320 pixels.' },
+  { id: 'export-frame-rate', kind: 'slider', label: 'Frames a second', ends: ['10', '60'] },
+];
+const PANEL_AT_REST = PANEL.filter((s) => !s.fixed).map((s) => s.id);
+// CORE-12 stage 3 (2.5.2, 2.5.7): one scene panel control's pointer journey, as walked on the page (PROBE-271,
+// probe-pointer-1 to -3), read on the control itself after each action (its value, or the switch's state; whether
+// "Fixed length" is shown; the status region; focus) and by Undo. The control is scrolled into view first (the panel
+// runs below the window). A press is moved off to a point clear of every control by 30 px, as pointer-cancellation's.
+// Nothing here sleeps: a read waits two frames (an event's render is done by then), or for the change it expects.
+// - The switch: nothing on the down or by a press moved off; a whole press turns it, on the up, one undo step.
+// - The choice, the browser's own select: the down must reach it (focus on it after the down) and changes neither its
+//   value nor what it shows, nor does a second, whole press. Its list is the browser's: Chromium opens it at the down
+//   and, its list taking the mouse, delivers the press's up and click there too, so a press on it is one event and a
+//   press moved off is not abandoned on it. The list and a choice in it are not driven by the run: no choice by the
+//   pointer is claimed, only that no press on the select itself changes anything.
+// - A number field: a press puts focus in it (the browser's own) and changes nothing, on the down, by a press moved
+//   off, by a whole press or by leaving it; no undo step is made (one Undo changes nothing and says nothing).
+// - A slider: the browser's range input. 2.5.2, abort: a press on its track held and dragged, then Escape before the
+//   release, puts it back where the press found it, focus kept, and the moves and release after change nothing, no
+//   undo step. 2.5.2, undo: a drag of its thumb to 70 % of the track, moved off the control 200 px below and released
+//   there, keeps the value it had at 70 %, and one Undo puts it back. Both remedies are keys (Escape, the Undo chord),
+//   as the timeline's. The drag begins on the thumb: the thumb's width is read from the page's own rule for it
+//   (`::-webkit-slider-thumb`, settingSliderLook.css), its centre found where the value stands (the browser keeps it
+//   inside the track by half its width), and the down there must leave the value where it stood (a down on the track
+//   beside it moves it). 2.5.7 (`drag`), on a fresh page (`fresh`): a whole press on the track at the same point,
+//   no drag, moved from rest, gives the drag's value within two pixels' worth, the drag's value being within that of
+//   70 % of the range, and one Undo puts it back. A drag that fails is named as the drag's fault, not the press's.
+// Gives { bad, done, drag }: bad the 2.5.2 faults, done what was found, drag (sliders) { ok, text } for 2.5.7.
+const PANEL_SLIDERS = PANEL.filter((s) => s.kind === 'slider').map((s) => s.id);
+const panelPointer = async (page, pointer, id, fresh) => {
+  const kind = PANEL.find((s) => s.id === id).kind;
+  const bad = [];
+  const read = async () => {
+    await twoFrames(page);
+    return page.evaluate(([i, s]) => {
+      const e = document.getElementById(i);
+      return { value: e?.getAttribute('role') === 'switch' ? e.getAttribute('aria-checked') : (e?.value ?? null), fixed: !!document.getElementById('clock-fixed-length'), focus: document.activeElement?.id ?? '', words: document.querySelector(s)?.textContent ?? '' };
+    }, [id, STATUS]);
+  };
+  const boxOf = async () => { await page.locator(`#${id}`).scrollIntoViewIfNeeded(); return page.locator(`#${id}`).boundingBox(); };
+  const same = (a, b) => a.value === b.value && a.fixed === b.fixed && a.words === b.words;
+  const show = (r) => `${JSON.stringify(r.value)}${r.words ? `, saying ${JSON.stringify(r.words)}` : ''}`;
+  const undoQuiet = async () => {
+    await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+    await page.keyboard.press(UNDO);
+    return read();
+  };
+  const offPoint = () => page.evaluate((sel) => {
+    const all = [...document.querySelectorAll(sel)];
+    for (let py = 10; py < innerHeight; py += 20) for (let px = 10; px < innerWidth; px += 20) {
+      const hit = document.elementFromPoint(px, py);
+      if (hit && !all.some((c) => c.contains(hit) || hit.contains(c)) && all.every((c) => { const r = c.getBoundingClientRect(); return px < r.left - 30 || px > r.right + 30 || py < r.top - 30 || py > r.bottom + 30; })) return { x: px, y: py };
+    }
+    return null;
+  }, CONTROLS);
+  if (kind !== 'slider') {
+    const box = await boxOf();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const off = await offPoint();
+    if (!off) return { bad: ['no clear point beside it to move a press off to'], done: '' };
+    const rest = await read();
+    await pointer.down(x, y);
+    const down = await read();
+    if (!same(down, rest)) bad.push(`the down acted: it read ${show(down)}, at rest ${show(rest)}`);
+    if (kind === 'choice' && down.focus !== id) bad.push(`after the down focus was on ${JSON.stringify(down.focus)}, not on it: the press did not reach it`);
+    await pointer.move(off.x, off.y);
+    await pointer.up();
+    const moved = await read();
+    if (!same(moved, rest)) bad.push(`a press moved off it and released acted: it read ${show(moved)}, at rest ${show(rest)}`);
+    await pointer.down(x, y);
+    await pointer.up();
+    if (kind === 'switch') {
+      const turned = await page.waitForFunction(([i, was]) => document.getElementById(i)?.getAttribute('aria-checked') !== was, [id, rest.value], { timeout: 2000 }).then(() => true, () => false);
+      const whole = await read();
+      if (!turned || whole.words !== rest.words) bad.push(`a whole press read ${show(whole)}, not turned from ${show(rest)} with nothing said`);
+      else if (!(await undoOnce(page)) || (await read()).value !== rest.value) bad.push('one Undo after a whole press did not turn it back: the press was not one undo step');
+      if (!bad.length) return { bad, done: `nothing on the down or by a press moved off; a whole press turned it from ${rest.value === 'true' ? 'on to off' : 'off to on'}, on the up, and one Undo turned it back`, drag: null };
+      return { bad, done: '', drag: null };
+    }
+    const whole = await read();
+    if (!same(whole, rest)) bad.push(`a whole press acted: it read ${show(whole)}, at rest ${show(rest)}`);
+    if (kind === 'field') {
+      if (whole.focus !== id) bad.push(`a whole press left focus on ${JSON.stringify(whole.focus)}, not in it`);
+      const after = await undoQuiet();
+      if (!same(after, rest)) bad.push(`leaving it after a whole press, then one Undo, read ${show(after)}, at rest ${show(rest)}: a press made a change or an undo step`);
+    }
+    if (bad.length) return { bad, done: '', drag: null };
+    return { bad, done: kind === 'field' ? `focus in it on a press, its value ${show(rest)} unchanged by the down, a press moved off, a whole press, leaving it and one Undo` : `the down reached it (focus on it) and, with a second press, left its value ${show(rest)} and what it shows unchanged; its list, which the browser opens at the down, and a choice in it are the browser's own and not driven here, so no choice by the pointer is claimed`, drag: null };
+  }
+  // A slider. Its range; the thumb's width, from the page's own rule for it; a point at a fraction of the track, where
+  // the thumb's centre stands for that fraction of the range.
+  const range = await page.locator(`#${id}`).evaluate((e) => ({ min: Number(e.min), max: Number(e.max) }));
+  const thumb = await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      let rules;
+      try { rules = sheet.cssRules; } catch { continue; }
+      for (const r of rules) if (r.selectorText === '.setting-slider__input::-webkit-slider-thumb' && r.style.inlineSize) {
+        const probe = document.createElement('div');
+        probe.style.cssText = `position:absolute;inline-size:${r.style.inlineSize}`;
+        document.body.append(probe);
+        const w = probe.getBoundingClientRect().width;
+        probe.remove();
+        return w;
+      }
+    }
+    return null;
+  });
+  if (!thumb) return { bad: ['no rule for its thumb\'s width was found on the page'], done: '', drag: { ok: false, text: 'its thumb\'s width could not be read' } };
+  let box = await boxOf();
+  const onIt = (b, f) => ({ x: b.x + thumb / 2 + (b.width - thumb) * f, y: b.y + b.height / 2 });
+  const rest = await read();
+  await pointer.down(onIt(box, 0.8).x, onIt(box, 0.8).y);
+  const held = await read();
+  // To 40 %, a value none of the five holds at rest (Frames a second's 25 lies at 30 %).
+  await pointer.move(onIt(box, 0.4).x, onIt(box, 0.4).y);
+  const dragged = await read();
+  if (held.value === rest.value && dragged.value === rest.value) bad.push(`a press held on its track and dragged left it at ${show(rest)}, so no abort by Escape could be shown`);
+  await page.keyboard.press('Escape');
+  const escaped = await read();
+  if (escaped.value !== rest.value || escaped.words !== '') bad.push(`a press held on its track (${show(held)}) and dragged (${show(dragged)}), then Escape, read ${show(escaped)}, not ${show(rest)} as the press found it`);
+  if (escaped.focus !== id) bad.push(`Escape mid-drag left focus on ${JSON.stringify(escaped.focus)}, not on it`);
+  await pointer.move(onIt(box, 0.6).x, onIt(box, 0.6).y);
+  await pointer.up();
+  const after = await read();
+  if (after.value !== rest.value || after.words !== '') bad.push(`the moves and release after Escape left it at ${show(after)}, not ${show(rest)}`);
+  const noStep = await undoQuiet();
+  if (noStep.value !== rest.value || noStep.words !== '') bad.push(`one Undo after the abandoned press read ${show(noStep)}: the abandoned press made an undo step`);
+  // The drag of the thumb, from its centre where the value stands, to 70 %; then off the control and released there.
+  box = await boxOf();
+  const from = onIt(box, (Number(rest.value) - range.min) / (range.max - range.min)), seventy = onIt(box, 0.7);
+  const tolerance = Math.max(1, Math.ceil((2 * (range.max - range.min)) / (box.width - thumb)));
+  const aim = Math.round(range.min + 0.7 * (range.max - range.min));
+  await pointer.down(from.x, from.y);
+  const onThumb = await read();
+  for (let i = 1; i <= 6; i++) await pointer.move(from.x + ((seventy.x - from.x) * i) / 6, from.y);
+  // As the timeline's: a quick last move can be dropped, so the pointer moves to 70 % once more.
+  await pointer.move(seventy.x, seventy.y);
+  const reached = await read();
+  await pointer.move(seventy.x, seventy.y + 200);
+  await pointer.up();
+  const kept = await read();
+  const dragWrong = [];
+  if (onThumb.value !== rest.value) dragWrong.push(`the drag's down at its thumb's centre (the thumb ${thumb} px wide, by the page's rule) moved it to ${show(onThumb)}, from ${show(rest)}: the down was not on the thumb`);
+  else if (Math.abs(Number(reached.value) - aim) > tolerance) dragWrong.push(`a drag of its thumb to 70 % of the track read ${show(reached)}, not ${aim} (70 % of its range) within ${tolerance}: no drag to compare a press with`);
+  if (reached.value === rest.value) bad.push(`a drag of its thumb to 70 % left it at ${show(reached)}, where it was, so no undo of a drag could be shown`);
+  else if (kept.value !== reached.value || kept.words !== '') bad.push(`a drag of its thumb to 70 % read ${show(reached)}, then, moved off the control and released there, ${show(kept)}`);
+  else if (!(await undoOnce(page)) || (await read()).value !== rest.value) bad.push(`one Undo after the drag released off the control did not put it back to ${show(rest)}: the drag was not one undo step`);
+  const done = `a press on its track dragged then Escape before the release put it back to ${show(rest)} (from ${show(held)} on the down, ${show(dragged)} dragged), focus kept, no undo step; a drag of its thumb (a down on the thumb, the value unmoved) to 70 % (${show(kept)}) released off the control kept, one Undo put it back`;
+  // 2.5.7: on a fresh page (`fresh`), so the status region is quiet again, a whole press on the track at 70 %, no
+  // drag; within two pixels' worth of the drag's value.
+  await fresh();
+  const atRest = await read();
+  if (!dragWrong.length && !same(atRest, rest)) dragWrong.push(`it read ${show(atRest)}, not ${show(rest)}, on a fresh page before the press on its track, so the press could not be shown`);
+  if (!dragWrong.length) {
+    box = await boxOf();
+    const pressAt = onIt(box, 0.7);
+    await pointer.down(pressAt.x, pressAt.y);
+    await pointer.up();
+    const pressed = await read();
+    if (pressed.words !== '') dragWrong.push(`a whole press on its track said ${JSON.stringify(pressed.words)}`);
+    else if (pressed.value === rest.value || Math.abs(Number(pressed.value) - Number(reached.value)) > tolerance) dragWrong.push(`a whole press on its track at 70 % left it at ${show(pressed)}, from ${show(rest)}; the drag of its thumb there read ${show(reached)}, ${tolerance} apart at most`);
+    else if (!(await undoOnce(page)) || (await read()).value !== rest.value) dragWrong.push(`one Undo after a whole press on its track did not put it back to ${show(rest)}`);
+    else return { bad, done: bad.length ? '' : done, drag: { ok: true, text: `the drag of its thumb to 70 % ${show(reached)} (about ${aim}), a whole press on the track there ${show(pressed)}, within ${tolerance}, one Undo each` } };
+  }
+  return { bad, done: bad.length ? '' : done, drag: { ok: false, text: dragWrong.join('; ') } };
+};
+// What each of those reads as on the page. "Shown" is stricter than a box with some height: more than one pixel each
+// way and not hidden, so a label kept for assistive technology alone (Carbon's visually hidden, 1 px by 1 px) is not
+// a visible label. `label` is the control's label as tied (aria-labelledby, or the label whose `for` is its id), its
+// words if shown; `described` the shown words of each element its aria-describedby names; `ends` a slider's own two
+// end words (those of its own `.setting-slider`, no other's) and which side of the track each stands; `choices` a
+// select's options.
+const panelReads = (page, ids) => page.evaluate((all) => {
+  const shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; };
+  const words = (e) => (shown(e) ? (e.textContent ?? '').replace(/\s+/g, ' ').trim() : '');
+  return Object.fromEntries(all.map((id) => {
+    const e = document.getElementById(id);
+    if (!e) return [id, null];
+    const by = e.getAttribute('aria-labelledby'), box = e.getBoundingClientRect();
+    const ends = [...(e.closest('.setting-slider')?.querySelectorAll('.setting-slider__end') ?? [])].map((x) => { const r = x.getBoundingClientRect(); return { words: words(x), side: r.right <= box.left + 1 ? 'before' : r.left >= box.right - 1 ? 'after' : 'over' }; });
+    return [id, { label: words(by ? document.getElementById(by) : (e.labels?.[0] ?? null)), described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => words(document.getElementById(i))), ends, choices: e.tagName === 'SELECT' ? [...e.options].map((o) => (o.textContent ?? '').trim()) : [] }];
+  }));
+}, ids);
+// A panel control's help, judged: the problems, each naming the control.
+function panelHelpProblems(s, got) {
+  if (!got) return [`#${s.id} is not on the page`];
+  const problems = [];
+  if (got.label !== s.label) problems.push(`#${s.id}'s visible label, as tied to it, reads ${JSON.stringify(got.label)}, not ${JSON.stringify(s.label)}`);
+  if (s.kind === 'switch' && !got.described.includes(s.help)) problems.push(`the switch "${s.label}" has no visible help tied to it by aria-describedby reading ${JSON.stringify(s.help)}: its description reads ${JSON.stringify(got.described)}`);
+  if (s.kind === 'slider' && JSON.stringify(got.ends) !== JSON.stringify([{ words: s.ends[0], side: 'before' }, { words: s.ends[1], side: 'after' }])) problems.push(`the slider "${s.label}" has not its two visible end words, ${JSON.stringify(s.ends[0])} before its track and ${JSON.stringify(s.ends[1])} after: ${JSON.stringify(got.ends)}`);
+  if (s.kind === 'choice' && JSON.stringify(got.choices) !== JSON.stringify(s.choices)) problems.push(`the choice "${s.label}" offers ${JSON.stringify(got.choices)}, not ${JSON.stringify(s.choices)}`);
+  if (s.kind === 'field' && !got.label.endsWith(`(${s.unit})`)) problems.push(`the field "${s.label}" does not carry its unit, ${s.unit}, in its visible label, which reads ${JSON.stringify(got.label)}`);
+  return problems;
+}
+// A panel number field as it stands: its text, whether it is marked invalid, the element its aria-errormessage names
+// and that element's words if shown, whether they stand under the field, its aria-describedby, and whether it holds
+// focus.
+const fieldReads = (page, id) => page.evaluate((i) => {
+  const e = document.getElementById(i);
+  if (!e) return null;
+  const by = e.getAttribute('aria-errormessage'), err = by ? document.getElementById(by) : null, r = err?.getBoundingClientRect();
+  return { value: e.value, invalid: e.getAttribute('aria-invalid') === 'true', tied: by, error: err && r.width > 1 && r.height > 1 && getComputedStyle(err).visibility !== 'hidden' ? (err.textContent ?? '').replace(/\s+/g, ' ').trim() : '', under: !!r && r.top >= e.getBoundingClientRect().bottom - 1, describedBy: e.getAttribute('aria-describedby'), focus: document.activeElement === e };
+}, id);
+// Types `text` over a panel number field's own, by the keyboard: select all, then the text (Delete for none).
+const typeOver = async (page, id, text) => {
+  await page.locator(`#${id}`).focus();
+  await page.keyboard.press(`${COMMAND}+a`);
+  if (text === '') await page.keyboard.press('Delete'); else await page.keyboard.type(text);
+};
+// CORE-12 stage 3: what each declared state keeps of the scene panel under each adaptation that reads the keeps
+// (reflow at 320 px, the four spacing overrides, colours forced, portrait and landscape), as walked on the page
+// (PROBE-271, probe-adapt-1 to -4). The content: the panel's two region headings and three section headings, the
+// switch's help, and each control by its id (the pack's content rule: shown, unclipped, inside the window's width; no
+// hit test). The cue: the switch's state word, inked (the pack's: any pixel at 3:1 in its box).
+// panelSeen, in every state, for each control the state shows (`ids`), by its id, in one call to the page: shown
+// (its visibility visible and its opacity, times every ancestor's, over 0.05; the switch's by its cell, since its
+// button is transparent by design); scrolled to the
+// middle of the window; its box, measured on the page (the window's sideways scroll added), not more than 1 px outside
+// the window's width; and hit tests at its centre and 2 px in from each side (each inside the window) finding the
+// control or a part of it on top, with every element's pointer events forced on for the call (as helpWords does, put
+// back after), so a box over it that takes no pointer still counts as a cover; for the switch, its state word too,
+// on top at its centre under only the switch's own button, and its label's words and its track the same way (the
+// button, transparent and over the whole switch, wins the control's own hit tests). Limits: a control cut away by
+// clip-path or mask, or drawn in its ground's colour, is not seen as lost here; only the five points (three for the
+// switch's parts) are read, so a box between them (over the left of a field's value, say) passes; forcing pointer
+// events on makes a control that takes no pointer read as seen (that is panel-pointer's to catch: plant R33, the
+// select taking no pointer, turns it red); and a wrapper faded to just over 0.05 passes as shown.
+// panelKept, in shell, refused-long-name and pen-drawn (one function, since the orientation test opens the state
+// afresh for each function in both orientations, inside the pack's 60 s a test): panelSeen, then each control worked
+// by its keys as keyboard-task works it (the switch by Space, off and on again; a slider by ArrowRight, one step up,
+// and ArrowLeft, back; the choice by ArrowDown or ArrowUp, else the letter F where an arrow opens the system's list,
+// to the other choice and back; a number field by a value typed over its own and Enter, then Escape, which gives up a
+// draft not taken, and the value read must be the one typed; then its own value typed back, entered and read again,
+// so the page is left as found), each key changing the setting and leaving focus on the control. While the choice
+// stands at "Fixed length" the Fixed length field it shows is seen (panelSeen) and worked as a number field. Last the
+// switch's two states told apart as drawn: each state read with focus and the pointer away, animations stopped for
+// the screenshot; its word ("On", then "Off") on top at its centre under only the switch's own transparent button,
+// pointer events forced on; the word inked (6 px or more at 3:1 against the commonest colour of the switch's box); the
+// word's own box changing between the states (6 px or more at 3:1 between the two states' pixels, so a box over the
+// word, which stays the same, fails); and the pixels that change between the states, where they border pixels that do
+// not, at 3:1 against them over at least 6 px (stateCues' measure, helpers.ts). The words alone can meet the last
+// two: a track drawn alike in both states passes. Each fault begins with what it is about (the pack shows 80
+// characters of the first). Throws what it found.
+const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', '#background-show-image-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
+const PANEL_WORD = '.rp-switch:has(#background-show-image) > .rp-switch__state';
+// In the page: every element's pointer events forced on (and inert lifted) while `fn` runs, then put back exactly.
+const POINTER_ON = (fn) => {
+  const kept = [...document.querySelectorAll('*')].filter((e) => e.style).map((e) => [e, e.getAttribute('style'), e.getAttribute('inert')]);
+  const force = document.createElement('style');
+  force.textContent = '*::before, *::after { pointer-events: auto !important; }';
+  try {
+    document.head.appendChild(force);
+    for (const [e] of kept) { e.style.setProperty('pointer-events', 'auto', 'important'); e.removeAttribute('inert'); }
+    return fn();
+  } finally {
+    force.remove();
+    for (const [e, style, inert] of kept) { e.setAttribute('style', style ?? ''); if (style === null) e.removeAttribute('style'); if (inert !== null) e.setAttribute('inert', inert); }
+  }
+};
+const panelSeen = (page, ids) => page.evaluate(([all, on]) => {
+  const pointerOn = new Function(`return (${on})`)();
+  const tag = (h) => (!h ? 'nothing' : h.id ? `#${h.id}` : `${h.tagName.toLowerCase()}${typeof h.className === 'string' && h.className.trim() ? `.${h.className.trim().split(/\s+/)[0]}` : ''}`);
+  const bad = [];
+  for (const id of all) {
+    const e = document.getElementById(id);
+    if (!e) { bad.push(`#${id} is not on the page`); continue; }
+    // The switch's button is transparent by design, laid over the switch it takes the press for: the switch is drawn
+    // by its own cell (track and words), whose opacity is read in its place.
+    const drawer = e.getAttribute('role') === 'switch' ? (e.closest('.rp-switch') ?? e) : e;
+    let o = 1; for (let p = drawer; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
+    if (getComputedStyle(drawer).visibility !== 'visible' || o <= 0.05) { bad.push(`#${id} is not shown (visibility ${getComputedStyle(drawer).visibility}, opacity ${+o.toFixed(3)})`); continue; }
+    e.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = e.getBoundingClientRect(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+    if (r.width < 1 || r.height < 1) { bad.push(`#${id} has no box (${Math.round(r.width)} by ${Math.round(r.height)})`); continue; }
+    const left = r.left + scrollX, right = r.right + scrollX;
+    if (left < -1 || right > W + 1) { bad.push(`#${id} stands ${Math.round(Math.max(-left, right - W))} px outside the ${W} px window's width`); continue; }
+    const at = [[(r.left + r.right) / 2, (r.top + r.bottom) / 2], [r.left + 2, (r.top + r.bottom) / 2], [r.right - 2, (r.top + r.bottom) / 2], [(r.left + r.right) / 2, r.top + 2], [(r.left + r.right) / 2, r.bottom - 2]].filter(([x, y]) => x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1);
+    if (!at.length) { bad.push(`#${id} is not inside the window after it was scrolled to`); continue; }
+    const hits = pointerOn(() => at.map(([x, y]) => document.elementFromPoint(x, y)));
+    const over = hits.find((h) => !(h && (h === e || e.contains(h))));
+    if (over !== undefined) { bad.push(`#${id} is covered by ${tag(over)}`); continue; }
+    // The switch's state word, beside its track: on top at its centre, under only the switch's own transparent button.
+    const word = e.getAttribute('role') === 'switch' ? e.closest('.rp-switch')?.querySelector(':scope > .rp-switch__state') : null;
+    if (word) {
+      const q = word.getBoundingClientRect();
+      const stack = pointerOn(() => document.elementsFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2)).filter((h) => h !== e);
+      if (stack[0] !== word) bad.push(`#${id}: its word ${JSON.stringify(word.textContent)} is covered by ${tag(stack[0])}`);
+      // Review 4, round 2 (N1): the switch's label and its track too, since its button wins every hit test above. Each
+      // line box of the label's words, and the track, visible and on top (the button left out) at its centre and 2 px
+      // in from each end, pointer events forced on: the label's words' own element or a part of it; the track or its knob.
+      const label = document.getElementById(e.getAttribute('aria-labelledby') ?? '') ?? e.labels?.[0];
+      const track = e.closest('.rp-switch')?.querySelector('.cds--toggle__switch');
+      const parts = [];
+      for (const n of label ? [...(function* t(w) { for (let x = w.nextNode(); x; x = w.nextNode()) if (x.textContent.trim()) yield x; })(document.createTreeWalker(label, NodeFilter.SHOW_TEXT))] : []) { const g = document.createRange(); g.selectNodeContents(n); for (const q of g.getClientRects()) if (q.width > 0 && q.height > 0) parts.push(['its label', n.parentElement, q]); }
+      if (track) parts.push(['its track', track, track.getBoundingClientRect()]);
+      if (!parts.some(([w]) => w === 'its label')) bad.push(`#${id}: its label has no words drawn`);
+      if (!track) bad.push(`#${id}: its track is not on the page`);
+      for (const [what, own, q] of parts) {
+        if (getComputedStyle(own).visibility !== 'visible' || q.width < 1 || q.height < 1) { bad.push(`#${id}: ${what} is not shown`); continue; }
+        const pts = [[(q.left + q.right) / 2, (q.top + q.bottom) / 2], [q.left + 2, (q.top + q.bottom) / 2], [q.right - 2, (q.top + q.bottom) / 2]];
+        if (pts.some(([x, y]) => x < 1 || x > W - 1 || y < 1 || y > H - 1)) { bad.push(`#${id}: ${what} lies outside the window`); continue; }
+        const hit = pts.map(([x, y]) => pointerOn(() => document.elementsFromPoint(x, y)).filter((h) => h !== e)[0]).find((h) => !(h && (h === own || own.contains(h))));
+        if (hit !== undefined) bad.push(`#${id}: ${what} is covered by ${tag(hit)}`);
+      }
+    }
+  }
+  return bad;
+}, [ids, POINTER_ON.toString()]);
+// For a state whose keeps cannot take a function of their own (time): the controls seen, or throws.
+const panelSeenOk = async (page, ids) => { const bad = await panelSeen(page, ids); if (bad.length) throw new Error(bad.join('; ')); return true; };
+const SWITCH_PIXELS = async ([png, word]) => {
+  const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const c = new OffscreenCanvas(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const { width: w, height: h, data } = g.getImageData(0, 0, img.width, img.height);
+  const lum = (i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(data[i]) + 0.7152 * f(data[i + 1]) + 0.0722 * f(data[i + 2]); };
+  const counts = new Map();
+  for (let i = 0; i < data.length; i += 4) { const k = `${data[i]},${data[i + 1]},${data[i + 2]}`; counts.set(k, (counts.get(k) ?? 0) + 1); }
+  const mode = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number), base = (() => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(mode[0]) + 0.7152 * f(mode[1]) + 0.0722 * f(mode[2]); })();
+  let inked = 0;
+  for (let y = Math.max(0, word.y); y < Math.min(h, word.y + word.h); y++) for (let x = Math.max(0, word.x); x < Math.min(w, word.x + word.w); x++) { const l = lum((y * w + x) * 4); if ((Math.max(l, base) + 0.05) / (Math.min(l, base) + 0.05) >= 3) inked++; }
+  return { w, h, data: [...data], inked };
+};
+async function panelKept(page, ids) {
+  const bad = await panelSeen(page, ids);
+  const unseen = new Set(bad.map((b) => /^#([\w-]+)/.exec(b)?.[1]));
+  const value = (id) => page.evaluate((i) => { const e = document.getElementById(i); return e ? (e.getAttribute('aria-checked') ?? e.value) : null; }, id);
+  // A number field: `to` typed over its own and entered, then Escape (a draft not taken goes back); the value the page
+  // then holds must be `to`, focus kept, no refusal shown.
+  const entered = async (id, to, how) => {
+    await typeOver(page, id, to);
+    await page.keyboard.press('Enter');
+    await twoFrames(page);
+    await page.keyboard.press('Escape');
+    await twoFrames(page);
+    const now = await fieldReads(page, id);
+    if (now?.value !== to || now.invalid || !now.focus) bad.push(`#${id}: ${to} ${how}, entered, then Escape, read ${JSON.stringify(now && { value: now.value, invalid: now.invalid, focus: now.focus })}: not taken with focus kept`);
+  };
+  const field = async (id) => {
+    const s = PANEL.find((p) => p.id === id);
+    await page.locator(`#${id}`).focus();
+    const was = await value(id);
+    await entered(id, s.good === was ? s.limits[0] : s.good, `typed over ${JSON.stringify(was)}`);
+    await entered(id, was, 'typed back');
+  };
+  for (const id of ids) {
+    if (unseen.has(id)) continue;
+    const s = PANEL.find((p) => p.id === id), el = page.locator(`#${id}`);
+    await el.focus();
+    const was = await value(id);
+    const pressed = async (key, want) => {
+      await page.keyboard.press(key);
+      await twoFrames(page);
+      const now = await value(id), kept = await focusOn(page, `#${id}`);
+      if (now !== want || !kept) bad.push(`#${id}: ${key} left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+    };
+    if (s.kind === 'switch') { await pressed('Space', was === 'true' ? 'false' : 'true'); await pressed('Space', was); }
+    else if (s.kind === 'slider') { await pressed('ArrowRight', String(Number(was) + 1)); await pressed('ArrowLeft', was); }
+    else if (s.kind === 'choice') {
+      for (const [arrow, want] of was === 'fixed' ? [['ArrowUp', 'from content'], ['ArrowDown', 'fixed']] : [['ArrowDown', 'fixed'], ['ArrowUp', 'from content']]) {
+        await el.focus();
+        await page.keyboard.press(arrow);
+        await twoFrames(page);
+        if ((await value(id)) !== want) { await page.keyboard.press('f'); await twoFrames(page); }
+        const now = await value(id), kept = await focusOn(page, `#${id}`);
+        if (now !== want || !kept) bad.push(`#${id}: ${arrow} (else the letter F) left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+        // The Fixed length field, shown while the choice stands at "Fixed length", where the state does not list it.
+        const fixed = PANEL.find((p) => p.fixed).id;
+        if (now === 'fixed' && !ids.includes(fixed)) {
+          const gone = await panelSeen(page, [fixed]);
+          if (gone.length) bad.push(...gone); else await field(fixed);
+        }
+      }
+    } else await field(id);
+  }
+  // The switch's two states, as drawn: one clip for both, the switch's box at the first state and 16 px more to its
+  // right (the box is as wide as its words, so "Off" makes it a pixel wider than "On").
+  const SHOW = '#background-show-image', cell = page.locator('.rp-switch:has(#background-show-image)');
+  if ((await cell.count()) && (await cell.isVisible())) {
+    let clip = null;
+    const drawn = async () => {
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await twoFrames(page);
+      await cell.scrollIntoViewIfNeeded();
+      const box = await cell.boundingBox();
+      const top = await page.locator(PANEL_WORD).evaluate((w, on) => {
+        const r = w.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+        const over = new Function(`return (${on})`)()(() => document.elementsFromPoint(x, y)).filter((h) => !(h.getAttribute('role') === 'switch' && getComputedStyle(h).opacity === '0' && h.closest('.rp-switch') === w.parentElement));
+        return { text: w.textContent, first: over[0] === w ? '' : over[0] ? (over[0].id ? `#${over[0].id}` : over[0].tagName.toLowerCase()) : 'nothing', at: { x: r.left, y: r.top, w: r.width, h: r.height } };
+      }, POINTER_ON.toString());
+      clip ??= { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.min(Math.ceil(box.width) + 16, page.viewportSize().width - Math.floor(box.x)), height: Math.ceil(box.height) };
+      const png = (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
+      const word = { x: Math.floor(top.at.x - clip.x), y: Math.floor(top.at.y - clip.y), w: Math.ceil(top.at.w), h: Math.ceil(top.at.h) };
+      const px = await page.evaluate(SWITCH_PIXELS, [png, word]);
+      return { ...top, ...px, word, checked: await page.locator(SHOW).getAttribute('aria-checked') };
+    };
+    const one = await drawn();
+    await page.locator(SHOW).focus();
+    await page.keyboard.press('Space');
+    const two = await drawn();
+    await page.locator(SHOW).focus();
+    await page.keyboard.press('Space');
+    for (const [st, want] of [[one, one.checked === 'true' ? 'On' : 'Off'], [two, two.checked === 'true' ? 'On' : 'Off']]) {
+      if (st.text !== want || st.first) bad.push(`the switch's word, aria-checked ${st.checked}, read ${JSON.stringify(st.text)}${st.first ? ` covered by ${st.first}` : ''}: not ${JSON.stringify(want)}, seen`);
+      if (st.inked < 6) bad.push(`the switch's word ${JSON.stringify(st.text)} is inked in ${st.inked} px at 3:1, not 6 or more`);
+    }
+    if (one.checked === two.checked) bad.push(`the switch: Space did not turn it (aria-checked ${one.checked} both times)`);
+    else if (one.w !== two.w || one.h !== two.h) bad.push(`the switch's box changed size between its states (${one.w} by ${one.h}, then ${two.w} by ${two.h})`);
+    else {
+      const lum = (d, i) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); };
+      const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      // Inside the word's own box (the wider of the two states'), the pixels at 3:1 between the two states.
+      const x0 = Math.min(one.word.x, two.word.x), y0 = Math.min(one.word.y, two.word.y), x1 = Math.max(one.word.x + one.word.w, two.word.x + two.word.w), y1 = Math.max(one.word.y + one.word.h, two.word.y + two.word.h);
+      let turned = 0;
+      for (let y = Math.max(0, y0); y < Math.min(one.h, y1); y++) for (let x = Math.max(0, x0); x < Math.min(one.w, x1); x++) { const i = (y * one.w + x) * 4; if (ratio(lum(one.data, i), lum(two.data, i)) >= 3) turned++; }
+      if (turned < 6) bad.push(`the switch's word changes in ${turned} px at 3:1 between its states, inside its own box: not 6 or more`);
+      const changed = new Uint8Array(one.w * one.h);
+      for (let p = 0, i = 0; i < one.data.length; i += 4, p++) if (one.data[i] !== two.data[i] || one.data[i + 1] !== two.data[i + 1] || one.data[i + 2] !== two.data[i + 2]) changed[p] = 1;
+      const edge = (d) => {
+        let n = 0;
+        for (let y = 0; y < one.h; y++) for (let x = 0; x < one.w; x++) {
+          const p = y * one.w + x;
+          if (changed[p] && [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(([a, b]) => a >= 0 && b >= 0 && a < one.w && b < one.h && !changed[b * one.w + a] && ratio(lum(d, p * 4), lum(d, (b * one.w + a) * 4)) >= 3)) n++;
+        }
+        return n;
+      };
+      const strong = Math.max(edge(one.data), edge(two.data));
+      if (strong < 6) bad.push(`the switch's two states differ in ${strong} px at 3:1 against their unchanged neighbours, not 6 or more`);
+    }
+  } else bad.push('the switch "Show image" is not shown');
+  if (bad.length) throw new Error(bad.join('; '));
+  return true;
+}
+
+// CORE-09 stage 3: the recovery offer (src/editor/recovery/Offer.tsx and offerLogic.ts), mounted in the frame's notice
+// place, before the preview (App.tsx). Its state and journeys need saved sessions in the browser's storage before the
+// page that offers them loads: `offered` opens the page settled, writes two v4 sessions into IndexedDB
+// `route-plotter-v4.recovery` as recovery.ts writes them (store `sessions`, keyed by the session's id, each record
+// `{ savedAt, json, pictures }`: json is project.json as Save writes it, each picture `{ hash, name }` with its bytes
+// kept apart in `images`), then reloads, so the page that offers them loads with them there. The restorable one is the
+// journeys' golden (two-stops.project.json, no picture). The kept one (CORE-09 stage 3, round 3, review S4) is a record
+// as recovery.ts's write leaves one for a project with one picture: its json declares the picture
+// (`{ id, type: 'image/png' }`, as projectJson writes it), its `pictures` name it in step (`images/1.png` with the
+// SHA-256 of a real PNG made on the page), and that picture's bytes are not in `images`. recovery.ts itself never
+// deletes a picture a record names (its sweeps keep every hash a record refers to, and Discard deletes the record
+// first): the bytes are gone from under it, storage lost or damaged, which is the case RECOVERY_WORDS.picturesUnreadable
+// answers. So recovery keeps it with those words and offers no Restore.
+// Both stores are cleared first, so each open offers these two and no other (a session this tab wrote at an earlier
+// open is gone). The offer lists newest first: the restorable one (9 December 2026, 14:30:05 UTC) over the kept one
+// (8 December, 09:05:40 UTC). The browser words a time in its own zone; the words expected are made here in Node's,
+// on the same machine (offerWhen), as Offer.tsx makes them.
+const SESSIONS = [
+  { id: '0d6f2a4e-1b3c-4d5e-8f60-7a8b9c0d1e2f', savedAt: Date.UTC(2026, 11, 9, 14, 30, 5), picture: false },
+  { id: '5e4d3c2b-1a09-4f8e-9d7c-6b5a49382716', savedAt: Date.UTC(2026, 11, 8, 9, 5, 40), picture: true },
+];
+const offerWhen = (ms, timeZone) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'medium', timeZone }).format(ms);
+// CORE-09 stage 3: the offer's words (OFFER_WORDS, offerLogic.ts) as the page shows and says them, and the kept session's
+// (RECOVERY_WORDS.picturesUnreadable, recovery.ts).
+const OFFER_SAYS = {
+  title: 'Saved sessions',
+  intro: 'The browser kept these from earlier visits. Restore one to carry on with it.',
+  found: '2 saved sessions were found.',
+  listFailed: 'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look again, or reload the page.',
+  lookAgain: 'Look again',
+  restore: 'Restore',
+  keep: 'Keep for later',
+  discard: 'Discard',
+  cancel: 'Cancel',
+  restoring: 'Restoring the saved session…',
+  discarding: 'Discarding the saved session…',
+  restored: 'Saved session restored',
+  kept: 'Saved session kept for later',
+  discarded: 'Saved session discarded',
+  discardTitle: 'Discard this saved session?',
+  discardCancelled: 'Discard cancelled',
+};
+const OFFER_ROWS = SESSIONS.map(({ savedAt }) => `Saved session, ${offerWhen(savedAt)}`);
+const OFFER_DISCARD_TEXT = `${OFFER_ROWS[0]}: it will be deleted from this browser and cannot be brought back.`;
+const PICTURES_UNREADABLE = 'Some of this saved session’s pictures are missing or could not be read, so it could not be restored. It is kept until you discard it.';
+// CORE-09 stage 3: the offer on the page: its section in the notice place; a row's button by its row (1 is the top) and its word; the
+// question Discard asks (the kit's Dialog, named by its heading).
+const OFFER = '.frame__notice > section';
+const offerButton = (row, words) => `${OFFER} li:nth-child(${row}) button:text-is("${words}")`;
+const OFFER_QUESTION = `[role=dialog][aria-label="${OFFER_SAYS.discardTitle}"]`;
+const offerRows = (page) => page.locator(`${OFFER} li`).count();
+// CORE-09 stage 3: two faults of the browser's storage the offer's checks ask for, by an init script on every load of the page, each
+// asleep until asked: the listing refused (the `sessions` store's getAllKeys throws, once, at the first load after
+// sessionStorage's `a11y-listing-refused` is set), and every `get` and `getAllKeys` answered `window.__a11yLate` ms late
+// while that is set, so an answer (a Restore's read, a Discard's sweep of its pictures) stays in hand long enough to
+// read the offer meanwhile.
+const STORAGE_FAULTS = () => {
+  if (window.__a11yStorageFaults) return;
+  window.__a11yStorageFaults = true;
+  let refuse = sessionStorage.getItem('a11y-listing-refused') !== null;
+  sessionStorage.removeItem('a11y-listing-refused');
+  const lateAnswer = (request) => {
+    const late = window.__a11yLate;
+    if (!late) return request;
+    let heard = null;
+    Object.defineProperty(request, 'onsuccess', { configurable: true, get: () => heard, set: (f) => { heard = f; } });
+    request.addEventListener('success', (e) => { setTimeout(() => heard?.call(request, e), late); });
+    return request;
+  };
+  const keys = IDBObjectStore.prototype.getAllKeys;
+  IDBObjectStore.prototype.getAllKeys = function (...args) {
+    if (refuse && this.name === 'sessions') { refuse = false; throw new DOMException('refused by the accessibility run', 'UnknownError'); }
+    return lateAnswer(keys.apply(this, args));
+  };
+  const get = IDBObjectStore.prototype.get;
+  IDBObjectStore.prototype.get = function (...args) { return lateAnswer(get.apply(this, args)); };
+  // CORE-09 stage 3 (round 3, review S6): while window.__a11yWritesRefused is set, the browser refuses every write
+  // of a session's record (autosave's write fails, and its problem is said).
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (...args) {
+    if (window.__a11yWritesRefused && this.name === 'sessions') throw new DOMException('refused by the accessibility run', 'QuotaExceededError');
+    return put.apply(this, args);
+  };
+};
+const faulted = new WeakSet();
+// CORE-09 stage 3: the two sessions written as recovery.ts writes them, both stores cleared first; the page then reloaded, drawn, laid
+// out and its fonts loaded, the offer's two rows shown, "2 saved sessions were found." said and the status region quiet
+// again. The storage faults' init script is added once a page, before the reload.
+async function offered({ page }) {
+  await settled({ page });
+  if (!faulted.has(page)) { faulted.add(page); await page.addInitScript(STORAGE_FAULTS); }
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const golden = process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8');
+  if (!golden.endsWith('"images":[]}')) throw new Error('the golden no longer ends with its empty images list');
+  const png = await plainPng(page, 200, 100, '#3366cc');
+  const hash = process.getBuiltinModule('node:crypto').createHash('sha256').update(png).digest('hex');
+  const records = SESSIONS.map(({ id, savedAt, picture }) => (picture
+    ? { id, savedAt, text: golden.replace(/"images":\[\]}$/, '"images":[{"id":"golden-5","type":"image/png"}]}'), pictures: [{ hash, name: 'images/1.png' }] }
+    : { id, savedAt, text: golden, pictures: [] }));
+  await page.evaluate(async (sessions) => {
+    const db = await new Promise((resolve, reject) => {
+      const r = indexedDB.open('route-plotter-v4.recovery', 1);
+      r.onupgradeneeded = () => { for (const n of ['sessions', 'images']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const t = db.transaction(['sessions', 'images'], 'readwrite');
+    t.objectStore('images').clear();
+    t.objectStore('sessions').clear();
+    for (const { id, savedAt, text, pictures } of sessions) t.objectStore('sessions').put({ savedAt, json: new TextEncoder().encode(text), pictures }, id);
+    await new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+    db.close();
+  }, records);
+  await page.reload();
+  await page.locator('header h1').waitFor();
+  await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+  if (!(await comesToWords(page, OFFER_SAYS.found))) throw new Error(`the status region never said "${OFFER_SAYS.found}" (it read "${await said(page)}")`);
+  if ((await offerRows(page)) !== 2) throw new Error(`the offer showed ${await offerRows(page)} row(s), not 2`);
+  if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OFFER_SAYS.found}"`);
+}
+// CORE-09 stage 3 (sub-chat 275, group 5): since the mount, the page offers every session an earlier load left, and a
+// journey's own changes on one load leave its session for the next load in the same browser context: that load says
+// "1 saved session was found." (held 2 s, so a message asked for in that time is heard after it) and draws the offer
+// over the columns, moving them down. A journey whose next step needs a fresh page, as a first visit has it, with no
+// saved session, calls this on a page opened after the one that made the changes (so no write of that page's lands
+// later) and opens again: both stores are cleared, as `offered` clears them, and the next load offers nothing.
+async function noSavedSessions(page) {
+  const left = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const r = indexedDB.open('route-plotter-v4.recovery', 1);
+      r.onupgradeneeded = () => { for (const n of ['sessions', 'images']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const t = db.transaction(['sessions', 'images'], 'readwrite');
+    t.objectStore('images').clear();
+    t.objectStore('sessions').clear();
+    const count = t.objectStore('sessions').count();
+    await new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+    db.close();
+    return count.result;
+  });
+  if (left !== 0) throw new Error(`${left} saved session(s) were left in the browser's storage after both stores were cleared`);
+}
+// CORE-09 stage 3: the offer's region as the page reads it with `rows` of the two shown (0 the restorable, 1 the kept), at `indent`;
+// with `busy`, the answer in hand on the restorable row: its busy line (Carbon's InlineLoading, its spinner an image
+// named "loading") and every button of the offer read as off (aria-disabled).
+const offerRegion = (rows, indent = '  ', busy = false) => [
+  '- region "Saved sessions":',
+  '  - heading "Saved sessions" [level=2]',
+  `  - paragraph: ${OFFER_SAYS.intro}`,
+  '  - list:',
+  ...rows.flatMap((i) => [
+    '    - listitem:',
+    `      - paragraph: ${OFFER_ROWS[i]}`,
+    ...(i === 1 ? [`      - paragraph: ${PICTURES_UNREADABLE}`] : []),
+    ...(busy && i === 0 ? ['      - img "loading"', `      - text: ${OFFER_SAYS.restoring}`] : []),
+    ...(i === 0 ? [`      - button "Restore"${busy ? ' [disabled]' : ''}`] : []),
+    `      - button "Keep for later"${busy ? ' [disabled]' : ''}`,
+    `      - button "Discard"${busy ? ' [disabled]' : ''}`,
+  ]),
+].map((l) => `${indent}${l}`);
+// CORE-09 stage 3: what every live region holds, from the page's first moment (an init script): each new text of the status region
+// (`window.__offerSaid`) and of every other live region, Carbon's empty counter spans left out (`window.__offerLive`,
+// each as "<its live value>: <its text>"), read at every change of the document.
+const LIVE_RECORDER = () => {
+  window.__offerSaid = [];
+  window.__offerLive = [];
+  const last = new WeakMap();
+  new MutationObserver(() => {
+    const status = document.querySelector('[role=status]');
+    for (const e of document.querySelectorAll('[role=status], [role=alert], [role=log], [aria-live]')) {
+      if (e.matches('.cds--text-input__counter-alert')) continue;
+      const text = e.textContent ?? '';
+      if (last.get(e) === text) continue;
+      last.set(e, text);
+      if (!text) continue;
+      if (e === status) window.__offerSaid.push(text);
+      else window.__offerLive.push(`${e.getAttribute('aria-live') ?? e.getAttribute('role')}: ${text}`);
+    }
+  }).observe(document, { childList: true, characterData: true, subtree: true });
+};
+
+// CORE-09 stage 3 (round 3, review S1): every button of the offer, while an answer is in hand, read and drawn as off,
+// each held to the off look itself, not to its look at rest (a focused button differs from its rest look whatever it
+// draws): aria-disabled; its words in Carbon's text-disabled colour (GrayText with colours forced), read from a probe
+// element in the same place; no fill (transparent) unless colours are forced; the pointer "not-allowed". Read once
+// Carbon's 110 ms ease has run. Throws what it read when a button is not off.
+async function heldLooksOff(page) {
+  await page.waitForTimeout(400);
+  const read = await page.locator(OFFER).evaluate((o) => {
+    const forced = matchMedia('(forced-colors: active)').matches;
+    const probe = document.createElement('span');
+    probe.style.color = forced ? 'GrayText' : 'var(--cds-text-disabled)';
+    o.append(probe);
+    const off = getComputedStyle(probe).color;
+    probe.remove();
+    return { forced, off, buttons: [...o.querySelectorAll('li button')].map((b) => { const s = getComputedStyle(b); return { word: b.textContent ?? '', held: b.getAttribute('aria-disabled') === 'true', color: s.color, fill: s.backgroundColor, cursor: s.cursor, focused: b === document.activeElement }; }) };
+  });
+  const wrong = read.buttons.flatMap((b) => [
+    !b.held && `"${b.word}" not aria-disabled`,
+    b.color !== read.off && `"${b.word}"${b.focused ? ' (focused)' : ''} drawn in ${b.color}, not the off colour ${read.off}`,
+    !read.forced && b.fill !== 'rgba(0, 0, 0, 0)' && `"${b.word}"${b.focused ? ' (focused)' : ''} filled ${b.fill}`,
+    b.cursor !== 'not-allowed' && `"${b.word}" shows the pointer "${b.cursor}"`,
+  ].filter(Boolean));
+  if (read.buttons.length !== 5) wrong.push(`${read.buttons.length} buttons held, not 5`);
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+}
+
+// CORE-09 stage 3 (group 4): autosave's notice (src/editor/recovery/Notice.tsx, noticeLogic.ts), mounted in the frame's
+// notice place before the offer (App.tsx). Autosave writes the tab's session a second after each step; when the
+// browser's storage refuses that write (the storage faults' `window.__a11yWritesRefused`: every `put` of a session's
+// record throws QuotaExceededError), autosave holds AUTOSAVE_WORDS.failed(writeRefused) as its problem, and the
+// notice shows it: Carbon's InlineNotification, kind "error", its title NOTICE_WORDS.title, its text the problem's
+// own words, its icon named "Error", no close button, and no live role (said once through the status region by
+// sayAutosaveProblems instead). Walked on the page (PROBE-275, probe-notice-1 to 6, 10 Dec 2026): the box #393939, its
+// words #ffffff, its icon and left edge (3 px) #fa4d56; with colours forced, Carbon's theme turns the box SelectedItem
+// (rgb(179, 215, 255) in Chromium) with a 1 px outline in CanvasText, its words CanvasText, and leaves the icon red.
+// Round 2 (PROBE-275, probe-notice-r2-1): in a dark scheme those words were white on that light blue, 1.49:1; the
+// notice's own look (src/editor/recovery/noticeLook.css) now draws its box Canvas and its words, edge and icon CanvasText.
+const NOTICE = '.frame__notice > .cds--inline-notification';
+const NOTICE_SAYS = {
+  title: 'Changes not kept in the browser',
+  icon: 'Error',
+  refused: 'Your last change could not be kept in the browser: The browser’s storage refused to keep it. It will be tried again at your next change.',
+  added: 'Point added',
+};
+// CORE-09 stage 3 (group 4): a tap on the preview at fractions of its box, brought into view first (as pen-drawn's taps).
+async function tapPreview(page, [fx, fy]) {
+  await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+  const box = await page.locator(PREVIEW).boundingBox();
+  await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+}
+// CORE-09 stage 3 (group 4): the storage faults put in the page as it stands (no reload: they wrap IndexedDB's methods,
+// read at each call), and the browser's refusal of every session write turned on or off.
+const writesRefused = async (page, on) => {
+  await page.evaluate(STORAGE_FAULTS);
+  await page.evaluate((v) => { window.__a11yWritesRefused = v; }, on);
+};
+// CORE-09 stage 3 (group 4): the settled page with the browser refusing every write of the tab's session, one point drawn
+// (its write refused a second later), the notice shown, "Point added" and then the problem said, the status region
+// quiet again, the page back at its top and the Tab starting point at the document's start (a press on the banner's
+// blank corner, as pen-drawn's), and no transition running.
+async function notKept({ page }) {
+  await settled({ page });
+  await writesRefused(page, true);
+  await tapPreview(page, TAPS[0]);
+  await page.locator(NOTICE).waitFor({ timeout: 6000 });
+  if (!(await comesToWords(page, NOTICE_SAYS.refused))) throw new Error(`the status region never said the problem (it read "${await said(page)}")`);
+  if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the problem');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+}
+// CORE-09 stage 3 (group 4): the notice as the page holds it: how many stand, its title, its words, its icon's name, every
+// element in it with a live role or aria-live, and every control or focusable element in it. Throws what it read when
+// it is not the one notice of the problem, read in place and closed by nothing.
+async function noticeSays(page, words = NOTICE_SAYS.refused) {
+  const read = await page.locator('.frame__notice').evaluate((place) => {
+    const n = place.querySelector(':scope > .cds--inline-notification');
+    if (!n) return { count: 0 };
+    return {
+      count: place.querySelectorAll(':scope > .cds--inline-notification').length,
+      title: n.querySelector('.cds--inline-notification__title')?.textContent ?? '',
+      words: n.querySelector('.cds--inline-notification__subtitle')?.textContent ?? '',
+      icon: n.querySelector('svg')?.getAttribute('aria-label') ?? '',
+      live: [n, ...n.querySelectorAll('*')].filter((e) => e.hasAttribute('aria-live') || ['status', 'alert', 'log', 'marquee', 'timer', 'alertdialog', 'dialog'].includes(e.getAttribute('role') ?? '')).map((e) => `${e.tagName.toLowerCase()}[role=${e.getAttribute('role')}][aria-live=${e.getAttribute('aria-live')}]`),
+      controls: [...n.querySelectorAll('button, a[href], input, select, textarea, [tabindex], [role=button]')].map((e) => `${e.tagName.toLowerCase()} "${e.getAttribute('aria-label') ?? e.textContent ?? ''}"`),
+      focused: n.contains(document.activeElement),
+    };
+  });
+  const wrong = [
+    read.count !== 1 && `${read.count} notices stood, not 1`,
+    read.count && read.title !== NOTICE_SAYS.title && `its title read "${read.title}"`,
+    read.count && read.words !== words && `its words read "${read.words}"`,
+    read.count && read.icon !== NOTICE_SAYS.icon && `its icon was named "${read.icon}"`,
+    read.live?.length && `a live region in it: ${read.live.join(', ')}`,
+    read.controls?.length && `a control in it: ${read.controls.join(', ')}`,
+    read.focused && 'focus was in it',
+  ].filter(Boolean);
+  if (wrong.length) throw new Error(`the notice: ${wrong.join('; ')}`);
+  return true;
+}
+// CORE-09 stage 3 (group 4): what noticeInk reads of the notice in the page, as the page draws it now.
+const NOTICE_INK = (n) => {
+  const forced = matchMedia('(forced-colors: active)').matches;
+  const parse = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c ?? ''); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100; };
+  const over = (c, bg) => (c[3] >= 1 ? c : [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3])).concat(1));
+  const behind = (e) => { for (let a = e; a; a = a.parentElement) { const c = parse(getComputedStyle(a).backgroundColor); if (c && c[3] > 0) return c; } return [255, 255, 255, 1]; };
+  const s = getComputedStyle(n);
+  const outside = behind(n.parentElement);
+  const box = over(parse(s.backgroundColor) ?? [0, 0, 0, 0], outside);
+  const text = ['title', 'subtitle'].map((k) => { const e = n.querySelector(`.cds--inline-notification__${k}`); const c = e && parse(getComputedStyle(e).color); return c ? ratio(over(c, box), box) : 0; });
+  const icon = n.querySelector('svg'), mark = icon?.querySelector('path:not([data-icon-path])');
+  const ib = icon?.getBoundingClientRect();
+  const fill = mark && parse(getComputedStyle(mark).fill);
+  const shown = !!icon && ib.width >= 16 && ib.height >= 16 && getComputedStyle(icon).visibility === 'visible' && Number(getComputedStyle(icon).opacity) > 0 && !!fill && fill[3] >= 1;
+  const edge = parse(s.borderLeftColor);
+  const outline = parse(s.outlineColor);
+  return {
+    forced, box: box.slice(0, 3).join(', '), outside: outside.slice(0, 3).join(', '), text, shown,
+    mark: fill ? ratio(over(fill, box), box) : 0, markInk: fill ? fill.slice(0, 3).join(', ') : 'none',
+    edge: { style: s.borderLeftStyle, width: parseFloat(s.borderLeftWidth), box: edge ? ratio(over(edge, box), box) : 0, outside: edge ? ratio(over(edge, outside), outside) : 0 },
+    outline: { style: s.outlineStyle, width: parseFloat(s.outlineWidth), outside: outline ? ratio(over(outline, outside), outside) : 0 },
+  };
+};
+// CORE-09 stage 3 (group 4): the notice's colours as drawn, each ratio by WCAG's luminance, each colour composited over
+// what lies behind it: its title and words against its box (7:1, 1.4.6), its icon's mark (the circle; its cross is a
+// hole showing the box) against the box and its left edge against the box and against the page outside it (3:1,
+// 1.4.11). With colours forced the same, read in a light and then a dark system scheme (as forcedInk reads, Codex round
+// 5, finding 3; round 2 of 275's group 4: Carbon's own forced theme drew the words 1.49:1 in the dark one), the page's
+// media put back after, and its outline drawn too (a style, at least 1 px, at 3:1 against the page outside it).
+// Throws every shortfall, named by its scheme, when one falls short; else true.
+async function noticeInk(page) {
+  const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  const readings = [];
+  if (!forced) readings.push(['', await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+  else {
+    const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    try {
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+        readings.push([` with colours forced (${scheme})`, await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+      }
+    } finally {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
+    }
+  }
+  const wrong = readings.flatMap(([how, read]) => [
+    ...read.text.map((r, i) => r < 7 && `its ${i ? 'words' : 'title'} at ${r}:1 against its box (rgb(${read.box}))`),
+    !read.shown && "its icon's mark not drawn",
+    read.mark < 3 && `its icon's mark at ${read.mark}:1 against its box (rgb(${read.markInk}) on rgb(${read.box}))`,
+    (read.edge.style === 'none' || read.edge.width < 1) && `its left edge ${read.edge.style} ${read.edge.width} px`,
+    read.edge.box < 3 && `its left edge at ${read.edge.box}:1 against its box`,
+    read.edge.outside < 3 && `its left edge at ${read.edge.outside}:1 against the page (rgb(${read.outside}))`,
+    read.forced && (read.outline.style === 'none' || read.outline.width < 1 || read.outline.outside < 3) && `its outline ${read.outline.style} ${read.outline.width} px at ${read.outline.outside}:1 against the page (rgb(${read.outside}))`,
+  ].filter(Boolean).map((w) => `${how ? `${how.trim()}, ` : ''}${w}`));
+  if (wrong.length) throw new Error(`the notice: ${wrong.join('; ')}`);
+  return true;
+}
+
+// DEF-102: what openNoticeInk reads of Open's refusal's Close as the page draws it now, with focus on it by the keyboard:
+// its cross's fill and its ring's colour, style and width, each colour composited over the notice's box.
+const OPEN_CLOSE_INK = (n) => {
+  const parse = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c ?? ''); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100; };
+  const over = (c, bg) => (c[3] >= 1 ? c : [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3])).concat(1));
+  const behind = (e) => { for (let a = e; a; a = a.parentElement) { const c = parse(getComputedStyle(a).backgroundColor); if (c && c[3] > 0) return c; } return [255, 255, 255, 1]; };
+  const box = over(parse(getComputedStyle(n).backgroundColor) ?? [0, 0, 0, 0], behind(n.parentElement));
+  const b = n.querySelector('.cds--inline-notification__close-button');
+  const cross = b?.querySelector('svg');
+  const fill = cross && parse(getComputedStyle(cross).fill);
+  const s = b ? getComputedStyle(b) : null;
+  const ring = s && parse(s.outlineColor);
+  return {
+    focused: !!b && document.activeElement === b && b.matches(':focus-visible'), box: box.slice(0, 3).join(', '),
+    cross: fill ? ratio(over(fill, box), box) : 0, crossInk: fill ? fill.slice(0, 3).join(', ') : 'none',
+    ring: { style: s?.outlineStyle ?? 'none', width: parseFloat(s?.outlineWidth ?? '0'), box: ring ? ratio(over(ring, box), box) : 0, ink: ring ? ring.join(', ') : 'none' },
+  };
+};
+// DEF-102 (FINDING-275 option 1): Open's refusal's colours as drawn, as noticeInk reads autosave's notice: its title and
+// words against its box (7:1, 1.4.6), its icon's mark and its left edge (3:1, 1.4.11) and, with colours forced, its
+// outline (noticeInk, on the one notice the state shows); and its Close, reached by Tab from Help so its ring shows as a
+// keyboard user sees it: its cross at 3:1 against the box (1.4.11) and its ring a style, 2 px or more, at 3:1 against
+// the box it is drawn over (2.4.7, 2.4.13; FINDING-275: Highlight over Carbon's forced SelectedItem box was 1.04:1 in a
+// dark scheme). With colours forced, each read in a light and then a dark system scheme, the page's media put back
+// after, and the Tab starting point put back at the document's start (as the state's setup leaves it). Throws every
+// shortfall, named by its scheme; else true.
+async function openNoticeInk(page) {
+  await noticeInk(page);
+  const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  const readings = [];
+  try {
+    await page.locator(HELP).focus();
+    await page.keyboard.press('Tab');
+    // Carbon's ring comes in by a transition from transparent: read it once every transition has ended.
+    await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+    for (const scheme of forced ? ['light', 'dark'] : [null]) {
+      if (scheme) await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+      readings.push([scheme ? `with colours forced (${scheme})` : '', await page.locator(NOTICE).evaluate(OPEN_CLOSE_INK)]);
+    }
+  } finally {
+    if (forced) await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
+    await page.mouse.click(1, 1);
+  }
+  const wrong = readings.flatMap(([how, read]) => [
+    !read.focused && 'its Close not focused by Tab from Help, or not :focus-visible',
+    read.cross < 3 && `its Close's cross at ${read.cross}:1 against its box (rgb(${read.crossInk}) on rgb(${read.box}))`,
+    (read.ring.style === 'none' || read.ring.width < 2 || read.ring.box < 3) && `its Close's ring ${read.ring.style} ${read.ring.width} px at ${read.ring.box}:1 against its box (rgba(${read.ring.ink}) on rgb(${read.box}))`,
+  ].filter(Boolean).map((w) => `${how ? `${how}, ` : ''}${w}`));
+  if (wrong.length) throw new Error(`Open's refusal: ${wrong.join('; ')}`);
+  return true;
+}
+
+// CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6): v3's storage, as v3 names it (v3/src/config/constants.js
+// :141-157, keybindings.js:18, SectionController.js:22-23, playback.js:17; read only): its localStorage keys, every
+// one beginning `routePlotter_` (a kept record's key is the prefix and when it was kept); its image database
+// `routePlotter_recoveryImages`, version 1, one store `images` keyed by `key`, each record `{ key: 'sha256-<hex>',
+// mimeType, width, height, byteLength, bytes }` (RecoveryImageStore.js:117-133, :585-592); and the Web Locks a tab of
+// v3 holds, shared, while it keeps an image, `routePlotter_recoveryImages:<key>` (RecoveryImageStore.js:386). Each
+// value holds an accented letter, a NUL and a character outside the basic plane, so a rewrite that changed its
+// encoding would show.
+const V3_KEYS = ['routePlotter_autosave', 'routePlotter_keptAutosave:1764000000000', 'routePlotter_heldAutosave', 'routePlotter_preferences', 'routePlotter_splashShown', 'routePlotter_customKeybindings', 'routePlotter_sectionState', 'routePlotter_lastSection', 'routePlotter_previewTipDismissed'];
+const V3_DATABASE = 'routePlotter_recoveryImages';
+// CORE-09 stage 3 (group 4): a tab of v3 beside the page: a stand-in page on the app's own origin (so it shares the
+// page's localStorage, IndexedDB and locks), answered by the test, never by the app.
+const V3_TAB = `${ORIGIN}/a11y-v3-tab.html`;
+// CORE-09 stage 3 (group 4): written in the tab of v3, before v4 loads: v3's keys, its image database with two images,
+// the locks v3 holds on them (shared, never let go while the tab stands), and v4's two sessions as `offered` writes them.
+const V3_SEED = async ({ keys, images, sessions }) => {
+  for (const [k, v] of keys) localStorage.setItem(k, v);
+  const opened = (name, version, upgrade) => new Promise((resolve, reject) => {
+    const r = indexedDB.open(name, version);
+    r.onupgradeneeded = () => upgrade(r.result);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  const done = (t) => new Promise((resolve, reject) => { t.oncomplete = resolve; t.onerror = () => reject(t.error); t.onabort = () => reject(t.error); });
+  const v3 = await opened('routePlotter_recoveryImages', 1, (db) => { if (!db.objectStoreNames.contains('images')) db.createObjectStore('images', { keyPath: 'key' }); });
+  const t3 = v3.transaction('images', 'readwrite');
+  for (const { key, width, height, bytes } of images) t3.objectStore('images').put({ key, mimeType: 'image/png', width, height, byteLength: bytes.length, bytes: new Uint8Array(bytes).buffer });
+  await done(t3);
+  v3.close();
+  const v4 = await opened('route-plotter-v4.recovery', 1, (db) => { for (const n of ['sessions', 'images']) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n); });
+  const t4 = v4.transaction(['sessions', 'images'], 'readwrite');
+  t4.objectStore('images').clear();
+  t4.objectStore('sessions').clear();
+  for (const { id, savedAt, text, pictures } of sessions) t4.objectStore('sessions').put({ savedAt, json: new TextEncoder().encode(text), pictures }, id);
+  await done(t4);
+  v4.close();
+  await Promise.all(images.map(({ key }) => new Promise((held) => { navigator.locks.request(`routePlotter_recoveryImages:${key}`, { mode: 'shared' }, () => { held(); return new Promise(() => {}); }); })));
+};
+// CORE-09 stage 3 (group 4): everything of v3's as the tab of v3 reads it: every localStorage key and value; every
+// database named `routePlotter_` and its version; v3's image database's stores, each with its key path, indexes, keys and
+// records (bytes as numbers); the locks held and asked for under v3's names. Opened without a version and never made:
+// an upgrade asked for means the database is gone, and is refused.
+const V3_READ = async () => {
+  const local = Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)]);
+  const databases = (await indexedDB.databases()).filter((d) => d.name.startsWith('routePlotter_')).map((d) => `${d.name} v${d.version}`).sort();
+  const stores = await new Promise((resolve) => {
+    const r = indexedDB.open('routePlotter_recoveryImages');
+    r.onupgradeneeded = () => r.transaction.abort();
+    r.onerror = () => resolve('the database is gone');
+    r.onsuccess = async () => {
+      const db = r.result, out = [`version ${db.version}`];
+      const asked = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+      const bytes = (_k, v) => (v instanceof ArrayBuffer ? { arrayBuffer: [...new Uint8Array(v)] } : ArrayBuffer.isView(v) ? { [v.constructor.name]: [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)] } : v);
+      for (const name of [...db.objectStoreNames]) {
+        const s = db.transaction(name).objectStore(name);
+        out.push(JSON.stringify({ name, keyPath: s.keyPath, autoIncrement: s.autoIncrement, indexes: [...s.indexNames], keys: await asked(s.getAllKeys()), records: await asked(s.getAll()) }, bytes));
+      }
+      db.close();
+      resolve(out);
+    };
+  });
+  const q = await navigator.locks.query();
+  const v3 = (l) => l.name.startsWith('routePlotter_');
+  return { local, databases, stores, held: q.held.filter(v3).map((l) => `${l.name} ${l.mode}`).sort(), pending: q.pending.filter(v3).map((l) => `${l.name} ${l.mode}`).sort() };
+};
+// CORE-09 stage 3 (group 4): what v4's page itself does with the browser's storage, from its first moment (an init
+// script): every call of localStorage's or sessionStorage's methods (`clear` by name, the rest with their key), every
+// database opened or deleted by name, every Web Lock asked for by name.
+const V4_STORAGE_WATCH = () => {
+  const w = { storage: [], opened: [], deleted: [], locks: [] };
+  window.__v4Storage = w;
+  const S = Storage.prototype;
+  const which = (s) => (s === window.localStorage ? 'localStorage' : 'sessionStorage');
+  for (const m of ['clear', 'setItem', 'removeItem', 'getItem', 'key']) {
+    const f = S[m];
+    S[m] = function (...args) { w.storage.push(`${which(this)}.${m}(${m === 'clear' ? '' : String(args[0])})`); return f.apply(this, args); };
+  }
+  const open = IDBFactory.prototype.open;
+  IDBFactory.prototype.open = function (name, ...rest) { w.opened.push(String(name)); return open.call(this, name, ...rest); };
+  const del = IDBFactory.prototype.deleteDatabase;
+  IDBFactory.prototype.deleteDatabase = function (name) { w.deleted.push(String(name)); return del.call(this, name); };
+  const ask = LockManager.prototype.request;
+  LockManager.prototype.request = function (name, ...rest) { w.locks.push(String(name)); return ask.call(this, name, ...rest); };
+};
+
+const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
   server: { command: `npm run preview -- --port ${PORT} --strictPort --configLoader native`, url: ORIGIN },
   // Source the lint step reads with the project's ESLint configuration, which imports eslint.a11y.mjs.
-  lint: ['src'],
+  lint: ['src/**/*.{jsx,tsx}'],
   // The house target size for SUP03, in CSS px.
   houseTarget: 44,
   // Each UI state: a name, a path, optional setup with real input, a reviewed ARIA snapshot (a row is credited only
@@ -1294,6 +2832,7 @@ export default {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (0 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1305,6 +2844,8 @@ export default {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [{ name: 'help', opener: HELP }],
@@ -1323,13 +2864,44 @@ export default {
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
-        content: ['h1', 'main p', PREVIEW, REASON],
+        content: ['h1', 'main p', PREVIEW, REASON, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
           // Every word of Help reachable by scrolling its region, in both switch states, here and at a doubled root font.
           { name: "help's words reachable", run: ({ page }) => helpWordsReachable(page) },
+          // Codex round 4, finding 3: where a dragged route will land is shown under every adaptation, forced colours
+          // (which drop the box-shadow that marks it elsewhere) among them. Round 5, finding 4: on the edge the route
+          // will stand against, for a move each way. The journeys' project with a second route opened; Route 2's row
+          // dragged by the mouse onto Route 1's upper quarter and held: Route 1's row is the destination, its top edge
+          // drawn at 3:1 against the row in at least half its columns and its bottom edge in under a tenth
+          // (dropCueShown); then Route 1's onto Route 2's lower quarter: Route 2's bottom edge drawn, its top plain.
+          // Each press is carried outside the list and released there, so nothing moves. Planted faults (kept outside
+          // the code) turn it red alone: the forced-colours rule for the destination left out; the line on the top
+          // edge for a move down.
+          { name: 'show where a dragged route lands', run: async ({ page }) => {
+            if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
+            const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+            // No text drag from a route row (CI's Linux run): the browser's drag of a selection there cancels the
+            // pointer, and with it the route's drag, so a row neither starts a native drag nor selects text.
+            const handle = await page.locator(ROUTE_OPTION).first().evaluate((e) => ({ kept: e.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true })), select: getComputedStyle(e).userSelect }));
+            if (handle.kept || handle.select !== 'none') throw new Error(`a route row ${handle.kept ? 'starts a native drag' : 'cancels a native drag'}, user-select ${handle.select}`);
+            const bad = [];
+            for (const way of ['up', 'down']) {
+              const cue = await dropCueShown(page, way);
+              await page.mouse.move(away.x, away.y, { steps: 4 });
+              await page.mouse.up();
+              if (!cue.lands || cue.shown.on * 2 < cue.shown.of || cue.other.on * 10 >= cue.other.of) bad.push(`${way} ${cue.where}; a move ${way}: the destination ${cue.lands ? 'marked' : 'not marked'} on its ${cue.edge} edge, that edge at 3:1 in ${cue.shown.on} of ${cue.shown.of} columns, the other in ${cue.other.on} of ${cue.other.of}`);
+            }
+            if (bad.length) throw new Error(bad.join('; '));
+            return (await routeRows(page)).join() === TWO_ROUTES.join();
+          } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return (await said(page)) === SKIPPED_TO_START; } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await said(page)) === SKIPPED_TO_END; } },
           { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return (await atNow(page)).now === 4; } },
@@ -1362,6 +2934,7 @@ export default {
         '    - img "Error"',
         `    - text: Could not open ${LONG_NAME} ${NOT_A_PROJECT}`,
         '    - button "Close"',
+        ...pointsColumn('Route 1 (0 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1373,17 +2946,39 @@ export default {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [],
-      // Nothing here draws motion: the notice stands until it is closed.
-      interactions: [],
+      // Nothing here draws motion: the notice stands until it is closed. Choosing the route is the one state change
+      // (CORE-12 stage 1): its row reads as selected and the points list offers Add point, as reviewed below.
+      interactions: [
+        {
+          name: 'choose the route by a click',
+          run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
+          snapshot: [
+            '- main:', '  - region "Points":', '    - listbox "Routes":',
+            '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`,
+            '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":',
+            '    - button "Play" [disabled]', ...sceneStated(false, '  ', {})].join('\n'),
+        },
+      ],
       keeps: {
-        content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle'],
+        content: ['[role=alert] .cds--inline-notification__title', '[role=alert] .cds--inline-notification__subtitle', ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          // DEF-102: Open's refusal's ink: words 7:1, icon and left edge 3:1, Close's cross and ring 3:1 on the box; with colours
+          // forced the same in a light and a dark scheme, and its outline (openNoticeInk). Before the notice is closed below.
+          { name: "Open's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page) },
           { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, OPEN); } },
           // With the notice showing, the window 320 px wide (put back after): Tab from the document's start through every
-          // control, seven by name and in order, and at each the pack's grid of hit tests across the focused control
+          // control, eight by name and in order, and at each the pack's grid of hit tests across the focused control
           // (focusStep in helpers.ts, its 2.4.12 evidence), each finding the control, a part of it or an ancestor. Three
           // differences from the pack's measure, ruled by orchestrator 28 (CONTINUE-83, B) for this keep only, since at
           // 320 px a control flush with the window's edge, or a pixel or two under the fold, finds nothing there:
@@ -1393,14 +2988,18 @@ export default {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the seven controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the seventeen controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
                 await page.setViewportSize({ width: 320, height: size.height });
                 const key = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'; // the pack's tabKey
-                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline'];
-                const walked = [], problems = [], edges = [];
+                // CORE-12 (sub-chat 256): the route list's one row joined the walk, after the notice's Close and before the
+                // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
+                // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
+                // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
+                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
                   const at = await page.evaluate(() => {
@@ -1415,17 +3014,19 @@ export default {
                     const inside = points.filter(([x, y]) => x >= 1 && x <= W - 1 && y >= 1 && y <= H - 1);
                     const misses = inside.filter(([x, y]) => { const h = document.elementFromPoint(x, y); return !(h && (h === e || e.contains(h) || h.contains(e))); });
                     const by = misses.map(([x, y]) => document.elementFromPoint(x, y)).map((h) => (!h ? 'nothing' : h.closest('[role=alert]') ? 'the alert' : h.tagName.toLowerCase()));
-                    return { out: Math.round(out * 100) / 100, misses: misses.length, of: inside.length, edge: points.length - inside.length, by: [...new Set(by)] };
+                    return { out: Math.round(out * 100) / 100, misses: misses.length, of: inside.length, edge: points.length - inside.length, by: [...new Set(by)], id: e.id };
                   });
                   if (!at) break;
                   const name = /"([^"]*)"/.exec(await page.locator(':focus').ariaSnapshot())?.[1] ?? '?';
                   if (walked.length && name === walked[0]) break;
                   walked.push(name);
+                  ids.push(at.id);
                   if (at.out > 1) problems.push(`${name} ${at.out} px outside the window after Tab`);
                   if (at.misses) problems.push(`${name} covered at ${at.misses}/${at.of} sampled points by ${at.by.join(', ')}`);
                   if (at.edge) edges.push(`${name} ${at.edge}`);
                 }
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
+                if (JSON.stringify(ids.slice(8)) !== JSON.stringify(PANEL_AT_REST)) throw new Error(`the panel's controls walked by id ${ids.slice(8).map((i) => `#${i}`).join(', ')}, not ${PANEL_AT_REST.map((i) => `#${i}`).join(', ')}`);
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -1451,17 +3052,29 @@ export default {
       name: 'pen-drawn',
       path: '/',
       setAside: PEN_DRAWN_ASIDE,
+      // CORE-12 stage 4: with a route selected the route panel shows its seventeen stateful controls (its swatches,
+      // Show lead), and the state-cue check opens this slow state afresh for each, past the pack's 60 s a test (the
+      // forced-colours and contrast tests timed out at 1.0m, PROBE-280/a11y-baseline.log). The check looks here at
+      // everything it looked at before the route panel was mounted, the page but the route panel's sections; those are
+      // measured in the route-panel-* states, each opening a light state.
+      cuesRoot: ROUTE_ELSEWHERE,
       setup: async ({ page }) => {
         await settled({ page });
         if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
         await twoFrames(page);
         const empty = await pixels(page);
-        const box = await page.locator(PREVIEW).boundingBox();
+        // CORE-12 (sub-chat 256): the preview is brought into view and its box read before each tap, as a person
+        // scrolls to it and aims where it stands now. Where the Points region stands above the preview (320 px wide,
+        // portrait), the first tap adds a route row and its first point's row and the preview moves down, at 320 by
+        // 640 below the window; a box read once put the second tap off the canvas. The page goes back to its top after.
         for (const [fx, fy] of TAPS) {
+          await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+          const box = await page.locator(PREVIEW).boundingBox();
           await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
           await twoFrames(page);
         }
         if ((await pixels(page)).hash === empty.hash) throw new Error('two taps on the preview drew nothing');
+        await page.evaluate(() => window.scrollTo(0, 0));
         const fades = await page.locator('#play-pause').evaluate((el) => getComputedStyle(el).transitionProperty);
         if (/\b(all|background(-color)?)\b/.test(fades)) throw new Error(`Play's background fades as it is enabled (${fades})`);
         await page.mouse.click(1, 1);
@@ -1480,6 +3093,7 @@ export default {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1490,6 +3104,8 @@ export default {
         '    - text: Timeline 0:00',
         '    - slider "Timeline"',
         '    - text: 0:04',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(false, {}),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -1511,10 +3127,18 @@ export default {
         },
       ],
       keeps: {
-        content: [PREVIEW],
+        content: [PREVIEW, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
+          // seen and worked by its keys, and the switch's two states told apart as drawn.
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
           // Brief 114 (Codex line 24): each mark read where only it draws, at the route's end (marksDrawn).
           { name: 'at the route\'s end, both points and their line are drawn where tapped', run: async ({ page }) => { const m = await marksDrawn(page); return m.first && m.second && m.line; } },
+          // CORE-12 stage 1, Codex round 2 (findings 2 and 3): a long unbroken label wraps; a swipe on a point row scrolls.
+          { name: 'a stop\'s label of 600 characters with no space wraps inside the Points column', run: ({ page }) => longLabelWraps(page) },
+          { name: 'a swipe that starts on a point row scrolls the page', run: ({ page }) => swipeFromPointRow(page) },
         ],
       },
     },
@@ -1556,6 +3180,7 @@ export default {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (2 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1566,6 +3191,8 @@ export default {
         '    - text: Timeline 0:06',
         '    - slider "Timeline"',
         '    - text: 0:06',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(),
         '  - status',
       ].join('\n'),
       dialogs: [{ name: 'help', opener: HELP }],
@@ -1577,10 +3204,26 @@ export default {
         { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); } },
         { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); } },
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
+        // CORE-12 stage 1: choosing the opened route selects its row and lists its two stops, none selected.
+        {
+          name: 'choose the route by a click',
+          run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
+          snapshot: [
+            '- main:', '  - region "Points":', '    - listbox "Routes":',
+            '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":',
+            '      - option "Stop 1"', '      - option "Stop 2"', ...sceneStated(false, '  ', {})].join('\n'),
+        },
       ],
       keeps: {
-        content: ['h1', PREVIEW],
+        content: ['h1', PREVIEW, ...panelContent(false)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
+          // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
+          // playing (g4-mid1, of the pack's 60 s). Here the nine controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
+          // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
           // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
           // timeline's value and words and the status's words, which follow the press (read at once, they had not
@@ -1588,7 +3231,7 @@ export default {
           { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
           // Brief 167 (Codex list line 11): the opened route itself, drawn on the canvas at its end (routeShown).
           { name: 'the opened route drawn on the canvas at its end', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && routeShown(page); } },
-          { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
+          { name: "focus the preview, and the scene panel's nine controls seen", run: async ({ page }) => { await page.locator(PREVIEW).focus(); return (await focusOn(page, PREVIEW)) && panelSeenOk(page, PANEL_AT_REST); } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
           // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
@@ -1643,6 +3286,7 @@ export default {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
+        ...pointsColumn('Route 1 (2 points)'),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -1653,6 +3297,8 @@ export default {
         '    - text: /Timeline \\d+:\\d\\d/',
         '    - slider "Timeline"',
         '    - text: 20:00',
+        // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
+        ...sceneColumn(true),
         '  - status',
       ].join('\n'),
       // Help opens while it plays, as the shell's; the playback runs on behind it and after it closes (measured,
@@ -1665,13 +3311,19 @@ export default {
       // inside the pack's 60 s a test. Measured and left out (PROBE-168/discover/run2.txt): Skip to end stops it as
       // Skip to start does; focus on the preview leaves it playing and changes nothing.
       interactions: [
-        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
-        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' },
+        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
-        content: ['h1', PREVIEW],
+        content: ['h1', PREVIEW, ...panelContent(true)],
+        // CORE-12 stage 3: the scene panel's content (panelContent), and the switch's state word inked (PANEL_WORD).
+        cues: [PANEL_WORD],
         functions: [
+          // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
+          // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
+          // playing (g4-mid1, of the pack's 60 s). Here the ten controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
+          // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
           // route is drawn on the canvas as it plays (routePlaying: the playing's first
           // 2 s draw the golden's line, which then holds while the words run on, PROBE-168/discover/run1.txt) and the
@@ -1679,13 +3331,412 @@ export default {
           // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation
           // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
           { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
-          { name: 'pause stops the playback', run: async ({ page }) => pausedStill(page) },
+          { name: "pause stops the playback, and the scene panel's ten controls seen", run: async ({ page }) => (await pausedStill(page)) && panelSeenOk(page, PANEL.map((p) => p.id)) },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, item 6): the recovery offer, two saved sessions offered as the page opens
+      // (`offered`): the restorable one with Restore, Keep for later and Discard, the kept one with its words and Keep
+      // for later and Discard. The offer is a region, not a dialog: the editor stays usable beside it, and the page
+      // takes no focus as it shows (the journey the-offer-by-keyboard reads that).
+      name: 'recovery-offered',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: offered,
+      // CORE-09 stage 3: reviewed against the page (PROBE-275, probe-offer-1, 10 Dec 2026): the shell's tree, with the region "Saved
+      // sessions" first in main, before the Points region (the frame's notice place); its heading at level 2 under the
+      // banner's h1, as the Points, Preview, Settings and Export regions' are; the intro, then a list of two rows, each
+      // named by when it was saved, the kept one with recovery's words, each with its buttons by their visible words.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        ...offerRegion([0, 1]),
+        ...pointsColumn('Route 1 (0 points)'),
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play" [disabled]',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:00',
+        '    - slider "Timeline"',
+        '    - text: 0:02',
+        `  - paragraph: ${NOTHING_TO_PLAY}`,
+        ...sceneColumn(),
+        '  - status',
+      ].join('\n'),
+      // CORE-09 stage 3: Discard's question, from the restorable row's Discard: Enter opens it with focus inside, Escape closes it and
+      // gives focus back to that Discard (the kit's Dialog).
+      dialogs: [{ name: 'discard question', opener: offerButton(1, OFFER_SAYS.discard), dialog: OFFER_QUESTION }],
+      // CORE-09 stage 3: each answer, from a fresh open, and the page after it as reviewed (PROBE-275, probe-offer-2 to 4): the rows that
+      // stay, with the scene panel's and the Points region's stated nodes (sceneStated, pointsColumn). After Restore the
+      // golden is in the editor: one route of two points, Play on, the timeline at its end, 0:06. "Look again" is
+      // offered only after a listing the browser refused: the run asks the storage faults for one at a reload, then
+      // presses it; the reduced-motion check's recorder does not outlive that reload, so for this one interaction it
+      // reads only what runs at its samples. The last holds a Restore in hand (every `get` 5 s late): its busy line
+      // shown, and every button of the offer read as off.
+      interactions: [
+        {
+          name: 'restore a session by its button',
+          run: async ({ page }) => { await page.locator(offerButton(1, OFFER_SAYS.restore)).click(); await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 }); },
+          snapshot: ['- main:', ...offerRegion([1]), ...pointsColumn('Route 1 (2 points)'), '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:06', '    - slider "Timeline"', '    - text: 0:06', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'keep a session for later by its button',
+          run: async ({ page }) => { await page.locator(offerButton(1, OFFER_SAYS.keep)).click(); await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 }); },
+          snapshot: ['- main:', ...offerRegion([1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'discard a session, then cancel',
+          run: async ({ page }) => {
+            await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+            await page.locator(OFFER_QUESTION).waitFor();
+            await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+            await page.locator(OFFER_QUESTION).waitFor({ state: 'detached' });
+          },
+          snapshot: ['- main:', ...offerRegion([0, 1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'discard a session, then discard',
+          run: async ({ page }) => {
+            await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+            await page.locator(OFFER_QUESTION).waitFor();
+            await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+            await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 });
+          },
+          snapshot: ['- main:', ...offerRegion([1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'look again after a listing the browser refused',
+          run: async ({ page }) => {
+            await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+            await page.reload();
+            await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
+            await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 2, OFFER, { timeout: 5000 });
+          },
+          snapshot: ['- main:', ...offerRegion([0, 1]), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+        {
+          name: 'restore a session, the answer still in hand',
+          run: async ({ page }) => {
+            await page.evaluate(() => { window.__a11yLate = 5000; });
+            await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+            await page.keyboard.press('Enter');
+            await page.locator(`${OFFER} .cds--inline-loading`).waitFor();
+          },
+          snapshot: ['- main:', ...offerRegion([0, 1], '  ', true), ...pointsColumn('Route 1 (0 points)'), '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ')].join('\n'),
+        },
+      ],
+      keeps: {
+        // CORE-09 stage 3: the offer's heading, intro, the two rows' names, the kept row's words and the five buttons, beside the shell's.
+        content: ['h1', `${OFFER} h2`, `${OFFER} > p`, `${OFFER} li:nth-child(1) p`, `${OFFER} li:nth-child(2) p`, `${OFFER} li:nth-child(2) p + p`,
+          offerButton(1, OFFER_SAYS.restore), offerButton(1, OFFER_SAYS.keep), offerButton(1, OFFER_SAYS.discard), offerButton(2, OFFER_SAYS.keep), offerButton(2, OFFER_SAYS.discard),
+          PREVIEW, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          // CORE-09 stage 3: the region's name, by its heading at level 2.
+          { name: 'the offer is the region "Saved sessions", named by its heading at level 2', run: async ({ page }) => { const region = page.getByRole('region', { name: OFFER_SAYS.title, exact: true }); return (await region.count()) === 1 && region.getByRole('heading', { name: OFFER_SAYS.title, level: 2, exact: true }).isVisible(); } },
+          // CORE-09 stage 3: OFFER_WORDS as the page shows them: the heading, the intro, each row's name (and the kept one's words), each
+          // button's word, each button described by its row's name.
+          {
+            name: "the offer's words, each button described by its row's name",
+            run: async ({ page }) => {
+              const read = await page.locator(OFFER).evaluate((s) => ({
+                heading: s.querySelector('h2')?.textContent ?? '',
+                intro: s.querySelector(':scope > p')?.textContent ?? '',
+                rows: [...s.querySelectorAll('li')].map((li) => ({
+                  words: [...li.querySelectorAll('p')].map((p) => p.textContent ?? ''),
+                  buttons: [...li.querySelectorAll('button')].map((b) => ({ word: b.textContent ?? '', by: (b.getAttribute('aria-describedby') ?? '').split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') })),
+                })),
+              }));
+              const buttons = (words, row) => words.map((word) => ({ word, by: OFFER_ROWS[row] }));
+              const want = { heading: OFFER_SAYS.title, intro: OFFER_SAYS.intro, rows: [
+                { words: [OFFER_ROWS[0]], buttons: buttons([OFFER_SAYS.restore, OFFER_SAYS.keep, OFFER_SAYS.discard], 0) },
+                { words: [OFFER_ROWS[1], PICTURES_UNREADABLE], buttons: buttons([OFFER_SAYS.keep, OFFER_SAYS.discard], 1) },
+              ] };
+              if (JSON.stringify(read) !== JSON.stringify(want)) throw new Error(`the offer read ${JSON.stringify(read).slice(0, 240)}`);
+              return true;
+            },
+          },
+          // CORE-09 stage 3 (round 2; round 3, review S1): while an answer is in hand (every read 5 s late, a Restore
+          // pressed by Enter, so Restore keeps focus) every button of the offer is aria-disabled and drawn as off
+          // (heldLooksOff).
+          {
+            name: 'while an answer is in hand, every button of the offer reads and looks off',
+            run: async ({ page }) => {
+              await page.evaluate(() => { window.__a11yLate = 5000; });
+              await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+              await page.keyboard.press('Enter');
+              await page.locator(`${OFFER} .cds--inline-loading`).waitFor({ timeout: 3000 });
+              return heldLooksOff(page);
+            },
+          },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 3, review S2): the offer after a listing the browser refused (the storage faults, at a
+      // reload after `offered`): its words and "Look again", so the state's checks (contrast, targets, text blocks,
+      // adaptations) reach them. Its snapshot is the offer's region alone (snapshotRoot); the rest of the page is the
+      // shell's, read in recovery-offered.
+      name: 'recovery-listing-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await offered({ page });
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        await page.locator('header h1').waitFor();
+        await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+        if (!(await comesToWords(page, OFFER_SAYS.listFailed))) throw new Error(`the status region never said "${OFFER_SAYS.listFailed}"`);
+        await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).waitFor();
+        if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the refused listing');
+      },
+      snapshotRoot: OFFER,
+      snapshot: ['- region "Saved sessions":', '  - heading "Saved sessions" [level=2]', `  - paragraph: ${OFFER_SAYS.listFailed}`, '  - button "Look again"'].join('\n'),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'look again by its button',
+          run: async ({ page }) => { await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click(); await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 2, OFFER, { timeout: 5000 }); },
+          snapshot: offerRegion([0, 1], '').join('\n'),
+        },
+      ],
+      keeps: {
+        content: [`${OFFER} h2`, `${OFFER} > p`, `${OFFER} button`],
+        functions: [
+          { name: '"Look again" lists the two sessions', run: async ({ page }) => { await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click(); return page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 2, OFFER, { timeout: 5000 }).then(() => true, () => false); } },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 3, review S2): the offer with an answer in hand: Restore pressed while every
+      // read is two minutes late, so its busy line (Carbon's InlineLoading) shows and every button is held off, for the
+      // whole of each check. Its snapshot is the offer's region alone (snapshotRoot). Held buttons are aria-disabled, so
+      // the contrast check sets their words aside as a disabled widget's (helpers.ts); the busy line's words are measured.
+      name: 'recovery-answer-held',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await offered({ page });
+        await page.evaluate(() => { window.__a11yLate = 120000; });
+        // Restore is pressed by the element's own click(), which moves neither focus nor the point Tab starts from, so
+        // the state's Tab walk starts, as every state's does, at the page's start (pressed by a key, the walk began
+        // at Restore and never reached the three controls before it).
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).evaluate((b) => b.click());
+        await page.locator(`${OFFER} .cds--inline-loading`).waitFor({ timeout: 3000 });
+        await page.waitForTimeout(400);
+      },
+      snapshotRoot: OFFER,
+      // Restore holds the editor until it ends (the owner's answer of 2026-12-10, "Lock editing during Restore"), so no
+      // control outside the offer can change here: the state-cue check looks in the offer alone (CORE-09.A30; the
+      // owner's "(a) Check only the offer (Recommended)").
+      cuesRoot: OFFER,
+      snapshot: offerRegion([0, 1], '', true).join('\n'),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'press "Keep for later" while the answer is in hand',
+          run: async ({ page }) => { await page.locator(offerButton(2, OFFER_SAYS.keep)).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(300); },
+          snapshot: offerRegion([0, 1], '', true).join('\n'),
+        },
+      ],
+      keeps: {
+        content: [`${OFFER} .cds--inline-loading`, `${OFFER} li:nth-child(1) p`, offerButton(1, OFFER_SAYS.restore), offerButton(2, OFFER_SAYS.discard)],
+        functions: [
+          { name: 'every button of the offer reads and looks off', run: ({ page }) => heldLooksOff(page) },
+        ],
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; hand-over 274, item 6): autosave's notice, standing: the browser's storage refuses every
+      // write of the tab's session (`notKept`), one point drawn, its write refused a second later; the notice shows the
+      // problem, said once through the status region (the journey autosave-notice-heard-once). The state's own checks
+      // reach it: its words' contrast, its icon among the graphics (1.4.11), reflow at 320 px and the root font at 200 %,
+      // text spacing, forced colours, both orientations; the keeps below read its words and its ink under each.
+      name: 'autosave-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      // CORE-12 stage 4: with a route selected the route panel shows its seventeen stateful controls (its swatches,
+      // Show lead), and the state-cue check opens this slow state afresh for each, past the pack's 60 s a test (the
+      // forced-colours and contrast tests timed out at 1.0m, PROBE-280/a11y-baseline.log). The check looks here at
+      // everything it looked at before the route panel was mounted, the page but the route panel's sections; those are
+      // measured in the route-panel-* states, each opening a light state.
+      cuesRoot: ROUTE_ELSEWHERE,
+      setup: notKept,
+      // CORE-09 stage 3 (group 4): reviewed against the page (PROBE-275, probe-notice-1, 10 Dec 2026): the shell's tree with
+      // the notice first in main, before the Points region (App.tsx puts it before the offer): its icon an image named
+      // "Error", then its title and words as one text, no role of its own; one route of one point, that point selected.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Help"',
+        '- main:',
+        `  - img "${NOTICE_SAYS.icon}"`,
+        `  - text: ${JSON.stringify(`${NOTICE_SAYS.title} ${NOTICE_SAYS.refused}`)}`,
+        ...pointsColumn('Route 1 (1 point)', { selected: true, points: [['Stop 1', true]] }),
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play" [disabled]',
+        '    - button "Skip to end"',
+        '    - text: Timeline 0:00',
+        '    - slider "Timeline"',
+        '    - text: 0:02',
+        `  - paragraph: ${NOTHING_TO_PLAY}`,
+        ...sceneColumn(false, {}),
+        '  - status',
+      ].join('\n'),
+      dialogs: [],
+      // CORE-09 stage 3 (group 4): the browser lets writes through again and a second point is drawn: its write lands and
+      // the notice goes (the journey reads that it goes; a partial snapshot cannot show a node absent). Two points, the
+      // second selected, Play on, the timeline 0:04.
+      interactions: [
+        {
+          name: 'a write that lands, the browser letting writes through again',
+          run: async ({ page }) => {
+            await writesRefused(page, false);
+            await tapPreview(page, TAPS[1]);
+            await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 });
+          },
+          snapshot: [
+            '- main:',
+            ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
+            '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"',
+            '    - text: 0:04', ...sceneStated(false, '  ', {})].join('\n'),
+        },
+      ],
+      keeps: {
+        // CORE-09 stage 3 (group 4): the notice's icon, title and words, beside the preview and the scene panel's content.
+        content: [`${NOTICE} svg`, `${NOTICE} .cds--inline-notification__title`, `${NOTICE} .cds--inline-notification__subtitle`, PREVIEW, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          // CORE-09 stage 3 (group 4): one notice, NOTICE_WORDS.title and the problem's words, its icon named "Error"; no
+          // live role and no aria-live in it, no close button nor any control, focus not in it (noticeSays).
+          { name: "the notice: its title and the problem's words, no live role, no close", run: ({ page }) => noticeSays(page) },
+          // CORE-09 stage 3 (group 4): its ink: words 7:1, icon and left edge 3:1; with colours forced the same in a light and
+          // a dark scheme, and its outline (noticeInk).
+          { name: "the notice's words at 7:1, its icon and left edge at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => noticeInk(page) },
         ],
       },
     },
     // { name: 'home', path: '/', snapshot: '- main:\n  - heading "Home" [level=1]', dialogs: [{ name: 'help', opener: '#help' }],
     //   interactions: [{ name: 'open menu', run: async ({ page }) => page.getByRole('button', { name: 'Menu' }).click(), snapshot: '- button "Menu" [expanded]' }],
     //   keeps: { content: ['h1', '#total'], cues: ['#saved-icon'], functions: [{ name: 'save', run: async ({ page }) => { await page.getByRole('button', { name: 'Save' }).click(); return page.getByRole('status').isVisible(); } }] } },
+    // CORE-12 stage 4: the route panel's states (PROBE-279's ENTRIES-route-panel.md, put into this file's shape by
+    // PROBE-280). Each is the page with the route panel showing what the state names, its snapshot the group "Route
+    // settings" alone (snapshotRoot; the rest of the page is the shell's and the other states'), so the state's own
+    // checks reach the panel: axe, its words' contrast (the refusal's #a2191f among them), its targets, its text
+    // blocks, the focus walk across its controls (the follow option's ring among them, 2.4.13), reflow at 320 px, the
+    // root font at 200 %, text spacing, forced colours, both orientations and reduced motion. The keeps: the sections'
+    // headings and each control the state shows, by its id (the pack's content rule), Show lead's state word inked (the
+    // cue), and each control seen (panelSeen, as the scene panel's: shown, inside the window's width, on top at its
+    // centre and 2 px in from each side). Each declares one interaction with the stated nodes after it (4.1.2).
+    {
+      // route-panel-none: no route selected, after an Open, which clears the selection (WALK-279, W-5): the group holds
+      // one line, saying what to do. The journeys' project with a second route opened.
+      name: 'route-panel-none',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
+        await page.mouse.click(1, 1);
+      },
+      // No route selected: the group holds no stateful control; the page's others are the shell's and the other
+      // states'.
+      cuesRoot: ROUTE_PANEL,
+      snapshotRoot: ROUTE_PANEL,
+      snapshot: routeTree({ none: true }).join('\n'),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'choose Route 1 by a click',
+          run: async ({ page }) => {
+            await page.locator(ROUTE_OPTION).first().click(); await page.locator('#line-width').waitFor();
+          },
+          snapshot: routeStated().join('\n') },
+      ],
+      keeps: {
+        content: ['.route-panel__none'],
+        functions: [{
+          name: 'the route panel: its line seen',
+          run: ({ page }) => panelSeenOk(page, []).then(() => page.locator('.route-panel__none').isVisible()) }],
+      },
+    },
+    routePanelState('route-panel-new-route', 'a new route selected (the page\'s own Route 1): Line\'s Colour, Width, '
+      + 'Dash and Appearance; Lead\'s Show lead, Head, Head colour ("Line’s colour" first, its words shown), '
+      + 'Timed by, Speed and Starts at, ten controls', [], {}, {
+      name: `pick "${LINES_COLOUR}" by ArrowLeft`,
+      run: async ({ page }) => {
+        await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus();
+        await page.keyboard.press('ArrowLeft');
+      },
+      snapshot: routeStated({ follow: true }).join('\n'),
+    }, '[aria-labelledby="route-line-heading"]', [], false),
+    // route-panel-trail: Trail length's slider (ends "4%" and "400%", its thumb "20% of the route") is held at 320 px
+    // wide by its own keep: its track 44 px or more both ways (WALK-279, W-2: the long ends left it 12 px wide at 320
+    // px).
+    routePanelState('route-panel-trail', 'Appearance "Trail", so Trail length shows', [['#line-appearance', 't']],
+      { trail: true }, {
+      name: 'move Trail length one step by ArrowRight',
+      run: async ({ page }) => {
+        await page.locator('#line-trail-length').focus(); await page.keyboard.press('ArrowRight');
+      },
+      snapshot: routeStated({ trail: true }).join('\n'),
+    }, '[aria-labelledby="route-line-heading"]', [{
+      name: 'Trail length\'s track: 44 px or more both ways', run: async ({ page }) => {
+      const box = await page.locator('#line-trail-length').evaluate((e) => {
+        e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect();
+        return { w: r.width, h: r.height, text: e.getAttribute('aria-valuetext') };
+      });
+      if (box.w < 44 || box.h < 44) throw new Error(`Trail length's track is ${box.w.toFixed(2)} by `
+        + `${box.h.toFixed(2)} px at a window ${page.viewportSize().width} px wide: under 44 px`);
+      return box.text === '20% of the route';
+    } }]),
+    routePanelState('route-panel-lead-hidden', 'Show lead off, so Head and Head colour are gone',
+      [['#lead-visible', 'Space']], { hidden: true }, {
+      name: 'turn Show lead on by Space',
+      run: async ({ page }) => { await page.locator('#lead-visible').focus(); await page.keyboard.press('Space'); },
+      snapshot: routeStated().join('\n'),
+    }, '[aria-labelledby="route-lead-heading"]'),
+    routePanelState('route-panel-total-time',
+      'Timed by "Total time", so Total time (milliseconds) shows in Speed\'s place', [['#lead-timing', 't']],
+      { total: true }, {
+      name: `pick "${LINES_COLOUR}" by ArrowLeft`,
+      run: async ({ page }) => {
+        await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus();
+        await page.keyboard.press('ArrowLeft');
+      },
+      snapshot: routeStated({ total: true, follow: true }).join('\n'),
+    }, '#lead-head-colour .rp-swatch:is(:nth-child(1), :nth-child(n+6))'),
+    routePanelState('route-panel-follow',
+      `Head colour on "${LINES_COLOUR}": its radio checked, its picked ring, its chip the line's colour`,
+      [['#lead-head-colour [role=radio][aria-checked=true]', 'ArrowLeft']], { follow: true }, {
+      name: 'pick "Near black" by ArrowRight',
+      run: async ({ page }) => {
+        await page.locator('#lead-head-colour [role=radio][aria-checked=true]').focus();
+        await page.keyboard.press('ArrowRight');
+      },
+      snapshot: routeStated().join('\n'),
+    }, '#lead-head-colour .rp-swatch:nth-child(-n+5)'),
+    // route-panel-refusal: 5 entered in Speed (past 4), refused: the field keeps the text, marked aria-invalid, and the
+    // range's words stand under it in #a2191f (the state's contrast test measures them); the press on the banner's
+    // blank corner after it leaves the field with the refusal standing.
+    routePanelState('route-panel-refusal', 'a number field holding a value past its limit, its words shown under it',
+      [['#lead-speed', `${COMMAND}+a`], ['#lead-speed', '5'], ['#lead-speed', 'Enter']], { refused: true }, {
+      name: 'give Speed its held value back by Escape',
+      run: async ({ page }) => { await page.locator('#lead-speed').focus(); await page.keyboard.press('Escape'); },
+      snapshot: routeStated().join('\n'),
+    }, '.rp-switch:has(#lead-visible)'),
   ],
   // Keyboard functions run at no delay and with long gaps between keys: steps of { focus }, { press } or { type }.
   keyboardFunctions: [
@@ -1849,12 +3900,12 @@ export default {
         await open('shell');
         const blocks = await page.evaluate(() => [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, dt, dd, th, td, caption, figcaption, blockquote, pre, label, legend')]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })
-          .map((e) => { const r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, ' ').trim(), top: r.top, left: r.left }; }));
-        const reading = [];
-        if (blocks.length !== READING.length) reading.push(`${blocks.length} text block(s), reviewed ${READING.length}: ${blocks.map((b) => JSON.stringify(b.text.slice(0, 30))).join(', ')}`);
-        blocks.forEach((b, i) => { if (READING[i] !== undefined && !b.text.startsWith(READING[i])) reading.push(`block ${i + 1} reads ${JSON.stringify(b.text.slice(0, 40))}, reviewed ${JSON.stringify(READING[i])}`); });
-        blocks.forEach((b, i) => { const a = blocks[i - 1]; if (a && (b.top < a.top - 1 || (Math.abs(b.top - a.top) <= 1 && b.left < a.left))) reading.push(`block ${i + 1} sits above or before block ${i} on screen`); });
-        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, top to bottom on screen`);
+          .map((e) => { const r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, ' ').trim(), top: r.top, left: r.left, bottom: r.bottom, right: r.right }; }));
+        const reading = [], flat = READING.flat();
+        if (blocks.length !== flat.length) reading.push(`${blocks.length} text block(s), reviewed ${flat.length}: ${blocks.map((b) => JSON.stringify(b.text.slice(0, 30))).join(', ')}`);
+        blocks.forEach((b, i) => { if (flat[i] !== undefined && !b.text.startsWith(flat[i])) reading.push(`block ${i + 1} reads ${JSON.stringify(b.text.slice(0, 40))}, reviewed ${JSON.stringify(flat[i])}`); });
+        if (!reading.length) reading.push(...inSequences(READING, blocks, blocks.map((b, i) => `block ${i + 1} (${JSON.stringify(b.text.slice(0, 20))})`)));
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it, the scene panel's Settings and Export), each top to bottom on screen, each next below or to the right of the one before`);
 
         const { order, problems: focus } = await tabOrder(page, tab);
         const opens = await page.locator(OPENS).count();
@@ -1920,11 +3971,15 @@ export default {
       // briefs 115 and 122). The timeline's, the thumb along the track, has a single-pointer alternative with the same
       // result: a drag of the thumb completed at 70 % of the track, then, on a fresh page, a whole press on the track at
       // the same point, the two positions compared. This row checks the timeline's drag only; the preview's two have the
-      // point's menu "Move" then one click (D270), checked by point-move (brief 139); no keyboard way is credited to 2.5.7. Every press goes through the pointer adapter, so a touch run can credit it. "Open project"
+      // point's menu "Move" then one click (D270), checked by point-move (brief 139); the route list's drag (CORE-12) has
+      // "Move route up" and "Move route down", checked by route-order-by-pointer; no keyboard way is credited to 2.5.7.
+      // The two move buttons, off in the shell (one route), do nothing on a whole press. Every press goes through the pointer adapter, so a touch run can credit it. "Open project"
       // (stage 6) opens the browser's file chooser on a whole press only, none on the down-event or on a press moved
       // off. The preview (CORE-06, brief 112): the pen's tap, read while held, after a press moved off and after a whole
       // press: a point on the up only, in one undo step. Any other control needs its
       // own journey.
+      // CORE-12 stage 3: the scene panel's nine controls at rest are met here, each by its id, and walked by panel-pointer
+      // (2.5.2 for each; 2.5.7 for its five sliders), so this journey's 2.5.7 still checks the timeline's drag alone.
       name: 'pointer-cancellation',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -1933,6 +3988,8 @@ export default {
         const count = await page.locator(CONTROLS).filter({ visible: true }).count();
         const problems = [], done = [], slider = [];
         let compared = '';
+        // CORE-12 stage 3: the scene panel's controls met, by id.
+        const metPanel = new Set();
         // "Open project" acts by opening the browser's file chooser: each one opened is counted (stage 6).
         let choosers = 0;
         page.on('filechooser', () => { choosers += 1; });
@@ -1945,6 +4002,9 @@ export default {
           const isHelp = await control.evaluate((e, s) => e.matches(s), HELP);
           const skip = await control.evaluate((e, [a, b]) => (e.matches(a) ? 'start' : e.matches(b) ? 'end' : ''), [SKIP_START, SKIP_END]);
           const offPlay = await control.evaluate((e, s) => e.matches(s) && e.disabled, PLAY);
+          // CORE-12 (Codex round 1, finding 1): the route list's move buttons, both off with the shell's one route; a whole
+          // press on either does nothing. Pressed while on, they are route-order-by-pointer's.
+          const offMove = await control.evaluate((e, [u, d]) => (e.matches(u) || e.matches(d)) && e.disabled, [MOVE_UP, MOVE_DOWN]);
           const isOpen = await control.evaluate((e, s) => e.matches(s), OPEN);
           const isPreview = await control.evaluate((e, s) => e.matches(s), PREVIEW);
           if (await control.evaluate((e, s) => e.matches(s), TIMELINE)) {
@@ -2038,7 +4098,39 @@ export default {
             else done.push(`${name} (the pen's tap: nothing drawn or said on the down, nothing left or said by a press moved off, one point and one undo step on the up, saying "${POINT_ADDED}")`);
             continue;
           }
-          if (!href && !isHelp && !skip && !offPlay && !isOpen) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
+          if (await control.evaluate((e, s) => e.matches(s), ROUTE_OPTION)) {
+            // 2.5.2 (CORE-12): a route in the route list is chosen on the up-event. Nothing is chosen or said on the
+            // down; a press moved off the row sideways and released is abandoned (no route chosen, nothing said); the
+            // whole press chooses it, and the Points column then shows that route (its own line, not NO_ROUTE).
+            const box = await control.boundingBox();
+            const x = box.x + box.width / 2, y = box.y + box.height / 2;
+            const bad = [];
+            const now = async () => ({ chosen: await control.getAttribute('aria-selected'), none: await page.getByText(NO_ROUTE, { exact: true }).count(), words: await said(page) });
+            const rest = await now();
+            if (rest.chosen !== 'false' || rest.none !== 1 || rest.words !== '') bad.push(`at rest it reads ${JSON.stringify(rest)}, not unchosen under "${NO_ROUTE}" with nothing said`);
+            await pointer.down(x, y);
+            await page.waitForTimeout(250);
+            const down = await now();
+            if (JSON.stringify(down) !== JSON.stringify(rest)) bad.push(`the down acted: ${JSON.stringify(down)}`);
+            await pointer.move(box.x + box.width + 60, y);
+            await pointer.up();
+            await page.waitForTimeout(400);
+            const off = await now();
+            if (JSON.stringify(off) !== JSON.stringify(rest)) bad.push(`a press moved off it and released still acted: ${JSON.stringify(off)}`);
+            await pointer.down(x, y);
+            await pointer.up();
+            await page.waitForTimeout(400);
+            const whole = await now();
+            if (whole.chosen !== 'true' || whole.none !== 0 || whole.words !== '') bad.push(`a whole press read ${JSON.stringify(whole)}, not the route chosen and its points shown, nothing said`);
+            if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
+            else done.push(`${name} (nothing chosen or said on the down, nothing by a press moved off, the route chosen and its points shown on the up)`);
+            continue;
+          }
+          // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
+          // here each is noted as met, by its id.
+          const panelId = await control.evaluate((e, ids) => (ids.includes(e.id) ? e.id : ''), PANEL_AT_REST);
+          if (panelId) { metPanel.add(panelId); continue; }
+          if (!href && !isHelp && !skip && !offPlay && !offMove && !isOpen) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
           const box = await control.boundingBox();
           const x = box.x + box.width / 2, y = box.y + box.height / 2;
           // A point well clear of every control, to move the press off to before release.
@@ -2068,7 +4160,7 @@ export default {
             else done.push(`${name} (the file chooser on the release)`);
             continue;
           }
-          if (offPlay) {
+          if (offPlay || offMove) {
             await page.waitForTimeout(400);
             if (await acted()) problems.push(`${name}, disabled, acted on a whole press`);
             else done.push(`${name} (disabled: nothing)`);
@@ -2120,8 +4212,10 @@ export default {
           if (!(await arrives(page, target))) problems.push(`${name}: a whole press did not follow it to ${target} (at ${page.url()})`);
           else done.push(name);
         }
+        // CORE-12 stage 3: each of the scene panel's nine met among the shell's controls, by its id (walked by panel-pointer).
+        for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
         const slid = slider.length > 0;
-        record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
+        record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
         record('2.5.2', !problems.length && done.length > 0 && slid, problems.length ? problems.join('; ') : done.length && slid ? `${done.length} button(s), link(s) and switch(es) do nothing on the down-event or on a press moved off before release, and, where enabled, act on a whole press, on the up-event: ${done.join(', ')}; the slider, ${slider.join(', ')}, moves on the down-event as a provisional scrub, which Escape aborts before the release (abort before completion) and the release completes, with no undo step` : 'no control to press, or the timeline not met');
       },
     },
@@ -2520,20 +4614,40 @@ export default {
       // has its help: the sentence under it, visible once Help is open and tied to it by aria-describedby, so it is
       // read with the switch. A further field needs its own check here. The play bar's Play, disabled with nothing to
       // play, has its reason: the line under the group, visible, tied to it by aria-describedby and not in its name
-      // (UI-06 J-21). 4.1.3: the shell's one status region, role status, is empty
+      // (UI-06 J-21). CORE-12 (Codex round 1): the stop's rename field, opened by F2 in pen-drawn, has its help, the line
+      // under it, visible and tied by aria-describedby. 4.1.3: the shell's one status region, role status, is empty
       // and nothing changes in the 2 s after the shell loads; a real key (Home, with the preview focused) raises
       // the editor's message in it, and focus stays on the preview. A further status region needs its own check here.
+      // CORE-12 stage 3 (3.3.5): the scene panel's fields, PANEL. At rest its nine: the switch "Show image", its help
+      // under it, visible and tied by aria-describedby; each slider, its visible label tied to it and its own two
+      // visible end words, one each side of its track (the timeline's two times are read from its own slider too, no
+      // longer from every slider on the page); the choice "Scene length", its visible label and its two choices; the
+      // fields "Width" and "Height", each its visible label, which carries its unit. Then a project with a fixed
+      // length opened, and the Fixed length field the same. Each number field at its limits, by the keyboard:
+      // nothing, letters and 1e3, the whole number past each end and 1500.5 are each refused, the words shown under
+      // the field, the field marked aria-invalid and the words tied by Carbon with aria-errormessage (read as the
+      // field's error message), the typed text and focus kept. Whether the words are also in the field's accessible
+      // description is computed and said, not required here: CORE-12 stage 3 (FINDING-270's second point, the owner's
+      // "Announce it, as stage 1 does (Recommended)"): the kit's field now names them by aria-describedby as well, and
+      // panel-field-error-announced requires it, with their saying in the status region. The error
+      // clears on Escape, which gives the held value back, and as soon as the text is typed over; each end of the
+      // range, and a value within it, is taken.
       name: 'fields-and-status',
       method: 'j-forms',
       rows: ['3.3.5', '4.1.3'],
-      run: async ({ page, open, record }) => {
+      run: async ({ page, open, record, expect }) => {
         await open('shell');
-        const rest = await shownFields(page).evaluateAll((all, s) => all.map((e) => e.matches(s)), TIMELINE);
+        const rest = await shownFields(page).evaluateAll((all, [t, r, panel]) => all.map((e) => (e.matches(t) ? 'timeline' : e.matches(r) ? 'routes' : panel.includes(e.id) ? e.id : 'other')), [TIMELINE, ROUTE_LIST, PANEL_AT_REST]);
         await helpButton(page).click();
         await helpDialog(page).waitFor();
         const inHelp = await helpDialog(page).locator(FIELDS).filter({ visible: true }).evaluateAll((all, s) => all.map((e) => e.matches(s)), SWITCH);
         const fields = rest.length + inHelp.length;
-        const onlySwitch = rest.length === 1 && rest[0] && inHelp.length === 1 && inHelp[0];
+        const onlySwitch = [...rest].sort().join() === ['routes', 'timeline', ...PANEL_AT_REST].sort().join() && inHelp.length === 1 && inHelp[0];
+        // CORE-12: the route list's help, the line under it, visible and tied to it by aria-describedby.
+        const routeHelp = await page.locator(ROUTE_LIST).evaluate((e) => {
+          const id = e.getAttribute('aria-describedby'), el = id ? document.getElementById(id) : null;
+          return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').replace(/\s+/g, ' ').trim() : '';
+        });
         const helpText = await singleKeys(page).evaluate((e) => {
           const id = e.getAttribute('aria-describedby'), el = id ? document.getElementById(id) : null;
           return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').trim() : '';
@@ -2548,20 +4662,83 @@ export default {
         // The timeline asks for no text: its help is its visible label, tied to it, and the two times at its ends.
         const timeline = await page.locator(TIMELINE).evaluate((e) => {
           const id = e.getAttribute('aria-labelledby'), label = e.labels?.[0] ?? (id ? document.getElementById(id) : null);
-          const ends = [...document.querySelectorAll('.setting-slider__end')].map((x) => x.getBoundingClientRect().height > 0 ? (x.textContent ?? '').trim() : '');
+          const ends = [...(e.closest('.setting-slider')?.querySelectorAll('.setting-slider__end') ?? [])].map((x) => x.getBoundingClientRect().height > 0 ? (x.textContent ?? '').trim() : ''); // CORE-12 stage 3: its own slider's ends
           return { label: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '', ends };
         });
+        // CORE-12 (Codex round 1, finding 2): the stop's rename field, opened by F2 on Stop 1 in pen-drawn: its help, the line
+        // under it, visible and tied to it by aria-describedby. Play is read first, as the shell has it.
+        const playOff = await play.isDisabled();
+        await open('pen-drawn');
+        await page.locator(POINT_OPTION).first().focus();
+        await page.keyboard.press('F2');
+        const renameHelp = await page.locator(RENAME).evaluate((e) => {
+          const el = document.getElementById(e.getAttribute('aria-describedby') ?? '');
+          return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').trim() : '';
+        }, undefined, { timeout: 2000 }).catch(() => 'no field');
+        // CORE-12 stage 3: the scene panel's fields (the comment over this journey). The nine at rest, then the tenth
+        // with a fixed length; then each number field at its limits.
+        await open('shell');
+        const panelProblems = [];
+        const atRestReads = await panelReads(page, PANEL_AT_REST);
+        for (const s of PANEL.filter((x) => !x.fixed)) panelProblems.push(...panelHelpProblems(s, atRestReads[s.id]));
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) panelProblems.push('the project with a fixed length did not open');
+        const fixedField = PANEL.find((s) => s.fixed);
+        panelProblems.push(...panelHelpProblems(fixedField, (await panelReads(page, [fixedField.id]))[fixedField.id]));
+        const inDescription = new Set(), refusals = [];
+        for (const s of PANEL.filter((x) => x.kind === 'field')) {
+          const field = page.locator(`#${s.id}`);
+          const held = (await fieldReads(page, s.id))?.value;
+          if (held === undefined) { panelProblems.push(`the field "${s.label}" is not on the page`); continue; }
+          for (const [text, words] of [...NO_NUMBERS.map((t) => [t, NOT_A_NUMBER]), ...s.past.map((t) => [t, s.range]), ['1500.5', s.range]]) {
+            await typeOver(page, s.id, text);
+            await page.keyboard.press('Enter');
+            const asError = await expect(field).toHaveAccessibleErrorMessage(words, { timeout: 1000 }).then(() => true, () => false);
+            const described = await expect(field).toHaveAccessibleDescription(new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), { timeout: 100 }).then(() => true, () => false);
+            const got = await fieldReads(page, s.id);
+            inDescription.add(described);
+            if (!got.invalid || got.error !== words || !got.under || !got.tied || !asError || got.value !== text || !got.focus) panelProblems.push(`${JSON.stringify(text)} entered in "${s.label}" read ${JSON.stringify({ ...got, asError })}: not refused with ${JSON.stringify(words)} shown under it, the field marked aria-invalid, the words tied to it by aria-errormessage and read as its error message, the typed text kept and focus kept`);
+          }
+          refusals.push(`"${s.label}" refuses ${[...NO_NUMBERS, ...s.past, '1500.5'].map((t) => JSON.stringify(t)).join(', ')} (${JSON.stringify(NOT_A_NUMBER)} for the first ${NO_NUMBERS.length}, ${JSON.stringify(s.range)} for the rest) and takes ${s.limits.join(', ')} and ${s.good}`);
+          // The error clears: Escape gives the held value back; then, refused again, the next text typed over it clears
+          // it before Enter, and Enter takes that text.
+          await page.keyboard.press('Escape');
+          const escaped = await fieldReads(page, s.id);
+          if (escaped.value !== held || escaped.invalid || escaped.tied || escaped.error || !escaped.focus) panelProblems.push(`Escape after a refusal in "${s.label}" read ${JSON.stringify(escaped)}: not the held ${held} back, the error gone and focus kept`);
+          await typeOver(page, s.id, s.past[0]);
+          await page.keyboard.press('Enter');
+          const again = await fieldReads(page, s.id);
+          await typeOver(page, s.id, s.good);
+          const typed = await fieldReads(page, s.id);
+          if (!again.invalid || again.error !== s.range || typed.invalid || typed.tied || typed.error) panelProblems.push(`"${s.label}", refused again with ${s.past[0]}, read ${JSON.stringify(again)}, and with ${s.good} typed over it, before Enter, ${JSON.stringify(typed)}: the error did not show and then clear as the text changed`);
+          for (const text of [s.good, ...s.limits]) {
+            await typeOver(page, s.id, text);
+            await page.keyboard.press('Enter');
+            const taken = await fieldReads(page, s.id);
+            if (taken.value !== text || taken.invalid || taken.tied || taken.error || !taken.focus) panelProblems.push(`${text} entered in "${s.label}" read ${JSON.stringify(taken)}: not taken, with no error and focus kept`);
+          }
+        }
+        const errorWhere = inDescription.has(true) ? (inDescription.has(false) ? 'for some refusals also in the field\'s accessible description and for others not' : 'also in the field\'s accessible description, named by its aria-describedby (the owner\'s answer to FINDING-270; panel-field-error-announced requires it and hears them said)') : 'not in the field\'s accessible description (the field has no aria-describedby), so read only where aria-errormessage is read';
         const fieldProblems = [
-          !onlySwitch && `${fields} field(s); the shell has two, the timeline and the switch in Help: write the check that reaches each other one's help`,
+          renameHelp !== RENAME_HELP && `the rename field's help reads ${JSON.stringify(renameHelp)}, not ${JSON.stringify(RENAME_HELP)}, visible and tied to it by aria-describedby`,
+          !onlySwitch && `${fields} field(s), at rest ${rest.join(', ')}; the shell has twelve, the route list, the timeline, the scene panel's nine and the switch in Help: write the check that reaches each other one's help`,
+          routeHelp !== ROUTE_HELP && `the route list's help reads ${JSON.stringify(routeHelp)}, not ${JSON.stringify(ROUTE_HELP)}, visible and tied to it by aria-describedby`,
           !helpText && 'the switch has no visible help tied to it by aria-describedby',
-          !(await play.isDisabled()) && 'Play is not disabled with nothing to play',
+          !playOff && 'Play is not disabled with nothing to play',
           reason !== NOTHING_TO_PLAY && `Play's description reads ${JSON.stringify(reason)}, not ${JSON.stringify(NOTHING_TO_PLAY)}, visible`,
           playName !== 'button "Play" [disabled]' && `Play is named ${playName}: the reason belongs in its description, not its name`,
           (timeline.label !== 'Timeline' || timeline.ends.join(' ') !== '0:00 0:02') && `the timeline's visible label and times read ${JSON.stringify(timeline)}, not "Timeline" with 0:00 and 0:02`,
+          ...panelProblems,
         ].filter(Boolean);
-        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's two fields have their help: the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}`);
+        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's twelve fields have their help: the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show image", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and its own two visible end words, one each side of its track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`).join('; ')}); the choice "Scene length", its visible label tied to it, offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its visible label tied to it and carrying its unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the field, the field is marked aria-invalid and the words are tied to it by aria-errormessage (Carbon's) and read as its error message, the typed text and focus kept; the words are ${errorWhere}; the error clears on Escape, which gives the held value back, and as soon as the text is typed over`);
+        // CORE-09 stage 3 (sub-chat 275, group 5): the fields entered above were steps, so autosave kept this load's
+        // session, and the shell opened next would offer it and say so. The shell this row reads is a first visit's,
+        // with no saved session (noSavedSessions); the found message's hold is the announcer's rule, not checked here.
         await open('shell');
-        const live = await page.locator(LIVE).count();
+        await noSavedSessions(page);
+        await open('shell');
+        // Carbon's empty counter spans (COUNTER_ALERT) are live regions of the number fields' own, checked by the
+        // journey field-counter-alerts-stay-empty; the shell's one live region is counted apart from them.
+        const live = (await page.locator(LIVE).count()) - (await page.locator(COUNTER_ALERT).count());
         const statuses = await page.locator(STATUS).count();
         const atRest = await said(page);
         const changes = await page.evaluate(() => new Promise((done) => {
@@ -2654,6 +4831,9 @@ export default {
       // shell's one task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
       // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
       // opened; CONF03, the shell presents no process (PROCESSES).
+      // CORE-12 stage 3: 3.2.2 takes in the scene panel's nine settings and the Fixed length field its choice shows,
+      // each changed by the keyboard (the comment at the check says by which keys); the shell's settings are known
+      // each by its id, so a further one fails until its check is written.
       name: 'keyboard-task',
       method: 'keyboard',
       rows: ['2.4.3', '3.2.2', '3.2.5', 'P06', 'CONF03'],
@@ -2665,6 +4845,8 @@ export default {
         const start = page.url(), pages = page.context().pages().length;
         const context = [];
         const atRest = await shownFields(page).count();
+        // CORE-12 stage 3: which settings the shell shows at rest, each by its id, not only how many.
+        const settingsAtRest = await shownFields(page).evaluateAll((all) => all.map((e) => e.id));
         await page.locator(TIMELINE).focus();
         for (const key of ['Shift+ArrowRight', 'ArrowLeft']) {
           await page.keyboard.press(key);
@@ -2675,7 +4857,7 @@ export default {
         await page.keyboard.press('Enter');
         await helpDialog(page).waitFor();
         const settings = atRest + await helpDialog(page).locator(FIELDS).filter({ visible: true }).count();
-        if (settings !== 2) context.push(`${settings} setting(s); the shell has two, the timeline and the switch in Help: write the check for any other`);
+        if (settings !== 12 || JSON.stringify(settingsAtRest) !== JSON.stringify(['route-list', 'timeline', ...PANEL_AT_REST]) || (await page.locator(ROUTE_LIST).count()) !== 1) context.push(`${settings} setting(s), at rest ${settingsAtRest.map((id) => `#${id}`).join(', ')}; the shell has twelve, the route list, the timeline, the scene panel's nine (${PANEL_AT_REST.map((id) => `#${id}`).join(', ')}) and the switch in Help: write the check for any other`);
         await singleKeys(page).focus();
         for (const want of ['false', 'true']) {
           await page.keyboard.press('Space');
@@ -2683,7 +4865,88 @@ export default {
           if (page.url() !== start || page.context().pages().length !== pages) context.push('turning the switch changed the page or opened a window');
           if (!(await helpDialog(page).isVisible()) || !(await focusIs(page, SWITCH))) context.push('turning the switch closed Help or moved focus');
         }
-        record('3.2.2', !context.length, context.length ? context.join('; ') : 'the shell\'s two settings change no context: the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch)');
+        // CORE-12: the route list, the third setting. Its keys choose a route and change no context: ArrowDown (the choice
+        // follows focus), Space, Enter, Home and End on Route 1 choose it and the Points column shows it; the page, its
+        // windows and focus on the row stay, and Help stays shut. Help is closed first: its dialog is modal.
+        await page.keyboard.press('Escape');
+        await open('shell');
+        const route = page.locator(ROUTE_OPTION).first();
+        await route.focus();
+        for (const key of ['ArrowDown', 'Space', 'Enter', 'Home', 'End']) {
+          await page.keyboard.press(key);
+          await page.waitForTimeout(150);
+          if (page.url() !== start || page.context().pages().length !== pages || (await helpDialog(page).isVisible()) || !(await route.evaluate((e) => e === document.activeElement))) context.push(`${key} on the route list changed the page, opened a window or Help, or moved focus`);
+          if ((await route.getAttribute('aria-selected')) !== 'true' || (await page.getByText(NO_ROUTE, { exact: true }).count()) !== 0) context.push(`${key} on the route list did not leave Route 1 chosen with its points shown`);
+        }
+        // CORE-12 stage 3: the scene panel's nine settings, and the Fixed length field its choice shows, each changed by
+        // the keyboard as walked on the page (PROBE-270): the switch "Show image" by Space, off and on again; each
+        // slider by ArrowRight, one step up, and ArrowLeft, back; each number field by a value typed over its own and
+        // Enter; the choice "Scene length" by ArrowDown and ArrowUp where a closed select takes the arrows itself, and
+        // by the letter F (both its choices begin with it) where an arrow opens the system's own list instead and
+        // changes nothing by itself, as on macOS. After every key: the same page, no new window, Help shut, focus
+        // still on the control; and the key did change the setting, so a key that does nothing proves nothing.
+        // "Fixed length" chosen shows the Fixed length field with focus left on the choice; "From content" chosen
+        // again takes it away, focus still on the choice. A fresh shell before, and the journey opens another after.
+        await open('shell');
+        const panelValue = (id) => page.evaluate((i) => { const e = document.getElementById(i); return e ? (e.getAttribute('aria-checked') ?? e.value) : null; }, id);
+        const kept = async (s, how) => {
+          await twoFrames(page);
+          const lost = [page.url() !== start && 'changed the page', page.context().pages().length !== pages && 'opened a window', (await helpDialog(page).isVisible()) && 'opened Help', !(await focusOn(page, `#${s.id}`)) && 'moved focus'].filter(Boolean);
+          if (lost.length) context.push(`${how} on "${s.label}" ${lost.join(', ')}`);
+        };
+        const pressed = async (s, key, want) => {
+          await page.keyboard.press(key);
+          await kept(s, key);
+          const now = await panelValue(s.id);
+          if (now !== want) context.push(`${key} on "${s.label}" left it at ${JSON.stringify(now)}, not ${JSON.stringify(want)}`);
+        };
+        const entered = async (s) => {
+          const was = await panelValue(s.id);
+          await typeOver(page, s.id, s.good);
+          await page.keyboard.press('Enter');
+          await kept(s, `${s.good} and Enter`);
+          const now = await fieldReads(page, s.id);
+          if (was === s.good || now?.value !== s.good || now.invalid) context.push(`${s.good} typed over ${JSON.stringify(was)} and entered in "${s.label}" left it reading ${JSON.stringify(now)}: not changed to ${s.good} and taken`);
+        };
+        const chosenBy = [];
+        const choose2 = async (s, arrow, want) => {
+          await page.keyboard.press(arrow);
+          await kept(s, arrow);
+          let by = arrow;
+          if ((await panelValue(s.id)) !== want) { await page.keyboard.press('f'); await kept(s, 'the letter F'); by = `${arrow}, which opens the system's own list, then the letter F`; }
+          const now = await panelValue(s.id);
+          if (now !== want) context.push(`${by} on "${s.label}" left it at ${JSON.stringify(now)}, not ${JSON.stringify(want)}`);
+          chosenBy.push(by);
+        };
+        const lengthChoice = PANEL.find((s) => s.kind === 'choice'), fixedField = PANEL.find((s) => s.fixed);
+        for (const s of PANEL) {
+          if (s.fixed) {
+            if ((await panelValue(s.id)) === null) { context.push(`"${s.label}" is not shown with "Fixed length" chosen`); continue; }
+            await entered(s);
+            await page.locator(`#${lengthChoice.id}`).focus();
+            await choose2(lengthChoice, 'ArrowUp', 'from content');
+            const gone = await page.waitForFunction((i) => !document.getElementById(i), s.id, { timeout: 2000 }).then(() => true, () => false);
+            if (!gone || !(await focusOn(page, `#${lengthChoice.id}`))) context.push(`"From content" chosen again ${gone ? 'took' : 'did not take'} the Fixed length field away, focus ${(await focusOn(page, `#${lengthChoice.id}`)) ? 'kept' : 'not kept'} on "Scene length"`);
+            continue;
+          }
+          await page.locator(`#${s.id}`).focus();
+          const was = await panelValue(s.id);
+          if (s.kind === 'switch') {
+            if (was !== 'true') context.push(`"${s.label}" read ${JSON.stringify(was)} in a new project, not on`);
+            await pressed(s, 'Space', 'false');
+            await pressed(s, 'Space', 'true');
+          } else if (s.kind === 'slider') {
+            await pressed(s, 'ArrowRight', String(Number(was) + 1));
+            await pressed(s, 'ArrowLeft', was);
+          } else if (s.kind === 'field') await entered(s);
+          else {
+            if (was !== 'from content' || (await panelValue(fixedField.id)) !== null) context.push(`"${s.label}" read ${JSON.stringify(was)} in a new project, the Fixed length field ${(await panelValue(fixedField.id)) === null ? 'not shown' : 'shown'}: not from content, with no such field`);
+            await choose2(s, 'ArrowDown', 'fixed');
+            const shows = await page.locator(`#${fixedField.id}`).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
+            if (!shows || !(await focusOn(page, `#${s.id}`))) context.push(`"Fixed length" chosen ${shows ? 'showed' : 'did not show'} the Fixed length field, focus ${(await focusOn(page, `#${s.id}`)) ? 'kept' : 'not kept'} on "${s.label}"`);
+          }
+        }
+        record('3.2.2', !context.length, context.length ? context.join('; ') : `the shell's twelve settings change no context: the route list, whose ArrowDown, Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch); and the scene panel's nine, with the Fixed length field its choice shows, each changed by the keyboard with the same page, no new window, Help shut and focus kept on the control: the switch "Show image" turned off and on by Space; the sliders "Tint", "Zoom", "Hold at start", "Hold at end" and "Frames a second" moved one step by ArrowRight and back by ArrowLeft; the choice "Scene length" set to "Fixed length" by ${chosenBy[0]}, which shows the Fixed length field and leaves focus on the choice, and to "From content" again by ${chosenBy[1]}, which takes the field away; the fields "Fixed length", "Width" and "Height" given ${PANEL.filter((s) => s.kind === 'field').map((s) => s.good).join(', ')} by typing and Enter`);
         await open('shell');
         await page.waitForTimeout(3000);
         const idle = page.url() === start && page.context().pages().length === pages;
@@ -3507,6 +5770,14 @@ export default {
       // label as its name, the slider its visible label "Timeline" tied to it, and its hidden number box that label
       // too; the canvas, an application, sits in the region under the visible heading "Preview" (its keys in Help's
       // tables). A further field, or any field inside the dialog, fails both until its check is written here.
+      // CORE-12 (Codex round 1): the stop's rename field, opened by F2 in pen-drawn, a text input named by its visible
+      // label "Rename Stop 1"; it takes typed text, a stop's label, which is no detail about the user.
+      // CORE-12 stage 3: the scene panel adds ten (PANEL), so the journey reads sixteen fields: nine at rest in the
+      // shell (the switch "Show image", five sliders, the choice "Scene length" and the number fields "Width" and
+      // "Height") and the number field "Fixed length", read with a project of fixed length opened. 3.3.2: each is the
+      // kind it is on the page and is named by its visible label, seen (not only present) and tied to it. 1.3.5: the
+      // three number fields take typed text, a scene's length and a video's size, no detail about the user; none
+      // carries `autocomplete`.
       name: 'inputs-purpose-and-labels',
       method: 'j-forms',
       rows: ['1.3.5', '3.3.2'],
@@ -3517,13 +5788,34 @@ export default {
           const by = e.getAttribute('aria-labelledby'), label = by ? document.getElementById(by) : (e.labels?.[0] ?? null);
           const before = e.previousElementSibling;
           return {
-            what: e.id ? `#${e.id}` : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
+            // PROBE-282: a swatch is an ARIA radio with no id, named by its role.
+            what: e.id ? `#${e.id}` : e.matches('[role=radio]') ? '[role=radio]'
+              : `${e.tagName.toLowerCase()}[type=${e.getAttribute('type') ?? ''}]`,
             tag: e.tagName.toLowerCase(), type: e.getAttribute('type') ?? '', role: e.getAttribute('role') ?? '',
             autocomplete: e.getAttribute('autocomplete'), hidden: e.hidden, tabIndex: e.tabIndex,
             typed: e.isContentEditable || e.tagName === 'TEXTAREA' || ['textbox', 'searchbox', 'combobox'].includes(e.getAttribute('role') ?? '')
               || (e.tagName === 'INPUT' && !['file', 'hidden', 'checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'image', 'color'].includes(e.getAttribute('type') ?? 'text')),
             opener: before && before.id === 'open-project' && before.getBoundingClientRect().height > 0 ? (before.textContent ?? '').trim() : '',
             labelledBy: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '',
+            // CORE-12 stage 3: the label is seen, more than one pixel each way and not hidden (Carbon's visually hidden
+            // label is 1 px by 1 px, so its height alone says nothing); asked of the scene panel's fields.
+            labelSeen: !!label && label.getBoundingClientRect().width > 1 && label.getBoundingClientRect().height > 1 && getComputedStyle(label).visibility !== 'hidden',
+            // CORE-12 stage 4: a swatch (a radio of the kit's SettingColour): its group's legend, seen, its own name
+            // (its aria-label, or its own words, "Line’s colour"), and the words its group is described by, seen.
+            // PROBE-282: the group is the radio group the legend names (aria-labelledby), inside the fieldset.
+            legend: (() => {
+              const l = e.closest('fieldset')?.querySelector(':scope > legend'); const r = l?.getBoundingClientRect();
+              return l && r.width > 1 && r.height > 1 && getComputedStyle(l).visibility !== 'hidden'
+                ? (l.textContent ?? '').trim() : '';
+            })(),
+            ownName: e.getAttribute('aria-label')
+              ?? (e.labels ? e.labels[0]?.textContent ?? '' : e.textContent ?? '').trim(),
+            groupSaid: (() => {
+              const f = e.closest('[role=radiogroup]') ?? e.closest('fieldset');
+              const d = f ? document.getElementById((f.getAttribute('aria-describedby') ?? '').split(' ')[0]) : null;
+              const r = d?.getBoundingClientRect();
+              return d && r.width > 1 && r.height > 1 ? (d.textContent ?? '').trim() : '';
+            })(),
           };
         }));
         const seen = [];
@@ -3540,6 +5832,23 @@ export default {
         const inQuestion = asked ? await question.locator(ALL).count() : -1;
         if (asked) seen.push(['"Replace your route?" open', await read()]);
         if (asked) await page.keyboard.press('Escape');
+        // CORE-12 (Codex round 1, findings 2 and 4): the stop's rename field, opened by F2 on Stop 1's row in pen-drawn.
+        await open('pen-drawn');
+        await page.locator(POINT_OPTION).first().focus();
+        await page.keyboard.press('F2');
+        const renaming = await page.locator(RENAME).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
+        if (renaming) seen.push(['the rename field open', await read()]);
+        // CORE-12 stage 3: the scene panel's tenth field, Fixed length, is shown only while the scene's length is fixed:
+        // a project with a fixed length opened in the shell, and every field read again.
+        await open('shell');
+        const fixedOpened = (await choose(page, await projectFile(undefined, false, true))) && await saysOpened(page);
+        if (fixedOpened) seen.push(['a project with a fixed length opened', await read()]);
+        // CORE-12 stage 4: the route panel's fields shown only while another allows it: Trail length (the line a trail)
+        // and Total time (the lead timed by total time); pen-drawn's route shows the rest above.
+        await open('route-panel-trail');
+        seen.push(['the route panel with the line a trail', await read()]);
+        await open('route-panel-total-time');
+        seen.push(['the route panel with the lead timed by total time', await read()]);
         await open('shell');
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
@@ -3547,9 +5856,41 @@ export default {
           'input[type=file]': (f) => f.hidden && f.tabIndex === -1 && f.opener === 'Open project',
           '#single-keys': (f) => f.role === 'switch' && switchName.startsWith('switch "Single-key shortcuts"') && switchShown === 1,
           '#timeline': (f) => (f.role === 'slider' || (f.tag === 'input' && f.type === 'range')) && f.labelledBy === 'Timeline', // CORE-16: the range input
+          // CORE-12: each list named by its visible heading over it, tied by aria-labelledby; neither takes typed text.
+          '#route-list': (f) => f.role === 'listbox' && f.labelledBy === 'Routes',
+          '#points-list': (f) => f.role === 'listbox' && f.labelledBy === 'Points',
+          // Codex round 1: the rename field, a text input named by its visible label over it.
+          // A text area since round 2 of the count begun again (a label may hold line breaks).
+          '#stop-rename': (f) => f.tag === 'textarea' && f.labelledBy === 'Rename Stop 1',
+          // CORE-12 stage 3: the scene panel's ten (PANEL), each what its kind is on the page (the switch a button of
+          // role switch, a slider a range input, the choice a select, a number field a text input) and named by its
+          // visible label, seen and tied to it (aria-labelledby for the switch, the label's `for` for the rest).
+          ...Object.fromEntries(PANEL.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
+          // CORE-12 stage 4: the route panel's controls (ROUTE_FIELDS), each what its kind is and named by its visible
+          // label, seen and tied to it; and its swatches, radios in a group whose legend ("Colour", "Head colour") is
+          // seen, each named (a colour's name, or "Line’s colour" in words beside its chip), the group described by
+          // the words under it naming the colour picked, seen.
+          ...Object.fromEntries(ROUTE_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && {
+            switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range',
+            choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
+          '[role=radio]': (f) => ['Colour', 'Head colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
         };
-        const purpose = [], labels = [], found = new Set();
+        // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
+        const notTheirs = {
+          '#stop-rename': "a stop's label on the user's route, not a detail about the user",
+          // CORE-12 stage 3: the scene panel's three number fields take a figure about the scene or its video.
+          '#clock-fixed-length': "a scene's length in milliseconds, not a detail about the user",
+          '#export-width': "a video's width in pixels, not a detail about the user",
+          '#export-height': "a video's height in pixels, not a detail about the user",
+          // CORE-12 stage 4: the route panel's three number fields take a figure about the route's lead.
+          '#lead-speed': "a lead's speed in image widths a second, not a detail about the user",
+          '#lead-total-time': "a lead's total time in milliseconds, not a detail about the user",
+          '#lead-starts-at': "when a lead starts, in milliseconds, not a detail about the user",
+        };
+        const purpose = [], labels = [], found = new Set(), typed = new Set();
+        if (!fixedOpened) purpose.push('the project with a fixed length did not open'), labels.push('the project with a fixed length did not open');
         if (!asked) purpose.push('no "Replace your route?" dialog showed over the drawn route'), labels.push('no "Replace your route?" dialog showed over the drawn route');
+        if (!renaming) purpose.push('F2 on Stop 1 opened no rename field'), labels.push('F2 on Stop 1 opened no rename field');
         if (inQuestion > 0) {
           const line = `the "Replace your route?" dialog holds ${inQuestion} field(s): write their check here`;
           purpose.push(line), labels.push(line);
@@ -3557,8 +5898,9 @@ export default {
         for (const [where, fields] of seen) {
           for (const f of fields) {
             found.add(f.what);
+            if (f.typed) typed.add(f.what);
             if (f.autocomplete !== null) purpose.push(`${where}: ${f.what} carries autocomplete="${f.autocomplete}"`);
-            if (f.typed) purpose.push(`${where}: ${f.what} takes typed text: check whether it collects the user's own details and carries their purpose`);
+            if (f.typed && !notTheirs[f.what]) purpose.push(`${where}: ${f.what} takes typed text: check whether it collects the user's own details and carries their purpose`);
             if (!known[f.what]) {
               const line = `${where}: ${f.what} (${f.tag} ${f.type} ${f.role}) is a field this journey does not know: write its checks`;
               purpose.push(line), labels.push(line);
@@ -3568,8 +5910,8 @@ export default {
         for (const what of Object.keys(known)) if (!found.has(what)) labels.push(`${what} was not found: the page changed; read it again`);
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
-        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open and with "Replace your route?" open (${list}): none carries an autocomplete purpose and none takes typed text, so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"`);
+        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open and with a project of fixed length opened (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened)`);
       },
     },
     {
@@ -4072,14 +6414,14 @@ export default {
     {
       // 2.1.1 (CORE-06, brief 126, rulings BB and BC; brief 125's BA): the arrow keys nudge the selected points, from
       // the keyboard alone. In pen-drawn, as edit-keys begins (Tab to the preview box, End, Escape), then Cmd/Ctrl+A,
-      // with the rings both read by ringsAt (over 120 pixels each at the taps). The step is 0.5% of the picture over the
+      // with the rings both read by ringsAt (over 100 pixels each at the taps, RINGED). The step is 0.5% of the picture over the
       // zoom (dom.ts NUDGE, NUDGE_FURTHER 2%), in image fractions; the zoom in pen-drawn was read by a probe, not assumed
       // (PROBE-126/mut/probe-1.txt: three presses moved the rings' peak 6 px on a 396 px picture, 3 × 0.005 × 396: zoom
       // 1), and image fractions across are converted by the ratio the copies' reading uses (edit-keys: height over width).
-      // (1) ArrowRight three times at once: each tap's ring reads 1.5% of the picture right (over 120 pixels) and the old
-      // place under half that. (2) One Undo (by keyboard: the dispatch closes the burst before Undo runs, so no wait):
+      // (1) ArrowRight three times at once: each tap's ring reads 1.5% of the picture right (over 100 pixels) and the old
+      // place under two thirds that (LEFT). (2) One Undo (by keyboard: the dispatch closes the burst before Undo runs, so no wait):
       // the whole canvas (pixels' hash) reads as before (1): three presses, one step. (3) Shift+ArrowDown: each ring
-      // reads 2% lower, the old place under half. (4) A wait past NUDGE_QUIET_MS (400 ms), ArrowLeft once, one Undo: the
+      // reads 2% lower, the old place under two thirds. (4) A wait past NUDGE_QUIET_MS (400 ms), ArrowLeft once, one Undo: the
       // canvas reads as after (3): a press after the quiet is a step of its own. (5) The page's listener (keydown.ts's
       // `onElse`, registered for pointerdown and focusout): first a reference, ArrowRight once, a wait past 400 ms, the
       // canvas read (one step from (3)), Undo. Then ArrowRight once; a pointer press on the page where nothing else
@@ -4102,10 +6444,24 @@ export default {
         const press = async (key) => { await page.keyboard.press(key); await settle(); };
         const box = await boxOf(page);
         const across = box.height / box.width;
+        // CORE-12 stage 3: a ring at its place reads over 100 pixels (it was 120). The ring stands 4 units out from the
+        // marker's edge, and the marker's radius is 8 reference pixels, of a frame's short edge of 1080 (renderScale, D126),
+        // so it shrinks with the box: with the scene panel in the right column the preview is 512 by 288 at 1280 by 800
+        // (it was 777 by 437 with the lists alone, 704 by 396 at brief 126), the ring's radius 6.1 px (7.2, 6.9), and
+        // its inner edge falls inside ringsAt's band of 5 to 9 units. Probed (PROBE-272/probe-preview-2.txt): after
+        // Cmd+A 123 and 119 at the taps (147 and 146 at brief 124), 115 and 104 at 1 and 2 px off, 80 to 91 at 3 px. 120
+        // was four fifths of the ring at its place and under its reading 2 px off (131); 100 is both again: the same
+        // rule, the new geometry. The old place reads under two thirds of the new (it was half): the step is a share of
+        // the picture, so three presses (1.5%) now move a ring 4.3 px (they moved it 6 px at brief 126), while the ring's
+        // band, in units, is as wide as it was; a ring 4 and 5 px off reads 70 and 55 (probed), 66 and 64 at the taps
+        // after the three presses, half of 122 and 123 being 61. Half, at this size, asks a ring moved 4.6 px of a 4.3 px
+        // move; two thirds asks 3.3 px, so two presses of the three (2.9 px) still fail it.
+        const RINGED = 100;
+        const LEFT = 2 / 3;
         const moved = (dx, dy) => TAPS.map(([fx, fy]) => [fx + dx * across, fy + dy]);
         const ringsMoved = async (to, what) => {
           const [there, before] = [await ringsAt(page, to), await ringsAt(page, TAPS)];
-          return there.some((n) => n <= 120) || before.some((n, i) => n >= (there[i] ?? 0) / 2) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over 120) and ${JSON.stringify(before)} at the taps (each under half)`] : [];
+          return there.some((n) => n <= RINGED) || before.some((n, i) => n >= (there[i] ?? 0) * LEFT) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over ${RINGED}) and ${JSON.stringify(before)} at the taps (each under two thirds)`] : [];
         };
         const wrong = [];
         let tabs = 0;
@@ -4115,7 +6471,7 @@ export default {
         await press('Escape');
         await press(`${COMMAND}+a`);
         const all = await ringsAt(page, TAPS);
-        if (all.some((n) => n <= 120)) wrong.push(`after Cmd+A the taps' rings read ${JSON.stringify(all)} pixels, not both over 120`);
+        if (all.some((n) => n <= RINGED)) wrong.push(`after Cmd+A the taps' rings read ${JSON.stringify(all)} pixels, not both over ${RINGED}`);
         const start = await hash();
         // (1) Three quick presses.
         for (let n = 0; n < 3; n += 1) await page.keyboard.press('ArrowRight');
@@ -5067,17 +7423,3342 @@ export default {
         const wrong = [];
         await choose(page, TEXT_FILE);
         if (!(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('the text file showed no alert');
-        await page.evaluate(([s, w]) => {
+        await page.evaluate(([s, w, a]) => {
           const r = document.querySelector(s);
           window.__alertsAtOpened = null;
-          new MutationObserver(() => { if (r.textContent === w && window.__alertsAtOpened === null) window.__alertsAtOpened = document.querySelectorAll('[role=alert]').length; }).observe(r, { childList: true, characterData: true, subtree: true });
-        }, [STATUS, OPENED]);
+          new MutationObserver(() => { if (r.textContent === w && window.__alertsAtOpened === null) window.__alertsAtOpened = document.querySelectorAll(a).length; }).observe(r, { childList: true, characterData: true, subtree: true });
+        }, [STATUS, OPENED, ALERT]);
         await choose(page, await projectFile());
         if (!(await saysOpened(page))) wrong.push(`the status region never said "${OPENED}"`);
         const atOpened = await page.evaluate(() => window.__alertsAtOpened);
         if (atOpened !== 0) wrong.push(`${atOpened} alert(s) showed when "${OPENED}" was said`);
         if (await alerts(page).count()) wrong.push('an alert shows after the open');
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `after a refusal, the golden chosen: no alert when "${OPENED}" was said, nor after`);
+      },
+    },
+    {
+      // 2.5.7 and 2.5.2 (CORE-12 stage 1, Codex round 1, findings 1 and 4): the route list's drag and its single-pointer
+      // way, by the pointer adapter alone. In the shell, the journeys' project with a second route opened (openTwoRoutes:
+      // TWO_ROUTES, none chosen): both move buttons are off, each described by the visible line "Select a route to move
+      // it."; Route 2 chosen by a press, "Move route up" is on and "Move route down" off, described by "Route 2 is drawn
+      // last, so it cannot move down.". (1) The drag: Route 2's row pressed, dragged onto Route 1's and released there
+      // reads MOVED_ROWS (the moved route chosen) and says MOVED_FIRST; one Undo puts TWO_ROUTES back. While it is held
+      // (Codex round 4, finding 5), the dragged row's name and count are at 7:1 and its outline at 3:1 (INK); Codex round
+      // 5, finding 3: so too with colours forced, in a light and a dark scheme (forcedInk), with the destination's
+      // name and count; and after the Undo, Route 2's row chosen and focused and its stop's row chosen, each name and
+      // the route's count at 7:1 with colours forced. (2) "Move route
+      // up": a press held does nothing (order and status as before), a press moved off to the column's heading and
+      // released does nothing, a whole press reads the drag's rows and says the drag's words, and focus, the button now
+      // off, is on the moved route's row; one Undo puts it back. (3) A drag of Route 2 released outside the list says
+      // NOT_MOVED and changes nothing. (4) Route 1 chosen, "Move route down" pressed reads MOVED_ROWS with Route 2 chosen
+      // and says MOVED_LAST; one Undo puts it back. (5) Codex round 2, finding 1, as round 5's finding 5 leaves it (the
+      // drag takes no Escape of its own, CORE-12.A5): with Route 1 chosen, Route 2's row pressed and dragged onto Route
+      // 1's, Escape pressed (the shell's: it clears the selection) and the press released outside the list reads
+      // TWO_ROUTES with none chosen and says NOT_MOVED: the release neither moves nor selects. Route 1 is chosen again
+      // by a press. (6) Codex round 3,
+      // finding 1, in Chromium by its own touch events (CDP), each finger its own pointerId: one finger drags Route 1's
+      // row, Route 1 chosen, onto Route 2's and holds it; a second presses the dragged row, is carried onto Route 2's and
+      // lifts; a third taps Route 2's row, not chosen, and a pen taps it too, as Chromium sends no click for a further
+      // finger's tap (Codex round 4, finding 4: a tap on the chosen route chose nothing anew, so proved nothing); after each, TWO_ROUTES with Route 1 chosen and nothing said; then the first, carried
+      // outside the list and lifted, says NOT_MOVED: the drag stayed the first finger's. (7) Codex round 5, finding 2, the
+      // order the pen's tap in (6) left out: a finger presses Route 1's row and holds it still, a pen presses Route 2's
+      // row, the finger lifts, and then the pen: TWO_ROUTES with Route 1 chosen; and again with the finger dragging Route
+      // 1 out of the list before it lifts (NOT_MOVED said): the pen, ignored from its down, chose nothing on its release.
+      // Codex round 6: (8) with a finger holding Route 1's drag, both move buttons off and described by HELD_WHY, a pen's
+      // tap on "Move route down" and Alt+Down move nothing (finding 2); (9) on a fresh page, a drag held across an Open of
+      // the same project, and one across an Undo, moves nothing when lifted over the list and says LIST_CHANGED (finding
+      // 1), and one whose capture is lost is given up; (10) a cancelled touch owes no click, an owed click is spent on its own row alone, and a keydown forgets it:
+      // rows activated with no pointer are chosen (finding 3). Codex round 7: (11) a drag held across an Undo that leaves
+      // the routes' order as it was (a stop renamed just before, then undone) moves nothing when lifted over the list and
+      // says LIST_CHANGED (finding 1); (12) a touch drag of Route 1 released on its own row, then Route 1's row activated
+      // with no pointer at once, is chosen (finding 2). Codex round 8's finding 1, Help over a held press, is
+      // route-press-under-help's.
+      // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
+      // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
+      // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
+      // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route; and
+      // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is; a press kept across
+      // an Open; a press kept across an Undo; a press kept when its capture is lost; a cancel owing a click; an owed click
+      // spent on any row; a keydown not forgetting it; (round 7) a press kept across an Undo that keeps the order; a
+      // click with no pointer spending a click owed on its own row.
+      name: 'route-order-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2', '2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [], cancel = [];
+        const press = async (locator) => { const c = await centreOf(locator); await pointer.down(c.x, c.y); await pointer.up(); };
+        const rows = page.locator(ROUTE_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const chosen = (names, at) => names.map((n, i) => (i === at ? `${n} [selected]` : n));
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          for (const id of ['2.5.2', '2.5.7']) record(id, false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const rest = await moveButtons(page);
+        if (!same(await routeRows(page), TWO_ROUTES)) wrong.push(`opened, the route list read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(TWO_ROUTES)}`);
+        if (!rest.up.off || !rest.down.off || rest.up.why !== SELECT_TO_MOVE || rest.down.why !== SELECT_TO_MOVE) wrong.push(`with no route chosen the buttons read ${JSON.stringify(rest)}, not both off and described by "${SELECT_TO_MOVE}"`);
+        await press(rows.nth(1));
+        const last = await moveButtons(page), lastWhy = 'Route 2 is drawn last, so it cannot move down.';
+        if (last.up.off || !last.down.off || last.down.why !== lastWhy) wrong.push(`with Route 2 chosen the buttons read ${JSON.stringify(last)}, not up on and down off, described by "${lastWhy}"`);
+        // (1) The drag, onto Route 1's upper half. Codex round 4, finding 5 (the round-3 moment, measured here): while
+        // the press is held, the dragged row's name and point count at 7:1 and its outline, what alone shows the drag,
+        // at 3:1 against the row and the list behind it (INK).
+        const from = await centreOf(rows.nth(1)), onto = await rows.nth(0).boundingBox();
+        await dragBy(pointer, from, { x: from.x, y: onto.y + onto.height / 4 }, 6);
+        const held = rows.nth(1);
+        const heldInk = (await held.evaluate((e) => e.classList.contains('rp-list-row--dragged')))
+          ? await inkChecks([["the dragged row's name", held.locator('.rp-list-name'), null, 7], ["the dragged row's point count", held.locator('.rp-list-count'), null, 7], ["the dragged row's outline", held, 'outline', 3]])
+          : { short: ["Route 2's row, pressed and dragged, did not carry its drag state"], read: [] };
+        wrong.push(...heldInk.short);
+        // Codex round 5, finding 3: the same while held, and the destination's words, with colours forced.
+        const heldForced = await forcedInk(page, [["the dragged, chosen row's name", held.locator('.rp-list-name'), null, 7], ["the dragged, chosen row's point count", held.locator('.rp-list-count'), null, 7], ["the dragged row's outline", held, 'outline', 3], ["the destination's name", rows.nth(0).locator('.rp-list-name'), null, 7], ["the destination's point count", rows.nth(0).locator('.rp-list-count'), null, 7]]);
+        wrong.push(...heldForced.short);
+        await pointer.up();
+        const dragged = await routeRows(page), draggedSaid = await comesToWords(page, MOVED_FIRST);
+        if (!same(dragged, chosen(MOVED_ROWS, 0)) || !draggedSaid) wrong.push(`the drag of Route 2 onto Route 1 read ${JSON.stringify(dragged)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 0))} and "${MOVED_FIRST}"`);
+        if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`one Undo after the drag read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 1))}`);
+        // Codex round 5, finding 3: Route 2's row chosen and focused, and its stop's row chosen, with colours forced.
+        await press(page.locator(POINT_OPTION).first());
+        await rows.nth(1).focus();
+        const chosenForced = await forcedInk(page, [["the chosen, focused route's name", rows.nth(1).locator('.rp-list-name'), null, 7], ["the chosen, focused route's point count", rows.nth(1).locator('.rp-list-count'), null, 7], ["the chosen stop's name", page.locator(`${POINT_OPTION}[aria-selected=true] .rp-list-name`), null, 7]]);
+        wrong.push(...chosenForced.short);
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 1)) || !same(await pointRows(page), ['Stop 1 [selected]'])) wrong.push(`Route 2's stop chosen by a press read ${JSON.stringify(await routeRows(page))} and ${JSON.stringify(await pointRows(page))}`);
+        // (2) "Move route up" by a press: nothing on the down, nothing by a press moved off, the move on the up.
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
+        const up = page.locator(MOVE_UP), at = await centreOf(up), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+        const before = chosen(TWO_ROUTES, 1);
+        await pointer.down(at.x, at.y);
+        await page.waitForTimeout(250);
+        if (!same(await routeRows(page), before) || (await said(page)) !== '') cancel.push(`"Move route up" acted on the down-event: ${JSON.stringify(await routeRows(page))}, said ${JSON.stringify(await said(page))}`);
+        await pointer.move(off.x, off.y);
+        await pointer.up();
+        await page.waitForTimeout(400);
+        if (!same(await routeRows(page), before) || (await said(page)) !== '') cancel.push(`"Move route up": a press moved off it and released still acted: ${JSON.stringify(await routeRows(page))}, said ${JSON.stringify(await said(page))}`);
+        await pointer.down(at.x, at.y);
+        await pointer.up();
+        const pressed = await routeRows(page), pressedSaid = await comesToWords(page, MOVED_FIRST);
+        if (!same(pressed, dragged) || !pressedSaid) wrong.push(`a whole press on "Move route up" read ${JSON.stringify(pressed)} and said ${JSON.stringify(await said(page))}, the drag ${JSON.stringify(dragged)} and "${MOVED_FIRST}"`);
+        await page.waitForTimeout(100);
+        if (!(await focusOn(page, `${ROUTE_OPTION}[aria-selected=true]`)) || !(await rows.nth(0).evaluate((e) => e === document.activeElement))) wrong.push('after "Move route up" turned itself off, focus was not on the moved route\'s row');
+        if (!(await undoOnce(page)) || !same(await routeRows(page), before)) wrong.push(`one Undo after "Move route up" read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(before)}`);
+        // (3) A drag released outside the list changes nothing.
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
+        await dragBy(pointer, await centreOf(rows.nth(1)), off, 6);
+        await pointer.up();
+        if (!(await comesToWords(page, NOT_MOVED)) || !same(await routeRows(page), before)) cancel.push(`a drag released outside the list read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(before)} and "${NOT_MOVED}"`);
+        // (4) "Move route down", with Route 1 chosen.
+        await press(rows.nth(0));
+        await press(page.locator(MOVE_DOWN));
+        if (!(await comesToWords(page, MOVED_LAST)) || !same(await routeRows(page), chosen(MOVED_ROWS, 1))) wrong.push(`with Route 1 chosen, "Move route down" read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 1))} and "${MOVED_LAST}"`);
+        if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`one Undo after "Move route down" read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+        // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection. The
+        // drag takes no Escape of its own (round 5, finding 5): the shell's clears the selection, and the drag stays
+        // held until the release outside the list abandons it.
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
+        const route1 = await rows.nth(0).boundingBox();
+        await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
+        await page.keyboard.press('Escape');
+        await pointer.move(off.x, off.y);
+        await pointer.up();
+        const escapedSaid = await comesToWords(page, NOT_MOVED);
+        await page.waitForTimeout(400);
+        const escaped = await routeRows(page);
+        if (!same(escaped, TWO_ROUTES) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(TWO_ROUTES)} and "${NOT_MOVED}"`);
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the abandoned drag');
+        await press(rows.nth(0));
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+        // (6) Codex round 3, finding 1: a second finger while the first holds a drag, by Chromium's own touch events.
+        let fingers = 'not run: this engine has no synthesised touch here';
+        if (page.context().browser()?.browserType().name() === 'chromium') {
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the cancelled drag');
+          const cdp = await page.context().newCDPSession(page);
+          const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+          // Codex round 4, finding 4: the first finger drags Route 1, the chosen route, onto Route 2's lower half, so
+          // the third finger's tap falls on Route 2, a route not chosen and not dragged, which a tap would choose.
+          const r1 = await centreOf(rows.nth(0)), r2 = await centreOf(rows.nth(1)), box2 = await rows.nth(1).boundingBox();
+          const onto = { x: r1.x, y: box2.y + (box2.height * 3) / 4 }, along = (i) => ({ x: r1.x, y: r1.y + ((onto.y - r1.y) * i) / 6 });
+          const first = (p) => ({ ...p, id: 0 });
+          const unchanged = async (what) => {
+            await page.waitForTimeout(300);
+            const now = await routeRows(page), words = await said(page);
+            if (!same(now, chosen(TWO_ROUTES, 0)) || words !== '') cancel.push(`${what} read ${JSON.stringify(now)} and said ${JSON.stringify(words)}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and nothing: a second finger acted on the first's drag`);
+          };
+          // The first finger presses Route 1's row and drags it onto Route 2's lower half, and holds it there.
+          await touch('touchStart', [first(r1)]);
+          for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first(along(i))]);
+          if (!(await rows.nth(0).evaluate((e) => e.classList.contains('rp-list-row--dragged')))) cancel.push("the first finger's press on Route 1's row did not drag it");
+          // A second finger presses the dragged row too, is carried onto Route 2's and lifts there: no move.
+          await touch('touchStart', [first(onto), { ...r1, id: 1 }]);
+          for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first(onto), { ...along(i), id: 1 }]);
+          await touch('touchEnd', [{ ...onto, id: 1 }]);
+          await unchanged('a second finger on the dragged row, carried onto Route 2 and lifted');
+          // A third taps Route 2's row, not chosen: it neither takes the drag over nor chooses Route 2.
+          await touch('touchStart', [first(onto), { ...r2, id: 2 }]);
+          await touch('touchEnd', [{ ...r2, id: 2 }]);
+          await unchanged("a third finger's tap on Route 2's row, not chosen");
+          // Chromium sends no click for a tap by a further finger while one is down, so a pen, a pointer of another
+          // kind that does get its click, taps Route 2's row too: the click must choose nothing while the drag is held.
+          for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x: r2.x, y: r2.y, button: 'left', clickCount: 1, pointerType: 'pen' });
+          await unchanged("a pen's tap on Route 2's row, not chosen");
+          // The first, still holding the drag, carried outside the list and lifted: its drop, refused there.
+          await touch('touchMove', [first(off)]);
+          await touch('touchEnd', []);
+          const keptSaid = await comesToWords(page, NOT_MOVED);
+          const kept = await routeRows(page);
+          if (!same(kept, chosen(TWO_ROUTES, 0)) || !keptSaid) cancel.push(`the first finger, lifted outside the list after the others, read ${JSON.stringify(kept)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${NOT_MOVED}": the drag was not still the first finger's`);
+          // (7) Codex round 5, finding 2: a pen pressed on Route 2's row while a finger holds Route 1's press, the finger
+          // lifted first and the pen after: the pen's down was ignored, so its click chooses nothing. Once with the
+          // finger held still on Route 1's row, once with it dragged out of the list.
+          const pen = (type) => cdp.send('Input.dispatchMouseEvent', { type, x: r2.x, y: r2.y, button: 'left', clickCount: 1, pointerType: 'pen' });
+          for (const dragged of [false, true]) {
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the pen');
+            await touch('touchStart', [first(r1)]);
+            await pen('mousePressed');
+            if (dragged) {
+              for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first({ x: r1.x, y: r1.y + ((off.y - r1.y) * i) / 6 })]);
+              await touch('touchMove', [first(off)]);
+            }
+            await touch('touchEnd', []);
+            if (dragged && !(await comesToWords(page, NOT_MOVED))) cancel.push(`the finger dragged out of the list and lifted, a pen down on Route 2, said ${JSON.stringify(await said(page))}, not "${NOT_MOVED}"`);
+            await page.waitForTimeout(150);
+            await pen('mouseReleased');
+            await page.waitForTimeout(300);
+            const after = await routeRows(page);
+            if (!same(after, chosen(TWO_ROUTES, 0))) cancel.push(`a pen pressed on Route 2's row while a finger held Route 1's ${dragged ? 'drag' : 'press'}, and released after the finger lifted, read ${JSON.stringify(after)}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}: the ignored pen chose`);
+          }
+          // (8) Codex round 6, finding 2: Route 1 chosen and its row focused, a finger drags it onto Route 2's lower half
+          // and holds it: both move buttons are off, described by HELD_WHY; a pen's tap on "Move route down" and Alt with
+          // ArrowDown on the focused row move nothing (the key says HELD_SAID); the finger, carried outside the list and
+          // lifted, says NOT_MOVED and moves nothing; then "Move route down" is on again.
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the held drag');
+          await rows.nth(0).focus();
+          const downAt = await centreOf(page.locator(MOVE_DOWN));
+          await touch('touchStart', [first(r1)]);
+          for (let i = 1; i <= 6; i += 1) await touch('touchMove', [first(along(i))]);
+          const whileHeld = await moveButtons(page);
+          if (!whileHeld.up.off || !whileHeld.down.off || whileHeld.up.why !== HELD_WHY || whileHeld.down.why !== HELD_WHY) cancel.push(`while a finger held Route 1's drag the move buttons read ${JSON.stringify(whileHeld)}, not both off and described by "${HELD_WHY}"`);
+          for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x: downAt.x, y: downAt.y, button: 'left', clickCount: 1, pointerType: 'pen' });
+          await page.waitForTimeout(300);
+          if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) cancel.push(`a pen's tap on "Move route down" while a finger held Route 1's drag read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+          // The pen's press on the button, off, took focus from the row, so it is given back before the key.
+          await rows.nth(0).focus();
+          await page.keyboard.press('Alt+ArrowDown');
+          const keySaid = await comesToWords(page, HELD_SAID);
+          if (!same(await routeRows(page), chosen(TWO_ROUTES, 0)) || !keySaid) cancel.push(`Alt+Down on Route 1's row while a finger held its drag read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${HELD_SAID}"`);
+          await touch('touchMove', [first(off)]);
+          await touch('touchEnd', []);
+          const heldOut = await comesToWords(page, NOT_MOVED);
+          await page.waitForTimeout(300);
+          const afterHeld = await moveButtons(page);
+          if (!same(await routeRows(page), chosen(TWO_ROUTES, 0)) || !heldOut || afterHeld.down.off) cancel.push(`the finger that held Route 1's drag, lifted outside the list, read ${JSON.stringify(await routeRows(page))}, said ${JSON.stringify(await said(page))} and left "Move route down" ${afterHeld.down.off ? 'off' : 'on'}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}, "${NOT_MOVED}" and on`);
+          await cdp.detach();
+          // (9) Codex round 6, finding 1, on a fresh page: a finger drags Route 1 onto Route 2's lower half and holds it;
+          // the same project is opened again (a copy: every id the same); the finger, lifted there over the list, moves
+          // nothing and says LIST_CHANGED. Then Route 1 chosen and moved down by its button (MOVED_ROWS), a finger drags
+          // the first row onto the second and holds it, one Undo puts TWO_ROUTES back, and the finger lifted over the list
+          // moves nothing and says LIST_CHANGED.
+          // CORE-09 stage 3 (sub-chat 275, group 5): the moves above were steps, so autosave kept this load's session;
+          // offered on the next load, it moved the lists 192 px down, and (11)'s rename then scrolled Route 1's row out
+          // of the window above, so the finger pressed nothing. The fresh page here has no saved session (noSavedSessions).
+          await open('shell');
+          await noSavedSessions(page);
+          await open('shell');
+          let changed = 'not reached';
+          if (!(await openTwoRoutes(page))) cancel.push('the journeys\' project was not opened for the held drag across an Open');
+          else {
+            const cdp2 = await page.context().newCDPSession(page);
+            const off2 = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+            const touch2 = (type, points) => cdp2.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+            const holdOnto = async () => {
+              const a = await centreOf(rows.nth(0)), b = await rows.nth(1).boundingBox();
+              const to = { x: a.x, y: b.y + (b.height * 3) / 4 };
+              await touch2('touchStart', [{ ...a, id: 0 }]);
+              for (let i = 1; i <= 6; i += 1) await touch2('touchMove', [{ x: a.x, y: a.y + ((to.y - a.y) * i) / 6, id: 0 }]);
+              return to;
+            };
+            const lift = async (to, what, rowsNow) => {
+              await touch2('touchMove', [{ x: to.x, y: to.y - 2, id: 0 }]);
+              await touch2('touchEnd', []);
+              const words = await comesToWords(page, LIST_CHANGED);
+              await page.waitForTimeout(300);
+              const now = await routeRows(page);
+              if (!same(now, rowsNow) || !words) cancel.push(`${what}, the finger lifted over the list read ${JSON.stringify(now)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(rowsNow)} and "${LIST_CHANGED}": the drag outlived the list it began in`);
+            };
+            const to = await holdOnto();
+            if (!(await rows.nth(0).evaluate((e) => e.classList.contains('rp-list-row--dragged')))) cancel.push("the finger's press on Route 1's row did not drag it before the Open");
+            if (!(await openTwoRoutes(page))) cancel.push('the same project, opened again with a drag held, did not open');
+            else {
+              if (await page.locator('.rp-list-row--dragged').count()) cancel.push('a route\'s row still showed as dragged after another project opened');
+              await lift(to, 'with a drag held across an Open of the same project', TWO_ROUTES);
+            }
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Open');
+            await press(rows.nth(0));
+            await press(page.locator(MOVE_DOWN));
+            if (!(await comesToWords(page, MOVED_LAST))) cancel.push(`"Move route down" before the drag held across an Undo said ${JSON.stringify(await said(page))}`);
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the drag held across an Undo');
+            const to2 = await holdOnto();
+            if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) cancel.push(`one Undo with a drag held read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+            else await lift(to2, 'with a drag held across an Undo', chosen(TWO_ROUTES, 0));
+            // Codex round 6, the drag's own review: a capture lost with no release heard gives the drag up. A finger
+            // holds Route 1's drag over Route 2 and the row's capture is let go from the page: the row no longer shows as
+            // dragged, "Move route down" is on again, and the finger, lifted over the list, moves nothing.
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Undo');
+            // The browser lets go of a capture at the pointer's next event, so the finger moves once before the read.
+            await page.evaluate(() => document.addEventListener('pointerdown', (e) => { window.__pressed = e.pointerId; }, { capture: true, once: true }));
+            const to3 = await holdOnto();
+            await page.evaluate(() => { const e = document.querySelector('.rp-list-row--dragged'); if (e?.hasPointerCapture(window.__pressed)) e.releasePointerCapture(window.__pressed); });
+            await touch2('touchMove', [{ x: to3.x, y: to3.y - 2, id: 0 }]);
+            await page.waitForTimeout(200);
+            const lostDragged = await page.locator('.rp-list-row--dragged').count(), lostButtons = await moveButtons(page);
+            await touch2('touchEnd', []);
+            await page.waitForTimeout(300);
+            if (lostDragged || lostButtons.down.off || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) cancel.push(`with Route 1's drag held and its capture lost, a row ${lostDragged ? 'still showed' : 'no longer showed'} as dragged, "Move route down" was ${lostButtons.down.off ? 'off' : 'on'}, and the finger lifted over the list read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+            // (10) Codex round 6, finding 3: a press cancelled owes no click. Route 2 chosen; a finger presses Route 1's
+            // row and the touch is cancelled; Route 1's row activated as an assistive technology does (element.click(),
+            // no pointerId) is chosen; then the same on Route 1 again, and Route 2's row so activated is chosen. A finger
+            // drags Route 2 out of the list (NOT_MOVED; its click owed on Route 2's row alone) and at once Route 1's row
+            // so activated is chosen; a finger drags Route 2 out again, a key is pressed (Shift), and Route 2's row so
+            // activated is chosen: a keydown forgets what was owed.
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Undo');
+            await press(rows.nth(1));
+            const activate = async (i, after, what) => {
+              await rows.nth(i).evaluate((e) => e.click());
+              await page.waitForTimeout(150);
+              const now = await routeRows(page);
+              if (!same(now, chosen(TWO_ROUTES, i))) cancel.push(`${what}, Route ${i + 1}'s row activated with no pointer (element.click()) read ${JSON.stringify(now)}, not ${JSON.stringify(chosen(TWO_ROUTES, i))}: ${after}`);
+            };
+            for (const i of [0, 1]) {
+              const c = await centreOf(rows.nth(0));
+              await touch2('touchStart', [{ ...c, id: 0 }]);
+              await touch2('touchCancel', []);
+              await activate(i, 'a cancelled press swallowed it', `after a touch on Route 1's row was cancelled (Route ${2 - i} chosen)`);
+            }
+            const outOf = async (i) => {
+              const c = await centreOf(rows.nth(i));
+              await touch2('touchStart', [{ ...c, id: 0 }]);
+              for (let k = 1; k <= 6; k += 1) await touch2('touchMove', [{ x: c.x, y: c.y + ((off2.y - c.y) * k) / 6, id: 0 }]);
+              await touch2('touchMove', [{ ...off2, id: 0 }]);
+              await touch2('touchEnd', []);
+            };
+            await outOf(1);
+            await activate(0, "the drag's owed click was spent on another row", 'just after a touch drag of Route 2 out of the list');
+            if (!(await comesToWords(page, NOT_MOVED))) cancel.push(`a touch drag of Route 2 out of the list said ${JSON.stringify(await said(page))}, not "${NOT_MOVED}"`);
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag out of the list');
+            await outOf(1);
+            await page.keyboard.press('Shift');
+            await activate(1, 'a keydown did not forget the click owed', 'after a touch drag of Route 2 out of the list and a press of Shift');
+            // (11) Codex round 7, finding 1: Route 1 chosen, its first stop renamed (F2, "Gate", Enter: one step); a finger
+            // drags Route 1 onto Route 2's lower half and holds it; one Undo takes the label back, the routes' order as it
+            // was; the finger, lifted there over the list, moves nothing and says LIST_CHANGED.
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the drag held across an Undo of a rename');
+            await press(rows.nth(0));
+            const stop1 = page.locator(POINT_OPTION).first();
+            await stop1.focus();
+            await page.keyboard.press('F2');
+            await page.locator(RENAME).fill('Gate');
+            await page.keyboard.press('Enter');
+            if (!(await comesToWords(page, RENAMED)) || !(await stop1.textContent())?.includes('Gate')) cancel.push(`Stop 1 of Route 1, renamed "Gate" before the drag held across an Undo, read ${JSON.stringify(await stop1.textContent())} and said ${JSON.stringify(await said(page))}`);
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the rename before the drag held across its Undo');
+            const to4 = await holdOnto();
+            if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0)) || (await stop1.textContent())?.includes('Gate')) cancel.push(`one Undo of the rename with a drag held read ${JSON.stringify(await routeRows(page))} and Stop 1 ${JSON.stringify(await stop1.textContent())}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and the label gone`);
+            else await lift(to4, 'with a drag held across an Undo that kept the routes\' order', chosen(TWO_ROUTES, 0));
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the drag across an Undo of a rename');
+            await activate(1, 'a click with no pointer was swallowed on another row', 'after the drag across an Undo of a rename');
+            // (12) Codex round 7, finding 2: Route 2 chosen; a finger drags Route 1's row down within it and lifts there
+            // (Chromium sends a moved touch no click, so the click it owes stays owed); at once Route 1's row activated
+            // as an assistive technology does (element.click(), no pointer) is chosen.
+            {
+              const r = await rows.nth(0).boundingBox();
+              const c = { x: r.x + r.width / 2, y: r.y + 4 };
+              await touch2('touchStart', [{ ...c, id: 0 }]);
+              for (let k = 1; k <= 4; k += 1) await touch2('touchMove', [{ x: c.x, y: c.y + ((r.height - 10) * k) / 4, id: 0 }]);
+              await touch2('touchEnd', []);
+              await activate(0, 'its click was swallowed as the one the drag owed', "just after a touch drag of Route 1 lifted on its own row (Route 2 chosen)");
+            }
+            await cdp2.detach();
+            changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's; a drag held across an Undo of a stop's rename, the routes' order kept, lifted over the list moved nothing and said "${LIST_CHANGED}"; just after a touch drag of Route 1 lifted on its own row, Route 1's row activated with no pointer was chosen`;
+          }
+          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing; while a finger held Route 1's drag both move buttons were off, described by "${HELD_WHY}", and a pen's tap on "Move route down" and Alt+Down moved nothing ("${HELD_SAID}" said), the finger lifted outside saying "${NOT_MOVED}"; ${changed}`;
+        }
+        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}" (while held, ${heldInk.read.join(', ')}; ${heldForced.read.join('; ')}; chosen and focused, ${chosenForced.read.join('; ')}); one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, held through the shell's Escape (which cleared the selection) and released outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${fingers}`);
+      },
+    },
+    {
+      // 2.5.2 (CORE-12 stage 1, Codex round 8, finding 1, and the extra check after it, finding 1): Help opened over a
+      // held route press takes its release. In the shell, the journeys' project with a second route opened (TWO_ROUTES),
+      // none chosen: (1) Route 2's row pressed and held still, Help opened by its key, and the press released where Help
+      // covers that row: nothing is chosen. (2) Route 1 chosen by a press; its row dragged onto Route 2's and held, Help
+      // opened by its key, and the press released where Help covers Route 2's row: nothing moves, Route 1 stays chosen,
+      // and NOT_MOVED is said. Help is closed by Escape after each. Planted faults (kept outside the code) turn it red
+      // alone: a still press's release read by the row's box alone; a drop read by the list's box alone.
+      name: 'route-press-under-help',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+        const chosen = (names, at) => names.map((n, i) => (i === at ? `${n} [selected]` : n));
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          record('2.5.2', false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const helpOver = async () => {
+          await page.keyboard.press('?');
+          return helpDialog(page).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
+        };
+        const closeHelp = async () => {
+          await page.keyboard.press('Escape');
+          await helpDialog(page).waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
+        };
+        // (1) A still press.
+        const two = await centreOf(rows.nth(1));
+        await pointer.down(two.x, two.y);
+        const open1 = await helpOver();
+        await pointer.up();
+        await page.waitForTimeout(300);
+        const still = await routeRows(page);
+        if (!open1 || !same(still, TWO_ROUTES)) wrong.push(`Route 2's row pressed and held still, Help ${open1 ? 'opened' : 'not opened'} by its key, and the press released under the dialog read ${JSON.stringify(still)}, not ${JSON.stringify(TWO_ROUTES)}: a route was chosen behind the dialog`);
+        await closeHelp();
+        // (2) A drag.
+        const one = await centreOf(rows.nth(0));
+        await pointer.down(one.x, one.y);
+        await pointer.up();
+        await page.waitForTimeout(150);
+        const box = await rows.nth(1).boundingBox();
+        const to = { x: one.x, y: box.y + (box.height * 3) / 4 };
+        await pointer.down(one.x, one.y);
+        for (let i = 1; i <= 6; i += 1) await pointer.move(one.x, one.y + ((to.y - one.y) * i) / 6);
+        const open2 = await helpOver();
+        await pointer.move(to.x, to.y - 2);
+        await pointer.up();
+        const words = await comesToWords(page, NOT_MOVED);
+        await page.waitForTimeout(300);
+        const now = await routeRows(page);
+        if (!open2 || !same(now, chosen(TWO_ROUTES, 0)) || !words) wrong.push(`Route 1's drag held over Route 2, Help ${open2 ? 'opened' : 'not opened'} by its key, and the press released where the dialog covers Route 2's row read ${JSON.stringify(now)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${NOT_MOVED}": a route moved behind the dialog`);
+        await closeHelp();
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `Help opened by its key over a held route press takes its release: a still press on Route 2 released under the dialog chose nothing, and Route 1's drag released where the dialog covers Route 2's row moved nothing and said "${NOT_MOVED}"`);
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, Codex round 1, finding 4): the route list reordered by keys alone. In the shell, the
+      // journeys' project with a second route opened (TWO_ROUTES); Route 2's row focused and chosen by Space. Alt+Up
+      // reads MOVED_ROWS, the moved route chosen and its row focused, and says MOVED_FIRST; Alt+Up again, at the top,
+      // changes and says nothing; one Undo puts TWO_ROUTES back. Then Tab from Route 2's row meets "Move route up" (on)
+      // before anything else; Enter on it reads the same rows and words and, the button now off, focus is on the moved
+      // row; one Undo; Tab to it again, Space reads the same. Last, Alt+Down on Route 1's row, chosen by Home, reads
+      // MOVED_ROWS with Route 2 chosen and says MOVED_LAST. A planted fault (kept outside the code) turns it red alone:
+      // Alt with an arrow moving nothing.
+      name: 'route-order-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const chosen = (names, at) => names.map((n, i) => (i === at ? `${n} [selected]` : n));
+        const onRow = (i) => rows.nth(i).evaluate((e) => e === document.activeElement);
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.1.1', false, 'the journeys\' project with a second route was not opened'); return; }
+        await rows.nth(1).focus();
+        await page.keyboard.press('Space');
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`Space on Route 2 read ${JSON.stringify(await routeRows(page))}`);
+        await page.keyboard.press('Alt+ArrowUp');
+        const moved = await routeRows(page);
+        if (!same(moved, chosen(MOVED_ROWS, 0)) || !(await comesToWords(page, MOVED_FIRST))) wrong.push(`Alt+Up on Route 2 read ${JSON.stringify(moved)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 0))} and "${MOVED_FIRST}"`);
+        await page.waitForTimeout(100);
+        if (!(await onRow(0))) wrong.push('after Alt+Up focus was not on the moved route\'s row');
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty');
+        await page.keyboard.press('Alt+ArrowUp');
+        await page.waitForTimeout(300);
+        if (!same(await routeRows(page), moved) || (await said(page)) !== '') wrong.push(`Alt+Up at the top read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}: it should change and say nothing`);
+        if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`one Undo after Alt+Up read ${JSON.stringify(await routeRows(page))}`);
+        for (const key of ['Enter', 'Space']) {
+          await rows.nth(1).focus();
+          await page.keyboard.press('Tab');
+          if (!(await focusOn(page, MOVE_UP))) { wrong.push(`Tab from Route 2's row did not meet "Move route up" (before ${key})`); break; }
+          await page.keyboard.press(key);
+          if (!same(await routeRows(page), moved) || !(await comesToWords(page, MOVED_FIRST))) wrong.push(`${key} on "Move route up" read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not as Alt+Up`);
+          await page.waitForTimeout(100);
+          if (!(await onRow(0))) wrong.push(`after ${key} on "Move route up" turned it off, focus was not on the moved route's row`);
+          if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`one Undo after ${key} on "Move route up" read ${JSON.stringify(await routeRows(page))}`);
+        }
+        await rows.nth(1).focus();
+        await page.keyboard.press('Home');
+        await page.keyboard.press('Alt+ArrowDown');
+        if (!same(await routeRows(page), chosen(MOVED_ROWS, 1)) || !(await comesToWords(page, MOVED_LAST))) wrong.push(`Alt+Down on Route 1 read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 1))} and "${MOVED_LAST}"`);
+        await page.waitForTimeout(100);
+        if (!(await onRow(1))) wrong.push('after Alt+Down focus was not on the moved route\'s row');
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the route list is reordered by keys alone: Alt+Up on Route 2 of ${JSON.stringify(TWO_ROUTES)} reads ${JSON.stringify(moved)}, says "${MOVED_FIRST}" and keeps focus on the moved row, and at the top does nothing; Enter and Space on "Move route up", met by Tab from the row, do the same and give focus back to the moved row as the button turns off; Alt+Down on Route 1 says "${MOVED_LAST}"; each one undo step`);
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 1, round 9, finding 1): a Move button turned off under focus. In the shell, the journeys'
+      // project with a second route opened (TWO_ROUTES); Route 2 chosen by Space on its row; Tab meets "Move route up";
+      // Escape there clears the selection (the shell's), which turns the button off. Focus goes to a route's row within
+      // two seconds, never to the page. A planted fault (the lists' keeper blind to a button turned off) turns it red.
+      name: 'move-button-escape-focus',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.4.3', false, 'the journeys\' project with a second route was not opened'); return; }
+        await rows.nth(1).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        if (!(await focusOn(page, MOVE_UP))) wrong.push('Tab from Route 2\'s row, chosen, did not meet "Move route up"');
+        else {
+          await page.keyboard.press('Escape');
+          const off = await page.locator(MOVE_UP).isDisabled();
+          const back = await page.waitForFunction((r) => !!document.activeElement?.matches(r), ROUTE_OPTION, { timeout: 2000 }).then(() => true, () => false);
+          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
+          if (!off) wrong.push('Escape on "Move route up", Route 2 chosen, did not turn the button off');
+          if (!back) wrong.push(`Escape on "Move route up" turned it off and left focus on ${JSON.stringify(at)}, not a route's row`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Escape on "Move route up", Route 2 chosen, clears the selection and turns the button off; focus goes to a route\'s row, never the page');
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, round 9, finding 3): the lists' keys stand down while an input method composes, as the
+      // shell's dispatcher does (STACK-06). On a focused row, Route 1's in the shell and Stop 1's in pen-drawn (Stop 2
+      // chosen), a keydown of Enter, Space or ArrowDown carrying isComposing, and one of Enter with key code 229, each
+      // dispatched on the row as Playwright has no input method, changes no selection or focus and is not prevented.
+      // A planted fault (a row's handler without the guard) turns it red.
+      name: 'list-keys-compose',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const keys = [['Enter carrying isComposing', { key: 'Enter', isComposing: true }], ['Space carrying isComposing', { key: ' ', isComposing: true }], ['ArrowDown carrying isComposing', { key: 'ArrowDown', isComposing: true }], ['Enter with key code 229', { key: 'Enter', keyCode: 229 }]];
+        const press = (row, init) => row.evaluate((e, i) => !e.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...i })), init);
+        const lists = [['shell', ROUTE_OPTION, routeRows], ['pen-drawn', POINT_OPTION, pointRows]];
+        for (const [state, option, read] of lists) {
+          await open(state);
+          if (state === 'shell' && !(await openTwoRoutes(page))) { wrong.push('the journeys\' project with a second route was not opened'); continue; }
+          const row = page.locator(option).first();
+          await row.focus();
+          const before = await read(page);
+          for (const [what, init] of keys) {
+            const prevented = await press(row, init);
+            await page.waitForTimeout(150);
+            const after = await read(page);
+            const still = await row.evaluate((e) => e === document.activeElement);
+            if (prevented || JSON.stringify(after) !== JSON.stringify(before) || !still) wrong.push(`${what} on ${state === 'shell' ? 'Route 1' : 'Stop 1'}'s row acted while composing: ${prevented ? 'prevented, ' : ''}the list read ${JSON.stringify(after)}, not ${JSON.stringify(before)}${still ? '' : ', focus moved'}`);
+          }
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'on a route\'s row and a stop\'s, Enter, Space and ArrowDown carrying isComposing, and Enter with key code 229, are the input method\'s: no selection or focus changes and none is prevented');
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 1, round 2 of the count begun again, finding 3): Tab after a drag of a route not chosen.
+      // In the shell, the journeys' project with a second route opened (TWO_ROUTES): Route 1 chosen by a press; Route
+      // 2's row dragged above it. Focus is on the moved row, not chosen, and Tab from it leaves the list rather than
+      // stopping on the chosen row. A planted fault (the tab stop on the chosen row alone) turns it red.
+      name: 'route-tab-after-drag',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.4.3', false, 'the journeys\' project with a second route was not opened'); return; }
+        const one = await centreOf(rows.nth(0));
+        await pointer.down(one.x, one.y);
+        await pointer.up();
+        await page.waitForTimeout(150);
+        const two = await centreOf(rows.nth(1));
+        const top = await rows.nth(0).boundingBox();
+        const to = { x: two.x, y: top.y + top.height / 4 };
+        await pointer.down(two.x, two.y);
+        for (let i = 1; i <= 6; i += 1) await pointer.move(two.x, two.y + ((to.y - two.y) * i) / 6);
+        await pointer.up();
+        await page.waitForTimeout(300);
+        const order = await routeRows(page);
+        // Routes are named by place: the moved route, of one point, is now Route 1, and the chosen one Route 2.
+        if (JSON.stringify(order) !== JSON.stringify(['Route 1 (1 point)', 'Route 2 (2 points) [selected]'])) wrong.push(`Route 2 dragged above Route 1, chosen, read ${JSON.stringify(order)}`);
+        else {
+          const onMoved = await rows.nth(0).evaluate((e) => e === document.activeElement);
+          if (!onMoved) wrong.push('after the drag focus was not on the moved row, now Route 1');
+          await page.keyboard.press('Tab');
+          const at = await page.evaluate((r) => (document.activeElement?.matches(r) ? document.activeElement.textContent : null), ROUTE_OPTION);
+          if (at !== null) wrong.push(`Tab from the moved row stopped on ${JSON.stringify(at)}, a row of the route list, not past it`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Route 2, not chosen, dragged above Route 1, chosen: focus is on the moved row, and Tab from it leaves the route list');
+      },
+    },
+    {
+      // 2.5.7 (CORE-12 stage 1, round 2 of the count begun again, finding 4): a row dragged while its focus ring shows.
+      // In the shell, the journeys' project with a second route opened: Route 1's row focused by ArrowUp from Route 2's
+      // (its ring shown, :focus-visible), then pressed and moved down within itself. Its outline turns double (6 px,
+      // two lines), in normal colours and forced, so the drag shows; the press then leaves the list and is let go, which
+      // moves nothing. A planted fault (the focus ring alone) turns it red.
+      name: 'route-drag-ring-on-focus',
+      method: 'j-pointer',
+      rows: ['2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const rows = page.locator(ROUTE_OPTION);
+        for (const forced of [false, true]) {
+          await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+          await open('shell');
+          if (!(await openTwoRoutes(page))) { wrong.push('the journeys\' project with a second route was not opened'); break; }
+          await rows.nth(1).focus();
+          await page.keyboard.press('ArrowUp');
+          await page.waitForTimeout(100);
+          const one = await centreOf(rows.nth(0));
+          const box = await rows.nth(0).boundingBox();
+          await pointer.down(one.x, one.y);
+          for (let i = 1; i <= 4; i += 1) await pointer.move(one.x, one.y + (box.height / 3) * (i / 4));
+          await page.waitForTimeout(100);
+          const look = await rows.nth(0).evaluate((e) => ({ ring: e.matches(':focus-visible'), dragged: e.classList.contains('rp-list-row--dragged'), style: getComputedStyle(e).outlineStyle, width: getComputedStyle(e).outlineWidth }));
+          const list = await page.locator(ROUTE_LIST).boundingBox();
+          await pointer.move(list.x + list.width + 40, one.y);
+          await pointer.up();
+          await page.waitForTimeout(200);
+          const where = forced ? 'with colours forced' : 'in normal colours';
+          if (!look.ring || !look.dragged) wrong.push(`${where}: Route 1's row, focused by ArrowUp and pressed and moved, read ${JSON.stringify(look)}: not a dragged row with its ring shown`);
+          else if (look.style !== 'double' || look.width !== '6px') wrong.push(`${where}: Route 1's row dragged with its ring shown had a ${look.width} ${look.style} outline, not 6px double: the drag did not show`);
+        }
+        await page.emulateMedia({ forcedColors: 'none' });
+        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : 'a route row dragged while its focus ring shows turns its ring double (6 px, two lines), in normal and forced colours, so the drag shows; let go outside the list, it moves nothing');
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, round 2 of the count begun again, finding 2): a label of more than one line. In
+      // pen-drawn, Stop 1's row focused: F2 opens "Rename Stop 1", a text area; "North", Shift+Enter, "Gate" and Enter
+      // save the label on two lines; F2 again holds "North\nGate"; the caret at its end, "s" and Enter keep the line break
+      // ("North\nGates"). A planted fault (a one-line field) turns it red.
+      name: 'stop-rename-lines',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const field = page.locator(RENAME);
+        const row = page.locator(POINT_OPTION).first();
+        await open('pen-drawn');
+        await row.focus();
+        await page.keyboard.press('F2');
+        if (!(await field.isVisible())) { record('2.1.1', false, 'F2 on Stop 1 did not open the rename field'); return; }
+        await page.keyboard.type('North');
+        await page.keyboard.press('Shift+Enter');
+        await page.keyboard.type('Gate');
+        const typed = await field.inputValue();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(150);
+        if (typed !== 'North\nGate' || (await field.count())) wrong.push(`"North", Shift+Enter, "Gate" held ${JSON.stringify(typed)} and Enter ${(await field.count()) ? 'left the field open' : 'closed it'}`);
+        await row.focus();
+        await page.keyboard.press('F2');
+        const opened = (await field.count()) ? await field.inputValue() : null;
+        if (opened !== 'North\nGate') wrong.push(`F2 again held ${JSON.stringify(opened)}, not "North\\nGate"`);
+        else {
+          await field.evaluate((e) => e.setSelectionRange(e.value.length, e.value.length));
+          await page.keyboard.type('s');
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          await row.focus();
+          await page.keyboard.press('F2');
+          const kept = (await field.count()) ? await field.inputValue() : null;
+          if (kept !== 'North\nGates') wrong.push(`an "s" added at the end and saved left ${JSON.stringify(kept)}, not "North\\nGates": the edit dropped the line break`);
+          await page.keyboard.press('Escape');
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'a stop\'s label on two lines by keys alone: Shift+Enter starts a line in the rename field, Enter saves "North\\nGate", and an edit saved later keeps the line break ("North\\nGates")');
+      },
+    },
+    {
+      // 2.5.2 (CORE-12 stage 1, round 3 of the count begun again, finding 2): a label's line break by the pointer, as an
+      // on-screen keyboard's Return cannot give one. In pen-drawn, Stop 1's row focused: F2 opens its rename field and
+      // "North" is typed; "New line" (at least 44 px each way) is pressed and held, which adds nothing, then let go,
+      // which puts a line break at the caret and gives focus back to the field just after it; "Gate" typed and Enter
+      // save "North\nGate". A planted fault (no New line button) turns it red.
+      name: 'stop-rename-new-line',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const field = page.locator(RENAME);
+        const row = page.locator(POINT_OPTION).first();
+        await open('pen-drawn');
+        await row.focus();
+        await page.keyboard.press('F2');
+        if (!(await field.isVisible())) { record('2.5.2', false, 'F2 on Stop 1 did not open the rename field'); return; }
+        await page.keyboard.type('North');
+        const line = page.locator('#stop-rename-line');
+        if (!(await line.count())) { record('2.5.2', false, 'the rename field had no "New line" button: a line break needs Shift+Enter, which an on-screen keyboard cannot give'); await page.keyboard.press('Escape'); return; }
+        await line.scrollIntoViewIfNeeded();
+        const box = await line.boundingBox();
+        if (box.width < 44 || box.height < 44) wrong.push(`"New line" was ${Math.round(box.width)} by ${Math.round(box.height)} px, under 44 px`);
+        const at = await centreOf(line);
+        await pointer.down(at.x, at.y);
+        await page.waitForTimeout(150);
+        const held = await field.inputValue();
+        if (held !== 'North') wrong.push(`a press held on "New line" left ${JSON.stringify(held)}: it acted on the down-event`);
+        await pointer.up();
+        await page.waitForTimeout(150);
+        const after = await field.inputValue();
+        const focused = await field.evaluate((e) => e === document.activeElement && e.selectionStart === e.value.length);
+        if (after !== 'North\n') wrong.push(`"New line" let go left ${JSON.stringify(after)}, not "North\\n"`);
+        if (!focused) wrong.push('after "New line" focus was not in the rename field with the caret after the break');
+        await field.focus();
+        await field.evaluate((e) => e.setSelectionRange(e.value.length, e.value.length));
+        await page.keyboard.type('Gate');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(150);
+        await row.focus();
+        await page.keyboard.press('F2');
+        const saved = (await field.count()) ? await field.inputValue() : null;
+        if (saved !== 'North\nGate') wrong.push(`"North", New line, "Gate" and Enter saved ${JSON.stringify(saved)}, not "North\\nGate"`);
+        // Round 4 of the count begun again, finding 3: a label of 100,001 characters is refused on Enter; all of it
+        // chosen and replaced by New line, the field shows no problem, its draft now within the limit.
+        if (await field.count()) {
+          await field.fill('a'.repeat(100_001));
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const refused = await field.getAttribute('aria-invalid');
+          await field.evaluate((e) => e.setSelectionRange(0, e.value.length));
+          await line.scrollIntoViewIfNeeded();
+          const again = await centreOf(line);
+          await pointer.down(again.x, again.y);
+          await pointer.up();
+          await page.waitForTimeout(150);
+          const cured = { value: await field.inputValue(), invalid: await field.getAttribute('aria-invalid') };
+          if (refused !== 'true') wrong.push(`100,001 characters and Enter left aria-invalid ${JSON.stringify(refused)}`);
+          else if (cured.value !== '\n' || cured.invalid === 'true') wrong.push(`the refused draft, all chosen and replaced by New line, read ${JSON.stringify(cured)}: the field still showed the old problem for a draft within the limit`);
+          await field.focus();
+          await page.keyboard.press('Escape');
+        }
+        // Round 5 of the count begun again, finding 1: New line at the caret in a label opened with its own endings.
+        // In the shell, a project whose Stop 1 reads "North\r\nGate" and Stop 2 "A\rB": the field opens with LF
+        // endings; New line with the caret after "Gate" and Enter save "North\r\nGate\r\n" (F2 again: "North\nGate\n");
+        // on Stop 2, New line with the caret before "B" and Enter save "A\r\rB", a blank line kept (F2: "A\n\nB").
+        await open('shell');
+        if (!(await openLabelEndings(page))) wrong.push('the project with labels of CRLF and CR endings was not opened');
+        else {
+          const rows = page.locator(POINT_OPTION);
+          // A project opens with no route chosen: Space on Route 1's row chooses it, and its points list shows.
+          await page.locator(ROUTE_OPTION).first().focus();
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(100);
+          const cases = [
+            [0, (v) => v.length, 'North\nGate', 'North\r\nGate\r\n', 'North\nGate\n', 'after "Gate"'],
+            [1, () => 2, 'A\nB', 'A\r\rB', 'A\n\nB', 'before "B"'],
+          ];
+          for (const [i, caret, shown, saved, again, where] of cases) {
+            await rows.nth(i).focus();
+            await page.keyboard.press('F2');
+            const opened = (await field.count()) ? await field.inputValue() : null;
+            if (opened !== shown) { wrong.push(`Stop ${i + 1}'s field opened with ${JSON.stringify(opened)}, not ${JSON.stringify(shown)}`); if (await field.count()) await page.keyboard.press('Escape'); continue; }
+            await field.evaluate((e, at) => e.setSelectionRange(at, at), caret(opened));
+            await line.scrollIntoViewIfNeeded();
+            const c = await centreOf(line);
+            await pointer.down(c.x, c.y);
+            await pointer.up();
+            await page.waitForTimeout(150);
+            await field.focus();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(150);
+            const label = await rows.nth(i).locator('.rp-list-name').evaluate((e) => e.textContent ?? '');
+            const want = `Stop ${i + 1}, ${saved.trim()}`;
+            if (label !== want) wrong.push(`New line ${where} in Stop ${i + 1}'s field and Enter left the row's name ${JSON.stringify(label)}, not ${JSON.stringify(want)} (the name shows the label trimmed)`);
+            await rows.nth(i).focus();
+            await page.keyboard.press('F2');
+            const reopened = (await field.count()) ? await field.inputValue() : null;
+            if (reopened !== again) wrong.push(`Stop ${i + 1}'s field opened again with ${JSON.stringify(reopened)}, not ${JSON.stringify(again)}`);
+            if (await field.count()) await page.keyboard.press('Escape');
+            // CORE-12 stage 3: Escape closes the field and gives focus back to its row a frame later; Stop 2's row,
+            // focused before that frame, lost focus to Stop 1's, and F2 opened Stop 1's field. The next stop waits for
+            // the field gone and focus back on this row.
+            const back = await page.waitForFunction(([s, r, n]) => !document.querySelector(r) && document.activeElement === document.querySelectorAll(s)[n], [POINT_OPTION, RENAME, i], { timeout: 2000 }).then(() => true, () => false);
+            if (!back) wrong.push(`Escape in Stop ${i + 1}'s field did not close it with focus back on its row`);
+          }
+        }
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'a label\'s line break by the pointer: "New line" (44 px or more) beside the rename field adds nothing while pressed and, let go, puts a break at the caret and focus back in the field; "North", New line, "Gate" and Enter save "North\\nGate"');
+      },
+    },
+    {
+      // 2.5.2 (CORE-12 stage 1, Codex round 1, finding 4): the points list's selection by the pointer adapter alone. In
+      // pen-drawn (Stop 2 chosen): a press held on Stop 1 chooses nothing, a press moved off to the column's heading and
+      // released chooses nothing, and a whole press chooses Stop 1 alone; Shift with a press on Stop 2 chooses both (a
+      // run); the platform's command key (Cmd on a Mac, Ctrl elsewhere) with a press on Stop 1 takes it away, and again
+      // puts it back; a plain press on Stop 2 chooses it alone. A planted fault (kept outside the code) turns it red
+      // alone: Shift not read from a click.
+      name: 'points-select-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [];
+        const rows = page.locator(POINT_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        await open('pen-drawn');
+        const start = ['Stop 1', 'Stop 2 [selected]'];
+        if (!same(await pointRows(page), start)) wrong.push(`pen-drawn's points list read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(start)}`);
+        const first = await centreOf(rows.nth(0)), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+        await pointer.down(first.x, first.y);
+        await page.waitForTimeout(250);
+        if (!same(await pointRows(page), start)) wrong.push(`a press held on Stop 1 read ${JSON.stringify(await pointRows(page))}: it chose on the down-event`);
+        await pointer.move(off.x, off.y);
+        await pointer.up();
+        await page.waitForTimeout(300);
+        if (!same(await pointRows(page), start)) wrong.push(`a press on Stop 1 moved off and released read ${JSON.stringify(await pointRows(page))}`);
+        const steps = [
+          ['a whole press on Stop 1', 0, null, ['Stop 1 [selected]', 'Stop 2']],
+          ['Shift with a press on Stop 2', 1, 'Shift', ['Stop 1 [selected]', 'Stop 2 [selected]']],
+          [`${COMMAND} with a press on Stop 1`, 0, COMMAND, ['Stop 1', 'Stop 2 [selected]']],
+          [`${COMMAND} with a press on Stop 1 again`, 0, COMMAND, ['Stop 1 [selected]', 'Stop 2 [selected]']],
+          ['a plain press on Stop 2', 1, null, ['Stop 1', 'Stop 2 [selected]']],
+        ];
+        for (const [what, i, key, want] of steps) {
+          const c = await centreOf(rows.nth(i));
+          if (key) await page.keyboard.down(key);
+          await pointer.down(c.x, c.y);
+          await pointer.up();
+          if (key) await page.keyboard.up(key);
+          await page.waitForTimeout(150);
+          if (!same(await pointRows(page), want)) wrong.push(`${what} read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(want)}`);
+        }
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`);
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, Codex round 1, finding 4): the points list's selection by keys alone. In pen-drawn (Stop
+      // 2 chosen), its row focused: Shift+Up moves focus to Stop 1 and chooses both; Down chooses Stop 2 alone; the
+      // platform's command key (Cmd on a Mac, Ctrl elsewhere) with Up moves focus to Stop 1 and chooses nothing new;
+      // with Space it adds Stop 1, and again takes it away; Space alone chooses Stop 1 alone; Shift+End chooses the run
+      // to the end (Shift+Down after the first Shift+Up shrinks that run to Stop 2, the preview's choice, its anchor:
+      // the extra check after round 8, finding 2); Shift+Up then shrinks the run to Stop 1 and Shift+Down grows it again (Codex round 8, finding 2). Codex round 3, finding 4: then Up, Down, Home and End on Route 1's row (the one route, chosen) keep
+      // both stops chosen and focus on the row. The list's help names that key as the platform does ("Command" on a Mac,
+      // "Ctrl" elsewhere). Planted faults (kept outside the code) turn it red alone: Ctrl or Command with Space choosing
+      // one, not adding it; an arrow that lands on the chosen route choosing it again with no points; a run from the
+      // point picked last, not the anchor.
+      name: 'points-select-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const rows = page.locator(POINT_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        await open('pen-drawn');
+        await rows.nth(1).focus();
+        const steps = [
+          ['Shift+ArrowUp', 0, ['Stop 1 [selected]', 'Stop 2 [selected]']],
+          // The extra check after round 8, finding 2: Stop 2 was chosen by the preview, not the list, so the run starts
+          // there, and Shift back shrinks it to Stop 2.
+          ['Shift+ArrowDown', 1, ['Stop 1', 'Stop 2 [selected]']],
+          ['ArrowDown', 1, ['Stop 1', 'Stop 2 [selected]']],
+          [`${COMMAND}+ArrowUp`, 0, ['Stop 1', 'Stop 2 [selected]']],
+          [`${COMMAND}+Space`, 0, ['Stop 1 [selected]', 'Stop 2 [selected]']],
+          [`${COMMAND}+Space`, 0, ['Stop 1', 'Stop 2 [selected]']],
+          ['Space', 0, ['Stop 1 [selected]', 'Stop 2']],
+          ['Shift+End', 1, ['Stop 1 [selected]', 'Stop 2 [selected]']],
+          // Codex round 8, finding 2: a run is the anchor's (Stop 1, chosen by Space) to the point now, so Shift the
+          // other way shrinks it, and Shift back grows it again.
+          ['Shift+ArrowUp', 0, ['Stop 1 [selected]', 'Stop 2']],
+          ['Shift+ArrowDown', 1, ['Stop 1 [selected]', 'Stop 2 [selected]']],
+        ];
+        for (const [key, at, want] of steps) {
+          await page.keyboard.press(key);
+          await page.waitForTimeout(100);
+          if (!same(await pointRows(page), want)) wrong.push(`${key} read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(want)}`);
+          if (!(await rows.nth(at).evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} focus was not on Stop ${at + 1}'s row`);
+        }
+        // Round 2 of the count begun again, finding 1: both stops chosen by the list (its anchor Stop 1), then Select all
+        // on the preview makes the very same selection; Shift+Up from Stop 2 then runs from Stop 2, the preview's last,
+        // and keeps both, where the list's old anchor would leave Stop 1 alone.
+        await page.locator(PREVIEW).focus();
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.waitForTimeout(100);
+        await rows.nth(1).focus();
+        await page.keyboard.press('Shift+ArrowUp');
+        await page.waitForTimeout(100);
+        if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`after Select all on the preview, Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's old anchor, not the preview's last point, started the run`);
+        // Round 3 of the count begun again, finding 1: the same, but focus leaves the list by the rename field. Space on
+        // Stop 1 and Shift+Down choose both (the list's anchor Stop 1); F2 on Stop 2 opens its rename field; from the
+        // field, Select all on the preview; Shift+Up from Stop 2 keeps both. The field is then closed by Escape.
+        await rows.nth(0).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Shift+ArrowDown');
+        await page.keyboard.press('F2');
+        await page.waitForTimeout(100);
+        const renaming = page.locator(RENAME);
+        if (!(await renaming.evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push('F2 on Stop 2 after Shift+Down did not put focus in the rename field');
+        await page.locator(PREVIEW).focus();
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.waitForTimeout(100);
+        await rows.nth(1).focus();
+        await page.keyboard.press('Shift+ArrowUp');
+        await page.waitForTimeout(100);
+        if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`with focus gone from the rename field to the preview, Select all there and Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's anchor outlived focus leaving the lists by the field`);
+        if (await renaming.count()) { await renaming.focus(); await page.keyboard.press('Escape'); await page.waitForTimeout(100); }
+        // Round 4 of that count, finding 2: focus that goes to nothing. Space on Stop 1 and Shift+Down choose both; the
+        // row is blurred, focus on the page, with no focusin or press; Select all; Shift+Up from Stop 2 keeps both.
+        await rows.nth(0).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Shift+ArrowDown');
+        await rows.nth(1).evaluate((e) => e.blur());
+        await page.waitForTimeout(50);
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.waitForTimeout(100);
+        await rows.nth(1).focus();
+        await page.keyboard.press('Shift+ArrowUp');
+        await page.waitForTimeout(100);
+        if (!same(await pointRows(page), ['Stop 1 [selected]', 'Stop 2 [selected]'])) wrong.push(`with focus gone from Stop 2's row to nothing, Select all and Shift+Up from Stop 2 read ${JSON.stringify(await pointRows(page))}: the list's anchor outlived focus leaving the lists`);
+        // Codex round 3, finding 4: the one route, already chosen, its row focused: Up (on the first row), Down (on the
+        // last), Home and End each land on it, and keep both stops chosen and focus on the row.
+        const both = ['Stop 1 [selected]', 'Stop 2 [selected]'], route = page.locator(ROUTE_OPTION).first();
+        await route.focus();
+        for (const key of ['ArrowUp', 'ArrowDown', 'Home', 'End']) {
+          await page.keyboard.press(key);
+          await page.waitForTimeout(100);
+          if (!same(await pointRows(page), both)) wrong.push(`${key} on Route 1's row, the route already chosen, read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(both)}: it cleared the chosen points`);
+          if (!(await route.evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} on Route 1's row focus was not on it`);
+        }
+        const word = process.platform === 'darwin' ? 'Command' : 'Ctrl';
+        const help = await page.locator(POINTS_LIST).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
+        if (!help.includes(`${word} with a click or Space`)) wrong.push(`the points list's help reads ${JSON.stringify(help)}, not naming ${word}`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`);
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 1, Codex round 1, findings 2 and 4): renaming a stop by keys, its field outside the list.
+      // In pen-drawn, Stop 1's row focused: F2 opens the field "Rename Stop 1", focused, under the points list and outside
+      // it (the listbox holds options only); "Market" typed. While an input method composes, Enter and Escape are its: a
+      // keydown of Enter carrying isComposing, one of Enter with key code 229 (a key the input method took) and one of
+      // Escape carrying isComposing (each dispatched on the field, as Playwright has no input method) leave the field
+      // open with "Market" in it, the row's name and the status unchanged. Enter then saves: the field closes, the row
+      // reads "Stop 1, Market", focus is on it and "Stop renamed" is said. F2 again, " Square" typed; back on the row, F2 again
+      // goes to the field, focused, the draft kept (Codex round 8, finding 3), and so does F2 on Stop 2's row, which says how
+      // to finish the rename first (the extra check after round 8, finding 3); Escape: the field closes, the name unchanged, focus on the row. F2, " Square" typed, Tab and Enter on "Cancel
+      // rename" (48 px) close the field the same way (the extra check after round 8, finding 3). One Undo reads "Stop 1"
+      // again. Codex round 3, finding 3: F2, a label
+      // of 100,001 characters and Enter leave the field open and focused, aria-invalid, TOO_LONG shown under it as its
+      // error message, said, and the row's name unchanged; "Market" filled clears the error; refused again, Escape closes
+      // the field and the error with it, the name unchanged and focus on the row; the error's words are at 7:1 and the
+      // refused field's outline at 3:1 (INK; Codex round 4, finding 5). A held route drag leaves the field its Escape
+      // (Codex round 4, finding 1; the step's own words below). A double-click on Stop 2's row opens
+      // "Rename Stop 2", focused; Escape gives focus back to that row. Codex round 5: the error's words and the row are at
+      // 7:1 with colours forced, in a light and a dark scheme (finding 3); a draft does not come back in a project opened
+      // again (finding 1; the step's own words below). Planted faults (kept outside the code) turn it red alone: the
+      // composition check left out; the refusal announced with no error under the field; the error's words in the
+      // theme's #da1e28 (5.0:1); the rename kept across an Open.
+      name: 'stop-rename',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        let refusedInk = 'not read', heldDrag = 'not run: this engine has no synthesised touch here';
+        const rows = page.locator(POINT_OPTION), field = page.locator(RENAME);
+        const name0 = async () => (await pointRows(page))[0]?.replace(' [selected]', '');
+        const onRow = (i) => rows.nth(i).evaluate((e) => e === document.activeElement);
+        // A keydown as an input method sends it while composing, dispatched on the field if it is still open.
+        const compose = async (init) => (await field.count()) > 0 && field.evaluate((e, i) => e.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...i })), init);
+        await open('pen-drawn');
+        await rows.nth(0).focus();
+        await page.keyboard.press('F2');
+        if (!(await field.isVisible()) || !(await focusOn(page, RENAME))) wrong.push('F2 on Stop 1 did not open the rename field with focus in it');
+        else {
+          const where = await field.evaluate((e, l) => ({ inList: !!e.closest(l), others: [...document.querySelector(l).children].filter((c) => c.getAttribute('role') !== 'option').length }), POINTS_LIST);
+          const fieldName = await named(field);
+          if (where.inList || where.others) wrong.push(`the rename field stood inside the points list (${JSON.stringify(where)})`);
+          if (fieldName !== 'textbox "Rename Stop 1"') wrong.push(`the rename field is named ${fieldName}, not textbox "Rename Stop 1"`);
+          await page.keyboard.type('Market');
+          if (!(await quiet(page))) wrong.push('the status region was not quiet before the composition keys');
+          for (const [what, init] of [['Enter carrying isComposing', { key: 'Enter', isComposing: true }], ['Enter with key code 229', { key: 'Enter', keyCode: 229 }], ['Escape carrying isComposing', { key: 'Escape', isComposing: true }]]) {
+            await compose(init);
+            await page.waitForTimeout(150);
+            if (!(await field.isVisible()) || (await field.inputValue()) !== 'Market' || (await name0()) !== 'Stop 1' || (await said(page)) !== '') wrong.push(`${what} acted while composing: the field ${(await field.isVisible()) ? `held ${JSON.stringify(await field.inputValue())}` : 'closed'}, the row read ${JSON.stringify(await name0())}, the status ${JSON.stringify(await said(page))}`);
+          }
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          if ((await field.count()) || (await name0()) !== 'Stop 1, Market' || !(await onRow(0)) || !(await comesToWords(page, RENAMED))) wrong.push(`Enter did not save: the field ${(await field.count()) ? 'stayed' : 'closed'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it, the status ${JSON.stringify(await said(page))}`);
+          await page.keyboard.press('F2');
+          await page.keyboard.type(' Square');
+          // Codex round 8, finding 3: back on Stop 1's row with the draft unsaved, F2 again goes to the field, focused,
+          // the draft kept.
+          const draft = await field.inputValue();
+          await rows.nth(0).focus();
+          await page.keyboard.press('F2');
+          await page.waitForTimeout(150);
+          const back = (await field.count()) ? await field.evaluate((e) => ({ value: e.value, focused: e === document.activeElement })) : null;
+          // The extra check after round 8, finding 3: on Stop 2's row, F2 with Stop 1's draft unsaved leaves Stop 1's field
+          // open with its draft, focused, and says how to finish it.
+          await rows.nth(1).focus();
+          await page.keyboard.press('F2');
+          await page.waitForTimeout(150);
+          const kept = (await field.count()) ? await field.evaluate((e) => ({ value: e.value, focused: e === document.activeElement, label: e.labels?.[0]?.textContent ?? '' })) : null;
+          const finish = 'Finish renaming Stop 1 first: Enter saves it; Escape or Cancel rename leaves it as it was.';
+          if (kept === null || kept.value !== draft || !kept.focused || kept.label !== 'Rename Stop 1' || !(await comesToWords(page, finish))) wrong.push(`F2 on Stop 2's row with Stop 1's draft ${JSON.stringify(draft)} unsaved left ${kept === null ? 'no field' : `"${kept.label}" holding ${JSON.stringify(kept.value)}, ${kept.focused ? 'focused' : 'not focused'}`}, and said ${JSON.stringify(await said(page))}`);
+          if (draft === 'Market' || back === null || back.value !== draft || !back.focused) wrong.push(`F2 again on Stop 1's row, its rename open with ${JSON.stringify(draft)} unsaved, left ${back === null ? 'no field' : `the field holding ${JSON.stringify(back.value)}, ${back.focused ? 'focused' : 'not focused'}`}`);
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(150);
+          if ((await field.count()) || (await name0()) !== 'Stop 1, Market' || !(await onRow(0))) wrong.push(`Escape did not cancel: the field ${(await field.count()) ? 'stayed' : 'closed'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it`);
+          // The extra check after round 8, finding 3: a Cancel that needs no Escape. F2, " Square" typed, Tab meets
+          // "Cancel rename" (48 px, 2.5.5) under the field, and Enter on it closes the field: the name unchanged, focus on
+          // the row.
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty before Cancel rename');
+          await page.keyboard.press('F2');
+          await page.keyboard.type(' Square');
+          await page.keyboard.press('Tab');
+          const cancelIt = page.locator('#stop-rename-cancel');
+          const cancelBox = (await cancelIt.count()) ? await cancelIt.boundingBox() : null;
+          const onCancel = (await cancelIt.count()) ? await cancelIt.evaluate((e) => e === document.activeElement && e.textContent === 'Cancel rename') : false;
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          if (!onCancel || cancelBox === null || cancelBox.height < 44 || cancelBox.width < 44 || (await field.count()) || (await name0()) !== 'Stop 1, Market' || !(await onRow(0))) wrong.push(`Tab from the field ${onCancel ? 'met' : 'did not meet'} "Cancel rename"${cancelBox ? ` (${Math.round(cancelBox.width)} by ${Math.round(cancelBox.height)} px)` : ''}; Enter on it left the field ${(await field.count()) ? 'open' : 'closed'}, the row reading ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it`);
+          if (!(await undoOnce(page)) || (await name0()) !== 'Stop 1') wrong.push(`one Undo read ${JSON.stringify(await name0())}, not "Stop 1"`);
+          // Codex round 3, finding 3: a label of 100,001 characters refused, the error visible under the field and tied
+          // to it, cleared by a label short enough again; refused again, cleared as Escape closes the field.
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
+          for (const clear of ['a shorter label', 'Escape']) {
+            await rows.nth(0).focus();
+            await page.keyboard.press('F2');
+            await field.fill('x'.repeat(100_001));
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(150);
+            const refused = (await field.count()) ? await renameError(page) : null;
+            if (!refused || !(await focusOn(page, RENAME)) || !refused.invalid || !refused.shown.includes(TOO_LONG) || (await name0()) !== 'Stop 1' || !(await comesToWords(page, TOO_LONG))) wrong.push(`Enter with a label of 100,001 characters (before ${clear}): the field ${refused ? `stayed, aria-invalid ${refused.invalid}, describing it ${JSON.stringify(refused.shown.map((t) => t.slice(0, 80)))}` : 'closed'}, focus ${(await focusOn(page, RENAME)) ? '' : 'not '}in it, the row read ${JSON.stringify(await name0())}, the status ${JSON.stringify((await said(page)).slice(0, 80))}; not open with "${TOO_LONG}" shown under it and the label unchanged`);
+            // Codex round 4, finding 5 (the round-3 moment, measured here): the error's words at 7:1 on what they stand on,
+            // and the refused field's outline, as drawn while it holds focus, at 3:1 (INK).
+            if (refused && clear === 'a shorter label') {
+              const errorInk = await inkChecks([['the error under the field', page.locator('.rp-lists .cds--form-requirement').filter({ hasText: TOO_LONG }), null, 7], ["the refused field's outline", field, 'outline', 3]]);
+              // Codex round 5, finding 3: the error's words with colours forced too, and the stop's row the field renames.
+              const errorForced = await forcedInk(page, [['the error under the field', page.locator('.rp-lists .cds--form-requirement').filter({ hasText: TOO_LONG }), null, 7], ["the renamed stop's row", rows.nth(0).locator('.rp-list-name'), null, 7]]);
+              wrong.push(...errorInk.short, ...errorForced.short);
+              refusedInk = [...errorInk.read, ...errorForced.read].join(', ');
+            }
+            if (clear === 'Escape') {
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+              const left = await page.evaluate(([w, st]) => [...document.querySelectorAll('body *')].some((n) => n.children.length === 0 && !n.closest(st) && n.textContent?.trim() === w && n.getBoundingClientRect().height > 0), [TOO_LONG, STATUS]);
+              if ((await field.count()) || left || (await name0()) !== 'Stop 1' || !(await onRow(0))) wrong.push(`Escape after the refusal: the field ${(await field.count()) ? 'stayed' : 'closed'}, the error ${left ? 'still shown' : 'gone'}, the row read ${JSON.stringify(await name0())}, focus ${(await onRow(0)) ? '' : 'not '}on it`);
+            } else {
+              await field.fill('Market');
+              await page.waitForTimeout(150);
+              const after = await renameError(page);
+              if (after.invalid || after.shown.includes(TOO_LONG)) wrong.push(`a label short enough again left the field ${JSON.stringify(after)}: the error stayed`);
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+            }
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the refusal');
+          }
+          // Codex round 4, finding 1: a route's drag held by a touch, which moves no focus, while the rename field has
+          // focus. In Chromium, by its own touch events (CDP): F2 on Stop 1, "Market" typed; a finger presses Route 1's
+          // row and moves 20 px, holding it, the row dragged and focus still in the field. An Escape carrying
+          // isComposing (dispatched on the field) is the input method's: the field stays open with "Market", the drag
+          // held and nothing said. Then Escape: the field takes it and closes, focus on Stop 1's row, the name unchanged,
+          // the drag still held and nothing said. The finger, carried outside the list and lifted, abandons the drag:
+          // NOT_MOVED. Since round 5 (finding 5, CORE-12.A5) the drag takes no Escape of its own, so this step keeps
+          // what the field owns: its Escape, and its input method's.
+          if (page.context().browser()?.browserType().name() === 'chromium') {
+            const route = page.locator(ROUTE_OPTION).first(), held = () => route.evaluate((e) => e.classList.contains('rp-list-row--dragged'));
+            const cdp = await page.context().newCDPSession(page);
+            const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+            const r = await centreOf(route), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+            const steps = [];
+            await rows.nth(0).focus();
+            await page.keyboard.press('F2');
+            await page.keyboard.type('Market');
+            await touch('touchStart', [{ ...r, id: 0 }]);
+            for (let i = 1; i <= 4; i += 1) await touch('touchMove', [{ x: r.x, y: r.y + i * 5, id: 0 }]);
+            if (!(await held()) || !(await focusOn(page, RENAME))) steps.push(`a finger's press on Route 1's row moved 20 px left the row ${(await held()) ? 'dragged' : 'not dragged'} and focus ${(await focusOn(page, RENAME)) ? '' : 'not '}in the rename field`);
+            else {
+              await compose({ key: 'Escape', isComposing: true });
+              await page.waitForTimeout(150);
+              if (!(await field.isVisible()) || (await field.inputValue()) !== 'Market' || !(await held()) || (await said(page)) !== '') steps.push(`an Escape carrying isComposing, a drag held, left the field ${(await field.count()) ? `holding ${JSON.stringify(await field.inputValue())}` : 'closed'}, the drag ${(await held()) ? 'held' : 'ended'}, the status ${JSON.stringify(await said(page))}: not the input method's`);
+              await page.keyboard.press('Escape');
+              await page.waitForTimeout(150);
+              if ((await field.count()) || !(await onRow(0)) || (await name0()) !== 'Stop 1' || !(await held()) || (await said(page)) !== '') steps.push(`Escape in the rename field, a drag held, left the field ${(await field.count()) ? 'open' : 'closed'}, focus ${(await onRow(0)) ? '' : 'not '}on Stop 1's row, the row reading ${JSON.stringify(await name0())}, the drag ${(await held()) ? 'held' : 'ended'}, the status ${JSON.stringify(await said(page))}: the drag took the field's Escape`);
+            }
+            await touch('touchMove', [{ ...off, id: 0 }]);
+            await touch('touchEnd', []);
+            if (!(await comesToWords(page, NOT_MOVED))) steps.push(`the finger, lifted outside the list, said ${JSON.stringify(await said(page))}, not "${NOT_MOVED}": the drag was not still held`);
+            await cdp.detach();
+            if (await field.count()) { await field.focus(); await page.keyboard.press('Escape'); }
+            wrong.push(...steps);
+            heldDrag = `with a finger holding Route 1's drag and focus in the rename field, an Escape carrying isComposing was the input method's and Escape closed the field, the drag held through both, and the finger lifted outside the list said "${NOT_MOVED}"`;
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the held drag');
+          }
+        }
+        const second = await centreOf(rows.nth(1));
+        await page.mouse.dblclick(second.x, second.y);
+        if (!(await field.isVisible()) || !(await focusOn(page, RENAME)) || (await named(field)) !== 'textbox "Rename Stop 2"') wrong.push('a double-click on Stop 2 did not open "Rename Stop 2" with focus in it');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
+        if ((await field.count()) || !(await onRow(1))) wrong.push('Escape in the field a double-click opened did not close it and give focus back to Stop 2\'s row');
+        // Codex round 5, finding 1: a rename never outlives its project. In the shell, the journeys' project with a second
+        // route opened; Route 1's row chosen by Space, F2 on Stop 1's row and "Draft" typed; the same project opened again
+        // (a copy: every id the same) with the draft pending; Route 1 chosen again by Space: no rename field, no "Draft"
+        // anywhere, Stop 1's row unchanged, and Enter there saves nothing. A planted fault (kept outside the code) turns
+        // it red alone: the rename kept across the Open, by its stop's id.
+        let carried = 'not reached';
+        await open('shell');
+        const routeRow = page.locator(ROUTE_OPTION).first();
+        const drafted = () => page.evaluate(() => [...document.querySelectorAll('input, textarea')].some((e) => e.value.includes('Draft')));
+        if (!(await openTwoRoutes(page))) wrong.push('the journeys\' project with a second route was not opened');
+        else {
+          await routeRow.focus();
+          await page.keyboard.press('Space');
+          await rows.nth(0).focus();
+          await page.keyboard.press('F2');
+          await page.keyboard.type('Draft');
+          if (!(await field.isVisible()) || (await field.inputValue()) !== 'Draft') wrong.push('F2 on Stop 1 of the opened project did not open the field with "Draft" typed');
+          else if (!(await openTwoRoutes(page))) wrong.push('the same project, opened again with a draft pending, did not open');
+          else {
+            await routeRow.focus();
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(150);
+            const back = await field.count(), shown = await drafted(), first = await name0();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(150);
+            if (back || shown || first !== 'Stop 1' || (await name0()) !== 'Stop 1') wrong.push(`with "Draft" pending, the same project opened again and Route 1 chosen: the field ${back ? 'came back' : 'stayed closed'}, "Draft" ${shown ? 'shown' : 'gone'}, Stop 1's row ${JSON.stringify(first)} and after Enter ${JSON.stringify(await name0())}`);
+            else carried = 'with "Draft" pending, the same project opened again (the same ids) and Route 1 chosen showed no field and no draft, and Enter saved nothing';
+          }
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `a stop is renamed by keys alone: F2 on its row opens "Rename Stop 1" under the points list, outside it, focused; while composing, Enter (isComposing, or key code 229) and Escape (isComposing) leave it open and change nothing; Enter saves ("Stop 1, Market", "Stop renamed" said, focus back on the row), Escape cancels with focus back on the row, and one Undo takes the label away; a label of 100,001 characters is refused with "${TOO_LONG}" shown under the field, tied to it by aria-errormessage and aria-invalid, the label unchanged, the error gone once the text is short enough or Escape closes the field (${refusedInk}); ${heldDrag}; a double-click opens it too and Escape gives focus back to the row; ${carried}`);
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 1, Codex round 1, finding 3): focus after Add point. In the shell, Route 1's row focused and
+      // chosen by Space; Tab meets "Add point" (the move buttons are off); Enter on it adds a stop, and focus is on the
+      // new stop's row, "Stop 1", chosen, in the points list, never on the page; Tab from there meets the preview, and
+      // Shift+Tab comes back to the row. Planted faults (kept outside the code) turn it red alone: focus not moved; the
+      // new point a bend, its row named "Bend 1" (Codex round 2, finding 5: the rows were never compared, a negation
+      // bound before the comparison).
+      name: 'add-point-focus',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await open('shell');
+        await page.locator(ROUTE_OPTION).first().focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        const add = page.getByRole('button', { name: 'Add point', exact: true });
+        if (!(await add.evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push(`Tab from the chosen route met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Add point"`);
+        else {
+          await page.keyboard.press('Enter');
+          const onStop = await page.waitForFunction((s) => document.activeElement?.matches(s) && document.activeElement.getAttribute('aria-selected') === 'true', `${POINT_OPTION}:first-child`, { timeout: 2000 }).then(() => true, () => false);
+          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
+          if (!onStop || JSON.stringify(await pointRows(page)) !== JSON.stringify(['Stop 1 [selected]'])) wrong.push(`after Enter on "Add point" focus was on ${JSON.stringify(at)} and the list read ${JSON.stringify(await pointRows(page))}, not on the new stop's row, chosen`);
+          else {
+            await page.keyboard.press('Tab');
+            if (!(await focusOn(page, PREVIEW))) wrong.push('Tab from the new stop\'s row did not meet the preview');
+            await page.keyboard.press('Shift+Tab');
+            if (!(await focusOn(page, POINT_OPTION))) wrong.push('Shift+Tab from the preview did not come back to the new stop\'s row');
+            // The extra check after round 8, finding 4: an Undo, focus on the new stop's row, takes the row away; focus
+            // goes to "Add point" again, never to the page.
+            else if (!(await page.locator(POINT_OPTION).first().focus().then(() => page.keyboard.press(UNDO)).then(() => comesToWords(page, 'Undo')))) wrong.push('Undo after Add point did nothing');
+            else if (!(await add.evaluate((e) => new Promise((done) => { const end = Date.now() + 2000; const look = () => (e === document.activeElement || Date.now() > end ? done(e === document.activeElement) : requestAnimationFrame(look)); look(); })).catch(() => false))) wrong.push(`after Undo of Add point, focus on the new stop's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add point"`);
+          }
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add point", met by Tab after the chosen route, adds a stop and moves focus to its row, "Stop 1", chosen, in the points list; Tab then meets the preview and Shift+Tab comes back to the row');
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 1, Codex round 4, finding 2): focus after Add route. In the shell, the journeys' project
+      // with no route opened (openNoRoutes): the route list's place shows "Add route". Focused and pressed by Enter, it
+      // adds a route: the list reads "Route 1 (0 points)", chosen, focus is on that row, never on the page, and the
+      // points list's empty state follows with "Add point"; Tab from the row meets "Add point" (the move buttons are
+      // off with one route). A planted fault (kept outside the code) turns it red alone: focus not moved.
+      name: 'add-route-focus',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await open('shell');
+        const add = page.getByRole('button', { name: 'Add route', exact: true });
+        if (!(await openNoRoutes(page)) || !(await add.isVisible())) wrong.push('the journeys\' project with no route did not open to "Add route"');
+        else {
+          await add.focus();
+          await page.keyboard.press('Enter');
+          const onRoute = await page.waitForFunction((s) => document.activeElement?.matches(s) && document.activeElement.getAttribute('aria-selected') === 'true', `${ROUTE_OPTION}:first-child`, { timeout: 2000 }).then(() => true, () => false);
+          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
+          if (!onRoute || JSON.stringify(await routeRows(page)) !== JSON.stringify(['Route 1 (0 points) [selected]'])) wrong.push(`after Enter on "Add route" focus was on ${JSON.stringify(at)} and the list read ${JSON.stringify(await routeRows(page))}, not on the new route's row, chosen`);
+          else {
+            await page.keyboard.press('Tab');
+            if (!(await page.getByRole('button', { name: 'Add point', exact: true }).evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push(`Tab from the new route's row met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Add point"`);
+            // The extra check after round 8, finding 4: back on the new route's row, an Undo takes the row away; focus goes
+            // to "Add route" again, never to the page.
+            await page.locator(ROUTE_OPTION).first().focus();
+            await page.keyboard.press(UNDO);
+            if (!(await comesToWords(page, 'Undo'))) wrong.push('Undo after Add route did nothing');
+            else if (!(await add.evaluate((e) => new Promise((done) => { const end = Date.now() + 2000; const look = () => (e === document.activeElement || Date.now() > end ? done(e === document.activeElement) : requestAnimationFrame(look)); look(); })).catch(() => false))) wrong.push(`after Undo of Add route, focus on the new route's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add route"`);
+          }
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in the route list, never to the page; Tab from there meets "Add point"');
+      },
+    },
+    {
+      // 3.2.4 (CORE-12 stage 3, hand-over 266's finding 9): one look for every section heading. In the shell the lists'
+      // h3s ("Routes", "Points", stage 1's) and the scene panel's ("Background", "Timing", "Video export") are the same
+      // kind of heading, so each of the panel's is drawn at the lists' size, weight, line height and top margin. A
+      // planted fault (the panel's heading left at Carbon's h3) turns it red alone.
+      name: 'panel-headings-look',
+      method: 'j-routes',
+      rows: ['3.2.4'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const look = (sel) => page.locator(sel).evaluateAll((all) => all.map((h) => { const c = getComputedStyle(h); return { text: h.textContent, look: [c.fontSize, c.fontWeight, c.lineHeight, c.marginTop].join(' ') }; }));
+        const lists = await look('h3.rp-list-heading');
+        const panel = await look('h3.panel__heading');
+        const wrong = [];
+        if (!lists.length || panel.length !== 3) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and three`);
+        else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
+        record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
+      },
+    },
+    {
+      // 4.1.3 (CORE-12 stage 3, hand-over 266's finding 5): Carbon's counter spans. Each number field (Carbon's
+      // `TextInput`) draws an empty `<span role="alert" aria-live="assertive">`; the journeys leave those out of what
+      // they call an alert (ALERT), so this journey holds them to that: in the shell there is one in each text field's
+      // own wrapper and nowhere else, each empty and with no child; after a refusal (Width cleared, then Enter) the
+      // field is marked invalid, its error text is shown and tied to it (Carbon's aria-errormessage), every span is still
+      // empty, and no alert shows, so the refusal is said once, by the field. A planted fault (the field's error
+      // drawn as an alert) turns it red alone.
+      name: 'field-counter-alerts-stay-empty',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const spans = () => page.locator(COUNTER_ALERT).evaluateAll((all) => all.map((e) => ({ own: !!e.closest('.cds--text-input__field-wrapper')?.querySelector('input.cds--text-input'), text: e.textContent, children: e.childNodes.length })));
+        const fields = await page.locator('input.cds--text-input').count();
+        const atRest = await spans();
+        if (!fields || atRest.length !== fields || atRest.some((s) => !s.own)) wrong.push(`the shell showed ${fields} text field(s) and ${atRest.length} counter span(s), ${atRest.filter((s) => s.own).length} in a field's own wrapper: not one for each field`);
+        if (atRest.some((s) => s.text !== '' || s.children)) wrong.push(`at rest the counter spans read ${JSON.stringify(atRest.map((s) => s.text))}, not empty`);
+        const width = page.locator('#export-width');
+        await width.fill('');
+        await page.keyboard.press('Enter');
+        const refused = await page.waitForFunction(() => document.getElementById('export-width')?.getAttribute('aria-invalid') === 'true', null, { timeout: 2000 }).then(() => true, () => false);
+        const error = await width.evaluate((e) => `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(' ').filter(Boolean).map((id) => document.getElementById(id)).filter((d) => d && d.getBoundingClientRect().height > 0).map((d) => d.textContent.trim()).join(' '));
+        if (!refused || !error) wrong.push(`Width cleared and Enter pressed: the field ${refused ? 'was' : 'was not'} marked invalid and its tied, shown error read ${JSON.stringify(error)}`);
+        const after = await spans();
+        if (after.length !== atRest.length || after.some((s) => s.text !== '' || s.children)) wrong.push(`after the refusal the counter spans read ${JSON.stringify(after.map((s) => s.text))}, not empty`);
+        const shown = await alerts(page).count();
+        if (shown) wrong.push(`${shown} alert(s) showed after the field's refusal: its error is the field's own, read with it, and is said once`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `Carbon's ${atRest.length} counter spans stand one in each text field's own wrapper, empty at rest and empty after a refusal; Width's refusal is its own error text, shown and tied to it by aria-errormessage or aria-describedby (${JSON.stringify(error)}), and no alert shows`);
+      },
+    },
+    {
+      // 3.3.2 (CORE-12 stage 3, FINDING-266, option A): the kit's switch has a visible label, shown and tied to it,
+      // which reads its name and no more. Where its state word stands (2.5.3) and its ring of keyboard focus (2.4.13)
+      // are read too and fail 3.3.2, but claim nothing for 2.5.3 or 2.4.13: the catalogue lists only a snapshot for
+      // 2.5.3 and only the focus method for 2.4.13, each of which reads the declared states and no moment a journey
+      // makes, and tools/a11y-run.mjs refuses a journey that claims them. In the shell, in normal colours
+      // and forced, "Show image": the visible text of its `<label>` is "Show image" and no more, which is its name; it
+      // is a switch, on; its state word "On" is shown, hidden from a screen reader, outside the label, 8 px to the
+      // right of the track and on the track's line, inside the box that takes the press (the look Carbon's own words
+      // had), and Carbon's own are empty. Focused by keyboard, a 2 px solid ring is round the whole switch, the box
+      // that has focus. Space turns it off ("Off" shown, aria-checked false) and Space again on. Help's switch,
+      // "Single-key shortcuts", is the same part: its label reads its name alone and its "On" stands outside it.
+      // Two planted faults (Carbon's words left in the label; no ring round the switch) each turn it red alone.
+      // That the label is seen is held by two checks: its innerText, which a label hidden by `visibility` or
+      // `display` fails, and seenLabel, which alone fails a label faded to nothing or clipped to a pixel (a third
+      // planted fault, the label's words at opacity 0, turns the journey red by that check and no other).
+      name: 'switch-state-words-and-ring',
+      method: 'j-forms',
+      rows: ['3.3.2'],
+      run: async ({ page, open, record }) => {
+        const words = [];
+        const ring = [];
+        const read = (sel) => page.locator(sel).evaluate((b) => {
+          const around = b.closest('.rp-switch');
+          const label = document.getElementById(b.getAttribute('aria-labelledby') ?? '');
+          const state = around?.querySelector('.rp-switch__state') ?? null;
+          const track = around?.querySelector('.cds--toggle__switch')?.getBoundingClientRect();
+          const box = b.getBoundingClientRect();
+          const at = state?.getBoundingClientRect();
+          const look = around ? getComputedStyle(around) : null;
+          const wide = around?.getBoundingClientRect();
+          return {
+            label: label?.innerText.trim() ?? null, checked: b.getAttribute('aria-checked'), carbons: around?.querySelector('.cds--toggle__text')?.textContent ?? null,
+            state: state && { text: state.textContent, hidden: state.getAttribute('aria-hidden'), inLabel: !!label?.contains(state), shown: at.width > 0 && at.height > 0 && getComputedStyle(state).visibility === 'visible', gap: Math.round(at.left - track.right), offLine: Math.abs((at.top + at.bottom) / 2 - (track.top + track.bottom) / 2), inBox: at.left >= box.left - 1 && at.right <= box.right + 1 && at.top >= box.top - 1 && at.bottom <= box.bottom + 1 },
+            ring: look && { style: look.outlineStyle, width: look.outlineWidth, sameBox: Math.abs(wide.left - box.left) <= 1 && Math.abs(wide.right - box.right) <= 1 && Math.abs(wide.top - box.top) <= 1 && Math.abs(wide.bottom - box.bottom) <= 1, focus: b.matches(':focus-visible') },
+          };
+        });
+        // The switch's label as seen: the words of each run of its text that is drawn, the element that draws it not
+        // hidden (visibility), not faded to nothing (its own opacity and every box's above it), and it and every box
+        // up to the label over one pixel each way (Carbon's visually hidden is 1 px by 1 px). The label's innerText,
+        // read above, does not see a label faded to nothing or clipped to a pixel.
+        const seenLabel = (sel) => page.locator(sel).evaluate((b) => {
+          const label = document.getElementById(b.getAttribute('aria-labelledby') ?? '');
+          if (!label) return null;
+          const seen = [], walk = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            const r = range.getBoundingClientRect();
+            let shown = getComputedStyle(n.parentElement).visibility === 'visible' && r.width > 1 && r.height > 1;
+            for (let a = n.parentElement; a && shown; a = a.parentElement) {
+              if (Number(getComputedStyle(a).opacity) === 0) shown = false;
+              if (label.contains(a)) { const q = a.getBoundingClientRect(); if (q.width <= 1 || q.height <= 1) shown = false; }
+            }
+            if (shown) seen.push(n.textContent ?? '');
+          }
+          return seen.join('').replace(/\s+/g, ' ').trim();
+        });
+        const SHOW = '#background-show-image';
+        for (const forced of [false, true]) {
+          const where = forced ? 'with colours forced' : 'in normal colours';
+          await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+          await open('shell');
+          const named = await page.getByRole('switch', { name: 'Show image', exact: true }).count();
+          const rest = await read(SHOW);
+          if (named !== 1 || rest.checked !== 'true') words.push(`${where}: ${named} switch(es) named exactly "Show image", aria-checked ${rest.checked}: not one, on`);
+          if (rest.label !== 'Show image') words.push(`${where}: the label's visible text reads ${JSON.stringify(rest.label)}, not the name "Show image" alone`);
+          // 3.3.2: the label is seen, with colours forced too (seenLabel, below `read`).
+          const seen = await seenLabel(SHOW);
+          if (seen !== 'Show image') words.push(`${where}: the switch's label, counting only the words that are seen, reads ${JSON.stringify(seen)}: not "Show image", shown`);
+          if (rest.carbons !== '') words.push(`${where}: Carbon's own state words read ${JSON.stringify(rest.carbons)}, not empty`);
+          const s = rest.state;
+          if (!s || s.text !== 'On' || s.hidden !== 'true' || s.inLabel || !s.shown) words.push(`${where}: the state word read ${JSON.stringify(s)}: not "On", shown, aria-hidden and outside the label`);
+          else if (s.gap !== 8 || s.offLine > 1 || !s.inBox) words.push(`${where}: "On" stood ${s.gap} px from the track, ${s.offLine} px off its line, ${s.inBox ? 'inside' : 'outside'} the box that takes the press: not 8 px, on the line, inside (the look Carbon's own words had)`);
+          await page.locator(SHOW).focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+          const focused = await read(SHOW);
+          if (!focused.ring?.focus || focused.ring.style !== 'solid' || focused.ring.width !== '2px' || !focused.ring.sameBox) ring.push(`${where}: with keyboard focus on "Show image" the switch's own box read ${JSON.stringify(focused.ring)}: not a 2px solid ring round the box that has focus`);
+          await page.keyboard.press('Space');
+          const off = await read(SHOW);
+          await page.keyboard.press('Space');
+          const on = await read(SHOW);
+          if (off.checked !== 'false' || off.state?.text !== 'Off' || on.checked !== 'true' || on.state?.text !== 'On') words.push(`${where}: Space, then Space again, read aria-checked ${off.checked} with ${JSON.stringify(off.state?.text)}, then ${on.checked} with ${JSON.stringify(on.state?.text)}: not false with "Off", then true with "On"`);
+          if (off.label !== 'Show image') words.push(`${where}: turned off, the label's visible text reads ${JSON.stringify(off.label)}`);
+        }
+        await page.emulateMedia({ forcedColors: 'none' });
+        await open('shell');
+        await page.locator(HELP).click();
+        const help = await page.locator(SWITCH).waitFor({ timeout: 3000 }).then(() => read(SWITCH), () => null);
+        if (!help || help.label !== 'Single-key shortcuts' || help.state?.text !== 'On' || help.state.inLabel || help.carbons !== '') words.push(`Help's switch read ${JSON.stringify(help && { label: help.label, state: help.state, carbons: help.carbons })}: not the label "Single-key shortcuts" alone with "On" outside it`);
+        record('3.3.2', !words.length && !ring.length, words.length || ring.length ? [...words, ...ring].join('; ') : ['the kit\'s switch: the visible text of its label is its name alone ("Show image"; in Help, "Single-key shortcuts"); its state word, "On" or "Off", is shown beside the track, 8 px from it and on its line, hidden from a screen reader and outside the label, in normal colours and forced; the switch says its own state (aria-checked), which Space changes', 'with keyboard focus on "Show image" a 2 px solid ring is drawn round the whole switch, the box that has focus and takes the press, in normal colours and forced'].join('; '));
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 3, hand-over 266's finding 4): each of the scene panel's nine controls is met by Tab down
+      // the page, by its id, and Shift+Tab from the last meets each of the others in turn, by its id, back up to the
+      // first (reach by the keyboard; what each key does on a control is keyboard-task's). Where each stands as it
+      // takes focus is read too and fails 2.1.1, but claims nothing for 2.4.12: the catalogue lists only the focus
+      // method for 2.4.12, which reads the declared states, and tools/a11y-run.mjs refuses a journey that claims it.
+      // No panel control is left part under the window's edge by
+      // the scroll its own focus makes. In the shell, at the run's own window, Tab from the top of the page to the
+      // panel's last control, "Frames a second", then Shift+Tab back to its first: each of the panel's controls, as
+      // it takes focus, lies whole inside the window with 4 px to spare at the top and the bottom, the room a ring
+      // drawn outside it takes. (The browser scrolls by whole pixels: before the panel's scroll margin the control at
+      // the fold kept a third of a pixel under it.) A planted fault (no scroll margin) turns it red alone.
+      name: 'panel-focus-clear-of-the-fold',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const met = new Set();
+        const look = () => page.evaluate(() => { const e = document.activeElement; const r = e.getBoundingClientRect(); return { id: e.id, top: r.top, bottom: r.bottom, high: innerHeight }; });
+        const judge = (at, way) => {
+          if (!/^(background|clock|export)-/.test(at.id)) return;
+          met.add(at.id);
+          if (at.top < 4 || at.bottom > at.high - 4) wrong.push(`${way}, #${at.id} took focus at ${at.top.toFixed(2)} to ${at.bottom.toFixed(2)} px in a window ${at.high} px high: not whole inside it with 4 px to spare`);
+        };
+        let at = { id: '' };
+        for (let i = 0; i < 80 && at.id !== 'export-frame-rate'; i += 1) { await tab(); at = await look(); judge(at, 'by Tab'); }
+        if (at.id !== 'export-frame-rate') wrong.push('Tab from the top of the page never met "Frames a second"');
+        // 2.1.1: each of the nine met by Tab, by its id, not only how many.
+        for (const id of PANEL_AT_REST) if (!met.has(id)) wrong.push(`Tab from the top of the page to "Frames a second" never met #${id}`);
+        const back = [];
+        for (let i = 0; i < 20 && at.id !== 'background-show-image'; i += 1) { await tab(true); at = await look(); judge(at, 'by Shift+Tab'); back.push(at.id); }
+        // 2.1.1: each step back by Shift+Tab, by its id: from "Frames a second" the other eight in turn.
+        const steps = [...PANEL_AT_REST].reverse().slice(1);
+        if (JSON.stringify(back) !== JSON.stringify(steps)) wrong.push(`Shift+Tab from "Frames a second" met ${JSON.stringify(back)}, not the panel's other controls in turn back to its first, ${JSON.stringify(steps)}`);
+        if (met.size < 9) wrong.push(`${met.size} of the panel's controls took focus (${[...met].join(', ')}), not its nine`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls is met by Tab down the page, and Shift+Tab from the last meets each of the others in turn back to the first; each, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 3, hand-over 266's finding 7): the Fixed length field's hand-over. The field is shown only
+      // while the scene's length is fixed, so it can go while it holds focus; then focus goes to "Scene length", the
+      // control that says why, never to the page. With focus in the field no key of the editor's undoes the choice
+      // (a typing field keeps every chord but Open project, as stage 1's rename field does: CORE-12.A14), so the one
+      // way it goes under focus is another project opened under it. A project with a fixed length opened; Tab from
+      // "Scene length" puts focus in the field, which reads the project's 1200000; Undo's chord there, with nothing
+      // typed, leaves the field, its value, the choice and focus as they were; then Open project's chord and the
+      // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
+      // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
+      // planted fault (no hand-over as the field goes) turns it red alone.
+      // The scene panel's ten targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
+      // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
+      // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
+      // the journey that opens a project with a fixed length, so all ten are there: the switch "Show image", the
+      // sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start"
+      // and "Hold at end", the fields "Width" and "Height" and the slider "Frames a second". With that project
+      // open, at the run's own window and at 320 px wide, each brought into view: the panel's sections hold those
+      // ten targets and no other, each one's own box is 44 px or more both ways, and a press at its centre lands on
+      // it. A planted fault (the kit's field at Carbon's default size, 40 px) turns it red alone.
+      name: 'fixed-length-hand-over',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const FIELD = '#clock-fixed-length';
+        const LENGTH = '#clock-length';
+        const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's ten targets, the Fixed
+        // length field among them, measured before the hand-over is walked.
+        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        const window0 = page.viewportSize();
+        const read = [];
+        for (const wide of [window0.width, 320]) {
+          await page.setViewportSize({ width: wide, height: window0.height });
+          await twoFrames(page);
+          const met = await page.evaluate((sel) => [...document.querySelectorAll('.panel__section')].flatMap((s) => [...s.querySelectorAll(sel)]).map((e) => {
+            e.scrollIntoView({ block: 'center' });
+            const r = e.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
+          }), TARGET);
+          const where = `at ${wide} px wide`;
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
+          for (const t of met) {
+            if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
+            if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
+          }
+          const least = met.reduce((a, b) => (Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a), met[0]);
+          if (least) read.push(`${where} the smallest #${least.id}, ${Math.round(least.w)} by ${Math.round(least.h)} px`);
+        }
+        await page.setViewportSize(window0);
+        await page.locator(LENGTH).focus();
+        await tab();
+        const inField = await at();
+        if (inField.focus !== 'clock-fixed-length' || inField.field !== String(LONG_MS) || inField.length !== 'fixed') wrong.push(`Tab from "Scene length" read ${JSON.stringify(inField)}: not focus in the Fixed length field, reading ${LONG_MS}, with the length fixed`);
+        await page.keyboard.press(UNDO);
+        await twoFrames(page);
+        const undone = await at();
+        if (JSON.stringify(undone) !== JSON.stringify(inField)) wrong.push(`Undo's chord in the field, with nothing typed, read ${JSON.stringify(undone)}: the field keeps every chord but Open project, so nothing should have changed`);
+        const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+        await page.keyboard.press(OPEN_KEY);
+        const c = await chooser;
+        if (!c) wrong.push('Open project\'s chord, pressed in the field, opened no file chooser');
+        else {
+          await c.setFiles(await projectFile());
+          const gone = await page.waitForFunction((f) => !document.querySelector(f), FIELD, { timeout: 6000 }).then(() => true, () => false);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          if (!gone || asked) wrong.push(`with the journeys' project chosen the Fixed length field ${gone ? 'went' : 'stayed'} and ${asked} question(s) showed: not gone, unasked`);
+          const after = await at();
+          if (after.focus !== 'clock-length' || after.length !== 'from content') wrong.push(`as the field went, focus was on "${after.focus}" and "Scene length" read ${JSON.stringify(after.length)}: not on "Scene length", reading "from content"`);
+          await tab();
+          const next = await at();
+          if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-270, option A): a refusal in the scene panel's number fields and its choice
+      // is marked on its control and described in words shown under it, and those words can be read. Not the whole
+      // panel's: the switch "Show image", refused as the choice is here, stays as it was and showed no words at all
+      // (FINDING-271, a fault of the kit's switch, since mended): it is panel-switch-refusal-shown's, not covered here.
+      // The words' ink is measured too and fails 3.3.1,
+      // but claims nothing for 1.4.6: the catalogue lists only axe and the contrast method for it, neither of which
+      // meets a refused control (no declared state shows one), and tools/a11y-run.mjs refuses a journey that claims
+      // it. A project with a fixed length opened, so the panel's three number fields are shown, "Fixed length
+      // (milliseconds)", "Width (pixels)" and "Height (pixels)"; the panel's sections hold those three typing fields
+      // and no other. In each, the whole number past its lower end is typed and entered: the field is marked
+      // aria-invalid and the element its aria-errormessage names shows the range's words under it. The colour the
+      // page computes for those words, over the background colours of the boxes they stand in (INK; here the page's
+      // white), is at 7:1 or more, and their glyphs are filled with that colour and no other
+      // (-webkit-text-fill-color), in normal colours. With colours forced, in a light and a dark system scheme, the
+      // words are still shown, read the same, are at 7:1 on the forced background (forcedInk) and their colour is the
+      // system's own text colour, CanvasText as the page reads it in that scheme, not a colour of the page's. Escape
+      // then gives the field the value it held, with no error, before the next is tried. Each field is measured
+      // itself. The choice "Scene length" can be refused too, by a pick made while another change is held open: the
+      // pointer is pressed and held on the slider "Tint" (a slider's drag holds its edit open), Tab twice meets
+      // "Scene length", and "From content" is picked by the keyboard (ArrowUp, and where that opens the system's own
+      // list, the letter F): the choice still reads "Fixed length", is marked aria-invalid, and the element its
+      // aria-describedby names (Carbon's tie for a select) shows GESTURE_OPEN under it; those words are measured as
+      // the fields' are, and the pointer let go. Not a reading of the pixels: a picture behind the words or a box
+      // drawn over them is not seen, and with colours forced the glyphs' fill is not read (the page computes it from
+      // the unforced colour there). Planted faults each turn it red alone: the fields' rule left out (Carbon's
+      // #da1e28, 5.00:1, under 7:1 in normal colours); the rule on one field only; the rule keeping its own colour
+      // with colours forced (forced-color-adjust: none); the words filled with another colour than the one measured;
+      // the choice's rule left out.
+      name: 'panel-field-error-ink',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, tab, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        const fields = PANEL.filter((s) => s.kind === 'field');
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
+        // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
+        // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
+        // there, read from a bare span coloured CanvasText, put on the page and taken off again in the one reading.
+        const forcedWords = async (what, words, range) => {
+          const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+          const short = [], seen = [];
+          try {
+            for (const scheme of ['light', 'dark']) {
+              await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+              const m = (await words.count()) ? await words.first().evaluate((e) => {
+                const probe = document.createElement('span');
+                probe.style.color = 'CanvasText';
+                document.body.append(probe);
+                const system = getComputedStyle(probe).color;
+                probe.remove();
+                const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                return { shown: r.width > 1 && r.height > 1 && c.visibility !== 'hidden', text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), ink: c.color, system };
+              }) : null;
+              if (!m || !m.shown || m.text !== range) short.push(`with colours forced (${scheme}), ${what} read ${JSON.stringify(m)}: not shown, reading ${JSON.stringify(range)}`);
+              else if (m.ink !== m.system) short.push(`with colours forced (${scheme}), ${what} is drawn in ${m.ink}, not the system's text colour, ${m.system}`);
+              else seen.push(`forced ${scheme}: in the system's text colour, ${m.system}`);
+            }
+          } finally {
+            await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+          }
+          return { short, seen };
+        };
+        // Refusal words, shown and reading `text`, measured: the computed colour at 7:1 (inkChecks), the glyphs
+        // filled with that colour and no other, then with colours forced (forcedInk, forcedWords).
+        const measure = async (what, words, text) => {
+          const ink = await inkChecks([[what, words, null, 7]]);
+          const drawn = await words.first().evaluate((e) => { const c = getComputedStyle(e); return { colour: c.color, fill: c.getPropertyValue('-webkit-text-fill-color') }; });
+          const fill = drawn.fill === drawn.colour ? [] : [`${what} has its glyphs filled with ${drawn.fill || 'no colour the page gives'} (-webkit-text-fill-color), not with its colour, ${drawn.colour}, the one measured: the words are drawn in another colour`];
+          const forced = await forcedInk(page, [[what, words, null, 7]]);
+          const system = await forcedWords(what, words, text);
+          wrong.push(...ink.short, ...fill, ...forced.short, ...system.short);
+          read.push(`${ink.read.join(', ')} in normal colours${fill.length ? '' : `, the glyphs filled with it (${drawn.fill})`}; ${forced.read.join('; ')}; ${system.seen.join('; ')}`);
+        };
+        for (const s of fields) {
+          if (!typing.includes(s.id)) { wrong.push(`the field "${s.label}" is not on the page, so its error's ink was not measured`); continue; }
+          const held = (await fieldReads(page, s.id))?.value;
+          await typeOver(page, s.id, s.past[0]);
+          await page.keyboard.press('Enter');
+          const got = await fieldReads(page, s.id);
+          if (!got?.invalid || !got.tied || got.error !== s.range || !got.under) { wrong.push(`${JSON.stringify(s.past[0])} entered in "${s.label}" read ${JSON.stringify(got)}: not marked aria-invalid with ${JSON.stringify(s.range)} shown under it by the element its aria-errormessage names, so the words' ink was not measured`); continue; }
+          await measure(`the error under "${s.label}"`, page.locator(`[id="${got.tied}"]`), s.range);
+          await page.keyboard.press('Escape');
+          const back = await fieldReads(page, s.id);
+          if (!back || back.value !== held || back.invalid || back.error) wrong.push(`Escape after the refusal in "${s.label}" read ${JSON.stringify(back)}: not the value it held, ${JSON.stringify(held)}, with no error`);
+        }
+        // The choice, refused by a pick made while a slider's drag is held (the comment over this journey).
+        const LENGTH = PANEL.find((s) => s.kind === 'choice');
+        const choiceReads = () => page.evaluate(([id, text]) => {
+          const e = document.getElementById(id);
+          if (!e) return null;
+          const box = e.getBoundingClientRect();
+          const tied = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).filter((i) => { const x = document.getElementById(i), r = x?.getBoundingClientRect(); return !!x && r.width > 1 && r.height > 1 && getComputedStyle(x).visibility !== 'hidden' && (x.textContent ?? '').replace(/\s+/g, ' ').trim() === text && r.top >= box.bottom - 1; });
+          return { value: e.value, invalid: e.getAttribute('aria-invalid') === 'true', describedBy: e.getAttribute('aria-describedby'), tied: tied[0] ?? null, focus: document.activeElement === e };
+        }, [LENGTH.id, GESTURE_OPEN]);
+        const tint = page.locator('#background-tint');
+        await tint.scrollIntoViewIfNeeded();
+        const press = await centreOf(tint);
+        await pointer.down(press.x, press.y);
+        try {
+          await tab();
+          await tab();
+          if (!(await focusOn(page, `#${LENGTH.id}`))) wrong.push(`with the pointer held on "Tint", Tab twice met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "${LENGTH.label}"`);
+          else {
+            await page.keyboard.press('ArrowUp');
+            if (!(await choiceReads())?.invalid) await page.keyboard.press('f');
+            const got = await choiceReads();
+            if (!got || got.value !== 'fixed' || !got.invalid || !got.tied || !got.focus) wrong.push(`"From content" picked in "${LENGTH.label}" by the keyboard while the pointer was held on "Tint" read ${JSON.stringify(got)}: not still "fixed", marked aria-invalid, with ${JSON.stringify(GESTURE_OPEN)} shown under it by an element its aria-describedby names, and focus kept, so the words' ink was not measured`);
+            else await measure(`the error under "${LENGTH.label}"`, page.locator(`[id="${got.tied}"]`), GESTURE_OPEN);
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a refused value in each of the scene panel's three number fields, and a pick refused in "${LENGTH.label}" while a slider's drag is held, is marked on its control (aria-invalid) and described in words shown under it, which Escape takes away from a field with its held value back; the colour computed for the words is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour (the switch's refusal, FINDING-271, is panel-switch-refusal-shown's, not covered here): ${read.join(' | ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-269, option A; the owner's answer, 8 Dec 2026, "Drop it on open
+      // (Recommended)"): text typed in one of the scene panel's number fields, and a refusal shown for it, are for the
+      // project they were typed for. When another project is opened under the field they are given up, as Escape gives
+      // them up: the field shows the opened project's value, leaving it enters nothing, and the open is said as any
+      // open is, with focus left where it was. Before, the text stayed, read as the opened project's, and leaving the
+      // field entered it into that project.
+      // Two projects with a fixed length, so the panel's three number fields are shown under both: the long one
+      // (1200000 ms, 1920 by 1080) and the same with each of the three values another (3000 ms, 1280 by 720). Each
+      // field is walked itself, twice, with focus in it and Open project's chord pressed there (a typing field keeps
+      // every chord but that one: CORE-12.A14). (1) 1500 typed and not entered, a value every one of the fields takes
+      // and neither project holds; the project that is open chosen again (a copy: the field's value is the very one
+      // held before, so nothing but the opening tells the page to draw it again). (2) "abc" entered, refused: the
+      // field is marked aria-invalid and NOT_A_NUMBER is shown under it by the element its aria-errormessage names;
+      // then the other project chosen. After each open: no question is asked (nothing was changed); all three fields
+      // read the opened project's values, none marked, none with words under it; Tab meets the control after the
+      // field, and the three still read the same; then, focus taken off, Undo's chord, and the status region is waited
+      // empty: it said "Project opened" and nothing after (an entry undone says "Undo"), and the three fields still
+      // read the same. (3) The path with focus elsewhere: in each field the whole number past its upper end typed and
+      // Tab pressed, so leaving refuses it with the range's words and keeps the text; with all three so marked, the
+      // first project chosen by the button "Open project": no question, all three read its values, unmarked, and
+      // Undo's chord again finds nothing.
+      // 3.3.1 is what it claims, earned at (2) and (3): each refusal is marked and worded where it is made, and no
+      // mark or words of a project that is gone stand on a field of the one opened, which would name as in error an
+      // item that is not. Walk (1) has no error in it: what the fields read there, that leaving enters nothing and
+      // that Undo finds nothing fail 3.3.1 too, having no row of their own.
+      // The status region and focus are read at each open and fail 3.3.1, but claim nothing for 4.1.3: the region,
+      // quiet before the open, said "Project opened" and nothing else by the time it was read, and focus was where it
+      // was, in the field (or on "Open project" in (3)). The catalogue does list this method for 4.1.3, but no fault
+      // of this finding can turn the saying red (a stale entry says nothing until Undo); only the focus has a plant,
+      // so as evidence of status messages it is too thin to be credited (fields-and-status holds 4.1.3).
+      // Not covered: New project and a recovered project, which the page does not offer yet; a project the page
+      // refuses to open, which replaces nothing (walked: the text stays, as it should); and that an edit, an Undo and
+      // a Redo elsewhere keep the text (unit tests hold it: ScenePanel.test.ts, controls.test.ts; a fault there, each
+      // step taken for an opening, leaves this journey green). Planted faults each turn it red alone: the rule out of
+      // the kit's field; the field not drawn again at an opening (red at (1) only, where the value is the same); one
+      // field's setting naming no opening (red for that field alone); the field made anew at each opening (the text
+      // goes, and focus with it: red on the focus alone).
+      name: 'panel-field-text-on-open',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [], status = [];
+        const fields = PANEL.filter((s) => s.kind === 'field');
+        const TYPED = '1500';
+        const AFTER = { 'clock-fixed-length': 'clock-hold-at-start', 'export-width': 'export-height', 'export-height': 'export-frame-rate' };
+        const long = await projectFile(undefined, false, true);
+        // The other project: the long one at 1280 by 720, its fixed length made 3000 in the saved text (one
+        // replacement, which throws if the words have moved), zipped again as projectFile zips.
+        const zipped = await projectFile(undefined, false, true, { width: 1280, height: 720 });
+        const zip = await process.getBuiltinModule('node:module').createRequire(`${process.env.A11Y_ROOT || process.cwd()}/package.json`)('jszip').loadAsync(zipped.buffer);
+        const saved = await zip.file('project.json').async('string');
+        const was = `"fixedLengthMs":${LONG_MS},`;
+        if (saved.split(was).length !== 2) throw new Error(`the long project no longer reads ${was} once`);
+        zip.file('project.json', saved.replace(was, '"fixedLengthMs":3000,'));
+        const LONG = { name: 'the long project', file: long, values: { 'clock-fixed-length': String(LONG_MS), 'export-width': '1920', 'export-height': '1080' } };
+        const OTHER = { name: 'the other project', file: { ...zipped, name: 'other.zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) }, values: { 'clock-fixed-length': '3000', 'export-width': '1280', 'export-height': '720' } };
+        for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
+        if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
+        const heard = await hear(page);
+        const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
+        // Each of the three fields as the page draws it, against `project`'s values: its text, no mark, no words.
+        const reads = async (project, when) => {
+          for (const s of fields) {
+            const got = await fieldReads(page, s.id);
+            if (!got || got.value !== project.values[s.id] || got.invalid || got.error) wrong.push(`${when}, "${s.label}" read ${JSON.stringify(got && { value: got.value, invalid: got.invalid, error: got.error })}: not ${project.name}'s ${project.values[s.id]}, unmarked, with no words under it`);
+          }
+        };
+        // `press` opens `project` (false if no chooser opened); the status region is quiet before it, so its "Project
+        // opened" is written at once and is new. Then the status and focus (no row of their own), and the fields.
+        const opens = async (project, press, focusWanted, when) => {
+          if (!(await quiet(page))) status.push(`before ${when} the status region did not empty`);
+          const from = (await heard()).length;
+          if (!(await press(project.file))) { wrong.push(`${when}: no file chooser opened`); return null; }
+          const said = await saysOpened(page);
+          await twoFrames(page);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          if (asked) wrong.push(`${when}, "Replace your route?" was asked: something had been changed`);
+          const words = (await heard()).slice(from), focus = await focused();
+          if (!said || JSON.stringify(words) !== JSON.stringify([OPENED])) status.push(`${when}, the status region said ${JSON.stringify(words)}, not "${OPENED}" alone`);
+          if (focus !== focusWanted) status.push(`${when}, focus was on "${focus}", not left on "${focusWanted}"`);
+          await reads(project, when);
+          return { from, focus };
+        };
+        // Focus taken off, Undo's chord, the status region waited empty: nothing was said after "Project opened", so
+        // no entry was made and none undone; the fields as they were.
+        const undoFindsNothing = async (project, from, when) => {
+          await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+          await page.keyboard.press(UNDO);
+          if (!(await quiet(page))) wrong.push(`${when}, after Undo's chord the status region did not empty`);
+          const words = (await heard()).slice(from);
+          if (JSON.stringify(words) !== JSON.stringify([OPENED])) wrong.push(`${when}, with the field left and Undo's chord pressed, the status region had said ${JSON.stringify(words)}: more than "${OPENED}", so an entry was made of text typed for the project that is gone`);
+          await reads(project, `${when}, after Undo's chord`);
+        };
+        const byChord = async (file) => {
+          const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+          await page.keyboard.press(OPEN_KEY);
+          const c = await chooser;
+          if (c) await c.setFiles(file);
+          return c !== null;
+        };
+        // After an open under the field: Tab leaves it for the control after it, and nothing is entered.
+        const leaves = async (s, project, at, when) => {
+          if (!at) return;
+          if (at.focus === s.id) {
+            await tab();
+            const next = await focused();
+            if (next !== AFTER[s.id]) wrong.push(`${when}, Tab from "${s.label}" met "${next}", not "${AFTER[s.id]}"`);
+          }
+          await twoFrames(page);
+          await reads(project, `${when}, the field left`);
+          await undoFindsNothing(project, at.from, when);
+        };
+        let now = LONG;
+        for (const s of fields) {
+          if (!typing.includes(s.id)) { wrong.push(`the field "${s.label}" is not on the page, so it was not walked`); continue; }
+          // (1) Text typed and not entered; the project that is open chosen again under it.
+          await typeOver(page, s.id, TYPED);
+          const typed = await fieldReads(page, s.id);
+          if (!typed?.focus || typed.value !== TYPED || typed.invalid) wrong.push(`${TYPED} typed in "${s.label}" read ${JSON.stringify(typed)}: not that text, unmarked, with focus in the field`);
+          let when = `with ${TYPED} typed in "${s.label}" and ${now.name} opened again under it by Open project's chord`;
+          await leaves(s, now, await opens(now, byChord, s.id, when), when);
+          // (2) Text entered and refused; the other project chosen under it.
+          await typeOver(page, s.id, 'abc');
+          await page.keyboard.press('Enter');
+          const refused = await fieldReads(page, s.id);
+          if (!refused?.focus || refused.value !== 'abc' || !refused.invalid || !refused.tied || refused.error !== NOT_A_NUMBER || !refused.under) wrong.push(`"abc" entered in "${s.label}" read ${JSON.stringify(refused)}: not kept, marked aria-invalid, with ${JSON.stringify(NOT_A_NUMBER)} shown under it by the element its aria-errormessage names, and focus in the field`);
+          now = now === LONG ? OTHER : LONG;
+          when = `with "abc" refused in "${s.label}" and ${now.name} opened under it by Open project's chord`;
+          await leaves(s, now, await opens(now, byChord, s.id, when), when);
+        }
+        // (3) Focus elsewhere: each field left with a value past its range, refused and kept; then the button.
+        for (const s of fields) {
+          if (!typing.includes(s.id)) continue;
+          await typeOver(page, s.id, s.past[1]);
+          await tab();
+          // CORE-12 stage 3 (FINDING-270's second point): each refusal is now said in the status region and held there
+          // for the queue's 2 s, so three in a row outlast `opens`'s wait for quiet; each saying is let end here, so
+          // the region is quiet before the open, as before (panel-field-error-announced hears the saying itself).
+          await quiet(page);
+        }
+        for (const s of fields) {
+          const got = await fieldReads(page, s.id);
+          if (!got || got.value !== s.past[1] || !got.invalid || !got.tied || got.error !== s.range || !got.under) wrong.push(`${s.past[1]} typed in "${s.label}" and the field left read ${JSON.stringify(got)}: not kept, marked aria-invalid, with ${JSON.stringify(s.range)} shown under it by the element its aria-errormessage names`);
+        }
+        const from = now;
+        now = now === LONG ? OTHER : LONG;
+        const when = `with a value past its range refused in each field of ${from.name} and ${now.name} opened by the button`;
+        const at = await opens(now, (file) => choose(page, file), OPEN.slice(1), when);
+        if (at) await undoFindsNothing(now, at.from, when);
+        wrong.push(...status);
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `in each of the scene panel's three number fields, ${TYPED} typed and not entered, and "abc" entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), is given up when another project is opened under the field by Open project's chord, the same project again or one with other values: no question is asked, the three fields read the opened project's values, none marked and none with words under it, Tab leaves the field for the control after it and enters nothing, and Undo's chord then finds nothing; so too with focus elsewhere: a value past its range, refused in each field as it was left (the range's words under it), goes from all three when a project is opened by the button; held with no row of its own: at each of the seven opens the status region, quiet before it, said "${OPENED}" and nothing else, and focus was left where it was, in the field for Open project's chord, on "Open project" for the button`);
+      },
+    },
+    {
+      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's ten controls by the pointer, each by its id, each walked as
+      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): the nine
+      // at rest on a fresh shell each, then the tenth, Fixed length, with a project whose length is fixed (its open a
+      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets the nine
+      // among the shell's controls and leaves them to this journey. 2.5.2: the switch acts on the up only and one Undo
+      // turns it back; the three number fields change nothing by a press; the choice is reached by a press (focus on
+      // it) and changed by none, its list and a choice in it being the browser's own and not driven, so no choice by
+      // the pointer is claimed; each slider's press held and dragged is abandoned by Escape before the release with no
+      // undo step, and a drag of its thumb released off it is one undo step (both remedies keys, as the timeline's).
+      // 2.5.7: each of the five sliders, a drag of a thumb along a track, has a single-pointer way with the same
+      // result, a whole press on its track at 70 %, no drag, within two pixels' worth of the drag's value there; its
+      // keys are keyboard-task's and are not credited here. Planted faults each turn one row red alone: the switch
+      // turned on the down (2.5.2), one slider's track press doing nothing (2.5.7, that slider alone), one field
+      // committing on the down (2.5.2, that field alone); the reviewer's R30 to R34 (PROBE-271/REVIEW-pointer.md).
+      // Run under the mouse only: no tool runs the touch project today.
+      name: 'panel-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2', '2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const problems = [], found = [], drags = new Map();
+        const walk = async (id, where) => {
+          const name = await named(page.locator(`#${id}`));
+          const walked = await panelPointer(page, pointer, id, () => open('shell'));
+          if (walked.bad.length) problems.push(`${name}: ${walked.bad.join('; ')}`);
+          else found.push(`${name}${where} (${walked.done})`);
+          if (walked.drag) drags.set(id, { name, ...walked.drag });
+        };
+        for (const id of PANEL_AT_REST) {
+          await open('shell');
+          if (!(await page.locator(`#${id}`).isVisible())) { problems.push(`#${id} is not shown in the shell`); continue; }
+          await walk(id, '');
+        }
+        const fixedId = PANEL.find((s) => s.fixed).id;
+        await open('shell');
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) problems.push(`the project with a fixed length did not open, so #${fixedId} was not walked`);
+        else await walk(fixedId, ', shown with a fixed length');
+        const dragWrong = PANEL_SLIDERS.map((id) => (!drags.has(id) ? `#${id}: not walked` : drags.get(id).ok ? '' : `${drags.get(id).name}: ${drags.get(id).text}`)).filter(Boolean);
+        record('2.5.7', !dragWrong.length, dragWrong.length ? dragWrong.join('; ') : `the scene panel's five sliders, each a drag of its thumb along its track, each with a single-pointer way with the same result: ${PANEL_SLIDERS.map((id) => `${drags.get(id).name} (${drags.get(id).text})`).join('; ')}`);
+        const ok = !problems.length && found.length === PANEL.length;
+        record('2.5.2', ok, ok ? `the scene panel's ${found.length} controls, each by its id: ${found.join('; ')}` : problems.join('; ') || `${found.length} of the panel's ${PANEL.length} controls walked`);
+      },
+    },
+    {
+      // CORE-12 stage 3 (3.3.1, 4.1.3; FINDING-270's second point, the owner's "Announce it, as stage 1 does
+      // (Recommended)"): a scene panel number field's refusal is described and said. A project with a fixed length
+      // opened, so the panel's three number fields are shown, and the status region let come back to empty. A watcher
+      // on the page writes down every text put into a live region (LIVE: the status region, any alert, anything
+      // aria-live), so a doubled saying shows. In each field ("Fixed length (milliseconds)", "Width (pixels)",
+      // "Height (pixels)"): the whole number past its lower end typed and entered. The field is marked aria-invalid,
+      // the range's words are shown under it, its aria-describedby names the element that shows them and its computed
+      // accessible description holds them; the status region says those very words, focus staying in the field. Once
+      // the region is empty again, Tab leaves the field with the same text, refused again with the same words still
+      // shown: nothing at all is said, in those words or any other (the assumption 272's coordinator wrote for the
+      // owner's answer: a refusal is said as it begins, or when its words change). Then a value the field takes,
+      // entered: the field is no longer marked, the words are gone from under it and from its description, and nothing
+      // is said after it (the status message itself times out with the queue's hold, as stage 1's does, and the
+      // region is required empty within 5 s of the refusal). In all, each field's live regions written exactly once:
+      // the refusal's words, into the status region; any other text, or the words again, fails 4.1.3 with its words.
+      // 3.3.1: the error is identified, in text, to whoever reads the field's description. 4.1.3: it is said in the
+      // status region without moving focus. A field not refused or not taking a good value fails both; not described
+      // fails 3.3.1; not said, or said twice, fails 4.1.3. Planted faults each turn it red alone (PROBE-272/plants):
+      // the description left out (3.3.1); the status message left out (4.1.3); the refusal said again each time the
+      // same text is refused (4.1.3); the repeated refusal said in other words (4.1.3; the cold review's R1).
+      name: 'panel-field-error-announced',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record, expect }) => {
+        await open('shell');
+        const wrong = [], told = [], described = [], said1 = [];
+        if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the open');
+        // Every text put into a live region, in order, with whether that region is the status region.
+        await page.evaluate(([live, st]) => {
+          window.__heard = [];
+          const last = new WeakMap();
+          new MutationObserver(() => {
+            for (const n of document.querySelectorAll(live)) {
+              const text = (n.textContent ?? '').replace(/\s+/g, ' ').trim();
+              if (last.get(n) !== text) { last.set(n, text); if (text) window.__heard.push({ status: n.matches(st), text }); }
+            }
+          }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+        }, [LIVE, STATUS]);
+        const heard = () => page.evaluate(() => window.__heard.splice(0));
+        // The texts the field's aria-describedby names, joined, as the page shows them.
+        const describedBy = (id) => page.evaluate((i) => (document.getElementById(i)?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((d) => (document.getElementById(d)?.textContent ?? '').replace(/\s+/g, ' ').trim()).join(' '), id);
+        for (const s of PANEL.filter((f) => f.kind === 'field')) {
+          const field = page.locator(`#${s.id}`), words = s.range, bad = s.past[0];
+          const holds = new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+          const problems = [], undescribed = [], unsaid = [];
+          await heard();
+          await typeOver(page, s.id, bad);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const refused = await fieldReads(page, s.id), by = await describedBy(s.id);
+          const inDescription = await expect(field).toHaveAccessibleDescription(holds, { timeout: 1000 }).then(() => true, () => false);
+          const saidIt = await comesToWords(page, words);
+          if (!refused?.invalid || refused.error !== words || !refused.focus) problems.push(`${bad} entered read ${JSON.stringify(refused)}: not marked aria-invalid with ${JSON.stringify(words)} shown under it and focus kept`);
+          if (!by.includes(words) || !inDescription) undescribed.push(`refused, its aria-describedby names ${JSON.stringify(by)} and its accessible description ${inDescription ? 'holds' : 'does not hold'} the words shown, ${JSON.stringify(words)}`);
+          if (!saidIt) unsaid.push(`refused, the status region read ${JSON.stringify(await said(page))}, never ${JSON.stringify(words)}`);
+          if (!(await quiet(page))) unsaid.push('the status region did not come back to empty after the refusal');
+          // What the refusal wrote, up to here: its words once, into the status region, and nothing else.
+          const first = await heard(), ours = first.filter((h) => h.text === words);
+          if (ours.length !== 1 || !ours[0].status) unsaid.push(`the words were written into a live region ${ours.length} times (${JSON.stringify(ours)}), not once into the status region`);
+          const besides = first.filter((h) => h.text !== words || !h.status);
+          if (besides.length) unsaid.push(`with the refusal, a live region also said ${JSON.stringify(besides)}`);
+          await page.keyboard.press('Tab');
+          await page.waitForTimeout(600);
+          // Refused again with the same words still shown: nothing at all is said, in those words or any other.
+          const onLeaving = await heard();
+          if (onLeaving.length) unsaid.push(`refused again on leaving, a live region said ${JSON.stringify(onLeaving)}: not nothing`);
+          const again = await fieldReads(page, s.id);
+          if (!again?.invalid || again.error !== words || again.focus) problems.push(`Tab with ${bad} still in it read ${JSON.stringify(again)}: not left, refused with the same words`);
+          await typeOver(page, s.id, s.good);
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+          const taken = await fieldReads(page, s.id), byAfter = await describedBy(s.id);
+          const cleared = await expect(field).not.toHaveAccessibleDescription(holds, { timeout: 1000 }).then(() => true, () => false);
+          if (!taken || taken.invalid || taken.error !== '' || taken.value !== s.good) problems.push(`${s.good} entered read ${JSON.stringify(taken)}: not taken with the error gone`);
+          if (byAfter.includes(words) || !cleared) undescribed.push(`taken, its aria-describedby still names ${JSON.stringify(byAfter)} or its accessible description still holds ${JSON.stringify(words)}`);
+          await page.waitForTimeout(600);
+          // The good value taken: no message of the refusal, and nothing else said, comes after it either.
+          const later = await heard();
+          if (later.length) unsaid.push(`after ${s.good} was taken, a live region said ${JSON.stringify(later)}: not nothing`);
+          // Not shown or not taken fails both rows; not described fails 3.3.1; not said, or said twice, fails 4.1.3.
+          if (problems.length || undescribed.length) wrong.push(`"${s.label}": ${[...problems, ...undescribed].join('; ')}`);
+          if (problems.length || unsaid.length) told.push(`"${s.label}": ${[...problems, ...unsaid].join('; ')}`);
+          if (!problems.length && !undescribed.length) described.push(`"${s.label}": ${bad} refused, ${JSON.stringify(words)} under it and in its description (aria-describedby); ${s.good} taken, the words gone from both`);
+          if (!problems.length && !unsaid.length) said1.push(`"${s.label}": ${bad} refused, ${JSON.stringify(words)} said once in the status region, focus kept; refused again on leaving with the same words, nothing at all said; nothing said after ${s.good} was taken`);
+          await quiet(page);
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `each refusal in the scene panel's three number fields identified in text, under the field and as its description: ${described.join('; ')}`);
+        record('4.1.3', !told.length, told.length ? told.join('; ') : `each refusal in the scene panel's three number fields said once in the one status region, focus kept, into no other live region: ${said1.join('; ')}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 3, FINDING-271, option A; the owner's "Show the words (Recommended)"): a press the kit's
+      // switch refuses is identified in words shown under it. A press is refused while another change is held open:
+      // the pointer is pressed and held on the slider "Tint" (a slider's drag holds its edit open), Shift+Tab from it
+      // meets the switch "Show image" and Space presses it. The switch must read as it did (aria-checked), focus kept;
+      // its aria-describedby must name an element reading exactly GESTURE_OPEN, and that element must be drawn: a box
+      // wider and taller than a pixel, not hidden, inside the window, under the switch. Carbon hides a bare
+      // .cds--form-requirement, so before the mending (switchLook.css) the words were in the description only. Their
+      // ink is measured as panel-field-error-ink measures the fields' (INK, inkChecks): the computed colour at 7:1 or
+      // more on what stands behind it, the glyphs filled with it and no other, in normal colours; with colours forced,
+      // light and dark (forcedInk), still drawn, still those words, at 7:1 on the forced background and in the system's
+      // own text colour (CanvasText as the page reads it there), not a colour of the page's. Then the pointer is let
+      // go. By design (SettingSwitch keeps the refusal until the next press) the words stay after the hold ends, still
+      // drawn and named, until the switch is next pressed and the press is taken: Space then changes the switch, and
+      // the words are gone from the page and from its aria-describedby. Space once more puts the switch back. The words
+      // are no live region. CORE-12 stage 4 (the owner's objection to CORE-12.A13, 10 Dec 2026, "Object: speak it
+      // (Recommended)"; SettingSwitch.tsx's pressSwitch): the refusal is now also said once in the shell's one status
+      // region, which holds the words for its queue's seconds, so "gone from the page" leaves the status region out,
+      // and the region is heard to have said the words once and nothing else (4.1.3 is not claimed here). The
+      // page's other kit switch, Help's "Single-key shortcuts", cannot be refused: Help passes it no problem and its
+      // press sets a value held for the visit, through no store that refuses (Help.tsx), and Help is a modal dialog,
+      // so no slider can be held under it; it is not walked here. Not a reading of the pixels, as panel-field-error-ink
+      // says of its own. Planted faults each turn it red alone (PROBE-272/plants): the rule that shows the words taken
+      // out (05; display: none, 0 by 0); the words in Carbon's #da1e28 (06; 5.00:1, under 7:1).
+      // CORE-12 stage 3 (272's cold review 2, must-fix): a box and a colour are not words that can be read, so the
+      // words are also read as legible (legible, below), in normal colours and with colours forced, light and dark:
+      // at three points across each line of their text (a Range's client rects) the topmost element is the words or
+      // within them, so nothing lies over them and nothing clips them there; each line lies inside the words' own box
+      // and the window (text-indent cannot push it out); no ancestor whose overflow is not visible cuts their box, and
+      // no clip-path is set on them or above them; neither ::before nor ::after draws content of theirs (a layer of
+      // their own over the glyphs hit-tests as the words); their font size is at least Carbon's form-requirement size
+      // as the page draws it (a bare .cds--form-requirement put on the page and taken off: 12 px). The reviewer's
+      // injections each turn it red (PROBE-272/plants/07-result.txt): an ancestor's overflow clipping the words, a
+      // clip-path, text-indent, a white ::after over them, the next block pulled over them, transparent ink, opacity
+      // 0.2, font-size 1 px.
+      name: 'panel-switch-refusal-shown',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const SW = '#background-show-image';
+        // The switch's state, focus, and each element its aria-describedby names reading the refusal's words: whether
+        // it is drawn (box, visibility, inside the window, under the switch), and how many elements the page holds
+        // with those words at all.
+        const switchReads = () => page.evaluate(([sel, text]) => {
+          const e = document.querySelector(sel);
+          if (!e) return null;
+          const box = e.closest('.rp-switch')?.getBoundingClientRect() ?? e.getBoundingClientRect();
+          const words = (x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const ties = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)).filter((x) => !!x && words(x) === text);
+          const x = ties[0];
+          const r = x?.getBoundingClientRect(), c = x ? getComputedStyle(x) : null;
+          return {
+            checked: e.getAttribute('aria-checked'), focus: document.activeElement === e, describedBy: e.getAttribute('aria-describedby'),
+            named: x ? x.id : null,
+            drawn: !!x && r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none',
+            inWindow: !!x && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            under: !!x && r.top >= box.bottom - 1,
+            box: x ? `${Math.round(r.width)}x${Math.round(r.height)} at ${Math.round(r.left)},${Math.round(r.top)}` : null,
+            onPage: [...document.querySelectorAll('body *')]
+              .filter((n) => n.children.length === 0 && words(n) === text && !n.closest('[role=status]')).length,
+          };
+        }, [SW, GESTURE_OPEN]);
+        // Whether the words named `id` can be read where they are drawn (the comment over this journey): the
+        // shortfalls as words, and the font sizes read.
+        const legible = (id) => page.evaluate((i) => {
+          const e = document.getElementById(i);
+          if (!e) return { short: ['not on the page'], size: null, least: null };
+          const short = [], box = e.getBoundingClientRect(), c = getComputedStyle(e);
+          const bare = document.createElement('p');
+          bare.className = 'cds--form-requirement';
+          document.body.append(bare);
+          const least = parseFloat(getComputedStyle(bare).fontSize);
+          bare.remove();
+          const size = parseFloat(c.fontSize);
+          if (!(size >= least)) short.push(`their font size is ${c.fontSize}, under Carbon's form-requirement size as the page draws it, ${least}px`);
+          for (const pseudo of ['::before', '::after']) { const content = getComputedStyle(e, pseudo).content; if (content !== 'none' && content !== 'normal') short.push(`their ${pseudo} draws content (${content})`); }
+          for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+            const s = getComputedStyle(n), q = n.getBoundingClientRect();
+            const name = n === e ? 'the words' : `their ancestor <${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ''}${n.className && typeof n.className === 'string' ? `.${n.className.trim().split(/\s+/).join('.')}` : ''}>`;
+            if (s.clipPath !== 'none') short.push(`${name} has clip-path ${s.clipPath}`);
+            if (n !== e && (s.overflowX !== 'visible' || s.overflowY !== 'visible') && (q.left > box.left + 1 || q.top > box.top + 1 || q.right < box.right - 1 || q.bottom < box.bottom - 1)) short.push(`${name}, overflow ${s.overflowX} ${s.overflowY}, cuts their box (${Math.round(q.left)},${Math.round(q.top)} to ${Math.round(q.right)},${Math.round(q.bottom)} round ${Math.round(box.left)},${Math.round(box.top)} to ${Math.round(box.right)},${Math.round(box.bottom)})`);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (!lines.length) short.push('their text draws no line');
+          for (const r of lines) {
+            const at = `the line at ${Math.round(r.left)},${Math.round(r.top)} (${Math.round(r.width)}x${Math.round(r.height)})`;
+            if (r.left < box.left - 1 || r.top < box.top - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1) short.push(`${at} lies outside their box (${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}x${Math.round(box.height)})`);
+            if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) short.push(`${at} lies outside the window`);
+            for (const f of [0.25, 0.5, 0.75]) {
+              const x = r.left + r.width * f, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+              if (!hit || (hit !== e && !e.contains(hit))) short.push(`at ${Math.round(x)},${Math.round(y)} in ${at} the topmost element is ${hit ? `<${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}>` : 'nothing'}, not the words`);
+            }
+          }
+          return { short, size, least };
+        }, id);
+        const tint = page.locator('#background-tint');
+        await tint.scrollIntoViewIfNeeded();
+        const before = await switchReads();
+        if (!before || before.named) wrong.push(`at rest the switch "Show image" read ${JSON.stringify(before)}: not on the page, or already naming ${JSON.stringify(GESTURE_OPEN)}`);
+        const press = await centreOf(tint);
+        let refused = null;
+        const heard = await hear(page);
+        await pointer.down(press.x, press.y);
+        try {
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, SW))) wrong.push(`with the pointer held on "Tint", Shift+Tab met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Show image"`);
+          else {
+            await page.keyboard.press('Space');
+            await page.waitForTimeout(150);
+            refused = await switchReads();
+            if (!refused || refused.checked !== before?.checked || !refused.focus || !refused.named) { wrong.push(`Space on "Show image" while the pointer was held on "Tint" read ${JSON.stringify(refused)}: not left as it was (${before?.checked}), focus kept, with ${JSON.stringify(GESTURE_OPEN)} named by its aria-describedby, so the words were not measured`); refused = null; }
+            else if (!refused.drawn || !refused.inWindow || !refused.under) wrong.push(`refused, "Show image" names ${JSON.stringify(GESTURE_OPEN)} by its aria-describedby, but the words are not drawn under it inside the window: ${JSON.stringify(refused)}`);
+            else {
+              const words = page.locator(`[id="${refused.named}"]`);
+              const ink = await inkChecks([['the refusal under "Show image"', words, null, 7]]);
+              const drawn = await words.evaluate((e) => { const c = getComputedStyle(e); return { colour: c.color, fill: c.getPropertyValue('-webkit-text-fill-color') }; });
+              const fill = drawn.fill === drawn.colour ? [] : [`the refusal under "Show image" has its glyphs filled with ${drawn.fill || 'no colour the page gives'} (-webkit-text-fill-color), not with its colour, ${drawn.colour}, the one measured`];
+              const forced = await forcedInk(page, [['the refusal under "Show image"', words, null, 7]]);
+              const seenNormal = await legible(refused.named);
+              const unread = seenNormal.short.map((w) => `refused, the words under "Show image" cannot be read: ${w}`);
+              // With colours forced, light and dark: still drawn, still those words, in the system's text colour (read
+              // from a bare span coloured CanvasText, put on the page and taken off in the one reading); media put back.
+              const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+              const system = [], seen = [];
+              try {
+                for (const scheme of ['light', 'dark']) {
+                  await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+                  const m = await words.evaluate((e) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = 'CanvasText';
+                    document.body.append(probe);
+                    const canvasText = getComputedStyle(probe).color;
+                    probe.remove();
+                    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                    return { shown: r.width > 1 && r.height > 1 && c.visibility !== 'hidden', text: (e.textContent ?? '').replace(/\s+/g, ' ').trim(), ink: c.color, canvasText };
+                  });
+                  if (!m.shown || m.text !== GESTURE_OPEN) system.push(`with colours forced (${scheme}), the refusal under "Show image" read ${JSON.stringify(m)}: not shown, reading ${JSON.stringify(GESTURE_OPEN)}`);
+                  else if (m.ink !== m.canvasText) system.push(`with colours forced (${scheme}), the refusal under "Show image" is drawn in ${m.ink}, not the system's text colour, ${m.canvasText}`);
+                  else seen.push(`forced ${scheme}: in the system's text colour, ${m.canvasText}`);
+                  const seenForced = await legible(refused.named);
+                  unread.push(...seenForced.short.map((w) => `with colours forced (${scheme}), the words under "Show image" cannot be read: ${w}`));
+                }
+              } finally {
+                await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+              }
+              wrong.push(...ink.short, ...fill, ...forced.short, ...system, ...unread);
+              read.push(`refused, the switch left ${refused.checked}, the words drawn ${refused.box}, under it, legible (topmost at three points a line, unclipped, inside their box, ${seenNormal.size}px against Carbon's ${seenNormal.least}px) in normal and forced colours; ${ink.read.join(', ')} in normal colours${fill.length ? '' : `, the glyphs filled with it (${drawn.fill})`}; ${forced.read.join('; ')}; ${seen.join('; ')}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        if (refused) {
+          // The hold ended: the words stay, drawn and named, until the next press is taken.
+          await page.waitForTimeout(150);
+          const after = await switchReads();
+          if (!after || after.checked !== before?.checked || !after.named || !after.drawn) wrong.push(`with the pointer let go, "Show image" read ${JSON.stringify(after)}: not as it was with its refusal's words still drawn and named, as the page keeps them until the next press`);
+          await page.keyboard.press('Space');
+          await page.waitForTimeout(150);
+          const taken = await switchReads();
+          if (!taken || taken.checked === before?.checked || taken.named || taken.onPage || (taken.describedBy ?? '').includes('problem')) wrong.push(`Space on "Show image" with nothing held read ${JSON.stringify(taken)}: not changed with the refusal's words gone from the page and from its aria-describedby`);
+          else read.push(`the pointer let go, the words stay until the next press; Space then changed the switch to ${taken.checked} and the words went from the page and its description`);
+          await page.keyboard.press('Space');
+          // CORE-12 stage 4: said once in the status region, and nothing else said.
+          // onPage skips [role=status], so this keeps the rule that the refusal's words leave the whole page once the
+          // queue lets go (sub-chat 282's cold review).
+          if (!(await quiet(page)))
+            wrong.push('the status region still held words 5 s after the refusal: its copy of them did not go');
+          else read.push('the status region was empty again');
+          const spoken = await heard();
+          if (JSON.stringify(spoken) !== JSON.stringify([GESTURE_OPEN])) wrong.push(`the status region said `
+            + `${JSON.stringify(spoken)}, not the refusal's words once and nothing else`);
+          else read.push('the status region said the refusal\'s words once');
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : `a press of the switch "Show image" refused while a slider's drag is held leaves it as it was and is identified in words shown under it, the very words its aria-describedby names; their computed colour is at 7:1 or more on what stands behind them in normal colours, and with colours forced, light and dark, they are still shown, at 7:1, in the system's own text colour; they stay until the next press is taken, which takes them away (Help's switch cannot be refused): ${read.join(' | ')}`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, item 9): the recovery offer by the keyboard alone, from recovery-offered, as
+      // walked on the page (PROBE-275, probe-offer-2 and 4). As it opens the offer takes no focus: focus is still on
+      // the page once its rows show. Escape on a row's button does nothing to the offer (no row goes, no question,
+      // nothing said, focus stays). Each answer by its key, and focus after it where the offer's logic names
+      // (offerLogic.ts point 9, Offer.tsx point 8): Enter on the top row's "Restore", and focus on the first button of
+      // the row that took its place, the kept row's "Keep for later"; Space on that, the last row gone, and focus on
+      // "Open project" (the page's own place). Afresh, Enter on the last row's "Keep for later": focus on the row
+      // before, its "Restore". Afresh, Enter on the top row's "Discard": the question "Discard this saved session?" with
+      // focus on its "Cancel"; Escape closes it and focus is back on that row's "Discard"; asked again, Enter on
+      // "Cancel" closes it the same way, both rows kept; asked again, Tab moves on to the question's "Discard" and Enter
+      // there takes the row away, focus on the first button of the row in its place. Afresh, a listing the browser
+      // refused (the storage faults) shows "Look again", and Enter on it lists the two rows with focus on the top row's
+      // "Restore". 2.1.1: each answer done by its key; 2.1.2: Escape leaves the question, and Tab moves on inside it;
+      // 2.4.3: focus at each step as above.
+      name: 'the-offer-by-keyboard',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.1.2', '2.4.3'],
+      run: async ({ page, open, record }) => {
+        const keys = [], trap = [], order = [];
+        // Where focus is: its words ("the page" on the body), the name of the offer's row it is in, in the question or not.
+        const at = () => page.evaluate((o) => { const a = document.activeElement; const li = a?.closest(`${o} li`); return { words: !a || a === document.body ? 'the page' : (a.textContent ?? '').trim(), row: li?.querySelector('p')?.textContent ?? '', question: !!a?.closest('[role=dialog]') }; }, OFFER);
+        const comes = (words, row, question) => page.waitForFunction(([o, w, r, q]) => { const a = document.activeElement; const li = a?.closest(`${o} li`); return !!a && a !== document.body && (a.textContent ?? '').trim() === w && (li?.querySelector('p')?.textContent ?? '') === r && !!a.closest('[role=dialog]') === q; }, [OFFER, words, row, question], { timeout: 3000 }).then(() => true, () => false);
+        const focusAt = async (words, row, question, when) => { if (!(await comes(words, row, question))) order.push(`${when}: focus was on ${JSON.stringify(await at())}, not "${words}"${row ? ` in the row "${row}"` : ''}${question ? ' in the question' : ''}`); };
+        const rowsAre = async (n, when) => { if (!(await page.waitForFunction(([o, k]) => document.querySelectorAll(`${o} li`).length === k, [OFFER, n], { timeout: 5000 }).then(() => true, () => false))) keys.push(`${when}: the offer showed ${await offerRows(page)} row(s), not ${n}`); };
+        const question = page.locator(OFFER_QUESTION);
+        const asked = () => question.waitFor({ timeout: 3000 }).then(() => true, () => false);
+        // (1) No focus taken as the offer shows; Escape on a row's button does nothing to it.
+        await open('recovery-offered');
+        const first = await at();
+        if (first.words !== 'the page') order.push(`as the offer showed, focus was on ${JSON.stringify(first)}, not left on the page`);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+        await page.keyboard.press('Escape');
+        if (!(await saysNothing(page, 1000))) keys.push(`Escape on "Restore" said "${await said(page)}"`);
+        if ((await offerRows(page)) !== 2 || (await question.count())) keys.push(`Escape on "Restore" changed the offer: ${await offerRows(page)} row(s), ${await question.count()} question(s)`);
+        await focusAt(OFFER_SAYS.restore, OFFER_ROWS[0], false, 'after Escape on "Restore"');
+        // (2) Restore by Enter, then the last row kept for later by Space.
+        await page.keyboard.press('Enter');
+        await rowsAre(1, 'after Enter on "Restore"');
+        await focusAt(OFFER_SAYS.keep, OFFER_ROWS[1], false, 'after Restore');
+        await page.keyboard.press('Space');
+        await rowsAre(0, 'after Space on the last row\'s "Keep for later"');
+        if (!(await page.waitForFunction((s) => !!document.activeElement?.matches(s), OPEN, { timeout: 3000 }).then(() => true, () => false))) order.push(`after the last row was kept for later focus was on ${JSON.stringify(await at())}, not "Open project"`);
+        // (3) The last row kept for later: focus on the row before.
+        await open('recovery-offered');
+        await page.locator(offerButton(2, OFFER_SAYS.keep)).focus();
+        await page.keyboard.press('Enter');
+        await rowsAre(1, 'after Enter on the last row\'s "Keep for later"');
+        await focusAt(OFFER_SAYS.restore, OFFER_ROWS[0], false, 'after the last row was kept for later');
+        // (4) Discard's question: closed by Escape, then by "Cancel", then answered "Discard".
+        await open('recovery-offered');
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).focus();
+        for (const [how, close] of [['Escape', () => page.keyboard.press('Escape')], ['Enter on "Cancel"', () => page.keyboard.press('Enter')]]) {
+          await page.keyboard.press('Enter');
+          if (!(await asked())) { keys.push(`Enter on "Discard" asked no question (before ${how})`); continue; }
+          await focusAt(OFFER_SAYS.cancel, '', true, `as the question opened (before ${how})`);
+          await close();
+          if (!(await question.waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false))) (how === 'Escape' ? trap : keys).push(`${how} left the question open`);
+          await focusAt(OFFER_SAYS.discard, OFFER_ROWS[0], false, `after ${how} closed the question`);
+          await rowsAre(2, `after ${how} closed the question`);
+        }
+        await page.keyboard.press('Enter');
+        if (!(await asked())) keys.push('Enter on "Discard" asked no question (before its "Discard")');
+        else {
+          await page.keyboard.press('Tab');
+          if (!(await comes(OFFER_SAYS.discard, '', true))) trap.push(`Tab from "Cancel" in the question put focus on ${JSON.stringify(await at())}, not the question's "Discard"`);
+          await page.keyboard.press('Enter');
+          await rowsAre(1, 'after Enter on the question\'s "Discard"');
+          await focusAt(OFFER_SAYS.keep, OFFER_ROWS[1], false, 'after the row was discarded');
+        }
+        // (5) "Look again" after a listing the browser refused.
+        await open('recovery-offered');
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        const again = page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true });
+        if (!(await again.waitFor({ timeout: 5000 }).then(() => true, () => false))) keys.push('a listing the browser refused showed no "Look again"');
+        else {
+          const shown = await at();
+          if (shown.words !== 'the page') order.push(`as "Look again" showed, focus was on ${JSON.stringify(shown)}, not left on the page`);
+          await again.focus();
+          await page.keyboard.press('Enter');
+          await rowsAre(2, 'after Enter on "Look again"');
+          await focusAt(OFFER_SAYS.restore, OFFER_ROWS[0], false, 'after "Look again" listed the rows');
+        }
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ') : 'the offer answered by its keys alone: Enter on Restore restored, Space and Enter on "Keep for later" kept, Enter on Discard asked and Enter on the question\'s Discard discarded, Enter on "Look again" listed again; Escape on a row\'s button changed nothing and said nothing');
+        record('2.1.2', !trap.length, trap.length ? trap.join('; ') : 'Escape closed Discard\'s question, and Tab moved on inside it from "Cancel" to "Discard"');
+        record('2.4.3', !order.length, order.length ? order.join('; ') : 'the offer took no focus as it showed (nor "Look again"); after each answer focus went to the first button of the row in the answered row\'s place, else the row before, else "Open project"; the question opened on "Cancel" and gave focus back to its row\'s "Discard" when closed by Escape or "Cancel"; "Look again" gave it to the top row\'s "Restore"');
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, item 9; 4.1.3): each answer of the recovery offer heard once, through the page's
+      // one status region, and Carbon's busy line (InlineLoading, a polite live region of its own) never saying a
+      // status's words as well, as walked on the page (PROBE-275, probe-offer-3). A recorder (an init script) writes
+      // down every text of the status region and of every other live region from the page's first moment (Carbon's
+      // empty counter spans left out). The storage faults hold each answer in hand (every read 1.5 s late), so its busy
+      // line shows. Afresh: "2 saved sessions were found." as the offer shows; Restore, its busy line "Restoring the
+      // saved session…", then "Saved session restored"; "Keep for later", then "Saved session kept for later". Afresh:
+      // Discard, then "Cancel", "Discard cancelled"; Discard, then "Discard", its busy line "Discarding the saved
+      // session…", then "Saved session discarded". Afresh, a listing the browser refused: its words said, then "Look
+      // again" and "2 saved sessions were found.". Each time the status region said exactly those, each once, in that
+      // order, and no other live region held a status's words; each busy line held its words.
+      name: 'the-offer-says-each-answer-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [], read = [];
+        await page.addInitScript(LIVE_RECORDER);
+        const statusWords = [OFFER_SAYS.found, OFFER_SAYS.listFailed, OFFER_SAYS.restored, OFFER_SAYS.kept, OFFER_SAYS.discarded, OFFER_SAYS.discardCancelled];
+        const heard = async (words, when) => {
+          if (!(await page.waitForFunction((w) => (window.__offerSaid ?? []).includes(w), words, { timeout: 8000 }).then(() => true, () => false))) wrong.push(`${when}: the status region never said "${words}"`);
+          await quiet(page);
+        };
+        const late = (ms) => page.evaluate((m) => { window.__a11yLate = m; }, ms);
+        const check = async (want, busy, when) => {
+          const got = await page.evaluate(() => window.__offerSaid ?? []);
+          const live = await page.evaluate(() => window.__offerLive ?? []);
+          if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${when}: the status region said ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+          const doubled = live.filter((l) => statusWords.some((w) => l.includes(w)));
+          if (doubled.length) wrong.push(`${when}: a live region beside the status region said a status's words too: ${JSON.stringify(doubled)}`);
+          for (const b of busy) if (!live.some((l) => l.endsWith(b))) wrong.push(`${when}: no busy line held "${b}" (the live regions beside the status region held ${JSON.stringify(live)})`);
+          read.push(`${when}: status ${JSON.stringify(got)}, beside it ${JSON.stringify(live)}`);
+        };
+        // (1) Restore, then Keep for later.
+        await open('recovery-offered');
+        await late(1500);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).focus();
+        await page.keyboard.press('Enter');
+        await heard(OFFER_SAYS.restored, 'Restore');
+        await late(0);
+        await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
+        await heard(OFFER_SAYS.kept, 'Keep for later');
+        await check([OFFER_SAYS.found, OFFER_SAYS.restored, OFFER_SAYS.kept], [OFFER_SAYS.restoring], 'Restore, then Keep for later');
+        // (2) Discard, cancelled; Discard, discarded.
+        await open('recovery-offered');
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+        await heard(OFFER_SAYS.discardCancelled, 'Discard, then Cancel');
+        await late(1500);
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+        await heard(OFFER_SAYS.discarded, 'Discard, then Discard');
+        await late(0);
+        await check([OFFER_SAYS.found, OFFER_SAYS.discardCancelled, OFFER_SAYS.discarded], [OFFER_SAYS.discarding], 'Discard cancelled, then Discard');
+        // (3) A listing the browser refused, then "Look again".
+        await open('recovery-offered');
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        await heard(OFFER_SAYS.listFailed, 'a listing the browser refused');
+        await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
+        await heard(OFFER_SAYS.found, 'Look again');
+        await check([OFFER_SAYS.listFailed, OFFER_SAYS.found], [], 'a listing refused, then Look again');
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `each of the offer's answers heard once through the status region, in order, and no other live region said a status's words; the busy lines held their own (${read.join(' | ').slice(0, 900)})`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (hand-over 274, items 6 and 9; 3.3.4, 3.3.6): what the recovery offer would throw away is
+      // confirmed first, as walked on the page (PROBE-275, probe-offer-2 and 3). Discard deletes a saved session from the
+      // browser for good, so it asks first: "Discard this saved session?", naming the session and saying it cannot be
+      // brought back. "Cancel" keeps it: the row stays, and the page loaded again still offers both. "Discard" deletes
+      // it: the row goes, and the page loaded again offers only the other ("1 saved session was found."). Restore puts
+      // the session's project in the editor as changed (CORE-09.A7: no file holds it), so an Open over it asks "Replace
+      // your route?" naming the file chosen (here long.zip, a twenty-minute clock), and "Keep my route" keeps the restored
+      // route: "Open cancelled", the timeline still at the restored project's end, 0:06, and one route of two points;
+      // asked again, "Replace" opens the file (the timeline 20:00). The same Open on a page where nothing was restored
+      // asks nothing and opens the file: the question came from the Restore.
+      // CORE-09 stage 3 (round 3, review S3): the page runs in New York's zone (the browser's own override, CDP's
+      // Emulation.setTimezoneOverride, before the first open), so each session is named, and the question names it,
+      // by the time the reader's own clock showed (9 December 2026 at 09:30:05, not 14:30:05 UTC).
+      // CORE-09 stage 3 (round 3, review S6): Restore over work not yet saved to a file is reversible: a point drawn,
+      // then at once Restore (inside autosave's delay, so the point is still waiting to be written): the tab's work is
+      // written into its own session first, and once the page is loaded again that session is offered with the others,
+      // newest, with Restore, and restoring it brings the drawn point back (Route 1, 1 point). When the browser refuses
+      // to keep the tab's work (every write of a session refused), Restore is refused with OFFER_WORDS.unkept's words
+      // and the drawn point stays.
+      name: 'the-offer-asks-before-it-deletes',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const zone = 'America/New_York';
+        await (await page.context().newCDPSession(page)).send('Emulation.setTimezoneOverride', { timezoneId: zone });
+        const rows = SESSIONS.map(({ savedAt }) => `Saved session, ${offerWhen(savedAt, zone)}`);
+        const question = page.locator(OFFER_QUESTION);
+        const asked = () => question.waitFor({ timeout: 3000 }).then(() => true, () => false);
+        const named = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone).catch(() => '');
+        const relisted = async (words, n, when) => {
+          await page.reload();
+          if (!(await comesToWords(page, words))) wrong.push(`${when}, the page loaded again never said "${words}" (it read "${await said(page)}")`);
+          const names = await page.locator(`${OFFER} li > p:first-child`).allTextContents();
+          if (names.length !== n || (n === 1 && names[0] !== rows[1])) wrong.push(`${when}, the page loaded again offered ${JSON.stringify(names)}`);
+        };
+        // (1) Discard asks; "Cancel" keeps the session. The rows named in the reader's zone.
+        await open('recovery-offered');
+        const zoned = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+        if (zoned !== zone) wrong.push(`the page ran in the zone ${zoned} (before the open ${named}), not ${zone}`);
+        const shown = await page.locator(`${OFFER} li > p:first-child`).allTextContents();
+        if (JSON.stringify(shown) !== JSON.stringify(rows)) wrong.push(`in ${zone} the rows were named ${JSON.stringify(shown)}, not ${JSON.stringify(rows)}`);
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        if (!(await asked())) wrong.push('Discard asked no question');
+        else {
+          const text = (await question.locator('p').allTextContents()).join(' ');
+          const want = `${rows[0]}: it will be deleted from this browser and cannot be brought back.`;
+          if (text !== want) wrong.push(`the question read "${text}", not "${want}"`);
+          const answers = await question.getByRole('button').allTextContents();
+          if (!answers.includes(OFFER_SAYS.cancel) || !answers.includes(OFFER_SAYS.discard)) wrong.push(`the question's buttons read ${JSON.stringify(answers)}`);
+          await question.getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+          if ((await offerRows(page)) !== 2) wrong.push(`after "Cancel" the offer showed ${await offerRows(page)} row(s), not 2`);
+          await relisted(OFFER_SAYS.found, 2, 'after "Cancel"');
+        }
+        // (2) "Discard" deletes it from the browser.
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        if (!(await asked())) wrong.push('Discard asked no question the second time');
+        else {
+          await question.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+          if (!(await page.waitForFunction((o) => document.querySelectorAll(`${o} li`).length === 1, OFFER, { timeout: 5000 }).then(() => true, () => false))) wrong.push(`after "Discard" the offer showed ${await offerRows(page)} row(s), not 1`);
+          await relisted('1 saved session was found.', 1, 'after "Discard"');
+        }
+        // (3) Restore, then an Open over it: asked, kept, then replaced.
+        await open('recovery-offered');
+        await catchChoosers(page);
+        const long = await projectFile(undefined, false, true);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+        if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore never said "${OFFER_SAYS.restored}"`);
+        await quiet(page);
+        const routes = async () => (await page.locator(ROUTE_OPTION).allTextContents()).map((t) => t.replace(/^\W+/, ''));
+        const restored = await routes();
+        if (JSON.stringify(restored) !== JSON.stringify(['Route 1(2 points)'])) wrong.push(`after Restore the route list read ${JSON.stringify(restored)}`);
+        if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after Restore the timeline read ${JSON.stringify(await atNow(page))}, not 1000 "0:06 of 0:06"`);
+        const replace = page.getByRole('dialog', { name: 'Replace your route?' });
+        if (!(await choose(page, long))) wrong.push('a press on "Open project" after Restore opened no file chooser');
+        else if (!(await replace.waitFor({ timeout: 6000 }).then(() => true, () => false))) wrong.push('an Open over the restored project asked no "Replace your route?"');
+        else {
+          const text = await replace.innerText();
+          if (!text.includes('Replace your route with long.zip?')) wrong.push(`the question read "${text.replace(/\s+/g, ' ')}", not naming long.zip`);
+          await replace.getByRole('button', { name: 'Keep my route', exact: true }).click();
+          if (!(await comesToWords(page, 'Open cancelled'))) wrong.push('"Keep my route" did not say "Open cancelled"');
+          await quiet(page);
+          if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after "Keep my route" the timeline read ${JSON.stringify(await atNow(page))}, not the restored 1000 "0:06 of 0:06"`);
+          if (JSON.stringify(await routes()) !== JSON.stringify(restored)) wrong.push(`after "Keep my route" the route list read ${JSON.stringify(await routes())}`);
+          if (!(await choose(page, long))) wrong.push('the second press on "Open project" opened no file chooser');
+          else if (!(await replace.waitFor({ timeout: 6000 }).then(() => true, () => false))) wrong.push('the second Open over the restored project asked nothing');
+          else {
+            await replace.getByRole('button', { name: 'Replace', exact: true }).click();
+            if (!(await saysOpened(page))) wrong.push(`"Replace" never said "${OPENED}"`);
+            await quiet(page);
+            if (!(await timelineReads(page, 1000, '20:00 of 20:00'))) wrong.push(`after "Replace" the timeline read ${JSON.stringify(await atNow(page))}, not 1000 "20:00 of 20:00"`);
+          }
+        }
+        // (4) The same Open with nothing restored asks nothing.
+        await open('recovery-offered');
+        if (!(await choose(page, long))) wrong.push('a press on "Open project" with nothing restored opened no file chooser');
+        else {
+          if (!(await saysOpened(page))) wrong.push(`with nothing restored the Open never said "${OPENED}"`);
+          if (await replace.count()) wrong.push('with nothing restored the Open asked "Replace your route?"');
+          await quiet(page);
+        }
+        // (5) Restore over work not yet kept: the tab's own session written first and offered again.
+        await open('recovery-offered');
+        await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+        const box = await page.locator(PREVIEW).boundingBox();
+        await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1]);
+        // Restore is pressed as soon as the route list shows the point: inside autosave's delay (1 s), before the
+        // point's write is timed to land, so only Restore's own "written first" can keep it.
+        const drawnAt = Date.now();
+        const drawn = await page.waitForFunction((sel) => [...document.querySelectorAll(sel)].some((o) => /1 point\)/.test(o.textContent ?? '')), ROUTE_OPTION, { timeout: 900, polling: 20 }).then(() => true, () => false);
+        if (!drawn) wrong.push('a tap on the preview drew no point within 0.9 s');
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+        const pressedAfter = Date.now() - drawnAt;
+        if (pressedAfter >= 1000) wrong.push(`Restore was pressed ${pressedAfter} ms after the tap, not inside autosave's 1 s delay`);
+        if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore over a drawn point never said "${OFFER_SAYS.restored}" (it read "${await said(page)}")`);
+        await page.reload();
+        if (!(await comesToWords(page, '3 saved sessions were found.'))) wrong.push(`after Restore over a drawn point the page loaded again never said "3 saved sessions were found." (it read "${await said(page)}")`);
+        const offeredNow = await page.locator(`${OFFER} li > p:first-child`).allTextContents();
+        if (offeredNow.length !== 3 || rows.includes(offeredNow[0]) || JSON.stringify(offeredNow.slice(1)) !== JSON.stringify(rows)) wrong.push(`after Restore over a drawn point the page loaded again offered ${JSON.stringify(offeredNow)}, not the tab's own session first, then ${JSON.stringify(rows)}`);
+        else {
+          await quiet(page);
+          await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+          if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push('the tab\'s own session, offered again, was not restored');
+          const back = await routes();
+          if (JSON.stringify(back) !== JSON.stringify(['Route 1(1 point)'])) wrong.push(`the tab's own session restored read ${JSON.stringify(back)}, not the drawn point back (Route 1, 1 point)`);
+        }
+        // (6) Restore over work the browser refused to keep: refused, with the offer's words, and nothing replaced.
+        await open('recovery-offered');
+        await page.evaluate(() => { window.__a11yWritesRefused = true; });
+        await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+        const box2 = await page.locator(PREVIEW).boundingBox();
+        await page.mouse.click(box2.x + box2.width * TAPS[0][0], box2.y + box2.height * TAPS[0][1]);
+        await page.waitForTimeout(1800);
+        await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+        const unkept = 'Not restored: that would replace changes here that the browser has not kept.';
+        const refusedWith = await page.getByText(unkept, { exact: false }).first().waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false);
+        if (!refusedWith) wrong.push(`Restore over a point the browser refused to keep never said "${unkept} …"`);
+        const kept = await routes();
+        if (JSON.stringify(kept) !== JSON.stringify(['Route 1(1 point)'])) wrong.push(`Restore over a point the browser refused to keep left the routes ${JSON.stringify(kept)}, not the drawn point (Route 1, 1 point)`);
+        if ((await page.locator(offerButton(1, OFFER_SAYS.restore)).count()) !== 1) wrong.push('after the refusal the session was no longer offered with Restore');
+        await page.evaluate(() => { window.__a11yWritesRefused = false; });
+        const ok = 'the rows and the question named each session in the reader\'s zone (America/New_York); Discard asked "Discard this saved session?", naming the session and saying it cannot be brought back; "Cancel" kept it (offered again after a reload) and "Discard" deleted it (not offered after a reload); after Restore an Open asked "Replace your route?", "Keep my route" kept the restored route (0:06, one route of two points) and "Replace" opened the file; with nothing restored the same Open asked nothing; Restore over a point not yet saved to a file wrote it first, and the page loaded again offered that session, whose Restore brought the point back; Restore over a point the browser refused to keep was refused in the offer\'s words, the point left in place';
+        record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; hand-over 274, item 6; 4.1.3): autosave's problem heard once through the page's one status
+      // region, as walked on the page (PROBE-275, probe-notice-1). The recorder (LIVE_RECORDER, from the page's first
+      // moment) writes down every text of the status region and of every other live region. From the shell, the browser
+      // refusing every write of the tab's session: a point drawn, "Point added", and a second later the write refused:
+      // the notice shows and the status region says the problem's words; a second point, its write refused the same way:
+      // "Point added" only, the problem not said again and the notice still the one; the browser lets writes through, a
+      // third point: its write lands and the notice goes, and nothing more is said of it; refused again, a fourth point:
+      // the problem is news again, said once more and the notice back. The status region says exactly those, in order;
+      // no other live region holds the notice's words, and no live region is in the notice (noticeSays).
+      name: 'autosave-notice-heard-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await page.addInitScript(LIVE_RECORDER);
+        await open('shell');
+        const heard = (n) => page.waitForFunction(([w, k]) => (window.__offerSaid ?? []).filter((t) => t === w).length >= k, [NOTICE_SAYS.refused, n], { timeout: 6000 }).then(() => true, () => false);
+        const notice = (when) => noticeSays(page).then(() => true, (e) => { wrong.push(`${when}: ${e.message}`); return false; });
+        // (1) Refused: the problem said, the notice shown.
+        await writesRefused(page, true);
+        await tapPreview(page, TAPS[0]);
+        if (!(await heard(1))) wrong.push(`the first refused write: the status region never said "${NOTICE_SAYS.refused}"`);
+        await notice('the first refused write');
+        await quiet(page);
+        // (2) Refused again: not said again; the notice stands.
+        await tapPreview(page, TAPS[1]);
+        await page.waitForFunction((w) => (window.__offerSaid ?? []).filter((t) => t === w).length >= 2, NOTICE_SAYS.added, { timeout: 4000 }).catch(() => {});
+        // autosave's 1 s delay, the write's refusal, and room for a second saying to land in the status region.
+        await page.waitForTimeout(3000);
+        await quiet(page);
+        await notice('the second refused write');
+        // (3) A write that lands: the notice goes, nothing said of it.
+        await writesRefused(page, false);
+        await tapPreview(page, DRAG_TO);
+        if (!(await page.locator(NOTICE).waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false))) wrong.push('after a write landed the notice still stood');
+        await page.waitForTimeout(1000);
+        await quiet(page);
+        // (4) Refused once more: said again, the notice back.
+        await writesRefused(page, true);
+        await tapPreview(page, [0.35, 0.3]);
+        if (!(await heard(2))) wrong.push('the problem, back after a write had landed, was not said again');
+        await notice('the problem back');
+        await quiet(page);
+        await writesRefused(page, false);
+        const got = await page.evaluate(() => window.__offerSaid ?? []);
+        const live = await page.evaluate(() => window.__offerLive ?? []);
+        const want = [NOTICE_SAYS.added, NOTICE_SAYS.refused, NOTICE_SAYS.added, NOTICE_SAYS.added, NOTICE_SAYS.added, NOTICE_SAYS.refused];
+        if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+        const doubled = live.filter((l) => l.includes(NOTICE_SAYS.refused) || l.includes(NOTICE_SAYS.title));
+        if (doubled.length) wrong.push(`a live region beside the status region held the notice's words: ${JSON.stringify(doubled)}`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `autosave's problem heard once through the status region as it appeared, not again at the next refused write, nothing said as the notice went after a write landed, and said again when it came back; the notice no live region and no other live region holding its words (status ${JSON.stringify(got)})`);
+      },
+    },
+    {
+      // CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6, 265's one journey; 3.3.4, 3.3.6): v3's storage is
+      // the user's data too, autosaves and pictures v3 kept on the same origin; v4 deletes only what the user confirms
+      // (Discard's question), and none of v3's. Before v4 loads, a tab of v3 beside it (V3_TAB, the same origin) writes
+      // every v3 name (V3_KEYS, each value with an accented letter, a NUL and an astral character; the image database
+      // `routePlotter_recoveryImages` with two images; v3's locks on them, held shared) and v4's two sessions (as
+      // `offered`), and reads all of v3's back (V3_READ). v4 then loads, watched from its first moment
+      // (V4_STORAGE_WATCH): "2 saved sessions were found."; Restore on the restorable one, "Saved session restored", and
+      // the transport and the drawn route read (TST-05.1 on the page: the timeline at the restored project's end, 1000
+      // "0:06 of 0:06", one route of two points, and its line and start drawn on the canvas, routeShown); Discard on the
+      // kept one, its question answered "Discard", "Saved session discarded", and it gone from v4's database; a point
+      // drawn and autosave's write let land. Then the tab of v3 reads all of v3's again: every key and value, the
+      // database's version, stores, keys and records byte for byte, the databases named `routePlotter_`, and v3's locks
+      // still held, nothing asked under v3's names; and v4's page called no `clear()` on either storage, touched no key
+      // named `routePlotter_`, opened only `route-plotter-v4.recovery`, deleted no database, asked for locks only under
+      // `route-plotter-v4.`. The transport and route ride on the same rows (CORE-09.A?): a Restore that broke them would
+      // be the user's data put back wrong. Round 2 (review S3): v3's read the same, and v4's calls the same, after v4's
+      // page reloads, and v3's once more after it has left for about:blank.
+      name: 'v3-storage-kept-through-recovery',
+      method: 'j-forms',
+      rows: ['3.3.4', '3.3.6'],
+      run: async ({ page, record }) => {
+        const wrong = [];
+        const context = page.context();
+        await context.route(V3_TAB, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en-GB"><title>A tab of v3</title><main><p>A stand-in for a tab of Route Plotter v3.</p></main></html>' }));
+        const v3 = await context.newPage();
+        try {
+          await v3.goto(V3_TAB);
+          const root = process.env.A11Y_ROOT || process.cwd();
+          const fs = process.getBuiltinModule('node:fs'), crypto = process.getBuiltinModule('node:crypto');
+          const golden = fs.readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8');
+          const pngs = [await plainPng(v3, 200, 100, '#3366cc'), await plainPng(v3, 64, 48, '#d55e00')];
+          const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+          const images = pngs.map((b, i) => ({ key: `sha256-${sha(b)}`, width: [200, 64][i], height: [100, 48][i], bytes: [...b] }));
+          const sessions = SESSIONS.map(({ id, savedAt, picture }) => (picture
+            ? { id, savedAt, text: golden.replace(/"images":\[\]}$/, '"images":[{"id":"golden-5","type":"image/png"}]}'), pictures: [{ hash: sha(pngs[0]), name: 'images/1.png' }] }
+            : { id, savedAt, text: golden, pictures: [] }));
+          const keys = V3_KEYS.map((k, i) => [k, JSON.stringify({ v3: i, key: k, text: 'é\u0000😀 routePlotter' })]);
+          await v3.evaluate(V3_SEED, { keys, images, sessions });
+          const before = await v3.evaluate(V3_READ);
+          const seeded = before.local.length === keys.length && before.stores.length === 2 && before.held.length === images.length && before.databases.length === 1;
+          if (!seeded) throw new Error(`v3's storage was not seeded as written: ${JSON.stringify(before).slice(0, 400)}`);
+          // v4 loads, watched.
+          await page.addInitScript(V4_STORAGE_WATCH);
+          await offline({ page });
+          await page.goto('/');
+          await page.locator('header h1').waitFor();
+          await page.evaluate(async () => { void document.body.getBoundingClientRect(); await document.fonts.ready; });
+          if (!(await comesToWords(page, OFFER_SAYS.found))) wrong.push(`v4 never said "${OFFER_SAYS.found}" (it read "${await said(page)}")`);
+          await quiet(page);
+          // Restore, and TST-05.1 on the page.
+          await page.locator(offerButton(1, OFFER_SAYS.restore)).click();
+          if (!(await comesToWords(page, OFFER_SAYS.restored))) wrong.push(`Restore never said "${OFFER_SAYS.restored}" (it read "${await said(page)}")`);
+          await quiet(page);
+          if (!(await timelineReads(page, 1000, '0:06 of 0:06'))) wrong.push(`after Restore the timeline read ${JSON.stringify(await atNow(page))}, not the restored project's end, 1000 "0:06 of 0:06"`);
+          const routes = (await page.locator(ROUTE_OPTION).allTextContents()).map((t) => t.replace(/^\W+/, ''));
+          if (JSON.stringify(routes) !== JSON.stringify(['Route 1(2 points)'])) wrong.push(`after Restore the route list read ${JSON.stringify(routes)}`);
+          await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+          await routeShown(page).catch((e) => wrong.push(`after Restore the route was not drawn: ${e.message}`));
+          // Discard the kept one, confirmed.
+          await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+          const question = page.locator(OFFER_QUESTION);
+          if (!(await question.waitFor({ timeout: 3000 }).then(() => true, () => false))) wrong.push('Discard asked no question');
+          else {
+            await question.getByRole('button', { name: OFFER_SAYS.discard, exact: true }).click();
+            if (!(await comesToWords(page, OFFER_SAYS.discarded))) wrong.push(`Discard never said "${OFFER_SAYS.discarded}" (it read "${await said(page)}")`);
+            await quiet(page);
+          }
+          // One edit, and autosave's write let land in v4's own database.
+          await tapPreview(page, [0.35, 0.3]);
+          await page.waitForTimeout(1800);
+          const v4 = await v3.evaluate(() => new Promise((resolve) => {
+            const r = indexedDB.open('route-plotter-v4.recovery');
+            r.onsuccess = () => { const q = r.result.transaction('sessions').objectStore('sessions').getAllKeys(); q.onsuccess = () => { resolve(q.result); r.result.close(); }; };
+            r.onerror = () => resolve(null);
+          }));
+          if (!v4 || v4.includes(SESSIONS[1].id)) wrong.push(`v4's sessions after Discard read ${JSON.stringify(v4)}, still holding the discarded ${SESSIONS[1].id}`);
+          if (!v4?.length) wrong.push('v4 wrote no session of its own into its database');
+          // v3's, read again; v4's own calls. CORE-09 stage 3 (round 2, review S3): read with v4's page open, again after
+          // it reloads (its next start, watched afresh, so a sweep at a start shows), and again once it has gone to
+          // about:blank (its pagehide and unload run; the watch goes with the page, so only v3's own reading is taken).
+          const compare = (after, when) => {
+            for (const part of ['local', 'databases', 'stores', 'held', 'pending']) if (JSON.stringify(after[part]) !== JSON.stringify(before[part])) wrong.push(`${when}, v3's ${part} changed: ${JSON.stringify(before[part]).slice(0, 300)} became ${JSON.stringify(after[part]).slice(0, 300)}`);
+          };
+          const watched = (w, when) => {
+            const cleared = w.storage.filter((c) => c.endsWith('.clear()'));
+            const touched = w.storage.filter((c) => c.includes('routePlotter_'));
+            if (cleared.length) wrong.push(`${when}, v4 called ${cleared.join(', ')}`);
+            if (touched.length) wrong.push(`${when}, v4 touched v3's keys: ${touched.join(', ')}`);
+            if (!w.opened.length || w.opened.some((n) => n !== 'route-plotter-v4.recovery')) wrong.push(`${when}, v4 opened the databases ${JSON.stringify(w.opened)}`);
+            if (w.deleted.length) wrong.push(`${when}, v4 deleted the databases ${JSON.stringify(w.deleted)}`);
+            if (!w.locks.length || w.locks.some((n) => !n.startsWith('route-plotter-v4.'))) wrong.push(`${when}, v4 asked for the locks ${JSON.stringify(w.locks)}`);
+          };
+          compare(await v3.evaluate(V3_READ), 'with v4 open');
+          const w = await page.evaluate(() => window.__v4Storage);
+          watched(w, 'with v4 open');
+          await page.reload();
+          await page.locator('header h1').waitFor();
+          const started = await page.waitForFunction(() => window.__v4Storage?.opened.length > 0 && window.__v4Storage.locks.length > 0, undefined, { timeout: 6000 }).then(() => true, () => false);
+          if (!started) wrong.push('after a reload v4 opened no database or asked for no lock within 6 s');
+          await page.waitForTimeout(1800);
+          compare(await v3.evaluate(V3_READ), 'after v4 reloaded');
+          const again = await page.evaluate(() => window.__v4Storage);
+          watched(again, 'after v4 reloaded');
+          await page.goto('about:blank');
+          await v3.waitForTimeout(500);
+          compare(await v3.evaluate(V3_READ), 'after v4 left');
+          const ok = `v3's ${before.local.length} keys and values, its database ${V3_DATABASE} (${before.stores[0]}; its store's keys and records byte for byte) and its ${before.held.length} held locks were as seeded after v4 offered, restored and discarded, and wrote its own session, again after v4's page reloaded and again after it left; v4 called no clear(), touched no key named routePlotter_ (${w.storage.length} storage calls, then ${again.storage.length} after the reload), opened only ${[...new Set([...w.opened, ...again.opened])].join(', ')}, deleted no database, asked only for locks named route-plotter-v4. (${w.locks.length}, then ${again.locks.length}); after Restore the timeline read 0:06 of 0:06 and the route list one route of two points, drawn`;
+          record('3.3.4', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+          record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : ok);
+        } finally {
+          await v3.close();
+        }
+      },
+    },
+    {
+      // CORE-09 stage 3 (round 2 of group 4, review S4; ENTRIES-mount's CORE-09.A?: Open's notice, then autosave's
+      // problem, then the offer): the notice place with all three standing (the state recovery-offered, the browser then
+      // refusing every write of the tab's session and a point drawn, so the problem shows; then a text file chosen with
+      // Open, so its refusal shows). 1.3.2: the place's three children in that order in the document, drawn top to
+      // bottom, and read in that order in main's tree (Open's alert, the problem's icon and words, the region "Saved
+      // sessions"), all before the region "Points". 2.4.3: from the banner's blank corner Tab meets "Open project",
+      // "Help", Open's "Close" (in its alert), then the offer's six buttons in their rows' order, and nothing in the
+      // problem's box, which has no control.
+      name: 'recovery-notices-in-order',
+      method: 'j-order',
+      rows: ['1.3.2', '2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('recovery-offered');
+        await writesRefused(page, true);
+        await tapPreview(page, TAPS[0]);
+        await page.locator(`.frame__notice > .cds--inline-notification:has(.cds--inline-notification__title:text-is("${NOTICE_SAYS.title}"))`).waitFor({ timeout: 6000 });
+        await choose(page, TEXT_FILE);
+        await alerts(page).first().waitFor({ timeout: 5000 }).catch(() => undefined);
+        const reading = [], focus = [];
+        const place = await page.locator('.frame__notice').evaluate((n, title) => [...n.children].map((c) => {
+          const r = c.getBoundingClientRect();
+          const which = c.getAttribute('role') === 'alert' ? 'Open\'s notice'
+            : c.querySelector('.cds--inline-notification__title')?.textContent === title ? 'the problem'
+              : c.matches('section') && c.querySelector('h2')?.textContent === 'Saved sessions' ? 'the offer' : `${c.tagName.toLowerCase()} ${c.className}`;
+          return { which, top: r.top, bottom: r.bottom };
+        }), NOTICE_SAYS.title);
+        const want = ["Open's notice", 'the problem', 'the offer'];
+        if (JSON.stringify(place.map((p) => p.which)) !== JSON.stringify(want)) reading.push(`the notice place holds ${JSON.stringify(place.map((p) => p.which))}, reviewed ${JSON.stringify(want)}`);
+        place.forEach((p, i) => { if (i && p.top < place[i - 1].bottom - 1) reading.push(`${p.which} starts at ${Math.round(p.top)} px, above the end of ${place[i - 1].which} (${Math.round(place[i - 1].bottom)} px)`); });
+        const tree = (await page.locator('main').ariaSnapshot()).split('\n');
+        const at = (test) => tree.findIndex(test);
+        const lines = [
+          ["Open's alert", at((l) => l === '  - alert:')],
+          ["the problem's icon", at((l) => l === `  - img "${NOTICE_SAYS.icon}"`)],
+          ["the problem's words", at((l) => l.startsWith('  - text: ') && l.includes(NOTICE_SAYS.title))],
+          ['the region "Saved sessions"', at((l) => l === '  - region "Saved sessions":')],
+          ['the region "Points"', at((l) => l === '  - region "Points":')],
+        ];
+        for (const [what, i] of lines) if (i < 0) reading.push(`main's tree held no line for ${what}`);
+        if (lines.every(([, i]) => i >= 0)) lines.forEach(([what, i], k) => { if (k && i <= lines[k - 1][1]) reading.push(`main's tree reads ${what} (line ${i + 1}) before ${lines[k - 1][0]} (line ${lines[k - 1][1] + 1})`); });
+        record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `with Open's refusal, autosave's problem and the offer all standing, the notice place holds them in that order, drawn top to bottom, and main's tree reads Open's alert (line ${lines[0][1] + 1}), the problem's icon and words (${lines[1][1] + 1}, ${lines[2][1] + 1}) and the region "Saved sessions" (${lines[3][1] + 1}) before the region "Points" (${lines[4][1] + 1})`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.mouse.click(1, 1);
+        const met = [];
+        for (let i = 0; i < 9; i++) {
+          await page.keyboard.press('Tab');
+          met.push(await page.evaluate((title) => {
+            const e = document.activeElement, c = e?.closest('.frame__notice > *');
+            const where = !c ? 'outside the notice place' : c.getAttribute('role') === 'alert' ? "in Open's notice" : c.querySelector('.cds--inline-notification__title')?.textContent === title ? 'in the problem' : c.matches('section') ? `in the offer's row ${[...c.querySelectorAll('li')].findIndex((li) => li.contains(e)) + 1}` : 'elsewhere in the notice place';
+            return `"${e?.getAttribute('aria-label') ?? e?.textContent?.trim() ?? ''}" ${where}`;
+          }, NOTICE_SAYS.title));
+        }
+        const reviewed = ['"Open project" outside the notice place', '"Help" outside the notice place', `"Close" in Open's notice`, ...[1, 2].flatMap((r) => [...(r === 1 ? ['Restore'] : []), 'Keep for later', 'Discard'].map((b) => `"${b}" in the offer's row ${r}`))];
+        // The second row (a kept session) has no Restore, so Tab meets eight in the place and the banner; the ninth press
+        // goes on past the offer.
+        const first = met.slice(0, reviewed.length);
+        if (JSON.stringify(first) !== JSON.stringify(reviewed)) focus.push(`Tab met ${JSON.stringify(first)}, reviewed ${JSON.stringify(reviewed)}`);
+        if (met.some((m) => m.endsWith('in the problem'))) focus.push('Tab met a control in the problem\'s box');
+        if (met[reviewed.length]?.includes('notice place') && !met[reviewed.length].includes('outside')) focus.push(`after the offer Tab met ${met[reviewed.length]}`);
+        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `from the banner's corner Tab met ${reviewed.join(', ')}, then ${met[reviewed.length]}: Open's notice before the offer, nothing in the problem's box`);
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 4, PROBE-279's journey 1): Head colour by its keys, "Line’s colour" among its picks.
+      // Route 1 chosen by Enter on its row; Tab from "Head" enters Head colour on its picked swatch, "Near black";
+      // ArrowLeft picks "Line’s colour" (its words under the group read "Line’s colour"), ArrowRight "Near black"
+      // again and ArrowRight once more "Black"; then Undo's chord, three times from the radio (not a typing place),
+      // gives back "Near black", then "Line’s colour", then "Near black", one pick a step, each said "Undo". With
+      // "Line’s colour" focused by the keyboard its ring is read too and fails 2.1.1, but claims nothing for 2.4.13
+      // (the catalogue lists only the focus method for it, which the route panel's states give it): in normal colours
+      // and forced, a 2 px solid outline, 2 px off, round the whole option, its chip and its words inside that box, and
+      // none on the chip alone (PROBE-279, the cold review's point 1). A planted fault (the ring back round the chip
+      // only, swatchLook.css) turns it red alone.
+      name: 'route-panel-follow-pick',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [], rings = [];
+        const read = () => page.evaluate(() => {
+          const g = document.getElementById('lead-head-colour');
+          const name = (i) => (i ? i.getAttribute('aria-label') ?? i.textContent ?? '' : null);
+          const f = document.activeElement;
+          return {
+            picked: name(g?.querySelector('[role=radio][aria-checked=true]')),
+            focus: f && g?.contains(f) ? name(f) : (f?.id || 'elsewhere'),
+            words: document.getElementById('lead-head-colour-value')?.textContent ?? null
+          };
+        });
+        const ring = () => page.evaluate(() => {
+          // PROBE-282: the radio is the whole option, its chip and words inside it; its ring is the radio's own.
+          const i = document.activeElement, opt = i?.matches('[role=radio]') ? i : null,
+            chip = opt?.querySelector('.rp-swatch__chip');
+          if (!opt || !chip) return null;
+          const o = getComputedStyle(opt), ob = opt.getBoundingClientRect(), cb = chip.getBoundingClientRect(),
+            tb = opt.querySelector('.rp-swatch__text')?.getBoundingClientRect();
+          const inside = (b) => !!b && b.left >= ob.left - 0.5 && b.right <= ob.right + 0.5 && b.top >= ob.top - 0.5
+            && b.bottom <= ob.bottom + 0.5;
+          return {
+            visible: i.matches(':focus-visible'), option: `${o.outlineStyle} ${o.outlineWidth} ${o.outlineOffset}`,
+            chip: getComputedStyle(chip).outlineStyle, holds: inside(cb) && inside(tb)
+          };
+        });
+        await routeByKey(page, 0);
+        await page.locator('#lead-head').focus();
+        await page.keyboard.press('Tab');
+        const steps = [['Tab from "Head"', null, 'Near black', '"Near black, #111111"'],
+          ['ArrowLeft', 'ArrowLeft', LINES_COLOUR, LINES_COLOUR],
+          ['ArrowRight', 'ArrowRight', 'Near black', 'Near black, #111111'],
+          ['ArrowRight again', 'ArrowRight', 'Black', 'Black, #000000']];
+        for (const [what, key, want, words] of steps) {
+          if (key) await page.keyboard.press(key);
+          await twoFrames(page);
+          const at = await read();
+          const shown = words.replace(/^"|"$/g, '');
+          if (at.picked !== want || at.focus !== want || at.words !== shown) wrong.push(`${what}: Head colour read `
+            + `${JSON.stringify(at)}, not "${want}" picked and focused, "${shown}" under it`);
+          if (want === LINES_COLOUR) {
+            for (const forced of [false, true]) {
+              await page.emulateMedia({ forcedColors: forced ? 'active' : 'none' });
+              const r = await ring();
+              if (!r || !r.visible || r.option !== 'solid 2px 2px' || r.chip !== 'none' || !r.holds)
+                rings.push(`${forced ? 'with colours forced' : 'in normal colours'}, "${LINES_COLOUR}" focused by the `
+                  + `keyboard read ${JSON.stringify(r)}: not a 2px solid ring 2px off round the whole option, chip and `
+                  + `words inside it, none on the chip`);
+            }
+            await page.emulateMedia({ forcedColors: 'none' });
+          }
+        }
+        for (const want of ['Near black', LINES_COLOUR, 'Near black']) {
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty before an Undo');
+          await page.keyboard.press(UNDO);
+          const undone = await comesToWords(page, 'Undo');
+          await twoFrames(page);
+          const at = await read();
+          if (!undone || at.picked !== want) wrong.push(`Undo's chord on Head colour `
+            + `${undone ? 'said "Undo"' : 'did not say "Undo"'} and Head colour read ${JSON.stringify(at)}: `
+            + `not "${want}" picked again, one pick undone`);
+        }
+        record('2.1.1', !wrong.length && !rings.length, [...wrong, ...rings].join('; ') || `Head colour by its keys: `
+          + `Tab from "Head" enters it on its picked swatch, "Near black"; ArrowLeft picks "${LINES_COLOUR}" `
+          + `(its words under the group say so), ArrowRight "Near black" and again "Black"; Undo's chord on it three `
+          + `times gives back "Near black", "${LINES_COLOUR}" and "Near black", one pick a step, each said "Undo"; `
+          + `held with no row of its own: "${LINES_COLOUR}", focused by the keyboard, has a 2px solid ring 2px off `
+          + `round the whole option, its chip and words inside it, and none on the chip, in normal colours and forced`);
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 2): Trail length's hand-over. Trail length is shown only while the
+      // line appears as a trail, so it can go while it holds focus; focus then goes to Appearance, the control that
+      // says why (LineSection.tsx, the kit's handFocusOn), never to the page. Appearance is a select, a typing place,
+      // so changing it by its keys takes focus there first and proves nothing; the one way Trail length goes under its
+      // own focus is an Undo pressed in it (a slider is no typing place: keydown.ts). Route 1 chosen by Enter; "Trail"
+      // picked on Appearance by its letter T; Tab meets Trail length (20%); ArrowRight makes it 21; Undo's chord there
+      // gives back 20 with focus kept; Undo's chord again gives back "Grows behind the lead", Trail length goes and
+      // focus is on Appearance; Tab from there meets "Show lead". A planted fault (no hand-over as Trail length goes)
+      // turns it red alone.
+      name: 'route-panel-trail-goes',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const at = () => page.evaluate(() => ({
+          appearance: document.getElementById('line-appearance')?.value ?? null,
+          trail: document.getElementById('line-trail-length')?.value ?? null }));
+        await routeByKey(page, 0);
+        await page.locator('#line-appearance').focus();
+        await page.keyboard.press('t');
+        await twoFrames(page);
+        await tab();
+        const inTrail = await routeFocus(page);
+        if (inTrail !== '#line-trail-length'
+          || JSON.stringify(await at()) !== JSON.stringify({ appearance: 'trail', trail: '20' }))
+          wrong.push(`"Trail" picked by T and Tab pressed: focus on ${inTrail}, the line read `
+            + `${JSON.stringify(await at())}: not Trail length, at 20, the line a trail`);
+        await page.keyboard.press('ArrowRight');
+        await twoFrames(page);
+        await page.keyboard.press(UNDO);
+        const kept = await routeFocusComes(page, '#line-trail-length');
+        if (kept !== '#line-trail-length' || (await at()).trail !== '20') wrong.push(`ArrowRight then Undo's chord in `
+          + `Trail length: focus on ${kept}, it read ${JSON.stringify(await at())}: not kept in it, back at 20`);
+        await page.keyboard.press(UNDO);
+        const handed = await routeFocusComes(page, '#line-appearance');
+        const after = await at();
+        if (handed !== '#line-appearance' || after.appearance !== 'grows' || after.trail !== null)
+          wrong.push(`Undo's chord again: focus on ${handed}, the line read ${JSON.stringify(after)}: not on `
+            + `Appearance, back to "Grows behind the lead", Trail length gone`);
+        else {
+          await tab();
+          const next = await routeFocus(page);
+          if (next !== '#lead-visible') wrong.push(`Tab from Appearance met ${next}, not "Show lead"`);
+        }
+        record('2.4.3', !wrong.length, wrong.join('; ') || 'with focus in Trail length (the line a trail), Undo\'s '
+          + 'chord takes the trail away and Trail length with it; focus goes to Appearance, the control that took it '
+          + 'away, never to the page, and Tab from there meets "Show lead"; an Undo of a step of Trail length\'s own '
+          + 'keeps focus in it');
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 3): Head and Head colour go with Show lead, while one may hold
+      // focus; focus then goes to Show lead, never to the page. Route 1 chosen by Enter; Show lead turned off and on by
+      // Space (two steps); Tab from "Head" enters Head colour on "Near black"; Undo's chord there (a radio, no typing
+      // place) turns Show lead off again: Head and Head colour go and focus is on Show lead, which reads off; Tab from
+      // there meets "Timed by".
+      name: 'route-panel-lead-off',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const lead = () => page.evaluate(() => ({
+          shows: document.getElementById('lead-visible')?.getAttribute('aria-checked') ?? null,
+          head: !!document.getElementById('lead-head'), colour: !!document.getElementById('lead-head-colour') }));
+        await routeByKey(page, 0);
+        await page.locator('#lead-visible').focus();
+        await page.keyboard.press('Space');
+        await twoFrames(page);
+        const off = await lead();
+        await page.keyboard.press('Space');
+        await twoFrames(page);
+        const on = await lead();
+        if (off.shows !== 'false' || off.head || off.colour || on.shows !== 'true' || !on.head || !on.colour)
+          wrong.push(`Space on Show lead, then again, read ${JSON.stringify(off)} then ${JSON.stringify(on)}: not off `
+            + `with Head and Head colour gone, then on with both back`);
+        await page.locator('#lead-head').focus();
+        await tab();
+        const inColour = await routeFocus(page);
+        if (inColour !== 'radio "Near black"')
+          wrong.push(`Tab from "Head" met ${inColour}, not Head colour's "Near black"`);
+        await page.keyboard.press(UNDO);
+        const handed = await routeFocusComes(page, '#lead-visible');
+        const after = await lead();
+        if (handed !== '#lead-visible' || after.shows !== 'false' || after.head || after.colour)
+          wrong.push(`Undo's chord in Head colour: focus on ${handed}, the lead read ${JSON.stringify(after)}: not on `
+            + `Show lead, off, Head and Head colour gone`);
+        else {
+          await tab();
+          const next = await routeFocus(page);
+          if (next !== '#lead-timing') wrong.push(`Tab from Show lead met ${next}, not "Timed by"`);
+        }
+        record('2.4.3', !wrong.length, wrong.join('; ') || 'with focus in Head colour, Undo\'s chord turns Show lead '
+          + 'off again and takes Head and Head colour away; focus goes to Show lead, never to the page, and Tab from '
+          + 'there meets "Timed by"');
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 4; the walk could not reach it, WALK-279 W-4): Speed or Total time going while focused.
+      // Timed by names which of the two is shown, and as one goes under focus LeadSection.tsx hands focus to Timed by.
+      // On the page no key reaches that: Timed by is a select, a typing place, so its keys take focus there first (and
+      // Undo's chord there is the browser's, W-3), and in either field Undo's chord is the field's own text undo. What
+      // does take either field away under its focus is another project opened under it by Open project's chord (the
+      // one chord a typing field keeps, CORE-12.A14): the Open clears the selection (W-5), so the route's whole
+      // contents go, and focus then goes to the group "Route settings" (RoutePanel.tsx), never to the page. So: (1)
+      // Route 1 chosen by Enter, Timed by changed by its letters, T then S, focus kept on it each time, the field shown
+      // as named (Total time 10000, then Speed 0.2) and met by Tab after it; (2) the journeys' project with a second
+      // route opened, Route 1 chosen, focus in Speed, Open project's chord and the same project chosen: no question,
+      // the group shows its line and holds focus; (3) the same with Route 1 timed by total time and focus in Total
+      // time. The hand-over to Timed by itself is held by unit tests only (LeadSection.test.ts, handFocus.test.ts). A
+      // planted fault (the panel's container left unfocusable) would turn (2) and (3) red.
+      name: 'route-panel-speed-goes',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        const wrong = [];
+        const field = () => page.evaluate(() => ({
+          speed: document.getElementById('lead-speed')?.value ?? null,
+          total: document.getElementById('lead-total-time')?.value ?? null }));
+        await routeByKey(page, 0);
+        // A select's letters search as one word for a second (the browser's); T and S are a second apart.
+        for (const [key, want, id] of [['t', { speed: null, total: '10000' }, '#lead-total-time'],
+          ['s', { speed: '0.2', total: null }, '#lead-speed']]) {
+          await page.locator('#lead-timing').focus();
+          await page.waitForTimeout(1100);
+          await page.keyboard.press(key);
+          await twoFrames(page);
+          const kept = await routeFocus(page), now = await field();
+          if (kept !== '#lead-timing' || JSON.stringify(now) !== JSON.stringify(want))
+            wrong.push(`${key.toUpperCase()} on Timed by: focus on ${kept}, the fields read ${JSON.stringify(now)}: `
+              + `not kept on Timed by, reading ${JSON.stringify(want)}`);
+          await tab();
+          const next = await routeFocus(page);
+          if (next !== id) wrong.push(`Tab from Timed by met ${next}, not ${id}`);
+        }
+        for (const [what, id, mod] of [['Speed', 'lead-speed', null],
+          ['Total time', 'lead-total-time', (g) => { g.scene.routes[0].settings.lead.timing = 'total time'; }]]) {
+          await open('shell');
+          const file = await routesFile(`${id}.zip`, mod);
+          if (!(await choose(page, file)) || !(await saysOpened(page)) || !(await quiet(page))) {
+            wrong.push(`the project for ${what} did not open`); continue;
+          }
+          await routeByKey(page, 0);
+          await page.locator(`#${id}`).focus();
+          if (!(await openByChord(page, file))) {
+            wrong.push(`Open project's chord in ${what} opened no file chooser`); continue;
+          }
+          const said = await saysOpened(page);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          const gone = await page.waitForFunction((i) => !document.getElementById(i), id, { timeout: 3000 })
+            .then(() => true, () => false);
+          const at = await routeFocusComes(page, `the group "${ROUTE_SETTINGS}"`);
+          const line = await page.locator('.route-panel__none').textContent().catch(() => null);
+          if (!said || asked || !gone || at !== `the group "${ROUTE_SETTINGS}"` || line !== ROUTE_NONE)
+            wrong.push(`with focus in ${what}, the project opened under it by Open project's chord: `
+              + `${said ? 'said' : 'not said'}, ${asked} question(s), the field ${gone ? 'gone' : 'still there'}, the `
+              + `panel's line ${JSON.stringify(line)}, focus on ${at}: not opened unasked, the field gone with the `
+              + `route's contents, focus on the group "${ROUTE_SETTINGS}", never the page`);
+        }
+        record('2.4.3', !wrong.length, wrong.join('; ') || `Timed by changed by its letters keeps focus on it and `
+          + `shows the field it names (Total time, then Speed), met by Tab after it; with focus in Speed, and in Total `
+          + `time for a route timed by total time, another project opened under it by Open project's chord (the one `
+          + `way either goes under its own focus on the page) takes the field away with the route's contents (no route `
+          + `is selected after an Open), and focus goes to the group "${ROUTE_SETTINGS}", never to the page`);
+      },
+    },
+    {
+      // 2.4.3 (CORE-12 stage 4, PROBE-279's journey 4): a change of the route shown under focus. RoutePanel.tsx makes a
+      // route's controls afresh for another route (keyed by its id) and puts focus on the control with the same id in
+      // the new contents, else on the group "Route settings", never on the page. The journeys' project with a second
+      // route opened. (1) Route 2 chosen by Enter on its row, Width moved one step by ArrowRight (4); Route 1 chosen,
+      // focus on its Width (3, the element marked); Undo's chord there (a slider, no typing place) undoes Route 2's
+      // step, which shows Route 2 again: Route 2's row is selected, Width reads 3 and holds focus, and it is a new
+      // element, not Route 1's. (2) "abc" entered in Route 1's Speed and refused (marked); Route 2 chosen by Enter on
+      // its row: Route 2's Speed reads its own 0.2, unmarked, with no words, the refusal not carried across. (3) The
+      // journeys' project with no route opened, "Add route" pressed by Enter, focus on the new route's Width; Undo's
+      // chord takes the route away: the group shows its line and holds focus. A planted fault (the contents not keyed
+      // by the route's id) turns it red alone.
+      name: 'route-panel-route-change',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const chosen = async () => (await routeRows(page)).findIndex((r) => r.endsWith('[selected]'));
+        if (!(await openTwoRoutes(page))) wrong.push('the project with a second route did not open');
+        else {
+          await routeByKey(page, 1);
+          await page.locator('#line-width').focus();
+          await page.keyboard.press('ArrowRight');
+          await twoFrames(page);
+          const moved = await page.locator('#line-width').inputValue();
+          await routeByKey(page, 0);
+          await page.locator('#line-width').evaluate((e) => { e.dataset.a11yRouteOne = ''; e.focus(); });
+          const one = await page.locator('#line-width').inputValue();
+          if (moved !== '4' || one !== '3')
+            wrong.push(`Route 2's Width moved by ArrowRight read ${moved}, Route 1's ${one}: not 4 and 3`);
+          await page.keyboard.press(UNDO);
+          await comesToWords(page, 'Undo');
+          const at = await routeFocusComes(page, '#line-width');
+          const fresh = await page.evaluate(() => document.activeElement?.id === 'line-width'
+            && !('a11yRouteOne' in document.activeElement.dataset));
+          const row = await chosen(), width = await page.locator('#line-width').inputValue().catch(() => null);
+          if (row !== 1 || width !== '3' || at !== '#line-width' || !fresh) wrong.push(`Undo's chord in Route 1's `
+            + `Width: row ${row + 1} selected, Width ${width}, focus on ${at}`
+            + `${fresh ? '' : ', the element Route 1\'s own'}: not Route 2 shown again, its Width back at 3, focus on `
+            + `Width made afresh for it`);
+          await routeByKey(page, 0);
+          await typeOver(page, 'lead-speed', 'abc');
+          await page.keyboard.press('Enter');
+          const refused = await fieldReads(page, 'lead-speed');
+          if (!refused?.invalid || refused.error !== NOT_A_NUMBER) wrong.push(`"abc" entered in Route 1's Speed read `
+            + `${JSON.stringify(refused)}: not marked, ${JSON.stringify(NOT_A_NUMBER)} under it`);
+          await routeByKey(page, 1);
+          const other = await fieldReads(page, 'lead-speed');
+          if ((await chosen()) !== 1 || !other || other.value !== '0.2' || other.invalid || other.error)
+            wrong.push(`Route 2 chosen after a refusal in Route 1's Speed: row ${(await chosen()) + 1} selected, its `
+              + `Speed read ${JSON.stringify(other)}: not Route 2's own 0.2, unmarked, with no words`);
+        }
+        await open('shell');
+        const add = page.getByRole('button', { name: 'Add route', exact: true });
+        if (!(await openNoRoutes(page)) || !(await add.isVisible()))
+          wrong.push('the journeys\' project with no route did not open to "Add route"');
+        else {
+          await add.focus();
+          await page.keyboard.press('Enter');
+          await page.locator('#line-width').waitFor({ timeout: 3000 }).catch(() => undefined);
+          await page.locator('#line-width').focus().catch(() => undefined);
+          await page.keyboard.press(UNDO);
+          const at = await routeFocusComes(page, `the group "${ROUTE_SETTINGS}"`);
+          const line = await page.locator('.route-panel__none').textContent().catch(() => null);
+          if (at !== `the group "${ROUTE_SETTINGS}"` || line !== ROUTE_NONE) wrong.push(`with focus in the new route's `
+            + `Width, Undo's chord took the route away and focus was on ${at}, the panel's line `
+            + `${JSON.stringify(line)}: not on the group "${ROUTE_SETTINGS}" with its line`);
+        }
+        record('2.4.3', !wrong.length, wrong.join('; ') || `with focus on Route 1's Width, an Undo that shows Route 2 `
+          + `again puts focus on Route 2's Width, a control made afresh for it; a refusal in Route 1's Speed is not `
+          + `carried to Route 2's, which reads its own value; with focus on a route's Width, an Undo that takes the `
+          + `route away puts focus on the group "${ROUTE_SETTINGS}", which says to choose a route, never on the page`);
+      },
+    },
+    {
+      // 3.3.1 and 4.1.3 (CORE-12 stage 4, PROBE-279's journey 5): a refusal in the route panel's number fields. Route 1
+      // chosen by Enter. 5 typed in Speed (past 4) and entered, then -1 in Starts at (below 0): each time the field
+      // keeps the text, is marked aria-invalid, and the range's words (the declaration's own) are shown under it, tied
+      // by aria-errormessage and in its accessible description (aria-describedby), focus kept; the status region says
+      // the words once; Escape gives the held value back with no error. Before them Width was moved one step by
+      // ArrowRight (3 to 4), a real step; after them, focus taken off, Undo's chord says "Undo" and gives Width back
+      // its 3 while Speed and Starts at still read 0.2 and 0, so the last step was Width's: no refusal set anything or
+      // made an undo step. In all the status region said the two refusals' words and "Undo", in order, and nothing
+      // else.
+      name: 'route-panel-field-refusal',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [], status = [];
+        await routeByKey(page, 0);
+        await page.locator('#line-width').focus();
+        await page.keyboard.press('ArrowRight');
+        await twoFrames(page);
+        if ((await page.locator('#line-width').inputValue()) !== '4')
+          wrong.push(`ArrowRight on Width read ${await page.locator('#line-width').inputValue()}, not 4`);
+        await quiet(page);
+        const heard = await hear(page);
+        for (const [id, label, typed, held, words] of [['lead-speed', 'Speed', '5', '0.2', SPEED_RANGE],
+          ['lead-starts-at', 'Starts at', '-1', '0', STARTS_RANGE]]) {
+          await typeOver(page, id, typed);
+          await page.keyboard.press('Enter');
+          await twoFrames(page);
+          const r = await fieldReads(page, id);
+          if (!r || r.value !== typed || !r.invalid || !r.tied || r.error !== words || !r.under || !r.focus
+            || !(r.describedBy ?? '').split(' ').includes(r.tied)) wrong.push(`${typed} entered in ${label} read `
+            + `${JSON.stringify(r)}: not kept, marked aria-invalid, ${JSON.stringify(words)} shown under it, tied by `
+            + `aria-errormessage and aria-describedby, focus kept`);
+          if (!(await comesToWords(page, words)))
+            status.push(`the status region did not say ${JSON.stringify(words)} for ${label}`);
+          await page.keyboard.press('Escape');
+          await twoFrames(page);
+          const back = await fieldReads(page, id);
+          if (!back || back.value !== held || back.invalid || back.error)
+            wrong.push(`Escape in ${label} after the refusal read ${JSON.stringify(back)}: not its held ${held}, `
+              + `with no error`);
+          if (!(await quiet(page)))
+            status.push(`the status region did not come back to empty after ${label}'s refusal`);
+        }
+        await page.evaluate(() => (document.activeElement instanceof HTMLElement
+          ? document.activeElement.blur() : undefined));
+        await page.keyboard.press(UNDO);
+        const undone = await comesToWords(page, 'Undo');
+        const values = await page.evaluate(() => [document.getElementById('line-width')?.value,
+          document.getElementById('lead-speed')?.value, document.getElementById('lead-starts-at')?.value]);
+        if (!undone || JSON.stringify(values) !== JSON.stringify(['3', '0.2', '0'])) wrong.push(`Undo's chord after `
+          + `the two refusals ${undone ? 'said "Undo"' : 'did not say "Undo"'} and Width, Speed and Starts at read `
+          + `${JSON.stringify(values)}: not Width's step undone (3) with 0.2 and 0 as they were, so a refusal set `
+          + `something or made an undo step`);
+        await quiet(page);
+        const all = await heard();
+        if (JSON.stringify(all) !== JSON.stringify([SPEED_RANGE, STARTS_RANGE, 'Undo'])) status.push(`the status `
+          + `region said ${JSON.stringify(all)}, not the two refusals' words once each, then "Undo"`);
+        record('3.3.1', !wrong.length, wrong.join('; ') || `5 entered in Speed and -1 in Starts at are each refused `
+          + `where they are made: the text kept, the field marked aria-invalid, the range's words shown under it `
+          + `(${JSON.stringify(SPEED_RANGE)}, ${JSON.stringify(STARTS_RANGE)}), tied by aria-errormessage and `
+          + `aria-describedby, focus kept; Escape gives the held value back; nothing was set and no undo step made `
+          + `(Undo's chord after them undoes the step before them, Width's)`);
+        record('4.1.3', !status.length, status.join('; ') || 'each refusal\'s words were said once in the status '
+          + 'region, focus left in the field, and nothing else was said but "Undo" for the Undo after');
+      },
+    },
+    {
+      // 3.3.1 (sub-chat 284, Codex round 1 of CORE-12's landing, blocking; wish CORE-12.7): a pick of the route
+      // panel's Colour refused while a slider's drag is held open is identified in words shown under the swatches.
+      // Route 1 chosen by Enter. The pointer held on Width, Shift+Tab meets Colour on its picked swatch and ArrowRight
+      // asks for the next: the pick is refused, the picked swatch stays picked, and the refusal's words are the element
+      // the radio group's aria-describedby names, drawn under the swatches inside the window. They can be read where
+      // they are drawn (the topmost element at three points across each line of their text is the words or within
+      // them, no ancestor's overflow or clip-path cuts them), their computed colour is at 7:1 or more on what stands
+      // behind them (inkChecks), and with colours forced, light and dark, they are still shown at 7:1, in the system's
+      // own text colour. The pointer let go, they stay until the next pick is taken: ArrowRight then picks, and the
+      // words go from the page and from the group's description. A planted fault (the rule in swatchLook.css that shows
+      // them taken out, so Carbon's display: none hides them again) turns it red alone (PROBE-284/plant-P11.log).
+      name: 'route-panel-colour-refusal',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [], read = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const GROUP = '#line-colour [role=radiogroup]';
+        // The group's picked swatch, focus, and the element its aria-describedby names with the refusal's words:
+        // whether it is drawn, inside the window and under the swatches, and how many such words the page holds.
+        const colourReads = () => page.evaluate(([sel, text]) => {
+          const g = document.querySelector(sel);
+          if (!g) return null;
+          const words = (x) => (x.textContent ?? '').replace(/\s+/g, ' ').trim();
+          const ids = (g.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+          const x = ids.map((i) => document.getElementById(i)).find((e) => !!e && words(e) === text);
+          const r = x?.getBoundingClientRect(), c = x ? getComputedStyle(x) : null, row = g.getBoundingClientRect();
+          const near = (n) => n.children.length === 0 && words(n) === text && !n.closest('[role=status]');
+          return {
+            picked: g.querySelector('[role=radio][aria-checked=true]')?.getAttribute('aria-label') ?? null,
+            focus: !!document.activeElement?.closest(sel), describedBy: g.getAttribute('aria-describedby'),
+            named: x ? x.id : null,
+            drawn: !!x && r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none',
+            inWindow: !!x && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            under: !!x && r.top >= row.bottom - 1,
+            box: x ? `${Math.round(r.width)}x${Math.round(r.height)}`
+              + ` at ${Math.round(r.left)},${Math.round(r.top)}` : null,
+            onPage: [...document.querySelectorAll('body *')].filter(near).length,
+          };
+        }, [GROUP, GESTURE_OPEN]);
+        // Whether the words named `id` can be read where they are drawn: the shortfalls as words.
+        const legible = (id) => page.evaluate((i) => {
+          const e = document.getElementById(i);
+          if (!e) return ['not on the page'];
+          const short = [], box = e.getBoundingClientRect();
+          for (let n = e; n && n !== document.documentElement; n = n.parentElement) {
+            const s = getComputedStyle(n), q = n.getBoundingClientRect();
+            const name = n === e ? 'the words' : `<${n.tagName}>`;
+            if (s.clipPath !== 'none') short.push(`${name} has clip-path ${s.clipPath}`);
+            const cuts = q.left > box.left + 1 || q.top > box.top + 1
+              || q.right < box.right - 1 || q.bottom < box.bottom - 1;
+            const clips = s.overflowX !== 'visible' || s.overflowY !== 'visible';
+            if (n !== e && clips && cuts) short.push(`${name}, overflow ${s.overflowX} ${s.overflowY}, cuts them`);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(e);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (!lines.length) short.push('their text draws no line');
+          for (const r of lines) {
+            for (const f of [0.25, 0.5, 0.75]) {
+              const x = r.left + r.width * f, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+              const top = hit ? `<${hit.tagName}>` : 'nothing';
+              if (!hit || (hit !== e && !e.contains(hit))) {
+                short.push(`at ${Math.round(x)},${Math.round(y)} the topmost element is ${top}, not the words`);
+              }
+            }
+          }
+          return short;
+        }, id);
+        await routeByKey(page, 0);
+        const width = page.locator('#line-width');
+        await width.scrollIntoViewIfNeeded();
+        const before = await colourReads();
+        if (!before || !before.picked || before.named) {
+          wrong.push(`at rest "Colour" read ${JSON.stringify(before)}: not on the page with a picked swatch,`
+            + ' or already naming the refusal');
+        }
+        const press = await centreOf(width);
+        let refused = null;
+        await pointer.down(press.x, press.y);
+        try {
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, `${GROUP} [role=radio]`))) {
+            const met = await named(page.locator(':focus')).catch(() => 'nothing');
+            wrong.push(`with the pointer held on "Width", Shift+Tab met ${met}, not a swatch of "Colour"`);
+          } else {
+            await page.keyboard.press('ArrowRight');
+            await page.waitForTimeout(150);
+            refused = await colourReads();
+            if (!refused || refused.picked !== before?.picked || !refused.focus || !refused.named) {
+              wrong.push(`ArrowRight in "Colour" while the pointer was held on "Width" read ${JSON.stringify(refused)}:`
+                + ` not left on ${before?.picked}, focus in the group, with ${JSON.stringify(GESTURE_OPEN)} named by`
+                + ' its aria-describedby');
+              refused = null;
+            } else if (!refused.drawn || !refused.inWindow || !refused.under) {
+              wrong.push('refused, "Colour" names the refusal by its aria-describedby, but the words are not drawn'
+                + ` under the swatches inside the window: ${JSON.stringify(refused)}`);
+            } else {
+              const words = page.locator(`[id="${refused.named}"]`);
+              const check = [['the refusal under "Colour"', words, null, 7]];
+              const ink = await inkChecks(check);
+              const forced = await forcedInk(page, check);
+              const cannot = (when) => (w) => `${when}, the words under "Colour" cannot be read: ${w}`;
+              const unread = (await legible(refused.named)).map(cannot('refused'));
+              const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+              const system = [];
+              try {
+                for (const scheme of ['light', 'dark']) {
+                  await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+                  const m = await words.evaluate((e) => {
+                    const probe = document.createElement('span');
+                    probe.style.color = 'CanvasText';
+                    document.body.append(probe);
+                    const canvasText = getComputedStyle(probe).color;
+                    probe.remove();
+                    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+                    const shown = r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none';
+                    return { shown, ink: c.color, canvasText };
+                  });
+                  if (!m.shown || m.ink !== m.canvasText) {
+                    system.push(`with colours forced (${scheme}), the refusal under "Colour" read ${JSON.stringify(m)}:`
+                      + ' not shown in the system\'s text colour');
+                  }
+                  unread.push(...(await legible(refused.named)).map(cannot(`with colours forced (${scheme})`)));
+                }
+              } finally {
+                await page.emulateMedia({ forcedColors: 'none', colorScheme: dark ? 'dark' : 'light' });
+              }
+              wrong.push(...ink.short, ...forced.short, ...system, ...unread);
+              read.push(`refused, "Colour" left on ${refused.picked}, the words drawn ${refused.box}, under the`
+                + ` swatches, legible in normal and forced colours; ${ink.read.join(', ')}; ${forced.read.join('; ')}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        if (refused) {
+          await page.waitForTimeout(150);
+          const after = await colourReads();
+          if (!after || !after.named || !after.drawn) {
+            wrong.push(`with the pointer let go, "Colour" read ${JSON.stringify(after)}: its refusal's words not`
+              + ' still drawn and named until the next pick');
+          }
+          await page.keyboard.press('ArrowRight');
+          await page.waitForTimeout(150);
+          const taken = await colourReads();
+          const gone = !!taken && !taken.named && !taken.onPage && !(taken.describedBy ?? '').includes('problem');
+          if (!gone || taken.picked === before?.picked) {
+            wrong.push(`ArrowRight in "Colour" with nothing held read ${JSON.stringify(taken)}: not a new pick with`
+              + ' the refusal\'s words gone from the page and from its aria-describedby');
+          } else {
+            read.push('the pointer let go, the words stayed until the next pick; ArrowRight then picked'
+              + ` ${taken.picked} and the words went`);
+          }
+        }
+        record('3.3.1', !wrong.length, wrong.length ? wrong.join('; ') : 'a pick of the route panel\'s "Colour"'
+          + ' refused while a slider\'s drag is held leaves its swatch picked and is identified in words shown under'
+          + ' the swatches, the very words the group\'s aria-describedby names, legible, at 7:1 or more in normal'
+          + ' colours and, with colours forced, light and dark, in the system\'s own text colour; they stay until the'
+          + ` next pick is taken, which takes them away: ${read.join(' | ')}`);
+      },
+    },
+    {
+      // 4.1.3 (sub-chat 286, Codex round 2 of CORE-12's landing, blocking; the owner's "Speak it now, lane chat
+      // (Recommended)"; CORE-12.A48): a pick of the route panel's Colour refused while a slider's drag is held open is
+      // said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer held on
+      // Width, the status region heard from then on; Shift+Tab meets Colour on a swatch and ArrowRight asks for the
+      // next: the refusal's words are said, and focus stays on a radio of the group. Once the status region is quiet
+      // again (its hold over, so the queue would take the same words anew), ArrowRight again, refused with the same
+      // words still shown under the swatches: nothing more is said. All that the status region said while the pointer
+      // was held is the refusal's words, once. Two planted faults each turn it red alone: `pickColour` in choices.ts
+      // without its announcer's call (PROBE-286/plant-P12.log), and without its guard on the words shown, so the
+      // same words are said again (PROBE-286/plant-P13.log; the cold review's point 1).
+      name: 'route-panel-colour-refusal-said',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const RADIO = '#line-colour [role=radiogroup] [role=radio]';
+        await routeByKey(page, 0);
+        const width = page.locator('#line-width');
+        await width.scrollIntoViewIfNeeded();
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the press');
+        const press = await centreOf(width);
+        let texts = [];
+        await pointer.down(press.x, press.y);
+        try {
+          const heard = await hear(page);
+          await page.keyboard.press('Shift+Tab');
+          if (!(await focusOn(page, RADIO))) {
+            const met = await named(page.locator(':focus')).catch(() => 'nothing');
+            wrong.push(`with the pointer held on "Width", Shift+Tab met ${met}, not a swatch of "Colour"`);
+          } else {
+            await page.keyboard.press('ArrowRight');
+            if (!(await comesToWords(page, GESTURE_OPEN))) {
+              wrong.push(`ArrowRight in "Colour" while the pointer was held on "Width" was not said: the status`
+                + ` region read ${JSON.stringify(await said(page))}, not ${JSON.stringify(GESTURE_OPEN)}`);
+            }
+            if (!(await focusOn(page, RADIO))) wrong.push('the refusal moved focus out of "Colour"');
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the refusal');
+            await page.keyboard.press('ArrowRight');
+            await page.waitForTimeout(600);
+            if (!(await focusOn(page, RADIO))) wrong.push('the second refusal moved focus out of "Colour"');
+            texts = await heard();
+            if (JSON.stringify(texts) !== JSON.stringify([GESTURE_OPEN])) {
+              wrong.push(`while the pointer was held the status region said ${JSON.stringify(texts)}, not the`
+                + ` refusal's words once, ${JSON.stringify([GESTURE_OPEN])}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : 'a pick of the route panel\'s "Colour"'
+          + ' refused while a slider\'s drag is held is said in the status region, once, focus left on its radio;'
+          + ` refused again with the same words shown, nothing more is said: heard ${JSON.stringify(texts)}`);
+      },
+    },
+    {
+      // 4.1.3 (sub-chat 287, Codex round 3 of CORE-12's landing, blocking; the owner's "Speak it now, lane chat
+      // (Recommended)", which drive 7 read as covering this finding too; CORE-12.A54): a pick of the route panel's
+      // Dash, a select (SettingChoice, as are Appearance, Head and Timed by), refused while a slider's drag is held
+      // open is said in the shell's one status region, once, without moving focus. Route 1 chosen by Enter. The pointer
+      // held on Width, the status region heard from then on; Tab meets Dash and D asks for another dash: the refusal's
+      // words
+      // are said, shown under the select, the select still reads what is held, and focus stays on it. Once the status
+      // region is quiet again, D again, refused with the same words still shown: nothing more is said. All that the
+      // status region said while the pointer was held is the refusal's words, once. Two planted faults each turn it red
+      // alone: `pickChoice` in choices.ts without its announcer's call (PROBE-287/plant-P14.log), and without its guard
+      // on the words shown, so the same words are said again (PROBE-287/plant-P15.log).
+      name: 'route-panel-choice-refusal-said',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        const wrong = [];
+        const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
+        const DASH = '#line-dash';
+        const reads = () => page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          const ids = (el?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+          const described = ids.map((id) => document.getElementById(id)?.textContent ?? '');
+          return { value: el?.value ?? null, described };
+        }, DASH);
+        await routeByKey(page, 0);
+        const before = (await reads()).value;
+        const width = page.locator('#line-width');
+        await width.scrollIntoViewIfNeeded();
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty before the press');
+        const press = await centreOf(width);
+        let texts = [];
+        await pointer.down(press.x, press.y);
+        try {
+          const heard = await hear(page);
+          await page.keyboard.press('Tab');
+          if (!(await focusOn(page, DASH))) {
+            const met = await named(page.locator(':focus')).catch(() => 'nothing');
+            wrong.push(`with the pointer held on "Width", Tab met ${met}, not "Dash"`);
+          } else {
+            await page.keyboard.press('d');
+            if (!(await comesToWords(page, GESTURE_OPEN))) {
+              wrong.push(`D in "Dash" while the pointer was held on "Width" was not said: the status region read`
+                + ` ${JSON.stringify(await said(page))}, not ${JSON.stringify(GESTURE_OPEN)}`);
+            }
+            if (!(await focusOn(page, DASH))) wrong.push('the refusal moved focus out of "Dash"');
+            const after = await reads();
+            if (after.value !== before || !after.described.includes(GESTURE_OPEN)) {
+              wrong.push(`after the refusal "Dash" read ${JSON.stringify(after)}: not ${JSON.stringify(before)} with`
+                + ` the refusal's words among those its aria-describedby names`);
+            }
+            if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the refusal');
+            await page.keyboard.press('d');
+            await page.waitForTimeout(600);
+            if (!(await focusOn(page, DASH))) wrong.push('the second refusal moved focus out of "Dash"');
+            texts = await heard();
+            if (JSON.stringify(texts) !== JSON.stringify([GESTURE_OPEN])) {
+              wrong.push(`while the pointer was held the status region said ${JSON.stringify(texts)}, not the`
+                + ` refusal's words once, ${JSON.stringify([GESTURE_OPEN])}`);
+            }
+          }
+        } finally {
+          await pointer.up();
+        }
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : 'a pick of the route panel\'s "Dash"'
+          + ' refused while a slider\'s drag is held is said in the status region, once, shown under the select, focus'
+          + ' left on it; refused again with the same words shown, nothing more is said: heard'
+          + ` ${JSON.stringify(texts)}`);
+      },
+    },
+    {
+      // 3.3.1 (CORE-12 stage 4, PROBE-279's journey 6; FINDING-269's rule, which the walk could not reach, WALK-279
+      // W-5): text typed in a route's number field, and a refusal shown for it, are for the project they were typed
+      // for. Two projects with a second route, alike but for the lead's speed: the first's routes at 0.2, the other's
+      // at 0.6 and 0.7. The first opened by the button, Route 1 chosen by Enter. (1) 1.5 typed in Speed and not
+      // entered; Open project's chord pressed there and the other project chosen: no question is asked (nothing was
+      // changed), "Project opened" is said, and no route is selected (an Open clears it), so the panel says to choose
+      // one; Route 1 chosen: its Speed reads 0.6, unmarked, with no words; Route 2's 0.7; focus taken off, Undo's chord
+      // finds nothing: the status region, heard from before the open, says "Project opened" and nothing after it within
+      // a second, and Route 1's Speed still reads 0.6, so nothing typed was entered into the project opened (an entry
+      // undone says "Undo"). (2) "abc" entered in Route 1's Speed
+      // and refused (marked, its words under it); the first project opened under it by the chord: Route 1's Speed reads
+      // 0.2, unmarked, with no words. Where focus goes at each Open (the group "Route settings") is
+      // route-panel-speed-goes's.
+      name: 'route-panel-open-underneath',
+      method: 'j-forms',
+      rows: ['3.3.1'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const first = await routesFile('first.zip');
+        const other = await routesFile('other.zip', (g) => {
+          g.scene.routes[0].settings.lead.speed = 0.6; g.scene.routes[1].settings.lead.speed = 0.7;
+        });
+        const speedOf = async (i, want, when) => {
+          await routeByKey(page, i);
+          const r = await fieldReads(page, 'lead-speed');
+          if (!r || r.value !== want || r.invalid || r.error) wrong.push(`${when}, Route ${i + 1}'s Speed read `
+            + `${JSON.stringify(r && { value: r.value, invalid: r.invalid, error: r.error })}: not ${want}, unmarked, `
+            + `with no words`);
+        };
+        const opensUnder = async (file, when) => {
+          if (!(await quiet(page))) wrong.push(`before ${when} the status region did not empty`);
+          if (!(await openByChord(page, file))) { wrong.push(`${when}: no file chooser opened`); return false; }
+          const ok = await saysOpened(page);
+          await twoFrames(page);
+          const asked = await page.getByRole('dialog', { name: 'Replace your route?' }).count();
+          const line = await page.locator('.route-panel__none').textContent().catch(() => null);
+          if (!ok || asked || line !== ROUTE_NONE)
+            wrong.push(`${when}: ${ok ? '"Project opened" said' : 'no "Project opened"'}, ${asked} question(s), the `
+              + `panel's line ${JSON.stringify(line)}: not opened unasked, no route selected`);
+          return ok && !asked;
+        };
+        if (!(await choose(page, first)) || !(await saysOpened(page)) || !(await quiet(page)))
+          wrong.push('the first project did not open');
+        else {
+          await routeByKey(page, 0);
+          await typeOver(page, 'lead-speed', '1.5');
+          const typed = await fieldReads(page, 'lead-speed');
+          if (!typed?.focus || typed.value !== '1.5' || typed.invalid) wrong.push(`1.5 typed in Route 1's Speed read `
+            + `${JSON.stringify(typed)}: not that text, unmarked, focus in the field`);
+          let when = 'with 1.5 typed in Route 1\'s Speed and the other project opened under it by Open project\'s '
+            + 'chord';
+          await quiet(page);
+          const heard = await hear(page);
+          if (await opensUnder(other, when)) {
+            await speedOf(0, '0.6', when);
+            await speedOf(1, '0.7', when);
+            await page.evaluate(() => (document.activeElement instanceof HTMLElement
+              ? document.activeElement.blur() : undefined));
+            if (!(await quiet(page))) wrong.push(`${when}, the status region did not empty`);
+            await page.keyboard.press(UNDO);
+            await page.waitForTimeout(1000);
+            const words = await heard();
+            if (JSON.stringify(words) !== JSON.stringify([OPENED])) wrong.push(`${when}, with the field left and `
+              + `Undo's chord pressed, the status region had said ${JSON.stringify(words)}: more than "${OPENED}", so `
+              + `an entry was made of text typed for the project that is gone`);
+            await speedOf(0, '0.6', `${when}, after Undo's chord`);
+          }
+          await typeOver(page, 'lead-speed', 'abc');
+          await page.keyboard.press('Enter');
+          const refused = await fieldReads(page, 'lead-speed');
+          if (!refused?.focus || refused.value !== 'abc' || !refused.invalid || refused.error !== NOT_A_NUMBER
+            || !refused.under) wrong.push(`"abc" entered in Route 1's Speed read ${JSON.stringify(refused)}: not kept, `
+            + `marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it, focus in the field`);
+          await quiet(page);
+          when = 'with "abc" refused in Route 1\'s Speed and the first project opened under it by Open project\'s '
+            + 'chord';
+          if (await opensUnder(first, when)) await speedOf(0, '0.2', when);
+        }
+        record('3.3.1', !wrong.length, wrong.join('; ') || `in a route's Speed, 1.5 typed and not entered, and "abc" `
+          + `entered and refused (marked aria-invalid, ${JSON.stringify(NOT_A_NUMBER)} under it), are given up when `
+          + `another project is opened under the field by Open project's chord: no question is asked, no route is `
+          + `selected after it, and the route chosen again reads the opened project's value (0.6 and 0.7, then 0.2), `
+          + `unmarked and with no words under it; Undo's chord then finds nothing (nothing said after "${OPENED}"), so `
+          + `nothing typed was entered into the project opened`);
       },
     },
   ],
@@ -5102,8 +10783,10 @@ export default {
   records: {
     date: '2026-11-22',
     rows: {
-      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in).' },
+      P09: { state: 'pass', note: 'STACK-03 made the first run, against the shell, its baseline; no shared component or environment had changed until 2026-11-21. That day CORE-05 began to change the shell, a shared component: one status region and the editor\'s keys, with their journeys broadened in the same change (fields-and-status, character-key-shortcuts, the keyboard functions skip-to-start-by-home and skip-to-end-by-end). Later the same day CORE-05 added Help, the first dialog and the first setting on the shell (the switch for single-key shortcuts, on to begin with), with the journeys that open it broadened in the same change (reading-and-focus-order, pointer-cancellation, fields-and-status, character-key-shortcuts both ways, keyboard-task) and the keyboard functions open-help-by-button, open-help-by-question-mark, close-help-by-escape, single-keys-off and single-keys-on. Later again that day CORE-05 added the play bar, a group of three buttons after Help with Play disabled and described by the reason line while there is nothing to play, with reading-and-focus-order, pointer-cancellation, fields-and-status and character-key-shortcuts broadened in the same change and the keyboard functions skip-to-start-by-button, skip-to-end-by-button-space-kept, play-refused-by-space, play-refused-by-k and play-refused-by-k-, -j- and -l-on-button. A wider run (the sampling, npm run a11y:sample) is flagged for when the frame\'s controls are on the page On 2026-11-21 too, CORE-05 put the timeline in the play bar, the shell\'s first slider, with its own look over Carbon\'s (a 44 px target round Carbon\'s knob, a track that narrows), and caught Escape before Carbon\'s tooltip in the kit\'s slider, with the journeys broadened in the same change (flag a wider run). On 2026-11-22 CORE-05 drew the shell through its frame: a banner above main (Carbon\'s header, in the page\'s flow, not fixed) holding the page\'s one h1 and Help, which Tab now meets before the progress link, and named slots that draw nothing until later items fill them; and the theme\'s colours from the University\'s tokens (the primary button, links and the focused knob), with the shell\'s snapshot, FOCUS and the waits for the h1 changed in the same change and the contrast and focus rows measuring the new colours (flag a wider run: the frame is the shared component every later screen stands in). CORE-12 stage 1 (2026-12-05) changed the shell again: the Points column beside the preview, with the route list and the points list; READING and FOCUS became sequences read in turn (the banner, the Points column, the Preview column to its right), reviewed by orchestrator 103 (brief 259), and the journeys for the two lists written (1.3.2, 1.3.5, 2.4.3, 2.5.2, 3.2.2, 3.3.2, 3.3.5), each with a plant red alone. After Codex\'s round 1 (2026-12-06) the route list gained two move buttons under its help, the single-pointer way to reorder, and the stop\'s rename field moved out of the points list to stand under it; the snapshots, READING and the journeys that meet them were broadened in the same change, and six journeys written (route-order-by-pointer, route-order-by-keys, points-select-by-pointer, points-select-by-keys, stop-rename, add-point-focus), each with a plant red alone. After Codex\'s round 2 (2026-12-06) a release outside the list abandons a route\'s press (Escape is the shell\'s, CORE-12.A5, since round 5), row names wrap anywhere, only route rows set touch-action none and the empty states\' buttons are 48 px; route-order-by-pointer gained a step and pen-drawn two kept functions (a 600-character label with no space; a touch swipe from a point row), each with a plant red alone.' },
       P10: { state: 'pass', note: 'no open finding: the first run\'s one product failure, a shell with no control for the focus test, was fixed by its progress link and retested in the same run (STACK-03, pull request #178, which shows both runs); a failure stays a failure until fixed' },
     },
   },
 };
+
+export default PROJECT;

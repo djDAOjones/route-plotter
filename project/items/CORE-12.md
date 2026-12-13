@@ -19,11 +19,13 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-07
+Updated: 2026-12-13
 
-Next step: Stage 1's work on core-12/stage-1, at 48a2d67 with main merged in, goes to the landing tool for round 8 of its second check; the owner's two further checks make nine rounds in all.
+Next step: stage 5's design, the stop panel (Marker, Label and Pause in
+the 5 controls left of M5's 15), which settles the count (CORE-12.A39);
+stage 4 is on main as `604a9c5`; stage 6 records D324.
 
-Open question: None.
+Open question: None
 
 ## Context and sources
 
@@ -43,7 +45,7 @@ Open question: None.
 - 2026-12-04 — Stage 2 of seven built (sub-chat 245), nothing mounted: the kit's `Setting` takes any kind of value; a choice (Carbon's large `Select`), a colour (swatches, the house's own on Carbon's tokens since Carbon has none, each a 44 px target with a 3:1 edge) and a switch for a setting, their logic in `src/editor/kit/choices.ts`; the shell's fitter fits any field kind; the stop fitter (`stopSetting`) shows the route's value while no selected stop holds one ("as route"), nothing while they differ, sets a field on every selected stop as one step and resets it to the route; the commands `setPointSetting` and `clearPointSetting`. Left to stages 3 to 5: the panels that mount them, "as route" shown faintly, the swatch lists and contrast measured on the page. No criterion is wholly met yet.
 - 2026-12-04 — Stage 2 after Codex 245's changes (sub-chat 247): picking the colour held, in any case, keeps it as spelt and makes no undo step; a mix is still set. A swatch picked is a ring inside its chip and focus Carbon's ring outside it, so both show at once; in forced colours the chip keeps its colour (`forced-color-adjust: none`), its edge and picked ring take CanvasText and Canvas and focus takes Highlight. jsdom is not in the suite, so `choiceControls.test.ts` reads these rules from the stylesheet; the accessibility run in `tests/a11y/` is to check a picked-and-focused swatch on the page, normal and forced colours, once stage 3 or 4 mounts the swatches. The colour says the colour held in words under the swatches (swatch name and hex, the hex alone for no swatch, "Mixed"); the choice, colour and switch say "Mixed" for stops that differ and "Not available" (held) when there is nothing there, the switch never showing Off for either; the switch and colour show a refusal's words. The stop fitter's `read` may give none (null) where an empty field draws as nothing (a stop's picture with no route picture), while an edit sets only a stop's own value; `mixed()` tells a mix from a route or stop gone. "As route" is what an empty field draws, which is the route's value except for the marker's rotation (upright) and turn (0), which the route has no setting for; stage 3 words those as the default, not "as route". Not tested: that each component's press handler hands the refusal to its state (no page in the suite); `refusalOf` and the markup with a refusal are.
 - 2026-12-04 — Stage 2 after Codex 247's changes (sub-chat 249): the choice, colour and switch draw from one snapshot of the value and the mix (`heldOf` in `choices.ts`), a new one when either changes, so a mixed selection whose route is removed shows "Not available" and shows "Mixed" again on Undo although its value reads as none throughout (tested on the snapshot; no page in the suite to watch the redraw). The stop fitter refuses an empty selection while its route is still there, as with its route removed. The store's comments say an empty rotation or turn is upright and 0, not the route's.
-- 2026-12-04 — Stage 1 of seven built (sub-chat 252), mounted in the Points region: the route list (select a route; move it by drag or by Alt with an arrow key, one undo step that keeps the selection and is announced with where the route is now drawn; a drop outside the list changes nothing) and the points list (select one, a run with Shift, add or take away one with Ctrl or Command; F2 or a double-click renames a stop's label, J-13), each empty state naming its keyboard way (Add route, Add point; J-06), each list's help a visible line (B-07), in sentence case (B-15); the commands `moveRoute` and `renameStop` in src/editor/lists/commands.ts, a file of the work kept on core-12/stage-1, not yet on main; D325 records why the lists are the house's own. Left: the lists' entries in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, and the accessibility run over them; a route's name (none in the model yet); reordering points (stage 6). No criterion is wholly met yet.
+- 2026-12-04 — Stage 1 of seven built (sub-chat 252), mounted in the Points region: the route list (select a route; move it by drag or by Alt with an arrow key, one undo step that keeps the selection and is announced with where the route is now drawn; a drop outside the list changes nothing) and the points list (select one, a run with Shift, add or take away one with Ctrl or Command; F2 or a double-click renames a stop's label, J-13), each empty state naming its keyboard way (Add route, Add point; J-06), each list's help a visible line (B-07), in sentence case (B-15); the commands `moveRoute` and `renameStop` in src/editor/lists/commands.ts; D325 records why the lists are the house's own. Left: the lists' entries in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, and the accessibility run over them; a route's name (none in the model yet); reordering points (stage 6). No criterion is wholly met yet.
 - 2026-12-04 — Stage 1's accessibility, part done (sub-chat 254): a route row shows its point count in words, "(3 points)", where a visually hidden span had clipped its own text under text spacing and at 320 px (1.4.10, 1.4.12, 1.4.8); a press on a route row moved off it, or dragged, and released no longer selects it (the row holds the pointer for the drag, so the browser clicked it: 2.5.2), and a move under 4 px is a click, not a drag. Found, not fixed: the run's contrast and forced-colours tests time out because the shared state-cue check finds a control again by a selector that names its unselected state (FINDING-254). Left: the lists in the journeys and coverage, focus on a selected row (2.4.12, 2.4.13) and the 320 px walk (1.3.4).
 - 2026-12-05 — Stage 1's accessibility, continued (sub-chat 256): D330 (the shared state-cue check pins the control it pressed; Space and Enter select a route row); a list row's focus ring is drawn inside it, where the next row had painted over the theme's outer ring (2.4.13); the pen-drawn setup reads the preview's place before each tap, since the lists above it at 320 px and in portrait move it down; the 320 px walk meets the route row. The journeys are left.
 - 2026-12-05 — Stage 1's accessibility, two faults closed (sub-chat 258): D330's plant ran red alone (the unpinned state-cue check times out); the pen-drawn measure opens its state again (the cue check had left Stop 1 selected, so the ring read 0.00:1) and reads the way arrow's own fill, not its blend into the white edge (3.52:1; a faint planted fill fails at 2.10:1); list rows stand 1 px apart, so a focused row no longer reads as partly under the next (2.4.12). The journeys (pointer, forms, keyboard 3.2.2 and 2.4.3, order 1.3.2), P09 and coverage.json are left for the next chat.
@@ -57,6 +59,7 @@ Open question: None.
 - 2026-12-06 — The owner reviewed and kept CORE-12.A1 to A5 (outside chat, about 15:45 UTC); A5's undo, Escape for a held drag through the shell's dispatcher, is a wish of its own, "noted for upgrade" in his words.
 - 2026-12-06 — Stage 1 after Codex's round 6: a route's press belongs to the project's opening and the routes' order it began in; another project opened (even a copy with the same ids), an Undo or a Redo, a move or a route added or taken away gives it up, its pointer let go, and its release moves nothing and says "Route not moved: the route list changed during the drag"; while a press is held both move buttons are off, described by a visible line that says why, and Alt with an arrow key says the route was not moved; a cancelled press owes no click, and a click owed nothing belongs to its own pointer and row, forgotten at the next pointerdown or keydown or after a second, so an assistive technology's activation of a route is never swallowed. The drag's own review also gives up a press whose capture is lost or whose pointer presses again unheard, keeps the press in one place the handlers read, and gives focus to the pressed row when the buttons turn off under it.
 - 2026-12-06 — Stage 1 after Codex's round 7: a held route press is given up at any change to the project, whatever it touches (an Undo or a Redo that keeps the routes' order, a gesture's move, an Open of the same project included), so its release moves nothing and says the list changed; a click no pointer made (an assistive technology's, a key's, a script's) is owed nothing and always chooses its route, and only the owing pointer's own click spends a debt. Covered by route-order-by-pointer's steps 11 and 12, each red alone under a plant.
+- 2026-12-06 — #222's CI was red on Linux from round 2 on, unseen while the landing tool passed the local gate: a selection left across the route rows let the browser start a text drag that cancelled a route's drag (rows now select no text and start no native drag), and the swipe keep now sends the fingers' CDP touch events.
 - 2026-12-06 — Parked by a drive: seven rounds of the second check
   without an approval; its work is on core-12/stage-1 at 248926c, and
   nothing of it has shipped.
@@ -71,3 +74,101 @@ Open question: None.
   74d324d: "Grant two more checks" (the drive chat, about 12:15 UTC).
   Stage 1's second check has two rounds past its seven. The landing tool
   lands this answer, his word of this date, in its decision entry.
+- 2026-12-07 — Taken up again on the owner's two further checks: main merged
+  into core-12/stage-1 (the parking notice and his answer), main's copy of
+  the record kept, with stage 1's own CI decision, Notes line and Now put
+  back; round 8 of the second check is next, of nine.
+- 2026-12-07 — Stage 1 after Codex's round 8: a route's drop counts only
+  where the list itself is under the pointer, so a release over Help's
+  dialog, opened during the drag, moves nothing; a Shift run starts at a
+  fixed anchor, so Shift the other way shrinks it; F2 again on the stop
+  being renamed goes back to its field, the draft kept. Round 9, the last
+  the owner granted, is next.
+- 2026-12-07 — Before round 9, on the owner's word "ask codex for every
+  finding, not just the top few", an extra read-only check of bfd7de7,
+  uncounted, on gpt-6.2-sol and gpt-6-astra ("try both"); sol, finding
+  more, is kept for the drive's extra checks. Its fixes are in the decision
+  of this date; round 9 is next, on the head that carries them.
+- 2026-12-07 — Round 9 of 9 asked for changes (four findings) and the
+  landing tool stopped; the owner chose "Reset the count (Recommended)",
+  removing the landing record himself, so the count begins again with no
+  park. The four are fixed in the decision of this date.
+- 2026-12-08 — Round 1 of the count begun again asked that a rename be
+  measured as Save writes it, escapes included; done, in the decision of
+  this date.
+- 2026-12-08 — Round 2 of that count: Select all on the preview no longer
+  keeps the list's old anchor, the rename field is a text area that keeps
+  a label's line breaks, Tab leaves the route list from a moved row, and a
+  focused row's drag shows; in the decision of this date.
+- 2026-12-08 — Round 3 of that count: the anchor is set aside however
+  focus leaves the lists, a New line button gives a label's line break
+  without Shift+Enter, and a label keeps its own line endings; in the
+  decision of this date.
+- 2026-12-08 — Round 4 of that count: no blank line lost beside a lone
+  CR, the anchor set aside when focus goes to nothing, and the rename's
+  problem asked again at each change while it shows; in the decision of
+  this date.
+- 2026-12-08 — Round 5 of that count, the first on gpt-6-astra at max
+  effort: the draft opens with LF endings, so New line lands at its
+  caret, and untouched lines keep their endings; a label's drawn line
+  breaks are wish CORE-12.5; in the decision of this date.
+- 2026-12-09 — Stage 3, built ahead of the drive: the scene panel, with
+  Background and Timing under Settings and Video export under Export,
+  ten controls of the kit's; a number field's refusal described and said
+  in the status region, the switch's drawn, and typed text dropped when
+  another project opens, on the owner's answers; assumptions A6 to A22,
+  wish CORE-12.7, and FINDING-272 (the preview's line under a pixel
+  wide) open, the owner's, in the decision of this date.
+- 2026-12-09 — FINDING-272 answered and built: in the editor's preview
+  alone the route's line, and its hover redraw, is drawn no thinner than
+  1.5 CSS pixels, told by a pixel ratio only the preview passes, on the
+  owner's answers to FINDING-272 and FINDING-273; the frame's three
+  columns stand; assumptions A23 and A24, in the decision of this date.
+- 2026-12-10 — Drive 4 closes stage 3 for its landing, on the owner's
+  answers of 8 and 9 Dec 2026, quoted word for word: round 6's named
+  limits, "On CORE-12 stage 3 (Recommended)", so wish CORE-12.6 is
+  written and CORE-06.1, met by stage 1's rename, is retired; the race
+  mend, "With stage 3 (Recommended)"; the gate's lint step, "One-line
+  change (Recommended)", so `tests/a11y/project.mjs` lints only the
+  JSX and TSX files under `src/`, an accessibility lint run before and
+  after crediting the same rows over the same JSX and TSX files.
+- 2026-12-10 — Stage 3's round 1 of 7 (Codex gpt-6-astra, max): revise,
+  two findings mended, each test red alone under a planted fault: a
+  number field leaves Enter and Escape to a composing input method
+  (`fieldKeyAct`), and only the pressing pointer ends a slider's press
+  (`watchRelease`); the four sections' props documented; the sliders'
+  visible values and spoken refusals are wishes CORE-12.8 and CORE-12.9;
+  long lines stay with STACK-04.3.
+- 2026-12-10 — The owner reviewed CORE-12.A6 to A24 with CORE-09's (the lane's `ASSUMPTION-REVIEW-2026-12-10.md`; decisions, "The owner reviews 43 assumptions"). A13, verbatim: "Object: speak it (Recommended)": the next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing. A6: "Accept, add a wish (Recommended)", wish CORE-12.12. The rest accepted.
+- 2026-12-10 — Stage 4 built unmounted (sub-chat 279, on 278's design):
+  the route panel draws Line and Lead for the selected route, keyed by
+  its id, ten controls on a new route; the head's colour offers "Line's
+  colour" first, one undo step over two fields; the route's settings
+  share the scene's Open count. Walked under a local mount: two mended
+  (focus under StrictMode, the trail slider's track at 320 px), one for
+  the owner (Undo and Redo on a choice, wish CORE-12.16 drafted).
+- 2026-12-11 — Stage 4 mounted (sub-chat 280): the route panel above the
+  scene's in App.tsx's `panels` slot, its accessibility entries and
+  coverage rows, the decision entry with CORE-12.A25 to A42 and wishes
+  CORE-12.13 to CORE-12.17 (279's drafts, renumbered past main's
+  CORE-12.12). On the owner's objection to A13, the switch says its
+  refusal once through the panel's announcer (A40 to A42). The owner's
+  answers of 10 Dec, verbatim: on the count, "Keep 10, settle at stage 5
+  (Recommended)"; on W-3, "Wish, as drafted (Recommended)" (CORE-12.16).
+- 2026-12-13 — Stage 4 landed as `604a9c5` (#251; Codex gpt-6-astra
+  round 5 of 7: approve). Its squash title says "every kit control's
+  refusal shown and said", which overstates: the two sliders, Width and
+  Trail length, still discard a refusal, neither shown nor said
+  (CORE-12.A55, wish CORE-12.9), as round 5 named. The owner reviewed
+  CORE-12.A25 to A58; A30 gains wish CORE-12.30; in the decision of this
+  date. The archive run of this date brings the live decisions to the
+  budget, as CORE-12.A51 and wish CORE-12.21 ask.
+- 2026-12-13 — The record change's Codex round 1 of 7 (#252, approve)
+  named limits, answered here: wish CORE-12.21 is met by that change's
+  archive run (`df3dbbd`, 47 to 45 live decisions) and is retired; wish
+  CORE-12.30 left .29 unused, and is not renumbered, as an ID is never
+  issued twice; the owner's words for the review, quoted in the decision
+  of this date, are, on A48, "Object: speak it in stage 5 (Recommended)",
+  on A30, "Accept, add a wish (Recommended)", on A43, "Accept
+  (Recommended)", and for A53 to A58, "Accept all six (Recommended)".
+  The rest are wish CORE-12.31.
