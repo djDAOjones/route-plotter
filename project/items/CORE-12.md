@@ -163,3 +163,12 @@ Open question: None
   CORE-12.A25 to A58; A30 gains wish CORE-12.30; in the decision of this
   date. The archive run of this date brings the live decisions to the
   budget, as CORE-12.A51 and wish CORE-12.21 ask.
+- 2026-12-13 — The record change's Codex round 1 of 7 (#252, approve)
+  named limits, answered here: wish CORE-12.21 is met by that change's
+  archive run (`df3dbbd`, 47 to 45 live decisions) and is retired; wish
+  CORE-12.30 left .29 unused, and is not renumbered, as an ID is never
+  issued twice; the owner's words for the review, quoted in the decision
+  of this date, are, on A48, "Object: speak it in stage 5 (Recommended)",
+  on A30, "Accept, add a wish (Recommended)", on A43, "Accept
+  (Recommended)", and for A53 to A58, "Accept all six (Recommended)".
+  The rest are wish CORE-12.31.
