@@ -18,7 +18,7 @@ features to come (FEAT-01 first) build on one copy.
   source beside `FrameSource` instead of each carrying a copy.
 - [x] io-refusals: the open path's shared refusals come from makers in
   `src/adapters/io/words.ts`.
-- [ ] overlay-own: the line's overlays call the kit's own-styles helper,
+- [x] overlay-own: the line's overlays call the kit's own-styles helper,
   and the guide and the redraw are one stroke.
 - [ ] canvas-dom-split: `src/editor/canvas/dom.ts` is split into its
   geometry, pen, live bindings and editing keys, `bindCanvas` unchanged.
@@ -30,7 +30,8 @@ features to come (FEAT-01 first) build on one copy.
 
 Updated: 2026-12-13
 
-Next step: land overlay-own, with main merged in first.
+Next step: land canvas-dom-split, with main merged in first, and close the
+item with it.
 
 Open question: None.
 
@@ -68,3 +69,9 @@ Open question: None.
   makes the open path's three shared refusals; makers, not constants,
   because `src/editor/shell/openLogic.ts` compares a held refusal by
   identity.
+- 2026-12-13 — io-refusals landed as `bca343a` (#257; Codex gpt-6-astra
+  round 1 of 7: approve; CI passed); its limits are REFACTOR-02.6 to .8.
+- 2026-12-13 — overlay-own: main's merge met CORE-12 stage 3's line floor
+  (FINDING-272) in `stretchOf`; kept both, main's floored width and the
+  branch's `guideLook`. The branch's second commit, guide and redraw as
+  one stroke, the review called optional; it lands as the branch holds it.
