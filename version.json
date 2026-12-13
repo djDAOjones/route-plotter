@@ -1,12 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.34",
-  "preview": 34,
-  "source": "9a05692982eebb3f5e4bb67d9054dbb4be701f41",
-  "published": "2026-12-13T04:55:30Z",
+  "version": "4.0.0-preview.35",
+  "preview": 35,
+  "source": "1de11f253ae5f74fbfb29c6c58c77b3a956db011",
+  "published": "2026-12-13T17:56:57Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "DEF-102 — Open's refusal stays readable with colours forced: a Canvas box with its words, edge, icon and Close's cross in CanvasText and its Close ring on that box, read plain and forced in a light and a dark scheme, as autosave's notice is, by pull request (2026-12-13)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."

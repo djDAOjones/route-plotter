@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-13T04:12:13Z",
- "commit": "9a05692",
+ "asOf": "2026-12-13T17:00:45Z",
+ "commit": "1de11f2",
  "summary": {
-  "v4Items": 48,
+  "v4Items": 49,
   "v4Done": 29,
-  "v4InProgress": 1,
+  "v4InProgress": 2,
   "v4SignOff": 3,
   "v4ToDo": 15,
   "shipped": 99,
-  "open": 23
+  "open": 24
  },
  "phases": [
   {
@@ -1242,6 +1242,43 @@
        "total": 4
       }
      }
+    },
+    {
+     "id": "REFACTOR-02",
+     "name": "The five staged refactors of the review of 8 December",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-13",
+     "criteria": {
+      "met": 1,
+      "total": 6,
+      "shown": [
+       {
+        "text": "feature-timing-core: the markers and the labels take their walk order from one core module, `src/core/timing/order.ts`, and the labels the core's easing (wish CORE-04.11).",
+        "met": true
+       },
+       {
+        "text": "frame-source-stand-in: four tests import one hand-made frame source beside `FrameSource` instead of each carrying a copy.",
+        "met": false
+       },
+       {
+        "text": "io-refusals: the open path's shared refusals come from makers in `src/adapters/io/words.ts`.",
+        "met": false
+       },
+       {
+        "text": "overlay-own: the line's overlays call the kit's own-styles helper, and the guide and the redraw are one stroke.",
+        "met": false
+       },
+       {
+        "text": "canvas-dom-split: `src/editor/canvas/dom.ts` is split into its geometry, pen, live bindings and editing keys, `bindCanvas` unchanged.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     }
     }
    ]
   },
@@ -2003,7 +2040,7 @@
   },
   {
    "date": "2026-12-13",
-   "open": 23,
+   "open": 24,
    "shipped": 99
   }
  ]
