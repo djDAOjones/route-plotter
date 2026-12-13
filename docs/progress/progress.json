@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-12T23:11:56Z",
- "commit": "604a9c5",
+ "asOf": "2026-12-13T04:12:13Z",
+ "commit": "9a05692",
  "summary": {
   "v4Items": 48,
-  "v4Done": 28,
+  "v4Done": 29,
   "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 16,
-  "shipped": 98,
-  "open": 24
+  "v4ToDo": 15,
+  "shipped": 99,
+  "open": 23
  },
  "phases": [
   {
@@ -1054,6 +1054,31 @@
      }
     },
     {
+     "id": "DEF-102",
+     "name": "Open's notice readable with colours forced in a dark scheme",
+     "status": "Done",
+     "done": "2026-12-13",
+     "since": null,
+     "criteria": {
+      "met": 4,
+      "total": 4,
+      "shown": [
+       {
+        "text": "`OpenNotice` takes a class of its own, and the shell's look gives it, under `forced-colors: active`, the rule autosave's notice has (FINDING-275 option 1): box `Canvas`; title and words `CanvasText`; left edge `CanvasText`; icon `CanvasText`; the Close ring a pair on that box.",
+        "met": true
+       },
+       {
+        "text": "A keep function reads Open's refusal with colours forced in a light and in a dark scheme, as `noticeInk` reads autosave's notice (`tests/a11y/project.mjs`), and finds words, edge, icon and Close ring at their criteria's ratios in both; a planted fault (the unpaired colours back) turns it red alone.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     }
+    },
+    {
      "id": "CORE-12",
      "name": "The core panels and the points list",
      "status": "In progress",
@@ -1215,31 +1240,6 @@
       "process": {
        "met": 0,
        "total": 4
-      }
-     }
-    },
-    {
-     "id": "DEF-102",
-     "name": "Open's notice readable with colours forced in a dark scheme",
-     "status": "To do",
-     "done": null,
-     "since": "2026-12-10",
-     "criteria": {
-      "met": 0,
-      "total": 4,
-      "shown": [
-       {
-        "text": "`OpenNotice` takes a class of its own, and the shell's look gives it, under `forced-colors: active`, the rule autosave's notice has (FINDING-275 option 1): box `Canvas`; title and words `CanvasText`; left edge `CanvasText`; icon `CanvasText`; the Close ring a pair on that box.",
-        "met": false
-       },
-       {
-        "text": "A keep function reads Open's refusal with colours forced in a light and in a dark scheme, as `noticeInk` reads autosave's notice (`tests/a11y/project.mjs`), and finds words, edge, icon and Close ring at their criteria's ratios in both; a planted fault (the unpaired colours back) turns it red alone.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 2
       }
      }
     }
@@ -2000,6 +2000,11 @@
    "date": "2026-12-11",
    "open": 24,
    "shipped": 98
+  },
+  {
+   "date": "2026-12-13",
+   "open": 23,
+   "shipped": 99
   }
  ]
 }

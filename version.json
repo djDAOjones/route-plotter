@@ -1,12 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.33",
-  "preview": 33,
-  "source": "604a9c572b924beb093db35469d696ec73cace43",
-  "published": "2026-12-13T00:06:10Z",
+  "version": "4.0.0-preview.34",
+  "preview": 34,
+  "source": "9a05692982eebb3f5e4bb67d9054dbb4be701f41",
+  "published": "2026-12-13T04:55:30Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "TRIAL-01 — the first week of landing and driving is read, ended by the owner two days early: 4 shipped items, below the count of ten; 14 owner stops, 3.5 an item against the fortnight before's 1.6; 16 chats he started, 4.0 an item, with no baseline; what could not be counted said beside them, by pull request (2026-12-11)"
+    "DEF-102 — Open's refusal stays readable with colours forced: a Canvas box with its words, edge, icon and Close's cross in CanvasText and its Close ring on that box, read plain and forced in a light and a dark scheme, as autosave's notice is, by pull request (2026-12-13)"
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
