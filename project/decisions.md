@@ -25,6 +25,17 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-13 — REFACTOR-02 — The review's five staged refactors filed as one item
+**Decision:** The five local `refactor/*` branches of the review of
+8 December are one small item, REFACTOR-02, each landed singly in the
+review's order with main merged in first; because the owner answered
+"One small item (Recommended)" on 2026-12-09, and "After stage 4
+(Recommended)" for when.
+**Rationale:** No branch changes behaviour or a test assertion; the
+first pays wish CORE-04.11, retired with it.
+**Supersedes:** none
+**Deferred:** REFACTOR-02
+
 ## 2026-12-13 — CORE-12 — The owner reviews CORE-12.A25 to A58: all stand, A30 gains a wish, A48's objection is met
 **Decision:** CORE-12.A25 to A58 stand as written, reviewed by the owner. A30 (Speed in image widths a second) gains wish CORE-12.30, a friendlier unit over a scale. A48 was objected to, its refusal to be spoken at stage 5; stage 4 as landed (`604a9c5`) already says it (A48 as rewritten, A57), so no wish is written. A43 stands, no check changing.
 **Rationale:** The owner reviewed A25 to A52 by question card in an outside chat on 12 Dec 2026 (about 01:25 UTC), recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-12.md`: on A48, "Object: speak it in stage 5 (Recommended)"; on A30, "Accept, add a wish (Recommended)"; on A43, "Accept (Recommended)"; then, typed, verbatim: "I accept all the changes, bring up the most contensious ones for me to approve with your reccomendation", which covers the other 25. A53 to A58, added by sub-chats 286 to 288 in Codex's rounds 3 and 4, he accepted by card on 13 Dec 2026 (about 01:00 UTC), verbatim: "Accept all six (Recommended)". Written once stage 4 was on main (`604a9c5`), where A25 to A58 first stand, by drive 8, on his answer by card at about 02:50 UTC 13 Dec, verbatim: "Drive 8 does it now (Recommended)".
