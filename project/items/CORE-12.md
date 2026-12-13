@@ -19,12 +19,11 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-11
+Updated: 2026-12-13
 
 Next step: stage 5's design, the stop panel (Marker, Label and Pause in
 the 5 controls left of M5's 15), which settles the count (CORE-12.A39);
-stage 4, mounted on core-12/stage-4 (sub-chat 280), goes to the drive for
-Codex and landing first; stage 6 records D324.
+stage 4 is on main as `604a9c5`; stage 6 records D324.
 
 Open question: None
 
@@ -156,3 +155,11 @@ Open question: None
   refusal once through the panel's announcer (A40 to A42). The owner's
   answers of 10 Dec, verbatim: on the count, "Keep 10, settle at stage 5
   (Recommended)"; on W-3, "Wish, as drafted (Recommended)" (CORE-12.16).
+- 2026-12-13 — Stage 4 landed as `604a9c5` (#251; Codex gpt-6-astra
+  round 5 of 7: approve). Its squash title says "every kit control's
+  refusal shown and said", which overstates: the two sliders, Width and
+  Trail length, still discard a refusal, neither shown nor said
+  (CORE-12.A55, wish CORE-12.9), as round 5 named. The owner reviewed
+  CORE-12.A25 to A58; A30 gains wish CORE-12.30; in the decision of this
+  date. The archive run of this date brings the live decisions to the
+  budget, as CORE-12.A51 and wish CORE-12.21 ask.
