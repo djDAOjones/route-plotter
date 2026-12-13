@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-10T21:49:10Z",
- "commit": "6365d64",
+ "asOf": "2026-12-12T23:11:56Z",
+ "commit": "604a9c5",
  "summary": {
   "v4Items": 48,
   "v4Done": 28,
   "v4InProgress": 1,
   "v4SignOff": 3,
   "v4ToDo": 16,
-  "shipped": 97,
-  "open": 25
+  "shipped": 98,
+  "open": 24
  },
  "phases": [
   {
@@ -1687,6 +1687,12 @@
  "otherOpen": [],
  "otherWork": [
   {
+   "name": "The 5.1.0 trial",
+   "items": 1,
+   "started": "2026-12-11",
+   "finished": "2026-12-11"
+  },
+  {
    "name": "Project tooling updates",
    "items": 11,
    "started": "2026-10-21",
@@ -1772,14 +1778,6 @@
    "status": "To do",
    "done": null,
    "since": "2026-10-15",
-   "group": "After v4.0"
-  },
-  {
-   "id": "TRIAL-01",
-   "name": "the first week of landing and driving, read against two measures",
-   "status": "Needs sign-off",
-   "done": null,
-   "since": "2026-12-05",
    "group": "After v4.0"
   },
   {
@@ -1997,6 +1995,11 @@
    "date": "2026-12-10",
    "open": 25,
    "shipped": 97
+  },
+  {
+   "date": "2026-12-11",
+   "open": 24,
+   "shipped": 98
   }
  ]
 }
