@@ -50,6 +50,8 @@ export interface FrameRequest {
   readonly overlays?: readonly Overlay[];
   /** The pictures modules draw besides the background, by the name a module gives (an image head's), decoded. */
   readonly images?: ReadonlyMap<string, CanvasImageSource>;
+  /** Canvas pixels to a CSS pixel: the editor's preview alone sets it, and the frame carries it as given (FINDING-272). */
+  readonly pixelRatio?: number;
 }
 
 /** A module that drew nothing this frame, and why. */
@@ -244,6 +246,7 @@ function viewStage(run: Run, view: View | null, placement: number) {
     scale: run.scale,
     view: camera === null ? null : view,
     images,
+    ...(run.request.pixelRatio === undefined ? {} : { pixelRatio: run.request.pixelRatio }),
   };
   return { frame, matrix };
 }

@@ -59,7 +59,8 @@ describe('OpenNotice, as it draws', () => {
     expect(result.refusal.message).toBe(io.refusal.message);
     const html = notice(opener);
     expect(count(html, /role="alert"/g)).toBe(1);
-    expect(html).toMatch(/^<div role="alert" class="cds--inline-notification cds--inline-notification--error">/);
+    // DEF-102: the refusal carries its own class, open-notice, which the shell's look draws with colours forced.
+    expect(html).toMatch(/^<div role="alert" class="open-notice cds--inline-notification cds--inline-notification--error">/);
     expect(html).toContain(`<div class="cds--inline-notification__title" dir="auto">${OPEN_WORDS.refused('walk.zip')}</div>`);
     expect(OPEN_WORDS.refused('walk.zip')).toBe('Could not open walk.zip');
     expect(html).toContain(`<div class="cds--inline-notification__subtitle" dir="auto">${asText(io.refusal.message)}</div>`);

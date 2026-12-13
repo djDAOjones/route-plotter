@@ -37,6 +37,7 @@ import { newScene } from '../../core/model/scene';
 import { createTransport, type FrameSource } from '../../player/transport/transport';
 import { stepWords } from '../canvas/words';
 import { createAnnouncementQueue, type Announce, type Priority } from '../kit/announce';
+import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
 import { createEditorTransport, hasSomethingToPlay, WORDS, type EditorTransport } from '../transport/transport';
 import { decode } from './decode';
@@ -127,7 +128,7 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
-  const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() });
+  const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });
   const drawer = createDrawer({
     store,

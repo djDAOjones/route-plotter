@@ -46,6 +46,10 @@
 
 ### pm-skills 5.1.2 — the owner's word of 2026-12-08 — CLOSED 2026-12-08
 
+### pm-skills 5.1.3 — the owner's word of 2026-12-08 — CLOSED 2026-12-08
+
+### pm-skills 5.1.4 — the owner's word of 2026-12-09 — CLOSED 2026-12-09
+
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
 
@@ -84,10 +88,6 @@
 **Medium term — the owner's word of 2026-10-15**
 
 - [ ] AI-01 — AI-editable saves — since 2026-10-15 — plan: owner
-
-**The 5.1.0 trial — the owner's word of 2026-12-05; kept out of Current, where a blocked line would stop a drive opening the next phase**
-
-- [!] TRIAL-01 — The first week of landing and driving, read against two measures: owner stops and chats per shipped item — since 2026-12-05 — blocked: the week itself, seven days from the first drive's first run; then the reading, put to the owner
 
 ## Icebox
 

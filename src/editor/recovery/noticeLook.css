@@ -1,0 +1,23 @@
+/* CORE-09 stage 3 (round 2 of sub-chat 275's group 4): autosave's notice with colours forced, scoped to its own box
+   (`.recovery-notice`), as the offer keeps its own look (offerLook.css). Carbon's forced-colours theme turns the
+   notice's inverse background into SelectedItem but leaves its words and left edge to the browser, which forces them
+   to CanvasText, and its icon red: an unpaired system colour. Measured on the page (PROBE-275, probe-notice-r2-1,
+   Chromium's emulation): light scheme, words and edge black on rgb(179, 215, 255), 14.08:1, the icon rgb(250, 77, 86)
+   at 2.25:1; dark scheme, words and edge white on that same light blue, 1.49:1, the icon 2.25:1. The box is drawn as
+   the page is, Canvas, with its words, left edge and icon in the paired CanvasText (21:1 in both schemes, measured in
+   ENTRIES-notice.md, "Round 2"); Carbon's outline round it, forced to CanvasText, still marks it off from the page.
+   The icon's cross (a path at opacity 0) stays a hole, showing Canvas. */
+@media (forced-colors: active) {
+  .recovery-notice.cds--inline-notification--error {
+    background: Canvas;
+    border-inline-start-color: CanvasText;
+    color: CanvasText;
+  }
+  .recovery-notice.cds--inline-notification--error .cds--inline-notification__title,
+  .recovery-notice.cds--inline-notification--error .cds--inline-notification__subtitle {
+    color: CanvasText;
+  }
+  .recovery-notice.cds--inline-notification--error .cds--inline-notification__icon {
+    fill: CanvasText;
+  }
+}

@@ -1,7 +1,21 @@
 // CORE-12, stage 2: the choice, colour and switch logic at its limits (CORE-12 criterion 5's groundwork), on a setting
 // held in memory that counts its steps as the store does (a step only when the value changes, D170).
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, createChoice, createColour, createToggle, MIXED, NOT_A_COLOUR, NOT_AVAILABLE, notAChoice, refusalOf, unheldWords } from './choices';
+import {
+  contrastRatio,
+  createChoice,
+  createColour,
+  createToggle,
+  MIXED,
+  NOT_A_COLOUR,
+  NOT_AVAILABLE,
+  notAChoice,
+  pickChoice,
+  pickColour,
+  pressSwitch,
+  refusalOf,
+  unheldWords,
+} from './choices';
 import type { Setting } from './controls';
 
 function held<V>(start: V | undefined, accept: (value: V) => boolean = () => true) {
@@ -175,5 +189,79 @@ describe('a switch', () => {
     expect(toggle.set(true)).toEqual({ ok: true, changed: false });
     expect(toggle.set(false)).toEqual({ ok: true, changed: true });
     expect(log.steps).toBe(2);
+  });
+
+  // CORE-12.A40 (the owner's objection to A13): a refused press is said once, as a number field's refusal is.
+  it(
+    'a refused press says its words once through the announcer, not again while they show, ' +
+      'and a taken one says nothing',
+    () => {
+      const { setting, log } = held(false, (on) => !on);
+      const toggle = createToggle(setting);
+      const said: string[] = [];
+      const announce = (message: string) => {
+        said.push(message);
+      };
+      const shown = pressSwitch(toggle, true, null, announce);
+      expect(shown).toBe('refused');
+      expect(said).toEqual(['refused']);
+      expect(pressSwitch(toggle, true, shown, announce)).toBe('refused');
+      expect(said).toEqual(['refused']);
+      expect(pressSwitch(toggle, false, shown, announce)).toBeNull();
+      expect(said).toEqual(['refused']);
+      expect(log.steps).toBe(0);
+      expect(pressSwitch(toggle, true, null, undefined)).toBe('refused');
+    },
+  );
+});
+
+// CORE-12 stage 4 (Codex round 2, WCAG 4.1.3; CORE-12.A48): a refused pick of a colour is said once, as a switch's is.
+describe('a colour pick refused', () => {
+  it('says its words once through the announcer, not again while they show, and a taken pick says nothing', () => {
+    let open = true;
+    const { setting, log } = held('#336699', () => !open);
+    const colour = createColour(setting, SWATCHES);
+    const said: string[] = [];
+    const announce = (message: string) => {
+      said.push(message);
+    };
+    const other = '#f0e442';
+    const third = '#d55e00';
+    const shown = pickColour(colour, other, null, announce);
+    expect(shown).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickColour(colour, third, shown, announce)).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickColour(colour, other, null, undefined)).toBe('refused');
+    open = false;
+    expect(pickColour(colour, other, shown, announce)).toBeNull();
+    expect(said).toEqual(['refused']);
+    expect(log.steps).toBe(1);
+  });
+});
+
+// CORE-12 stage 4 (Codex round 3, WCAG 4.1.3; CORE-12.A54): a refused pick of a word is said once, as a colour's is.
+describe('a choice pick refused', () => {
+  it('says its words once through the announcer, not again while they show, and a taken pick says nothing', () => {
+    let open = true;
+    const { setting, log } = held<'solid' | 'dashed' | 'dotted'>('solid', () => !open);
+    const choice = createChoice(setting, ['solid', 'dashed', 'dotted']);
+    const said: string[] = [];
+    const announce = (message: string) => {
+      said.push(message);
+    };
+    const shown = pickChoice(choice, 'dashed', null, announce);
+    expect(shown).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickChoice(choice, 'dotted', shown, announce)).toBe('refused');
+    expect(said).toEqual(['refused']);
+    expect(pickChoice(choice, 'dashed', null, undefined)).toBe('refused');
+    expect(pickChoice(choice, 'wavy', shown, announce)).toBe(notAChoice(['solid', 'dashed', 'dotted']));
+    expect(said).toEqual(['refused', notAChoice(['solid', 'dashed', 'dotted'])]);
+    open = false;
+    expect(pickChoice(choice, 'dashed', 'refused', announce)).toBeNull();
+    expect(said).toEqual(['refused', notAChoice(['solid', 'dashed', 'dotted'])]);
+    expect(setting.read()).toBe('dashed');
+    expect(log.steps).toBe(1);
   });
 });
