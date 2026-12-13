@@ -2667,6 +2667,61 @@ async function noticeInk(page) {
   return true;
 }
 
+// DEF-102: what openNoticeInk reads of Open's refusal's Close as the page draws it now, with focus on it by the keyboard:
+// its cross's fill and its ring's colour, style and width, each colour composited over the notice's box.
+const OPEN_CLOSE_INK = (n) => {
+  const parse = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c ?? ''); if (!m) return null; const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100; };
+  const over = (c, bg) => (c[3] >= 1 ? c : [0, 1, 2].map((i) => c[i] * c[3] + bg[i] * (1 - c[3])).concat(1));
+  const behind = (e) => { for (let a = e; a; a = a.parentElement) { const c = parse(getComputedStyle(a).backgroundColor); if (c && c[3] > 0) return c; } return [255, 255, 255, 1]; };
+  const box = over(parse(getComputedStyle(n).backgroundColor) ?? [0, 0, 0, 0], behind(n.parentElement));
+  const b = n.querySelector('.cds--inline-notification__close-button');
+  const cross = b?.querySelector('svg');
+  const fill = cross && parse(getComputedStyle(cross).fill);
+  const s = b ? getComputedStyle(b) : null;
+  const ring = s && parse(s.outlineColor);
+  return {
+    focused: !!b && document.activeElement === b && b.matches(':focus-visible'), box: box.slice(0, 3).join(', '),
+    cross: fill ? ratio(over(fill, box), box) : 0, crossInk: fill ? fill.slice(0, 3).join(', ') : 'none',
+    ring: { style: s?.outlineStyle ?? 'none', width: parseFloat(s?.outlineWidth ?? '0'), box: ring ? ratio(over(ring, box), box) : 0, ink: ring ? ring.join(', ') : 'none' },
+  };
+};
+// DEF-102 (FINDING-275 option 1): Open's refusal's colours as drawn, as noticeInk reads autosave's notice: its title and
+// words against its box (7:1, 1.4.6), its icon's mark and its left edge (3:1, 1.4.11) and, with colours forced, its
+// outline (noticeInk, on the one notice the state shows); and its Close, reached by Tab from Help so its ring shows as a
+// keyboard user sees it: its cross at 3:1 against the box (1.4.11) and its ring a style, 2 px or more, at 3:1 against
+// the box it is drawn over (2.4.7, 2.4.13; FINDING-275: Highlight over Carbon's forced SelectedItem box was 1.04:1 in a
+// dark scheme). With colours forced, each read in a light and then a dark system scheme, the page's media put back
+// after, and the Tab starting point put back at the document's start (as the state's setup leaves it). Throws every
+// shortfall, named by its scheme; else true.
+async function openNoticeInk(page) {
+  await noticeInk(page);
+  const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+  const readings = [];
+  try {
+    await page.locator(HELP).focus();
+    await page.keyboard.press('Tab');
+    // Carbon's ring comes in by a transition from transparent: read it once every transition has ended.
+    await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+    for (const scheme of forced ? ['light', 'dark'] : [null]) {
+      if (scheme) await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
+      readings.push([scheme ? `with colours forced (${scheme})` : '', await page.locator(NOTICE).evaluate(OPEN_CLOSE_INK)]);
+    }
+  } finally {
+    if (forced) await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
+    await page.mouse.click(1, 1);
+  }
+  const wrong = readings.flatMap(([how, read]) => [
+    !read.focused && 'its Close not focused by Tab from Help, or not :focus-visible',
+    read.cross < 3 && `its Close's cross at ${read.cross}:1 against its box (rgb(${read.crossInk}) on rgb(${read.box}))`,
+    (read.ring.style === 'none' || read.ring.width < 2 || read.ring.box < 3) && `its Close's ring ${read.ring.style} ${read.ring.width} px at ${read.ring.box}:1 against its box (rgba(${read.ring.ink}) on rgb(${read.box}))`,
+  ].filter(Boolean).map((w) => `${how ? `${how}, ` : ''}${w}`));
+  if (wrong.length) throw new Error(`Open's refusal: ${wrong.join('; ')}`);
+  return true;
+}
+
 // CORE-09 stage 3 (group 4; criterion 5, hand-over 274 item 6): v3's storage, as v3 names it (v3/src/config/constants.js
 // :141-157, keybindings.js:18, SectionController.js:22-23, playback.js:17; read only): its localStorage keys, every
 // one beginning `routePlotter_` (a kept record's key is the prefix and when it was kept); its image database
@@ -2918,6 +2973,9 @@ const PROJECT = {
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
           { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          // DEF-102: Open's refusal's ink: words 7:1, icon and left edge 3:1, Close's cross and ring 3:1 on the box; with colours
+          // forced the same in a light and a dark scheme, and its outline (openNoticeInk). Before the notice is closed below.
+          { name: "Open's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page) },
           { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, OPEN); } },
           // With the notice showing, the window 320 px wide (put back after): Tab from the document's start through every
           // control, eight by name and in order, and at each the pack's grid of hit tests across the focused control
