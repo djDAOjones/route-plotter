@@ -65,3 +65,33 @@
     outline-color: Highlight;
   }
 }
+/* CORE-12, stage 5a: the stop panel (StopPanel.tsx) sits between the route panel and the scene's first section, each in
+   its own wrapper, so it takes the sections' own space above and below it. Its container takes focus as the route
+   panel's does, with the same ring; its line in the no-stop view ("Choose a stop to set its pause.") is body text
+   under the heading. More stop settings is Carbon's accordion, flush with the controls; its controls keep the panel's
+   own grid and space. */
+.route-panel + .stop-panel,
+.stop-panel + .panel__section {
+  margin-block-start: 2rem;
+}
+.stop-panel:focus-visible {
+  outline: 2px solid var(--cds-focus, #0f62fe);
+  outline-offset: 2px;
+}
+.stop-panel__line {
+  margin: 0;
+  margin-block-end: 1rem;
+}
+.stop-panel__more .cds--accordion__content {
+  padding-inline: 0;
+}
+@media (forced-colors: active) {
+  .stop-panel:focus-visible {
+    outline-color: Highlight;
+  }
+}
+/* A stop control and its Reset to route, drawn under it only while the stops hold their own value or a mix, read as
+   one: the button sits close under the control's line. */
+.stop-panel__control > .rp-reset {
+  margin-block-start: 0.25rem;
+}

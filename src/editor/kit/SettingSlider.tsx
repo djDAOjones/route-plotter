@@ -23,10 +23,15 @@
 // `aria-describedby` as the other controls' lines are; `asRoute` draws its knob in the kit's faint style
 // (`rp-as-route`, settingSliderLook.css), for a stop showing the route's value, the words in its line carrying the
 // meaning (WCAG 1.4.1).
+// CORE-12, stage 5a (CORE-12.A69): a slider over stops that differ (`mixed`) would read nothing and draw nothing; given
+// `mixedAt`, its thumb rests at that value (the first selected stop's) with "Mixed" as its value text and its line, so
+// the stops' mix is said, never a number they do not share; a move sets every stop. Without `mixedAt` it draws as
+// before.
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -34,6 +39,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { MIXED } from './choices';
 import { createSlider, IDENTITY, sliderKeyMove, type Scale, type Setting } from './controls';
 import { watchRelease } from './pointerRelease';
 import { formatUIValue } from './sliderScales';
@@ -63,6 +69,25 @@ export interface SettingSliderProps {
   readonly help?: string;
   /** The value shown is the route's, not the stop's own (CORE-12 stage 5a): its knob in the kit's faint style. */
   readonly asRoute?: boolean;
+  /**
+   * Where the thumb rests while the selected stops differ (CORE-12.A69): the first selected stop's value. Keep it one
+   * function for the setting's life: a new one makes a new slider logic.
+   */
+  readonly mixedAt?: () => number | undefined;
+}
+
+/**
+ * `setting` as a mixed slider reads it (CORE-12.A69): its own value where it holds one, else, while the selected stops
+ * differ, `mixedAt`'s, so the thumb rests somewhere and a key or a drag moves on from there to set every stop.
+ */
+export function restingAt(setting: Setting, mixedAt: () => number | undefined): Setting {
+  return {
+    ...setting,
+    read: () => {
+      const held = setting.read();
+      return held === undefined && setting.mixed?.() === true ? mixedAt() : held;
+    },
+  };
 }
 
 /**
@@ -84,7 +109,7 @@ const SHIFT_STEPS = 4;
 export function SettingSlider({
   id,
   labelText,
-  setting,
+  setting: given,
   min,
   max,
   step,
@@ -93,7 +118,10 @@ export function SettingSlider({
   readout,
   help,
   asRoute = false,
+  mixedAt,
 }: SettingSliderProps) {
+  // The setting the slider reads: the one handed, or, given `mixedAt`, that one resting there while the stops differ.
+  const setting = useMemo(() => (mixedAt === undefined ? given : restingAt(given, mixedAt)), [given, mixedAt]);
   const [owned, own] = useState(() => ({ setting, scale, slider: createSlider(setting, scale) }));
   let current = owned;
   if (owned.setting !== setting || owned.scale !== scale) {
@@ -114,6 +142,9 @@ export function SettingSlider({
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useCallback(() => setting.read(), [setting]);
   const held = useSyncExternalStore(subscribe, read, read);
+  const readMixed = useCallback(() => setting.mixed?.() === true, [setting]);
+  const mixed = useSyncExternalStore(subscribe, readMixed, readMixed);
+  const line = mixed ? MIXED : help;
   const position = held === undefined ? undefined : scale.toPosition(held);
 
   // A layout effect, so the logic hears where the input stands before any further event can reach it. The input says
@@ -197,8 +228,8 @@ export function SettingSlider({
           max={max}
           step={step}
           value={position}
-          aria-valuetext={words.formatLabel(position, undefined)}
-          aria-describedby={help === undefined ? undefined : `${id}-help`}
+          aria-valuetext={mixed ? MIXED : words.formatLabel(position, undefined)}
+          aria-describedby={line === undefined ? undefined : `${id}-help`}
           style={fillStyle}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
@@ -212,9 +243,9 @@ export function SettingSlider({
         />
         <span className="setting-slider__end">{words.formatLabel(max, words.maxLabel)}</span>
       </div>
-      {help === undefined ? null : (
+      {line === undefined ? null : (
         <p id={`${id}-help`} className="cds--form__helper-text">
-          {help}
+          {line}
         </p>
       )}
     </div>

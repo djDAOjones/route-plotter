@@ -25,6 +25,9 @@
 // panel is handed the session's announcer, as the lists are, so a number field's refusal is said in the status region.
 // CORE-12, stage 4: the route panel (RoutePanel) above the scene's, in the `panels` slot, drawing Line and Lead
 // (EDITOR_SECTIONS.route) for the selected route, handed the session's announcer as the scene's is.
+// CORE-12, stage 5a: the stop panel (StopPanel) after the route panel, in the `panels` slot, drawing Marker, Label and
+// Pause (EDITOR_SECTIONS.stop) for the chosen stops, or the route's own values for every stop with none chosen, handed
+// the session's announcer as the route panel is.
 // CORE-09 stage 2: autosave starts with the editor and stops with it, a new session for each page, so every step the
 // store makes is kept in v4's own browser storage (src/editor/recovery/). Nothing of it is drawn yet: stage 3 offers
 // recovery and shows the changed mark and any problem.
@@ -40,6 +43,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { Lists } from './lists/Lists';
 import { RoutePanel } from './panels/RoutePanel';
+import { StopPanel } from './panels/StopPanel';
 import { ScenePanel } from './panels/ScenePanel';
 import { browserRecovery, type Timer } from './recovery/autosave';
 import { AutosaveNotice } from './recovery/Notice';
@@ -144,6 +148,7 @@ export function App() {
       panels={
         <>
           <RoutePanel store={pageSession().store} sections={EDITOR_SECTIONS.route} announce={pageSession().announce} />
+          <StopPanel store={pageSession().store} sections={EDITOR_SECTIONS.stop} announce={pageSession().announce} />
           <ScenePanel
             store={pageSession().store}
             sections={EDITOR_SECTIONS.scene}
