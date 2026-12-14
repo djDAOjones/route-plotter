@@ -19,11 +19,14 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-13
+Updated: 2026-12-14
 
-Next step: stage 5's design, the stop panel (Marker, Label and Pause in
-the 5 controls left of M5's 15), which settles the count (CORE-12.A39);
-stage 4 is on main as `604a9c5`; stage 6 records D324.
+Next step: build stage 5a (the stop panel, Marker and Pause) under its
+design, `route-plotter-lane/DESIGN-289-core-12-stage-5.md` (Joe's four
+answers of 14 Dec; the faint value `$text-secondary`, 10.50:1 on the
+field, with "As route" words; 15 of M5's 15, so CORE-12.A39 keeps 10;
+assumptions A59 to A69); then 5b (Label). Stage 4 is on main as
+`604a9c5`; stage 6 records D324.
 
 Open question: None
 
