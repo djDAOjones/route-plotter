@@ -51,6 +51,7 @@
 - CORE-18 — the slider's four planted faults run in every accessibility check and must each fail: a faint knob, a knob drawn away from its value, a fill that ignores its variable and a bubble shown on hover or focus, each a known-bad test that lets the run pass only while it fails for its own fault, and the real slider passes the same checks; about 34 s of test time added; nothing in the app changed, by pull request (2026-12-04) — see decisions
 - TST-18 — the drawing property's limits test, about 2.6 s alone, has a 60 s timeout, so a loaded machine no longer fails it by chance; no case, run count or assertion changed, by pull request (2026-12-09) — see decisions
 - DEF-102 — Open's refusal stays readable with colours forced: a Canvas box with its words, edge, icon and Close's cross in CanvasText and its Close ring on that box, read plain and forced in a light and a dark scheme, as autosave's notice is, by pull request (2026-12-13) — see decisions
+- REFACTOR-02 — the review's five staged refactors landed one by one, each with main merged in: one walk order in the core for the markers and the labels, one hand-made frame source for four tests, the open path's shared refusals from makers, the line's overlays through the kit's own styles, and the canvas module split in five, with no behaviour or test assertion changed, by pull request (2026-12-14) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 

@@ -20,18 +20,17 @@ features to come (FEAT-01 first) build on one copy.
   `src/adapters/io/words.ts`.
 - [x] overlay-own: the line's overlays call the kit's own-styles helper,
   and the guide and the redraw are one stroke.
-- [ ] canvas-dom-split: `src/editor/canvas/dom.ts` is split into its
+- [x] canvas-dom-split: `src/editor/canvas/dom.ts` is split into its
   geometry, pen, live bindings and editing keys, `bindCanvas` unchanged.
-- [ ] Each lands alone, main merged in first by an ordinary merge and a
+- [x] Each lands alone, main merged in first by an ordinary merge and a
   quiet `npm test` run; the gate is green in CI, Codex (gpt-6-astra) has
   reviewed it read-only, and `node tools/check.mjs` gives 0 failures.
 
 ## Now
 
-Updated: 2026-12-13
+Updated: 2026-12-14
 
-Next step: land canvas-dom-split, with main merged in first, and close the
-item with it.
+Next step: None.
 
 Open question: None.
 
@@ -75,3 +74,10 @@ Open question: None.
   (FINDING-272) in `stretchOf`; kept both, main's floored width and the
   branch's `guideLook`. The branch's second commit, guide and redraw as
   one stroke, the review called optional; it lands as the branch holds it.
+- 2026-12-14 — overlay-own landed as `2ddc7c9` (#258; Codex gpt-6-astra
+  round 1 of 7: approve; CI passed); its limits are REFACTOR-02.9 to .11.
+- 2026-12-14 — canvas-dom-split, the last: `dom.ts` 815 lines to about
+  505, with `geometry.ts`, `pen.ts`, `live.ts` and `editKeys.ts`; three
+  small departures from a move, as the review named (`silent`, `live`
+  and `tellMove` exported, two doc comments, two unused re-exports gone).
+  The item closes with it.
