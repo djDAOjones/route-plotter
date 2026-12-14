@@ -136,85 +136,30 @@
 //    when play starts is left as built, and the keys are untouched. The caller hands `pause` to stop the play: the
 //    binding calls it only when the store reads `playing`, so a toggle (the page's Play or pause) only ever pauses
 //    here, but one that could start play from a pause must not be handed.
-import { canvasToImage, imageToCanvas, type ImageBounds } from '../../core/geometry/transform';
-import type { Frame } from '../../adapters/render/layers';
-import type { Screen } from '../../adapters/render/overlays';
-import type { Command } from '../store/command';
-import { NOTHING_SELECTED, type Selection } from '../store/selection';
+//
+// The split (a move only): the points above stay whole here, where other files cite them as "dom.ts point N". Point
+// 1's code is ./geometry.ts; point 2's, and `holdOnPicture`, ./pen.ts; the bindings on the page now and the questions
+// asked of them (`dragOpen`, `cancelDrag`, `zoomNow`, the menu's key, "Move"'s wait), ./live.ts; Escape's branch, the
+// Editing keys and the nudge (points 4, 7 and 8), ./editKeys.ts. This file keeps `bindCanvas` and what it alone
+// reads. All of it is still exported from here, below, so no importer changes.
+import { canvasToImage, imageToCanvas } from '../../core/geometry/transform';
 import type { Store } from '../store/store';
-import { deletePoints, duplicatePoints, movePoints, penStep, splitLine } from './commands';
-import { DUPLICATE_OFFSET, type Start } from '../../core/model/commands/editing';
-import { bindPointer, type PointerBinding, type Tap } from './gesture';
-import { hitTest, type HitRoute } from './hit';
+import { movePoints } from './commands';
+import { endNudge } from './editKeys';
+import { inCssPixels, type Geometry } from './geometry';
+import { bindPointer } from './gesture';
+import { hitTest } from './hit';
 import { hoverOf, type HoverHolder } from './hover';
+import { live, tellMove, type Say } from './live';
 import { menuSelection, type MoveRequest } from './menu';
+import { holdOnPicture, penTap, toggleTap } from './pen';
 import type { Modifiers, Pixel, PointerInput } from './pointer';
-import { allSelected, MOVE_WORDS, moveAsked } from './words';
+import { MOVE_WORDS, moveAsked } from './words';
 
-/** A point's half-size at scale 1, in reference pixels: 30 px across (D241). */
-export const MARKER_HALF = 15;
-
-/** What a frame was drawn with, as the hit test needs it: the image's bounds and the routes in the order drawn. */
-export interface Geometry {
-  readonly bounds: ImageBounds;
-  readonly routes: readonly HitRoute[];
-  /** The screen's zoom the frame was drawn at (the scene's view times any further zoom; 1 with neither): the nudge's divisor. */
-  readonly zoom: number;
-}
-
-/** The geometry of the frame an overlay is handed, in canvas pixels (point 1); null when the transform gives no place. */
-export function recordGeometry(frame: Pick<Frame, 'bounds' | 'scale'>, screen: Screen): Geometry | null {
-  const from = screen.place({ x: 0, y: 0 });
-  const to = screen.place({ x: 1, y: 1 });
-  if (from === null || to === null) return null;
-  const bounds = { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y, scale: frame.bounds.scale * screen.zoom };
-  const routes = [...screen.routes].map(([id, route]) => ({
-    route: { id, points: route.shape.points, lines: route.shape.lines },
-    timeline: route.timeline,
-    markerHalf: MARKER_HALF * frame.scale * screen.zoom,
-  }));
-  return { bounds, routes, zoom: screen.zoom };
-}
-
-/** `geometry` in the pointer's CSS pixels: every length divided by `ratio`, the canvas's pixels per CSS pixel. */
-export function inCssPixels(geometry: Geometry, ratio: number): Geometry {
-  const { bounds } = geometry;
-  return {
-    zoom: geometry.zoom,
-    bounds: { x: bounds.x / ratio, y: bounds.y / ratio, width: bounds.width / ratio, height: bounds.height / ratio, scale: bounds.scale / ratio },
-    routes: geometry.routes.map((each) => ({ ...each, markerHalf: each.markerHalf / ratio })),
-  };
-}
-
-const clamp = (value: number): number => Math.min(1, Math.max(0, value));
-
-/** The pen's command for `tap` on the store as it is now (point 2), or null for none. */
-export function penTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Command | null {
-  const route = project.scene.routes[0];
-  if (route === undefined) return null;
-  const { alt, shift, meta } = tap.modifiers;
-  if (alt || shift || meta) return null;
-  const pen = selection.route === route.id && selection.points.length === 1 ? (selection.points[0] ?? null) : null;
-  const { under } = tap;
-  if (under === null) return penStep(route.id, pen, { place: { x: clamp(tap.place.x), y: clamp(tap.place.y), kind: 'stop' } });
-  if (under.kind === 'point' && under.route === route.id) return penStep(route.id, pen, { point: under.id });
-  if (under.kind === 'line' && under.route === route.id && under.plus !== undefined && selection.route === route.id) {
-    return splitLine(route.id, under.id, { x: under.plus.x, y: under.plus.y, kind: 'bend' });
-  }
-  return null;
-}
-
-/** The selection a tap with the platform's command key held leaves (point 2), or null where it means nothing. */
-export function toggleTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Selection | null {
-  const route = project.scene.routes[0];
-  const { alt, shift, meta } = tap.modifiers;
-  const { under } = tap;
-  if (route === undefined || !meta || alt || shift || under?.kind !== 'point' || under.route !== route.id) return null;
-  if (selection.route !== route.id) return { route: route.id, points: [under.id] };
-  if (!selection.points.includes(under.id)) return { route: route.id, points: [...selection.points, under.id] };
-  const points = selection.points.filter((id) => id !== under.id);
-  return points.length === 0 ? NOTHING_SELECTED : { route: route.id, points };
-}
+export { deleteSelected, duplicateSelected, editKey, endNudge, escapeClears, NUDGE, NUDGE_FURTHER, NUDGE_QUIET_MS, selectAll } from './editKeys';
+export { inCssPixels, MARKER_HALF, recordGeometry, type Geometry } from './geometry';
+export { cancelDrag, cancelMove, dragOpen, isMenuKey, moveWaiting, openMenuByKey, startMove, watchMove, zoomNow, type Say } from './live';
+export { holdOnPicture, penTap, toggleTap } from './pen';
 
 /** What `bindCanvas` reads of a pointer event: a real PointerEvent on the page, a plain object in Node. */
 export type PointerFields = Pick<PointerEvent, 'pointerId' | 'isPrimary' | 'button' | 'clientX' | 'clientY' | 'altKey' | 'shiftKey' | 'metaKey' | 'ctrlKey'> &
@@ -271,95 +216,6 @@ export interface CanvasBindingOptions<E extends PointerFields> {
   readonly lineMenu?: (open: LineMenuOpen) => void;
   /** What pauses the play, called on a press on the picture while the store plays (point 11); none, nothing is called. */
   readonly pause?: () => void;
-}
-
-/** Where a line for the page's one status area goes (points 7 and 10); by default, nowhere. */
-export type Say = (words: string) => void;
-const silent: Say = () => undefined;
-
-/**
- * The bindings on the page now, each with what ends its press as a blur does, so that keydown.ts can ask whether a drag
- * is open (point 4) and cancel it (point 5), with the zoom of the frame its canvas last drew (point 8), and with its
- * "Move" wait (point 10).
- */
-const live = new Map<
-  PointerBinding,
-  {
-    readonly blur: () => void;
-    readonly zoom: () => number | undefined;
-    readonly menu: () => boolean;
-    readonly startMove: (move: MoveRequest, say: Say) => boolean;
-    readonly endMove: (said: boolean) => boolean;
-    readonly moving: () => boolean;
-  }
->();
-
-/** Who is told when a "Move" wait starts (true) and ends (false) (point 10): the page's crosshair. */
-const moveWatchers = new Set<(waiting: boolean) => void>();
-const tellMove = (waiting: boolean): void => {
-  for (const call of [...moveWatchers]) call(waiting);
-};
-
-/** Starts "Move"'s wait on a bound canvas (point 10), `say` told its prompt; true when one started it. */
-export function startMove(move: MoveRequest, say: Say = silent): boolean {
-  return [...live.values()].some((each) => each.startMove(move, say));
-}
-
-/** Whether a "Move" wait is open on any bound canvas now (point 10). */
-export const moveWaiting = (): boolean => [...live.values()].some((each) => each.moving());
-
-/** Cancels every "Move" wait (point 10), saying "Move cancelled"; true when one was open, and Escape is then taken. */
-export function cancelMove(): boolean {
-  let cancelled = false;
-  for (const each of [...live.values()]) if (each.endMove(true)) cancelled = true;
-  return cancelled;
-}
-
-/** Tells `call` each time a "Move" wait starts or ends (point 10); gives back what stops telling it. */
-export function watchMove(call: (waiting: boolean) => void): () => void {
-  moveWatchers.add(call);
-  return () => {
-    moveWatchers.delete(call);
-  };
-}
-
-/** The zoom of the frame the first bound canvas last drew, the nudge's divisor (point 8); 1 with none drawn or bound. */
-export const zoomNow = (): number => [...live.values()][0]?.zoom() ?? 1;
-
-/** Whether a drag is open on any bound canvas now. */
-export const dragOpen = (): boolean => [...live.keys()].some((binding) => binding.state().phase === 'dragging');
-
-/** Whether a key press is the menu's key (point 9): the ContextMenu key, or Shift+F10 with no other modifier. */
-export function isMenuKey(press: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'>): boolean {
-  if (press.key === 'ContextMenu') return true;
-  return press.key === 'F10' && press.shiftKey && !press.altKey && !press.ctrlKey && !press.metaKey;
-}
-
-/** Opens the point's menu on the last-selected point from the keyboard (point 9); true when a bound canvas opened it. */
-export function openMenuByKey(): boolean {
-  return [...live.values()].some(({ menu }) => menu());
-}
-
-/** Cancels every drag open on a bound canvas (point 5); true when one was open, and Escape is then taken. */
-export function cancelDrag(): boolean {
-  let cancelled = false;
-  for (const [binding, { blur }] of [...live]) {
-    if (binding.state().phase !== 'dragging') continue;
-    blur();
-    cancelled = true;
-  }
-  return cancelled;
-}
-
-/**
- * A drag's whole movement `dx`, `dy` (image fractions) held so that every point it moves, from `starts`, stays on the
- * picture, each axis on its own, as the tap's place is held to its edge (point 5, D237); the group keeps its shape.
- */
-export function holdOnPicture(starts: readonly Start[], dx: number, dy: number): { readonly dx: number; readonly dy: number } {
-  if (starts.length === 0) return { dx, dy };
-  const held = (move: number, places: readonly number[]): number =>
-    Math.min(Math.max(move, -Math.min(...places)), 1 - Math.max(...places));
-  return { dx: held(dx, starts.map((start) => start.x)), dy: held(dy, starts.map((start) => start.y)) };
 }
 
 type Kind = Exclude<PointerInput['kind'], 'blur'>;
@@ -646,170 +502,4 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
     for (const [type, listener] of onWindow) win.removeEventListener(type, listener);
     live.delete(binding);
   };
-}
-
-/** Where an Escape was pressed, as keydown.ts reads it. */
-export interface EscapePlace {
-  readonly typing: boolean;
-  readonly dialogOpen: boolean;
-}
-
-/**
- * Escape's branch for the selection (point 4): true when it cleared the selection and the key is taken. Nothing for a
- * key already taken, typed text, an open dialog or an open drag, or with nothing selected.
- */
-export function escapeClears(
-  press: { readonly key: string; readonly defaultPrevented: boolean },
-  place: EscapePlace,
-  drag: boolean,
-  store: Pick<Store, 'getState' | 'select'>,
-): boolean {
-  if (press.key !== 'Escape' || press.defaultPrevented || drag || place.typing || place.dialogOpen) return false;
-  const { selection } = store.getState();
-  if (selection.route === null && selection.points.length === 0) return false;
-  store.select(NOTHING_SELECTED);
-  return true;
-}
-
-/** The Editing keys' actions (points 7 and 8), as the key table names them. */
-export type EditAction = 'deleteSelection' | 'duplicate' | 'selectAll' | 'nudge' | 'nudgeFurther';
-
-/** What the Editing keys read and change of the store. */
-type EditStore = Pick<Store, 'getState' | 'dispatch' | 'begin' | 'select'>;
-
-/** The scene's first route and the points of it selected now (none when another route, or nothing, is selected). */
-function selectedOnRoute(store: EditStore) {
-  const { project, selection } = store.getState();
-  const route = project.scene.routes[0];
-  const points = route !== undefined && selection.route === route.id ? selection.points : [];
-  return { route, points };
-}
-
-/** Delete or Backspace (point 7): the selected points of the route deleted as one step; true when there were some. */
-export function deleteSelected(store: EditStore, drag: boolean, repeat = false): boolean {
-  const { route, points } = selectedOnRoute(store);
-  if (drag || route === undefined || points.length === 0) return false;
-  if (!repeat) store.dispatch(deletePoints(route.id, points));
-  return true;
-}
-
-/**
- * Cmd or Ctrl+D (point 7): the selected points of the route copied, held on the picture as a group, in one gesture,
- * one step; true when there were some, a refusal included.
- */
-export function duplicateSelected(store: EditStore, drag: boolean, repeat = false): boolean {
-  const { route, points } = selectedOnRoute(store);
-  if (drag || route === undefined || points.length === 0) return false;
-  if (repeat) return true;
-  const begun = store.begin('Duplicate');
-  if (!begun.ok) return true;
-  const { gesture } = begun;
-  if (!gesture.apply(duplicatePoints(route.id, points)).ok) {
-    gesture.cancel();
-    return true;
-  }
-  const originals = route.points.filter((point) => points.includes(point.id));
-  const held = holdOnPicture(originals, DUPLICATE_OFFSET, DUPLICATE_OFFSET);
-  if (held.dx !== DUPLICATE_OFFSET || held.dy !== DUPLICATE_OFFSET) {
-    const copies = store.getState().selection.points;
-    if (!gesture.apply(movePoints(route.id, copies, held.dx - DUPLICATE_OFFSET, held.dy - DUPLICATE_OFFSET)).ok) {
-      gesture.cancel();
-      return true;
-    }
-  }
-  gesture.commit();
-  return true;
-}
-
-/**
- * Cmd or Ctrl+A (point 7): every point of the route selected, in the route's order, never a step; true when it has one.
- * When the press changes the selection, `say` is handed its one line (./words.ts `allSelected`); a repeat says nothing.
- */
-export function selectAll(store: EditStore, drag: boolean, repeat = false, say: Say = silent): boolean {
-  const route = store.getState().project.scene.routes[0];
-  if (drag || route === undefined || route.points.length === 0) return false;
-  if (repeat) return true;
-  const done = store.select({ route: route.id, points: route.points.map((point) => point.id) });
-  if (done.ok && done.changed) say(allSelected(store.getState().selection.points.length));
-  return true;
-}
-
-/** A nudge's step, 0.5% of the picture, and the further nudge's, 2% (v3's; point 8), before the zoom divides them. */
-export const NUDGE = 0.005;
-export const NUDGE_FURTHER = 0.02;
-/** How long after the last nudge a burst stays open, in ms (v3's debounce; point 8). */
-export const NUDGE_QUIET_MS = 400;
-/** The label of a burst's gesture, and so of its undo step. */
-const NUDGE_LABEL = 'Nudge';
-
-/** Each arrow's direction in image fractions: up is minus y. */
-const DIRECTIONS: Readonly<Record<string, { readonly x: number; readonly y: number }>> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-};
-
-type Begun = Extract<ReturnType<Store['begin']>, { readonly ok: true }>;
-
-/** The burst open now (point 8): its store, its gesture and the timer that closes it. */
-let burst: { readonly store: EditStore; readonly gesture: Begun['gesture']; timer: ReturnType<typeof setTimeout> } | null = null;
-
-/** Ends the open nudge burst at once, one step if it moved anything (point 8); true when one was open. */
-export function endNudge(): boolean {
-  if (burst === null) return false;
-  const { gesture, timer } = burst;
-  burst = null;
-  clearTimeout(timer);
-  gesture.commit();
-  return true;
-}
-
-/**
- * An arrow (point 8): the selected points of the route moved by the step along it, divided by `zoom`, held on the
- * picture as a group, within the open burst or a new one; true when there were some to move and the store let it.
- */
-function nudgeSelected(store: EditStore, drag: boolean, key: string, further: boolean, zoom: number): boolean {
-  const direction = DIRECTIONS[key];
-  const { route, points } = selectedOnRoute(store);
-  if (direction === undefined || drag || route === undefined || points.length === 0) return false;
-  // A burst whose gesture the store no longer holds (an opened project closed it), or another store's, is over: it
-  // is committed, and the gesture's own commit tells a live one (one step there) from one already closed (refused,
-  // so the other store's gesture open now is left alone).
-  if (burst !== null && (burst.store !== store || store.getState().gesture !== NUDGE_LABEL)) endNudge();
-  // With no burst of ours open, another gesture owning the store leaves the key untaken, at the edge too.
-  if (burst === null && store.getState().gesture !== null) return false;
-  const step = (further ? NUDGE_FURTHER : NUDGE) / zoom;
-  const starts = route.points.filter((point) => points.includes(point.id));
-  const held = holdOnPicture(starts, direction.x * step, direction.y * step);
-  if (held.dx === 0 && held.dy === 0) {
-    // Held at the edge: nothing applied, no gesture begun, but an open burst stays open 400 ms more.
-    if (burst !== null) quietFromNow(burst);
-    return true;
-  }
-  if (burst === null) {
-    const begun = store.begin(NUDGE_LABEL);
-    if (!begun.ok) return false;
-    burst = { store, gesture: begun.gesture, timer: setTimeout(endNudge, NUDGE_QUIET_MS) };
-  }
-  burst.gesture.apply(movePoints(route.id, points, held.dx, held.dy));
-  quietFromNow(burst);
-  return true;
-}
-
-/** Restarts a burst's timer: it closes `NUDGE_QUIET_MS` from now. */
-function quietFromNow(open: NonNullable<typeof burst>): void {
-  clearTimeout(open.timer);
-  open.timer = setTimeout(endNudge, NUDGE_QUIET_MS);
-}
-
-/**
- * The Editing keys' one path (points 7 and 8), as keydown.ts hands it to the dispatch: true when the key is taken.
- * `say` is select all's (point 7).
- */
-export function editKey(action: EditAction, repeat: boolean, store: EditStore, drag: boolean, key = '', zoom = zoomNow(), say: Say = silent): boolean {
-  if (action === 'nudge' || action === 'nudgeFurther') return nudgeSelected(store, drag, key, action === 'nudgeFurther', zoom);
-  if (action === 'deleteSelection') return deleteSelected(store, drag, repeat);
-  if (action === 'duplicate') return duplicateSelected(store, drag, repeat);
-  return selectAll(store, drag, repeat, say);
 }
