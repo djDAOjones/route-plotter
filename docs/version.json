@@ -1,12 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.38",
-  "preview": 38,
-  "source": "2ddc7c9ea2469d517c8e565bc446e9fae7df0c66",
-  "published": "2026-12-14T02:47:44Z",
+  "version": "4.0.0-preview.39",
+  "preview": 39,
+  "source": "44d39c7b50a257b908bf4472d679b203c98d2776",
+  "published": "2026-12-14T05:26:39Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "REFACTOR-02 — the review's five staged refactors landed one by one, each with main merged in: one walk order in the core for the markers and the labels, one hand-made frame source for four tests, the open path's shared refusals from makers, the line's overlays through the kit's own styles, and the canvas module split in five, with no behaviour or test assertion changed, by pull request (2026-12-14)"
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
