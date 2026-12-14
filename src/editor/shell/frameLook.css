@@ -42,6 +42,29 @@
     outline-color: Highlight !important;
   }
 }
+/* DEF-102 (FINDING-275 option 1): Open's refusal with colours forced, as autosave's notice is drawn (noticeLook.css).
+   Carbon's forced theme turns the notice's inverse box into SelectedItem but leaves its words and left edge to the
+   browser, which forces them to CanvasText, and its icon red: an unpaired system colour. Measured on the page
+   (FINDING-275, Chromium's emulation): dark scheme, words and edge white on rgb(179, 215, 255), 1.49:1, the icon
+   2.25:1 in both schemes, and the Close ring above (Highlight, drawn over the box) 1.04:1. The box is drawn as the page
+   is, Canvas, with its words, left edge, icon and Close's cross in the paired CanvasText; the Close ring above, Highlight,
+   then stands on Canvas, the pair the browser draws every focus ring on. Carbon's outline round it, forced to
+   CanvasText, still marks it off from the page. The icon's cross (a path at opacity 0) stays a hole, showing Canvas. */
+@media (forced-colors: active) {
+  .open-notice.cds--inline-notification--error {
+    background: Canvas;
+    border-inline-start-color: CanvasText;
+    color: CanvasText;
+  }
+  .open-notice.cds--inline-notification--error .cds--inline-notification__title,
+  .open-notice.cds--inline-notification--error .cds--inline-notification__subtitle {
+    color: CanvasText;
+  }
+  .open-notice.cds--inline-notification--error .cds--inline-notification__icon,
+  .open-notice.cds--inline-notification--error .cds--inline-notification__close-icon {
+    fill: CanvasText;
+  }
+}
 /* CORE-06 (Codex's line 14, brief 111): the centre column stands at the top of its row, its height its own content's,
    not stretched to a taller side column's, so the preview's room (Preview.tsx's point 5) is the room it leaves. */
 .frame__column--centre {

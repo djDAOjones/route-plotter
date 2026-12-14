@@ -84,6 +84,30 @@ export const sections = (s) => new Map([...active(s).matchAll(/^## ([^\n]+)\n([\
   .map((m) => [m[1], m[2].trim()]));
 export const field = (s, name) => (active(s).match(new RegExp(`^- ${name}: (.+(?:\\n[ \\t]+\\S.*)*)`, 'm')) || [])[1]?.replace(/\n\s+/g, ' ') || '';
 export const fieldLines = (s, name) => [...active(s).matchAll(new RegExp(`^- ${name}:(.*)$`, 'gm'))].map((m) => m[1].trim());
+// Whether any list item `- <name>:` still carries a [his: …] question anywhere Markdown renders inside it: its own line,
+// a line under it (indented, or not indented and continuing its paragraph), and an indented paragraph after a blank line
+// with that paragraph's own continuations. `field` stops at a blank line and reads indented lines only, so a question there
+// would pass unseen. The item ends at a line, not indented, that starts a block a paragraph gives way to (a list item, a
+// heading, a quote, a fence, a rule), and after a blank line at a line indented less than the item's text. Where the rules
+// are finer than this (an HTML block), the reader takes the line in: a question it should not have seen refuses, which is
+// the safe way to be wrong.
+export function pending(s, name) {
+  const lines = active(s).split('\n'), head = new RegExp(`^- ${name}:`);
+  const gives = /^ ?(?:[-*+]|1[.)])[ \t]+\S|^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|```|~~~|(?:[-*_][ \t]*){3,}$)/;
+  for (let i = 0; i < lines.length; i++) {
+    if (!head.test(lines[i])) continue;
+    const item = [lines[i]];
+    for (let j = i + 1, blank = false; j < lines.length; j++) {
+      const l = lines[j];
+      if (!l.trim()) { blank = true; continue; }
+      const indented = /^(?: {2,}|\t)/.test(l);
+      if (blank ? !indented : !indented && gives.test(l)) break;
+      item.push(l); blank = false;
+    }
+    if (item.some((l) => /\[his:/i.test(l))) return true;
+  }
+  return false;
+}
 // The Push and Network lines (3.5): three Push routes, three Network values; listed hosts must name at least one host.
 export function pushRoute(line) {
   if (/\b(?:never|no|not|cannot|\w+n['’]t)\s+(?:\w+\s+)?push/i.test(line)) return ''; // any negated push: "must not push", "does not push", "won't push"
@@ -107,6 +131,11 @@ export function networkChoice(line) {
 // owner does; any other value, or a second line, is no route. A rules-file line `- Merge commit: REL-*, HOTFIX-1 — why`
 // makes the landing of a matching item a merge commit: each pattern is an ID, or an ID's leading words and `-*`.
 export const landingRoute = (lines) => !lines.length ? 'harness' : lines.length === 1 && lines[0] === 'owner-operated' ? 'owner' : '';
+// The profile's Sandbox line (3.30): the owner's word that this project's gate cannot run inside a harness's sandbox, as one
+// that drives Chromium cannot on macOS, on which the settings generator lets the gate out. One line, one wording:
+// true with it, false with none, null where a line reads any other way or still carries a [his: …] question, which is the
+// owner's word not yet given.
+export const gateOutside = (profile) => { const n = fieldLines(profile, 'Sandbox').length, line = field(profile, 'Sandbox'); return !n ? false : n === 1 && !pending(profile, 'Sandbox') && /^the gate runs outside it(?: — \S.*)?$/.test(line) ? true : null; };
 // The profile's Landing checks line (3.30) says what a landing waits for where the tool holds the conditions itself:
 // `none`, or the checks' names as GitHub shows them on a commit, each in backticks, since a name may hold a comma. Null
 // where there is no line: the tool does not guess. False for a second line, a name outside backticks, a name said twice
@@ -196,7 +225,7 @@ export function options(values = []) {
   for (let i = 2; i < process.argv.length; i++) {
     const name = process.argv[i].replace(/^--/, '');
     if (!process.argv[i].startsWith('--') || !allowed.has(name)) throw Error(`unknown option: ${process.argv[i]}`);
-    if (['audit-prose', 'print', 'force', 'hooks-only', 'open', 'quiet', 'verbose'].includes(name)) result[name] = true;
+    if (['audit-prose', 'print', 'force', 'hooks-only', 'widen', 'open', 'quiet', 'verbose'].includes(name)) result[name] = true;
     else {
       const value = process.argv[++i];
       if (!value || value.startsWith('--')) throw Error(`--${name} requires a value`);
@@ -565,6 +594,8 @@ export function inspect(root, { auditProse = false, checkDate = '' } = {}) {
   if (!networkChoice(field(profile, 'Network'))) fail('project/profile.md: the Network line must be closed, listed hosts with at least one host name, or open (3.5)');
   if (!landingRoute(fieldLines(profile, 'Landing'))) fail('project/profile.md: the Landing line, where there is one, must read "- Landing: owner-operated", once; with no line the harness lands (3.30)');
   if (landingChecks(profile) === false) fail('project/profile.md: the Landing checks line, where there is one, must read "- Landing checks: none", or name each check in backticks, "- Landing checks: `<name>`, `<name>`", once (3.30)');
+  if (gateOutside(profile) === null) fail('project/profile.md: the Sandbox line, where there is one, must read "- Sandbox: the gate runs outside it", once, with " — <why>" after it if anything (3.30)');
+  if (gateOutside(profile) === true && (fieldLines(profile, 'Gate').length !== 1 || pending(profile, 'Gate'))) fail('project/profile.md: the Sandbox line lets the gate out, so the profile needs one Gate line, answered, with no [his: …] question on it (3.30)');
   if (driveStops(profile) === null) fail('project/profile.md: the Drive line, where there is one, must read "- Drive: stop-after-item", once (3.31)');
   if (assumptionsAsk(profile) === null) fail('project/profile.md: the Assumptions line, where there is one, must read "- Assumptions: ask", once (3.31)');
   for (const line of fieldLines(rules, 'Merge commit')) if (!mergeCommitRule(line)) fail(`project/rules.md: a Merge commit line must read "- Merge commit: <ID or ID-*>[, <ID or ID-*>] — <reason>" (3.30): ${line}`);
