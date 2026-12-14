@@ -18,6 +18,11 @@
 // Page Up and Page Down are the kit's (the claim's point 5, controls.ts; D193), caught on the input with no Control,
 // Alt or Meta held, given as a key's nudge; while the pointer is down they move nothing. Their default is cancelled
 // either way.
+//
+// CORE-12, stage 5a: a slider may carry a line under it (`help`, such as "As route"), tied to the input by
+// `aria-describedby` as the other controls' lines are; `asRoute` draws its knob in the kit's faint style
+// (`rp-as-route`, settingSliderLook.css), for a stop showing the route's value, the words in its line carrying the
+// meaning (WCAG 1.4.1).
 import {
   useCallback,
   useEffect,
@@ -54,6 +59,10 @@ export interface SettingSliderProps {
   readonly readout?: (value: number, end?: 'start' | 'end') => string;
   /** How a position stands for a value; the identity by default. Keep it a constant: a new one gives up a drag. */
   readonly scale?: Scale;
+  /** The line under it, read with it (CORE-12 stage 5a): "As route", or why it cannot change. */
+  readonly help?: string;
+  /** The value shown is the route's, not the stop's own (CORE-12 stage 5a): its knob in the kit's faint style. */
+  readonly asRoute?: boolean;
 }
 
 /**
@@ -82,6 +91,8 @@ export function SettingSlider({
   unit = '',
   scale = IDENTITY,
   readout,
+  help,
+  asRoute = false,
 }: SettingSliderProps) {
   const [owned, own] = useState(() => ({ setting, scale, slider: createSlider(setting, scale) }));
   let current = owned;
@@ -180,13 +191,14 @@ export function SettingSlider({
         <span className="setting-slider__end">{words.formatLabel(min, words.minLabel)}</span>
         <input
           id={id}
-          className="setting-slider__input"
+          className={asRoute ? 'setting-slider__input rp-as-route' : 'setting-slider__input'}
           type="range"
           min={min}
           max={max}
           step={step}
           value={position}
           aria-valuetext={words.formatLabel(position, undefined)}
+          aria-describedby={help === undefined ? undefined : `${id}-help`}
           style={fillStyle}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
@@ -200,6 +212,11 @@ export function SettingSlider({
         />
         <span className="setting-slider__end">{words.formatLabel(max, words.maxLabel)}</span>
       </div>
+      {help === undefined ? null : (
+        <p id={`${id}-help`} className="cds--form__helper-text">
+          {help}
+        </p>
+      )}
     </div>
   );
 }

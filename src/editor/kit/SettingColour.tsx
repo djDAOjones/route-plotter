@@ -26,11 +26,14 @@
 // CORE-12, stage 4 (Codex round 2, WCAG 4.1.3; the owner's "Speak it now, lane chat (Recommended)"; CORE-12.A48): a
 // refused pick's words, shown under the swatches, are also said once through the panel's announcer
 // (`pickColour`, choices.ts), as a switch's are by `pressSwitch` (CORE-12.A40), focus left on the radio.
+// CORE-12, stage 5a: `asRoute` draws the value line in the kit's faint style (`rp-as-route`, settingFieldLook.css), for
+// a stop showing the route's colour; the words "As route" in its line carry the meaning (WCAG 1.4.1).
 import { useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import './swatchLook.css';
 import { createColour, FOLLOW, heldOf, pickColour, radioKey, radioTabStop, type Follow, type Swatch } from './choices';
 import type { Setting } from './controls';
 import { FieldAnnouncer } from './SettingField';
+import './settingFieldLook.css';
 
 export interface SettingColourProps {
   readonly id: string;
@@ -45,6 +48,8 @@ export interface SettingColourProps {
    * fills its chip with.
    */
   readonly follow?: Follow;
+  /** The colour shown is the route's, not the stop's own (CORE-12 stage 5a): its value line in the faint style. */
+  readonly asRoute?: boolean;
 }
 
 /**
@@ -59,7 +64,7 @@ interface Option {
 }
 
 /** A colour for `setting`, picked from `swatches`, or following another colour first when `follow` is given. */
-export function SettingColour({ id, labelText, setting, swatches, help, follow }: SettingColourProps) {
+export function SettingColour({ id, labelText, setting, swatches, help, follow, asRoute = false }: SettingColourProps) {
   const colour = useMemo(() => createColour(setting, swatches, follow), [setting, swatches, follow]);
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useMemo(() => heldOf(setting), [setting]);
@@ -139,7 +144,9 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow }
           </span>
         ))}
       </div>
-      <p id={valueId} className="cds--form__helper-text">{colour.said()}</p>
+      <p id={valueId} className={asRoute ? 'cds--form__helper-text rp-as-route' : 'cds--form__helper-text'}>
+        {colour.said()}
+      </p>
       {help === undefined ? null : <p id={helpId} className="cds--form__helper-text">{help}</p>}
       {problem === null ? null : <p id={problemId} className="cds--form-requirement">{problem}</p>}
     </fieldset>

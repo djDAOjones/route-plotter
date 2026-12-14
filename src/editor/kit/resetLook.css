@@ -1,0 +1,22 @@
+/* CORE-12, stage 5a (CORE-12.A61): Reset to route, a Carbon ghost button in its small size under a stop's control.
+   Carbon's small button is 32 px high; the house's target is 44 px (WCAG 2.5.5 at AAA, UI-06 B-01), so the button is
+   at least 44 px each way, its text Carbon's small button text. Its refusal's words sit under it, as a field's do. */
+.cds--btn.rp-reset__button {
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+}
+/* A refused reset's words: Carbon hides a .cds--form-requirement not after a control of its own marked [data-invalid],
+   so it is shown here as the swatches' refusal is (swatchLook.css): block, Carbon's type, at most 200 px high and 60ch
+   wide, in red 70 #a2191f, 7.8:1 on the page's white; with colours forced, the system's text colour. In the page only
+   while there is a refusal. */
+.rp-reset > .cds--form-requirement {
+  display: block;
+  overflow: visible;
+  max-block-size: 12.5rem;
+  max-inline-size: 60ch;
+  font-weight: 400;
+  color: #a2191f;
+}
+@media (forced-colors: active) {
+  .rp-reset > .cds--form-requirement { color: CanvasText; }
+}

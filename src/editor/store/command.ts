@@ -138,8 +138,11 @@ export type StopOwnKey = {
   [K in keyof Point]-?: null extends Point[K] ? (K extends `marker${string}` | `label${string}` ? K : never) : never;
 }[keyof Point];
 
-/** `key` set to `value` (a stop's own value) or emptied (`null`, as the route) on each of `pointIds` on one route. */
-function changeStops<K extends StopOwnKey>(
+/**
+ * `key` set to `value` (a stop's own value) or emptied (`null`, as the route) on each of `pointIds` on one route; or,
+ * for the pause (CORE-12 stage 5a), its plain value, which is never empty.
+ */
+function changeStops<K extends StopOwnKey | 'pauseMs'>(
   label: string,
   routeId: string,
   pointIds: readonly string[],
@@ -178,4 +181,15 @@ export function setPointSetting<K extends StopOwnKey>(
 /** One stop field emptied on every one of `pointIds` ("reset to route"): the route's value again, or upright and 0. */
 export function clearPointSetting<K extends StopOwnKey>(routeId: string, pointIds: readonly string[], key: K): Command {
   return changeStops('Reset to route', routeId, pointIds, key, null);
+}
+
+/**
+ * CORE-12, stage 5a: the pause set to `pauseMs` on every one of `pointIds` (the selected stops), as one undo step named
+ * as the stop fields' are. The pause is a plain field with no route value (D301 reaches only the marker and label), so
+ * it is not a `StopOwnKey` and is never emptied. The route's pauses together are held to their limit by the model's
+ * own rule (`PAUSES_IN_ALL`, LIMITS.routePausesMs), checked by the store after the command, so a breach is refused as
+ * `invalid` with the `total` problem and nothing changes; one stop's range is the declaration's (PAUSE_SETTINGS).
+ */
+export function setStopPauses(routeId: string, pointIds: readonly string[], pauseMs: number): Command {
+  return changeStops(stopsLabel(pointIds), routeId, pointIds, 'pauseMs', pauseMs);
 }

@@ -6,7 +6,12 @@
 // CORE-12, stage 4: the head's colour is one control over two route fields, `headColour` and `headColourFrom` (D296,
 // the owner's criterion 4): its first option follows the line's colour, and a swatch picked while following sets both
 // fields as one undo step, so one Undo puts back the following and the own colour together.
+// CORE-12, stage 5a: the pause over the selected stops (`pauseSetting`, a plain stop field with no route value, so
+// no `whose` and no `reset`; `pauseSecondsSetting` for the field, which shows seconds), its refusals in the stop
+// panel's words (the route's total in hours and minutes, Joe's answer 4), and the markers' colour on the route as one
+// control over `colourFrom` and `colour` (`markerColourSetting`, on the head colour's pattern).
 import type { Project } from '../../adapters/io/format';
+import { LIMITS } from '../../core/config/limits';
 import type { Route, Scene } from '../../core/model/scene';
 import { FOLLOW } from '../kit/choices';
 import type { Begun, Result, Setting } from '../kit/controls';
@@ -15,6 +20,7 @@ import {
   setPointSetting,
   setRouteSetting,
   setSceneSetting,
+  setStopPauses,
   stopsLabel,
   type Command,
   type Refusal,
@@ -57,8 +63,8 @@ function wordsFor(refusal: Refusal): string {
   }
 }
 
-function resultOf(outcome: Outcome): Result {
-  return outcome.ok ? outcome : { ok: false, why: wordsFor(outcome.refusal) };
+function resultOf(outcome: Outcome, words: (refusal: Refusal) => string = wordsFor): Result {
+  return outcome.ok ? outcome : { ok: false, why: words(outcome.refusal) };
 }
 
 /**
@@ -83,17 +89,25 @@ function fitSetting<V>(
   };
 }
 
-/** The store's gesture begun under `label`, its edit setting the value through `change`. */
-function beginOn<V>(store: Store, label: string, change: (value: V) => Command): Begun<V> {
+/**
+ * The store's gesture begun under `label`, its edit setting the value through `change`; its refusals worded by
+ * `words`, the shell's own words by default.
+ */
+function beginOn<V>(
+  store: Store,
+  label: string,
+  change: (value: V) => Command,
+  words: (refusal: Refusal) => string = wordsFor,
+): Begun<V> {
   const begun = store.begin(label);
-  if (!begun.ok) return { ok: false, why: wordsFor(begun.refusal) };
+  if (!begun.ok) return { ok: false, why: words(begun.refusal) };
   const { gesture } = begun;
   return {
     ok: true,
     edit: {
-      set: (next) => resultOf(gesture.apply(change(next))),
-      commit: () => resultOf(gesture.commit()),
-      cancel: () => resultOf(gesture.cancel()),
+      set: (next) => resultOf(gesture.apply(change(next)), words),
+      commit: () => resultOf(gesture.commit(), words),
+      cancel: () => resultOf(gesture.cancel(), words),
     },
   };
 }
@@ -157,6 +171,29 @@ export function headColourSetting(store: Store, routeId: string): Setting<string
       if (value === FOLLOW) return setRouteSetting(routeId, 'lead', 'headColourFrom', 'line');
       const colour = setRouteSetting(routeId, 'lead', 'headColour', value);
       return inTurn(colour.label, setRouteSetting(routeId, 'lead', 'headColourFrom', 'own'), colour);
+    },
+  );
+}
+
+/**
+ * The markers' colour on the route `routeId` as one colour control (CORE-12 stage 5a, the stop panel with no stop
+ * chosen; CORE-13's D302 answer): it holds FOLLOW while the markers take the route's line colour (`colourFrom`
+ * 'line'), else the markers' own colour. As the head's (`headColourSetting`): FOLLOW picked sets `colourFrom` alone, the
+ * own colour kept for a later return; a colour picked sets `colourFrom` 'own' and `colour` in one command, one undo
+ * step. Each step is named as the markers' own settings are. Nothing held while that route is gone.
+ */
+export function markerColourSetting(store: Store, routeId: string): Setting<string> {
+  return fitSetting(
+    store,
+    (project) => {
+      const markers = project.scene.routes.find((each) => each.id === routeId)?.settings.markers;
+      if (markers === undefined) return undefined;
+      return markers.colourFrom === 'line' ? FOLLOW : markers.colour;
+    },
+    (value) => {
+      if (value === FOLLOW) return setRouteSetting(routeId, 'markers', 'colourFrom', 'line');
+      const colour = setRouteSetting(routeId, 'markers', 'colour', value);
+      return inTurn(colour.label, setRouteSetting(routeId, 'markers', 'colourFrom', 'own'), colour);
     },
   );
 }
@@ -235,4 +272,134 @@ export function stopSetting<K extends StopOwnKey, A extends Point[K] = Own<K>>(
     whose: () => whoseIn(store.getState().project),
     reset: () => resultOf(store.dispatch(clearPointSetting(routeId, pointIds, key))),
   };
+}
+
+/** What the pause field says of a pause outside one stop's range (CORE-12 stage 5a; LIMITS.pauseMs, 10 minutes). */
+export const PAUSE_RANGE = `A pause is 0 to ${String(LIMITS.pauseMs / 1000)} seconds (10 minutes).`;
+
+/**
+ * What the pause field says of seconds finer than the model holds (whole milliseconds), so a pause is never rounded
+ * unseen: the design words only the range and the total, so these words are the build's (stage 5a).
+ */
+export const PAUSE_PRECISION = 'A pause is in seconds to at most three decimal places, such as 1.5 or 0.25.';
+
+const MINUTE_MS = 60_000;
+
+/**
+ * The words for the route's pauses together past their limit (the model's `total` rule, LIMITS.routePausesMs), from
+ * the model's own numbers in hours and minutes (Joe's answer 4, "Several stops and total only"), such as "Stops’
+ * pauses on a route add up to at most 24 hours; this would make 25 h 10 min." The total is rounded up to the minute,
+ * so a total only just past the limit never reads as the limit itself.
+ */
+export function pauseTotalWords(totalMs: number): string {
+  const minutes = Math.ceil(totalMs / MINUTE_MS);
+  const limit = LIMITS.routePausesMs / (60 * MINUTE_MS);
+  const made = `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`;
+  return `Stops’ pauses on a route add up to at most ${String(limit)} hours; this would make ${made}.`;
+}
+
+/**
+ * The pause's refusals in the stop panel's words: the route's total (the `total` problem, its received total in
+ * milliseconds) in hours and minutes, one stop's range as the field's range, a part of a millisecond as the field's
+ * precision; any other refusal in the shell's own words.
+ */
+function pauseWordsFor(refusal: Refusal): string {
+  if (refusal.why !== 'invalid') return wordsFor(refusal);
+  const total = refusal.problems.find((problem) => problem.rule === 'total');
+  if (total !== undefined) return pauseTotalWords(Number(total.received));
+  const own = refusal.problems.find((problem) => problem.path.endsWith('.pauseMs'));
+  if (own?.rule === 'range') return PAUSE_RANGE;
+  if (own?.rule === 'integer') return PAUSE_PRECISION;
+  return wordsFor(refusal);
+}
+
+/**
+ * The pause over the selected stops (CORE-12 stage 5a): a `Setting` in milliseconds, as the model holds it, that always
+ * says whether the stops differ. No `whose` and no `reset`: the pause is a plain stop field with no route value.
+ */
+export interface PauseSetting extends Omit<Setting, 'mixed'> {
+  mixed(): boolean;
+}
+
+/**
+ * The pause of the stops `pointIds` on the route `routeId`, in milliseconds (CORE-12 stage 5a, Joe's answer 4): it
+ * reads the pause all of them hold, nothing while they differ (`mixed`) or while the route or a stop is gone or none
+ * is selected; an edit sets every one of them as one undo step (`setStopPauses`). A pause past one stop's range, or
+ * pauses past the route's total, are refused in the panel's words (`PAUSE_RANGE`, `pauseTotalWords`), nothing changed.
+ */
+export function pauseSetting(store: Store, routeId: string, pointIds: readonly string[]): PauseSetting {
+  const values = (project: Project): number[] | undefined => {
+    const route = project.scene.routes.find((each) => each.id === routeId);
+    if (route === undefined || pointIds.length === 0) return undefined;
+    const found: number[] = [];
+    for (const id of pointIds) {
+      const point = route.points.find((each) => each.id === id);
+      if (point === undefined) return undefined;
+      found.push(point.pauseMs);
+    }
+    return found;
+  };
+  const differ = (found: readonly number[]): boolean => found.some((value) => value !== found[0]);
+  return {
+    read: () => {
+      const found = values(store.getState().project);
+      return found === undefined || differ(found) ? undefined : found[0];
+    },
+    subscribe: (listener) => store.subscribe(listener),
+    begin: (): Begun<number> =>
+      values(store.getState().project) === undefined
+        ? { ok: false, why: WORDS.missing }
+        : beginOn(store, stopsLabel(pointIds), (value: number) => setStopPauses(routeId, pointIds, value), pauseWordsFor),
+    mixed: () => {
+      const found = values(store.getState().project);
+      return found !== undefined && differ(found);
+    },
+  };
+}
+
+/** Why `seconds` cannot be a pause, in the field's words, or null when it can (0 to 600, whole milliseconds). */
+function pauseSecondsProblem(seconds: number): string | null {
+  if (seconds < 0 || seconds * 1000 > LIMITS.pauseMs) return PAUSE_RANGE;
+  const ms = seconds * 1000;
+  return Math.abs(ms - Math.round(ms)) > 1e-6 ? PAUSE_PRECISION : null;
+}
+
+/**
+ * `pause` in seconds, for the pause field (CORE-12 stage 5a, A64: seconds with up to three decimals, whole
+ * milliseconds): it reads the milliseconds held as seconds, and an edit refuses seconds outside 0 to 600
+ * (`PAUSE_RANGE`) or finer than a millisecond (`PAUSE_PRECISION`) before the store is asked, so the field never shows
+ * the model's milliseconds, then sets the whole milliseconds they are. The mix, the total's words and the one undo
+ * step are `pause`'s.
+ */
+export function inSeconds(pause: PauseSetting): PauseSetting {
+  return {
+    read: () => {
+      const ms = pause.read();
+      return ms === undefined ? undefined : ms / 1000;
+    },
+    subscribe: (listener) => pause.subscribe(listener),
+    begin: (): Begun<number> => {
+      const begun = pause.begin();
+      if (!begun.ok) return begun;
+      const { edit } = begun;
+      return {
+        ok: true,
+        edit: {
+          set: (seconds) => {
+            const why = pauseSecondsProblem(seconds);
+            // `+ 0` writes a minus zero as 0.
+            return why === null ? edit.set(Math.round(seconds * 1000) + 0) : { ok: false, why };
+          },
+          commit: () => edit.commit(),
+          cancel: () => edit.cancel(),
+        },
+      };
+    },
+    mixed: () => pause.mixed(),
+  };
+}
+
+/** The pause field's `Setting`: the stops' pause (`pauseSetting`) in seconds (`inSeconds`). */
+export function pauseSecondsSetting(store: Store, routeId: string, pointIds: readonly string[]): PauseSetting {
+  return inSeconds(pauseSetting(store, routeId, pointIds));
 }
