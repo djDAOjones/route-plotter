@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-13T20:34:35Z",
- "commit": "953672c",
+ "asOf": "2026-12-13T23:15:09Z",
+ "commit": "bca343a",
  "summary": {
   "v4Items": 49,
   "v4Done": 29,
@@ -1250,7 +1250,7 @@
      "done": null,
      "since": "2026-12-13",
      "criteria": {
-      "met": 2,
+      "met": 3,
       "total": 6,
       "shown": [
        {
@@ -1263,7 +1263,7 @@
        },
        {
         "text": "io-refusals: the open path's shared refusals come from makers in `src/adapters/io/words.ts`.",
-        "met": false
+        "met": true
        },
        {
         "text": "overlay-own: the line's overlays call the kit's own-styles helper, and the guide and the redraw are one stroke.",
