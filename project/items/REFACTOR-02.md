@@ -81,3 +81,7 @@ Open question: None.
   small departures from a move, as the review named (`silent`, `live`
   and `tellMove` exported, two doc comments, two unused re-exports gone).
   The item closes with it.
+- 2026-12-14 — canvas-dom-split landed as `7b3a92d` (#259; Codex
+  gpt-6-astra round 1 of 7: approve; CI passed), after one call lost its
+  connection to GitHub and the owner said "Try again"; its limits are
+  REFACTOR-02.12. All five have landed.
