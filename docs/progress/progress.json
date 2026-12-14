@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-13T23:15:09Z",
- "commit": "bca343a",
+ "asOf": "2026-12-14T01:57:14Z",
+ "commit": "2ddc7c9",
  "summary": {
   "v4Items": 49,
   "v4Done": 29,
@@ -1250,7 +1250,7 @@
      "done": null,
      "since": "2026-12-13",
      "criteria": {
-      "met": 3,
+      "met": 4,
       "total": 6,
       "shown": [
        {
@@ -1267,7 +1267,7 @@
        },
        {
         "text": "overlay-own: the line's overlays call the kit's own-styles helper, and the guide and the redraw are one stroke.",
-        "met": false
+        "met": true
        },
        {
         "text": "canvas-dom-split: `src/editor/canvas/dom.ts` is split into its geometry, pen, live bindings and editing keys, `bindCanvas` unchanged.",
