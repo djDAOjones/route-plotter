@@ -25,6 +25,129 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-14 — CORE-12 — Stage 5a: the stop panel's Marker and Pause, and the route's values for every stop, mounted after the route panel
+**Decision:** The stop panel (`src/editor/panels/StopPanel.tsx`) draws Marker,
+Label appearance and Pause for the chosen stops, each stop control saying "As
+route" and drawn faint while it shows the route's value, with Reset to route
+while the stops hold their own value or a mix; with no stop chosen, headed
+"Every stop", it sets the route's own marker and label values; a new route's
+stops view shows 5 controls, 15 of M5's 15 with the route panel, so CORE-12.A39
+keeps 10; because Joe answered "Stop panel, no stop chosen (Recommended)" and
+"Marker, colour, label, pause, More (Recommended)". Label's further controls are
+stage 5b's.
+**Rationale:** Built by sub-chat 291 on design 289 (finished by sub-chat 290;
+the lane's `DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5` over
+`8cc4585`: `c4997f5` (the pause command `setStopPauses` and `pauseSetting`,
+`markerColourSetting`, the kit's helper line for a number field, the faint
+`rp-as-route` look and `ResetToRoute`) and `ca13adf` (`StopPanel`, the Marker
+and Pause sections, the catalogue's `stop` list, the mount in App.tsx after
+`RoutePanel`). Joe's four answers, by card from the Questions walkthrough chat
+at about 17:29 UTC 14 Dec 2026, verbatim: where the route's own marker and label
+values are set, "Stop panel, no stop chosen (Recommended)"; the count (A39),
+"Marker, colour, label, pause, More (Recommended)"; Label's half of D301, "Yes,
+same as Marker (Recommended)"; Pause, "Several stops and total only
+(Recommended)". The faint value is `$text-secondary` (#393939), measured 10.50:1
+on the field and 9.43:1 hovered (the design's section 3), never the cue alone
+(WCAG 1.4.1). Pause has no route value, so the no-stop view draws none; it is
+set on several stops as one undo step and refused past 600 s a stop or 24 h a
+route. `StopPanel.test.ts` pins the count, 5 in the stops view and 15 with the
+route panel. A59 to A69 are the design's; A70 to A87 are the build's own
+choices, A83 to A87 from the walk (WALK-291) and its review (REVIEW-291).
+Two depart from the design: A78 (Marker angle under "With the route", not
+Fixed; A66) and A79 ("Your own picture" listed only while held, where the
+design's table lists it always); A76 and A77 cover what the design did not.
+**Assumption:** CORE-12.A59 — the faint value is `$text-secondary` (#393939),
+measured 10.50:1 on the field and 9.43:1 hovered; the words "As route" carry the
+meaning — undo: change `.rp-as-route`'s colour, re-measuring at 7:1 hovered
+**Assumption:** CORE-12.A60 — "As route" is the control's helper line, the kit's
+existing `help` slot (with a new `help` for `SettingField`) — undo: move the
+words into the value text
+**Assumption:** CORE-12.A61 — Reset to route is a ghost button under the
+control, drawn only while the stops hold their own value or a mix, so a new
+route spends none of M5 — undo: draw it always, disabled, and refold the count
+**Assumption:** CORE-12.A62 — Reset hands focus to its control and says "<Label>
+reset to route" — undo: leave focus on the panel heading
+**Assumption:** CORE-12.A63 — the no-stop view is headed "Every stop", draws no
+Pause and says "Choose a stop to set its pause." — undo: change the heading or
+show Pause disabled
+**Assumption:** CORE-12.A64 — Pause is entered in seconds, up to three decimals
+(whole ms), 0 to 600 — undo: enter minutes and seconds
+**Assumption:** CORE-12.A65 — the Pause total's refusal reads "Stops' pauses on
+a route add up to at most 24 hours; this would make <h> h <m> min." — undo:
+reword in `PauseSection`
+**Assumption:** CORE-12.A66 — More stop settings is a Carbon accordion item,
+closed on each selection; Marker appearance shows in it only with no stop
+chosen; rotation and angle only with stops — undo: remember it open, or show
+route-only fields disabled
+**Assumption:** CORE-12.A67 — Marker colour with no stop chosen offers "Line's
+colour" first (`colourFrom` = line) on the Head colour pattern; a stop's colour
+offers swatches only, showing the route's follow as "As route: Line's colour" —
+undo: give stops a follow option once the model holds one
+**Assumption:** CORE-12.A68 — two stages, 5a (panel, Marker, Pause) and 5b
+(Label) — undo: build them as one
+**Assumption:** CORE-12.A69 — a mixed slider rests at the first stop's value,
+valuetext "Mixed" — undo: rest at the route's value
+**Assumption:** CORE-12.A70 — Pause seconds finer than a millisecond are
+refused, not rounded: "A pause is in seconds to at most three decimal places,
+such as 1.5 or 0.25." (`PAUSE_PRECISION`) — undo: round to whole ms
+**Assumption:** CORE-12.A71 — the total's minutes round up, so 24 h and 1 ms
+reads "24 h 1 min", and whole hours print "0 min" — undo: reword in
+`pauseTotalWords`
+**Assumption:** CORE-12.A72 — while a number field is refused, Carbon draws the
+error in place of the helper line, so `aria-describedby` names whichever is
+drawn — undo: draw both and name both
+**Assumption:** CORE-12.A73 — each Reset's accessible name adds its control's
+label, unseen: "Reset to route (Marker)" — undo: the visible words alone
+**Assumption:** CORE-12.A74 — "<Label> reset to route" is said polite and
+routine; a reset's refusal essential — undo: say it as essential
+**Assumption:** CORE-12.A75 — an as-route slider draws its knob faint (a slider
+shows no value text) at rest, not while focused, and not in forced colours —
+undo: the helper words alone
+**Assumption:** CORE-12.A76 — a selected bend is ignored; bends alone selected
+show "Every stop" — undo: show a line saying bends have no stop settings
+**Assumption:** CORE-12.A77 — with no route chosen the stop panel draws an empty
+"Stop settings" group, the route panel already saying to choose a route — undo:
+draw the route panel's line again
+**Assumption:** CORE-12.A78 — Marker angle shows while "Marker turns" is "With
+the route", not Fixed as the design said, since the model reads the turn only
+then (look.ts, `turnOf`) — undo: show it under Fixed
+**Assumption:** CORE-12.A79 — "Your own picture" is listed only while held, as
+in `LeadSection`; over stops "None" is listed only while the stops show no
+picture; pictures are named "Picture 1", "Picture 2" by place — undo: list them
+always, or name pictures once the model holds names
+**Assumption:** CORE-12.A80 — Marker size is refused outside 4 to 16 as "A
+marker is 4 to 16 pixels."; a stop colour showing the route's says "As route:
+Vermillion #D55E00" as its one value line, the name shown once (A84) — undo:
+reword in `SIZE_RANGE` or `asRouteColourWords`
+**Assumption:** CORE-12.A81 — a mixed slider rests at the first stop in
+selection order; focus inside More on a change of selection goes to the More
+button — undo: rest at the route's value, or focus the container
+**Assumption:** CORE-12.A82 — Label appearance's control sits in
+`src/editor/panels/StopLabelSection.tsx` until 5b moves it into the labels
+feature — undo: move it now
+**Assumption:** CORE-12.A83 — a Marker size with a fraction is refused "A
+marker is a whole number of pixels, such as 8." (`SIZE_WHOLE`, through
+`withinRange`), not the model's words, which end "or null" (WALK-291, W-5) —
+undo: drop `SIZE_WHOLE` and show the model's words
+**Assumption:** CORE-12.A84 — a stop colour's "As route" words replace its
+value line, one paragraph, rather than a helper under it (`SettingColour`,
+WALK-291, W-4) — undo: draw both lines, spaced as text blocks
+**Assumption:** CORE-12.A85 — Reset to route is named by its `aria-label`,
+"Reset to route (Marker)", not a visually hidden span, whose clipped text the
+reflow and spacing checks read as clipped (WALK-291, W-3) — undo: a hidden
+span, once those checks pass it
+**Assumption:** CORE-12.A86 — a swatch's radio takes the panels' 8 px scroll
+margin as fields, selects and buttons do (`panelLook.css`), so its focus ring
+is not hidden at the window's foot (WALK-291, W-6); the rule reaches the scene
+and route panels' swatches too — undo: limit it to `.stop-panel`
+**Assumption:** CORE-12.A87 — Reset to route hands focus to its control
+whenever it goes with focus in it, pressed or not (an Undo or Redo, or a change
+of the stops elsewhere), on the control's place for focus (a colour's picked
+swatch), as `HandsBack` does (`handsBackAsItGoes`; REVIEW-291, B1) — undo:
+hand focus over on a press only
+**Supersedes:** none
+**Deferred:** CORE-12
+
 ## 2026-12-13 — REFACTOR-02 — The review's five staged refactors filed as one item
 **Decision:** The five local `refactor/*` branches of the review of
 8 December are one small item, REFACTOR-02, each landed singly in the

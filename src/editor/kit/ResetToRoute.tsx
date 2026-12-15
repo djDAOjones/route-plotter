@@ -6,11 +6,14 @@
 // route (Marker)", its `aria-label`), so each Reset in a panel is told apart and the name still begins with the words
 // seen (WCAG 2.5.3).
 // A reset taken makes the button go, so focus held in it is handed to its control (`handFocusOn`, as A28 and A29), on
-// the place in it that takes focus (`focusStopOf`: a colour's picked swatch, WALK-291 W-2), and "<Label> reset to route" is said through the panel's announcer (`FieldAnnouncer`), a routine confirmation. A reset
+// the place in it that takes focus (`focusStopOf`: a colour's picked swatch, WALK-291 W-2), and "<Label> reset to route" is said through the panel's announcer (`FieldAnnouncer`), a routine confirmation. The button
+// hands focus over the same way whenever it goes with focus in it, pressed or not (`handsBackAsItGoes`, as the Marker
+// section's `HandsBack`): an Undo or Redo, or a change of the stops elsewhere, that leaves them as the route takes it
+// away too (REVIEW-291, B1; CORE-12.A87). A reset
 // refused is shown under the button and said once as essential, as every kit control's refusal is (`pickChoice`,
 // `fieldRefusal`, CORE-12.A40 and A57); the button stays and keeps focus.
 import { Button } from '@carbon/react';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { Announce } from './announce';
 import { fieldRefusal, refusalOf } from './choices';
 import type { Result } from './controls';
@@ -115,6 +118,24 @@ function resetAround(box: HTMLElement | null): Around<Node> | null {
   };
 }
 
+/**
+ * What the button does as it goes, pressed or not: the cleanup of its layout effect, which hands focus held in its box
+ * `around` to the control `to` (`handFocusOn`, which looks once it has gone and moves only focus left on the page's
+ * body). A press hands focus over itself (`pressReset`); an Undo or Redo with focus on the button, or a change of the
+ * same stops through the canvas or a list, takes the button away unpressed, and focus fell to the page's body
+ * (REVIEW-291, B1). It is harmless where nothing goes with focus: StrictMode's cleanup at mount, or a change of
+ * selection, where the panel puts focus back itself first.
+ */
+export function handsBackAsItGoes<N>(
+  around: Around<N> | null,
+  to: string,
+  later?: (look: () => void) => void,
+): () => void {
+  return () => {
+    handFocusOn(around, to, later);
+  };
+}
+
 /** What a panel hands Reset to route: the button's id, the control it resets, and that control's setting and label. */
 export interface ResetToRouteProps {
   /** The button's id. */
@@ -133,6 +154,7 @@ export function ResetToRoute({ id, labelText, setting, controlId }: ResetToRoute
   const announce = useContext(FieldAnnouncer);
   const box = useRef<HTMLDivElement>(null);
   const problemId = `${id}-problem`;
+  useLayoutEffect(() => handsBackAsItGoes(resetAround(box.current), controlId), [controlId]);
   return (
     <div className="rp-reset" ref={box}>
       <Button

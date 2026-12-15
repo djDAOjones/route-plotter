@@ -14,7 +14,15 @@ import { createStore, type Store } from '../store/store';
 import type { Announce } from './announce';
 import type { Result } from './controls';
 import type { Around } from './handFocus';
-import { focusStopOf, pressReset, RESET_TO_ROUTE, resetSaid, ResetToRoute, type FocusStop } from './ResetToRoute';
+import {
+  focusStopOf,
+  handsBackAsItGoes,
+  pressReset,
+  RESET_TO_ROUTE,
+  resetSaid,
+  ResetToRoute,
+  type FocusStop,
+} from './ResetToRoute';
 
 /** What was said, with how. */
 function announcer() {
@@ -96,6 +104,32 @@ describe('a press of Reset to route', () => {
     const setting = resettable({ ok: true, changed: true });
     expect(pressReset(setting, 'Marker', null, undefined, null, 'marker-style')).toBeNull();
     expect(setting.calls).toBe(1);
+  });
+});
+
+// REVIEW-291, B1: an Undo or Redo with focus on Reset to route leaves the stops as the route, and the button goes
+// unpressed; focus fell to the page's body. As it goes, it hands focus to its control as a press does.
+describe('the button going with focus in it, with no press (handsBackAsItGoes)', () => {
+  it('hands focus to its control once the button has gone, once', () => {
+    const { around, focused, later, gone } = page(true);
+    const goes = handsBackAsItGoes(around, 'stop-marker-style', later);
+    expect(focused).toEqual([]);
+    goes();
+    gone();
+    expect(focused).toEqual(['stop-marker-style']);
+  });
+
+  it('moves nothing when focus is elsewhere as it goes (StrictMode at mount, a change of selection)', () => {
+    const { around, focused, later, gone } = page(false);
+    handsBackAsItGoes(around, 'stop-marker-style', later)();
+    gone();
+    expect(focused).toEqual([]);
+    expect(() => handsBackAsItGoes(null, 'stop-marker-style', later)()).not.toThrow();
+  });
+
+  it('is the button’s layout effect, read through its own box, so it runs as the button goes', () => {
+    const text = readText(new URL('ResetToRoute.tsx', import.meta.url));
+    expect(text).toMatch(/useLayoutEffect\(\(\) => handsBackAsItGoes\(resetAround\(box\.current\), controlId\), \[controlId\]\);/);
   });
 });
 

@@ -21,12 +21,12 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 Updated: 2026-12-14
 
-Next step: build stage 5a (the stop panel, Marker and Pause) under its
-design, `route-plotter-lane/DESIGN-289-core-12-stage-5.md` (Joe's four
-answers of 14 Dec; the faint value `$text-secondary`, 10.50:1 on the
-field, with "As route" words; 15 of M5's 15, so CORE-12.A39 keeps 10;
-assumptions A59 to A69); then 5b (Label). Stage 4 is on main as
-`604a9c5`; stage 6 records D324.
+Next step: stage 5a is built on `core-12/stage-5` (`c4997f5`,
+`ca13adf`; the stop panel, Marker and Pause; 15 of M5's 15, so
+CORE-12.A39 keeps 10; assumptions A59 to A87), to land through the
+drive; then 5b (Label), under the design
+`route-plotter-lane/DESIGN-289-core-12-stage-5.md`. Stage 4 is on main
+as `604a9c5`; stage 6 records D324.
 
 Open question: None
 
@@ -175,3 +175,7 @@ Open question: None
   on A30, "Accept, add a wish (Recommended)", on A43, "Accept
   (Recommended)", and for A53 to A58, "Accept all six (Recommended)".
   The rest are wish CORE-12.31.
+- 2026-12-14 — Stage 5a built (sub-chat 291, `c4997f5`, `ca13adf`):
+  the stop panel after the route panel, Marker, Label appearance and
+  Pause, "As route" and Reset to route; CORE-12.A59 to A87 in the
+  decision of this date, A78 and A79 where it differs from the design.
