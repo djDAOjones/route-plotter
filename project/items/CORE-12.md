@@ -21,13 +21,13 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 Updated: 2026-12-15
 
-Next step: stage 5a is built on `core-12/stage-5` (the stop panel,
-Marker and Pause; 15 of M5's 15, so CORE-12.A39 keeps 10; assumptions
-A59 to A87, reviewed by the owner on 2026-12-15), with Codex round 1's
-fix (the stop panel's key, Reset's typed text), to land through the
-drive's round 2; then 5b (Label), under the design
-`route-plotter-lane/DESIGN-289-core-12-stage-5.md`. Stage 4 is on main
-as `604a9c5`; stage 6 records D324.
+Next step: stage 5b (Label) is in hand on the branch core-12/stage-5b,
+by sub-chat 293, under the lane's design DESIGN-289-core-12-stage-5.md;
+it mends first stage 5a's plain faults (wishes CORE-12.39 to .41 and
+.47). Stage 5a landed as `73d51b1` (#261; the stop panel, Marker and
+Pause; 15 of M5's 15, so CORE-12.A39 keeps 10; assumptions A59 to A87,
+reviewed by the owner on 2026-12-15). Stage 4 is on main as `604a9c5`;
+stage 6 records D324.
 
 Open question: None
 
@@ -187,3 +187,41 @@ Open question: None
   text and its refusal. Its other named limits are wishes CORE-12.32 to
   .37; the owner's review of A59 to A87 and DEF-102.A1 to A3 is the
   decision of this date.
+- 2026-12-15 — Stage 5a landed as `73d51b1` (#261; Codex gpt-6-astra round 2 of
+  7: approve; CI passed). Its new named limits, all from Codex's round 2 of
+  stage 5a (#261), are wishes CORE-12.38 to .47, each one line of at most 80
+  characters, since the ledger's wish grammar takes no wrapped line; their
+  detail is here. CORE-12.38: typing the inherited Marker size, or choosing the
+  inherited swatch, cannot pin that value as the stop's own; another value must
+  be chosen first (`src/editor/kit/controls.ts`,
+  `src/editor/kit/SettingColour.tsx`). CORE-12.39: a choice's or a colour's
+  refusal stays shown after a Reset to route that worked, their own error state
+  not following the kit's `resets()` count (`src/editor/kit/SettingChoice.tsx`,
+  `src/editor/kit/SettingColour.tsx`). CORE-12.40: a Reset that changes nothing
+  still raises the reset count for a moment, so a field may drop its typed text
+  though `changed` is false; the panel hides Reset then
+  (`src/editor/shell/settings.ts`, `reset`). CORE-12.41: Pause's precision
+  tolerance takes 1.0000000001 s and stores 1 s, where CORE-12.A70 refuses
+  anything finer than a millisecond (`src/editor/shell/settings.ts`).
+  CORE-12.42: Marker colour stays active for a picture marker, where moving
+  between the plain swatches shows no change
+  (`src/features/markers/editor/MarkerSection.tsx`). CORE-12.43: Marker turns
+  and Marker angle stay offered for the styles that are not a picture, whose
+  drawing ignores them (`src/features/markers/editor/MarkerSection.tsx`).
+  CORE-12.44: Marker rotation and angle say "As route" and offer Reset to route,
+  but the route has no such settings and they fall back to fixed values
+  (`src/editor/panels/stopLooks.ts`). CORE-12.45: no test saves and reopens the
+  stop panel's authored values at their limits, so criterion 5 has no stop-panel
+  round-trip evidence (`src/editor/panels/stopSections.test.ts`). CORE-12.46:
+  stage 5a's new shared pieces (`ResetToRoute`, `asRoute`, `resets()`,
+  `stopFittedOf`) went in without the abstraction plan's §16.1 answered as §16.4
+  asks. CORE-12.47: stage 5a added source lines past the house's 120 characters
+  (`src/editor/kit/SettingColour.tsx`, `src/features/catalogue.editor.ts`, the
+  added tests). The rest of #261's limits extend CORE-12.8, .9, .16, .18, .22,
+  .23, .27 and .32 to .37, with no new line. Stage 5b closes .39, .40, .41, .45
+  (if its test fits), .46 and .47 in its later commits, which retire them. The
+  owner handed 5b to the next drive: "Hand 5b to a drive 11 (Recommended)". This
+  record, first #262, did not land (Codex round 1: the 6 Dec grant does not
+  cover a record-only change to an open item); the owner chose "Fold it into
+  5b's landing (Recommended)", so it lands with stage 5b. The decision for the
+  hand-off and the fold is stage 5b's entry.
