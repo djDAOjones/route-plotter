@@ -187,3 +187,9 @@ Open question: None
   text and its refusal. Its other named limits are wishes CORE-12.32 to
   .37; the owner's review of A59 to A87 and DEF-102.A1 to A3 is the
   decision of this date.
+- 2026-12-15 — Stage 5a landed as `73d51b1` (#261; Codex gpt-6-astra
+  round 2 of 7: approve; CI passed). Its new named limits are wishes
+  CORE-12.38 to .46; .39 to .41, .45 and .46 are for stage 5b. The rest
+  extend CORE-12.8, .9, .16, .18, .22, .23, .27 and .32 to .37. The
+  owner handed 5b to the next drive: "Hand 5b to a drive 11
+  (Recommended)".
