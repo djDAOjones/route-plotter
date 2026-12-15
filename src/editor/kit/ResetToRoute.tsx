@@ -6,7 +6,8 @@
 // route (Marker)", its `aria-label`), so each Reset in a panel is told apart and the name still begins with the words
 // seen (WCAG 2.5.3).
 // A reset taken makes the button go, so focus held in it is handed to its control (`handFocusOn`, as A28 and A29), on
-// the place in it that takes focus (`focusStopOf`: a colour's picked swatch, WALK-291 W-2), and "<Label> reset to route" is said through the panel's announcer (`FieldAnnouncer`), a routine confirmation. The button
+// the place in it that takes focus (`focusStopOf`: a colour's picked swatch, WALK-291 W-2), and "<Label> reset to
+// route" is said through the panel's announcer (`FieldAnnouncer`), a routine confirmation. The button
 // hands focus over the same way whenever it goes with focus in it, pressed or not (`handsBackAsItGoes`, as the Marker
 // section's `HandsBack`): an Undo or Redo, or a change of the stops elsewhere, that leaves them as the route takes it
 // away too (REVIEW-291, B1; CORE-12.A87). A reset

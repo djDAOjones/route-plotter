@@ -184,4 +184,18 @@ describe('the Marker section’s refusals', () => {
     expect(routeIn(store).points.map((point) => point.markerSize)).toEqual([null, 12]);
   });
 
+  // Codex round 1 of stage 5a: Reset to route put the saved size back, yet the field kept the refused 17 and its words.
+  it('Reset to route after a refused size: the route’s size shows again, its words gone, nothing entered', () => {
+    const { store, route, ids } = routeOf();
+    const size = stopFittedOf(store, route, [at(ids, 1)]).markers.size;
+    const asRoute = size.read();
+    expect(editOfOne(size, 12).ok).toBe(true);
+    const field = createNumberField(withinRange(size, 4, 16, SIZE_RANGE));
+    field.type('17');
+    expect(field.commit()).toEqual({ ok: false, why: SIZE_RANGE });
+    expect(size.reset?.()).toEqual({ ok: true, changed: true });
+    expect(field.shown()).toEqual({ text: String(asRoute), typing: false, problem: null });
+    expect(field.commit()).toEqual({ ok: true, changed: false });
+    expect(routeIn(store).points.map((point) => point.markerSize)).toEqual([null, null]);
+  });
 });

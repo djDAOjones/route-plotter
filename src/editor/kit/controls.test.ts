@@ -335,6 +335,46 @@ describe('point 2: text typed for a project since replaced is given up, as Escap
   });
 });
 
+// Codex round 1 of stage 5a: Reset to route gives up the text in the field over it, and its refusal, as an Open does.
+describe('point 2: text typed over a setting since reset is given up, as an opening gives it up', () => {
+  /** A hand-made setting that counts its resets; `reset(held)` is Reset to route, the value held then `held`. */
+  function resettable(held: number) {
+    const setting = handmade(held);
+    let resets = 0;
+    setting.resets = () => resets;
+    return {
+      setting,
+      reset: (next: number) => {
+        setting.held = next;
+        resets += 1;
+      },
+    };
+  }
+
+  it('a refused number and its words give way to the value held after Reset, and nothing is entered', () => {
+    const { setting, reset } = resettable(8);
+    setting.refuseSet.add(17);
+    const field = createNumberField(setting);
+    field.type('17');
+    expect(field.commit()).toEqual({ ok: false, why: 'not 17' });
+    expect(field.shown()).toEqual({ text: '17', typing: true, problem: 'not 17' });
+    reset(8);
+    expect(field.shown()).toEqual({ text: '8', typing: false, problem: null });
+    expect(field.commit()).toEqual({ ok: true, changed: false });
+    expect(setting.log).toEqual(['begin 1', 'set 1 17', 'cancel 1']);
+  });
+
+  it('keeps text typed after the Reset, and enters it', () => {
+    const { setting, reset } = resettable(8);
+    const field = createNumberField(setting);
+    field.type('12');
+    reset(6);
+    field.type('10');
+    expect(field.commit()).toEqual({ ok: true, changed: true });
+    expect(setting.held).toBe(10);
+  });
+});
+
 describe('point 3: a drag is one edit; a nudge is an edit of one', () => {
   it('a start, five moves and an end are one begin, five sets and one commit, each set shown at once', () => {
     const setting = handmade(5);

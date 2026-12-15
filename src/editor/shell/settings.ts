@@ -218,6 +218,8 @@ export interface StopSetting<V, Shown = V> extends Omit<Setting<V>, 'read' | 'mi
   mixed(): boolean;
   whose(): Whose | undefined;
   reset(): Result;
+  /** How many Resets this setting has taken, so a field over it gives up text typed before one (controls.ts). */
+  resets(): number;
 }
 
 /**
@@ -259,6 +261,7 @@ export function stopSetting<K extends StopOwnKey, A extends Point[K] = Own<K>>(
     const first = here.values[0];
     return first === null || first === undefined ? asRoute(here.route) : first;
   };
+  let resets = 0;
   return {
     read: () => read(store.getState().project),
     subscribe: (listener) => store.subscribe(listener),
@@ -270,7 +273,15 @@ export function stopSetting<K extends StopOwnKey, A extends Point[K] = Own<K>>(
         : beginOn(store, stopsLabel(pointIds), (value: Own<K>) => setPointSetting(routeId, pointIds, key, value)),
     mixed: () => whoseIn(store.getState().project) === 'mixed',
     whose: () => whoseIn(store.getState().project),
-    reset: () => resultOf(store.dispatch(clearPointSetting(routeId, pointIds, key))),
+    // Counted before the store tells its listeners, so a field drawn again at the Reset already gives up its text;
+    // taken back for a Reset that changed nothing, which the store tells no one of, so the page never draws it.
+    reset: () => {
+      resets += 1;
+      const result = resultOf(store.dispatch(clearPointSetting(routeId, pointIds, key)));
+      if (!(result.ok && result.changed)) resets -= 1;
+      return result;
+    },
+    resets: () => resets,
   };
 }
 

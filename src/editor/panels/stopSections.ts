@@ -169,7 +169,7 @@ const FITTED = new WeakMap<Store, Map<string, StopFitted>>();
  * The one set of settings for the stops `stops` of the route `routeId` on `store` (none: the route's own values):
  * made the first time they are asked for and kept for the store's life, so a control is never handed a new setting
  * while it shows that selection. Kept after the route or a stop is gone, reading nothing, so an Undo that brings them
- * back finds the same settings.
+ * back finds the same settings. So nothing is let go, and the map grows with every selection seen (wish CORE-12.32).
  */
 export function stopFittedOf(store: Store, routeId: string, stops: readonly string[]): StopFitted {
   let made = FITTED.get(store);
@@ -177,8 +177,9 @@ export function stopFittedOf(store: Store, routeId: string, stops: readonly stri
     made = new Map();
     FITTED.set(store, made);
   }
-  // Ids are the model's own (no control characters), so one joined with a newline names one route and set of stops.
-  const key = [routeId, ...stops].join('\n');
+  // An id may hold any character, a line break too (Codex round 1 of stage 5a): joined with one, "a" and "b" would
+  // name the same set as "a\nb" alone. JSON writes each id quoted and escaped, so one key names one route and stops.
+  const key = JSON.stringify([routeId, ...stops]);
   const found = made.get(key);
   if (found !== undefined) return found;
   const fitted = stops.length === 0 ? routeView(store, routeId) : stopsView(store, routeId, [...stops]);

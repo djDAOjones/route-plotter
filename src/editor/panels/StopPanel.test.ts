@@ -323,6 +323,37 @@ describe('what the panel shows of a selection', () => {
     expect(stopFittedOf(store, route, [])).toBe(stopFittedOf(store, route, []));
     expect(one.markers.style.opening?.()).toBe(0);
   });
+
+  // Codex round 1 of stage 5a (blocking, DEF-88): a model id may hold a line break, so "a" and "b" together and
+  // "a\nb" alone are two selections, never one set of settings; a pause typed for Stop 3 is Stop 3's alone.
+  it('keeps stops "a" and "b" apart from a stop "a\\nb": the pause goes to the stop shown, and no other', () => {
+    const { store, route } = routeOf(3);
+    const named = ['a', 'b', 'a\nb'];
+    const held = store.getState().project;
+    const [first] = held.scene.routes;
+    if (first === undefined) throw new Error('a new scene holds a route');
+    const renamed = new Map(first.points.map((point, n) => [point.id, at(named, n)]));
+    const to = (id: string | null) => (id === null ? null : (renamed.get(id) ?? id));
+    const routeNamed = {
+      ...first,
+      points: first.points.map((point) => ({ ...point, id: to(point.id) ?? point.id })),
+      lines: first.lines.map((line) => ({ ...line, from: to(line.from) ?? line.from, to: to(line.to) ?? line.to })),
+      leadStart: to(first.leadStart),
+    };
+    const project: Project = { ...held, scene: { ...held.scene, routes: [routeNamed] } };
+    const apart = createStore({ project, nextId: counter('n') });
+    choose(apart, route, ['a', 'b']);
+    const two = stopFittedOf(apart, route, ['a', 'b']);
+    choose(apart, route, ['a\nb']);
+    expect(stopsShown(apart.getState())).toEqual({ route, stops: ['a\nb'], heading: 'Stop 3' });
+    const third = stopFittedOf(apart, route, ['a\nb']);
+    expect(third).not.toBe(two);
+    if (third.pause === null) throw new Error('a stop has a pause');
+    const field = createNumberField(third.pause);
+    field.type('9');
+    expect(field.commit()).toEqual({ ok: true, changed: true });
+    expect(points(apart).map((point) => point.pauseMs)).toEqual([1_500, 1_500, 9_000]);
+  });
 });
 
 // WALK-291, W-6: a swatch Tabbed to at the window's foot is brought in with room for its ring (2.4.13).

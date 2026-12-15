@@ -24,6 +24,8 @@
 // and the input is described by the error. Stops that hold different values (`mixed`) show an empty field with "Mixed"
 // as its line (the house's multi-edit rule). `asRoute` draws the value in the kit's faint style (`rp-as-route`,
 // settingFieldLook.css): the stop shows the route's value, which the words "As route" in its line say (WCAG 1.4.1).
+// Codex round 1 of stage 5a: Reset to route gives up the field's typed text and its refusal (controls.ts, point 2),
+// and the field is drawn again at it.
 import { TextInput } from '@carbon/react';
 import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { Announce } from './announce';
@@ -76,6 +78,10 @@ export function SettingField({ id, labelText, setting, format, help, asRoute }: 
   // go on showing that text, since `read` gives the same value and asks for no draw. Focus stays where it is.
   const opening = useCallback(() => setting.opening?.(), [setting]);
   useSyncExternalStore(subscribe, opening, opening);
+  // Codex round 1 of stage 5a: so too at Reset to route, which may leave the value read as it was (the stop's own 8
+  // emptied to the route's 8); the logic has by then given up the text and its refusal.
+  const resets = useCallback(() => setting.resets?.(), [setting]);
+  useSyncExternalStore(subscribe, resets, resets);
   // A mix and a stop or route gone both read as nothing; only a mix says so, and the two can swap with no change read.
   const readMixed = useCallback(() => setting.mixed?.() === true, [setting]);
   const mixed = useSyncExternalStore(subscribe, readMixed, readMixed);
