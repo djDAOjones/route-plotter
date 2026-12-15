@@ -5,6 +5,8 @@
 import { createElement } from 'react';
 import type { RouteSection } from '../editor/panels/routeSections';
 import type { SceneSection } from '../editor/panels/sections';
+import { StopLabelSection } from '../editor/panels/StopLabelSection';
+import type { StopSection } from '../editor/panels/stopSections';
 import { BackgroundSection } from './background/editor/BackgroundSection';
 import { ClockSection } from './clock/editor/ClockSection';
 import { ExportSection } from './export/editor/ExportSection';
@@ -12,6 +14,8 @@ import { LeadSection } from './lead/editor/LeadSection';
 import { LineSection } from './line/editor/LineSection';
 import { guideOverlay, lineOverlay } from './line/draw/overlays';
 import { dotOverlay, pointOverlay } from './markers/draw/overlays';
+import { MarkerMore, MarkerSection, type MarkerSectionProps } from './markers/editor/MarkerSection';
+import { PauseSection } from './pauses/editor/PauseSection';
 
 /**
  * The editor's overlays' makers (stage 6): each is handed plain ids and returns an Overlay for the request's list,
@@ -19,6 +23,17 @@ import { dotOverlay, pointOverlay } from './markers/draw/overlays';
  * the guide while paused (CORE-06, D265): every line and every point of the routes named.
  */
 export const OVERLAY_MAKERS = { points: pointOverlay, lines: lineOverlay, guideLines: guideOverlay, guideDots: dotOverlay } as const;
+
+/** What the Marker section is handed, from the stop panel's fitted settings. */
+function markerProps(fitted: Parameters<StopSection['first']>[0]): MarkerSectionProps {
+  return {
+    settings: fitted.markers,
+    stops: fitted.stops.length > 0,
+    routeColour: fitted.routeColour,
+    lineColour: fitted.lineColour,
+    pictures: fitted.pictures,
+  };
+}
 
 /**
  * The scene panel's sections (CORE-12, stage 3), each a core module's `editor/` part, in reading order: the frame
@@ -28,6 +43,10 @@ export const OVERLAY_MAKERS = { points: pointOverlay, lines: lineOverlay, guideL
  * The route panel's sections (CORE-12, stage 4), in reading order: Line, then Lead, each handed the selected route's
  * settings (src/editor/panels/RoutePanel.tsx) and never the store; the Lead section reads the line's colour besides,
  * for its head's "Line’s colour".
+ * The stop panel's sections (CORE-12, stage 5a; DESIGN-289), in reading order, each handed the settings of the route
+ * or stops shown (src/editor/panels/StopPanel.tsx): Marker, Label, Pause in the first view (Joe's answer 2), then each
+ * one's part of More stop settings. Label is stage 5a's one control (src/editor/panels/StopLabelSection.tsx) until 5b's
+ * labels' editor part takes its place here.
  */
 export const EDITOR_SECTIONS = {
   scene: [
@@ -48,4 +67,13 @@ export const EDITOR_SECTIONS = {
         }),
     },
   ],
-} satisfies { readonly scene: readonly SceneSection[]; readonly route: readonly RouteSection[] };
+  stop: [
+    { id: 'markers', first: (fitted) => createElement(MarkerSection, markerProps(fitted)), more: (fitted) => createElement(MarkerMore, markerProps(fitted)) },
+    { id: 'labels', first: (fitted) => createElement(StopLabelSection, { appearance: fitted.labels.appearance }) },
+    { id: 'pauses', first: (fitted) => createElement(PauseSection, { pause: fitted.pause }) },
+  ],
+} satisfies {
+  readonly scene: readonly SceneSection[];
+  readonly route: readonly RouteSection[];
+  readonly stop: readonly StopSection[];
+};

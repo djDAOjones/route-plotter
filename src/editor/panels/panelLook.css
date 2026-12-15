@@ -27,8 +27,11 @@
 /* 2.4.12 (hand-over 266's finding 4): a control brought into view by focus keeps 8 px between it and the window's
    edge. The browser scrolls by whole pixels, so a control on a fractional offset (Frames a second ended at y 800.297
    in a window 800 high, PROBE-268/walk-a.txt) was left with its last third of a pixel, and the ring drawn outside it,
-   under the fold: "partly hidden". The margin is the scroll's alone and moves nothing on the page. */
-.panel__controls :is(input, select, button, textarea) {
+   under the fold: "partly hidden". The margin is the scroll's alone and moves nothing on the page.
+   CORE-12, stage 5a (WALK-291, W-6): a swatch's radio too, whose ring stands 2 px out from it: the stop panel's Marker
+   colour, Tabbed to low on the page (the state autosave-refused), was brought in flush with the window's foot and its
+   ring's lower side left under it (2.4.13). */
+.panel__controls :is(input, select, button, textarea, [role="radio"]) {
   scroll-margin-block: 0.5rem;
 }
 /* 1.4.6 (FINDING-270, option A; review 1, note 4): the choice "Scene length" can be refused too, a pick made while
@@ -64,4 +67,34 @@
   .route-panel:focus-visible {
     outline-color: Highlight;
   }
+}
+/* CORE-12, stage 5a: the stop panel (StopPanel.tsx) sits between the route panel and the scene's first section, each in
+   its own wrapper, so it takes the sections' own space above and below it. Its container takes focus as the route
+   panel's does, with the same ring; its line in the no-stop view ("Choose a stop to set its pause.") is body text
+   under the heading. More stop settings is Carbon's accordion, flush with the controls; its controls keep the panel's
+   own grid and space. */
+.route-panel + .stop-panel,
+.stop-panel + .panel__section {
+  margin-block-start: 2rem;
+}
+.stop-panel:focus-visible {
+  outline: 2px solid var(--cds-focus, #0f62fe);
+  outline-offset: 2px;
+}
+.stop-panel__line {
+  margin: 0;
+  margin-block-end: 1rem;
+}
+.stop-panel__more .cds--accordion__content {
+  padding-inline: 0;
+}
+@media (forced-colors: active) {
+  .stop-panel:focus-visible {
+    outline-color: Highlight;
+  }
+}
+/* A stop control and its Reset to route, drawn under it only while the stops hold their own value or a mix, read as
+   one: the button sits close under the control's line. */
+.stop-panel__control > .rp-reset {
+  margin-block-start: 0.25rem;
 }

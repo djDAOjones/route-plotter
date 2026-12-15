@@ -4,3 +4,16 @@
    (aria-describedby), are a cue that is not colour alone (WCAG 1.4.1), and Carbon's invalid edge marks the box. So the
    in-box icon is not drawn at all, not merely passed through by the pointer. Scoped to the kit's number fields. */
 .rp-number-field .cds--text-input__invalid-icon { display: none; }
+
+/* CORE-12, stage 5a (CORE-12.A59): a stop's control showing the route's value ("As route") draws that value faint, in
+   Carbon's `text-secondary`, which the theme strengthens to #393939 (src/ui/theme.scss): 10.50:1 on the field,
+   9.43:1 on its hover fill, measured on a page (DESIGN-289, section 3). Only the value text: a number field's input, a
+   choice's select, a colour's value line, set by the kit's `asRoute` flag. The faintness is slight, so it is never the
+   cue alone (WCAG 1.4.1): the words "As route" in the control's line carry the meaning. Nothing here sets
+   forced-color-adjust, so in forced colours the browser draws the value in the system's own text colour and the faint
+   step gives way, the words remaining. The slider's knob is drawn faint in settingSliderLook.css. */
+.cds--form-item.rp-as-route .cds--text-input,
+.cds--form-item.rp-as-route .cds--select-input,
+.rp-swatches .cds--form__helper-text.rp-as-route {
+  color: var(--cds-text-secondary);
+}

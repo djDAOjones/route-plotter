@@ -6,11 +6,14 @@
 // CORE-12, stage 4 (Codex round 3, WCAG 4.1.3; CORE-12.A54): its words are also said once through the panel's
 // announcer (`pickChoice`, choices.ts), as a colour's are by `pickColour` and a switch's by `pressSwitch`
 // (CORE-12.A40), focus left on the select.
+// CORE-12, stage 5a: `asRoute` draws the word shown in the kit's faint style (`rp-as-route`, settingFieldLook.css), for
+// a stop showing the route's value; the words "As route" in its line carry the meaning (WCAG 1.4.1).
 import { Select, SelectItem } from '@carbon/react';
 import { useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import { createChoice, heldOf, heldWords, pickChoice } from './choices';
 import type { Setting } from './controls';
 import { FieldAnnouncer } from './SettingField';
+import './settingFieldLook.css';
 
 export interface SettingChoiceProps<C extends string> {
   readonly id: string;
@@ -21,10 +24,19 @@ export interface SettingChoiceProps<C extends string> {
   readonly choices: readonly { readonly value: C; readonly text: string }[];
   /** The line under it, read with it: "as route", or why it cannot change. */
   readonly help?: string;
+  /** The word shown is the route's, not the stop's own (CORE-12 stage 5a): drawn in the kit's faint style. */
+  readonly asRoute?: boolean;
 }
 
 /** A choice of one word for `setting`. */
-export function SettingChoice<C extends string>({ id, labelText, setting, choices, help }: SettingChoiceProps<C>) {
+export function SettingChoice<C extends string>({
+  id,
+  labelText,
+  setting,
+  choices,
+  help,
+  asRoute = false,
+}: SettingChoiceProps<C>) {
   const choice = useMemo(() => createChoice(setting, choices.map((each) => each.value)), [setting, choices]);
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useMemo(() => heldOf(setting), [setting]);
@@ -35,6 +47,7 @@ export function SettingChoice<C extends string>({ id, labelText, setting, choice
   return (
     <Select
       id={id}
+      className={asRoute ? 'rp-as-route' : undefined}
       labelText={labelText}
       size="lg"
       value={held ?? ''}

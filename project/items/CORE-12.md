@@ -19,11 +19,15 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-13
+Updated: 2026-12-15
 
-Next step: stage 5's design, the stop panel (Marker, Label and Pause in
-the 5 controls left of M5's 15), which settles the count (CORE-12.A39);
-stage 4 is on main as `604a9c5`; stage 6 records D324.
+Next step: stage 5a is built on `core-12/stage-5` (the stop panel,
+Marker and Pause; 15 of M5's 15, so CORE-12.A39 keeps 10; assumptions
+A59 to A87, reviewed by the owner on 2026-12-15), with Codex round 1's
+fix (the stop panel's key, Reset's typed text), to land through the
+drive's round 2; then 5b (Label), under the design
+`route-plotter-lane/DESIGN-289-core-12-stage-5.md`. Stage 4 is on main
+as `604a9c5`; stage 6 records D324.
 
 Open question: None
 
@@ -172,3 +176,14 @@ Open question: None
   on A30, "Accept, add a wish (Recommended)", on A43, "Accept
   (Recommended)", and for A53 to A58, "Accept all six (Recommended)".
   The rest are wish CORE-12.31.
+- 2026-12-14 — Stage 5a built (sub-chat 291, `c4997f5`, `ca13adf`):
+  the stop panel after the route panel, Marker, Label appearance and
+  Pause, "As route" and Reset to route; CORE-12.A59 to A87 in the
+  decision of this date, A78 and A79 where it differs from the design.
+- 2026-12-15 — Codex round 1 of stage 5a (sub-chat 292): the stop
+  panel's settings were keyed by stop ids joined with a line break, so
+  stops "a" and "b" shared settings with a stop "a\nb" (blocking); the
+  key is now JSON's. Reset to route now gives up a number field's typed
+  text and its refusal. Its other named limits are wishes CORE-12.32 to
+  .37; the owner's review of A59 to A87 and DEF-102.A1 to A3 is the
+  decision of this date.

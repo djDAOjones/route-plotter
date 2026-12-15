@@ -19,11 +19,18 @@
 // goes with the error; the status message is the queue's, and times out as stage 1's does.
 // PROBE-282 (WCAG 2.4.12): Carbon's warning icon, drawn inside a refused field's box over its text, is not drawn
 // (settingFieldLook.css): the words under the field carry the refusal, so nothing hides part of the focused field.
+// CORE-12, stage 5a: a field may carry a line under it (`help`, Carbon's helper text, such as "As route"), tied to the
+// input by `aria-describedby` as the choice's and the colour's are; while refused, Carbon draws the error in its place
+// and the input is described by the error. Stops that hold different values (`mixed`) show an empty field with "Mixed"
+// as its line (the house's multi-edit rule). `asRoute` draws the value in the kit's faint style (`rp-as-route`,
+// settingFieldLook.css): the stop shows the route's value, which the words "As route" in its line say (WCAG 1.4.1).
+// Codex round 1 of stage 5a: Reset to route gives up the field's typed text and its refusal (controls.ts, point 2),
+// and the field is drawn again at it.
 import { TextInput } from '@carbon/react';
 import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { Announce } from './announce';
 import './settingFieldLook.css';
-import { fieldRefusal } from './choices';
+import { fieldRefusal, MIXED } from './choices';
 import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
 
 /**
@@ -37,6 +44,10 @@ interface FieldProps {
   readonly id: string;
   /** The visible label. */
   readonly labelText: string;
+  /** The line under it, read with it (CORE-12 stage 5a): "As route", or why it cannot change. */
+  readonly help?: string | undefined;
+  /** The value shown is the route's, not the stop's own (CORE-12 stage 5a): drawn in the kit's faint style. */
+  readonly asRoute?: boolean | undefined;
 }
 
 export interface SettingFieldProps extends FieldProps {
@@ -46,8 +57,10 @@ export interface SettingFieldProps extends FieldProps {
   readonly format?: (value: number) => string;
 }
 
-/** A number field for one setting that holds a number. */
-export function SettingField({ id, labelText, setting, format }: SettingFieldProps) {
+/**
+ * A number field for one setting that holds a number; empty with "Mixed" as its line while the selected stops differ.
+ */
+export function SettingField({ id, labelText, setting, format, help, asRoute }: SettingFieldProps) {
   // One field for one `Setting`, whatever `format` is passed: a new formatter (an inline one, drawn again) must not
   // drop text being typed (DEF-97), so it is used when drawing, not when the field is made.
   // The page's announcer is one function for the page's life, so the field is made once for its setting as before.
@@ -65,7 +78,23 @@ export function SettingField({ id, labelText, setting, format }: SettingFieldPro
   // go on showing that text, since `read` gives the same value and asks for no draw. Focus stays where it is.
   const opening = useCallback(() => setting.opening?.(), [setting]);
   useSyncExternalStore(subscribe, opening, opening);
-  return <NumberFieldView id={id} labelText={labelText} field={field} format={format} />;
+  // Codex round 1 of stage 5a: so too at Reset to route, which may leave the value read as it was (the stop's own 8
+  // emptied to the route's 8); the logic has by then given up the text and its refusal.
+  const resets = useCallback(() => setting.resets?.(), [setting]);
+  useSyncExternalStore(subscribe, resets, resets);
+  // A mix and a stop or route gone both read as nothing; only a mix says so, and the two can swap with no change read.
+  const readMixed = useCallback(() => setting.mixed?.() === true, [setting]);
+  const mixed = useSyncExternalStore(subscribe, readMixed, readMixed);
+  return (
+    <NumberFieldView
+      id={id}
+      labelText={labelText}
+      field={field}
+      format={format}
+      help={mixed ? MIXED : help}
+      asRoute={asRoute}
+    />
+  );
 }
 
 interface ViewProps extends FieldProps {
@@ -75,12 +104,18 @@ interface ViewProps extends FieldProps {
 }
 
 /** Draws `field` on Carbon's `TextInput` and passes on what the user does; drawn again after each of those. */
-export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
+export function NumberFieldView({ id, labelText, field, format, help, asRoute = false }: ViewProps) {
   const [, drawAgain] = useReducer((n: number) => n + 1, 0);
   const shown = field.shown(format);
-  // Carbon's error `<div>`, under the field while it is refused (its id is Carbon's, `<id>-error-msg`). Only set while
-  // refused, so a field's own helper text, where Carbon gives one, is not taken away at rest.
-  const described = shown.problem === null ? {} : { 'aria-describedby': `${id}-error-msg` };
+  // Carbon's error `<div>`, under the field while it is refused (its id is Carbon's, `<id>-error-msg`); at rest, the
+  // field's line (Carbon's helper, `<id>-helper-text`). Carbon draws one or the other under the field, never both, so
+  // the input is described by the one drawn. With neither, nothing is set and Carbon's own rule stands.
+  const described =
+    shown.problem !== null
+      ? { 'aria-describedby': `${id}-error-msg` }
+      : help === undefined
+        ? {}
+        : { 'aria-describedby': `${id}-helper-text` };
   const onKeyDown = (event: KeyboardEvent) => {
     // A key of an input method's composition is the input method's (fieldKeyAct): this handler runs before the
     // shell's document-level guard, so it asks for itself.
@@ -98,8 +133,9 @@ export function NumberFieldView({ id, labelText, field, format }: ViewProps) {
   return (
     <TextInput
       id={id}
-      className="rp-number-field"
+      className={asRoute ? 'rp-number-field rp-as-route' : 'rp-number-field'}
       labelText={labelText}
+      helperText={help}
       size="lg"
       type="text"
       inputMode="decimal"

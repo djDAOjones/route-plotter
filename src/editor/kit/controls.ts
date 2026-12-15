@@ -31,6 +31,9 @@
 //    page schedules the draw at the Open, before any input event can come); and a commit made inside the store's
 //    own telling of an Open, before the count has risen, would still enter the old text (sections.ts says why
 //    nothing commits there).
+//    Reset to route gives the text up too (Codex round 1 of CORE-12 stage 5a): it empties the stops' own value, so
+//    text typed for that value, refused or not, is no longer the user's for what shows. A setting that counts its
+//    resets (`resets`) is asked as it is asked its opening; one that does not count them gives nothing up for them.
 // 3. A slider's drag is one edit: begun at its start, each position set at once, committed once at its end. A pause in
 //    the middle is nothing, since no timer exists to see it. So one drag is one undo step, and a drag that ends where it
 //    began is none (the store's own rule, D170). Given up (Escape, the pointer lost), the edit is cancelled and the
@@ -154,6 +157,12 @@ export interface Setting<V = number> {
    * shell's route and stop fitters do not yet, point 2).
    */
   opening?(): number;
+  /**
+   * How many times Reset to route has emptied the stops' own value under it (CORE-12 stage 5a): a count that rises at
+   * each Reset that is taken. A number field gives up its typed text, and that text's refusal, once this has changed,
+   * as it does at an opening (point 2). Only a stop's setting with a Reset says it.
+   */
+  resets?(): number;
 }
 
 /** How a slider's thumb position stands for a value, and back: a pair from sliderScales.ts, or the identity. */
@@ -482,6 +491,8 @@ export function createNumberField(
   let problem: string | null = null;
   /** The opening `typed` was typed under; undefined for a setting that names none. */
   let under: number | undefined;
+  /** The setting's resets when `typed` was typed; undefined for a setting that counts none. */
+  let underResets: number | undefined;
 
   const refuse = (why: string): Result => {
     if (problem !== why) refused?.(why);
@@ -493,10 +504,11 @@ export function createNumberField(
     problem = null;
     return result;
   };
-  // FINDING-269: text typed for a project since replaced is not the user's text for the one now held. Asked before
-  // the text is shown or committed, not listened for: the logic has no end at which to stop listening.
+  // FINDING-269: text typed for a project since replaced is not the user's text for the one now held; nor is text
+  // typed for a value Reset to route has since emptied. Asked before the text is shown or committed, not listened
+  // for: the logic has no end at which to stop listening.
   const dropIfReplaced = (): void => {
-    if (typed !== null && setting.opening?.() !== under) done(NOTHING);
+    if (typed !== null && (setting.opening?.() !== under || setting.resets?.() !== underResets)) done(NOTHING);
   };
 
   return {
@@ -510,6 +522,7 @@ export function createNumberField(
       typed = text;
       problem = null;
       under = setting.opening?.();
+      underResets = setting.resets?.();
     },
     commit: () => {
       dropIfReplaced();

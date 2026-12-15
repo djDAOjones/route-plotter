@@ -1308,8 +1308,10 @@ const routeTree = ({
 ]);
 // Everything the state-cue check looks at but the route panel's sections: the page's main columns but the right one,
 // and in that the scene's own sections (a state whose route is selected and whose set-up is slow, see pen-drawn).
-const ROUTE_ELSEWHERE =
-  'main > :not(.frame__column--right), .frame__column--right .panel__section:not([aria-labelledby^="route-"])';
+// CORE-12 stage 5a: the stop panel's section (headed #stop-heading) is left out too, as the route panel's are: its
+// swatches, eight more stateful controls, are measured in the stop-panel-* states, each opening a light state.
+const ROUTE_ELSEWHERE = 'main > :not(.frame__column--right), .frame__column--right '
+  + '.panel__section:not([aria-labelledby^="route-"]):not([aria-labelledby="stop-heading"])';
 // The route panel's controls with an id, each by its kind and visible label (inputs-purpose-and-labels).
 const ROUTE_FIELDS = [
   { id: 'line-width', kind: 'slider', label: 'Width' }, { id: 'line-dash', kind: 'choice', label: 'Dash' },
@@ -1319,6 +1321,15 @@ const ROUTE_FIELDS = [
   { id: 'lead-timing', kind: 'choice', label: 'Timed by' }, { id: 'lead-speed', kind: 'field', label: SPEED_LABEL },
   { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
   { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
+];
+// CORE-12 stage 5a: the stop panel's fields, as ROUTE_FIELDS: the first view's three and More's two a new route's stop
+// shows (Marker size, Marker turns); its swatches are read as the route panel's are.
+const STOP_FIELDS = [
+  { id: 'stop-marker-style', kind: 'choice', label: 'Marker' },
+  { id: 'stop-label-appearance', kind: 'choice', label: 'Label' },
+  { id: 'stop-pause', kind: 'field', label: 'Pause (seconds)' },
+  { id: 'stop-marker-size', kind: 'field', label: 'Marker size (pixels)' },
+  { id: 'stop-marker-rotation', kind: 'choice', label: 'Marker turns' },
 ];
 const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|radiogroup|region|combobox|switch)\b/.test(l)
   || /\[(checked|selected)\]$/.test(l));
@@ -1429,6 +1440,319 @@ const openByChord = async (page, file) => {
   if (c) await c.setFiles(file);
   return c !== null;
 };
+// CORE-12 stage 5a: the stop panel (src/editor/panels/StopPanel.tsx), mounted in the Settings region after the route
+// panel, a group "Stop settings" (tabIndex -1, out of the tab order), empty while no route is selected; with Route 1
+// chosen and no stop, "Every stop" (the route's own marker and label values, no Pause, "Line’s colour" first in Marker
+// colour); with stops chosen, "Stop 2" or "2 stops" (each control over them, "As route" while they show the route's
+// value, Reset to route while they hold their own or a mix, and Pause). Read from the page's own tree (PROBE-291, the
+// scratch probe snap*.mjs, 14 Dec 2026). stopTree builds it from tokens, a run of words or a node's lines, so the words
+// Carbon draws after one control and before the next (a helper line, then the next label) read as one text line, as
+// the page's tree reads them.
+const STOP_PANEL = '.stop-panel';
+const STOP_HEADING = '#stop-heading';
+const EVERY_STOP = 'Every stop';
+const CHOOSE_A_STOP = 'Choose a stop to set its pause.';
+const AS_ROUTE = 'As route';
+const PAUSE_LABEL = 'Pause (seconds)';
+const PAUSE_RANGE = 'A pause is 0 to 600 seconds (10 minutes).';
+const MARKER_STYLES = ['Dot', 'Square', 'Flag', 'None'];
+const LABEL_SHOWS = ['Off', 'On', 'Fade in', 'Fade in and out'];
+const SWATCH_HEX = {
+  Black: '#000000', Orange: '#e69f00', 'Sky blue': '#56b4e9', 'Bluish green': '#009e73', Yellow: '#f0e442',
+  Blue: '#0072b2', Vermillion: '#d55e00', 'Reddish purple': '#cc79a7'
+};
+// The five controls of the stops view's first view, in reading order (Joe's answer 2: "Marker, colour, label, pause,
+// More"); the no-stop view draws no Pause.
+const STOP_IDS = ['stop-marker-style', 'stop-marker-colour', 'stop-label-appearance', 'stop-pause', 'stop-more'];
+const EVERY_STOP_IDS = STOP_IDS.filter((id) => id !== 'stop-pause');
+const words = (text) => ({ text });
+const lines = (...l) => ({ lines: l });
+// Tokens to the tree's lines at `indent`: adjacent words joined into one text line.
+const flow = (tokens, indent) => {
+  const out = []; let run = null;
+  const flush = () => { if (run !== null) out.push(`${indent}- text: ${run}`); run = null; };
+  for (const t of tokens.flat()) {
+    if ('text' in t) run = run === null ? t.text : `${run} ${t.text}`;
+    else { flush(); out.push(...t.lines.map((l) => `${indent}${l}`)); }
+  }
+  flush();
+  return out;
+};
+// What follows a stop control: "As route" (`asRoute`, the words a control shows) while the stops show the route's value,
+// Reset to route (its name the control's label after the visible words) while they hold their own value or a mix.
+const afterStop = (label, whose, asRoute = [words(AS_ROUTE)]) => (whose === 'as route' ? asRoute
+  : whose === 'own' || whose === 'mixed' ? [lines(`- button "Reset to route (${label})"`)] : []);
+// A choice: its label, its select (Carbon's disabled "Mixed" item first and picked while the stops differ), then
+// afterStop. `whose` is 'route' for the route's own value (the no-stop view), else as stopSetting's whose().
+const stopChoice = (label, all, value, whose) => [words(label), lines(`- combobox "${label}":`,
+  ...(whose === 'mixed' ? ['  - option "Mixed" [disabled] [selected]'] : []),
+  ...all.map((n) => `  - option "${n}"${n === value && whose !== 'mixed' ? ' [selected]' : ''}`)), ...afterStop(label, whose)];
+// Marker colour: the swatches ("Line’s colour" first with no stop chosen), then the value line: "Mixed" while the stops
+// differ, "As route: <name> <HEX>" while they show the route's (that line alone, WALK-291 W-4), else the colour's own
+// words; Reset to route under it while they hold their own or a mix.
+const stopColour = (picked, whose) => [words('Marker colour'), lines('- radiogroup "Marker colour":',
+  ...(whose === 'route' ? [`  - radio "${LINES_COLOUR}"${picked === LINES_COLOUR ? ' [checked]' : ''}`] : []),
+  ...ROUTE_SWATCHES.map((n) => `  - radio "${n}"${n === picked && whose !== 'mixed' ? ' [checked]' : ''}`),
+  `- paragraph: ${whose === 'mixed' ? 'Mixed' : whose === 'as route'
+    ? JSON.stringify(`As route: ${picked} ${SWATCH_HEX[picked]?.toUpperCase()}`) : picked === LINES_COLOUR
+      ? LINES_COLOUR : JSON.stringify(`${picked}, ${SWATCH_HEX[picked]}`)}`), ...afterStop('Marker colour', whose, [])];
+// A number field: its label, its text box (empty while the stops differ), Carbon's counter alert, "Mixed" under it
+// while they differ, then afterStop (`resets` false for Pause, which has no route value: no "As route", no Reset).
+const stopField = (label, value, whose, resets = true) => [words(label),
+  lines(`- textbox "${label}"${value === null ? '' : `: "${value}"`}`, '- alert'),
+  ...(whose === 'mixed' ? [words('Mixed')] : []), ...(resets ? afterStop(label, whose) : [])];
+// More stop settings: Carbon's accordion, a list of one item, its button, and its contents only while open.
+const stopMore = (inner = null) => [lines('- list:', '  - listitem:',
+  `    - button "More stop settings"${inner ? ' [expanded]' : ''}`, ...(inner ? flow(inner, '    ') : []))];
+// The panel's tree: the group alone while no route is selected; else its region named by its heading.
+const stopTree = (heading = null, tokens = []) => (heading === null ? ['- group "Stop settings"'] : [
+  '- group "Stop settings":', `  - region "${heading}":`, `    - heading "${heading}" [level=3]`, ...flow(tokens, '    ')]);
+// The views the states show. A stop of the journeys' project (the golden's: a new route's values, the stops holding
+// none of their own) shows the route's values "As route": Dot, Vermillion, Fade in; its pause 1.5 s.
+const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
+  stopChoice('Marker', MARKER_STYLES, 'Dot', 'route'), stopColour('Vermillion', 'route'),
+  stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), stopMore(more)];
+const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+  stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
+  stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore(more)];
+const NEW_STOP_MORE = [stopField('Marker size (pixels)', '8', 'as route'),
+  stopChoice('Marker turns', ['Fixed', 'With the route'], 'Fixed', 'as route')];
+// Two stops that differ in each first-view control and in Marker size and Marker turns (MIXED_STOPS).
+const mixedTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, null, 'mixed'), stopColour(null, 'mixed'),
+  stopChoice('Label', LABEL_SHOWS, null, 'mixed'), stopField(PAUSE_LABEL, null, 'mixed', false), stopMore(more)];
+const MIXED_MORE = [stopField('Marker size (pixels)', null, 'mixed'),
+  stopChoice('Marker turns', ['Fixed', 'With the route'], null, 'mixed')];
+const MIXED_STOPS = (golden) => {
+  const [a, b] = golden.scene.routes[0].points;
+  Object.assign(a, { markerStyle: 'square', markerColour: '#0072b2', labelAppearance: 'on', pauseMs: 2000,
+    markerSize: 10, markerRotation: 'auto', markerTurn: 30 });
+  Object.assign(b, { markerStyle: 'flag', markerColour: '#009e73', labelAppearance: 'off', pauseMs: 500,
+    markerSize: 12, markerRotation: 'fixed', markerTurn: 0 });
+};
+// What a snapshot after an interaction must list of the stop panel (as routeStated): the group, its region and choices,
+// More's button, and every node with a state.
+// A node left with none of its children listed loses its colon, as the page's tree writes a leaf.
+const stopStated = (tree) => tree.filter((l) => /^\s*- (group|radiogroup|region|combobox|list|listitem)\b/.test(l)
+  || /- button "More stop settings"/.test(l) || /\[(checked|selected|expanded)\]$/.test(l))
+  .map((l, i, all) => (l.endsWith(':') && !((all[i + 1] ?? '').search(/\S/) > l.search(/\S/)) ? l.slice(0, -1) : l));
+// A stop panel state's setup: the page settled, the journeys' project with a second route opened (routesFile, `mod`
+// given the parsed project first), Route 1 chosen by a press on its row, then the points list's rows `points` pressed
+// (the first plainly, the rest with Shift, a run), then each [selector, key] pressed with focus on that control; last,
+// as routeOpened, every scroll put back and a press on the banner's blank corner, the status region quiet again.
+const stopOpened = ({ mod = null, points = [1], keys = [] } = {}) => async ({ page }) => {
+  await settled({ page });
+  if (!((await choose(page, await routesFile('stops.zip', mod))) && (await saysOpened(page)) && (await quiet(page))))
+    throw new Error('the project with a second route did not open');
+  await page.locator(ROUTE_OPTION).first().click();
+  await page.locator('#line-width').waitFor();
+  for (const [n, i] of points.entries())
+    await page.locator(POINT_OPTION).nth(i).click(n ? { modifiers: ['Shift'] } : undefined);
+  await page.locator(STOP_HEADING).waitFor();
+  for (const [sel, key] of keys) {
+    await page.locator(sel).first().focus(); await page.keyboard.press(key); await twoFrames(page);
+  }
+  await page.evaluate(() => {
+    for (const each of [document.scrollingElement, ...document.querySelectorAll('*')])
+      if (each && (each.scrollTop || each.scrollLeft)) each.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  });
+  await twoFrames(page);
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+  if (!(await quiet(page))) throw new Error('the status region did not come back to empty');
+};
+// Where focus is, as the stop panel journeys name it: a control by its id, a swatch's group by the fieldset's id, or
+// the page; inside the stop panel or not.
+const stopFocus = (page) => page.evaluate(() => {
+  const e = document.activeElement;
+  if (!e || e === document.body) return 'the page';
+  return e.id || e.closest('fieldset[id]')?.id || e.getAttribute('aria-label') || e.tagName.toLowerCase();
+});
+// Waits up to 2 s for focus to be `want` (stopFocus's words), as a hand-over may land a frame or a microtask late.
+const stopFocusComes = async (page, want) => {
+  const end = Date.now() + 2000; let at = await stopFocus(page);
+  while (at !== want && Date.now() < end) { await twoFrames(page); at = await stopFocus(page); }
+  return at;
+};
+// M5 on the page (DESIGN-289, section 2): with Stop 2 of a new route chosen, Tab from the route panel's first stop,
+// "Colour"'s picked swatch, meets the route panel's ten and the stop panel's five, in reading order, and no Reset (the
+// stop holds no own value): fifteen, then the scene's "Show image"; Shift+Tab from Show image comes back through the
+// stop panel's five. Throws naming what it met.
+const ROUTE_STOPS = ['line-colour', 'line-width', 'line-dash', 'line-appearance', 'lead-visible', 'lead-head',
+  'lead-head-colour', 'lead-timing', 'lead-speed', 'lead-starts-at'];
+const fifteenByKeys = async (page) => {
+  await page.locator('#line-colour [role=radio][aria-checked=true]').focus();
+  const met = [await stopFocus(page)];
+  for (let i = 0; i < 15; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
+  const want = [...ROUTE_STOPS, ...STOP_IDS, 'background-show-image'];
+  if (met.join() !== want.join()) throw new Error(`Tab from Colour met ${met.join(', ')}: not the route panel's ten, `
+    + `then ${STOP_IDS.join(', ')}, then background-show-image (15 controls, no Reset)`);
+  const back = [];
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Shift+Tab'); back.push(await stopFocus(page)); }
+  if (back.join() !== [...STOP_IDS].reverse().join())
+    throw new Error(`Shift+Tab from Show image met ${back.join(', ')}: not the stop panel's five backwards`);
+  return (await page.locator(`${STOP_PANEL} [id$="-reset"]`).count()) === 0;
+};
+// CORE-12.A59 and A60 on the page (DESIGN-289, section 3): each first-view control of a new route's stop shows the
+// route's value "As route". In normal colours: its words, "As route" (Marker colour's "As route: Vermillion #D55E00"),
+// are the control's own description (aria-describedby), so the meaning is never in the faint style alone (1.4.1); the
+// faint value (Marker's and Label's select, Marker colour's value line) at 7:1 or more on its ground, a select at rest
+// and hovered (its field #f4f4f4, hovered #e8e8e8), and the words at 7:1 on the page. With colours forced (the forced
+// colours test opens the state so; read in a light and then a dark system scheme, the scheme put back after): the
+// words drawn in the system's CanvasText, and the faint style gone, each faint value drawn as the route panel's own
+// Dash select draws its value (the system's FieldText) and the value line in CanvasText. Throws naming each shortfall.
+const AS_ROUTE_SAID = [['#stop-marker-style', AS_ROUTE], ['#stop-label-appearance', AS_ROUTE],
+  ['#stop-marker-colour [role=radiogroup]', `As route: Vermillion ${SWATCH_HEX.Vermillion.toUpperCase()}`]];
+const asRouteKept = async (page) => {
+  const wrong = [], read = [];
+  const said = await page.evaluate((pairs) => pairs.map(([sel, want]) => {
+    const e = document.querySelector(sel);
+    const ids = (e?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    const help = ids.map((id) => document.getElementById(id)).find((h) => h?.textContent === want);
+    if (help) help.setAttribute('data-a11y-as-route', sel);
+    return help ? null : `${sel} is not described by the words "${want}" (it names ${JSON.stringify(ids)})`;
+  }), AS_ROUTE_SAID);
+  wrong.push(...said.filter(Boolean));
+  const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  if (!forced) {
+    const faint = [['Marker', page.locator('#stop-marker-style')], ['Label', page.locator('#stop-label-appearance')]];
+    const m = await inkChecks([...faint.map(([w, l]) => [`${w}'s faint value at rest`, l, null, 7]),
+      ['Marker colour\'s faint value line', page.locator('#stop-marker-colour-value'), null, 7],
+      ...AS_ROUTE_SAID.map(([sel]) => [`the words under ${sel}`, page.locator(`[data-a11y-as-route="${sel}"]`), null, 7])]);
+    wrong.push(...m.short); read.push(...m.read);
+    for (const [w, l] of faint) {
+      await l.scrollIntoViewIfNeeded(); await l.hover();
+      const h = await inkChecks([[`${w}'s faint value hovered`, l, null, 7]]);
+      const on = (await l.evaluate(INK, null)).words;
+      if (!/rgb\(232, 232, 232\)$/.test(on)) h.short.push(`${w}'s field hovered is not Carbon's hover fill #e8e8e8 (${on})`);
+      wrong.push(...h.short); read.push(...h.read);
+    }
+    await page.mouse.move(0, 0);
+  } else {
+    const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+    try {
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: scheme });
+        const r = await page.evaluate(([pairs, ink]) => {
+          const probe = (c) => { const s = document.createElement('span'); s.style.color = c; document.querySelector('.stop-panel').append(s); const v = getComputedStyle(s).color; s.remove(); return v; };
+          const canvasText = probe('CanvasText'), plain = getComputedStyle(document.querySelector('#line-dash')).color;
+          const INKF = new Function(`return (${ink})`)();
+          const out = [];
+          for (const [sel] of pairs) {
+            const h = document.querySelector(`[data-a11y-as-route="${sel}"]`);
+            if (!h) continue;
+            const c = getComputedStyle(h).color, m = INKF(h, null);
+            out.push([`the words under ${sel}`, c === canvasText && m.ratio >= 7, `${c} (CanvasText ${canvasText}), ${m.ratio.toFixed(2)}:1`]);
+          }
+          for (const sel of ['#stop-marker-style', '#stop-label-appearance']) {
+            const c = getComputedStyle(document.querySelector(sel)).color;
+            out.push([`${sel}'s value`, c === plain, `${c} (Dash's ${plain})`]);
+          }
+          const line = document.querySelector('#stop-marker-colour-value');
+          const lc = line ? getComputedStyle(line).color : 'none';
+          out.push(['Marker colour\'s value line', lc === canvasText, `${lc} (CanvasText ${canvasText})`]);
+          return out;
+        }, [AS_ROUTE_SAID, INK.toString()]);
+        for (const [what, ok, how] of r) {
+          read.push(`forced ${scheme}: ${what} ${how}`);
+          if (!ok) wrong.push(`with colours forced (${scheme}), ${what}: ${how}, not CanvasText at 7:1, or the faint style kept`);
+        }
+      }
+    } finally {
+      await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+    }
+  }
+  await page.evaluate(() => document.querySelectorAll('[data-a11y-as-route]').forEach((e) => e.removeAttribute('data-a11y-as-route')));
+  console.log(`stop-panel-as-route, ${forced ? 'colours forced' : 'normal colours'}: ${read.join('; ')}`);
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+};
+// The no-stop view (CORE-12.A63, Joe's answer 1): headed "Every stop", the line "Choose a stop to set its pause."
+// shown, no Pause, no "As route" and no Reset; Marker colour's first swatch "Line’s colour", nine in all.
+const everyStopKept = async (page) => {
+  const r = await page.evaluate(() => ({
+    heading: document.querySelector('#stop-heading')?.textContent,
+    line: document.querySelector('.stop-panel__line')?.textContent,
+    pause: document.querySelectorAll('#stop-pause').length,
+    resets: document.querySelectorAll('.stop-panel [id$="-reset"]').length,
+    asRoute: [...document.querySelectorAll('.stop-panel *')].filter((e) => !e.children.length && /^As route/.test(e.textContent ?? '')).length,
+    // A swatch's name is its aria-label; "Line’s colour"'s is its own words (no aria-label).
+    swatches: [...document.querySelectorAll('#stop-marker-colour [role=radio]')]
+      .map((e) => e.getAttribute('aria-label') ?? e.textContent),
+  }));
+  if (r.heading !== EVERY_STOP || r.line !== CHOOSE_A_STOP || r.pause || r.resets || r.asRoute
+    || r.swatches[0] !== LINES_COLOUR || r.swatches.length !== 9)
+    throw new Error(`the no-stop view read ${JSON.stringify(r)}`);
+  return true;
+};
+// Stops that differ (MIXED_STOPS), each control's "Mixed": a choice's select reads its disabled "Mixed" item; Marker
+// colour picks no swatch and its value line, which describes the group, says "Mixed"; a number field is empty and is
+// described by "Mixed"; each of those but Pause has Reset to route (a mix counts as held), Pause none. Then More
+// opened by Enter on its button, focus kept there: Marker size and Marker turns the same. Throws naming each shortfall.
+const mixedKept = async (page) => {
+  const read = (ids) => page.evaluate((ids) => ids.map((id) => {
+    const e = document.getElementById(id);
+    if (!e) return `#${id} is not on the page`;
+    const described = (n) => (n?.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+      .some((d) => document.getElementById(d)?.textContent === 'Mixed');
+    const reset = !!document.getElementById(`${id}-reset`);
+    const wantReset = id !== 'stop-pause';
+    let ok;
+    if (e.tagName === 'SELECT') ok = e.selectedOptions[0]?.textContent === 'Mixed' && e.selectedOptions[0]?.disabled;
+    else if (e.tagName === 'INPUT') ok = e.value === '' && described(e);
+    else { const g = e.querySelector('[role=radiogroup]'); ok = !e.querySelector('[aria-checked=true]') && described(g); }
+    return ok && reset === wantReset ? null : `#${id} does not read "Mixed"${reset === wantReset ? '' : wantReset ? ' with Reset to route' : ' without Reset'}`;
+  }).filter(Boolean), ids);
+  const wrong = await read(['stop-marker-style', 'stop-marker-colour', 'stop-label-appearance', 'stop-pause']);
+  await page.locator('#stop-more').focus(); await page.keyboard.press('Enter');
+  await page.locator('#stop-marker-size').waitFor({ timeout: 2000 }).catch(() => {});
+  if (await stopFocus(page) !== 'stop-more') wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}`);
+  wrong.push(...(await read(['stop-marker-size', 'stop-marker-rotation'])));
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+};
+// More stop settings by its keys (CORE-12.A66), in the stopped view with More opened by Enter in the setup: Space on
+// its button closes it (aria-expanded false, its controls gone) and Enter opens it again, focus kept on the button
+// each time; Tab from it then meets Marker size and Marker turns, each seen (panelSeen). Throws naming what it found.
+const moreByKeys = async (page) => {
+  const more = page.locator('#stop-more'), wrong = [];
+  const at = async (what, open) => {
+    await twoFrames(page);
+    const now = await more.getAttribute('aria-expanded'), focus = await stopFocus(page);
+    const shown = await page.locator('#stop-marker-size').count();
+    if (now !== String(open) || focus !== 'stop-more' || !!shown !== open)
+      wrong.push(`${what}: More read aria-expanded ${now}, focus on ${focus}, Marker size ${shown ? 'shown' : 'gone'}`);
+  };
+  await more.focus(); await page.keyboard.press('Space'); await at('Space on More stop settings', false);
+  await page.keyboard.press('Enter'); await at('Enter on More stop settings', true);
+  const met = [];
+  for (let i = 0; i < 2; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
+  if (met.join() !== 'stop-marker-size,stop-marker-rotation') wrong.push(`Tab from More met ${met.join(', ')}`);
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return panelSeenOk(page, ['stop-more', 'stop-marker-size', 'stop-marker-rotation']);
+};
+// One stop panel state, as routePanelState: `setup` stopOpened's, its snapshot the group "Stop settings" alone
+// (`tree`), one interaction with its stated nodes, `cues` the part of the panel whose stateful controls the state-cue
+// check measures here (the swatches shared out between the states), and `more` beside the panel's own keeps (its
+// heading and each control the state shows, by id, each seen).
+function stopPanelState(name, what, setup, tree, ids, interaction, cues, more = []) {
+  return {
+    name,
+    path: '/',
+    setAside: PREVIEW_ASIDE,
+    setup,
+    cuesRoot: cues,
+    snapshotRoot: STOP_PANEL,
+    snapshot: tree.join('\n'),
+    dialogs: [],
+    interactions: [interaction],
+    keeps: {
+      content: [STOP_HEADING, ...ids.map((id) => `#${id}`)],
+      functions: [
+        { name: `the stop panel, ${what}: each control seen`, run: ({ page }) => panelSeenOk(page, ids) },
+        ...more],
+    },
+  };
+}
 // CORE-12 stage 3: the scene panel as each state shows it, after the play bar (and Play's reason, where there is one)
 // and before the status region, read from the page's own tree in each of the five states (PROBE-271, probe-adapt-2,
 // 8 Dec 2026): the region "Settings" with its sections "Background" and "Timing", then the region "Export" with its
@@ -1437,11 +1761,13 @@ const openByChord = async (page, file) => {
 // nothing in it, COUNTER_ALERT). Every state holds a new project's settings, but `fixed` (playing's long.zip, on a
 // fixed twenty-minute clock): "Fixed length" chosen, and the Fixed length field, 1200000 milliseconds, under it.
 // CORE-12 stage 4: `route`, routeTree's options for the route panel above the scene's sections (its line alone, with no
-// route selected, unless given).
-const sceneColumn = (fixed = false, route = { none: true }) => [
+// route selected, unless given). CORE-12 stage 5a: `stop`, stopTree's heading and tokens for the stop panel after the
+// route panel: its group alone while no route is selected, else "Every stop" unless given (a state with a stop chosen).
+const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? [] : [EVERY_STOP, everyStopTokens()]) => [
   '  - region "Settings":',
   '    - heading "Settings" [level=2]',
   ...routeTree(route).map((l) => `    ${l}`),
+  ...stopTree(...stop).map((l) => `    ${l}`),
   '    - region "Background":',
   '      - heading "Background" [level=3]',
   '      - switch "Show image" [checked]',
@@ -1484,9 +1810,12 @@ const sceneColumn = (fixed = false, route = { none: true }) => [
 // section, at `indent` (two spaces under '- main:', none where a template lists the page's regions at its top).
 // Read from the page after each of the seven interactions (PROBE-271, probe-adapt-3): no interaction changes them.
 // CORE-12 stage 4: with `route` (routeTree's options, a route selected), the route panel's stated nodes above them.
-const sceneStated = (fixed, indent, route = null) => [
+// CORE-12 stage 5a: with a route, the stop panel's stated nodes after the route panel's (stopStated): "Every stop"
+// unless `stop` names the stop chosen ([heading, tokens]).
+const sceneStated = (fixed, indent, route = null, stop = route ? [EVERY_STOP, everyStopTokens()] : null) => [
   '- region "Settings":',
   ...(route ? routeStated(route).map((l) => `  ${l}`) : []),
+  ...(stop ? stopStated(stopTree(...stop)).map((l) => `  ${l}`) : []),
   '  - region "Background":',
   '    - switch "Show image" [checked]',
   '  - region "Timing":',
@@ -1497,8 +1826,9 @@ const POINT_MENU_OPEN = [
   // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
   '- main:',
   ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', true], ['Stop 2', false]] }),
-  // CORE-12 stage 3: the scene panel's stated nodes, beside the menu (stage 4: the route panel's above them).
-  ...sceneStated(false, '  ', {}),
+  // CORE-12 stage 3: the scene panel's stated nodes, beside the menu (stage 4: the route panel's above them; stage
+  // 5a: the stop panel's, for Stop 1, below them).
+  ...sceneStated(false, '  ', {}, ['Stop 1', newStopTokens()]),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',
@@ -3105,7 +3435,7 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:04',
         // CORE-12 stage 3: the scene panel, as the page reads it here (sceneColumn).
-        ...sceneColumn(false, {}),
+        ...sceneColumn(false, {}, ['Stop 2', newStopTokens()]),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -3592,7 +3922,7 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
-        ...sceneColumn(false, {}),
+        ...sceneColumn(false, {}, ['Stop 1', newStopTokens()]),
         '  - status',
       ].join('\n'),
       dialogs: [],
@@ -3611,7 +3941,7 @@ const PROJECT = {
             '- main:',
             ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
             '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"',
-            '    - text: 0:04', ...sceneStated(false, '  ', {})].join('\n'),
+            '    - text: 0:04', ...sceneStated(false, '  ', {}, ['Stop 2', newStopTokens()])].join('\n'),
         },
       ],
       keeps: {
@@ -3737,6 +4067,70 @@ const PROJECT = {
       run: async ({ page }) => { await page.locator('#lead-speed').focus(); await page.keyboard.press('Escape'); },
       snapshot: routeStated().join('\n'),
     }, '.rp-switch:has(#lead-visible)'),
+    // CORE-12 stage 5a: the stop panel's states (DESIGN-289, section 5's journeys), each the page with the stop panel
+    // showing what the state names, its snapshot the group "Stop settings" alone (snapshotRoot), so the state's own
+    // checks reach the panel: axe, its words' contrast (the faint "As route" value line among them, at 7:1), its
+    // targets (each Reset to route 44 px or more), its text blocks, reflow at 320 px, the root font at 200 %, text
+    // spacing, forced colours (each keep function run with colours forced), both orientations and reduced motion. The
+    // keeps: the heading and each control the state shows, by its id, each seen, and the state's own function. Each
+    // declares one interaction with the stated nodes after it (4.1.2).
+    stopPanelState('stop-panel-new-route', 'Stop 2 of a new route (the journeys\' project\'s Route 1): Marker, '
+      + 'Marker colour, Label, Pause and More stop settings, five controls, fifteen with the route panel\'s ten',
+      stopOpened(), stopTree('Stop 2', newStopTokens()), STOP_IDS, {
+        name: 'pick "Square" on Marker by its letter',
+        run: async ({ page }) => { await page.locator('#stop-marker-style').focus(); await page.keyboard.press('s'); },
+        snapshot: stopStated(stopTree('Stop 2', [stopChoice('Marker', MARKER_STYLES, 'Square', 'own'),
+          stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
+          stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore()])).join('\n'),
+      }, '#stop-marker-colour .rp-swatch:nth-child(-n+4)', [{
+        name: 'M5 by keys: Tab meets the route panel\'s ten and the stop panel\'s five, in order, and no Reset',
+        run: ({ page }) => fifteenByKeys(page) }]),
+    stopPanelState('stop-panel-no-stop', 'no stop chosen, "Every stop": the route\'s own Marker, Marker colour '
+      + `("${LINES_COLOUR}" first), Label and More stop settings, no Pause`, stopOpened({ points: [] }),
+    stopTree(EVERY_STOP, everyStopTokens()), EVERY_STOP_IDS, {
+      name: `pick "${LINES_COLOUR}" by Space`,
+      run: async ({ page }) => {
+        await page.locator('#stop-marker-colour [role=radio]').first().focus(); await page.keyboard.press('Space');
+      },
+      snapshot: stopStated(stopTree(EVERY_STOP, [stopChoice('Marker', MARKER_STYLES, 'Dot', 'route'),
+        stopColour(LINES_COLOUR, 'route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), stopMore()])).join('\n'),
+    }, '#stop-marker-colour .rp-swatch:nth-child(1)', [{
+      name: `the no-stop view: "Every stop", its line, no Pause, no "As route", no Reset, "${LINES_COLOUR}" first`,
+      run: ({ page }) => everyStopKept(page) }]),
+    // stop-panel-as-route: the faint value and its words (CORE-12.A59, A60). Its keep function measures them in
+    // normal colours (7:1 at rest and hovered) and, in the forced colours test, with colours forced, light and dark
+    // (the words in CanvasText, the faint style gone): that test's 1.4.1 row is the forced-colours row.
+    stopPanelState('stop-panel-as-route', 'Stop 2 showing the route\'s values "As route", drawn faint',
+      stopOpened(), stopTree('Stop 2', newStopTokens()), STOP_IDS, {
+        name: 'pick "Off" on Label by its letter',
+        run: async ({ page }) => { await page.locator('#stop-label-appearance').focus(); await page.keyboard.press('o'); },
+        snapshot: stopStated(stopTree('Stop 2', [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+          stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Off', 'own'),
+          stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore()])).join('\n'),
+      }, '#stop-marker-colour .rp-swatch:nth-child(n+5)', [{
+        name: 'the faint value at 7:1 at rest and hovered, its words "As route" its description; with colours forced, '
+          + 'the words in CanvasText and the faint style gone',
+        run: ({ page }) => asRouteKept(page) }]),
+    stopPanelState('stop-panel-mixed', 'two stops that differ, each control "Mixed" with Reset to route, Pause none',
+      stopOpened({ mod: MIXED_STOPS, points: [0, 1] }), stopTree('2 stops', mixedTokens()), STOP_IDS, {
+        name: 'pick "Dot" on Marker by its letter, for both stops',
+        run: async ({ page }) => { await page.locator('#stop-marker-style').focus(); await page.keyboard.press('d'); },
+        snapshot: stopStated(stopTree('2 stops', [stopChoice('Marker', MARKER_STYLES, 'Dot', 'own'),
+          stopColour(null, 'mixed'), stopChoice('Label', LABEL_SHOWS, null, 'mixed'),
+          stopField(PAUSE_LABEL, null, 'mixed', false), stopMore()])).join('\n'),
+      }, '#stop-marker-colour .rp-swatch:nth-child(-n+2)', [{
+        name: 'each control "Mixed", in the first view and in More', run: ({ page }) => mixedKept(page) }]),
+    // stop-panel-more: More stop settings opened by Enter on its button; its keep function works it by its keys under
+    // each adaptation, at 320 px wide among them (reflow).
+    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size and Marker turns',
+      stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
+      [...STOP_IDS, 'stop-marker-size', 'stop-marker-rotation'], {
+        name: 'close More stop settings by Space',
+        run: async ({ page }) => { await page.locator('#stop-more').focus(); await page.keyboard.press('Space'); },
+        snapshot: stopStated(stopTree('Stop 2', newStopTokens())).join('\n'),
+      }, '.stop-panel .cds--accordion__content', [{
+        name: 'More by its keys: Space closes it, Enter opens it, focus kept; Tab meets its two controls',
+        run: ({ page }) => moreByKeys(page) }]),
   ],
   // Keyboard functions run at no delay and with long gaps between keys: steps of { focus }, { press } or { type }.
   keyboardFunctions: [
@@ -5849,6 +6243,9 @@ const PROJECT = {
         seen.push(['the route panel with the line a trail', await read()]);
         await open('route-panel-total-time');
         seen.push(['the route panel with the lead timed by total time', await read()]);
+        // CORE-12 stage 5a: the stop panel's More, open (its fields drawn only while it is), on a new route's Stop 2.
+        await open('stop-panel-more');
+        seen.push(['the stop panel with More open', await read()]);
         await open('shell');
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
@@ -5873,7 +6270,12 @@ const PROJECT = {
           ...Object.fromEntries(ROUTE_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && {
             switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range',
             choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
-          '[role=radio]': (f) => ['Colour', 'Head colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
+          // CORE-12 stage 5a: the stop panel's controls (STOP_FIELDS), the same: each what its kind is and named by its
+          // visible label, seen and tied to it; its swatches those of the group "Marker colour", read with the rest.
+          ...Object.fromEntries(STOP_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && {
+            switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range',
+            choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
+          '[role=radio]': (f) => ['Colour', 'Head colour', 'Marker colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
         const notTheirs = {
@@ -5886,6 +6288,9 @@ const PROJECT = {
           '#lead-speed': "a lead's speed in image widths a second, not a detail about the user",
           '#lead-total-time': "a lead's total time in milliseconds, not a detail about the user",
           '#lead-starts-at': "when a lead starts, in milliseconds, not a detail about the user",
+          // CORE-12 stage 5a: the stop panel's two number fields take a figure about a stop.
+          '#stop-pause': "a stop's pause in seconds, not a detail about the user",
+          '#stop-marker-size': "a stop's marker size in pixels, not a detail about the user",
         };
         const purpose = [], labels = [], found = new Set(), typed = new Set();
         if (!fixedOpened) purpose.push('the project with a fixed length did not open'), labels.push('the project with a fixed length did not open');
@@ -5911,7 +6316,7 @@ const PROJECT = {
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
         record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open and with a project of fixed length opened (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened)`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open)`);
       },
     },
     {
@@ -10759,6 +11164,108 @@ const PROJECT = {
           + `selected after it, and the route chosen again reads the opened project's value (0.6 and 0.7, then 0.2), `
           + `unmarked and with no words under it; Undo's chord then finds nothing (nothing said after "${OPENED}"), so `
           + `nothing typed was entered into the project opened`);
+      },
+    },
+    {
+      // 2.1.1 and 2.4.3 (CORE-12 stage 5a, CORE-12.A61 and A62): Reset to route by the keyboard. The state
+      // stop-panel-mixed opened (its two stops differing), then Stop 2 alone chosen by a press on its row: its own
+      // Flag, Bluish green and Off, each with Reset to route under it. Enter on Marker's Reset, Space on Marker colour's
+      // and Enter on Label's: each takes the stop back to the route's value (Dot, Vermillion, Fade in, "As route" under
+      // it), its button goes, focus is handed to its control (Marker colour's picked swatch, the route's Vermillion,
+      // WALK-291 W-2), never the page, and "<Label> reset to route" is said in the status region; Pause has none.
+      name: 'stop-panel-own-reset',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('stop-panel-mixed');
+        await page.locator(POINT_OPTION).nth(1).click();
+        await page.locator('#stop-marker-style-reset').waitFor();
+        if (!(await quiet(page))) throw new Error('the status region did not come back to empty');
+        const keys = [], hands = [];
+        const steps = [['stop-marker-style', 'Marker', 'Enter', () => page.locator('#stop-marker-style').inputValue(), 'dot'],
+          ['stop-marker-colour', 'Marker colour', 'Space',
+            () => page.locator('#stop-marker-colour [role=radio][aria-checked=true]').getAttribute('aria-label'), 'Vermillion'],
+          ['stop-label-appearance', 'Label', 'Enter', () => page.locator('#stop-label-appearance').inputValue(), 'fade in']];
+        for (const [id, label, key, value, want] of steps) {
+          await page.locator(`#${id}-reset`).focus();
+          await page.keyboard.press(key);
+          const focus = await stopFocusComes(page, id);
+          const words = await comesToWords(page, `${label} reset to route`);
+          const now = await value(), gone = !(await page.locator(`#${id}-reset`).count());
+          const asRoute = await page.locator(`#${id}`).evaluate((e) => {
+            const g = e.matches('fieldset') ? e.querySelector('[role=radiogroup]') : e;
+            return (g.getAttribute('aria-describedby') ?? '').split(/\s+/)
+              .some((d) => /^As route/.test(document.getElementById(d)?.textContent ?? ''));
+          });
+          if (now !== want || !gone || !asRoute) keys.push(`${key} on ${label}'s Reset to route left it ${JSON.stringify(now)}`
+            + `${gone ? '' : ', the button still drawn'}${asRoute ? '' : ', no "As route" under it'}: not the route's ${want}`);
+          if (focus !== id || !words) hands.push(`after ${label}'s Reset focus was on ${focus}, not ${id}`
+            + `${words ? '' : `, and "${label} reset to route" was not said`}`);
+          if (!(await quiet(page))) hands.push('the status region did not come back to empty');
+        }
+        if (await page.locator('#stop-pause-reset').count()) keys.push('Pause has a Reset to route');
+        record('2.1.1', !keys.length, keys.join('; ') || 'Reset to route by its keys (Enter on Marker\'s, Space on Marker '
+          + 'colour\'s, Enter on Label\'s) takes Stop 2 back to the route\'s Dot, Vermillion and Fade in, "As route" '
+          + 'under each, its button gone; Pause has no Reset');
+        record('2.4.3', !hands.length, hands.join('; ') || 'each Reset to route, gone, hands focus to its control '
+          + '(Marker, Marker colour\'s picked swatch, Label), never the page; held with no row of its own: "Marker reset '
+          + 'to route", "Marker colour reset to route" and "Label reset to route" said in the status region');
+      },
+    },
+    {
+      // 3.3.1 and 4.1.3 (CORE-12 stage 5a, CORE-12.A64, A65; Joe's answer 4): a pause refused. The journeys' project
+      // made a route of 145 stops, the first 144 pausing 600 s (24 hours together, the route's most) and the last none;
+      // Stop 145 chosen. 601 entered in Pause (seconds): refused where made, the field keeping the text, marked
+      // aria-invalid, the range's words under it and its description, focus kept, said once in the status region, and
+      // Escape gives back 0. Then 600: within a pause's range but past the route's 24 hours together, refused the same
+      // way in the model's numbers, hours and minutes, "this would make 24 h 10 min." Nothing is set (the stop still
+      // pauses 0 s, read after Escape). A planted fault (the pause's refusal not said) turned 4.1.3 red alone.
+      name: 'stop-panel-pause-refused',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const file = await routesFile('pauses.zip', (golden) => {
+          const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
+          route.points = Array.from({ length: 145 }, (_, n) => ({ ...stop, id: `golden-p${n + 1}`,
+            x: 0.1 + (0.8 * n) / 144, y: 0.5, pauseMs: n < 144 ? 600000 : 0 }));
+          route.lines = route.points.slice(1).map((p, n) => ({ ...line, id: `golden-l${n + 1}`,
+            from: route.points[n].id, to: p.id }));
+          route.leadStart = route.points[0].id;
+        });
+        if (!((await choose(page, file)) && (await saysOpened(page)) && (await quiet(page))))
+          throw new Error('the project of 145 stops did not open');
+        await page.locator(ROUTE_OPTION).first().click();
+        await page.locator(POINT_OPTION).nth(144).click();
+        await page.locator('#stop-pause').waitFor();
+        const heard = await hear(page);
+        const shown = [], said = [];
+        const total = 'Stops’ pauses on a route add up to at most 24 hours; this would make 24 h 10 min.';
+        const read = () => page.locator('#stop-pause').evaluate((e) => ({
+          value: e.value, invalid: e.getAttribute('aria-invalid'), focused: document.activeElement === e,
+          described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
+          shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
+        }));
+        for (const [typed, want] of [['601', PAUSE_RANGE], ['600', total]]) {
+          await page.locator('#stop-pause').focus();
+          await page.keyboard.press(`${COMMAND}+a`); await page.keyboard.type(typed); await page.keyboard.press('Enter');
+          await twoFrames(page);
+          const at = await read();
+          if (at.value !== typed || at.invalid !== 'true' || !at.focused || at.shown !== want || !at.described.includes(want))
+            shown.push(`${typed} in Pause read ${JSON.stringify(at)}: not refused with "${want}" shown and described, the text and focus kept`);
+          if (!(await comesToWords(page, want))) said.push(`"${want}" was not said`);
+          if (!(await quiet(page))) said.push('the status region did not come back to empty');
+          await page.keyboard.press('Escape'); await twoFrames(page);
+          const back = await read();
+          if (back.value !== '0' || back.invalid === 'true') shown.push(`Escape after ${typed} left Pause ${JSON.stringify(back)}, not 0`);
+        }
+        const all = await heard();
+        if (all.join(' / ') !== `${PAUSE_RANGE} / ${total}`) said.push(`the status region said ${JSON.stringify(all)}: not each refusal once`);
+        record('3.3.1', !shown.length, shown.join('; ') || `601 in Pause refused with "${PAUSE_RANGE}" and 600 (past the `
+          + `route's 24 hours together) with "${total}", each shown under the field, its description, the field marked `
+          + 'aria-invalid with the text and focus kept; Escape gives back 0, nothing set');
+        record('4.1.3', !said.length, said.join('; ') || `each refusal said once in the status region, in order: `
+          + `"${PAUSE_RANGE}", "${total}"`);
       },
     },
   ],

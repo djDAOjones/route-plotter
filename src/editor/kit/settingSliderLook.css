@@ -91,3 +91,13 @@
       center / 100% 0.125rem no-repeat;
   }
 }
+
+/* CORE-12, stage 5a (CORE-12.A59): a stop's slider showing the route's value ("As route") draws its knob, the slider's
+   one mark of its value, in Carbon's `text-secondary` (#393939 in the theme), at rest; focused, it takes the focus
+   colour as any slider's does. Only where colours are not forced: there the knob is CanvasText as above, and the words
+   "As route" in the slider's line carry the meaning (WCAG 1.4.1). */
+@media (forced-colors: none) {
+  .setting-slider__input.rp-as-route:not(:focus) {
+    --knob: var(--cds-text-secondary);
+  }
+}
