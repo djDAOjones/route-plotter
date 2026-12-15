@@ -27,7 +27,8 @@
 // refused pick's words, shown under the swatches, are also said once through the panel's announcer
 // (`pickColour`, choices.ts), as a switch's are by `pressSwitch` (CORE-12.A40), focus left on the radio.
 // CORE-12, stage 5a: `asRoute` draws the value line in the kit's faint style (`rp-as-route`, settingFieldLook.css), for
-// a stop showing the route's colour; the words "As route" in its line carry the meaning (WCAG 1.4.1).
+// a stop showing the route's colour, and the line then says `help`, the words "As route: <colour>", which carry the
+// meaning (WCAG 1.4.1), in place of the colour's own words: one line (WALK-291, W-4).
 import { useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import './swatchLook.css';
 import { createColour, FOLLOW, heldOf, pickColour, radioKey, radioTabStop, type Follow, type Swatch } from './choices';
@@ -86,7 +87,11 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow, 
   const helpId = `${id}-help`;
   const problemId = `${id}-problem`;
   const legendId = `${id}-legend`;
-  const describedBy = [valueId, help === undefined ? null : helpId, problem === null ? null : problemId].filter((each) => each !== null);
+  // A stop showing the route's colour says so in its value line alone ("As route: Vermillion #D55E00", `help`), one
+  // paragraph, not the colour's words with the help as a second under it (WALK-291, W-4: two paragraphs with no space
+  // between them, under WCAG 1.4.8's spacing; DESIGN-289 put the words in the value line).
+  const helpLine = asRoute ? undefined : help;
+  const describedBy = [valueId, helpLine === undefined ? null : helpId, problem === null ? null : problemId].filter((each) => each !== null);
   // As a native radio: picking the one picked does nothing, so a refusal's words stay until another is picked.
   const pick = (at: number): void => {
     const option = options[at];
@@ -145,9 +150,9 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow, 
         ))}
       </div>
       <p id={valueId} className={asRoute ? 'cds--form__helper-text rp-as-route' : 'cds--form__helper-text'}>
-        {colour.said()}
+        {asRoute && help !== undefined ? help : colour.said()}
       </p>
-      {help === undefined ? null : <p id={helpId} className="cds--form__helper-text">{help}</p>}
+      {helpLine === undefined ? null : <p id={helpId} className="cds--form__helper-text">{helpLine}</p>}
       {problem === null ? null : <p id={problemId} className="cds--form-requirement">{problem}</p>}
     </fieldset>
   );

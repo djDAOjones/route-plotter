@@ -67,10 +67,12 @@ export function StopReset({ controlId, labelText, setting }: StopResetProps) {
 
 /**
  * `setting` refusing a number outside `min` to `max` with `words` before the store is asked, so a field shows the
- * section's words and nothing changes (never a clamp); within them, the setting's own edit, with the model's words
- * for anything else it refuses. Everything else `setting` says (`whose`, `reset`, `mixed`, `opening`) is kept.
+ * section's words and nothing changes (never a clamp); given `whole`, a number with a fraction is refused the same way
+ * with those words (WALK-291, W-5: the model's own words for it ended "or null", a word for the file, not a person);
+ * within them, the setting's own edit, with the model's words for anything else it refuses. Everything else `setting`
+ * says (`whose`, `reset`, `mixed`, `opening`) is kept.
  */
-export function withinRange<S extends Setting>(setting: S, min: number, max: number, words: string): S {
+export function withinRange<S extends Setting>(setting: S, min: number, max: number, words: string, whole?: string): S {
   return {
     ...setting,
     begin: (): Begun<number> => {
@@ -80,7 +82,12 @@ export function withinRange<S extends Setting>(setting: S, min: number, max: num
       return {
         ok: true,
         edit: {
-          set: (value) => (value < min || value > max ? { ok: false, why: words } : edit.set(value)),
+          set: (value) =>
+            value < min || value > max
+              ? { ok: false, why: words }
+              : whole !== undefined && !Number.isInteger(value)
+                ? { ok: false, why: whole }
+                : edit.set(value),
           commit: () => edit.commit(),
           cancel: () => edit.cancel(),
         },

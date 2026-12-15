@@ -24,6 +24,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
   type ReactElement,
   type RefObject,
 } from 'react';
@@ -101,6 +102,15 @@ export function stopsShown(state: Held): Shown | null {
 /** `shown` as one string, so the store's snapshot is the same while the panel shows the same. */
 const keyOf = (shown: Shown | null): string => (shown === null ? '' : JSON.stringify(shown));
 
+/**
+ * More's toggle, Carbon's own button with the disclosure's id. One function for every draw: Carbon draws the toggle as
+ * a component of this type, so a function made afresh at each draw was a new component each time, and React put a new
+ * button in the old one's place as More opened or closed, focus falling to the page's body (WALK-291, W-1).
+ */
+const moreToggle: NonNullable<ComponentProps<typeof AccordionItem>['renderToggle']> = (props) => (
+  <button {...props} id={MORE_ID} />
+);
+
 /** More stop settings: Carbon's accordion item, closed when made; its contents drawn only while open. */
 function More({ children }: { readonly children: ReactElement[] }) {
   const [open, setOpen] = useState(false);
@@ -112,7 +122,7 @@ function More({ children }: { readonly children: ReactElement[] }) {
         onHeadingClick={({ isOpen }) => {
           setOpen(isOpen);
         }}
-        renderToggle={(props) => <button {...props} id={MORE_ID} />}>
+        renderToggle={moreToggle}>
         {open ? <div className="panel__controls">{children}</div> : null}
       </AccordionItem>
     </Accordion>

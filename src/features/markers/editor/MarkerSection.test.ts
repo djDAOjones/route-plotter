@@ -21,6 +21,7 @@ import {
   pictureChoices,
   pictureWords,
   SIZE_RANGE,
+  SIZE_WHOLE,
   type MarkerSectionProps,
 } from './MarkerSection';
 
@@ -154,7 +155,7 @@ describe('the Marker section’s controls', () => {
     const props = stopProps('as route');
     const html = first(props) + more(props);
     expect(html).not.toContain('Line’s colour');
-    expect(html).toContain('<p id="stop-marker-colour-help" class="cds--form__helper-text">As route: Vermillion #D55E00</p>');
+    expect(html).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>');
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
     expect(html.match(/>As route</g)).toHaveLength(3);
     expect(html).not.toContain('Reset to route');
@@ -189,6 +190,11 @@ describe('the Marker section’s words', () => {
 
   it('a marker size outside its range, in the design’s words', () => {
     expect(SIZE_RANGE).toBe('A marker is 4 to 16 pixels.');
+    // WALK-291, W-5: a fraction in the house's words, not the model's ("…, or null"); MarkerSize hands both on.
+    expect(SIZE_WHOLE).toBe('A marker is a whole number of pixels, such as 8.');
+    expect(readFileText(new URL('MarkerSection.tsx', import.meta.url))).toContain(
+      'withinRange(setting, MARKER_SETTINGS.size.min, MARKER_SETTINGS.size.max, SIZE_RANGE, SIZE_WHOLE)',
+    );
   });
 
   it('the picture’s choices: "None" with no stop chosen, or over stops while it shows; a picture gone as "Not available"', () => {
@@ -217,3 +223,12 @@ describe('the Marker section’s words', () => {
     expect(pictureWords(own, true).whose?.()).toBe('own');
   });
 });
+
+// The tests run in Node; Node reads the section's own text (no Node types here), as ResetToRoute.test.ts reads a file.
+const NODE_FS = 'node:fs';
+const fsModule: unknown = await import(NODE_FS);
+function readFileText(url: URL): string {
+  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
+  return typeof text === 'string' ? text : '';
+}

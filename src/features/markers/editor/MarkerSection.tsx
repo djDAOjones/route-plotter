@@ -93,6 +93,9 @@ const ROTATION_CHOICES = [
 /** What a marker size outside its range is refused with (DESIGN-289, section 1). */
 export const SIZE_RANGE = `A marker is ${String(MARKER_SETTINGS.size.min)} to ${String(MARKER_SETTINGS.size.max)} pixels.`;
 
+/** What a marker size with a fraction is refused with: a size is whole pixels (WALK-291, W-5). */
+export const SIZE_WHOLE = 'A marker is a whole number of pixels, such as 8.';
+
 /** The word the picture's choice holds for no picture: empty, never a picture's id (1 character or more). */
 export const NO_PICTURE = '';
 
@@ -248,7 +251,7 @@ function MarkerShows({ setting }: { readonly setting: Setting<Appearance> }) {
 /** Marker size, a number field in whole pixels, refused outside its range in the design's words. */
 function MarkerSize({ setting }: { readonly setting: StopOrRoute<number> }) {
   const sized = useMemo(
-    () => withinRange(setting, MARKER_SETTINGS.size.min, MARKER_SETTINGS.size.max, SIZE_RANGE),
+    () => withinRange(setting, MARKER_SETTINGS.size.min, MARKER_SETTINGS.size.max, SIZE_RANGE, SIZE_WHOLE),
     [setting],
   );
   const whose = useWhose(setting);

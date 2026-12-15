@@ -14,7 +14,7 @@ import { createStore, type Store } from '../store/store';
 import type { Announce } from './announce';
 import type { Result } from './controls';
 import type { Around } from './handFocus';
-import { pressReset, RESET_TO_ROUTE, resetSaid, ResetToRoute } from './ResetToRoute';
+import { focusStopOf, pressReset, RESET_TO_ROUTE, resetSaid, ResetToRoute, type FocusStop } from './ResetToRoute';
 
 /** What was said, with how. */
 function announcer() {
@@ -143,10 +143,12 @@ describe('the button drawn', () => {
     );
     expect(RESET_TO_ROUTE).toBe('Reset to route');
     expect(html).toBe(
-      '<div class="rp-reset"><button id="marker-style-reset" ' +
+      '<div class="rp-reset"><button id="marker-style-reset" aria-label="Reset to route (Marker)" ' +
         'class="rp-reset__button cds--btn cds--btn--sm cds--layout--size-sm cds--btn--ghost" type="button">' +
-        'Reset to route<span class="cds--visually-hidden"> (Marker)</span></button></div>',
+        'Reset to route</button></div>',
     );
+    // WALK-291, W-3: no visually hidden span, whose text the page's reflow and spacing checks read as clipped.
+    expect(html).not.toContain('cds--visually-hidden');
   });
 });
 
@@ -168,6 +170,34 @@ describe('the button’s look and wiring (resetLook.css, ResetToRoute.tsx)', () 
   it('presses through pressReset with the panel’s announcer, the words showing and its own box', () => {
     const text = readText(new URL('ResetToRoute.tsx', import.meta.url));
     expect(text).toMatch(/const announce = useContext\(FieldAnnouncer\);/);
-    expect(text).toMatch(/setProblem\(pressReset\(setting, labelText, problem, announce, box\.current, controlId\)\);/);
+    expect(text).toMatch(/setProblem\(pressReset\(setting, labelText, problem, announce, resetAround\(box\.current\), controlId\)\);/);
+  });
+});
+
+// WALK-291, W-2: a colour's id is its fieldset's, which takes no focus, so focus handed to it after its Reset fell to the
+// page's body. The hand-over now reads the control's own place for focus.
+describe('where focus goes in the control a reset hands it to (focusStopOf)', () => {
+  /** A stand-in element: its name, whether it takes focus, and what each selector finds inside it. */
+  const element = (name: string, takes: boolean, inside: Record<string, Stand | null> = {}): Stand => ({
+    name,
+    matches: () => takes,
+    querySelector: (selectors) => inside[selectors] ?? null,
+  });
+  interface Stand extends FocusStop<Stand> {
+    readonly name: string;
+  }
+  it('a control that takes focus itself (a select, a number field) is its own place', () => {
+    const select = element('select', true);
+    expect(focusStopOf(select)).toBe(select);
+  });
+  it('a group of swatches gives its picked radio, else its Tab stop, else itself; none gives none', () => {
+    const picked = element('Vermillion', false);
+    const stop = element('Black', false);
+    expect(focusStopOf(element('fieldset', false, { '[role="radio"][aria-checked="true"]': picked }))?.name).toBe('Vermillion');
+    expect(
+      focusStopOf(element('fieldset', false, { '[role="radio"][tabindex="0"], input, select, textarea, button': stop }))?.name,
+    ).toBe('Black');
+    expect(focusStopOf(element('fieldset', false))?.name).toBe('fieldset');
+    expect(focusStopOf<Stand>(null)).toBeNull();
   });
 });

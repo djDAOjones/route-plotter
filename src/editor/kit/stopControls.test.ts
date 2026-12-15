@@ -50,7 +50,7 @@ describe('"As route" and Reset to route', () => {
     const reset = (setting: StopOrRoute<number>) =>
       renderToStaticMarkup(createElement(StopReset, { controlId: 'stop-marker-size', labelText: 'Marker size', setting }));
     expect(reset(owned('own'))).toContain('<button id="stop-marker-size-reset"');
-    expect(reset(owned('mixed'))).toContain('Reset to route<span class="cds--visually-hidden"> (Marker size)</span>');
+    expect(reset(owned('mixed'))).toContain('aria-label="Reset to route (Marker size)"');
     expect(reset(owned('as route'))).toBe('');
     expect(reset(fixed(8))).toBe('');
   });
@@ -66,6 +66,14 @@ describe('a number held to its range', () => {
     expect(editOfOne(held, 16)).toEqual({ ok: true, changed: true });
     expect(setting.sets).toEqual([16]);
     expect([held.whose?.(), held.read()]).toEqual(['own', 8]);
+  });
+  it('given words for it, refuses a number with a fraction in them; without, leaves it to the setting (WALK-291, W-5)', () => {
+    const setting = owned('own');
+    const whole = 'A marker is a whole number of pixels, such as 8.';
+    expect(editOfOne(withinRange(setting, 4, 16, 'A marker is 4 to 16 pixels.', whole), 8.5)).toEqual({ ok: false, why: whole });
+    expect(setting.sets).toEqual([]);
+    expect(editOfOne(withinRange(setting, 4, 16, 'A marker is 4 to 16 pixels.'), 8.5)).toEqual({ ok: true, changed: true });
+    expect(setting.sets).toEqual([8.5]);
   });
 });
 

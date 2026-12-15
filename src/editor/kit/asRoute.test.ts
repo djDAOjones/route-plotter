@@ -107,10 +107,10 @@ describe('the faint "as route" style on the kit’s controls (asRoute)', () => {
           ...(asRoute === undefined ? {} : { asRoute }),
         }),
       );
-    expect(draw(true)).toContain(
-      '<p id="marker-colour-value" class="cds--form__helper-text rp-as-route">Vermillion, #d55e00</p>' +
-        '<p id="marker-colour-help" class="cds--form__helper-text">As route</p>',
-    );
+    // WALK-291, W-4: one line, its words the help's, so no second paragraph stands under it with no space between.
+    expect(draw(true)).toContain('<p id="marker-colour-value" class="cds--form__helper-text rp-as-route">As route</p>');
+    expect(draw(true)).not.toContain('marker-colour-help');
+    expect(draw(true)).toContain('aria-describedby="marker-colour-value"');
     expect(draw()).toContain('<p id="marker-colour-value" class="cds--form__helper-text">Vermillion, #d55e00</p>');
     expect(draw()).not.toContain('rp-as-route');
   });

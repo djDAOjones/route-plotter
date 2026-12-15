@@ -149,8 +149,8 @@ describe('the stops view', () => {
     const html = drawn(store);
     expect(html).toMatch(/<div class="cds--form-item rp-as-route">(?:(?!<\/select>)[\s\S])*id="stop-marker-style"/);
     expect(html).toContain('<div id="stop-marker-style-helper-text" class="cds--form__helper-text" dir="auto">As route</div>');
-    expect(html).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">');
-    expect(html).toContain('<p id="stop-marker-colour-help" class="cds--form__helper-text">As route: Vermillion #D55E00</p>');
+    expect(html).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>');
+    expect(html).not.toContain('stop-marker-colour-help');
     expect(html).toContain('<div id="stop-label-appearance-helper-text" class="cds--form__helper-text" dir="auto">As route</div>');
     expect(html).toMatch(/<div class="cds--form-item rp-number-field cds--text-input-wrapper">(?:(?!<\/label>)[\s\S])*for="stop-pause"/);
   });
@@ -159,7 +159,7 @@ describe('the stops view', () => {
     const { store, route, ids } = routeOf();
     expect(editOfOne(stopFittedOf(store, route, []).markers.colour, FOLLOW).ok).toBe(true);
     choose(store, route, [at(ids, 1)]);
-    expect(drawn(store)).toContain('<p id="stop-marker-colour-help" class="cds--form__helper-text">As route: Line’s colour</p>');
+    expect(drawn(store)).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Line’s colour</p>');
   });
 
   it('Reset to route only while the stops hold their own value or a mix', () => {
@@ -324,3 +324,20 @@ describe('what the panel shows of a selection', () => {
     expect(one.markers.style.opening?.()).toBe(0);
   });
 });
+
+// WALK-291, W-6: a swatch Tabbed to at the window's foot is brought in with room for its ring (2.4.13).
+describe('the panels’ look', () => {
+  it('keeps 8 px of scroll margin round a focused swatch, as round a field', () => {
+    const css = readLook(new URL('panelLook.css', import.meta.url)).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.panel__controls :is\(input, select, button, textarea, \[role="radio"\]\) \{\s*scroll-margin-block: 0\.5rem;/);
+  });
+});
+
+// The tests run in Node, where Vitest hands a stylesheet in empty; Node reads the file itself (no Node types here).
+const NODE_FS = 'node:fs';
+const fsModule: unknown = await import(NODE_FS);
+function readLook(url: URL): string {
+  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
+  return typeof text === 'string' ? text : '';
+}
