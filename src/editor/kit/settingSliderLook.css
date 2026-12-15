@@ -3,6 +3,10 @@
  * Carbon's knob drawn inside it at Carbon's sizes (14 px; 20 px under the pointer, pressed or focused). Half the
  * target's width stands clear at each end of the track (the browser keeps the thumb's centre inside by half its width).
  * The track is Carbon's 2 px line: filled to the thumb in --cds-border-inverse, the rest in --cds-border-strong.
+ * CORE-12 stage 5b: the line is the track's own 2 px box, the thumb centred on it by a negative margin, not a 2 px band
+ * drawn across a 44 px track: a box's background is painted on whole pixels, a band inside one was not, so a slider
+ * whose row fell a fraction of a pixel off (Label's in the stop panel's More, 0.19 px) drew its line anti-aliased
+ * across three rows and its unfilled part fell to 3.00:1, under 1.4.11's 3:1.
  * Focus: the page's own 3 px --cds-focus outline, 2 px out (src/ui/theme.scss), round the whole input.
  */
 .setting-slider {
@@ -42,18 +46,18 @@
   --knob: var(--cds-interactive);
 }
 .setting-slider__input::-webkit-slider-runnable-track {
-  block-size: 2.75rem;
+  block-size: 0.125rem;
   background: linear-gradient(
-      to right,
-      var(--cds-border-inverse) 0 calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)),
-      var(--cds-border-strong) calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)) 100%
-    )
-    center / 100% 0.125rem no-repeat;
+    to right,
+    var(--cds-border-inverse) 0 calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)),
+    var(--cds-border-strong) calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)) 100%
+  );
 }
 .setting-slider__input::-webkit-slider-thumb {
   appearance: none;
   inline-size: 2.75rem;
   block-size: 2.75rem;
+  margin-block-start: -1.3125rem; /* centred on the 2 px track: (2 px - 44 px) / 2 */
   border: 0;
   border-radius: 0; /* CORE-16: the transparent thumb is a 44 x 44 square target; only the knob inside it is round. */
   background: radial-gradient(circle, var(--knob) var(--knob-size), transparent calc(var(--knob-size) + 0.5px));
@@ -84,11 +88,10 @@
   }
   .setting-slider__input::-webkit-slider-runnable-track {
     background: linear-gradient(
-        to right,
-        Highlight 0 calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)),
-        CanvasText calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)) 100%
-      )
-      center / 100% 0.125rem no-repeat;
+      to right,
+      Highlight 0 calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)),
+      CanvasText calc(1.375rem + (100% - 2.75rem) * var(--setting-slider-fill)) 100%
+    );
   }
 }
 

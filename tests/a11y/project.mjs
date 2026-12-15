@@ -1330,6 +1330,12 @@ const STOP_FIELDS = [
   { id: 'stop-pause', kind: 'field', label: 'Pause (seconds)' },
   { id: 'stop-marker-size', kind: 'field', label: 'Marker size (pixels)' },
   { id: 'stop-marker-rotation', kind: 'choice', label: 'Marker turns' },
+  // CORE-12 stage 5b: Label's in More.
+  { id: 'stop-label-size', kind: 'field', label: 'Label size (pixels)' },
+  { id: 'stop-label-width', kind: 'slider', label: 'Label width' },
+  { id: 'stop-label-across', kind: 'slider', label: 'Label across' },
+  { id: 'stop-label-down', kind: 'slider', label: 'Label down' },
+  { id: 'stop-label-opacity', kind: 'slider', label: 'Label background opacity' },
 ];
 const routeStated = (o = {}) => routeTree(o).filter((l) => /^\s*- (group|radiogroup|region|combobox|switch)\b/.test(l)
   || /\[(checked|selected)\]$/.test(l));
@@ -1515,8 +1521,34 @@ const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`)
 const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
   stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
   stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore(more)];
+// CORE-12 stage 5b: Label's part of More (src/features/labels/editor/LabelSection.tsx), after Marker's. A slider: its
+// label and its start's words, the slider at its position, its end's words, then its line ("As route" while the stops
+// show the route's value, "Mixed" while they differ) and Reset to route while they hold their own or a mix. A label
+// colour as Marker colour is drawn, over its own swatches: the route's default first, named, then the eight.
+const LABEL_TEXT_SWATCHES = ['Near black', ...ROUTE_SWATCHES];
+const LABEL_BACKGROUND_SWATCHES = ['White', ...ROUTE_SWATCHES];
+const LABEL_HEX = { ...SWATCH_HEX, 'Near black': '#1a1a1a', White: '#ffffff' };
+const stopSlider = (label, [start, end], value, whose) => [words(`${label} ${start}`),
+  lines(`- slider "${label}": "${value}"`), words(end),
+  ...(whose === 'mixed' ? [lines('- paragraph: Mixed')] : whose === 'as route' ? [lines(`- paragraph: ${AS_ROUTE}`)] : []),
+  ...afterStop(label, whose === 'as route' ? 'route' : whose)];
+const labelColour = (label, all, picked, whose) => [words(label), lines(`- radiogroup "${label}":`,
+  ...all.map((n) => `  - radio "${n}"${n === picked && whose !== 'mixed' ? ' [checked]' : ''}`),
+  `- paragraph: ${whose === 'mixed' ? 'Mixed' : whose === 'as route'
+    ? JSON.stringify(`As route: ${picked} ${LABEL_HEX[picked]?.toUpperCase()}`)
+    : JSON.stringify(`${picked}, ${LABEL_HEX[picked]}`)}`), ...afterStop(label, whose, [])];
+// Label's seven over a stop of the journeys' project, the route's values (a new route's): 16 px, 15 % wide, not moved,
+// near black on white, 85 % solid.
+const LABEL_MORE = (whose = 'as route') => [stopField('Label size (pixels)', '16', whose),
+  stopSlider('Label width', ['5%', '50%'], '15', whose), stopSlider('Label across', ['-50%', '50%'], '0', whose),
+  stopSlider('Label down', ['-50%', '50%'], '0', whose),
+  labelColour('Label text colour', LABEL_TEXT_SWATCHES, 'Near black', whose),
+  labelColour('Label background', LABEL_BACKGROUND_SWATCHES, 'White', whose),
+  stopSlider('Label background opacity', ['0%', '100%'], '85', whose)];
+const LABEL_MORE_IDS = ['stop-label-size', 'stop-label-width', 'stop-label-across', 'stop-label-down',
+  'stop-label-text-colour', 'stop-label-background', 'stop-label-opacity'];
 const NEW_STOP_MORE = [stopField('Marker size (pixels)', '8', 'as route'),
-  stopChoice('Marker turns', ['Fixed', 'With the route'], 'Fixed', 'as route')];
+  stopChoice('Marker turns', ['Fixed', 'With the route'], 'Fixed', 'as route'), ...LABEL_MORE()];
 // Two stops that differ in each first-view control and in Marker size and Marker turns (MIXED_STOPS).
 const mixedTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, null, 'mixed'), stopColour(null, 'mixed'),
   stopChoice('Label', LABEL_SHOWS, null, 'mixed'), stopField(PAUSE_LABEL, null, 'mixed', false), stopMore(more)];
@@ -1528,6 +1560,11 @@ const MIXED_STOPS = (golden) => {
     markerSize: 10, markerRotation: 'auto', markerTurn: 30 });
   Object.assign(b, { markerStyle: 'flag', markerColour: '#009e73', labelAppearance: 'off', pauseMs: 500,
     markerSize: 12, markerRotation: 'fixed', markerTurn: 0 });
+  // CORE-12 stage 5b: Label's seven in More differ too.
+  Object.assign(a, { labelSize: 20, labelWidth: 20, labelOffsetX: -10, labelOffsetY: 10, labelTextColour: '#0072b2',
+    labelBackgroundColour: '#f0e442', labelBackgroundOpacity: 0.5 });
+  Object.assign(b, { labelSize: 24, labelWidth: 30, labelOffsetX: 10, labelOffsetY: -10, labelTextColour: '#000000',
+    labelBackgroundColour: '#ffffff', labelBackgroundOpacity: 0.25 });
 };
 // What a snapshot after an interaction must list of the stop panel (as routeStated): the group, its region and choices,
 // More's button, and every node with a state.
@@ -1687,7 +1724,8 @@ const everyStopKept = async (page) => {
 // Stops that differ (MIXED_STOPS), each control's "Mixed": a choice's select reads its disabled "Mixed" item; Marker
 // colour picks no swatch and its value line, which describes the group, says "Mixed"; a number field is empty and is
 // described by "Mixed"; each of those but Pause has Reset to route (a mix counts as held), Pause none. Then More
-// opened by Enter on its button, focus kept there: Marker size and Marker turns the same. Throws naming each shortfall.
+// opened by Enter on its button, focus kept there: Marker size and Marker turns the same, and Label's seven (stage 5b),
+// each slider resting with "Mixed" its value text and description. Throws naming each shortfall.
 const mixedKept = async (page) => {
   const read = (ids) => page.evaluate((ids) => ids.map((id) => {
     const e = document.getElementById(id);
@@ -1698,6 +1736,8 @@ const mixedKept = async (page) => {
     const wantReset = id !== 'stop-pause';
     let ok;
     if (e.tagName === 'SELECT') ok = e.selectedOptions[0]?.textContent === 'Mixed' && e.selectedOptions[0]?.disabled;
+    // CORE-12 stage 5b (CORE-12.A69): a slider rests at the first stop's value, its value text and line "Mixed".
+    else if (e.type === 'range') ok = e.getAttribute('aria-valuetext') === 'Mixed' && described(e);
     else if (e.tagName === 'INPUT') ok = e.value === '' && described(e);
     else { const g = e.querySelector('[role=radiogroup]'); ok = !e.querySelector('[aria-checked=true]') && described(g); }
     return ok && reset === wantReset ? null : `#${id} does not read "Mixed"${reset === wantReset ? '' : wantReset ? ' with Reset to route' : ' without Reset'}`;
@@ -1706,7 +1746,7 @@ const mixedKept = async (page) => {
   await page.locator('#stop-more').focus(); await page.keyboard.press('Enter');
   await page.locator('#stop-marker-size').waitFor({ timeout: 2000 }).catch(() => {});
   if (await stopFocus(page) !== 'stop-more') wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}`);
-  wrong.push(...(await read(['stop-marker-size', 'stop-marker-rotation'])));
+  wrong.push(...(await read(['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS])));
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
@@ -1729,6 +1769,79 @@ const moreByKeys = async (page) => {
   if (met.join() !== 'stop-marker-size,stop-marker-rotation') wrong.push(`Tab from More met ${met.join(', ')}`);
   if (wrong.length) throw new Error(wrong.join('; '));
   return panelSeenOk(page, ['stop-more', 'stop-marker-size', 'stop-marker-rotation']);
+};
+// CORE-12 stage 5b: whether `sel` is described by words that start "As route" (a control's line, or a colour's value
+// line), so the meaning is never in the faint style alone (1.4.1).
+const describedAsRoute = (page, sel) => page.locator(sel).first().evaluate((e) => {
+  const g = e.matches('fieldset') ? e.querySelector('[role=radiogroup]') : e;
+  return (g.getAttribute('aria-describedby') ?? '').split(/\s+/)
+    .some((d) => /^As route/.test(document.getElementById(d)?.textContent ?? ''));
+});
+// Label in the first view by its keys (CORE-12.A61, A62), on Stop 2 of a new route: Label described by "As route", no
+// Reset; "o" picks Off, the stop's own, so "As route" goes and Reset to route stands under it, next in the Tab order;
+// Enter on it takes the stop back to the route's Fade in, "As route" again, the button gone, focus handed to Label,
+// never the page, and "Label reset to route" said in the status region. Throws naming each shortfall.
+const labelResetKept = async (page) => {
+  const wrong = [], label = page.locator('#stop-label-appearance'), reset = page.locator('#stop-label-appearance-reset');
+  if (!(await describedAsRoute(page, '#stop-label-appearance')) || await reset.count())
+    wrong.push('Label on a new route\'s stop is not described by "As route", or has a Reset');
+  await label.focus(); await page.keyboard.press('o'); await twoFrames(page);
+  if (await label.inputValue() !== 'off' || !(await reset.count()) || await describedAsRoute(page, '#stop-label-appearance'))
+    wrong.push(`"o" on Label left it ${await label.inputValue()}, its Reset ${await reset.count() ? 'drawn' : 'not drawn'}`);
+  await page.keyboard.press('Tab');
+  const next = await stopFocus(page);
+  if (next !== 'stop-label-appearance-reset' && next !== 'Reset to route (Label)')
+    wrong.push(`Tab from Label met ${next}, not its Reset to route`);
+  await page.keyboard.press('Enter');
+  const focus = await stopFocusComes(page, 'stop-label-appearance');
+  const heard = await comesToWords(page, 'Label reset to route');
+  if (await label.inputValue() !== 'fade in' || await reset.count() || !(await describedAsRoute(page, '#stop-label-appearance')))
+    wrong.push(`Enter on Label's Reset to route left it ${await label.inputValue()}, not the route's Fade in "As route"`);
+  if (focus !== 'stop-label-appearance' || !heard)
+    wrong.push(`after Label's Reset focus was on ${focus}${heard ? '' : ', and "Label reset to route" was not said'}`);
+  if (!(await quiet(page))) wrong.push('the status region did not come back to empty');
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return true;
+};
+// Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's
+// button closes it and Enter opens it again, focus kept there; Tab from it meets Marker's two and then Label's seven in
+// reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
+// 7:1 or more at rest; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as its
+// description, the field marked aria-invalid with the text and focus kept, and Escape gives back 16. Worked under each
+// adaptation, 320 px wide among them. Throws naming each shortfall.
+const LABEL_SIZE_RANGE = 'A label is 16 to 48 pixels.';
+const labelMoreKept = async (page) => {
+  const more = page.locator('#stop-more'), wrong = [];
+  await more.focus(); await page.keyboard.press('Space'); await twoFrames(page);
+  if (await page.locator('#stop-label-size').count()) wrong.push('Space on More stop settings left Label size shown');
+  await page.keyboard.press('Enter'); await twoFrames(page);
+  if (await stopFocus(page) !== 'stop-more' || !(await page.locator('#stop-label-size').count()))
+    wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}, Label size not shown`);
+  const met = [];
+  for (let i = 0; i < 2 + LABEL_MORE_IDS.length; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
+  const want = ['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS];
+  if (met.join() !== want.join()) wrong.push(`Tab from More met ${met.join(', ')}, not ${want.join(', ')}`);
+  for (const id of LABEL_MORE_IDS)
+    if (!(await describedAsRoute(page, `#${id}`))) wrong.push(`#${id} is not described by "As route"`);
+  if (!(await page.evaluate(() => matchMedia('(forced-colors: active)').matches))) {
+    const m = await inkChecks([['Label size\'s faint value at rest', page.locator('#stop-label-size'), null, 7]]);
+    wrong.push(...m.short);
+  }
+  const size = page.locator('#stop-label-size');
+  await size.focus(); await page.keyboard.press(`${COMMAND}+a`); await page.keyboard.type('49');
+  await page.keyboard.press('Enter'); await twoFrames(page);
+  const at = await size.evaluate((e) => ({
+    value: e.value, invalid: e.getAttribute('aria-invalid'), focused: document.activeElement === e,
+    described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
+    shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
+  }));
+  if (at.value !== '49' || at.invalid !== 'true' || !at.focused || at.shown !== LABEL_SIZE_RANGE || !at.described.includes(LABEL_SIZE_RANGE))
+    wrong.push(`49 in Label size read ${JSON.stringify(at)}: not refused with "${LABEL_SIZE_RANGE}" shown and described`);
+  await page.keyboard.press('Escape'); await twoFrames(page);
+  if (await size.inputValue() !== '16') wrong.push(`Escape after 49 left Label size ${await size.inputValue()}, not 16`);
+  await quiet(page);
+  if (wrong.length) throw new Error(wrong.join('; '));
+  return panelSeenOk(page, ['stop-more', ...LABEL_MORE_IDS]);
 };
 // One stop panel state, as routePanelState: `setup` stopOpened's, its snapshot the group "Stop settings" alone
 // (`tree`), one interaction with its stated nodes, `cues` the part of the panel whose stateful controls the state-cue
@@ -4122,15 +4235,48 @@ const PROJECT = {
         name: 'each control "Mixed", in the first view and in More', run: ({ page }) => mixedKept(page) }]),
     // stop-panel-more: More stop settings opened by Enter on its button; its keep function works it by its keys under
     // each adaptation, at 320 px wide among them (reflow).
-    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size and Marker turns',
-      stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
-      [...STOP_IDS, 'stop-marker-size', 'stop-marker-rotation'], {
+    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size and Marker turns, and Label\'s '
+      + 'seven (stage 5b)', stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
+      [...STOP_IDS, 'stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS], {
         name: 'close More stop settings by Space',
         run: async ({ page }) => { await page.locator('#stop-more').focus(); await page.keyboard.press('Space'); },
         snapshot: stopStated(stopTree('Stop 2', newStopTokens())).join('\n'),
-      }, '.stop-panel .cds--accordion__content', [{
+        // Stage 5b: Label's swatches are shared out with stop-panel-label-more, the background's eight here, so
+        // neither state's forced colours test nears its time limit.
+      }, '#stop-label-background .rp-swatch:nth-child(n+2)', [{
         name: 'More by its keys: Space closes it, Enter opens it, focus kept; Tab meets its two controls',
         run: ({ page }) => moreByKeys(page) }]),
+    // CORE-12 stage 5b: Label's states (DESIGN-289, section 5). stop-panel-label: Label in the first view, "As route" on
+    // a new route's stop, its Reset by the keyboard and focus handed back (CORE-12.A61, A62), worked under each
+    // adaptation. stop-panel-label-more: More opened by Enter, Label's seven in it, each "As route", Label size's faint
+    // value at 7:1 and its refusal shown, worked under each adaptation, 320 px wide among them; each with the states'
+    // own checks (contrast at 7:1, targets of 44 px, reflow, forced colours, text spacing).
+    stopPanelState('stop-panel-label', 'Stop 2 of a new route, Label "As route": Off picked by its letter, Reset to '
+      + 'route under it by Enter, focus handed back to Label', stopOpened(), stopTree('Stop 2', newStopTokens()), STOP_IDS, {
+        name: 'pick "Off" on Label by its letter',
+        run: async ({ page }) => { await page.locator('#stop-label-appearance').focus(); await page.keyboard.press('o'); },
+        snapshot: stopStated(stopTree('Stop 2', [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+          stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Off', 'own'),
+          stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore()])).join('\n'),
+      }, '#stop-marker-colour .rp-swatch:nth-child(n+8)', [{
+        name: 'Label by its keys: "As route", then Off, its Reset next in the Tab order, Enter on it gives back Fade in, '
+          + 'focus handed to Label and "Label reset to route" said',
+        run: ({ page }) => labelResetKept(page) }]),
+    stopPanelState('stop-panel-label-more', 'More stop settings open by Enter: Label\'s seven, each "As route"',
+      stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
+      [...STOP_IDS, ...LABEL_MORE_IDS], {
+        name: 'pick "Blue" on Label text colour by Space',
+        run: async ({ page }) => {
+          await page.locator('#stop-label-text-colour [role=radio][aria-label="Blue"]').focus();
+          await page.keyboard.press('Space');
+        },
+        snapshot: stopStated(stopTree('Stop 2', newStopTokens([...NEW_STOP_MORE.slice(0, 2),
+          ...LABEL_MORE().slice(0, 4), labelColour('Label text colour', LABEL_TEXT_SWATCHES, 'Blue', 'own'),
+          ...LABEL_MORE().slice(5)]))).join('\n'),
+      }, '#stop-label-text-colour .rp-swatch:nth-child(n+2)', [{
+        name: 'Label\'s More by its keys: Tab meets Label\'s seven, each "As route"; Label size\'s faint value at 7:1; '
+          + '49 refused with its words shown and described, focus kept; Escape gives back 16',
+        run: ({ page }) => labelMoreKept(page) }]),
   ],
   // Keyboard functions run at no delay and with long gaps between keys: steps of { focus }, { press } or { type }.
   keyboardFunctions: [
@@ -6275,7 +6421,8 @@ const PROJECT = {
           ...Object.fromEntries(STOP_FIELDS.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && {
             switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range',
             choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
-          '[role=radio]': (f) => ['Colour', 'Head colour', 'Marker colour'].includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
+          '[role=radio]': (f) => ['Colour', 'Head colour', 'Marker colour', 'Label text colour', 'Label background']
+            .includes(f.legend) && f.ownName !== '' && f.groupSaid !== '',
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
         const notTheirs = {
@@ -6291,6 +6438,8 @@ const PROJECT = {
           // CORE-12 stage 5a: the stop panel's two number fields take a figure about a stop.
           '#stop-pause': "a stop's pause in seconds, not a detail about the user",
           '#stop-marker-size': "a stop's marker size in pixels, not a detail about the user",
+          // CORE-12 stage 5b: Label size, a figure about a stop's label.
+          '#stop-label-size': "a stop's label size in pixels, not a detail about the user",
         };
         const purpose = [], labels = [], found = new Set(), typed = new Set();
         if (!fixedOpened) purpose.push('the project with a fixed length did not open'), labels.push('the project with a fixed length did not open');
@@ -11266,6 +11415,49 @@ const PROJECT = {
           + 'aria-invalid with the text and focus kept; Escape gives back 0, nothing set');
         record('4.1.3', !said.length, said.join('; ') || `each refusal said once in the status region, in order: `
           + `"${PAUSE_RANGE}", "${total}"`);
+      },
+    },
+    {
+      // 3.3.1 and 4.1.3 (CORE-12 stage 5b, DESIGN-289 section 1's Refusals): Label size refused. The state
+      // stop-panel-label-more opened (Stop 2 of a new route, More open). 49 entered in Label size (pixels): refused
+      // where made, the field keeping the text, marked aria-invalid, "A label is 16 to 48 pixels." under it and its
+      // description, focus kept, said once in the status region; Escape gives back 16. Then 20.5: refused the same way
+      // with "A label is a whole number of pixels, such as 20." Nothing is set (16 after each Escape, "As route" still).
+      name: 'stop-panel-label-size-refused',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('stop-panel-label-more');
+        await page.locator('#stop-label-size').waitFor();
+        const heard = await hear(page);
+        const shown = [], said = [];
+        const whole = 'A label is a whole number of pixels, such as 20.';
+        const read = () => page.locator('#stop-label-size').evaluate((e) => ({
+          value: e.value, invalid: e.getAttribute('aria-invalid'), focused: document.activeElement === e,
+          described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
+          shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
+        }));
+        for (const [typed, want] of [['49', LABEL_SIZE_RANGE], ['20.5', whole]]) {
+          await page.locator('#stop-label-size').focus();
+          await page.keyboard.press(`${COMMAND}+a`); await page.keyboard.type(typed); await page.keyboard.press('Enter');
+          await twoFrames(page);
+          const at = await read();
+          if (at.value !== typed || at.invalid !== 'true' || !at.focused || at.shown !== want || !at.described.includes(want))
+            shown.push(`${typed} in Label size read ${JSON.stringify(at)}: not refused with "${want}" shown and described, the text and focus kept`);
+          if (!(await comesToWords(page, want))) said.push(`"${want}" was not said`);
+          if (!(await quiet(page))) said.push('the status region did not come back to empty');
+          await page.keyboard.press('Escape'); await twoFrames(page);
+          const back = await read();
+          if (back.value !== '16' || back.invalid === 'true' || !back.described.includes(AS_ROUTE))
+            shown.push(`Escape after ${typed} left Label size ${JSON.stringify(back)}, not the route's 16 "As route"`);
+        }
+        const all = await heard();
+        if (all.join(' / ') !== `${LABEL_SIZE_RANGE} / ${whole}`) said.push(`the status region said ${JSON.stringify(all)}: not each refusal once`);
+        record('3.3.1', !shown.length, shown.join('; ') || `49 in Label size refused with "${LABEL_SIZE_RANGE}" and 20.5 `
+          + `with "${whole}", each shown under the field, its description, the field marked aria-invalid with the text `
+          + 'and focus kept; Escape gives back the route\'s 16, "As route", nothing set');
+        record('4.1.3', !said.length, said.join('; ') || `each refusal said once in the status region, in order: `
+          + `"${LABEL_SIZE_RANGE}", "${whole}"`);
       },
     },
   ],
