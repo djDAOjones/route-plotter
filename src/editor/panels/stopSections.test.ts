@@ -11,7 +11,18 @@ import type { Project } from '../../adapters/io/format';
 import { newLine, newPoint, newScene, type IdSource, type Route } from '../../core/model/scene';
 import { EDITOR_SECTIONS } from '../../features/catalogue.editor';
 import type { Announce } from '../kit/announce';
-import { fieldRefusal, MIXED } from '../kit/choices';
+import {
+  createChoice,
+  createColour,
+  fieldRefusal,
+  MIXED,
+  NOT_A_COLOUR,
+  notAChoice,
+  pickChoice,
+  pickColour,
+  refusalShown,
+  refusalUnder,
+} from '../kit/choices';
 import { createNumberField, editOfOne } from '../kit/controls';
 import { withinRange } from '../kit/stopControls';
 import { setPointSetting } from '../store/command';
@@ -37,9 +48,17 @@ function routeOf(images = 0): { store: Store; route: string; ids: string[] } {
   const route = { ...first, points, lines, leadStart: points[0]?.id ?? null };
   const project: Project = {
     scene: { ...scene, routes: [route] },
-    images: Array.from({ length: images }, (_, n) => ({ id: `image-${String(n + 1)}`, type: 'image/png' as const, bytes: new Uint8Array() })),
+    images: Array.from({ length: images }, (_, n) => ({
+      id: `image-${String(n + 1)}`,
+      type: 'image/png' as const,
+      bytes: new Uint8Array(),
+    })),
   };
-  return { store: createStore({ project, nextId: counter('new') }), route: route.id, ids: points.map((each) => each.id) };
+  return {
+    store: createStore({ project, nextId: counter('new') }),
+    route: route.id,
+    ids: points.map((each) => each.id),
+  };
 }
 
 const MARKERS: StopSection | undefined = EDITOR_SECTIONS.stop.find((section) => section.id === 'markers');
@@ -79,7 +98,9 @@ describe('the Marker section, no stop chosen (the route’s own values)', () => 
     const { store, route } = routeOf(2);
     const fitted = stopFittedOf(store, route, []);
     expect(editOfOne(fitted.markers.style, 'custom').ok).toBe(true);
-    expect(first(fitted)).toContain('<option class="cds--select-option" value="custom" selected="">Your own picture</option>');
+    expect(first(fitted)).toContain(
+      '<option class="cds--select-option" value="custom" selected="">Your own picture</option>',
+    );
     const html = more(fitted);
     expect(controls(html)).toEqual(['stop-marker-appearance', 'stop-marker-size', 'stop-marker-picture']);
     expect(html).toContain('<option class="cds--select-option" value="" selected="">None</option>');
@@ -97,8 +118,12 @@ describe('the Marker section over stops', () => {
     const html = more(fitted);
     expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-rotation']);
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
-    expect(html).toContain('<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">As route</div>');
-    expect(html).toContain('<div id="stop-marker-rotation-helper-text" class="cds--form__helper-text" dir="auto">As route</div>');
+    expect(html).toContain(
+      '<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
+    );
+    expect(html).toContain(
+      '<div id="stop-marker-rotation-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
+    );
     expect(html).not.toContain('Reset to route');
   });
 
@@ -147,7 +172,9 @@ describe('the Marker section over stops', () => {
     store.dispatch(setPointSetting(route, [at(ids, 0)], 'markerSize', 12));
     const html = more(stopFittedOf(store, route, [at(ids, 0), at(ids, 1)]));
     expect(html).toMatch(/<input id="stop-marker-size"[^>]* value=""/);
-    expect(html).toContain(`<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">${MIXED}</div>`);
+    expect(html).toContain(
+      `<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">${MIXED}</div>`,
+    );
     expect(html).toContain('id="stop-marker-size-reset"');
   });
 
@@ -197,5 +224,27 @@ describe('the Marker section’s refusals', () => {
     expect(field.shown()).toEqual({ text: String(asRoute), typing: false, problem: null });
     expect(field.commit()).toEqual({ ok: true, changed: false });
     expect(routeIn(store).points.map((point) => point.markerSize)).toEqual([null, null]);
+  });
+
+  // Codex round 2 of stage 5a (CORE-12.39): a choice's and a colour's refusal stayed shown after a Reset that worked,
+  // their own state not following the setting's resets as the number field's does.
+  it('Reset to route after a refused choice and a refused colour: both their words go', () => {
+    const { store, route, ids } = routeOf();
+    const { style, colour } = stopFittedOf(store, route, [at(ids, 1)]).markers;
+    expect(editOfOne(style, 'square').ok).toBe(true);
+    expect(editOfOne(colour, '#336699').ok).toBe(true);
+    const words = ['dot', 'square'] as const;
+    const choiceRefused = refusalUnder(pickChoice(createChoice(style, words), 'star', null, undefined), style);
+    const colourRefused = refusalUnder(pickColour(createColour(colour, []), 'blue', null, undefined), colour);
+    expect(refusalShown(choiceRefused, style.resets?.())).toBe(notAChoice(words));
+    expect(refusalShown(colourRefused, colour.resets?.())).toBe(NOT_A_COLOUR);
+    expect(style.reset?.()).toEqual({ ok: true, changed: true });
+    expect(colour.reset?.()).toEqual({ ok: true, changed: true });
+    expect(refusalShown(choiceRefused, style.resets?.())).toBeNull();
+    expect(refusalShown(colourRefused, colour.resets?.())).toBeNull();
+    expect(routeIn(store).points.map((point) => [point.markerStyle, point.markerColour])).toEqual([
+      [null, null],
+      [null, null],
+    ]);
   });
 });

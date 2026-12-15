@@ -68,7 +68,11 @@ export const EDITOR_SECTIONS = {
     },
   ],
   stop: [
-    { id: 'markers', first: (fitted) => createElement(MarkerSection, markerProps(fitted)), more: (fitted) => createElement(MarkerMore, markerProps(fitted)) },
+    {
+      id: 'markers',
+      first: (fitted) => createElement(MarkerSection, markerProps(fitted)),
+      more: (fitted) => createElement(MarkerMore, markerProps(fitted)),
+    },
     { id: 'labels', first: (fitted) => createElement(StopLabelSection, { appearance: fitted.labels.appearance }) },
     { id: 'pauses', first: (fitted) => createElement(PauseSection, { pause: fitted.pause }) },
   ],

@@ -52,6 +52,29 @@ export function refusalOf(result: Result): string | null {
   return result.ok ? null : result.why;
 }
 
+/** A refusal a choice or a colour shows, with the setting's count of Resets when it was refused. */
+export interface Refusal {
+  readonly why: string;
+  readonly resets: number | undefined;
+}
+
+/**
+ * The refusal `why` given now under `setting`, kept with its count of Resets (`resets`, controls.ts); none for no
+ * words. Codex round 2 of stage 5a (CORE-12.39): so a choice or a colour gives up its words at a Reset to route that
+ * worked, as the number field gives up its typed text and refusal.
+ */
+export function refusalUnder(why: string | null, setting: Setting<unknown>): Refusal | null {
+  return why === null ? null : { why, resets: setting.resets?.() };
+}
+
+/**
+ * The words to show for `refusal` while the setting has taken `resets` Resets: none once a Reset has worked since it
+ * was refused, since the value it was refused over is gone; the same for a setting that counts none.
+ */
+export function refusalShown(refusal: Refusal | null, resets: number | undefined): string | null {
+  return refusal === null || refusal.resets !== resets ? null : refusal.why;
+}
+
 /** The words a choice shows when it is handed a word that is not one of its choices. */
 export function notAChoice(choices: readonly string[]): string {
   return `Choose one of: ${choices.join(', ')}.`;

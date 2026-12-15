@@ -13,7 +13,12 @@ import { restingAt, SettingSlider } from './SettingSlider';
 import { AS_ROUTE, asRouteOf, resets, StopReset, withinRange, type StopOrRoute, type Whose } from './stopControls';
 
 function fixed(value: number | undefined, mixed = false): Setting {
-  return { read: () => value, mixed: () => mixed, subscribe: () => () => undefined, begin: () => ({ ok: false, why: 'unused' }) };
+  return {
+    read: () => value,
+    mixed: () => mixed,
+    subscribe: () => () => undefined,
+    begin: () => ({ ok: false, why: 'unused' }),
+  };
 }
 
 /** A stand-in stop setting: whose value it shows, and the values its edits set. */
@@ -41,14 +46,19 @@ function owned(whose: Whose | undefined): StopOrRoute<number> & { readonly sets:
 describe('"As route" and Reset to route', () => {
   it('the faint style and "As route" only while the stops show the route’s value', () => {
     expect(asRouteOf('as route')).toEqual({ asRoute: true, help: AS_ROUTE });
-    expect(asRouteOf('as route', 'As route: Line’s colour')).toEqual({ asRoute: true, help: 'As route: Line’s colour' });
-    for (const whose of ['own', 'mixed', undefined] as const) expect(asRouteOf(whose)).toEqual({ asRoute: false, help: undefined });
+    const lines = 'As route: Line’s colour';
+    expect(asRouteOf('as route', lines)).toEqual({ asRoute: true, help: lines });
+    for (const whose of ['own', 'mixed', undefined] as const) {
+      expect(asRouteOf(whose)).toEqual({ asRoute: false, help: undefined });
+    }
   });
 
   it('Reset only for own and mixed; none for a route’s own setting', () => {
     expect((['own', 'mixed', 'as route', undefined] as const).map(resets)).toEqual([true, true, false, false]);
     const reset = (setting: StopOrRoute<number>) =>
-      renderToStaticMarkup(createElement(StopReset, { controlId: 'stop-marker-size', labelText: 'Marker size', setting }));
+      renderToStaticMarkup(
+        createElement(StopReset, { controlId: 'stop-marker-size', labelText: 'Marker size', setting }),
+      );
     expect(reset(owned('own'))).toContain('<button id="stop-marker-size-reset"');
     expect(reset(owned('mixed'))).toContain('aria-label="Reset to route (Marker size)"');
     expect(reset(owned('as route'))).toBe('');
@@ -67,12 +77,14 @@ describe('a number held to its range', () => {
     expect(setting.sets).toEqual([16]);
     expect([held.whose?.(), held.read()]).toEqual(['own', 8]);
   });
-  it('given words for it, refuses a number with a fraction in them; without, leaves it to the setting (WALK-291, W-5)', () => {
+  const fraction = 'given words for it, refuses a number with a fraction in them';
+  it(`${fraction}; without, leaves it to the setting (WALK-291, W-5)`, () => {
     const setting = owned('own');
     const whole = 'A marker is a whole number of pixels, such as 8.';
-    expect(editOfOne(withinRange(setting, 4, 16, 'A marker is 4 to 16 pixels.', whole), 8.5)).toEqual({ ok: false, why: whole });
+    const range = 'A marker is 4 to 16 pixels.';
+    expect(editOfOne(withinRange(setting, 4, 16, range, whole), 8.5)).toEqual({ ok: false, why: whole });
     expect(setting.sets).toEqual([]);
-    expect(editOfOne(withinRange(setting, 4, 16, 'A marker is 4 to 16 pixels.'), 8.5)).toEqual({ ok: true, changed: true });
+    expect(editOfOne(withinRange(setting, 4, 16, range), 8.5)).toEqual({ ok: true, changed: true });
     expect(setting.sets).toEqual([8.5]);
   });
 });

@@ -10,7 +10,7 @@
 // a stop showing the route's value; the words "As route" in its line carry the meaning (WCAG 1.4.1).
 import { Select, SelectItem } from '@carbon/react';
 import { useCallback, useContext, useMemo, useState, useSyncExternalStore } from 'react';
-import { createChoice, heldOf, heldWords, pickChoice } from './choices';
+import { createChoice, heldOf, heldWords, pickChoice, refusalShown, refusalUnder, type Refusal } from './choices';
 import type { Setting } from './controls';
 import { FieldAnnouncer } from './SettingField';
 import './settingFieldLook.css';
@@ -42,7 +42,12 @@ export function SettingChoice<C extends string>({
   const read = useMemo(() => heldOf(setting), [setting]);
   const now = useSyncExternalStore(subscribe, read, read);
   const held = now.value;
-  const [problem, setProblem] = useState<string | null>(null);
+  // Codex round 2 of stage 5a (CORE-12.39): a refusal is shown only until a Reset to route works, as the number
+  // field's is; the Reset may leave the word shown as it was, so its count is observed to draw again.
+  const readResets = useCallback(() => setting.resets?.(), [setting]);
+  const resets = useSyncExternalStore(subscribe, readResets, readResets);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const problem = refusalShown(refusal, resets);
   const announce = useContext(FieldAnnouncer);
   return (
     <Select
@@ -55,7 +60,7 @@ export function SettingChoice<C extends string>({
       invalid={problem !== null}
       invalidText={problem ?? undefined}
       onChange={(event) => {
-        setProblem(pickChoice(choice, event.target.value, problem, announce));
+        setRefusal(refusalUnder(pickChoice(choice, event.target.value, problem, announce), setting));
       }}
     >
       {held === undefined ? <SelectItem value="" text={heldWords(now)} disabled /> : null}

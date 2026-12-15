@@ -14,7 +14,12 @@ import { NumberFieldView, SettingField } from './SettingField';
 import { SettingSlider } from './SettingSlider';
 
 function fixed<V>(value: V | undefined, mixed = false): Setting<V> {
-  return { read: () => value, mixed: () => mixed, subscribe: () => () => undefined, begin: () => ({ ok: false, why: 'unused' }) };
+  return {
+    read: () => value,
+    mixed: () => mixed,
+    subscribe: () => () => undefined,
+    begin: () => ({ ok: false, why: 'unused' }),
+  };
 }
 
 const field = (props: { setting: Setting; help?: string; asRoute?: boolean }) =>
@@ -115,10 +120,19 @@ describe('the faint "as route" style on the kit’s controls (asRoute)', () => {
     expect(draw()).not.toContain('rp-as-route');
   });
 
-  it('a slider: rp-as-route on its input (the knob), and its line tied by aria-describedby; neither unless asked', () => {
+  const slider = 'a slider: rp-as-route on its input (the knob), and its line tied by aria-describedby';
+  it(`${slider}; neither unless asked`, () => {
     const draw = (extra: { help?: string; asRoute?: boolean }) =>
       renderToStaticMarkup(
-        createElement(SettingSlider, { id: 'turn', labelText: 'Marker angle', setting: fixed(0), min: -180, max: 180, step: 1, ...extra }),
+        createElement(SettingSlider, {
+          id: 'turn',
+          labelText: 'Marker angle',
+          setting: fixed(0),
+          min: -180,
+          max: 180,
+          step: 1,
+          ...extra,
+        }),
       );
     const html = draw({ help: 'As route', asRoute: true });
     expect(input(html)).toContain('class="setting-slider__input rp-as-route"');
@@ -134,7 +148,14 @@ describe('the faint "as route" style on the kit’s controls (asRoute)', () => {
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
 function readText(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  ) {
+    return '';
+  }
   const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
   return typeof text === 'string' ? text : '';
 }
@@ -146,16 +167,23 @@ describe('the faint look (settingFieldLook.css, settingSliderLook.css)', () => {
 
   it('colours only the value’s element in Carbon’s text-secondary, which the theme makes #393939', () => {
     expect(field).toMatch(
-      /\.cds--form-item\.rp-as-route \.cds--text-input,\s*\.cds--form-item\.rp-as-route \.cds--select-input,\s*\.rp-swatches \.cds--form__helper-text\.rp-as-route \{\s*color: var\(--cds-text-secondary\);\s*\}/,
+      new RegExp(
+        /\.cds--form-item\.rp-as-route \.cds--text-input,\s*\.cds--form-item\.rp-as-route \.cds--select-input,/.source +
+          /\s*\.rp-swatches \.cds--form__helper-text\.rp-as-route \{\s*color: var\(--cds-text-secondary\);\s*\}/.source,
+      ),
     );
     const theme = readText(new URL('../../ui/theme.scss', import.meta.url));
     expect(theme).toMatch(/text-secondary:\s*#393939/);
   });
 
-  it('fights nothing in forced colours: no forced-color-adjust in the field look, the knob’s faint step unforced only', () => {
+  const forced = 'fights nothing in forced colours: no forced-color-adjust in the field look';
+  it(`${forced}, the knob’s faint step unforced only`, () => {
     expect(field).not.toContain('forced-color-adjust');
     expect(slider).toMatch(
-      /@media \(forced-colors: none\) \{\s*\.setting-slider__input\.rp-as-route:not\(:focus\) \{\s*--knob: var\(--cds-text-secondary\);\s*\}\s*\}/,
+      new RegExp(
+        /@media \(forced-colors: none\) \{\s*\.setting-slider__input\.rp-as-route:not\(:focus\) \{\s*/.source +
+          /--knob: var\(--cds-text-secondary\);\s*\}\s*\}/.source,
+      ),
     );
   });
 });
