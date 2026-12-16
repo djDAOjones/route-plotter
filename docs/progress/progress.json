@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-16T05:07:48Z",
- "commit": "75037a3",
+ "asOf": "2026-12-16T13:05:28Z",
+ "commit": "ac1e33e",
  "summary": {
   "v4Items": 49,
   "v4Done": 30,
-  "v4InProgress": 1,
+  "v4InProgress": 2,
   "v4SignOff": 3,
-  "v4ToDo": 15,
-  "shipped": 100,
+  "v4ToDo": 14,
+  "shipped": 101,
   "open": 23
  },
  "phases": [
@@ -54,7 +54,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "MERGE-01",
@@ -99,7 +100,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "REFACTOR-01",
@@ -132,7 +134,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     }
    ]
   },
@@ -179,7 +182,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "STACK-02",
@@ -228,7 +232,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "PUB-01",
@@ -293,7 +298,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "STACK-03",
@@ -322,7 +328,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "STACK-04",
@@ -359,7 +366,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     }
    ]
   },
@@ -406,7 +414,8 @@
        "met": 3,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-01",
@@ -443,7 +452,8 @@
        "met": 3,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-02",
@@ -484,7 +494,8 @@
        "met": 4,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-03",
@@ -521,7 +532,8 @@
        "met": 4,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-04",
@@ -562,7 +574,8 @@
        "met": 4,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "PLAN-8",
@@ -570,7 +583,8 @@
      "status": "Done",
      "done": "2026-11-21",
      "since": null,
-     "criteria": null
+     "criteria": null,
+     "stages": null
     },
     {
      "id": "GATE-03",
@@ -603,7 +617,8 @@
        "met": 3,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "PLAN-9",
@@ -611,7 +626,8 @@
      "status": "Done",
      "done": "2026-11-24",
      "since": null,
-     "criteria": null
+     "criteria": null,
+     "stages": null
     },
     {
      "id": "CORE-05",
@@ -656,7 +672,8 @@
        "met": 4,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "GATE-05",
@@ -697,7 +714,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-06",
@@ -730,7 +748,8 @@
        "met": 4,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-17",
@@ -771,7 +790,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-16",
@@ -808,7 +828,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-13",
@@ -853,7 +874,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "GATE-06",
@@ -886,7 +908,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "GATE-04",
@@ -919,7 +942,8 @@
        "met": 3,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-15",
@@ -956,7 +980,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-14",
@@ -985,7 +1010,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-18",
@@ -1022,7 +1048,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "TST-18",
@@ -1051,7 +1078,8 @@
        "met": 0,
        "total": 0
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "DEF-102",
@@ -1076,7 +1104,8 @@
        "met": 2,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "REFACTOR-02",
@@ -1113,7 +1142,8 @@
        "met": 1,
        "total": 1
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-12",
@@ -1154,6 +1184,40 @@
        "met": 0,
        "total": 4
       }
+     },
+     "stages": {
+      "built": 5,
+      "total": 7,
+      "list": [
+       {
+        "text": "Stage 1: the route list and the points list",
+        "built": true
+       },
+       {
+        "text": "Stage 2: the shared choice and colour controls",
+        "built": true
+       },
+       {
+        "text": "Stage 3: the scene panel: background, timing and video export",
+        "built": true
+       },
+       {
+        "text": "Stage 4: the route panel: the line and the lead",
+        "built": true
+       },
+       {
+        "text": "Stage 5: the stop panel: marker, label and pause",
+        "built": true
+       },
+       {
+        "text": "Stage 6: reordering points along their route",
+        "built": false
+       },
+       {
+        "text": "Stage 7: the close: control count, end-to-end checks, records",
+        "built": false
+       }
+      ]
      }
     },
     {
@@ -1183,7 +1247,8 @@
        "met": 0,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-08",
@@ -1216,7 +1281,8 @@
        "met": 0,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-10",
@@ -1245,12 +1311,13 @@
        "met": 0,
        "total": 4
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-09",
      "name": "Autosave and recovery",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1278,6 +1345,24 @@
        "met": 0,
        "total": 4
       }
+     },
+     "stages": {
+      "built": 3,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: storage for saved sessions, kept apart from version 3's",
+        "built": true
+       },
+       {
+        "text": "Stage 2: every change saved automatically, pictures included",
+        "built": true
+       },
+       {
+        "text": "Stage 3: an unsaved session offered back when the editor opens",
+        "built": true
+       }
+      ]
      }
     }
    ]
@@ -1321,7 +1406,8 @@
        "met": 0,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-02",
@@ -1350,7 +1436,8 @@
        "met": 0,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-03",
@@ -1379,7 +1466,8 @@
        "met": 0,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-04",
@@ -1424,7 +1512,8 @@
        "met": 0,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "CORE-11",
@@ -1449,7 +1538,8 @@
        "met": 0,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-05",
@@ -1478,7 +1568,8 @@
        "met": 0,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-06",
@@ -1515,7 +1606,8 @@
        "met": 0,
        "total": 3
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-07",
@@ -1540,7 +1632,8 @@
        "met": 0,
        "total": 3
       }
-     }
+     },
+     "stages": null
     }
    ]
   },
@@ -1571,7 +1664,8 @@
        "met": 0,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "EX-01",
@@ -1600,7 +1694,8 @@
        "met": 0,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "A11Y-03",
@@ -1625,7 +1720,8 @@
        "met": 0,
        "total": 2
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "REV-03",
@@ -1650,7 +1746,8 @@
        "met": 0,
        "total": 0
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "REV-05",
@@ -1675,7 +1772,8 @@
        "met": 0,
        "total": 0
       }
-     }
+     },
+     "stages": null
     },
     {
      "id": "V40-01",
@@ -1716,13 +1814,20 @@
        "met": 0,
        "total": 0
       }
-     }
+     },
+     "stages": null
     }
    ]
   }
  ],
  "otherOpen": [],
  "otherWork": [
+  {
+   "name": "The progress page's stages",
+   "items": 1,
+   "started": "2026-12-16",
+   "finished": "2026-12-16"
+  },
   {
    "name": "The 5.1.0 trial",
    "items": 1,
@@ -2047,6 +2152,11 @@
    "date": "2026-12-14",
    "open": 23,
    "shipped": 100
+  },
+  {
+   "date": "2026-12-16",
+   "open": 23,
+   "shipped": 101
   }
  ]
 }

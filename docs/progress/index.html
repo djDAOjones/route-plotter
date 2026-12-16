@@ -32,7 +32,11 @@
 
     <section class="rp-section" aria-labelledby="items-heading">
       <h2 class="rp-h2" id="items-heading">Every v4 item</h2>
-      <p class="rp-note">Open an item's criteria to see what it must do to be done, each ticked once it is met. The standard build checks every item passes are counted in one line at the end.</p>
+      <p class="rp-note">
+        A large item is built in stages, and its bar counts the stages built. Open an item to see its stages,
+        each ticked once it is built and merged, and what it must do to be done, each criterion ticked once it
+        is met. The standard build checks every item passes are counted in one line at the end.
+      </p>
       <div class="rp-table-wrap">
         <table class="rp-table">
           <thead>
@@ -90,10 +94,23 @@
       <ul class="rp-list">
         <li>An item is one piece of work on the project backlog, such as a feature, a fix or a review. Items differ in size: the editor shell is one item, and so is a small defect fix.</li>
         <li>An item is done when it has been built, checked and merged into the main code.</li>
-        <li>"In progress" means the item is marked so on the backlog, or has its own branch of work open.</li>
+        <li>
+          "In progress" means the item is marked so on the backlog, has its own branch of work open, or has a
+          stage built.
+        </li>
         <li>"Needs sign-off" means the item waits on testing on real devices, such as an Android phone or a screen reader, or on the decision to declare v4.0.</li>
         <li>The chart counts everything on the backlog, including parked ideas.</li>
-        <li>Each item has acceptance criteria: what it must do to be done. A criterion is ticked once its work is merged or checked. The bar for an item in progress counts every criterion, build checks included. A done item counts all of its criteria met.</li>
+        <li>
+          Each item has acceptance criteria: what it must do to be done. A criterion is ticked once its work
+          is merged or checked. A done item counts all of its criteria met.
+        </li>
+        <li>
+          A large item is built in stages, each a piece of work merged into the main code on its own, and its
+          bar counts the stages built. Stages differ in size, so the bar is not a measure of the time left. A
+          criterion often needs several stages, so most are ticked near the end. All stages built does not
+          always mean an item is done: its acceptance criteria must also be met.
+        </li>
+        <li>The bar for an item in progress that has no stages counts its criteria met, build checks included.</li>
         <li>This page is rebuilt from the project's record each time the app is published. Item names are reworded in plain English from that record.</li>
       </ul>
     </details>
