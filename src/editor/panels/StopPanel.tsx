@@ -31,6 +31,8 @@ import {
 import type { Announce } from '../kit/announce';
 import { FieldAnnouncer } from '../kit/SettingField';
 import { pointName } from '../lists/listLogic';
+import { travelOrder } from '../../core/model/commands/order';
+import type { Route } from '../../core/model/scene';
 import type { Store } from '../store/store';
 import { focusAgain, focusHeldIn, routeShown } from './RoutePanel';
 import { stopFittedOf, type StopSection } from './stopSections';
@@ -65,36 +67,49 @@ interface Shown {
   readonly heading: string;
 }
 
-/** What the store holds that the panel reads: the routes and their points, and the selection. */
+/** What the store holds that the panel reads: the routes, their points, lines and lead's start, and the selection. */
 interface Held {
   readonly project: {
     readonly scene: {
-      readonly routes: readonly {
-        readonly id: string;
-        readonly points: readonly { readonly id: string; readonly kind: 'stop' | 'bend' }[];
-      }[];
+      readonly routes: readonly HeldRoute[];
     };
   };
   readonly selection: { readonly route: string | null; readonly points: readonly string[] };
 }
 
+/** A route as the panel reads it: its points' kinds, and its lines and lead's start for its travel order. */
+type HeldRoute = Pick<Route, 'id' | 'lines' | 'leadStart'> & {
+  readonly points: readonly { readonly id: string; readonly kind: 'stop' | 'bend' }[];
+};
+
+/** A route's points by their rows in the points list, the lead's travel order (CORE-12 stage 6), each route's kept
+ *  while the store keeps the route: the panel asks at every change the store tells of, a playback frame's too. */
+const ROWS = new WeakMap<HeldRoute, string[]>();
+function rowsOf(route: HeldRoute): string[] {
+  const kept = ROWS.get(route);
+  if (kept !== undefined) return kept;
+  const rows = travelOrder(route);
+  ROWS.set(route, rows);
+  return rows;
+}
+
 /**
  * What the panel shows for `state`: null with no route chosen; else the route, the stops among the points chosen
- * (bends left out) and the heading, "Every stop" with none, "Stop 2" for one (its place among the route's points, as
- * the points list names it), "3 stops" for more.
+ * (bends left out) and the heading, "Every stop" with none, "Stop 2" for one (its row in the points list, the lead's
+ * travel order, as the points list names it), "3 stops" for more.
  */
 export function stopsShown(state: Held): Shown | null {
   const route = routeShown(state);
   const held = state.project.scene.routes.find((each) => each.id === route);
   if (route === null || held === undefined) return null;
-  const places = new Map(held.points.map((point, at) => [point.id, { kind: point.kind, at }]));
-  const stops = state.selection.points.filter((id) => places.get(id)?.kind === 'stop');
+  const kinds = new Map(held.points.map((point) => [point.id, point.kind]));
+  const stops = state.selection.points.filter((id) => kinds.get(id) === 'stop');
   const [only] = stops;
   const heading =
     stops.length === 0
       ? EVERY_STOP
       : stops.length === 1 && only !== undefined
-        ? pointName('stop', places.get(only)?.at ?? 0, '')
+        ? pointName('stop', Math.max(0, rowsOf(held).indexOf(only)), '')
         : `${String(stops.length)} stops`;
   return { route, stops, heading };
 }

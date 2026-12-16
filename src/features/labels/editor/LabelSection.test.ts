@@ -11,6 +11,7 @@ import { newRoute, type IdSource } from '../../../core/model/scene';
 import { MIXED } from '../../../editor/kit/choices';
 import type { Result } from '../../../editor/kit/controls';
 import type { StopOrRoute } from '../../../editor/kit/stopControls';
+import { OKABE_ITO } from '../../../editor/kit/swatches';
 import { AS_ROUTE_OF } from '../../../editor/panels/stopLooks';
 import {
   acrossWords,
@@ -105,6 +106,12 @@ describe('what a stop’s empty label field draws, as the labels’ model reads 
     const { labels } = newRoute(counter('route')).settings;
     expect(TEXT_SWATCHES[0]).toEqual({ hex: labels.textColour, name: 'Near black' });
     expect(BACKGROUND_SWATCHES[0]).toEqual({ hex: labels.backgroundColour, name: 'White' });
+  });
+
+  it('Label text colour offers White after "Near black", for light text on a dark background (A88, CORE-12.48)', () => {
+    const { labels } = newRoute(counter('route')).settings;
+    const white = { hex: '#ffffff', name: 'White' };
+    expect(TEXT_SWATCHES).toEqual([{ hex: labels.textColour, name: 'Near black' }, white, ...OKABE_ITO]);
   });
 });
 

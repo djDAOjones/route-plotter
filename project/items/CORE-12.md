@@ -6,7 +6,7 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Acceptance criteria
 
-- [ ] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
+- [x] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
 - [ ] The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
 - [ ] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
 - [ ] The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
@@ -24,7 +24,7 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 - [x] Stage 3: the scene panel: background, timing and video export
 - [x] Stage 4: the route panel: the line and the lead
 - [x] Stage 5: the stop panel: marker, label and pause
-- [ ] Stage 6: reordering points along their route
+- [x] Stage 6: reordering points along their route
 - [ ] Stage 7: the close: control count, end-to-end checks, records
 
 Tick a stage in the commit that lands it on main.
@@ -33,12 +33,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-16
 
-Next step: stage 5b (Label) is built on the branch core-12/stage-5b by
-sub-chat 293, for drive 11 to land: Label's eight controls in the stop
-panel as the labels' own editor part, #261's plain faults mended, the cold
-review's mends, and its record (assumptions A88 to A91, for the owner's
-review). Then stage 6, which records D324. Stage 5a landed as `73d51b1`
-(#261); stage 4 is on main as `604a9c5`.
+Next step: stage 6 is built on the branch core-12/stage-6 by sub-chat 294,
+for drive 11 to land (the gate, the push, Codex's review); then stage 7, the
+close. Stage 5b landed as `75037a3` (#263); stage 5a as `73d51b1` (#261).
 
 Open question: None
 
@@ -243,8 +240,64 @@ Open question: None
   CORE-12.39, .40, .41, .45, .46 and .47, retired in that entry; #261's other
   limits, CORE-12.38, .42, .43 and .44, are not mended and stay wish lines.
   CORE-12.48: Label text colour offers Near black and the Okabe-Ito eight, so
-  on a dark Label background no light text is offered, and a v3 project's
-  white text, once changed, cannot be picked again (REVIEW-293, its second
+  on a dark Label background white text is not offered, only the eight's
+  lighter colours, such as yellow and sky blue (REVIEW-293, its second
   should-fix; `TEXT_SWATCHES` in `src/features/labels/editor/LabelSection.tsx`;
   CORE-12.A88). No criterion is ticked here: criterion 3 is met for Marker and
   Label in substance, left for the landing and Codex's review to judge.
+- 2026-12-16 — Stage 5b landed as `75037a3` (#263; Codex gpt-6-astra round 2
+  of 7: approve; CI passed). The owner accepted CORE-12.A88 to A91 and chose
+  White in Label's text colour for stage 6 (the decision of this date). His
+  word folded #263's round 1 limits and the decisions archive into stage 6's
+  first commit: the archive ran once, 51 live entries to 45; the new limits
+  are wishes CORE-12.49 to .57, the rest extending CORE-12.8, .9, .18, .22,
+  .23, .32 to .38 and .48. CORE-12.49: Label width reads "of the picture’s
+  width" (`widthWords`), but the drawing measures the video frame, which is
+  not the picture when the background is letterboxed or zoomed.
+  CORE-12.50: Opacity's readout rounds a stored value: a project holding
+  0.854 reads "85%" and keeps 0.854. CORE-12.51, retired here: the Note
+  above on CORE-12.48 said no light text is offered and that a v3 project's
+  white text could not be picked again; the eight hold yellow and sky blue,
+  and v4 opens no v3 project, so the Note is mended. CORE-12.52: the stop
+  panel's round trip (`src/editor/panels/stop.authorable.test.ts`) skips
+  Marker picture and the route-only Marker paths (Marker shows, the colour
+  that follows), so it covers less than every stop-panel control.
+  CORE-12.53: `project/a11y/coverage.json` leaves Label's four sliders'
+  pointer edits untested. CORE-12.54: 5b's §16.1 assessment (the decision
+  Stage 5b: Label in the stop panel) leaves question 8, whether duplication
+  is safer, unanswered. CORE-12.55: 5b added 26 lines over the house's 120
+  characters to `tests/a11y/project.mjs`, up to 183. CORE-12.56: the
+  landing's squash took the last commit's message, "Record-only" and
+  "Nothing in the app changes", not one for the whole change, so it gives
+  no What to try for Label's controls. CORE-12.57: the journey
+  route-panel-route-change failed once in main's Verify (run 49723831690,
+  attempt 1) on a tree that passed elsewhere: its 2.4.3 check found focus on
+  the panel's line after Undo took the route away; a check that does not
+  always give the same answer (the lane's
+  DRIVE-11-PROBE/verify-75037a3-attempt1-failure.txt).
+- 2026-12-16 — Stage 6 built by sub-chat 294 for drive 11, on the branch
+  core-12/stage-6 over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
+  Label's text colour, after "Near black"; CORE-12.48 retired), `998b5ec` and
+  `22c795e` (D324). D324, the owner's answer of 4 Dec 2026, word for word:
+  "Move along its route" (he first asked "what do you reccomend?", then chose
+  option A). The points list shows a route's points in travel order, each
+  named by its row, as the stop panel now names it; Alt with an arrow, a drag
+  along the run (by the grip on touch) or "Move point up" and "Move point
+  down" move the chosen point along its own run, one undo step, by
+  relabelling it with its run neighbour in the lines' ends, the lead's start
+  and the marks (`src/core/model/commands/order.ts`); a fork or join, or a
+  point beside one, does not move and the list says why. The route list's
+  press and drag moved unchanged into `src/editor/lists/rowPress.ts`, which
+  both lists use. Three journeys, point-order-by-keys,
+  point-move-refusal-said and point-order-by-pointer; six plants, each red
+  alone, in the lane's PROBE-294/plants. CORE-12.55 retired by `22c795e`
+  (the 26 long lines wrapped); CORE-12.54 retired by the decision of this
+  date, which answers §16.4's review after one wave and writes CORE-12.A92
+  to A95. Criterion 1 is ticked: the route list's half since stage 1, the
+  points list's now.
+- 2026-12-16 — Stage 6, Codex round 1 ("revise"): a join the lead reaches by
+  one arm only (`A → B ← C`) moved. Sub-chat 296 counts every line into and
+  out of a point, whatever the lead reaches, so it refuses as a join; a
+  property keeps every line from an unreached point where it was. The round's
+  named limits: the record's §16 note mended; CORE-12.58 to 61 written; the
+  move refusals' queue extends CORE-12.28.

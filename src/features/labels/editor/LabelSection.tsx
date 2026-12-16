@@ -75,9 +75,14 @@ export const LABEL_SIZE_WHOLE = 'A label is a whole number of pixels, such as 20
 
 /**
  * The text colour's swatches: the route's default first, named, as the head colour offers its near black, so a new
- * label's colour is a named swatch and not a bare hex; then the Okabe-Ito eight.
+ * label's colour is a named swatch and not a bare hex; then White, #ffffff as the background's, for light text on a
+ * dark background (CORE-12.A88, the owner's "Accept, White in next stage"); then the Okabe-Ito eight.
  */
-export const TEXT_SWATCHES: readonly Swatch[] = [{ hex: textColour.default, name: 'Near black' }, ...OKABE_ITO];
+export const TEXT_SWATCHES: readonly Swatch[] = [
+  { hex: textColour.default, name: 'Near black' },
+  { hex: '#ffffff', name: 'White' },
+  ...OKABE_ITO,
+];
 
 /** The background's swatches: the route's default, white, first and named; then the Okabe-Ito eight. */
 export const BACKGROUND_SWATCHES: readonly Swatch[] = [{ hex: backgroundColour.default, name: 'White' }, ...OKABE_ITO];

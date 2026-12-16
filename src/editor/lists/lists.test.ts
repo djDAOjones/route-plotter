@@ -1,11 +1,14 @@
 // CORE-12 stage 1: the route list's moves and the points list's selection, through the store as the page runs them.
+// Stage 6 (D324): the points list's travel order and its moves of a point along its run.
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
-import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
+import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
+import { runSpan, travelOrder } from '../../core/model/commands/order';
 import { createStore } from '../store/store';
 import { addRoute } from '../store/command';
 import { addPoint } from '../canvas/commands';
-import { moveRoute, renameStop, withStopLabel } from './commands';
+import { stopsShown } from '../panels/StopPanel';
+import { moveRoute, renameStop, reorderPoint, withStopLabel } from './commands';
 import { saveProject } from '../../adapters/io/save';
 import { decodeHeader } from '../../adapters/io/fixtures';
 import {
@@ -14,16 +17,27 @@ import {
   chooseRoute,
   clickSelect,
   dropPlace,
+  dropSteps,
   heldSaid,
   labelProblem,
   listChanged,
   moveOff,
   movedWords,
+  notMovedWords,
+  offRunWords,
   owe,
+  pointHeldSaid,
   pointKey,
+  pointMoveKey,
+  pointMoveOff,
+  pointMovedWords,
   pointName,
+  pointsChanged,
+  pointTabStop,
+  pressOrphaned,
   pressOwns,
   pressStands,
+  sameDrop,
   OWED_FOR,
   clickPointer,
   watchPress,
@@ -543,4 +557,211 @@ describe('a rename measured as it is written (round 1 of the count begun again)'
       labelProblem(100_001, 100_000),
     );
   }, 60_000);
+});
+
+/**
+ * A route whose saved order is not its travel order: A > B, then B forks to C > D and to E; X stands apart. Saved as
+ * X E D C B A, the lead reaches them A, B, C, D, E, then X.
+ */
+function forked() {
+  const ids = counter('f');
+  const scene = newScene(ids);
+  const named = (id: string, x: number) => ({ ...newPoint(ids, stop(x)), id });
+  const points = ['X', 'E', 'D', 'C', 'B', 'A'].map((id, i) => named(id, i / 10));
+  const lines = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['B', 'E']].map(([from = '', to = '']) => newLine(ids, from, to));
+  const route = { ...newRoute(ids), points, lines, leadStart: 'A' };
+  const project: Project = { scene: { ...scene, routes: [route] }, images: [] };
+  return { store: createStore({ project, nextId: counter('new') }), route: route.id };
+}
+
+const routeIn = (store: ReturnType<typeof forked>['store']) => {
+  const [route] = store.getState().project.scene.routes;
+  if (route === undefined) throw new Error('the project holds a route');
+  return route;
+};
+
+describe('moving a point along its route (stage 6, D324)', () => {
+  it('lists the points in travel order, named by row, and the stop panel names a point as the list does', () => {
+    const { store, route } = forked();
+    expect(travelOrder(routeIn(store))).toEqual(['A', 'B', 'C', 'D', 'E', 'X']);
+    // D is saved third but reached fourth: Stop 4 in the list and in the stop panel's heading alike.
+    expect(pointName('stop', travelOrder(routeIn(store)).indexOf('D'), '')).toBe('Stop 4');
+    store.select({ route, points: ['D'] });
+    expect(stopsShown(store.getState())?.heading).toBe('Stop 4');
+    // A Shift run follows the rows: from B to D takes in C, not the saved order's E.
+    const rows = travelOrder(routeIn(store));
+    expect(clickSelect({ route, points: ['B'] }, route, rows, 'D', { shift: true, command: false }).points).toEqual([
+      'B',
+      'C',
+      'D',
+    ]);
+  });
+
+  it('moves a point as one undo step, keeping the selection, and makes no step for no places', () => {
+    const { store, route } = forked();
+    store.select({ route, points: ['C'] });
+    const before = store.getState().project;
+    expect(store.dispatch(reorderPoint(route, 'C', 1))).toEqual({ ok: true, changed: true });
+    expect(travelOrder(routeIn(store))).toEqual(['A', 'B', 'D', 'C', 'E', 'X']);
+    expect(store.getState().selection).toEqual({ route, points: ['C'] });
+    expect(store.getState().undo).toBe('Move point along its route');
+    expect(store.undo().ok).toBe(true);
+    expect(store.getState().project).toBe(before);
+    expect(store.dispatch(reorderPoint(route, 'C', 0))).toEqual({ ok: true, changed: false });
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('refuses a move the run cannot take, with the core’s refusal, and makes no step', () => {
+    const { store, route } = forked();
+    const before = store.getState().project;
+    expect(store.dispatch(reorderPoint(route, 'B', 1))).toEqual({
+      ok: false,
+      refusal: { why: 'refused-order', refusal: { refused: 'branch', id: 'B', branch: 'fork' } },
+    });
+    expect(store.dispatch(reorderPoint(route, 'C', -1))).toEqual({
+      ok: false,
+      refusal: {
+        why: 'refused-order',
+        refusal: { refused: 'next-to-branch', id: 'B', side: 'before', branch: 'fork' },
+      },
+    });
+    expect(store.dispatch(reorderPoint(route, 'X', 1)).ok).toBe(false);
+    expect(store.dispatch(reorderPoint('gone', 'C', 1))).toEqual({
+      ok: false,
+      refusal: { why: 'missing', what: 'route gone' },
+    });
+    expect(store.getState().project).toBe(before);
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('says why a point did not move, and where a moved one is now, in the route list’s pattern', () => {
+    expect(notMovedWords('Stop 2', { refused: 'branch', id: 'B', branch: 'fork' })).toBe(
+      'Stop 2 not moved: it is a fork, where the route splits.',
+    );
+    expect(notMovedWords('Stop 3', { refused: 'next-to-branch', id: 'B', side: 'before', branch: 'join' })).toBe(
+      'Stop 3 not moved: the point before it is a join, where lines meet.',
+    );
+    expect(notMovedWords('Stop 1', { refused: 'end-of-run', id: 'A', side: 'before' })).toBe(
+      'Stop 1 not moved: it is the first point on its run.',
+    );
+    expect(notMovedWords('Bend 4', { refused: 'end-of-run', id: 'D', side: 'after' })).toBe(
+      'Bend 4 not moved: it is the last point on its run.',
+    );
+    expect(notMovedWords('Stop 6', { refused: 'not-reached', id: 'X' })).toBe(
+      'Stop 6 not moved: the lead does not reach it.',
+    );
+    expect(pointMovedWords('Stop 3, Market', -1, 'Stop 2')).toBe('Stop 3, Market moved up: now Stop 2.');
+    expect(pointMovedWords('Stop 1', 3, 'Stop 4')).toBe('Stop 1 moved down: now Stop 4.');
+    expect(pointsChanged).toBe('Point not moved: the points list changed during the drag');
+    expect(pointHeldSaid).toBe('Point not moved: a point is pressed or dragged. Release it first.');
+  });
+
+  it('moves by Alt with an arrow key, apart from the keys that focus and select', () => {
+    expect(pointMoveKey({ ...press, key: 'ArrowUp', alt: true })).toBe(-1);
+    expect(pointMoveKey({ ...press, key: 'ArrowDown', alt: true, shift: true })).toBe(1);
+    expect(pointMoveKey({ ...press, key: 'ArrowDown' })).toBeNull();
+    expect(pointMoveKey({ ...press, key: 'Home', alt: true })).toBeNull();
+    // pointKey still never moves a point: Alt is pointMoveKey's alone.
+    expect(pointKey({ ...press, key: 'ArrowUp', alt: true }, 1, 3)).toBeNull();
+  });
+
+  it('drops a point on a row of its own run, and nowhere else, which changes nothing', () => {
+    const { store, route } = forked();
+    const span = runSpan(routeIn(store), 'D');
+    expect(span.up).toEqual(['C']);
+    expect(dropSteps(span, 'D', 'C')).toBe(-1);
+    expect(dropSteps(span, 'D', 'D')).toBe(0);
+    for (const target of ['A', 'B', 'E', 'X']) expect(dropSteps(span, 'D', target)).toBeNull();
+    // A drop on its run moves it there in one step, as the drag's release does.
+    expect(store.dispatch(reorderPoint(route, 'D', dropSteps(span, 'D', 'C') ?? 0)).ok).toBe(true);
+    expect(travelOrder(routeIn(store))).toEqual(['A', 'B', 'D', 'C', 'E', 'X']);
+    expect(store.undo().ok).toBe(true);
+    // Off its run the list dispatches nothing and says why, or the rows it may take.
+    expect(offRunWords('Stop 4', span, 'Stop 3', 'Stop 4')).toBe(
+      'Stop 4 not moved: it moves only along its own run, from Stop 3 to Stop 4.',
+    );
+    expect(offRunWords('Stop 2', runSpan(routeIn(store), 'B'), 'Stop 2', 'Stop 2')).toBe(
+      'Stop 2 not moved: it is a fork, where the route splits.',
+    );
+    expect(offRunWords('Stop 5', runSpan(routeIn(store), 'E'), 'Stop 5', 'Stop 5')).toBe(
+      'Stop 5 not moved: the point before it is a fork, where the route splits, and it is the last point on its run.',
+    );
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('turns "Move point up" and "Move point down" off where the point cannot go, with none or several chosen, and ' +
+    'while a press is held, and says why', () => {
+    const { store } = forked();
+    const at = (id: string) => runSpan(routeIn(store), id);
+    expect(pointMoveOff(at('C'), 'Stop 3', 1)).toEqual({
+      up: true, down: false, why: 'Stop 3 cannot move up: the point before it is a fork, where the route splits.',
+    });
+    expect(pointMoveOff(at('D'), 'Stop 4', 1)).toEqual({
+      up: false, down: true, why: 'Stop 4 cannot move down: it is the last point on its run.',
+    });
+    expect(pointMoveOff(at('B'), 'Stop 2', 1)).toEqual({
+      up: true, down: true, why: 'Stop 2 cannot move: it is a fork, where the route splits.',
+    });
+    expect(pointMoveOff(at('X'), 'Stop 6', 1)).toEqual({
+      up: true, down: true, why: 'Stop 6 cannot move: the lead does not reach it.',
+    });
+    expect(pointMoveOff(at('E'), 'Stop 5', 1).why).toBe(
+      'Stop 5 cannot move up: the point before it is a fork, where the route splits; nor down: it is the last point ' +
+        'on its run.',
+    );
+    expect(pointMoveOff(null, 'Point', 0)).toEqual({ up: true, down: true, why: 'Select a point to move it.' });
+    expect(pointMoveOff(null, 'Point', 2)).toEqual({
+      up: true, down: true, why: 'Select one point to move it: these buttons move one at a time.',
+    });
+    expect(pointMoveOff(at('C'), 'Stop 3', 1, true)).toEqual({
+      up: true, down: true, why: 'A point is pressed or dragged, so these buttons are off until it is released.',
+    });
+    // A point in the middle of a run moves either way.
+    const chain = threeRoutes();
+    const first = chain.store.getState().project.scene.routes[0];
+    if (first === undefined) throw new Error('a route');
+    const joined = { ...first, lines: [newLine(counter('l'), chain.points[0], chain.points[1]),
+      newLine(counter('m'), chain.points[1], chain.points[2])] };
+    expect(pointMoveOff(runSpan(joined, chain.points[1]), 'Stop 2', 1)).toEqual({ up: false, down: false, why: null });
+    // Codex round 1 on stage 6: A > B < C, the lead never reaching C; B is a join all the same, and the list says so.
+    const met = { ...first, lines: [newLine(counter('n'), chain.points[0], chain.points[1]),
+      newLine(counter('o'), chain.points[2], chain.points[1])] };
+    expect(pointMoveOff(runSpan(met, chain.points[1]), 'Stop 2', 1)).toEqual({
+      up: true, down: true, why: 'Stop 2 cannot move: it is a join, where lines meet.',
+    });
+  });
+});
+
+describe('the cold review of stage 6', () => {
+  it('gives up a press whose row left the page, at its own pointer\'s event only (finding 1)', () => {
+    // Escape, or another route chosen, takes the points list's rows away under a held press: the row's own release
+    // and lost capture never come, so the document's are weighed.
+    const row = { isConnected: true };
+    expect(pressOrphaned({ pointer: 1, row }, 1)).toBe(false);
+    row.isConnected = false;
+    expect(pressOrphaned({ pointer: 1, row }, 1)).toBe(true);
+    expect(pressOrphaned({ pointer: 1, row }, 2)).toBe(false);
+    expect(pressOrphaned(null, 1)).toBe(false);
+  });
+
+  it('keeps the points list\'s tab stop on the point, not its row (finding 2)', () => {
+    // C focused on row 3, then moved down by "Move point down" with focus on the button: Shift+Tab comes back to C.
+    const moved = ['A', 'B', 'D', 'C'];
+    expect(pointTabStop(moved, { id: 'C', index: 2 })).toBe(3);
+    expect(pointTabStop(['A', 'B', 'C', 'D'], { id: 'C', index: 2 })).toBe(2);
+    // The point gone (an Undo of Add point, a delete): the row it was on, or the last; none focused yet, the first.
+    expect(pointTabStop(['A', 'B', 'D'], { id: 'C', index: 2 })).toBe(2);
+    expect(pointTabStop(['A', 'B'], { id: 'C', index: 2 })).toBe(1);
+    expect(pointTabStop([], { id: 'C', index: 2 })).toBe(0);
+    expect(pointTabStop(moved, null)).toBe(0);
+  });
+
+  it('knows a drag\'s move that lands where the last did, so it draws nothing again (finding 3)', () => {
+    expect(sameDrop({ to: 1, edge: 'bottom' }, { to: 1, edge: 'bottom' })).toBe(true);
+    expect(sameDrop({ to: 1, edge: 'bottom' }, { to: 2, edge: 'bottom' })).toBe(false);
+    expect(sameDrop({ to: 1, edge: null }, { to: 1, edge: 'top' })).toBe(false);
+    expect(sameDrop(null, null)).toBe(true);
+    expect(sameDrop(null, { to: 0, edge: null })).toBe(false);
+    expect(sameDrop({ to: 0, edge: null }, null)).toBe(false);
+  });
 });
