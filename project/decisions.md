@@ -65,7 +65,12 @@ journeys point-order-by-keys, point-move-refusal-said and
 point-order-by-pointer; coverage.json's pointer gestures; CORE-12.55's long
 lines wrapped). The lines keep their ids, directions, speeds and saved order,
 so the walk keeps its shape; a refused move gives back the same route. Six
-plants, each red alone, are in the lane's `PROBE-294/plants/`.
+plants, each red alone, are in the lane's `PROBE-294/plants/`. Codex's
+first round on the pull request found a join missed where the lead reaches
+one arm only (`A → B ← C`, the lead from A): sub-chat 296 counts every line
+into and out of a point, whatever the lead reaches, so that join, and a line
+from an unreached point into the lead's start, refuse as a join (a plant, red
+alone, in the lane's `PROBE-296/plants/`).
 The abstraction plan's §16.4 asks for a review after one wave, which 5b's
 entry left to stage 6: stage 6 gave 5a's and 5b's `ResetToRoute`, `asRoute`,
 `resets()` and `stopFittedOf` no new caller, flag or special case (the stop
@@ -84,9 +89,13 @@ lines; a list keeps only what a drop does; it reads the store only to see the
 project unchanged; its decisions are `listLogic.ts`'s, tested alone in
 `lists.test.ts`, the hook itself only in the browser journeys, half a "no";
 two consumers, the route and points lists; duplication is not safer, since a
-copy would miss the next round's fix; seven options and four returns over 250
+copy would miss the next round's fix; eight options and four returns over 250
 lines; no flags, the points' touch grip being the stylesheet's; named for a
-row's press. It earns its place: half a "no", none of §16.2's signs.
+row's press. It earns its place: half a "no", none of §16.2's signs. The
+model's `travelOrder` and `runSpan` (`order.ts`), a second shared
+abstraction, answer §16.1 alike: one concept, a point's place in the lead's
+travel; the points list, its logic and the stop panel consume them; pure,
+tested alone in `order.test.ts`; no flags; none of §16.2's signs.
 **Assumption:** CORE-12.A92 — travel order is the lead's first reach then
 unreached points in saved order, and a point's list name ("Stop 3") is its
 row, in the list and the stop panel — undo: name by saved order

@@ -2,13 +2,13 @@
 // route", option A of the plan), keeping v3's meaning (DEF-54, DEF-55, DEF-73). A route is a graph, so a point's place
 // in the list is its place in the lead's travel, never its place in `points`. A run is a stretch of the lead's walk
 // with no fork or join inside it; a point on one swaps places with its neighbour there, and a fork or a join stays
-// where it is, as does every run that leaves or meets it. The swap relabels the two points in every line, in the
-// lead's start and in the marks, so each line keeps its id, place in `lines`, direction and speed, and each point its
-// own place on the picture and its settings: the route is drawn through the moved point's place one stop sooner or
-// later. A relabelling keeps the graph's shape, so the walk is the same walk with the two names swapped. Pure, as
-// graph.ts's edits are: a move the route cannot take gives back an `OrderRefusal`, and a move of no places gives back
-// the same route.
-import { leadWalk, waysOut } from '../../timing/walk';
+// where it is, as does every run that leaves or meets it, the lead reaching it or not. The swap relabels the two
+// points in every line, in the lead's start and in the marks, so each line keeps its id, place in `lines`, direction
+// and speed, and each point its own place on the picture and its settings: the route is drawn through the moved
+// point's place one stop sooner or later. A relabelling keeps the graph's shape, so the walk is the same walk with the
+// two names swapped. Pure, as graph.ts's edits are: a move the route cannot take gives back an `OrderRefusal`, and a
+// move of no places gives back the same route.
+import { leadWalk } from '../../timing/walk';
 import type { Route } from '../scene';
 
 /** A point where the route splits (a fork) or where lines meet (a join). */
@@ -37,13 +37,14 @@ export const isOrderRefusal = (result: Route | OrderRefusal): result is OrderRef
 
 type WalkedLine = ReturnType<typeof leadWalk>['walked'][number];
 
-/** What a move reads of a route once: the walked lines into and out of each point, and the lines touching each. */
+/** What a move reads of a route once: the walked lines into and out of each point, and how many of all the route's
+ *  lines come into and go out of each. */
 interface Runs {
   readonly route: Route;
-  readonly joins: ReadonlySet<string>;
   readonly into: ReadonlyMap<string, readonly WalkedLine[]>;
   readonly outOf: ReadonlyMap<string, readonly WalkedLine[]>;
-  readonly touched: ReadonlyMap<string, number>;
+  readonly entering: ReadonlyMap<string, number>;
+  readonly leaving: ReadonlyMap<string, number>;
 }
 
 function readRuns(route: Route): Runs {
@@ -59,26 +60,46 @@ function readRuns(route: Route): Runs {
     push(outOf, line.from, line);
     push(into, line.to, line);
   }
-  const touched = new Map<string, number>();
+  // Every line has a way it runs, whether or not the lead walks it (Codex round 1 on stage 6: a join one of whose arms
+  // the lead never reaches is a join still): a walked line the way the lead walks it; a one-way line its own way; a
+  // two-way line the lead leaves out closes a loop, so it runs back from the point the lead reached later to the one
+  // it reached sooner, as a one-way loop's closing line does. A two-way line with an end the lead never reaches has
+  // neither end reached (the lead would walk it from the one it reached), so its way changes no move.
+  const reachedAt = new Map<string, number>();
+  if (route.leadStart !== null) reachedAt.set(route.leadStart, 0);
+  for (const line of walk.walked) if (!reachedAt.has(line.to)) reachedAt.set(line.to, reachedAt.size);
+  const walkedIds = new Set(walk.walked.map((line) => line.lineId));
+  const entering = new Map<string, number>();
+  const leaving = new Map<string, number>();
+  const runs = (from: string, to: string) => {
+    leaving.set(from, (leaving.get(from) ?? 0) + 1);
+    entering.set(to, (entering.get(to) ?? 0) + 1);
+  };
+  for (const line of walk.walked) runs(line.from, line.to);
   for (const line of route.lines) {
-    for (const end of [line.from, line.to]) touched.set(end, (touched.get(end) ?? 0) + 1);
+    if (walkedIds.has(line.id)) continue;
+    const later = (reachedAt.get(line.from) ?? -1) > (reachedAt.get(line.to) ?? -1);
+    if (line.direction === 'both ways' && !later) runs(line.to, line.from);
+    else runs(line.from, line.to);
   }
-  return { route, joins: walk.joins, into, outOf, touched };
+  // The lead comes into its start too, from nowhere on the route: so a line from a point it never reaches meets the
+  // start as a join. A loop's closing line into the start, from a point the lead reaches, closes the run on itself.
+  const start = route.leadStart;
+  const outsider = (line: Route['lines'][number]) => line.to === start && !reachedAt.has(line.from);
+  if (start !== null && route.lines.some(outsider)) entering.set(start, (entering.get(start) ?? 0) + 1);
+  return { route, into, outOf, entering, leaving };
 }
 
 /**
- * Whether a point is a fork or a join, or neither. Two walked lines leaving it make a fork, two entering it a join. A
- * point three lines or more touch is a branch too, though the lead walks only two of them (a loop's closing line, or a
- * line the lead cannot reach): a fork where two or more ways lead on from it, besides the line the lead came in by;
- * else a join, where the others meet it.
+ * Whether a point is a fork or a join, or neither, by the route's shape, whatever the lead reaches: two of the route's
+ * lines going out of it make a fork, else two coming into it a join (each line running the way Runs says). So a point
+ * a loop's closing line meets, or a line from a point the lead never reaches, is a branch, though the lead walks one
+ * line into it and one out.
  */
 function branchOf(runs: Runs, id: string): Branch | null {
-  if ((runs.outOf.get(id)?.length ?? 0) >= 2) return 'fork';
-  if (runs.joins.has(id)) return 'join';
-  if ((runs.touched.get(id) ?? 0) < 3) return null;
-  const cameBy = runs.into.get(id)?.[0]?.lineId;
-  const onward = (waysOut(runs.route.lines).get(id) ?? []).filter((way) => way.lineId !== cameBy);
-  return onward.length >= 2 ? 'fork' : 'join';
+  if ((runs.leaving.get(id) ?? 0) >= 2) return 'fork';
+  if ((runs.entering.get(id) ?? 0) >= 2) return 'join';
+  return null;
 }
 
 /** The point next to `id` on its run on `side`: the one walked line's other end, if there is one. */

@@ -723,6 +723,12 @@ describe('moving a point along its route (stage 6, D324)', () => {
     const joined = { ...first, lines: [newLine(counter('l'), chain.points[0], chain.points[1]),
       newLine(counter('m'), chain.points[1], chain.points[2])] };
     expect(pointMoveOff(runSpan(joined, chain.points[1]), 'Stop 2', 1)).toEqual({ up: false, down: false, why: null });
+    // Codex round 1 on stage 6: A > B < C, the lead never reaching C; B is a join all the same, and the list says so.
+    const met = { ...first, lines: [newLine(counter('n'), chain.points[0], chain.points[1]),
+      newLine(counter('o'), chain.points[2], chain.points[1])] };
+    expect(pointMoveOff(runSpan(met, chain.points[1]), 'Stop 2', 1)).toEqual({
+      up: true, down: true, why: 'Stop 2 cannot move: it is a join, where lines meet.',
+    });
   });
 });
 

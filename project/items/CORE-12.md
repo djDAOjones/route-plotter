@@ -295,3 +295,9 @@ Open question: None
   date, which answers §16.4's review after one wave and writes CORE-12.A92
   to A95. Criterion 1 is ticked: the route list's half since stage 1, the
   points list's now.
+- 2026-12-16 — Stage 6, Codex round 1 ("revise"): a join the lead reaches by
+  one arm only (`A → B ← C`) moved. Sub-chat 296 counts every line into and
+  out of a point, whatever the lead reaches, so it refuses as a join; a
+  property keeps every line from an unreached point where it was. The round's
+  named limits: the record's §16 note mended; CORE-12.58 to 61 written; the
+  move refusals' queue extends CORE-12.28.

@@ -172,3 +172,7 @@
 - CORE-12.53 — Label slider pointer use untested — (from: CORE-12, 2026-12-16)
 - CORE-12.56 — Squash title from last commit only — (from: CORE-12, 2026-12-16)
 - CORE-12.57 — Route-change journey flaky, 2.4.3 — (from: CORE-12, 2026-12-16)
+- CORE-12.58 — Points list keeps all run spans — (from: CORE-12, 2026-12-16)
+- CORE-12.59 — Row press: no touch-origin filter — (from: CORE-12, 2026-12-16)
+- CORE-12.60 — Touch grip has no 44×44 target — (from: CORE-12, 2026-12-16)
+- CORE-12.61 — Archive index lines pass 80 chars — (from: CORE-12, 2026-12-16)

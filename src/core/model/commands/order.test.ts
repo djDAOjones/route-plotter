@@ -1,7 +1,8 @@
 // CORE-12 stage 6: a point moved along its own run (D324, "Move along its route"). Each move is tested on a route
 // drawn by name, as editing.test.ts draws them: a chain both ways, a fork's run and a join's staying where they are, a
 // loop, two-way lines and a point the lead never reaches; a move of several places against the single moves it
-// stands for; and, as a property, any move on any route keeps the walk's shape and a scene checkScene accepts.
+// stands for; and, as a property, any move on any route keeps the walk's shape and a scene checkScene accepts, and
+// leaves every line from a point the lead never reaches where it was.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkScene, newRoute, newScene, type IdSource, type Route } from '../scene';
@@ -180,6 +181,37 @@ describe('a fork’s run stays where it was', () => {
     const back = drawn('A B C D', ['A>B', 'B>C', 'C>D', 'B>A']);
     expect(movePointAlong(back, 'B', 1)).toEqual({ refused: 'branch', id: 'B', branch: 'fork' });
   });
+
+  it('counts every line into a point, whatever the lead reaches: a join with one arm the lead never walks', () => {
+    // Codex round 1 on stage 6: A > B < C, the lead starting at A, never reaches C; B is still a join, and C's line
+    // must stay at B's place rather than follow it.
+    const join = drawn('A B C', ['A>B', 'C>B']);
+    expect(checked(join)).toBe(true);
+    expect(movePointAlong(join, 'B', -1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
+    expect(movePointAlong(join, 'B', 1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
+    expect(movePointAlong(join, 'A', 1)).toEqual({ refused: 'next-to-branch', id: 'B', side: 'after', branch: 'join' });
+    // The same where the lead comes to the join over a two-way line, and where the unreached arm meets its start.
+    const twoWay = drawn('A B C', ['A>B', 'B=C'], 'C');
+    expect(movePointAlong(twoWay, 'B', -1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
+    const atStart = drawn('A B C', ['A>B', 'C>A']);
+    expect(movePointAlong(atStart, 'A', 1)).toEqual({ refused: 'branch', id: 'A', branch: 'join' });
+  });
+
+  it('refuses a fork, its mirror A < B > C, and the points next to it', () => {
+    const fork = drawn('A B C', ['B>A', 'B>C'], 'B');
+    expect(movePointAlong(fork, 'B', 1)).toEqual({ refused: 'branch', id: 'B', branch: 'fork' });
+    expect(movePointAlong(fork, 'A', -1)).toEqual({
+      refused: 'next-to-branch', id: 'B', side: 'before', branch: 'fork',
+    });
+    expect(movePointAlong(fork, 'C', -1)).toEqual({
+      refused: 'next-to-branch', id: 'B', side: 'before', branch: 'fork',
+    });
+  });
+
+  it('lets a loop’s closing line follow its ends, one way or both ways', () => {
+    const loop = drawn('A B C', ['A=B', 'B=C', 'C=A']);
+    expect(shape(done(movePointAlong(loop, 'C', -1)))).toEqual(['l1:A=C', 'l2:C=B', 'l3:B=A']);
+  });
 });
 
 describe('loops and two-way lines', () => {
@@ -292,6 +324,12 @@ describe('a move, as a property', () => {
         // The point stands `steps` rows from where it stood, the points' own order and fields untouched.
         expect(travelOrder(result).indexOf(id) - travelOrder(route).indexOf(id)).toBe(steps);
         expect(result.points).toBe(route.points);
+        // A line from a point the lead never reaches keeps both its ends: no arm the lead does not walk moves (Codex
+        // round 1 on stage 6).
+        const leadReaches = new Set([route.leadStart, ...was.walked.map((line) => line.to)]);
+        route.lines.forEach((line, i) => {
+          if (!leadReaches.has(line.from)) expect(result.lines[i]).toBe(line);
+        });
       }),
       // GATE-06's lesson: an example of each refusal and of a move runs first, so the reach checks below hold whatever
       // the random runs draw; fast-check counts them among numRuns.
@@ -303,6 +341,7 @@ describe('a move, as a property', () => {
           [drawn('A B C', ['A>B', 'A>C']), 0, 1],
           [drawn('A B C', ['A>B', 'A>C']), 1, -1],
           [drawn('A B C', ['A>B']), 2, 1],
+          [drawn('A B C', ['A>B', 'C>B']), 1, -1],
         ],
       },
     );
