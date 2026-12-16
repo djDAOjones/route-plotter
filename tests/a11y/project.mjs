@@ -1417,6 +1417,46 @@ const routesFile = async (name, mod) => {
     name, mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' })
   };
 };
+// CORE-12 stage 6 (D324, the owner's "Move along its route"): the points list moves the one chosen point along its
+// own run. FORKED is Route 1 of the journeys' project with a second route (routesFile) made eight stops labelled A to
+// H: A > B > C > D, then D forks to E > F and to G > H, the lead from A. In travel order A, B and C stand on one run,
+// D is the fork, E and F on one of its runs, G and H on the other; each row is named by its place and its label.
+const FORKED = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const MOVE_POINT_UP = '#move-point-up';
+const MOVE_POINT_DOWN = '#move-point-down';
+// The points list's rows as `pointRows` reads them for an order of labels, the row `at` chosen.
+const forkedRows = (order, at = -1) => order.map((l, i) => `Stop ${i + 1}, ${l}${i === at ? ' [selected]' : ''}`);
+// `order` with the labels at rows `i` and `j` swapped: a move of one place.
+const swapped = (order, i, j) => order.map((l, n) => (n === i ? order[j] : n === j ? order[i] : l));
+// Opens FORKED on a fresh page, as stop-panel-pause-refused opens its project, and chooses Route 1 by a press on its
+// row: true once the points list reads its eight rows, none chosen, and the status region is quiet.
+const openForked = async (page) => {
+  const file = await routesFile('forked.zip', (golden) => {
+    const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
+    const at = { A: [0.1, 0.5], B: [0.2, 0.5], C: [0.3, 0.5], D: [0.4, 0.5], E: [0.55, 0.3], F: [0.7, 0.3],
+      G: [0.55, 0.7], H: [0.7, 0.7] };
+    route.points = FORKED.map((l) => ({ ...stop, id: `golden-${l}`, x: at[l][0], y: at[l][1], label: l }));
+    route.lines = ['AB', 'BC', 'CD', 'DE', 'EF', 'DG', 'GH'].map(([f, t]) => ({ ...line, id: `golden-${f}${t}`,
+      from: `golden-${f}`, to: `golden-${t}` }));
+    route.leadStart = 'golden-A';
+  });
+  if (!((await choose(page, file)) && (await saysOpened(page)) && (await quiet(page)))) return false;
+  await page.locator(ROUTE_OPTION).first().click();
+  const rows = await page.waitForFunction((s) => document.querySelectorAll(s).length === 8, POINT_OPTION,
+    { timeout: 3000 }).then(() => true, () => false);
+  return rows && JSON.stringify(await pointRows(page)) === JSON.stringify(forkedRows(FORKED)) && quiet(page);
+};
+// "Move point up" and "Move point down": each off or on, and the visible words that describe it (moveButtons's way).
+const pointButtons = (page) => page.evaluate(([u, d]) => Object.fromEntries([['up', u], ['down', d]].map(([k, sel]) => {
+  const e = document.querySelector(sel), id = e?.getAttribute('aria-describedby');
+  const why = id ? document.getElementById(id) : null;
+  const shown = why && why.getBoundingClientRect().height > 0 ? (why.textContent ?? '').trim() : '';
+  return [k, { off: !!e?.disabled, why: shown }];
+})), [MOVE_POINT_UP, MOVE_POINT_DOWN]);
+// Whether focus comes to points list row `i` within two seconds.
+const onPointRow = (page, i) => page.waitForFunction(
+  ([s, n]) => document.activeElement === document.querySelectorAll(s)[n], [POINT_OPTION, i], { timeout: 2000 },
+).then(() => true, () => false);
 // Where focus is, as the route panel journeys name it: the page, the group "Route settings", a control by its id, or a
 // swatch by its name (a radio has no id; an ARIA radio since PROBE-282, named by its aria-label or its words), with
 // whether it is inside the route panel.
@@ -1531,7 +1571,8 @@ const LABEL_BACKGROUND_SWATCHES = ['White', ...ROUTE_SWATCHES];
 const LABEL_HEX = { ...SWATCH_HEX, 'Near black': '#1a1a1a', White: '#ffffff' };
 const stopSlider = (label, [start, end], value, whose) => [words(`${label} ${start}`),
   lines(`- slider "${label}": "${value}"`), words(end),
-  ...(whose === 'mixed' ? [lines('- paragraph: Mixed')] : whose === 'as route' ? [lines(`- paragraph: ${AS_ROUTE}`)] : []),
+  ...(whose === 'mixed' ? [lines('- paragraph: Mixed')]
+    : whose === 'as route' ? [lines(`- paragraph: ${AS_ROUTE}`)] : []),
   ...afterStop(label, whose === 'as route' ? 'route' : whose)];
 const labelColour = (label, all, picked, whose) => [words(label), lines(`- radiogroup "${label}":`,
   ...all.map((n) => `  - radio "${n}"${n === picked && whose !== 'mixed' ? ' [checked]' : ''}`),
@@ -1783,12 +1824,15 @@ const describedAsRoute = (page, sel) => page.locator(sel).first().evaluate((e) =
 // Enter on it takes the stop back to the route's Fade in, "As route" again, the button gone, focus handed to Label,
 // never the page, and "Label reset to route" said in the status region. Throws naming each shortfall.
 const labelResetKept = async (page) => {
-  const wrong = [], label = page.locator('#stop-label-appearance'), reset = page.locator('#stop-label-appearance-reset');
+  const wrong = [], label = page.locator('#stop-label-appearance');
+  const reset = page.locator('#stop-label-appearance-reset');
   if (!(await describedAsRoute(page, '#stop-label-appearance')) || await reset.count())
     wrong.push('Label on a new route\'s stop is not described by "As route", or has a Reset');
   await label.focus(); await page.keyboard.press('o'); await twoFrames(page);
-  if (await label.inputValue() !== 'off' || !(await reset.count()) || await describedAsRoute(page, '#stop-label-appearance'))
-    wrong.push(`"o" on Label left it ${await label.inputValue()}, its Reset ${await reset.count() ? 'drawn' : 'not drawn'}`);
+  if (await label.inputValue() !== 'off' || !(await reset.count())
+    || await describedAsRoute(page, '#stop-label-appearance'))
+    wrong.push(`"o" on Label left it ${await label.inputValue()}, its Reset `
+      + `${await reset.count() ? 'drawn' : 'not drawn'}`);
   await page.keyboard.press('Tab');
   const next = await stopFocus(page);
   if (next !== 'stop-label-appearance-reset' && next !== 'Reset to route (Label)')
@@ -1796,20 +1840,22 @@ const labelResetKept = async (page) => {
   await page.keyboard.press('Enter');
   const focus = await stopFocusComes(page, 'stop-label-appearance');
   const heard = await comesToWords(page, 'Label reset to route');
-  if (await label.inputValue() !== 'fade in' || await reset.count() || !(await describedAsRoute(page, '#stop-label-appearance')))
-    wrong.push(`Enter on Label's Reset to route left it ${await label.inputValue()}, not the route's Fade in "As route"`);
+  if (await label.inputValue() !== 'fade in' || await reset.count()
+    || !(await describedAsRoute(page, '#stop-label-appearance')))
+    wrong.push(`Enter on Label's Reset to route left it ${await label.inputValue()}, not the route's Fade in `
+      + '"As route"');
   if (focus !== 'stop-label-appearance' || !heard)
     wrong.push(`after Label's Reset focus was on ${focus}${heard ? '' : ', and "Label reset to route" was not said'}`);
   if (!(await quiet(page))) wrong.push('the status region did not come back to empty');
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
-// Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's
-// button closes it and Enter opens it again, focus kept there; Tab from it meets Marker's two and then Label's seven in
+// Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's button
+// closes it and Enter opens it again, focus kept there; Tab from it meets Marker's two and then Label's seven in
 // reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
-// 7:1 or more at rest and hovered; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as its
-// description, the field marked aria-invalid with the text and focus kept, and Escape gives back 16. Worked under each
-// adaptation, 320 px wide among them. Throws naming each shortfall.
+// 7:1 or more at rest and hovered; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as
+// its description, the field marked aria-invalid with the text and focus kept, and Escape gives back 16. Worked under
+// each adaptation, 320 px wide among them. Throws naming each shortfall.
 const LABEL_SIZE_RANGE = 'A label is 16 to 48 pixels.';
 const labelMoreKept = async (page) => {
   const more = page.locator('#stop-more'), wrong = [];
@@ -1819,7 +1865,9 @@ const labelMoreKept = async (page) => {
   if (await stopFocus(page) !== 'stop-more' || !(await page.locator('#stop-label-size').count()))
     wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}, Label size not shown`);
   const met = [];
-  for (let i = 0; i < 2 + LABEL_MORE_IDS.length; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
+  for (let i = 0; i < 2 + LABEL_MORE_IDS.length; i++) {
+    await page.keyboard.press('Tab'); met.push(await stopFocus(page));
+  }
   const want = ['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS];
   if (met.join() !== want.join()) wrong.push(`Tab from More met ${met.join(', ')}, not ${want.join(', ')}`);
   for (const id of LABEL_MORE_IDS)
@@ -1839,13 +1887,18 @@ const labelMoreKept = async (page) => {
   await page.keyboard.press('Enter'); await twoFrames(page);
   const at = await size.evaluate((e) => ({
     value: e.value, invalid: e.getAttribute('aria-invalid'), focused: document.activeElement === e,
-    described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
-    shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
+    described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/)
+      .map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
+    shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')]
+      .filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
   }));
-  if (at.value !== '49' || at.invalid !== 'true' || !at.focused || at.shown !== LABEL_SIZE_RANGE || !at.described.includes(LABEL_SIZE_RANGE))
-    wrong.push(`49 in Label size read ${JSON.stringify(at)}: not refused with "${LABEL_SIZE_RANGE}" shown and described`);
+  if (at.value !== '49' || at.invalid !== 'true' || !at.focused || at.shown !== LABEL_SIZE_RANGE
+    || !at.described.includes(LABEL_SIZE_RANGE))
+    wrong.push(`49 in Label size read ${JSON.stringify(at)}: not refused with "${LABEL_SIZE_RANGE}" shown `
+      + 'and described');
   await page.keyboard.press('Escape'); await twoFrames(page);
-  if (await size.inputValue() !== '16') wrong.push(`Escape after 49 left Label size ${await size.inputValue()}, not 16`);
+  if (await size.inputValue() !== '16')
+    wrong.push(`Escape after 49 left Label size ${await size.inputValue()}, not 16`);
   await quiet(page);
   if (wrong.length) throw new Error(wrong.join('; '));
   return panelSeenOk(page, ['stop-more', ...LABEL_MORE_IDS]);
@@ -4243,7 +4296,8 @@ const PROJECT = {
     // stop-panel-more: More stop settings opened by Enter on its button; its keep function works it by its keys under
     // each adaptation, at 320 px wide among them (reflow).
     stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size and Marker turns, and Label\'s '
-      + 'seven (stage 5b)', stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
+      + 'seven (stage 5b)', stopOpened({ keys: [['#stop-more', 'Enter']] }),
+      stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
       [...STOP_IDS, 'stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS], {
         name: 'close More stop settings by Space',
         run: async ({ page }) => { await page.locator('#stop-more').focus(); await page.keyboard.press('Space'); },
@@ -4253,23 +4307,26 @@ const PROJECT = {
       }, '#stop-label-background .rp-swatch:nth-child(n+2)', [{
         name: 'More by its keys: Space closes it, Enter opens it, focus kept; Tab meets its two controls',
         run: ({ page }) => moreByKeys(page) }]),
-    // CORE-12 stage 5b: Label's states (DESIGN-289, section 5). stop-panel-label: Label in the first view, "As route" on
-    // a new route's stop, its Reset by the keyboard and focus handed back (CORE-12.A61, A62), worked under each
+    // CORE-12 stage 5b: Label's states (DESIGN-289, section 5). stop-panel-label: Label in the first view, "As route"
+    // on a new route's stop, its Reset by the keyboard and focus handed back (CORE-12.A61, A62), worked under each
     // adaptation. stop-panel-label-more: More opened by Enter, Label's seven in it, each "As route", Label size's faint
     // value at 7:1 and its refusal shown, worked under each adaptation, 320 px wide among them; each with the states'
     // own checks (contrast at 7:1, targets of 44 px, reflow, forced colours, text spacing).
     stopPanelState('stop-panel-label', 'Stop 2 of a new route, Label "As route": Off picked by its letter, Reset to '
-      + 'route under it by Enter, focus handed back to Label', stopOpened(), stopTree('Stop 2', newStopTokens()), STOP_IDS, {
+      + 'route under it by Enter, focus handed back to Label', stopOpened(), stopTree('Stop 2', newStopTokens()),
+      STOP_IDS, {
         name: 'pick "Off" on Label by its letter',
-        run: async ({ page }) => { await page.locator('#stop-label-appearance').focus(); await page.keyboard.press('o'); },
+        run: async ({ page }) => {
+          await page.locator('#stop-label-appearance').focus(); await page.keyboard.press('o');
+        },
         snapshot: stopStated(stopTree('Stop 2', [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
           stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Off', 'own'),
           stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore()])).join('\n'),
         // The first view's Label is a choice with no swatches, so this state's share of the swatches the state-cue
         // check measures is Marker colour's last; Label's own are measured in More (stop-panel-more, -label-more).
       }, '#stop-marker-colour .rp-swatch:nth-child(n+8)', [{
-        name: 'Label by its keys: "As route", then Off, its Reset next in the Tab order, Enter on it gives back Fade in, '
-          + 'focus handed to Label and "Label reset to route" said',
+        name: 'Label by its keys: "As route", then Off, its Reset next in the Tab order, Enter on it gives back '
+          + 'Fade in, focus handed to Label and "Label reset to route" said',
         run: ({ page }) => labelResetKept(page) }]),
     stopPanelState('stop-panel-label-more', 'More stop settings open by Enter: Label\'s seven, each "As route"',
       stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
@@ -11431,7 +11488,8 @@ const PROJECT = {
       // stop-panel-label-more opened (Stop 2 of a new route, More open). 49 entered in Label size (pixels): refused
       // where made, the field keeping the text, marked aria-invalid, "A label is 16 to 48 pixels." under it and its
       // description, focus kept, said once in the status region; Escape gives back 16. Then 20.5: refused the same way
-      // with "A label is a whole number of pixels, such as 20." Nothing is set (16 after each Escape, "As route" still).
+      // with "A label is a whole number of pixels, such as 20." Nothing is set (16 after each Escape, "As route"
+      // still).
       name: 'stop-panel-label-size-refused',
       method: 'j-forms',
       rows: ['3.3.1', '4.1.3'],
@@ -11443,16 +11501,21 @@ const PROJECT = {
         const whole = 'A label is a whole number of pixels, such as 20.';
         const read = () => page.locator('#stop-label-size').evaluate((e) => ({
           value: e.value, invalid: e.getAttribute('aria-invalid'), focused: document.activeElement === e,
-          described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
-          shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
+          described: (e.getAttribute('aria-describedby') ?? '').split(/\s+/)
+            .map((d) => document.getElementById(d)?.textContent ?? '').join(' | '),
+          shown: [...e.closest('.cds--form-item').querySelectorAll('.cds--form-requirement')]
+            .filter((r) => r.getBoundingClientRect().height > 0).map((r) => r.textContent).join(' | ')
         }));
         for (const [typed, want] of [['49', LABEL_SIZE_RANGE], ['20.5', whole]]) {
           await page.locator('#stop-label-size').focus();
-          await page.keyboard.press(`${COMMAND}+a`); await page.keyboard.type(typed); await page.keyboard.press('Enter');
+          await page.keyboard.press(`${COMMAND}+a`); await page.keyboard.type(typed);
+          await page.keyboard.press('Enter');
           await twoFrames(page);
           const at = await read();
-          if (at.value !== typed || at.invalid !== 'true' || !at.focused || at.shown !== want || !at.described.includes(want))
-            shown.push(`${typed} in Label size read ${JSON.stringify(at)}: not refused with "${want}" shown and described, the text and focus kept`);
+          if (at.value !== typed || at.invalid !== 'true' || !at.focused || at.shown !== want
+            || !at.described.includes(want))
+            shown.push(`${typed} in Label size read ${JSON.stringify(at)}: not refused with "${want}" shown and `
+              + 'described, the text and focus kept');
           if (!(await comesToWords(page, want))) said.push(`"${want}" was not said`);
           if (!(await quiet(page))) said.push('the status region did not come back to empty');
           await page.keyboard.press('Escape'); await twoFrames(page);
@@ -11461,12 +11524,257 @@ const PROJECT = {
             shown.push(`Escape after ${typed} left Label size ${JSON.stringify(back)}, not the route's 16 "As route"`);
         }
         const all = await heard();
-        if (all.join(' / ') !== `${LABEL_SIZE_RANGE} / ${whole}`) said.push(`the status region said ${JSON.stringify(all)}: not each refusal once`);
-        record('3.3.1', !shown.length, shown.join('; ') || `49 in Label size refused with "${LABEL_SIZE_RANGE}" and 20.5 `
-          + `with "${whole}", each shown under the field, its description, the field marked aria-invalid with the text `
-          + 'and focus kept; Escape gives back the route\'s 16, "As route", nothing set');
+        if (all.join(' / ') !== `${LABEL_SIZE_RANGE} / ${whole}`)
+          said.push(`the status region said ${JSON.stringify(all)}: not each refusal once`);
+        record('3.3.1', !shown.length, shown.join('; ') || `49 in Label size refused with "${LABEL_SIZE_RANGE}" `
+          + `and 20.5 with "${whole}", each shown under the field, its description, the field marked aria-invalid `
+          + 'with the text and focus kept; Escape gives back the route\'s 16, "As route", nothing set');
         record('4.1.3', !said.length, said.join('; ') || `each refusal said once in the status region, in order: `
           + `"${LABEL_SIZE_RANGE}", "${whole}"`);
+      },
+    },
+    {
+      // 2.1.1 (CORE-12 stage 6, D324): the points list reordered by keys alone, as route-order-by-keys reorders the
+      // route list. In the shell, FORKED opened (openForked), Route 1 chosen. Stop 3, C, chosen by Space on its row:
+      // Alt+Up reads A, C, B, the moved point still chosen and its row focused, and says "Stop 3, C moved up: now Stop
+      // 2."; one Undo puts FORKED back. Stop 1, A, chosen by Home and Space: Alt+Down reads B, A and says it, focus on
+      // the moved row; one Undo; Alt+Up there, A first on its run, changes nothing and says why. Then Tab from Stop 2's
+      // row, B chosen by Space, meets "Move point up" before anything else; Enter on it, and after one Undo Space, each
+      // read B, A, say "Stop 2, B moved up: now Stop 1." and, the button now off (B first on its run), leave focus on
+      // the moved row; one Undo after each. A planted fault (PROBE-294/plants) turns it red alone: Alt with an arrow
+      // key moving nothing.
+      name: 'point-order-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const rows = page.locator(POINT_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const reads = async (want, words, what) => {
+          const got = await pointRows(page);
+          if (!same(got, want) || !(await comesToWords(page, words)))
+            wrong.push(`${what} read ${JSON.stringify(got)} and said ${JSON.stringify(await said(page))}, not `
+              + `${JSON.stringify(want)} and "${words}"`);
+        };
+        const undone = async (want, what) => {
+          if (!(await quiet(page))) wrong.push(`after ${what} the status region did not come back to empty`);
+          if (!(await undoOnce(page)) || !same(await pointRows(page), want))
+            wrong.push(`one Undo after ${what} read ${JSON.stringify(await pointRows(page))}, not `
+              + JSON.stringify(want));
+          await quiet(page);
+        };
+        await open('shell');
+        if (!(await openForked(page))) { record('2.1.1', false, 'the forked route was not opened'); return; }
+        await rows.nth(2).focus();
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Alt+ArrowUp');
+        const up = forkedRows(swapped(FORKED, 1, 2), 1);
+        await reads(up, 'Stop 3, C moved up: now Stop 2.', 'Alt+Up on Stop 3, C');
+        if (!(await onPointRow(page, 1))) wrong.push('after Alt+Up focus was not on the moved point\'s row');
+        await undone(forkedRows(FORKED, 2), 'Alt+Up');
+        await rows.nth(2).focus();
+        await page.keyboard.press('Home');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Alt+ArrowDown');
+        const down = forkedRows(swapped(FORKED, 0, 1), 1);
+        await reads(down, 'Stop 1, A moved down: now Stop 2.', 'Alt+Down on Stop 1, A');
+        if (!(await onPointRow(page, 1))) wrong.push('after Alt+Down focus was not on the moved point\'s row');
+        await undone(forkedRows(FORKED, 0), 'Alt+Down');
+        await rows.nth(0).focus();
+        await page.keyboard.press('Alt+ArrowUp');
+        const first = 'Stop 1, A not moved: it is the first point on its run.';
+        await reads(forkedRows(FORKED, 0), first, 'Alt+Up on Stop 1, A, first on its run');
+        if (!(await quiet(page))) wrong.push('after Alt+Up on Stop 1 the status region did not come back to empty');
+        const byButton = forkedRows(swapped(FORKED, 0, 1), 0);
+        for (const key of ['Enter', 'Space']) {
+          await rows.nth(1).focus();
+          await page.keyboard.press('Space');
+          await page.keyboard.press('Tab');
+          if (!(await focusOn(page, MOVE_POINT_UP))) {
+            wrong.push(`Tab from Stop 2's row, B chosen, did not meet "Move point up" (before ${key})`);
+            break;
+          }
+          await page.keyboard.press(key);
+          await reads(byButton, 'Stop 2, B moved up: now Stop 1.', `${key} on "Move point up"`);
+          if (!(await onPointRow(page, 0)))
+            wrong.push(`after ${key} on "Move point up" turned it off, focus was not on the moved point's row`);
+          await undone(forkedRows(FORKED, 1), `${key} on "Move point up"`);
+        }
+        record('2.1.1', !wrong.length, wrong.join('; ') || `the points list is reordered by keys alone: Alt+Up on `
+          + `Stop 3, C reads ${JSON.stringify(up)} and Alt+Down on Stop 1, A ${JSON.stringify(down)}, each saying the `
+          + `move with focus on the moved row; Alt+Up on Stop 1 says "${first}" and changes nothing; Enter and Space `
+          + `on "Move point up", met by Tab from Stop 2's row, read ${JSON.stringify(byButton)}, and focus goes to the `
+          + 'moved row as the button turns off; each move one undo step');
+      },
+    },
+    {
+      // 4.1.3 (CORE-12 stage 6, D324): a point that cannot move says why in the status region, once, and nothing
+      // changes. In the shell, FORKED opened, Route 1 chosen. Stop 4, D, the fork, chosen by Space on its row: Alt+Up
+      // and Alt+Down each say "Stop 4, D not moved: it is a fork, where the route splits."; Alt+Down on Stop 3, C, says
+      // the point after it is a fork, and Alt+Up on Stop 5, E, the point before it. Each is said once, in that order,
+      // the rows read as before with the point chosen and focus kept on its row. A planted fault (PROBE-294/plants)
+      // turns it red alone: a refused move said by nothing.
+      name: 'point-move-refusal-said',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        const rows = page.locator(POINT_OPTION);
+        const fork = 'it is a fork, where the route splits.';
+        await open('shell');
+        if (!(await openForked(page))) { record('4.1.3', false, 'the forked route was not opened'); return; }
+        const heard = await hear(page);
+        const steps = [[3, 'Alt+ArrowUp', `Stop 4, D not moved: ${fork}`],
+          [3, 'Alt+ArrowDown', `Stop 4, D not moved: ${fork}`],
+          [2, 'Alt+ArrowDown', `Stop 3, C not moved: the point after ${fork}`],
+          [4, 'Alt+ArrowUp', `Stop 5, E not moved: the point before ${fork}`]];
+        for (const [i, key, words] of steps) {
+          await rows.nth(i).focus();
+          await page.keyboard.press('Space');
+          await page.keyboard.press(key);
+          const got = await pointRows(page);
+          if (!(await comesToWords(page, words)))
+            wrong.push(`${key} on Stop ${i + 1} said ${JSON.stringify(await said(page))}, not "${words}"`);
+          if (JSON.stringify(got) !== JSON.stringify(forkedRows(FORKED, i)))
+            wrong.push(`${key} on Stop ${i + 1} read ${JSON.stringify(got)}: the refusal changed the list`);
+          if (!(await rows.nth(i).evaluate((e) => e === document.activeElement)))
+            wrong.push(`after ${key} on Stop ${i + 1} focus was not on its row`);
+          if (!(await quiet(page)))
+            wrong.push(`after ${key} on Stop ${i + 1} the status region did not come back to empty`);
+        }
+        const all = await heard();
+        if (all.join(' / ') !== steps.map(([, , w]) => w).join(' / '))
+          wrong.push(`the status region said ${JSON.stringify(all)}: not each refusal once, in order`);
+        record('4.1.3', !wrong.length, wrong.join('; ') || 'each refused move is said once in the status region, in '
+          + `order, and changes nothing, focus kept on the row: ${steps.map(([, , w]) => `"${w}"`).join(', ')}`);
+      },
+    },
+    {
+      // 2.5.7 and 2.5.2 (CORE-12 stage 6, D324): the points list's drag and its single-pointer way, by the pointer
+      // adapter alone, as route-order-by-pointer has the route list's. In the shell, FORKED opened, Route 1 chosen, no
+      // point: both Move point buttons off, each described by the visible line "Select a point to move it."; Stop 2 and
+      // Stop 3 chosen (a press, then Shift with a press): both off, "Select one point to move it: these buttons move
+      // one at a time."; Stop 1 alone: up off, "Stop 1, A cannot move up: it is the first point on its run."; Stop 3
+      // alone: down off, "Stop 3, C cannot move down: the point after it is a fork, where the route splits."; Stop 2
+      // alone: both on, nothing describing them. (1) Stop 2's row dragged by its grip onto Stop 3's reads A, C, B, the
+      // moved point chosen, and says "Stop 2, B moved down: now Stop 3."; one Undo puts FORKED back. (2) "Move point
+      // down": a press held does nothing, a press moved off to the list's help and released does nothing, a whole press
+      // reads the drag's rows and says its words, and focus, the button now off, is on the moved row; one Undo. (3)
+      // Stop 2's row dropped on Stop 6's, off its run, changes nothing and says "Stop 2, B not moved: it moves only
+      // along its own run, from Stop 1, A to Stop 3, C."; (4) dropped on the Points heading, outside the list, it
+      // changes nothing and says so. Planted faults (PROBE-294/plants) turn it red alone: "Move point down" moving
+      // nothing; a drop off its run said by nothing; the reason line left out with several points chosen.
+      name: 'point-order-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2', '2.5.7'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [], cancel = [];
+        const rows = page.locator(POINT_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        // Each place pressed is scrolled into view first: eight rows push the list's buttons below the window's fold.
+        const at = async (locator) => { await locator.scrollIntoViewIfNeeded(); return centreOf(locator); };
+        const press = async (locator) => {
+          const c = await at(locator);
+          await pointer.down(c.x, c.y);
+          await pointer.up();
+        };
+        // A row's drag starts at its grip, where a finger may drag it too (touch drags a point from its grip alone),
+        // from Stop 2's row to `to`; Stop 4's row is first scrolled to the window's middle, so Stop 2's, Stop 3's,
+        // Stop 6's and the Points heading all stand in the window whatever was scrolled before.
+        const dragRow = async (to) => {
+          await rows.nth(3).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+          await dragBy(pointer, await centreOf(rows.nth(1).locator('.rp-list-grip')), await centreOf(to), 6);
+          await pointer.up();
+        };
+        await open('shell');
+        if (!(await openForked(page))) {
+          for (const id of ['2.5.2', '2.5.7']) record(id, false, 'the forked route was not opened');
+          return;
+        }
+        const pick = 'Select a point to move it.';
+        const one = 'Select one point to move it: these buttons move one at a time.';
+        const firstWhy = 'Stop 1, A cannot move up: it is the first point on its run.';
+        const forkWhy = 'Stop 3, C cannot move down: the point after it is a fork, where the route splits.';
+        const offs = [];
+        const buttons = async (what, up, down) => {
+          const at = await pointButtons(page);
+          if (!same(at, { up, down })) wrong.push(`with ${what} the buttons read ${JSON.stringify(at)}, not `
+            + `${JSON.stringify({ up, down })}`);
+          else {
+            const which = up.off ? `up off${down.off ? ' and down off' : ''}` : down.off ? 'down off' : 'both on';
+            offs.push(`${what}, ${which}${up.why || down.why ? ` ("${up.why || down.why}")` : ''}`);
+          }
+        };
+        await buttons('no point chosen', { off: true, why: pick }, { off: true, why: pick });
+        await press(rows.nth(1));
+        await page.keyboard.down('Shift');
+        await press(rows.nth(2));
+        await page.keyboard.up('Shift');
+        await buttons('Stop 2 and Stop 3 chosen', { off: true, why: one }, { off: true, why: one });
+        await press(rows.nth(0));
+        await buttons('Stop 1 chosen', { off: true, why: firstWhy }, { off: false, why: '' });
+        await press(rows.nth(2));
+        await buttons('Stop 3 chosen', { off: false, why: '' }, { off: true, why: forkWhy });
+        await press(rows.nth(1));
+        await buttons('Stop 2 chosen', { off: false, why: '' }, { off: false, why: '' });
+        // (1) The drag, Stop 2's row onto Stop 3's.
+        const moved = forkedRows(swapped(FORKED, 1, 2), 2), words = 'Stop 2, B moved down: now Stop 3.';
+        await dragRow(rows.nth(2));
+        const dragged = await pointRows(page), draggedSaid = await comesToWords(page, words);
+        if (!same(dragged, moved) || !draggedSaid)
+          wrong.push(`the drag of Stop 2 onto Stop 3 read ${JSON.stringify(dragged)} and said `
+            + `${JSON.stringify(await said(page))}, not ${JSON.stringify(moved)} and "${words}"`);
+        await quiet(page);
+        if (!(await undoOnce(page)) || !same(await pointRows(page), forkedRows(FORKED, 1)))
+          wrong.push(`one Undo after the drag read ${JSON.stringify(await pointRows(page))}`);
+        await quiet(page);
+        // (2) "Move point down" by a press: nothing on the down, nothing by a press moved off (onto the list's help,
+        // just above it), the move on the up.
+        const button = await at(page.locator(MOVE_POINT_DOWN));
+        const help = await centreOf(page.locator('#points-list-help'));
+        await pointer.down(button.x, button.y);
+        await page.waitForTimeout(250);
+        if (!same(await pointRows(page), forkedRows(FORKED, 1)) || (await said(page)) !== '')
+          cancel.push(`"Move point down" acted on the down-event: ${JSON.stringify(await pointRows(page))}`);
+        await pointer.move(help.x, help.y);
+        await pointer.up();
+        await page.waitForTimeout(300);
+        if (!same(await pointRows(page), forkedRows(FORKED, 1)) || (await said(page)) !== '')
+          cancel.push('"Move point down": a press moved off it and released still acted: '
+            + JSON.stringify(await pointRows(page)));
+        await pointer.down(button.x, button.y);
+        await pointer.up();
+        const pressed = await pointRows(page), pressedSaid = await comesToWords(page, words);
+        if (!same(pressed, dragged) || !pressedSaid)
+          wrong.push(`a whole press on "Move point down" read ${JSON.stringify(pressed)} and said `
+            + `${JSON.stringify(await said(page))}, the drag ${JSON.stringify(dragged)} and "${words}"`);
+        if (!(await onPointRow(page, 2)))
+          wrong.push('after "Move point down" turned itself off, focus was not on the moved row');
+        await quiet(page);
+        if (!(await undoOnce(page)) || !same(await pointRows(page), forkedRows(FORKED, 1)))
+          wrong.push(`one Undo after "Move point down" read ${JSON.stringify(await pointRows(page))}`);
+        await quiet(page);
+        // (3) A drop on a row off its run; (4) a drop outside the list, on the Points heading above it.
+        const offRun = 'Stop 2, B not moved: it moves only along its own run, from Stop 1, A to Stop 3, C.';
+        const outside = 'Stop 2, B not moved: dropped outside the list.';
+        for (const [what, to, want] of [['on Stop 6, off its run', rows.nth(5), offRun],
+          ['outside the list', page.locator('#points-list-heading'), outside]]) {
+          await dragRow(to);
+          const said2 = await comesToWords(page, want);
+          if (!same(await pointRows(page), forkedRows(FORKED, 1)) || !said2)
+            cancel.push(`Stop 2's row dropped ${what} read ${JSON.stringify(await pointRows(page))} and said `
+              + `${JSON.stringify(await said(page))}, not as before and "${want}"`);
+          await quiet(page);
+        }
+        record('2.5.7', !wrong.length, wrong.join('; ') || 'the points list\'s drag has a single-pointer way with the '
+          + `same result: Stop 2's row dragged onto Stop 3's read ${JSON.stringify(dragged)} and said "${words}"; one `
+          + 'press on "Move point down" read the same and said the same, then focus was on the moved row; each one '
+          + `undo step; a button that is off is described by the visible reason: ${offs.join('; ')}`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.join('; ') || (wrong.length
+          ? `not reached cleanly: ${wrong[0]}`
+          : '"Move point down" does nothing on the down-event or on a press moved off before release, and moves the '
+          + `point on the up-event; Stop 2's row dropped off its run says "${offRun}" and dropped outside the list `
+          + `says "${outside}", each changing nothing`));
       },
     },
   ],
