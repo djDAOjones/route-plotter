@@ -6,7 +6,7 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Acceptance criteria
 
-- [ ] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
+- [x] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
 - [ ] The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
 - [ ] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
 - [ ] The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
@@ -21,11 +21,9 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 Updated: 2026-12-16
 
-Next step: stage 6 on the branch core-12/stage-6: its first commit records
-5b's folds (the owner's review of A88 to A91, #263's limits as wishes, the
-decisions archive), then White in Label's text colour (A88, CORE-12.48),
-then D324. Stage 5b landed as `75037a3` (#263); stage 5a as `73d51b1`
-(#261).
+Next step: stage 6 is built on the branch core-12/stage-6 by sub-chat 294,
+for drive 11 to land (the gate, the push, Codex's review); then stage 7, the
+close. Stage 5b landed as `75037a3` (#263); stage 5a as `73d51b1` (#261).
 
 Open question: None
 
@@ -265,3 +263,23 @@ Open question: None
   the panel's line after Undo took the route away; a check that does not
   always give the same answer (the lane's
   DRIVE-11-PROBE/verify-75037a3-attempt1-failure.txt).
+- 2026-12-16 — Stage 6 built by sub-chat 294 for drive 11, on the branch
+  core-12/stage-6 over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
+  Label's text colour, after "Near black"; CORE-12.48 retired), `998b5ec` and
+  `22c795e` (D324). D324, the owner's answer of 4 Dec 2026, word for word:
+  "Move along its route" (he first asked "what do you reccomend?", then chose
+  option A). The points list shows a route's points in travel order, each
+  named by its row, as the stop panel now names it; Alt with an arrow, a drag
+  along the run (by the grip on touch) or "Move point up" and "Move point
+  down" move the chosen point along its own run, one undo step, by
+  relabelling it with its run neighbour in the lines' ends, the lead's start
+  and the marks (`src/core/model/commands/order.ts`); a fork or join, or a
+  point beside one, does not move and the list says why. The route list's
+  press and drag moved unchanged into `src/editor/lists/rowPress.ts`, which
+  both lists use. Three journeys, point-order-by-keys,
+  point-move-refusal-said and point-order-by-pointer; six plants, each red
+  alone, in the lane's PROBE-294/plants. CORE-12.55 retired by `22c795e`
+  (the 26 long lines wrapped); CORE-12.54 retired by the decision of this
+  date, which answers §16.4's review after one wave and writes CORE-12.A92
+  to A95. Criterion 1 is ticked: the route list's half since stage 1, the
+  points list's now.

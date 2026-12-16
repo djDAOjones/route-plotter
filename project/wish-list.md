@@ -170,6 +170,5 @@
 - CORE-12.50 — Opacity rounds stored 0.854 to 85% — (from: CORE-12, 2026-12-16)
 - CORE-12.52 — Round trip skips some Marker paths — (from: CORE-12, 2026-12-16)
 - CORE-12.53 — Label slider pointer use untested — (from: CORE-12, 2026-12-16)
-- CORE-12.54 — §16.1 question 8 unanswered for 5b — (from: CORE-12, 2026-12-16)
 - CORE-12.56 — Squash title from last commit only — (from: CORE-12, 2026-12-16)
 - CORE-12.57 — Route-change journey flaky, 2.4.3 — (from: CORE-12, 2026-12-16)
