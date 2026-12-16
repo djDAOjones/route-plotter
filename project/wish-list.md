@@ -166,7 +166,6 @@
 - CORE-12.42 — Marker colour live for a picture — (from: CORE-12, 2026-12-15)
 - CORE-12.43 — Turns, angle offered off pictures — (from: CORE-12, 2026-12-15)
 - CORE-12.44 — Rotation, angle falsely As route — (from: CORE-12, 2026-12-15)
-- CORE-12.48 — Label text colour offers no white — (from: CORE-12, 2026-12-16)
 - CORE-12.49 — Label width says picture, not frame — (from: CORE-12, 2026-12-16)
 - CORE-12.50 — Opacity rounds stored 0.854 to 85% — (from: CORE-12, 2026-12-16)
 - CORE-12.52 — Round trip skips some Marker paths — (from: CORE-12, 2026-12-16)

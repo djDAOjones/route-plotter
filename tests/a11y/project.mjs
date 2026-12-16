@@ -1524,8 +1524,9 @@ const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot
 // CORE-12 stage 5b: Label's part of More (src/features/labels/editor/LabelSection.tsx), after Marker's. A slider: its
 // label and its start's words, the slider at its position, its end's words, then its line ("As route" while the stops
 // show the route's value, "Mixed" while they differ) and Reset to route while they hold their own or a mix. A label
-// colour as Marker colour is drawn, over its own swatches: the route's default first, named, then the eight.
-const LABEL_TEXT_SWATCHES = ['Near black', ...ROUTE_SWATCHES];
+// colour as Marker colour is drawn, over its own swatches: the route's default first, named, then the eight; the text
+// colour offers White after Near black (CORE-12.A88).
+const LABEL_TEXT_SWATCHES = ['Near black', 'White', ...ROUTE_SWATCHES];
 const LABEL_BACKGROUND_SWATCHES = ['White', ...ROUTE_SWATCHES];
 const LABEL_HEX = { ...SWATCH_HEX, 'Near black': '#1a1a1a', White: '#ffffff' };
 const stopSlider = (label, [start, end], value, whose) => [words(`${label} ${start}`),
