@@ -6,6 +6,7 @@
 // was, so the project after a set of edits never depends on their order (DEF-10's lesson).
 import type { Project } from '../../adapters/io/format';
 import type { EditRefusal } from '../../core/model/commands/graph';
+import type { OrderRefusal } from '../../core/model/commands/order';
 import type { Checked } from '../../core/schema/check';
 import { newRoute, type IdSource, type Route, type Scene } from '../../core/model/scene';
 import type { Selection } from './selection';
@@ -24,7 +25,9 @@ export type Refusal =
   | { readonly why: 'missing'; readonly what: string }
   | { readonly why: 'invalid'; readonly problems: Problems }
   /** A drawing edit the route could not take (CORE-06): the core's own refusal, naming what it refused. */
-  | { readonly why: 'refused-edit'; readonly refusal: EditRefusal };
+  | { readonly why: 'refused-edit'; readonly refusal: EditRefusal }
+  /** A point the points list could not move along its route (CORE-12 stage 6): the core's own refusal, naming why. */
+  | { readonly why: 'refused-order'; readonly refusal: OrderRefusal };
 
 interface CommandContext {
   readonly nextId: IdSource;

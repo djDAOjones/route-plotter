@@ -15,11 +15,14 @@
    stays inside the Points column at 320 px; min-width 0 lets the flex item shrink below its longest word. */
 .rp-list-name { min-width: 0; overflow-wrap: anywhere; }
 /* A route row is the drag's handle: the browser sends a touch's moves to the page only where it pans nothing, so touch
-   panning is off there alone (the Move buttons reorder without dragging). A point row has no drag, so a swipe that
-   starts on it scrolls the page. */
-/* Nor does a mouse's drag from a route row select text: a selection left across the rows would be dragged by the
-   browser from the next press inside it, which cancels the pointer and so the route's drag (CI's Linux run). */
+   panning is off there alone (the Move buttons reorder without dragging). A point row drags too (stage 6), but by a
+   finger only from its grip, so a swipe that starts elsewhere on it scrolls the page (Codex round 2, finding 3); a
+   mouse or a pen drags it from anywhere. */
+/* Nor does a mouse's drag from a row select text: a selection left across the rows would be dragged by the
+   browser from the next press inside it, which cancels the pointer and so the row's drag (CI's Linux run). */
 #route-list .rp-list-row { touch-action: none; user-select: none; }
+#points-list .rp-list-row { user-select: none; }
+#points-list .rp-list-grip { touch-action: none; }
 .rp-list-row:hover { background: var(--cds-layer-hover-01); }
 /* 2.4.12, 2.4.13: the theme's ring stands 2 px outside a control (theme.scss), where the next row, painted after it,
    covers its lower edge. A row's ring is drawn inside it instead, 3 px wide, so no neighbour paints over any of it.

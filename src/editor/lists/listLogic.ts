@@ -3,11 +3,15 @@
 // label after it. The route list moves a route by Alt with an arrow key, by dragging its row, or by the buttons "Move
 // route up" and "Move route down" under it (the single-pointer way, 2.5.7); a drop outside the list changes nothing.
 // The points list selects: a click or an arrow key selects one point, Shift makes a run from the anchor, Ctrl
-// (Command on a Mac) with a click or Space adds or takes away one. Points are not reordered here (stage 6, after the
-// owner's answer D324).
+// (Command on a Mac) with a click or Space adds or takes away one. Stage 6 (D324, the owner's "Move along its route"):
+// it shows a route's points in the lead's travel order, a point called by its row, and moves the one chosen along its
+// own run (../../core/model/commands/order.ts) as the route list moves a route: by Alt with an arrow key, by dragging
+// its row onto another of its run's, or by "Move point up" and "Move point down" under it. A fork or a join, and a run
+// next to one towards it, stays where it is, and the list says why.
 import { FORMAT_VERSION, type Project } from '../../adapters/io/format';
 import { treeProblem } from '../../adapters/io/json';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
+import type { Branch, OrderRefusal, Span } from '../../core/model/commands/order';
 import { withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
@@ -486,4 +490,101 @@ export function pointKey(press: Press, at: number, count: number): PointKey {
   if (press.key === ' ' || press.key === 'Enter') return { act: 'select', select: press.command ? 'toggle' : 'one' };
   if (press.key === 'F2' && !press.shift && !press.command) return { act: 'rename' };
   return null;
+}
+
+/** What Alt with an arrow key does on a points list row: move its point one place up (-1) or down (1), or nothing.
+ *  Apart from pointKey, which never moves a point, as routeKey's move is apart from its focus. */
+export function pointMoveKey(press: Press): -1 | 1 | null {
+  if (!press.alt) return null;
+  return press.key === 'ArrowUp' ? -1 : press.key === 'ArrowDown' ? 1 : null;
+}
+
+const branchWords = (branch: Branch): string =>
+  branch === 'fork' ? 'a fork, where the route splits' : 'a join, where lines meet';
+
+/** Why a point cannot move, in plain words, as a clause the list's sentences below end with. */
+function orderClause(refusal: OrderRefusal): string {
+  switch (refusal.refused) {
+    case 'branch':
+      return `it is ${branchWords(refusal.branch)}`;
+    case 'next-to-branch':
+      return `the point ${refusal.side} it is ${branchWords(refusal.branch)}`;
+    case 'end-of-run':
+      return `it is the ${refusal.side === 'before' ? 'first' : 'last'} point on its run`;
+    case 'not-reached':
+      return 'the lead does not reach it';
+    case 'no-such-point':
+      return 'it is no longer on the route';
+    case 'not-whole-steps':
+      return 'a point moves by whole places';
+  }
+}
+
+/** What the announcer says when point `name` (its name in the list) was not moved, and why. */
+export const notMovedWords = (name: string, refusal: OrderRefusal): string =>
+  `${name} not moved: ${orderClause(refusal)}.`;
+
+/** What the announcer says after a point moved: its name before, which way, and its name now (`now`, its new row's). */
+export const pointMovedWords = (name: string, steps: number, now: string): string =>
+  `${name} moved ${steps < 0 ? 'up' : 'down'}: now ${now}.`;
+
+/** What the status region says when a point's drag abandoned because the list changed under it is released. */
+export const pointsChanged = 'Point not moved: the points list changed during the drag';
+
+/** What the status region says when Alt with an arrow key would move a point while a point's press is held. */
+export const pointHeldSaid = 'Point not moved: a point is pressed or dragged. Release it first.';
+
+/** The refusal that keeps a point from moving either way, where it is its own (missing, unreached, a branch). */
+const ownStop = (span: Span): OrderRefusal | null =>
+  ['no-such-point', 'not-reached', 'branch'].includes(span.upStop.refused) ? span.upStop : null;
+
+/** How many places a point dragged onto the row of point `target` moves along its run (its `span`, runSpan's): 0 on
+ *  its own row, null for a row off its run, where the drop changes nothing. */
+export function dropSteps(span: Span, id: string, target: string): number | null {
+  if (target === id) return 0;
+  const up = span.up.indexOf(target);
+  if (up >= 0) return -(up + 1);
+  const down = span.down.indexOf(target);
+  return down >= 0 ? down + 1 : null;
+}
+
+/** What the announcer says when point `name` is dropped on a row off its run: why it cannot move at all, or the run's
+ *  rows it may take (`first` and `last`, the names of the rows at its run's two ends). */
+export function offRunWords(name: string, span: Span, first: string, last: string): string {
+  const own = ownStop(span);
+  if (own !== null) return notMovedWords(name, own);
+  if (span.up.length === 0 && span.down.length === 0) {
+    return `${name} not moved: ${orderClause(span.upStop)}, and ${orderClause(span.downStop)}.`;
+  }
+  return `${name} not moved: it moves only along its own run, from ${first} to ${last}.`;
+}
+
+/** Whether "Move point up" and "Move point down" are off for the chosen points (`chosen`, how many; `span`, the one
+ *  chosen's, null with none or several), `held` while a pointer holds a point's press, and the words that say why
+ *  while either is: the reason describes the button that is off, as the route list's moveOff's does. */
+export function pointMoveOff(
+  span: Span | null,
+  name: string,
+  chosen: number,
+  held = false,
+): { readonly up: boolean; readonly down: boolean; readonly why: string | null } {
+  if (chosen > 1) {
+    return { up: true, down: true, why: 'Select one point to move it: these buttons move one at a time.' };
+  }
+  if (chosen === 0 || span === null) return { up: true, down: true, why: 'Select a point to move it.' };
+  if (held) {
+    const why = 'A point is pressed or dragged, so these buttons are off until it is released.';
+    return { up: true, down: true, why };
+  }
+  const up = span.up.length === 0;
+  const down = span.down.length === 0;
+  const own = ownStop(span);
+  if (own !== null) return { up, down, why: `${name} cannot move: ${orderClause(own)}.` };
+  if (up && down) {
+    const why = `${name} cannot move up: ${orderClause(span.upStop)}; nor down: ${orderClause(span.downStop)}.`;
+    return { up, down, why };
+  }
+  if (up) return { up, down, why: `${name} cannot move up: ${orderClause(span.upStop)}.` };
+  if (down) return { up, down, why: `${name} cannot move down: ${orderClause(span.downStop)}.` };
+  return { up, down, why: null };
 }

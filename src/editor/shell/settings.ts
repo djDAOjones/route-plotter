@@ -60,6 +60,9 @@ function wordsFor(refusal: Refusal): string {
     case 'refused-edit':
       // A drawing edit's refusal (CORE-06); the settings never dispatch one. Not in WORDS, which D181 agreed word for word.
       return 'That change cannot be made on this route.';
+    case 'refused-order':
+      // A point moved along its route (CORE-12 stage 6): the points list says why itself; the settings never move one.
+      return 'That point cannot move that way along its route.';
   }
 }
 
