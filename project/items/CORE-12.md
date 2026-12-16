@@ -21,12 +21,11 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 Updated: 2026-12-16
 
-Next step: stage 5b (Label) is built on the branch core-12/stage-5b by
-sub-chat 293, for drive 11 to land: Label's eight controls in the stop
-panel as the labels' own editor part, #261's plain faults mended, the cold
-review's mends, and its record (assumptions A88 to A91, for the owner's
-review). Then stage 6, which records D324. Stage 5a landed as `73d51b1`
-(#261); stage 4 is on main as `604a9c5`.
+Next step: stage 6 on the branch core-12/stage-6: its first commit records
+5b's folds (the owner's review of A88 to A91, #263's limits as wishes, the
+decisions archive), then White in Label's text colour (A88, CORE-12.48),
+then D324. Stage 5b landed as `75037a3` (#263); stage 5a as `73d51b1`
+(#261).
 
 Open question: None
 
@@ -231,8 +230,38 @@ Open question: None
   CORE-12.39, .40, .41, .45, .46 and .47, retired in that entry; #261's other
   limits, CORE-12.38, .42, .43 and .44, are not mended and stay wish lines.
   CORE-12.48: Label text colour offers Near black and the Okabe-Ito eight, so
-  on a dark Label background no light text is offered, and a v3 project's
-  white text, once changed, cannot be picked again (REVIEW-293, its second
+  on a dark Label background white text is not offered, only the eight's
+  lighter colours, such as yellow and sky blue (REVIEW-293, its second
   should-fix; `TEXT_SWATCHES` in `src/features/labels/editor/LabelSection.tsx`;
   CORE-12.A88). No criterion is ticked here: criterion 3 is met for Marker and
   Label in substance, left for the landing and Codex's review to judge.
+- 2026-12-16 — Stage 5b landed as `75037a3` (#263; Codex gpt-6-astra round 2
+  of 7: approve; CI passed). The owner accepted CORE-12.A88 to A91 and chose
+  White in Label's text colour for stage 6 (the decision of this date). His
+  word folded #263's round 1 limits and the decisions archive into stage 6's
+  first commit: the archive ran once, 51 live entries to 45; the new limits
+  are wishes CORE-12.49 to .57, the rest extending CORE-12.8, .9, .18, .22,
+  .23, .32 to .38 and .48. CORE-12.49: Label width reads "of the picture’s
+  width" (`widthWords`), but the drawing measures the video frame, which is
+  not the picture when the background is letterboxed or zoomed.
+  CORE-12.50: Opacity's readout rounds a stored value: a project holding
+  0.854 reads "85%" and keeps 0.854. CORE-12.51, retired here: the Note
+  above on CORE-12.48 said no light text is offered and that a v3 project's
+  white text could not be picked again; the eight hold yellow and sky blue,
+  and v4 opens no v3 project, so the Note is mended. CORE-12.52: the stop
+  panel's round trip (`src/editor/panels/stop.authorable.test.ts`) skips
+  Marker picture and the route-only Marker paths (Marker shows, the colour
+  that follows), so it covers less than every stop-panel control.
+  CORE-12.53: `project/a11y/coverage.json` leaves Label's four sliders'
+  pointer edits untested. CORE-12.54: 5b's §16.1 assessment (the decision
+  Stage 5b: Label in the stop panel) leaves question 8, whether duplication
+  is safer, unanswered. CORE-12.55: 5b added 26 lines over the house's 120
+  characters to `tests/a11y/project.mjs`, up to 183. CORE-12.56: the
+  landing's squash took the last commit's message, "Record-only" and
+  "Nothing in the app changes", not one for the whole change, so it gives
+  no What to try for Label's controls. CORE-12.57: the journey
+  route-panel-route-change failed once in main's Verify (run 49723831690,
+  attempt 1) on a tree that passed elsewhere: its 2.4.3 check found focus on
+  the panel's line after Undo took the route away; a check that does not
+  always give the same answer (the lane's
+  DRIVE-11-PROBE/verify-75037a3-attempt1-failure.txt).
