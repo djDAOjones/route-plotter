@@ -66,16 +66,43 @@
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-  // PROG-02: how many of an item's criteria are met, as a bar whose words are its text alternative.
-  function meter(criteria) {
+  // PROG-02: how much of an item is done, as a bar whose words are its text alternative. PROG-03: an item built in
+  // stages counts its stages built; any other, its criteria met.
+  function meter(part, whole, words) {
     var box = el('span', { class: 'rp-meter' });
     var bar = el('span', { class: 'rp-meter-bar', 'aria-hidden': 'true' });
     var fill = el('span');
-    fill.style.width = (criteria.total ? (criteria.met / criteria.total) * 100 : 0) + '%';
+    fill.style.width = (whole ? (part / whole) * 100 : 0) + '%';
     bar.appendChild(fill);
     box.appendChild(bar);
-    box.appendChild(el('span', { class: 'rp-meter-text' }, criteria.met + ' of ' + criteria.total + ' met'));
+    box.appendChild(el('span', { class: 'rp-meter-text' }, words));
     return box;
+  }
+  function progressMeter(item) {
+    var stages = item.stages;
+    var criteria = item.criteria;
+    if (stages) return meter(stages.built, stages.total, stages.built + ' of ' + stages.total + ' stages built');
+    return meter(criteria.met, criteria.total, criteria.met + ' of ' + criteria.total + ' met');
+  }
+
+  // PROG-03: the drop-down's stages, each with its tick, in the order they are built.
+  function stagesList(stages) {
+    var list = el('ul', { class: 'rp-crit' });
+    stages.list.forEach(function (stage) {
+      var li = el('li', { 'data-met': stage.built ? 'true' : 'false' });
+      li.appendChild(el('span', { class: 'rp-tick', 'aria-hidden': 'true' }, stage.built ? '✓' : '○'));
+      li.appendChild(el('span', { class: 'rp-sr' }, stage.built ? 'Built: ' : 'Not built yet: '));
+      list.appendChild(words(li, stage.text));
+    });
+    return list;
+  }
+
+  // PROG-03: the button's words: what its row lists.
+  function toggleWords(item) {
+    var parts = [];
+    if (item.stages) parts.push(plural(item.stages.total, 'stage', 'stages'));
+    if (item.criteria) parts.push(plural(item.criteria.total, 'criterion', 'criteria'));
+    return parts.join(' and ');
   }
 
   // PROG-02: the drop-down's list: each criterion with its tick, the build checks summed in one last line.
@@ -112,17 +139,23 @@
         cell(row, short(item.since), 'rp-date');
         body.appendChild(row);
         var criteria = item.criteria;
-        if (!criteria) return;
-        if (item.status === 'In progress' || item.status === 'Needs sign-off') status.appendChild(meter(criteria));
+        var stages = item.stages;
+        if (!criteria && !stages) return;
+        if (item.status === 'In progress' || item.status === 'Needs sign-off') status.appendChild(progressMeter(item));
         var id = 'criteria-' + item.id;
         var toggle = el('button', { type: 'button', class: 'rp-toggle', 'aria-expanded': 'false', 'aria-controls': id });
-        toggle.appendChild(el('span', {}, plural(criteria.total, 'criterion', 'criteria')));
+        toggle.appendChild(el('span', {}, toggleWords(item)));
         toggle.appendChild(el('span', { class: 'rp-sr' }, ' for ' + item.name));
         name.appendChild(toggle);
         var more = el('tr', { class: 'rp-crit-row', id: id });
         more.hidden = true;
         var all = el('td', { colspan: String(columns) });
-        all.appendChild(criteriaList(criteria));
+        if (stages) {
+          all.appendChild(el('h3', { class: 'rp-crit-head' }, 'Stages'));
+          all.appendChild(stagesList(stages));
+          if (criteria) all.appendChild(el('h3', { class: 'rp-crit-head' }, 'Done when'));
+        }
+        if (criteria) all.appendChild(criteriaList(criteria));
         more.appendChild(all);
         body.appendChild(more);
         toggle.addEventListener('click', function () {

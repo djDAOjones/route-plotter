@@ -12,8 +12,9 @@ import { join } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
 import { execFileSync } from 'node:child_process';
 import {
-  ROOT, PAGE_FILES, branchIds, buildProgress, checkPage, countShipped, criteriaSummary, itemCriteria, parseBacklog, parseCriteria,
-  parseTrajectory, phaseNumber, processPatterns, progressLine, readHistory, readRevision, scriptLoads, sectionName, writeProgress
+  ROOT, PAGE_FILES, branchIds, buildProgress, checkPage, countShipped, criteriaSummary, itemCriteria, itemStages,
+  parseBacklog, parseCriteria, parseStages, parseTrajectory, phaseNumber, processPatterns, progressLine, readHistory,
+  readProgress, readRevision, scriptLoads, sectionName, stagesSummary, writeProgress
 } from './publish-progress.mjs';
 import { checkSite } from './publish.mjs';
 
@@ -472,4 +473,177 @@ test('rendered, a row opens and closes its criteria by its button, and an item i
   assert.equal(done.find(node => node.attrs.class === 'rp-meter'), null, 'no bar on a Done row');
   const bare = rows.find(r => r.tag === 'tr' && r.children[0]?.textContent && !criteria[r.children[0].textContent] && r.attrs.class !== 'rp-crit-row');
   assert.equal(bare.find(node => node.tag === 'button'), null, 'a row with no criteria has no button');
+});
+
+// PROG-03: an item built in stages is counted by its stages built, its criteria kept under "Done when".
+const STAGED = (id, stages, criteria = '- [ ] Draws.') => `# ${id} — An item\n\n## Intent\n\nWhy.\n\n` +
+  `## Acceptance criteria\n\n${criteria}\n\n## Stages\n\n${stages}\n\n` +
+  'Tick a stage in the commit that lands it on main.\n\n## Now\n\nUpdated: 2026-12-16\n\n' +
+  '## Context and sources\n\n- a source\n';
+const rowOf = (rows, id) => rows.find(row => row.tag === 'tr' && row.children[0]?.textContent === id);
+const fillOf = (rows, id) =>
+  rowOf(rows, id)?.find(node => node.attrs.class === 'rp-meter-bar')?.children[0].style.width;
+const meterOf = (rows, id) => rowOf(rows, id)?.find(node => node.attrs.class === 'rp-meter-text')?.textContent;
+
+test('stages are read from the Stages section alone: ticked, unticked and plain, with the lines under them', () => {
+  const stages = '- [x] Stage 1: the list\n- [X] Stage 2,\n  carried on\n- [ ] Stage 3\n- Stage 4, plain';
+  const text = STAGED('CORE-90', stages, '- [x] A criterion, not a stage.');
+  assert.deepEqual(parseStages(text), [
+    { text: 'Stage 1: the list', met: true }, { text: 'Stage 2, carried on', met: true },
+    { text: 'Stage 3', met: false }, { text: 'Stage 4, plain', met: false }
+  ], 'the rule line under the stages is no stage');
+  assert.deepEqual(parseCriteria(text), [{ text: 'A criterion, not a stage.', met: true }],
+    'the criteria are read as before');
+  assert.deepEqual(parseStages(ITEM('CORE-90', '- [x] Draws.')), [], 'a file with no Stages section has none');
+});
+
+test('the stages count those built; a Done item counts every one built; no stages gives none', () => {
+  const stages = parseStages(STAGED('CORE-90', '- [x] One\n- [x] Two\n- [ ] Three'));
+  assert.deepEqual(stagesSummary(stages), {
+    built: 2, total: 3,
+    list: [{ text: 'One', built: true }, { text: 'Two', built: true }, { text: 'Three', built: false }]
+  });
+  assert.deepEqual([stagesSummary(stages, true).built, stagesSummary(stages, true).total], [3, 3]);
+  assert.ok(stagesSummary(stages, true).list.every(stage => stage.built));
+  assert.equal(stagesSummary([]), null);
+  assert.equal(stagesSummary(undefined), null);
+});
+
+test('each v4 row carries its stages; a stage built puts an item to do in progress, none built leaves it', () => {
+  const stages = {
+    'CORE-01': [{ text: 'One', met: false }],
+    'CORE-13': [{ text: 'One', met: true }, { text: 'Two', met: false }],
+    'CORE-06': [{ text: 'One', met: false }, { text: 'Two', met: false }],
+    'AI-01': [{ text: 'One', met: true }]
+  };
+  const data = buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES, stages, processLines: PROCESS });
+  const rows = Object.fromEntries(data.phases.flatMap(phase => phase.items).map(item => [item.id, item]));
+  assert.equal(rows['CORE-13'].status, 'In progress', 'to do on the backlog, a stage built');
+  assert.deepEqual([rows['CORE-13'].stages.built, rows['CORE-13'].stages.total], [1, 2]);
+  assert.equal(rows['CORE-06'].status, 'To do', 'no stage built and no branch');
+  assert.deepEqual([rows['CORE-01'].status, rows['CORE-01'].stages.built], ['Done', 1],
+    'Done counts every stage built');
+  assert.equal(rows['CORE-07'].stages, null, 'no Stages section, no stages');
+  assert.equal(rows['CORE-07'].status, 'In progress', 'its backlog mark stands');
+  assert.deepEqual(data.later.find(item => item.id === 'AI-01'),
+    { id: 'AI-01', name: 'AI-editable saves', status: 'In progress', done: null, since: '2026-10-15',
+      group: 'After v4.0' },
+    'outside v4, a stage built marks it in progress as a branch does; it carries no stages, as it carries no criteria');
+  assert.deepEqual([data.summary.v4InProgress, data.summary.v4ToDo], [2, 2],
+    'CORE-07 and CORE-13 in progress; CORE-06 and FEAT-01 to do');
+});
+
+test('the page says what a stage is, that stages differ in size, and that the bar is no measure of time', () => {
+  const html = readFileSync(join(ROOT, 'progress', 'index.html'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(html, new RegExp('A large item is built in stages, each a piece of work merged into the main code ' +
+    'on its own, and its bar counts the stages built\\.'));
+  assert.match(html, /Stages differ in size, so the bar is not a measure of the time left\./);
+  assert.match(html, /All stages built does not always mean an item is done: its acceptance criteria must also be/);
+  assert.match(html, /has its own branch of work open, or has a stage built\./);
+  assert.match(html, /The bar for an item in progress that has no stages counts its criteria met, build checks/);
+});
+
+test('rendered, a staged item shows its stages built, and opens to them, then its criteria under "Done when"',
+  async () => {
+  const gate = "The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, " +
+    'and `node tools/check.mjs` and `--commit HEAD` give 0 failures.';
+  const criteria = {
+    'CORE-07': [{ text: 'Exports.', met: false }, { text: 'Plays.', met: false }, { text: gate, met: false }],
+    'V40-01': [{ text: 'Signed.', met: true }, { text: 'Declared.', met: false }],
+    'FEAT-01': [{ text: 'Listed.', met: false }]
+  };
+  const stages = {
+    'CORE-07': [{ text: 'Stage 1: the `outline`', met: true }, { text: 'Stage 2', met: true },
+      { text: 'Stage 3', met: false }],
+    'CORE-13': [{ text: 'Stage 1', met: true }, { text: 'Stage 2', met: false }],
+    'CORE-06': [{ text: 'Stage 1', met: true }, { text: 'Stage 2', met: true }]
+  };
+  const data = buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES, criteria, stages,
+    processLines: PROCESS });
+  const rows = (await renderPage(data)).items.children;
+  assert.equal(parseFloat(fillOf(rows, 'CORE-07')).toFixed(2), '66.67',
+    'two of three stages, not the criteria (0 of 3)');
+  assert.equal(fillOf(rows, 'CORE-13'), '50%');
+  assert.equal(fillOf(rows, 'CORE-06'), '100%', 'every stage built, the bar is full');
+  assert.equal(fillOf(rows, 'FEAT-01'), undefined, 'an item to do has no bar');
+  const row = rowOf(rows, 'CORE-07');
+  assert.equal(meterOf(rows, 'CORE-07'), '2 of 3 stages built', 'the bar counts stages, not criteria');
+  const toggle = row.find(node => node.tag === 'button');
+  assert.equal(toggle.textContent, '3 stages and 3 criteria for The scene outline');
+  const more = rows[rows.indexOf(row) + 1];
+  toggle.click();
+  assert.equal(more.hidden, false);
+  const cell = more.children[0];
+  assert.deepEqual(cell.children.map(node => node.tag), ['h3', 'ul', 'h3', 'ul']);
+  assert.deepEqual([cell.children[0].textContent, cell.children[2].textContent], ['Stages', 'Done when']);
+  assert.deepEqual(cell.children[1].children.map(li => li.textContent),
+    ['✓Built: Stage 1: the outline', '✓Built: Stage 2', '○Not built yet: Stage 3']);
+  assert.deepEqual(cell.children[1].children.map(li => li.attrs['data-met']), ['true', 'true', 'false']);
+  assert.equal(cell.children[1].find(node => node.tag === 'code')?.textContent, 'outline');
+  assert.deepEqual(cell.children[3].children.map(li => li.textContent),
+    ['○Not met yet: Exports.', '○Not met yet: Plays.', 'and 1 build check, 0 met']);
+  const stagesOnly = rowOf(rows, 'CORE-13');
+  assert.equal(meterOf(rows, 'CORE-13'), '1 of 2 stages built', 'stages with no criteria still have their bar');
+  assert.equal(stagesOnly.find(node => node.tag === 'button').textContent,
+    '2 stages for The settings the drawing already takes');
+  const its = rows[rows.indexOf(stagesOnly) + 1].children[0];
+  assert.deepEqual(its.children.map(node => node.tag), ['h3', 'ul'], 'no "Done when" without criteria');
+});
+
+test('rendered, an open item with no stages fills its bar by its criteria met, in part and in whole', async () => {
+  const cases = [[[true, false, false], '33.33', '1 of 3 met'], [[true, true, true], '100.00', '3 of 3 met']];
+  for (const [met, width, words] of cases) {
+    const criteria = { 'V40-01': met.map((tick, i) => ({ text: `Criterion ${i + 1}.`, met: tick })) };
+    const data = buildProgress({ backlog: BACKLOG, trajectory: TRAJECTORY, names: NAMES, criteria });
+    const rows = (await renderPage(data)).items.children;
+    assert.equal(parseFloat(fillOf(rows, 'V40-01')).toFixed(2), width, words);
+    assert.equal(meterOf(rows, 'V40-01'), words);
+  }
+});
+
+// Fixed by PROG-03 from each item's own stage plan: how many stages, and how many were on main when it was written.
+// A later tick only adds to these, so they hold as the work moves on.
+const STAGED_ITEMS = [['CORE-12', 7, 5], ['CORE-09', 3, 3]];
+
+test('on the record, every Stages section holds stages and its rule; an item with a stage built is not to do', () => {
+  const dir = join(ROOT, 'project', 'items');
+  const all = itemStages(dir);
+  const staged = Object.entries(all).filter(([, stages]) => stages.length);
+  assert.ok(staged.length > 0, 'some item is built in stages');
+  for (const [id] of staged) {
+    const text = readFileSync(join(dir, `${id}.md`), 'utf8');
+    const section = text.split(/^## Stages$/m)[1].split(/^## /m)[0];
+    assert.match(section, /^Tick a stage in the commit that lands it on main\.$/m, `${id}: its rule`);
+    for (const stage of all[id]) assert.ok(stage.text.trim(), `${id}: each stage has words`);
+  }
+  const read = path => readFileSync(join(ROOT, path), 'utf8');
+  const data = buildProgress({
+    backlog: read('project/backlog.md'), trajectory: read('project/trajectory.md'),
+    names: NAMES, criteria: itemCriteria(dir), stages: all, processLines: PROCESS
+  });
+  for (const item of data.phases.flatMap(phase => phase.items)) {
+    if (!item.stages) continue;
+    assert.ok(item.stages.built <= item.stages.total, item.id);
+    if (item.stages.built) assert.notEqual(item.status, 'To do', item.id);
+  }
+  for (const [id, total, landed] of STAGED_ITEMS) {
+    assert.equal(all[id]?.length, total, `${id}: ${total} stages`);
+    assert.ok(all[id].slice(0, landed).every(stage => stage.met), `${id}: stages 1 to ${landed} are on main`);
+  }
+});
+
+test("the publishing step's own reading of the record carries each staged item's stages and ticks to the page", () => {
+  const all = itemStages(join(ROOT, 'project', 'items'));
+  const data = readProgress(ROOT);
+  assert.equal(data.error, undefined);
+  const rows = data.phases.flatMap(phase => phase.items);
+  for (const [id, total, landed] of STAGED_ITEMS) {
+    const row = rows.find(item => item.id === id);
+    assert.ok(row, `${id} is on the page`);
+    assert.equal(row.stages?.total, total, `${id}: its ${total} stages reach the page, not its criteria`);
+    assert.ok(row.stages.built >= landed, `${id}: at least ${landed} built`);
+    assert.ok(row.stages.list.slice(0, landed).every(stage => stage.built), `${id}: stages 1 to ${landed} ticked`);
+    assert.deepEqual(row.stages.list.map(stage => stage.text), all[id].map(stage => stage.text),
+      `${id}: the stages as written`);
+  }
 });

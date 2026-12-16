@@ -17,6 +17,18 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
+## Stages
+
+- [x] Stage 1: the route list and the points list
+- [x] Stage 2: the shared choice and colour controls
+- [x] Stage 3: the scene panel: background, timing and video export
+- [x] Stage 4: the route panel: the line and the lead
+- [x] Stage 5: the stop panel: marker, label and pause
+- [ ] Stage 6: reordering points along their route
+- [ ] Stage 7: the close: control count, end-to-end checks, records
+
+Tick a stage in the commit that lands it on main.
+
 ## Now
 
 Updated: 2026-12-16

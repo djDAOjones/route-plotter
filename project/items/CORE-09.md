@@ -15,6 +15,14 @@ v3's browser autosaves stay untouched (Q8). This item gives v4 autosave and reco
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
+## Stages
+
+- [x] Stage 1: storage for saved sessions, kept apart from version 3's
+- [x] Stage 2: every change saved automatically, pictures included
+- [x] Stage 3: an unsaved session offered back when the editor opens
+
+Tick a stage in the commit that lands it on main.
+
 ## Now
 
 Updated: 2026-12-10
