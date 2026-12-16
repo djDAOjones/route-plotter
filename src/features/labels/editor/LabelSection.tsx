@@ -15,7 +15,7 @@
 //   near black), so a new label's colours are named swatches and not bare hexes.
 // - A label size outside 16 to 48 pixels, or with a fraction, is refused in the design's words before the store is
 //   asked, never clamped (as Marker size is, CORE-12.A83).
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { LABEL_SETTINGS } from '../../../core/config/settings';
 import type { Swatch } from '../../../editor/kit/choices';
 import type { Scale } from '../../../editor/kit/controls';
@@ -134,13 +134,14 @@ const OPACITY_WORDS = wordsOver(0, 100, (position) => percent(position));
 const OPACITY_READOUT = (value: number, end?: 'start' | 'end'): string =>
   OPACITY_WORDS(OPACITY_PERCENT.toPosition(value), end);
 
-/** `setting`'s value read each time it changes, so a section draws what is held now. */
+/**
+ * `setting`'s value read each time it changes, so a section draws what is held now; subscribed once per setting, as
+ * the kit's `useWhose` is, not again on every draw.
+ */
 function useHeld<V>(setting: { read(): V; subscribe(listener: () => void): () => void }): V {
-  return useSyncExternalStore(
-    (listener) => setting.subscribe(listener),
-    () => setting.read(),
-    () => setting.read(),
-  );
+  const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
+  const read = useCallback(() => setting.read(), [setting]);
+  return useSyncExternalStore(subscribe, read, read);
 }
 
 /** One control and its Reset to route, read as one. */

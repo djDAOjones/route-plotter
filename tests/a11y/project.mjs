@@ -1806,7 +1806,7 @@ const labelResetKept = async (page) => {
 // Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's
 // button closes it and Enter opens it again, focus kept there; Tab from it meets Marker's two and then Label's seven in
 // reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
-// 7:1 or more at rest; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as its
+// 7:1 or more at rest and hovered; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as its
 // description, the field marked aria-invalid with the text and focus kept, and Escape gives back 16. Worked under each
 // adaptation, 320 px wide among them. Throws naming each shortfall.
 const LABEL_SIZE_RANGE = 'A label is 16 to 48 pixels.';
@@ -1824,8 +1824,14 @@ const labelMoreKept = async (page) => {
   for (const id of LABEL_MORE_IDS)
     if (!(await describedAsRoute(page, `#${id}`))) wrong.push(`#${id} is not described by "As route"`);
   if (!(await page.evaluate(() => matchMedia('(forced-colors: active)').matches))) {
-    const m = await inkChecks([['Label size\'s faint value at rest', page.locator('#stop-label-size'), null, 7]]);
+    const faint = page.locator('#stop-label-size');
+    const m = await inkChecks([['Label size\'s faint value at rest', faint, null, 7]]);
     wrong.push(...m.short);
+    // Hovered too, the case that fails first (CORE-12.A59, 9.43:1), as Marker's and Label's first-view values are.
+    await faint.scrollIntoViewIfNeeded(); await faint.hover();
+    const h = await inkChecks([['Label size\'s faint value hovered', faint, null, 7]]);
+    wrong.push(...h.short);
+    await page.mouse.move(0, 0);
   }
   const size = page.locator('#stop-label-size');
   await size.focus(); await page.keyboard.press(`${COMMAND}+a`); await page.keyboard.type('49');
@@ -4258,6 +4264,8 @@ const PROJECT = {
         snapshot: stopStated(stopTree('Stop 2', [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
           stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Off', 'own'),
           stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore()])).join('\n'),
+        // The first view's Label is a choice with no swatches, so this state's share of the swatches the state-cue
+        // check measures is Marker colour's last; Label's own are measured in More (stop-panel-more, -label-more).
       }, '#stop-marker-colour .rp-swatch:nth-child(n+8)', [{
         name: 'Label by its keys: "As route", then Off, its Reset next in the Tab order, Enter on it gives back Fade in, '
           + 'focus handed to Label and "Label reset to route" said',

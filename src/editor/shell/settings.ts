@@ -178,9 +178,9 @@ export function headColourSetting(store: Store, routeId: string): Setting<string
 /**
  * The markers' colour on the route `routeId` as one colour control (CORE-12 stage 5a, the stop panel with no stop
  * chosen; CORE-13's D302 answer): it holds FOLLOW while the markers take the route's line colour (`colourFrom`
- * 'line'), else the markers' own colour. As the head's (`headColourSetting`): FOLLOW picked sets `colourFrom` alone, the
- * own colour kept for a later return; a colour picked sets `colourFrom` 'own' and `colour` in one command, one undo
- * step. Each step is named as the markers' own settings are. Nothing held while that route is gone.
+ * 'line'), else the markers' own colour. As the head's (`headColourSetting`): FOLLOW picked sets `colourFrom` alone,
+ * the own colour kept for a later return; a colour picked sets `colourFrom` 'own' and `colour` in one command, one
+ * undo step. Each step is named as the markers' own settings are. Nothing held while that route is gone.
  */
 export function markerColourSetting(store: Store, routeId: string): Setting<string> {
   return fitSetting(
@@ -364,7 +364,12 @@ export function pauseSetting(store: Store, routeId: string, pointIds: readonly s
     begin: (): Begun<number> =>
       values(store.getState().project) === undefined
         ? { ok: false, why: WORDS.missing }
-        : beginOn(store, stopsLabel(pointIds), (value: number) => setStopPauses(routeId, pointIds, value), pauseWordsFor),
+        : beginOn(
+            store,
+            stopsLabel(pointIds),
+            (value: number) => setStopPauses(routeId, pointIds, value),
+            pauseWordsFor,
+          ),
     mixed: () => {
       const found = values(store.getState().project);
       return found !== undefined && differ(found);

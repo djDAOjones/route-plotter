@@ -98,7 +98,11 @@ function opened<S extends Pick<Setting<unknown>, 'subscribe'>>(store: Store, set
     begin: () => ({ ok: false, why: '' }),
     subscribe: (listener) => setting.subscribe(listener),
   });
-  return { ...setting, opening: () => said.opening?.() ?? 0, subscribe: (listener: () => void) => said.subscribe(listener) };
+  return {
+    ...setting,
+    opening: () => said.opening?.() ?? 0,
+    subscribe: (listener: () => void) => said.subscribe(listener),
+  };
 }
 
 /** The project's pictures' ids, the same list while the project's pictures are the same. */
