@@ -25,6 +25,32 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-16 — PROG-03 — The progress page counts an item's stages built
+**Decision:** An item built in stages lists them in its file's `## Stages`
+section, each ticked in the commit that lands it, and the progress page's bar
+for it counts the stages built in place of the criteria met; because the owner
+found the criteria too high a bar, CORE-12 reading 0 of 10 with five of its
+seven stages on main.
+**Rationale:** The owner's words, typed on 2026-12-16: "create a prompt for
+https://djdaojones.github.io/route-plotter/progress/ to be improved to count the
+work more usefully (acceptance is too high bar), then change this chat agent to
+opus high with codex checking, then execute the task". The measure, stages
+built, is this chat's reading of "more usefully", not his choice, listed for his
+review and standing unless he objects: a stage is the unit the lanes already
+land one at a time (CORE-12's and CORE-09's stage plans), so the bar moves as
+work merges, where a criterion often waits on several stages. It changes D314
+for an item with stages only: such an item's bar counts stages, its criteria are
+listed under "Done when", ticked as before; an item without stages is counted by
+its criteria, as D314 has it. A Done item counts every stage built, as it counts
+every criterion met. An item marked to do with a stage built shows in progress,
+as one with its own branch does, so CORE-09 reads "3 of 3 stages built", in
+progress, until its close. The stage titles are plain English for a client; the
+stage plans stay in the lane. It supersedes D314's entry for the bar of an item
+with stages alone; the rest of D314 stands.
+**Supersedes:** 2026-12-03 — PROG-02 — The progress page shows each item's
+code, its criteria ticked, a bar and a drop-down; criteria become tick boxes
+**Deferred:** none
+
 ## 2026-12-16 — CORE-12 — Stage 5b: Label in the stop panel
 **Decision:** The stop panel's Label is the labels' own editor part
 (`src/features/labels/editor/LabelSection.tsx`): Label in the first view and

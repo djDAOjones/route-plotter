@@ -53,6 +53,10 @@
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
 
+### The progress page's stages — the owner's word of 2026-12-16
+
+- [~] PROG-03 — The progress page counts stages built — since 2026-12-16
+
 ### Phase 7 — the core, end to end — the owner's overnight word of 2026-11-18 (PLAN-7)
 
 - [~] CORE-12 — The core panels and the points list — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
