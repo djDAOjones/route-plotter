@@ -7,7 +7,18 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 import type { Project } from '../../adapters/io/format';
 import type { Announce } from '../kit/announce';
 import type { Store } from '../store/store';
-import { clickPointer, dropPlace, owe, pressOwns, pressStands, routeClick, watchPress, type Owed } from './listLogic';
+import {
+  clickPointer,
+  dropPlace,
+  owe,
+  pressOrphaned,
+  pressOwns,
+  pressStands,
+  routeClick,
+  sameDrop,
+  watchPress,
+  type Owed,
+} from './listLogic';
 
 /** Where a dragged row would land (dropPlace), null outside the list. */
 type Drop = ReturnType<typeof dropPlace>;
@@ -39,6 +50,10 @@ export interface RowPressOptions {
   readonly placeOf: (id: string) => number;
   /** A drag of row `id` from place `from` released over place `to` of the list, or outside it (null). */
   readonly dropped: (id: string, from: number, to: number | null) => void;
+  /** What the rows belong to, where it is not the project alone (the points list's route): a change to it takes the
+   *  rows away under a held press, so the press is given up then, as at a change to the project. The route list gives
+   *  none, and its press stays held through Escape. */
+  readonly within?: unknown;
 }
 
 /** What the list draws of a held press: the row pressed, where it would land, and whether it is a drag yet. */
@@ -60,9 +75,10 @@ export interface RowHandlers {
 
 /**
  * A list's row press: what it draws of the press held (`drag`), whether one is held now (`pressed`, read at the
- * moment, never as the last drawing left it), whether a click on a row chooses (`chooses`, which spends the click a
- * press owed), and each row's pointer handlers (`rowHandlers`). Its effects watch the store for a change under a held
- * press and the document for the presses and releases that settle owed clicks.
+ * moment, never as the last drawing left it, and only while its row holds the pointer), whether a click on a row
+ * chooses (`chooses`, which spends the click a press owed), and each row's pointer handlers (`rowHandlers`). Its
+ * effects watch the store for a change under a held press, what the rows belong to (`within`), and the document for
+ * the presses and releases that settle owed clicks.
  */
 export function useRowPress(options: RowPressOptions): {
   readonly drag: Dragging | null;
@@ -70,7 +86,7 @@ export function useRowPress(options: RowPressOptions): {
   readonly chooses: (event: MouseEvent<HTMLElement>) => boolean;
   readonly rowHandlers: (id: string) => RowHandlers;
 } {
-  const { store, announce, list, buttons, changed, placeOf, dropped } = options;
+  const { store, announce, list, buttons, changed, placeOf, dropped, within } = options;
   // What the list draws of a held press. The press itself (Hold) is kept in a ref, so each handler reads it as it is
   // now, never as the last drawing left it.
   const [drag, setDrag] = useState<Dragging | null>(null);
@@ -115,11 +131,26 @@ export function useRowPress(options: RowPressOptions): {
       ),
     [store, abandon, changed],
   );
+  // The cold review of stage 6, finding 1: what the rows belong to changed (the points list's route, by Escape or
+  // another route chosen), or the list gone, takes the pressed row out of the page with its release and lost capture
+  // unheard, so the press is given up then, never left to turn the buttons off until the next press.
+  useEffect(
+    () => () => {
+      abandon(hold.current?.moved === true ? changed : null);
+    },
+    [abandon, changed, within],
+  );
   useEffect(() => {
     const forget = () => {
       owed.current = [];
     };
+    // The cold review of stage 6, finding 1: a held pointer's release or lost capture heard by the document alone, its
+    // row gone from the page, gives the press up (pressOrphaned) before its release is weighed as a loose pointer's.
+    const orphan = (event: globalThis.PointerEvent) => {
+      if (pressOrphaned(hold.current, event.pointerId)) abandon(hold.current?.moved === true ? changed : null);
+    };
     const rise = (event: globalThis.PointerEvent) => {
+      orphan(event);
       const was = loose.current.get(event.pointerId);
       if (was === undefined) return;
       loose.current.delete(event.pointerId);
@@ -131,13 +162,15 @@ export function useRowPress(options: RowPressOptions): {
     document.addEventListener('keydown', forget, true);
     document.addEventListener('pointerup', rise, true);
     document.addEventListener('pointercancel', rise, true);
+    document.addEventListener('lostpointercapture', orphan, true);
     return () => {
       document.removeEventListener('pointerdown', forget, true);
       document.removeEventListener('keydown', forget, true);
       document.removeEventListener('pointerup', rise, true);
       document.removeEventListener('pointercancel', rise, true);
+      document.removeEventListener('lostpointercapture', orphan, true);
     };
-  }, [announce]);
+  }, [announce, abandon, changed]);
   const rows = () =>
     [...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].map((row) =>
       row.getBoundingClientRect(),
@@ -209,7 +242,10 @@ export function useRowPress(options: RowPressOptions): {
       if (press?.id !== id || !pressOwns(press.pointer, event.pointerId, 'move')) return;
       // A hand's tremor in a click (under 4 px) is not a drag.
       if (!press.moved && Math.abs(event.clientY - press.y) < 4) return;
-      const next = { ...press, at: placeAt(event, press.from), moved: true };
+      // The cold review of stage 6, finding 3: a move that lands where the last did draws nothing again.
+      const at = placeAt(event, press.from);
+      if (press.moved && sameDrop(press.at, at)) return;
+      const next = { ...press, at, moved: true };
       hold.current = next;
       setDrag({ id: next.id, at: next.at, moved: true });
     },
@@ -248,5 +284,7 @@ export function useRowPress(options: RowPressOptions): {
       if (press !== null && press.pointer === event.pointerId && press.row === event.currentTarget) abandon(null);
     },
   });
-  return { drag, pressed: () => hold.current !== null, chooses, rowHandlers };
+  // The cold review of stage 6, finding 1: held only while its row still holds the pointer (`holding`), so a press
+  // whose row left the page with its end unheard turns nothing off.
+  return { drag, pressed: () => holding() !== null, chooses, rowHandlers };
 }

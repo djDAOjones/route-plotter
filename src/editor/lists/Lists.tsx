@@ -12,7 +12,7 @@ import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
 import { moveRoute, renameStop, reorderPoint } from './commands';
 import { LIMITS } from '../../core/config/limits';
-import { runSpan, travelOrder } from '../../core/model/commands/order';
+import { runSpan, travelOrder, type Span } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import {
   anchorAfter,
@@ -34,6 +34,7 @@ import {
   pointMovedWords,
   pointName,
   pointsChanged,
+  pointTabStop,
   renameKey,
   renameStands,
   routeKey,
@@ -112,6 +113,35 @@ function stepPoint(store: Store, announce: Announce, pointId: string, steps: num
   const point = now.points.find((each) => each.id === pointId);
   announce(pointMovedWords(name, steps, point === undefined ? 'Point' : pointName(point.kind, to, '')));
   return to;
+}
+
+/** A route's points in travel order, by id and in their rows, and each point's run (runSpan) as it is asked for. */
+interface Travel {
+  readonly order: readonly string[];
+  readonly byId: ReadonlyMap<string, Route['points'][number]>;
+  readonly ordered: readonly Route['points'][number][];
+  readonly spanOf: (id: string) => Span;
+}
+
+/** The cold review of stage 6, finding 3: each route's Travel, kept while the store keeps the route object, which a
+ *  change to it replaces; a drag's move draws the points list again, and need not walk the route again. */
+const travels = new WeakMap<Route, Travel>();
+
+/** Route `route`'s Travel, worked out once for each route object (travels). */
+function travelOf(route: Route): Travel {
+  const known = travels.get(route);
+  if (known !== undefined) return known;
+  const order = travelOrder(route);
+  const byId = new Map(route.points.map((point) => [point.id, point]));
+  const spans = new Map<string, Span>();
+  const spanOf = (id: string): Span => {
+    const span = spans.get(id) ?? runSpan(route, id);
+    spans.set(id, span);
+    return span;
+  };
+  const travel = { order, byId, ordered: order.flatMap((id) => byId.get(id) ?? []), spanOf };
+  travels.set(route, travel);
+  return travel;
 }
 
 function RouteList({ store, subscribe, announce, mac }: ListsProps) {
@@ -329,9 +359,14 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const list = useRef<HTMLDivElement>(null);
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
-  const [focused, setFocused] = useState(0);
+  // The cold review of stage 6, finding 2: the tab stop follows the point that last had focus, by its id, as the route
+  // list's follows a route (pointTabStop), so a point moved by a button while the button keeps focus still takes Tab.
+  const [focused, setFocused] = useState<{ readonly id: string; readonly index: number } | null>(null);
   const focusRow = (index: number) => {
-    setFocused(index);
+    // Read from the store, not this drawing: a move's focus comes a frame after it, in the order it made.
+    const now = chosenRoute(store);
+    const id = now === undefined ? undefined : travelOrder(now)[index];
+    if (id !== undefined) setFocused({ id, index });
     list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
   };
   // Stage 6 (D324): a press and drag on a point's row, the route list's own (rowPress.ts). A drag released on a row of
@@ -373,6 +408,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
         });
       }
     },
+    // The cold review of stage 6, finding 1: another route chosen, or none (Escape), takes the rows away under a held
+    // press, which is given up then.
+    within: state.selection.route,
   });
   // Codex round 5, finding 1: the store's Opens, counted, so a rename belongs to one opening of one project; a copy
   // opened with the same ids is another opening.
@@ -436,10 +474,8 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     return <p className="rp-list-help">Select a route to see its points.</p>;
   }
   // Stage 6: the points in the lead's travel order (travelOrder), each called by its row, so a run stands together and
-  // the stop panel names a point as this list does.
-  const order = travelOrder(route);
-  const byId = new Map(route.points.map((point) => [point.id, point]));
-  const ordered = order.flatMap((id) => byId.get(id) ?? []);
+  // the stop panel names a point as this list does; worked out once a route (travelOf).
+  const { order, byId, ordered, spanOf } = travelOf(route);
   const startRename = (index: number) => {
     const point = ordered[index];
     if (point === undefined) return;
@@ -499,7 +535,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       </div>
     );
   }
-  const at = Math.min(focused, ordered.length - 1);
+  const at = pointTabStop(order, focused);
   // One look-up a row, not a search of the selection each (astra's finding 1: 10,000 points chosen).
   const picked = new Set(state.selection.route === route.id ? state.selection.points : []);
   const renamed = stands && rename !== null ? ordered.findIndex((point) => point.id === rename.on.point) : -1;
@@ -517,11 +553,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     });
   };
   // Stage 6: the one point chosen, how far it may move each way along its run, and whether the Move buttons are off
-  // and why: with none or several chosen, or while a point's press is held, as the route list's are.
+  // and why: with none or several chosen, or while a point's press is held, as the route list's are. The cold review's
+  // finding 1: held only while its row still holds the pointer (`pressed`), never a press drawn last on a row since
+  // taken away.
   const chosen = state.selection.route === route.id ? state.selection.points : [];
   const only = chosen.length === 1 ? chosen[0] : undefined;
-  const span = only === undefined || !byId.has(only) ? null : runSpan(route, only);
-  const off = pointMoveOff(span, rowName(route, order, only), chosen.length, drag !== null);
+  const span = only === undefined || !byId.has(only) ? null : spanOf(only);
+  const off = pointMoveOff(span, rowName(route, order, only), chosen.length, drag !== null && pressed());
   // A key leaves focus on the moved point's row. A button keeps it, unless the move turned that button off (the point
   // now at that end of its run): a disabled button cannot hold focus, so it goes to the moved point's row.
   const stepBy = (id: string, step: -1 | 1, button?: { readonly current: HTMLButtonElement | null }) => {
@@ -536,7 +574,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     });
   };
   // The drop line, only on a row of the dragged point's own run, where a release would move it.
-  const dragSpan = drag?.moved === true ? runSpan(route, drag.id) : null;
+  const dragSpan = drag?.moved === true ? spanOf(drag.id) : null;
   return (
     <>
       <div
@@ -568,13 +606,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
                 drag?.id === point.id && drag.moved ? ' rp-list-row--dragged' : ''
               }`}
               onFocus={() => {
-                setFocused(index);
+                setFocused({ id: point.id, index });
               }}
               onClick={(event) => {
                 // As a route's row: a click a press owes nothing (a drag, an abandoned press) chooses nothing.
                 if (!chooses(event)) return;
                 choose(point.id, pressOf(event, mac));
-                setFocused(index);
+                setFocused({ id: point.id, index });
               }}
               onDoubleClick={() => {
                 startRename(index);

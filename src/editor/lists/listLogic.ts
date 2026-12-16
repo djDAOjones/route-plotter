@@ -370,6 +370,35 @@ export function dropPlace(
   return { to, edge: to < from ? 'top' : to > from ? 'bottom' : null };
 }
 
+/** Whether two of dropPlace's answers are the same place, so a drag's move that lands where the last one did draws
+ *  nothing again (the cold review of stage 6, finding 3: a move a pixel at a time drew the whole list each time). */
+export function sameDrop(a: ReturnType<typeof dropPlace>, b: ReturnType<typeof dropPlace>): boolean {
+  return a === null || b === null ? a === b : a.to === b.to && a.edge === b.edge;
+}
+
+/** Whether a held press is orphaned at a pointer event of the document's (the cold review of stage 6, finding 1): the
+ *  event is the held pointer's and the row it pressed has left the page (the points list's rows, gone with the route
+ *  chosen, by Escape or by another route chosen), so neither its release nor its lost capture can reach the row, and
+ *  the press is given up rather than left to turn the buttons off until the next press. */
+export function pressOrphaned(
+  held: { readonly pointer: number; readonly row: { readonly isConnected: boolean } } | null,
+  pointer: number,
+): boolean {
+  return held !== null && held.pointer === pointer && !held.row.isConnected;
+}
+
+/** The points list's one tab stop (the cold review of stage 6, finding 2): the row of the point that last had focus
+ *  (`focused`, its id and the row it was on), wherever it has moved to since, as the route list keeps its tab stop
+ *  on a route's id; where that point is gone, the row it was on, or the last; with none, the first. */
+export function pointTabStop(
+  order: readonly string[],
+  focused: { readonly id: string; readonly index: number } | null,
+): number {
+  if (focused === null) return 0;
+  const at = order.indexOf(focused.id);
+  return at >= 0 ? at : Math.max(0, Math.min(focused.index, order.length - 1));
+}
+
 /** The stop a rename is open on (Codex round 5, finding 1): the project's opening it began in (the store's Opens
  *  counted
  *  by the list), its route and its stop. */

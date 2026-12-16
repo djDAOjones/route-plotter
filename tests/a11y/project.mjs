@@ -11766,6 +11766,23 @@ const PROJECT = {
               + `${JSON.stringify(await said(page))}, not as before and "${want}"`);
           await quiet(page);
         }
+        // (5) The cold review of stage 6, finding 1: a press held on Stop 2's row, then Escape, which clears the
+        // selection and takes the rows away under it, and the release; with Route 1 and Stop 2 chosen again (Stop 2
+        // by Space, so no press of its own gives the old one up), both buttons are on: the press went with its row.
+        const row2 = await at(rows.nth(1));
+        await pointer.down(row2.x, row2.y);
+        await page.keyboard.press('Escape');
+        const gone = await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, POINT_OPTION,
+          { timeout: 3000 }).then(() => true, () => false);
+        await pointer.up();
+        await page.locator(ROUTE_OPTION).first().click();
+        await rows.nth(1).focus();
+        await page.keyboard.press(' ');
+        const back = await pointButtons(page), both = { up: { off: false, why: '' }, down: { off: false, why: '' } };
+        if (!gone || !same(back, both))
+          cancel.push(`a press on Stop 2's row ${gone ? '' : 'not '}taken away by Escape, then Route 1 and Stop 2 `
+            + `chosen again, left the buttons reading ${JSON.stringify(back)}, not both on`);
+        await quiet(page);
         record('2.5.7', !wrong.length, wrong.join('; ') || 'the points list\'s drag has a single-pointer way with the '
           + `same result: Stop 2's row dragged onto Stop 3's read ${JSON.stringify(dragged)} and said "${words}"; one `
           + 'press on "Move point down" read the same and said the same, then focus was on the moved row; each one '
@@ -11774,7 +11791,8 @@ const PROJECT = {
           ? `not reached cleanly: ${wrong[0]}`
           : '"Move point down" does nothing on the down-event or on a press moved off before release, and moves the '
           + `point on the up-event; Stop 2's row dropped off its run says "${offRun}" and dropped outside the list `
-          + `says "${outside}", each changing nothing`));
+          + `says "${outside}", each changing nothing; a press whose row Escape took away is given up with it, the `
+          + 'buttons on again once the point is chosen again'));
       },
     },
   ],

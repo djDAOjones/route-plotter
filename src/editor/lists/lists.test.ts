@@ -33,8 +33,11 @@ import {
   pointMovedWords,
   pointName,
   pointsChanged,
+  pointTabStop,
+  pressOrphaned,
   pressOwns,
   pressStands,
+  sameDrop,
   OWED_FOR,
   clickPointer,
   watchPress,
@@ -720,5 +723,39 @@ describe('moving a point along its route (stage 6, D324)', () => {
     const joined = { ...first, lines: [newLine(counter('l'), chain.points[0], chain.points[1]),
       newLine(counter('m'), chain.points[1], chain.points[2])] };
     expect(pointMoveOff(runSpan(joined, chain.points[1]), 'Stop 2', 1)).toEqual({ up: false, down: false, why: null });
+  });
+});
+
+describe('the cold review of stage 6', () => {
+  it('gives up a press whose row left the page, at its own pointer\'s event only (finding 1)', () => {
+    // Escape, or another route chosen, takes the points list's rows away under a held press: the row's own release
+    // and lost capture never come, so the document's are weighed.
+    const row = { isConnected: true };
+    expect(pressOrphaned({ pointer: 1, row }, 1)).toBe(false);
+    row.isConnected = false;
+    expect(pressOrphaned({ pointer: 1, row }, 1)).toBe(true);
+    expect(pressOrphaned({ pointer: 1, row }, 2)).toBe(false);
+    expect(pressOrphaned(null, 1)).toBe(false);
+  });
+
+  it('keeps the points list\'s tab stop on the point, not its row (finding 2)', () => {
+    // C focused on row 3, then moved down by "Move point down" with focus on the button: Shift+Tab comes back to C.
+    const moved = ['A', 'B', 'D', 'C'];
+    expect(pointTabStop(moved, { id: 'C', index: 2 })).toBe(3);
+    expect(pointTabStop(['A', 'B', 'C', 'D'], { id: 'C', index: 2 })).toBe(2);
+    // The point gone (an Undo of Add point, a delete): the row it was on, or the last; none focused yet, the first.
+    expect(pointTabStop(['A', 'B', 'D'], { id: 'C', index: 2 })).toBe(2);
+    expect(pointTabStop(['A', 'B'], { id: 'C', index: 2 })).toBe(1);
+    expect(pointTabStop([], { id: 'C', index: 2 })).toBe(0);
+    expect(pointTabStop(moved, null)).toBe(0);
+  });
+
+  it('knows a drag\'s move that lands where the last did, so it draws nothing again (finding 3)', () => {
+    expect(sameDrop({ to: 1, edge: 'bottom' }, { to: 1, edge: 'bottom' })).toBe(true);
+    expect(sameDrop({ to: 1, edge: 'bottom' }, { to: 2, edge: 'bottom' })).toBe(false);
+    expect(sameDrop({ to: 1, edge: null }, { to: 1, edge: 'top' })).toBe(false);
+    expect(sameDrop(null, null)).toBe(true);
+    expect(sameDrop(null, { to: 0, edge: null })).toBe(false);
+    expect(sameDrop({ to: 0, edge: null }, null)).toBe(false);
   });
 });
