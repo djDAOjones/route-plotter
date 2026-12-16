@@ -8,6 +8,10 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## The progress page's stages — the owner's word of 2026-12-16
+
+- PROG-03 — the progress page counts an item built in stages by its stages built, listed in its file's Stages section and ticked as each lands, its criteria kept under "Done when"; CORE-12 reads 5 of 7, by pull request (2026-12-16) — see decisions
+
 ## The 5.1.0 trial — the owner's word of 2026-12-05
 
 - TRIAL-01 — the first week of landing and driving is read, ended by the owner two days early: 4 shipped items, below the count of ten; 14 owner stops, 3.5 an item against the fortnight before's 1.6; 16 chats he started, 4.0 an item, with no baseline; what could not be counted said beside them, by pull request (2026-12-11) — see decisions
