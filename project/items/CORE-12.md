@@ -19,15 +19,14 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Now
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
-Next step: stage 5b (Label) is in hand on the branch core-12/stage-5b,
-by sub-chat 293, under the lane's design DESIGN-289-core-12-stage-5.md;
-it mends first stage 5a's plain faults (wishes CORE-12.39 to .41 and
-.47). Stage 5a landed as `73d51b1` (#261; the stop panel, Marker and
-Pause; 15 of M5's 15, so CORE-12.A39 keeps 10; assumptions A59 to A87,
-reviewed by the owner on 2026-12-15). Stage 4 is on main as `604a9c5`;
-stage 6 records D324.
+Next step: stage 5b (Label) is built on the branch core-12/stage-5b by
+sub-chat 293, for drive 11 to land: Label's eight controls in the stop
+panel as the labels' own editor part, #261's plain faults mended, the cold
+review's mends, and its record (assumptions A88 to A91, for the owner's
+review). Then stage 6, which records D324. Stage 5a landed as `73d51b1`
+(#261); stage 4 is on main as `604a9c5`.
 
 Open question: None
 
@@ -225,3 +224,15 @@ Open question: None
   cover a record-only change to an open item); the owner chose "Fold it into
   5b's landing (Recommended)", so it lands with stage 5b. The decision for the
   hand-off and the fold is stage 5b's entry.
+- 2026-12-16 — Stage 5b built by sub-chat 293 on core-12/stage-5b (its
+  decision entry, Stage 5b: Label in the stop panel): Label in the first
+  view and its seven in More stop settings, as the labels' own editor part,
+  with criterion 5's round trip for the stop panel. It closes wishes
+  CORE-12.39, .40, .41, .45, .46 and .47, retired in that entry; #261's other
+  limits, CORE-12.38, .42, .43 and .44, are not mended and stay wish lines.
+  CORE-12.48: Label text colour offers Near black and the Okabe-Ito eight, so
+  on a dark Label background no light text is offered, and a v3 project's
+  white text, once changed, cannot be picked again (REVIEW-293, its second
+  should-fix; `TEXT_SWATCHES` in `src/features/labels/editor/LabelSection.tsx`;
+  CORE-12.A88). No criterion is ticked here: criterion 3 is met for Marker and
+  Label in substance, left for the landing and Codex's review to judge.

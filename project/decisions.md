@@ -25,6 +25,90 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-16 — CORE-12 — Stage 5b: Label in the stop panel
+**Decision:** The stop panel's Label is the labels' own editor part
+(`src/features/labels/editor/LabelSection.tsx`): Label in the first view and
+its seven in More stop settings, on 5a's rules ("As route" faint, Reset to
+route while own or mixed, "Mixed", several stops in one step); with no stop
+chosen they set the route's own label values; because Joe answered "Yes, same
+as Marker (Recommended)". A new route still counts 15 of M5's 15.
+**Rationale:** Built by sub-chat 293 on design 289 (the lane's
+`DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5b` over `47c447f`:
+`1fb59a3` (5a's Codex limits as wish lines, folded), `52cc816` (#261's plain
+faults), `53f0095` (Label and the stop panel's save-and-open proof),
+`2b5a4c1` (Label's accessibility states, journey and the kit slider's line)
+and the cold review's mends (REVIEW-293). The owner, asked by drive 10 on 15
+Dec 2026, handed stage 5b on, verbatim: "Hand 5b to a drive 11
+(Recommended)". Stage 5a's record, first #262, did not land: Codex's round 1
+there found the 6 Dec grant does not cover a record-only change to an open
+item; the owner chose "Fold it into 5b's landing (Recommended)", so `1fb59a3`
+lands here. CORE-12.A82 is undone as it said: Label appearance left
+`src/editor/panels/StopLabelSection.tsx`, which is removed. Label's 16 colour
+targets are measured across two states, the background's in stop-panel-more
+and the text colour's in stop-panel-label-more, since all sixteen in one state
+took 59.7 s of its 60 s forced-colours test; none is measured less. The size
+refusal has its own journey, `stop-panel-label-size-refused` (3.3.1, 4.1.3).
+Plants pa to pe and the faults' red tests m1 to m3 are in the lane's
+`PROBE-293/plants/`. CORE-12.39 — retired — paid by `52cc816`, a Reset that
+works takes a choice's and a colour's refusal away. CORE-12.40 — retired —
+paid by `52cc816`, a Reset that changes nothing counts none. CORE-12.41 —
+retired — paid by `52cc816`, Pause refuses seconds finer than a millisecond.
+CORE-12.45 — retired — paid by criterion 5's round trip at the limits,
+`src/editor/panels/stop.authorable.test.ts`, authoring only offered values.
+CORE-12.46 — retired — paid by this entry's §16.1 assessment below.
+CORE-12.47 — retired — paid by `52cc816`'s wraps and the review's three
+more. CORE-12.38, .42, .43 and .44 stay wish lines, not mended here. The cold
+review (the lane's `PROBE-293/REVIEW-293.md`) found nothing blocking; its
+mends: a test pins the slider's new line, red on the old band
+(`settingSliderLook.test.ts`); the round trip authors only offered swatches;
+5a's last three long lines wrapped; Label size's faint value measured hovered
+too; `useHeld` subscribes once. Its question on white label text is wish
+CORE-12.48.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1,
+so, for 5a's and 5b's: `ResetToRoute` (`src/editor/kit/ResetToRoute.tsx`,
+drawn by `StopReset`) is one concept, a stop's own value emptied on every
+chosen stop; it changes for one reason, how a reset hands focus and speaks;
+its contract is its header's first three lines; a section draws it with one
+line and no focus code; it reaches the store only through `reset()`; tested
+alone (`ResetToRoute.test.ts`); two consumers, Marker and Label; no flags;
+named for its words. The `asRoute` look (`rp-as-route`, `asRouteOf`) is one
+concept, a value shown as the route's, faint, with the words "As route"; one
+reason, the faint colour at 7:1; a boolean and a line; a section passes
+`asRouteOf(whose)`; tested in `asRoute.test.ts`; consumers the field, choice,
+colour and slider in Marker and Label; its one flag is the state it draws, not
+a caller's mode. The `resets()` count (`src/editor/shell/settings.ts`) is one
+concept, how many Resets worked; one reason, what a Reset empties; one method;
+a control drops typed text or a refusal without knowing of stops; read by the
+field, choice and colour through `refusalUnder` and `refusalShown`
+(`choices.ts`, 5b's, the same concept); tested in `settings.test.ts`; no
+flags. `stopFittedOf` (`src/editor/panels/stopSections.ts`) is one concept,
+the settings for one selection kept for the store's life; one reason, which
+settings a stop section is handed; three lines; sections get settings, never
+the store; it couples them to `StopFitted` alone; tested on a real store
+(`stopSections.test.ts`); one consumer, `StopPanel`, justified by cohesion
+(the header says so); no flags; named for what it fits. 5b's slider line is
+a change of look in the kit, not an abstraction; `LABEL_SIZE_WHOLE` has one
+consumer, Label. None has two "no" answers; §16.4's review after one wave
+falls to stage 6.
+**Assumption:** CORE-12.A88 — Label text colour and Label background offer the
+route's default first, named "Near black" and "White", then the Okabe-Ito
+eight; the text colour offers no white — undo: change `TEXT_SWATCHES` or
+`BACKGROUND_SWATCHES` in `LabelSection.tsx`
+**Assumption:** CORE-12.A89 — a Label size is refused outside 16 to 48 ("A
+label is 16 to 48 pixels.") or with a fraction ("A label is a whole number of
+pixels, such as 20."), never clamped, as Marker size is (A83) — undo: drop
+`LABEL_SIZE_WHOLE` and round
+**Assumption:** CORE-12.A90 — the kit slider's 2 px line is the track's own
+box, the thumb centred by a negative margin, in every slider of the app: a band
+inside a 44 px track blurred to 3.00:1 (1.4.11) where Label's sliders sat 0.19
+px off a pixel — undo: restore the band in `settingSliderLook.css`
+**Assumption:** CORE-12.A91 — Label's sliders read "15% of the picture’s
+width", "10% right" or "left", "10% down" or "up", their ends bare percents;
+opacity is held 0 to 1 and moved in whole percents — undo: reword or rescale
+in `LabelSection.tsx`
+**Supersedes:** none
+**Deferred:** CORE-12
+
 ## 2026-12-15 — CORE-12 — The owner accepts CORE-12.A59 to A87, DEF-102.A1 to A3
 **Decision:** CORE-12.A59 to A87 (stage 5a's stop panel) and DEF-102.A1 to A3
 stand as written, reviewed by the owner: A78 and A79, the two departures from
