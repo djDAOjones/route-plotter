@@ -27,6 +27,16 @@
  * checked (progress/process-lines.json) are counted but not listed: the page
  * sums them in one line.
  *
+ * PROG-03: an item built in stages lists them in its file's `## Stages`
+ * section, one box a stage, read as the criteria are and ticked in the commit
+ * that lands the stage. Such an item's bar counts the stages built, not the
+ * criteria met: a criterion is met only once all of its work has landed, so a
+ * long item read "0 of 10 met" with five of its seven stages on main (the
+ * owner's word of 2026-12-16, "acceptance is too high bar"). A Done item
+ * counts every stage built, and an item marked to do with a stage built is in
+ * progress. An item with no Stages section is counted by its criteria, as
+ * before.
+ *
  *   node scripts/publish-progress.mjs [--out <dir>]     (default dist/progress)
  */
 import { execFileSync } from 'node:child_process';
@@ -135,13 +145,32 @@ export function itemTitles(dir) {
  * @param {string} text an item file
  * @returns {{ text: string, met: boolean }[]}
  */
-export function parseCriteria(text) {
+export const parseCriteria = text => parseBoxes(text, 'Acceptance criteria');
+
+/**
+ * PROG-03: an item file's stages, from its `## Stages` section, each with
+ * whether it is built, read as the criteria are: "- [x] " is built; "- [ ] "
+ * and a plain bullet are not; a line that is not a bullet, such as the
+ * section's closing rule, is no stage.
+ * @param {string} text an item file
+ * @returns {{ text: string, met: boolean }[]}
+ */
+export const parseStages = text => parseBoxes(text, 'Stages');
+
+/**
+ * The bullets of one `## ` section of an item file, each with whether its box
+ * is ticked: the criteria's reading, shared by the stages.
+ * @param {string} text an item file
+ * @param {string} heading the section's heading, without its `## `
+ * @returns {{ text: string, met: boolean }[]}
+ */
+function parseBoxes(text, heading) {
   const criteria = [];
   let inside = false;
   let continues = false;
   for (const raw of text.split('\n')) {
     const line = raw.trimEnd();
-    if (/^## /.test(line)) { inside = line.slice(3).trim() === 'Acceptance criteria'; continues = false; continue; }
+    if (/^## /.test(line)) { inside = line.slice(3).trim() === heading; continues = false; continue; }
     if (!inside) continue;
     if (/^- \S/.test(line)) {
       const box = /^- \[([ xX])\](?: |$)/.exec(line);
@@ -157,14 +186,20 @@ export function parseCriteria(text) {
 }
 
 /** Each item file's acceptance criteria, by the ID in its heading. */
-export function itemCriteria(dir) {
+export const itemCriteria = dir => readItems(dir, parseCriteria);
+
+/** PROG-03: each item file's stages, by the ID in its heading; a file with no Stages section gives an empty list. */
+export const itemStages = dir => readItems(dir, parseStages);
+
+/** One reading of every item file, by the ID in its heading. */
+function readItems(dir, parse) {
   const all = {};
   if (!existsSync(dir)) return all;
   for (const name of readdirSync(dir)) {
     if (!name.endsWith('.md') || name.startsWith('_')) continue;
     const text = readFileSync(join(dir, name), 'utf8');
     const match = new RegExp(`^# (${ID}) — `).exec(text.split('\n', 1)[0].trim());
-    if (match) all[match[1]] = parseCriteria(text);
+    if (match) all[match[1]] = parse(text);
   }
   return all;
 }
@@ -193,6 +228,19 @@ export function criteriaSummary(criteria, patterns, done = false) {
   };
 }
 
+/**
+ * PROG-03: what the page shows of an item's stages: each as written, with
+ * whether it is built, and the count. A Done item counts every one built. No
+ * stages gives null, and the item is counted by its criteria.
+ * @param {{ text: string, met: boolean }[]|undefined} stages
+ * @param {boolean} done
+ */
+export function stagesSummary(stages, done = false) {
+  if (!stages?.length) return null;
+  const list = stages.map(stage => ({ text: stage.text, built: done || stage.met }));
+  return { built: list.filter(stage => stage.built).length, total: list.length, list };
+}
+
 /** A section's plain name: the first key of `sections` its heading starts with, else its heading up to its first dash. */
 export function sectionName(heading, sections = {}) {
   for (const [start, name] of Object.entries(sections)) if (heading.startsWith(start)) return name;
@@ -213,10 +261,14 @@ export function branchIds(refs) {
  * The page's data, from the record's text. Pure: `history`, `branches` and
  * `asOf` are read by the caller.
  */
-export function buildProgress({ backlog, trajectory, titles = {}, names = {}, criteria = {}, processLines = [], branches = new Set(), history = [], asOf = null, commit = null }) {
+export function buildProgress({
+  backlog, trajectory, titles = {}, names = {}, criteria = {}, stages = {}, processLines = [], branches = new Set(),
+  history = [], asOf = null, commit = null
+}) {
   const first = names.firstV4Phase ?? 5;
   const patterns = processPatterns(processLines);
   const criteriaOf = (id, status) => criteriaSummary(criteria[id], patterns, status === 'Done');
+  const stagesOf = (id, status) => stagesSummary(stages[id], status === 'Done');
   const plain = (id, fallback) => names.items?.[id] ?? fallback ?? titles[id] ?? id;
   const open = parseBacklog(backlog);
   const shipped = parseTrajectory(trajectory);
@@ -235,7 +287,10 @@ export function buildProgress({ backlog, trajectory, titles = {}, names = {}, cr
     for (const item of section.items) {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
-      into.items.push({ id: item.id, name: plain(item.id), status: 'Done', done: item.date, since: null, criteria: criteriaOf(item.id, 'Done') });
+      into.items.push({
+        id: item.id, name: plain(item.id), status: 'Done', done: item.date, since: null,
+        criteria: criteriaOf(item.id, 'Done'), stages: stagesOf(item.id, 'Done')
+      });
     }
   }
   const later = [];
@@ -243,10 +298,14 @@ export function buildProgress({ backlog, trajectory, titles = {}, names = {}, cr
   for (const item of open) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
-    const status = item.status === 'To do' && branches.has(item.id) ? 'In progress' : item.status;
+    const started = branches.has(item.id) || (stages[item.id] ?? []).some(stage => stage.met);
+    const status = item.status === 'To do' && started ? 'In progress' : item.status;
     const entry = { id: item.id, name: plain(item.id, titles[item.id] ?? item.title), status, done: null, since: item.since };
     if (item.part === 'icebox') later.push({ ...entry, group: 'Parked' });
-    else if (item.phase !== null && item.phase >= first) phase(item.phase, item.group).items.push({ ...entry, criteria: criteriaOf(item.id, status) });
+    else if (item.phase !== null && item.phase >= first) {
+      const counts = { criteria: criteriaOf(item.id, status), stages: stagesOf(item.id, status) };
+      phase(item.phase, item.group).items.push({ ...entry, ...counts });
+    }
     else if (item.part === 'next') later.push({ ...entry, group: 'After v4.0' });
     else otherOpen.push({ ...entry, group: sectionName(item.group, names.sections) });
   }
@@ -379,6 +438,7 @@ export function readProgress(cwd = ROOT) {
       titles: itemTitles(join(cwd, 'project', 'items')),
       names: JSON.parse(read('progress/names.json')),
       criteria: itemCriteria(join(cwd, 'project', 'items')),
+      stages: itemStages(join(cwd, 'project', 'items')),
       processLines: JSON.parse(read('progress/process-lines.json')).lines,
       branches: readBranches(cwd),
       history: readHistory(cwd),
