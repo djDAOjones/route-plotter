@@ -108,7 +108,10 @@ describe('what a stop’s empty field draws, as the markers’ model reads it', 
       for (const picture of [null, 'image-1']) {
         const route: Route = {
           ...base,
-          settings: { ...base.settings, markers: { ...base.settings.markers, colourFrom, colour: '#0072b2', picture, style: 'custom' } },
+          settings: {
+            ...base.settings,
+            markers: { ...base.settings.markers, colourFrom, colour: '#0072b2', picture, style: 'custom' },
+          },
         };
         const { markers, line } = route.settings;
         const look = lookOf({ ...markers, lineColour: line.colour }, {
@@ -144,7 +147,9 @@ describe('the Marker section’s controls', () => {
 
   it('your own picture listed, and the picture chosen in More, only while it is the marker shown', () => {
     const props = routeProps('custom');
-    expect(first(props)).toContain('<option class="cds--select-option" value="custom" selected="">Your own picture</option>');
+    expect(first(props)).toContain(
+      '<option class="cds--select-option" value="custom" selected="">Your own picture</option>',
+    );
     const html = more(props);
     expect(controls(html)).toEqual(['stop-marker-appearance', 'stop-marker-size', 'stop-marker-picture']);
     expect(html).toContain('<option class="cds--select-option" value="" selected="">None</option>');
@@ -155,11 +160,15 @@ describe('the Marker section’s controls', () => {
     const props = stopProps('as route');
     const html = first(props) + more(props);
     expect(html).not.toContain('Line’s colour');
-    expect(html).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>');
+    expect(html).toContain(
+      '<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>',
+    );
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
     expect(html.match(/>As route</g)).toHaveLength(3);
     expect(html).not.toContain('Reset to route');
-    expect(controls(html)).toEqual(['stop-marker-style', 'stop-marker-colour', 'stop-marker-size', 'stop-marker-rotation']);
+    expect(controls(html)).toEqual(
+      ['stop-marker-style', 'stop-marker-colour', 'stop-marker-size', 'stop-marker-rotation'],
+    );
   });
 
   it('over stops holding their own value: Reset to route under each, nothing faint', () => {
@@ -197,7 +206,8 @@ describe('the Marker section’s words', () => {
     );
   });
 
-  it('the picture’s choices: "None" with no stop chosen, or over stops while it shows; a picture gone as "Not available"', () => {
+  const pictures = 'the picture’s choices: "None" with no stop chosen, or over stops while it shows';
+  it(`${pictures}; a picture gone as "Not available"`, () => {
     expect(pictureChoices(['a', 'b'], 'a', false).map((each) => each.text)).toEqual(['None', 'Picture 1', 'Picture 2']);
     expect(pictureChoices(['a'], 'a', true).map((each) => each.text)).toEqual(['Picture 1']);
     expect(pictureChoices(['a'], NO_PICTURE, true).map((each) => each.text)).toEqual(['None', 'Picture 1']);
@@ -228,7 +238,14 @@ describe('the Marker section’s words', () => {
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
 function readFileText(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  ) {
+    return '';
+  }
   const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
   return typeof text === 'string' ? text : '';
 }

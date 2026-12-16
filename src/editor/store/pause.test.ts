@@ -19,7 +19,11 @@ function stopsOf(count: number): { store: Store; route: string; ids: string[] } 
   const points = Array.from({ length: count }, (_, n) => newPoint(nextId, { x: n / count, y: 0.5, kind: 'stop' }));
   const route = { ...newRoute(nextId), points, leadStart: points[0]?.id ?? null };
   const project: Project = { scene: { ...newScene(nextId), routes: [route] }, images: [] };
-  return { store: createStore({ project, nextId: counter('new') }), route: route.id, ids: points.map((each) => each.id) };
+  return {
+    store: createStore({ project, nextId: counter('new') }),
+    route: route.id,
+    ids: points.map((each) => each.id),
+  };
 }
 
 const pauses = (store: Store) => store.getState().project.scene.routes[0]?.points.map((point) => point.pauseMs);
@@ -28,7 +32,8 @@ describe('the pause on several stops (CORE-12 stage 5a)', () => {
   it('sets every selected stop as one undo step, named as the stop fields’ steps, the others kept', () => {
     const { store, route, ids } = stopsOf(3);
     const first = store.getState().project;
-    expect(store.dispatch(setStopPauses(route, [ids[0] ?? '', ids[2] ?? ''], 4_250))).toEqual({ ok: true, changed: true });
+    const outer = [ids[0] ?? '', ids[2] ?? ''];
+    expect(store.dispatch(setStopPauses(route, outer, 4_250))).toEqual({ ok: true, changed: true });
     expect(pauses(store)).toEqual([4_250, 1_500, 4_250]);
     expect(store.getState().undo).toBe('Change the selected stops');
     expect(store.undo()).toEqual({ ok: true, changed: true });

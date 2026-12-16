@@ -31,7 +31,19 @@
 // meaning (WCAG 1.4.1), in place of the colour's own words: one line (WALK-291, W-4).
 import { useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import './swatchLook.css';
-import { createColour, FOLLOW, heldOf, pickColour, radioKey, radioTabStop, type Follow, type Swatch } from './choices';
+import {
+  createColour,
+  FOLLOW,
+  heldOf,
+  pickColour,
+  radioKey,
+  radioTabStop,
+  refusalShown,
+  refusalUnder,
+  type Follow,
+  type Refusal,
+  type Swatch,
+} from './choices';
 import type { Setting } from './controls';
 import { FieldAnnouncer } from './SettingField';
 import './settingFieldLook.css';
@@ -70,7 +82,12 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow, 
   const subscribe = useCallback((listener: () => void) => setting.subscribe(listener), [setting]);
   const read = useMemo(() => heldOf(setting), [setting]);
   const held = useSyncExternalStore(subscribe, read, read);
-  const [problem, setProblem] = useState<string | null>(null);
+  // Codex round 2 of stage 5a (CORE-12.39): a refusal is shown only until a Reset to route works, as the number
+  // field's is; the Reset may leave the colour shown as it was, so its count is observed to draw again.
+  const readResets = useCallback(() => setting.resets?.(), [setting]);
+  const resets = useSyncExternalStore(subscribe, readResets, readResets);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const problem = refusalShown(refusal, resets);
   const announce = useContext(FieldAnnouncer);
   const radios = useRef<(HTMLElement | null)[]>([]);
   const shown = colour.shown();
@@ -91,12 +108,14 @@ export function SettingColour({ id, labelText, setting, swatches, help, follow, 
   // paragraph, not the colour's words with the help as a second under it (WALK-291, W-4: two paragraphs with no space
   // between them, under WCAG 1.4.8's spacing; DESIGN-289 put the words in the value line).
   const helpLine = asRoute ? undefined : help;
-  const describedBy = [valueId, helpLine === undefined ? null : helpId, problem === null ? null : problemId].filter((each) => each !== null);
+  const describedBy = [valueId, helpLine === undefined ? null : helpId, problem === null ? null : problemId].filter(
+    (each) => each !== null,
+  );
   // As a native radio: picking the one picked does nothing, so a refusal's words stay until another is picked.
   const pick = (at: number): void => {
     const option = options[at];
     if (disabled || option === undefined || at === picked) return;
-    setProblem(pickColour(colour, option.value, problem, announce));
+    setRefusal(refusalUnder(pickColour(colour, option.value, problem, announce), setting));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>, at: number): void => {
     const act = radioKey(event, at, options.length, disabled);

@@ -32,7 +32,15 @@ import { PAUSE_RANGE, pauseTotalWords } from '../shell/settings';
 import { setPointSetting, setStopPauses } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import { RoutePanel } from './RoutePanel';
-import { CHOOSE_A_STOP, EVERY_STOP, MORE_ID, MORE_STOP_SETTINGS, STOP_SETTINGS, StopPanel, stopsShown } from './StopPanel';
+import {
+  CHOOSE_A_STOP,
+  EVERY_STOP,
+  MORE_ID,
+  MORE_STOP_SETTINGS,
+  STOP_SETTINGS,
+  StopPanel,
+  stopsShown,
+} from './StopPanel';
 import { stopFittedOf } from './stopSections';
 
 function counter(prefix: string): IdSource {
@@ -52,14 +60,21 @@ function routeOf(count = 2, kinds: readonly ('stop' | 'bend')[] = []): { store: 
   const lines = points.slice(1).map((point, n) => newLine(nextId, points[n]?.id ?? '', point.id));
   const route = { ...first, points, lines, leadStart: points[0]?.id ?? null };
   const project: Project = { scene: { ...scene, routes: [route] }, images: [] };
-  return { store: createStore({ project, nextId: counter('new') }), route: route.id, ids: points.map((each) => each.id) };
+  return {
+    store: createStore({ project, nextId: counter('new') }),
+    route: route.id,
+    ids: points.map((each) => each.id),
+  };
 }
 
 const choose = (store: Store, route: string, points: readonly string[]) => {
   expect(store.select({ route, points }).ok).toBe(true);
 };
 const drawn = (store: Store) =>
-  renderToStaticMarkup(createElement(StopPanel, { store, sections: EDITOR_SECTIONS.stop })).replace(/ style="[^"]*"/g, '');
+  renderToStaticMarkup(createElement(StopPanel, { store, sections: EDITOR_SECTIONS.stop })).replace(
+    / style="[^"]*"/g,
+    '',
+  );
 /** The ids of the controls drawn, in reading order, as RoutePanel.test.ts counts them (one swatch group as one). */
 const controls = (html: string) =>
   [...html.matchAll(/<(?:button|fieldset|input|select)\b[^>]*?\sid="([^"]+)"/g)].map((found) => found[1]);
@@ -95,7 +110,9 @@ describe('the stop panel’s count (M5, DESIGN-289 section 2)', () => {
     const html = drawn(store);
     expect(html).toContain(`<div class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" tabindex="-1">`);
     expect(html).toContain('<h3 id="stop-heading" class="panel__heading">Stop 2</h3>');
-    expect(html).toMatch(/<button aria-controls="[^"]+" aria-expanded="false" class="cds--accordion__heading"[^>]*id="stop-more">/);
+    expect(html).toMatch(
+      /<button aria-controls="[^"]+" aria-expanded="false" class="cds--accordion__heading"[^>]*id="stop-more">/,
+    );
     expect(html).toContain(`<div class="cds--accordion__title" dir="auto">${MORE_STOP_SETTINGS}</div>`);
     expect(html).toMatch(/<div id="[^"]+" class="cds--accordion__content"><\/div>/);
     expect(html).not.toContain('Reset to route');
@@ -104,7 +121,9 @@ describe('the stop panel’s count (M5, DESIGN-289 section 2)', () => {
 
   it('with no route chosen draws an empty group, the route panel saying to choose one', () => {
     const { store } = routeOf();
-    expect(drawn(store)).toBe(`<div class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" tabindex="-1"></div>`);
+    expect(drawn(store)).toBe(
+      `<div class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" tabindex="-1"></div>`,
+    );
   });
 });
 
@@ -148,18 +167,28 @@ describe('the stops view', () => {
     choose(store, route, [at(ids, 1)]);
     const html = drawn(store);
     expect(html).toMatch(/<div class="cds--form-item rp-as-route">(?:(?!<\/select>)[\s\S])*id="stop-marker-style"/);
-    expect(html).toContain('<div id="stop-marker-style-helper-text" class="cds--form__helper-text" dir="auto">As route</div>');
-    expect(html).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>');
+    expect(html).toContain(
+      '<div id="stop-marker-style-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
+    );
+    expect(html).toContain(
+      '<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>',
+    );
     expect(html).not.toContain('stop-marker-colour-help');
-    expect(html).toContain('<div id="stop-label-appearance-helper-text" class="cds--form__helper-text" dir="auto">As route</div>');
-    expect(html).toMatch(/<div class="cds--form-item rp-number-field cds--text-input-wrapper">(?:(?!<\/label>)[\s\S])*for="stop-pause"/);
+    expect(html).toContain(
+      '<div id="stop-label-appearance-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
+    );
+    expect(html).toMatch(
+      /<div class="cds--form-item rp-number-field cds--text-input-wrapper">(?:(?!<\/label>)[\s\S])*for="stop-pause"/,
+    );
   });
 
   it('a route whose markers follow the line: a stop’s colour says "As route: Line’s colour"', () => {
     const { store, route, ids } = routeOf();
     expect(editOfOne(stopFittedOf(store, route, []).markers.colour, FOLLOW).ok).toBe(true);
     choose(store, route, [at(ids, 1)]);
-    expect(drawn(store)).toContain('<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Line’s colour</p>');
+    expect(drawn(store)).toContain(
+      '<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Line’s colour</p>',
+    );
   });
 
   it('Reset to route only while the stops hold their own value or a mix', () => {
@@ -197,12 +226,17 @@ describe('the stops view', () => {
     const focused: string[] = [];
     const body = { name: 'body' };
     const button = { name: 'Reset to route' };
-    const document = { activeElement: button as { name: string } | null, body, getElementById: (id: string) => ({ focus: () => focused.push(id) }) };
+    const document = {
+      activeElement: button as { name: string } | null,
+      body,
+      getElementById: (id: string) => ({ focus: () => focused.push(id) }),
+    };
     const around: Around<{ name: string }> = { ownerDocument: document, contains: (node) => node === button };
     const looks: (() => void)[] = [];
     const { reset } = stopFittedOf(store, route, both).markers.colour;
     if (reset === undefined) throw new Error('a stop’s colour resets');
-    expect(pressReset({ reset }, 'Marker colour', null, announce, around, 'stop-marker-colour', (look) => looks.push(look))).toBeNull();
+    const look = (each: () => void) => looks.push(each);
+    expect(pressReset({ reset }, 'Marker colour', null, announce, around, 'stop-marker-colour', look)).toBeNull();
     expect(points(store).map((point) => point.markerColour)).toEqual([null, null]);
     document.activeElement = body;
     looks.forEach((look) => look());
@@ -237,8 +271,12 @@ describe('stops that differ: "Mixed" in each kit control', () => {
     const html = drawn(store);
     expect(html).toContain('<h3 id="stop-heading" class="panel__heading">2 stops</h3>');
     // The choices: Carbon's disabled "Mixed" item, picked.
-    expect(html).toMatch(/id="stop-marker-style"[^>]*>(?:(?!<\/select>)[\s\S])*value="" disabled="" selected="">Mixed</);
-    expect(html).toMatch(/id="stop-label-appearance"[^>]*>(?:(?!<\/select>)[\s\S])*value="" disabled="" selected="">Mixed</);
+    expect(html).toMatch(
+      /id="stop-marker-style"[^>]*>(?:(?!<\/select>)[\s\S])*value="" disabled="" selected="">Mixed</,
+    );
+    expect(html).toMatch(
+      /id="stop-label-appearance"[^>]*>(?:(?!<\/select>)[\s\S])*value="" disabled="" selected="">Mixed</,
+    );
     // The colour: no swatch picked, "Mixed" in its value line.
     const colour = /<fieldset id="stop-marker-colour"[\s\S]*?<\/fieldset>/.exec(html)?.[0] ?? '';
     expect(colour).not.toContain('aria-checked="true"');
@@ -295,7 +333,9 @@ describe('each refusal shown and said once, as essential', () => {
     const field = createNumberField(pause, undefined, fieldRefusal(announce));
     field.type('600');
     const words = pauseTotalWords(count * LIMITS.pauseMs);
-    expect(words).toBe(`Stops’ pauses on a route add up to at most 24 hours; this would make 24 h ${String(count * 10 - 1440)} min.`);
+    expect(words).toBe(
+      `Stops’ pauses on a route add up to at most 24 hours; this would make 24 h ${String(count * 10 - 1440)} min.`,
+    );
     expect(field.commit()).toEqual({ ok: false, why: words });
     expect(said).toEqual([{ message: words, essential: true }]);
     expect(points(store).every((point) => point.pauseMs === 1_500)).toBe(true);
@@ -360,7 +400,9 @@ describe('what the panel shows of a selection', () => {
 describe('the panels’ look', () => {
   it('keeps 8 px of scroll margin round a focused swatch, as round a field', () => {
     const css = readLook(new URL('panelLook.css', import.meta.url)).replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/\.panel__controls :is\(input, select, button, textarea, \[role="radio"\]\) \{\s*scroll-margin-block: 0\.5rem;/);
+    expect(css).toMatch(
+      /\.panel__controls :is\(input, select, button, textarea, \[role="radio"\]\) \{\s*scroll-margin-block: 0\.5rem;/,
+    );
   });
 });
 
@@ -368,7 +410,14 @@ describe('the panels’ look', () => {
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
 function readLook(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  ) {
+    return '';
+  }
   const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
   return typeof text === 'string' ? text : '';
 }

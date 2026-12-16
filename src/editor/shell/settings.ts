@@ -178,9 +178,9 @@ export function headColourSetting(store: Store, routeId: string): Setting<string
 /**
  * The markers' colour on the route `routeId` as one colour control (CORE-12 stage 5a, the stop panel with no stop
  * chosen; CORE-13's D302 answer): it holds FOLLOW while the markers take the route's line colour (`colourFrom`
- * 'line'), else the markers' own colour. As the head's (`headColourSetting`): FOLLOW picked sets `colourFrom` alone, the
- * own colour kept for a later return; a colour picked sets `colourFrom` 'own' and `colour` in one command, one undo
- * step. Each step is named as the markers' own settings are. Nothing held while that route is gone.
+ * 'line'), else the markers' own colour. As the head's (`headColourSetting`): FOLLOW picked sets `colourFrom` alone,
+ * the own colour kept for a later return; a colour picked sets `colourFrom` 'own' and `colour` in one command, one
+ * undo step. Each step is named as the markers' own settings are. Nothing held while that route is gone.
  */
 export function markerColourSetting(store: Store, routeId: string): Setting<string> {
   return fitSetting(
@@ -273,12 +273,16 @@ export function stopSetting<K extends StopOwnKey, A extends Point[K] = Own<K>>(
         : beginOn(store, stopsLabel(pointIds), (value: Own<K>) => setPointSetting(routeId, pointIds, key, value)),
     mixed: () => whoseIn(store.getState().project) === 'mixed',
     whose: () => whoseIn(store.getState().project),
-    // Counted before the store tells its listeners, so a field drawn again at the Reset already gives up its text;
-    // taken back for a Reset that changed nothing, which the store tells no one of, so the page never draws it.
+    // Counted before the store tells its listeners, so a field drawn again at the Reset already gives up its text; and
+    // only where a stop holds its own value, so a Reset with nothing to empty counts nothing, not even while the store
+    // is asked (Codex round 2 of stage 5a, CORE-12.40). Taken back should the store still refuse it (a gesture open),
+    // which tells no one, so the page never draws it.
     reset: () => {
-      resets += 1;
+      const here = found(store.getState().project);
+      const empties = here !== undefined && here.values.some((value) => value !== null);
+      if (empties) resets += 1;
       const result = resultOf(store.dispatch(clearPointSetting(routeId, pointIds, key)));
-      if (!(result.ok && result.changed)) resets -= 1;
+      if (empties && !(result.ok && result.changed)) resets -= 1;
       return result;
     },
     resets: () => resets,
@@ -360,7 +364,12 @@ export function pauseSetting(store: Store, routeId: string, pointIds: readonly s
     begin: (): Begun<number> =>
       values(store.getState().project) === undefined
         ? { ok: false, why: WORDS.missing }
-        : beginOn(store, stopsLabel(pointIds), (value: number) => setStopPauses(routeId, pointIds, value), pauseWordsFor),
+        : beginOn(
+            store,
+            stopsLabel(pointIds),
+            (value: number) => setStopPauses(routeId, pointIds, value),
+            pauseWordsFor,
+          ),
     mixed: () => {
       const found = values(store.getState().project);
       return found !== undefined && differ(found);
@@ -371,8 +380,10 @@ export function pauseSetting(store: Store, routeId: string, pointIds: readonly s
 /** Why `seconds` cannot be a pause, in the field's words, or null when it can (0 to 600, whole milliseconds). */
 function pauseSecondsProblem(seconds: number): string | null {
   if (seconds < 0 || seconds * 1000 > LIMITS.pauseMs) return PAUSE_RANGE;
-  const ms = seconds * 1000;
-  return Math.abs(ms - Math.round(ms)) > 1e-6 ? PAUSE_PRECISION : null;
+  // Whole milliseconds are those whose thousandths, divided back, give the very seconds handed: so 1.005, whose product
+  // is 1004.9999999999999, is taken, and 1.0000000001 refused, where a tolerance on the product took it as 1 s (Codex
+  // round 2 of stage 5a, CORE-12.41; A70). The field hands what it parses from the text typed, so this is exact.
+  return Math.round(seconds * 1000) / 1000 === seconds ? null : PAUSE_PRECISION;
 }
 
 /**

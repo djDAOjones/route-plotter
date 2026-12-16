@@ -63,12 +63,22 @@ export interface StopFitted {
   readonly lineColour: Setting<string>;
   /** The project's pictures, by id, in saved order. */
   readonly pictures: Watched<readonly string[]>;
-  readonly labels: {
-    readonly appearance: StopOrRoute<Labels['appearance']>;
+  /**
+   * One setting for each of the eight label fields (stage 5b): with no stop chosen the route's own, over stops theirs;
+   * `firsts`, over stops only, where each slider rests while the stops differ (CORE-12.A69): the first stop's value.
+   */
+  readonly labels: { readonly [K in keyof Labels]: StopOrRoute<Labels[K]> } & {
+    readonly firsts: LabelFirsts | null;
   };
   /** The stops' pause in seconds; none with no stop chosen (a pause has no route value: design fact 1). */
   readonly pause: PauseSetting | null;
 }
+
+/** The label fields drawn as sliders: the slider rests at the first stop's value while the stops differ. */
+type LabelSlid = 'width' | 'offsetX' | 'offsetY' | 'backgroundOpacity';
+
+/** For each label slider, the first selected stop's value (its own, else the route's), made once for its stops. */
+type LabelFirsts = { readonly [K in LabelSlid]: () => number | undefined };
 
 /** One section of the stop panel, as the editor's catalogue lists it. */
 export interface StopSection {
@@ -88,7 +98,11 @@ function opened<S extends Pick<Setting<unknown>, 'subscribe'>>(store: Store, set
     begin: () => ({ ok: false, why: '' }),
     subscribe: (listener) => setting.subscribe(listener),
   });
-  return { ...setting, opening: () => said.opening?.() ?? 0, subscribe: (listener: () => void) => said.subscribe(listener) };
+  return {
+    ...setting,
+    opening: () => said.opening?.() ?? 0,
+    subscribe: (listener: () => void) => said.subscribe(listener),
+  };
 }
 
 /** The project's pictures' ids, the same list while the project's pictures are the same. */
@@ -128,7 +142,17 @@ function routeView(store: Store, routeId: string): StopFitted {
     routeColour: colour,
     lineColour: routeFittedOf(store, routeId).line.colour,
     pictures: picturesOf(store),
-    labels: { appearance: fit('labels', 'appearance') },
+    labels: {
+      appearance: fit('labels', 'appearance'),
+      size: fit('labels', 'size'),
+      width: fit('labels', 'width'),
+      offsetX: fit('labels', 'offsetX'),
+      offsetY: fit('labels', 'offsetY'),
+      textColour: fit('labels', 'textColour'),
+      backgroundColour: fit('labels', 'backgroundColour'),
+      backgroundOpacity: fit('labels', 'backgroundOpacity'),
+      firsts: null,
+    },
     pause: null,
   };
 }
@@ -136,10 +160,11 @@ function routeView(store: Store, routeId: string): StopFitted {
 /** The fitted settings of the stops view: each stop field over `stops`, and their pause. */
 function stopsView(store: Store, routeId: string, stops: readonly string[]): StopFitted {
   const route = routeView(store, routeId);
-  const firstTurn = (): number | undefined => {
+  /** The first selected stop's value of a slider's field, its own or else the route's, read when asked. */
+  const firstOf = (value: (route: Route, point: Point) => number) => (): number | undefined => {
     const held = store.getState().project.scene.routes.find((each) => each.id === routeId);
     const point = held?.points.find((each) => each.id === stops[0]);
-    return point === undefined ? undefined : (point.markerTurn ?? AS_ROUTE_OF.markerTurn());
+    return held === undefined || point === undefined ? undefined : value(held, point);
   };
   return {
     stops,
@@ -151,13 +176,34 @@ function stopsView(store: Store, routeId: string, stops: readonly string[]): Sto
       appearance: null,
       rotation: opened(store, stopSetting(store, routeId, stops, 'markerRotation', AS_ROUTE_OF.markerRotation)),
       turn: opened(store, stopSetting(store, routeId, stops, 'markerTurn', AS_ROUTE_OF.markerTurn)),
-      turnFirst: firstTurn,
+      turnFirst: firstOf((_, point) => point.markerTurn ?? AS_ROUTE_OF.markerTurn()),
     },
     routeColour: route.routeColour,
     lineColour: route.lineColour,
     pictures: route.pictures,
     labels: {
       appearance: opened(store, stopSetting(store, routeId, stops, 'labelAppearance', AS_ROUTE_OF.labelAppearance)),
+      size: opened(store, stopSetting(store, routeId, stops, 'labelSize', AS_ROUTE_OF.labelSize)),
+      width: opened(store, stopSetting(store, routeId, stops, 'labelWidth', AS_ROUTE_OF.labelWidth)),
+      offsetX: opened(store, stopSetting(store, routeId, stops, 'labelOffsetX', AS_ROUTE_OF.labelOffsetX)),
+      offsetY: opened(store, stopSetting(store, routeId, stops, 'labelOffsetY', AS_ROUTE_OF.labelOffsetY)),
+      textColour: opened(store, stopSetting(store, routeId, stops, 'labelTextColour', AS_ROUTE_OF.labelTextColour)),
+      backgroundColour: opened(
+        store,
+        stopSetting(store, routeId, stops, 'labelBackgroundColour', AS_ROUTE_OF.labelBackgroundColour),
+      ),
+      backgroundOpacity: opened(
+        store,
+        stopSetting(store, routeId, stops, 'labelBackgroundOpacity', AS_ROUTE_OF.labelBackgroundOpacity),
+      ),
+      firsts: {
+        width: firstOf((route, point) => point.labelWidth ?? AS_ROUTE_OF.labelWidth(route)),
+        offsetX: firstOf((route, point) => point.labelOffsetX ?? AS_ROUTE_OF.labelOffsetX(route)),
+        offsetY: firstOf((route, point) => point.labelOffsetY ?? AS_ROUTE_OF.labelOffsetY(route)),
+        backgroundOpacity: firstOf(
+          (route, point) => point.labelBackgroundOpacity ?? AS_ROUTE_OF.labelBackgroundOpacity(route),
+        ),
+      },
     },
     pause: opened(store, pauseSecondsSetting(store, routeId, stops)),
   };

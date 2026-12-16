@@ -11,7 +11,12 @@ import { NumberFieldView } from '../../../editor/kit/SettingField';
 import { PAUSE_ID, PAUSE_LABEL, PauseSection } from './PauseSection';
 
 function fixed(value: number | undefined, mixed = false): Setting {
-  return { read: () => value, mixed: () => mixed, subscribe: () => () => undefined, begin: () => ({ ok: false, why: 'unused' }) };
+  return {
+    read: () => value,
+    mixed: () => mixed,
+    subscribe: () => () => undefined,
+    begin: () => ({ ok: false, why: 'unused' }),
+  };
 }
 const drawn = (pause: Setting | null) => renderToStaticMarkup(createElement(PauseSection, { pause }));
 

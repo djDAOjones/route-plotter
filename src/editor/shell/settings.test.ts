@@ -380,6 +380,30 @@ describe('the stop fitter: "as route", several stops, "reset to route" (CORE-12 
     expect(store.getState().undo).toBe('Reset to route');
   });
 
+  // Codex round 2 of stage 5a (CORE-12.40): a reset that changed nothing still raised the count while the store was
+  // asked, so whatever read it then might drop a field's typed text though nothing was reset.
+  it('a reset that changes nothing counts none, even while the store is asked; one that changes counts first', () => {
+    const { store, route, ids } = setUp();
+    const seen: number[] = [];
+    const watched: Store = {
+      ...store,
+      dispatch: (command) => {
+        seen.push(size.resets());
+        return store.dispatch(command);
+      },
+    };
+    const size = stopSetting(watched, route, ids, 'markerSize', (each) => each.settings.markers.size);
+    expect(size.reset()).toEqual({ ok: true, changed: false });
+    expect([size.resets(), seen]).toEqual([0, [0]]);
+    expect(createSlider(size).nudge(12)).toEqual({ ok: true, changed: true });
+    seen.length = 0;
+    const told: number[] = [];
+    const stop = store.subscribe(() => told.push(size.resets()));
+    expect(size.reset()).toEqual({ ok: true, changed: true });
+    stop();
+    expect([size.resets(), seen, told]).toEqual([1, [1], [1]]);
+  });
+
   it('refuses out-of-range values in the model’s words, and shows nothing once a stop is gone', () => {
     const { store, route, size } = setUp();
     expect(createSlider(size).nudge(17)).toEqual({ ok: false, why: 'Enter a whole number from 4 to 16 pixels, or null; a whole number from 4 to 16 pixels, or null.' });

@@ -30,7 +30,11 @@ function stopsOf(count: number): { store: Store; route: string; ids: string[] } 
   const points = Array.from({ length: count }, (_, n) => newPoint(nextId, { x: n / count, y: 0.5, kind: 'stop' }));
   const route = { ...newRoute(nextId), points, leadStart: points[0]?.id ?? null };
   const project: Project = { scene: { ...newScene(nextId), routes: [route] }, images: [] };
-  return { store: createStore({ project, nextId: counter('new') }), route: route.id, ids: points.map((each) => each.id) };
+  return {
+    store: createStore({ project, nextId: counter('new') }),
+    route: route.id,
+    ids: points.map((each) => each.id),
+  };
 }
 
 const pauses = (store: Store) => store.getState().project.scene.routes[0]?.points.map((point) => point.pauseMs);
@@ -121,6 +125,30 @@ describe('the pause field in seconds', () => {
     expect(store.getState().undo).toBeNull();
   });
 
+  // Codex round 2 of stage 5a (CORE-12.41): a tolerance for the sum's rounding took 1.0000000001 s and stored 1 s,
+  // where A70 refuses anything finer than a millisecond.
+  it('refuses seconds a hair off a whole millisecond; takes three decimals as typed, whatever their rounding', () => {
+    const { store, route, ids } = stopsOf(1);
+    const setting = pauseSecondsSetting(store, route, ids);
+    const before = store.getState().project;
+    for (const hair of [1.0000000001, 0.0010000001, 599.9999999999]) {
+      expect(editOfOne(setting, hair)).toEqual({ ok: false, why: PAUSE_PRECISION });
+    }
+    expect(store.getState().project).toBe(before);
+    const typed: readonly (readonly [string, number])[] = [
+      ['1.5', 1_500], ['0.001', 1], ['600', 600_000], ['0.3', 300], ['1.005', 1_005], ['2.675', 2_675],
+      ['599.999', 599_999], ['123.456', 123_456], ['0', 0],
+    ];
+    for (const [text, ms] of typed) {
+      expect(editOfOne(setting, Number(text)).ok).toBe(true);
+      expect(pauses(store)).toEqual([ms]);
+    }
+    for (let ms = 1; ms <= LIMITS.pauseMs; ms += 997) {
+      expect(editOfOne(setting, ms / 1000)).toEqual({ ok: true, changed: true });
+      expect(pauses(store)).toEqual([ms]);
+    }
+  });
+
   it('keeps the mix: stops that differ read as none, and say they are a mix', () => {
     const { store, route, ids } = stopsOf(2);
     store.dispatch(setStopPauses(route, [ids[0] ?? ''], 4_000));
@@ -128,7 +156,8 @@ describe('the pause field in seconds', () => {
     expect([setting.read(), setting.mixed()]).toEqual([undefined, true]);
   });
 
-  it('in a number field: typed seconds are entered, a mix shows empty, a refusal keeps the text and says it once', () => {
+  const inAField = 'in a number field: typed seconds are entered, a mix shows empty';
+  it(`${inAField}, a refusal keeps the text and says it once`, () => {
     const { store, route, ids } = stopsOf(151);
     store.dispatch(setStopPauses(route, [ids[0] ?? ''], 4_000));
     const said: string[] = [];

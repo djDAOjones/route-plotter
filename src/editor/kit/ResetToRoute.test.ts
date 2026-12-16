@@ -83,7 +83,8 @@ describe('a press of Reset to route', () => {
   it('taken with no change: says nothing and moves nothing', () => {
     const { said, announce } = announcer();
     const { around, focused, later, gone } = page(true);
-    expect(pressReset(resettable({ ok: true, changed: false }), 'Marker', null, announce, around, 'm', later)).toBeNull();
+    const unchanged = resettable({ ok: true, changed: false });
+    expect(pressReset(unchanged, 'Marker', null, announce, around, 'm', later)).toBeNull();
     gone();
     expect([said, focused]).toEqual([[], []]);
   });
@@ -129,7 +130,9 @@ describe('the button going with focus in it, with no press (handsBackAsItGoes)',
 
   it('is the button’s layout effect, read through its own box, so it runs as the button goes', () => {
     const text = readText(new URL('ResetToRoute.tsx', import.meta.url));
-    expect(text).toMatch(/useLayoutEffect\(\(\) => handsBackAsItGoes\(resetAround\(box\.current\), controlId\), \[controlId\]\);/);
+    expect(text).toMatch(
+      /useLayoutEffect\(\(\) => handsBackAsItGoes\(resetAround\(box\.current\), controlId\), \[controlId\]\);/,
+    );
   });
 });
 
@@ -144,7 +147,11 @@ function threeStops(): { store: Store; route: string; ids: string[] } {
   const points = [0.2, 0.5, 0.8].map((x) => newPoint(nextId, { x, y: 0.5, kind: 'stop' }));
   const route = { ...newRoute(nextId), points, leadStart: points[0]?.id ?? null };
   const project: Project = { scene: { ...newScene(nextId), routes: [route] }, images: [] };
-  return { store: createStore({ project, nextId: counter('new') }), route: route.id, ids: points.map((each) => each.id) };
+  return {
+    store: createStore({ project, nextId: counter('new') }),
+    route: route.id,
+    ids: points.map((each) => each.id),
+  };
 }
 
 describe('Reset to route on the real store', () => {
@@ -190,26 +197,50 @@ describe('the button drawn', () => {
 const NODE_FS = 'node:fs';
 const fsModule: unknown = await import(NODE_FS);
 function readText(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule) || typeof fsModule.readFileSync !== 'function') return '';
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  ) {
+    return '';
+  }
   const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
   return typeof text === 'string' ? text : '';
 }
 
 describe('the button’s look and wiring (resetLook.css, ResetToRoute.tsx)', () => {
+  // Codex round 2 of stage 5a (CORE-12.39): the logic is stopSections.test.ts's, on the real store; this pins that both
+  // controls draw their refusal through it, observing the setting's resets as the number field does.
+  it('a choice and a colour show their refusal only while no Reset has worked since', () => {
+    for (const file of ['SettingChoice.tsx', 'SettingColour.tsx']) {
+      const text = readText(new URL(file, import.meta.url));
+      expect(text).toContain('useSyncExternalStore(subscribe, readResets, readResets)');
+      expect(text).toContain('refusalShown(refusal, resets)');
+    }
+  });
+
   it('is at least 44 px each way, over Carbon’s 32 px small size', () => {
     const css = readText(new URL('resetLook.css', import.meta.url)).replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/\.cds--btn\.rp-reset__button \{\s*min-block-size: 2\.75rem;\s*min-inline-size: 2\.75rem;\s*\}/);
+    expect(css).toMatch(
+      /\.cds--btn\.rp-reset__button \{\s*min-block-size: 2\.75rem;\s*min-inline-size: 2\.75rem;\s*\}/,
+    );
   });
 
   it('presses through pressReset with the panel’s announcer, the words showing and its own box', () => {
     const text = readText(new URL('ResetToRoute.tsx', import.meta.url));
     expect(text).toMatch(/const announce = useContext\(FieldAnnouncer\);/);
-    expect(text).toMatch(/setProblem\(pressReset\(setting, labelText, problem, announce, resetAround\(box\.current\), controlId\)\);/);
+    expect(text).toMatch(
+      new RegExp(
+        /setProblem\(pressReset\(setting, labelText, problem, announce, /.source +
+          /resetAround\(box\.current\), controlId\)\);/.source,
+      ),
+    );
   });
 });
 
-// WALK-291, W-2: a colour's id is its fieldset's, which takes no focus, so focus handed to it after its Reset fell to the
-// page's body. The hand-over now reads the control's own place for focus.
+// WALK-291, W-2: a colour's id is its fieldset's, which takes no focus, so focus handed to it after its Reset fell to
+// the page's body. The hand-over now reads the control's own place for focus.
 describe('where focus goes in the control a reset hands it to (focusStopOf)', () => {
   /** A stand-in element: its name, whether it takes focus, and what each selector finds inside it. */
   const element = (name: string, takes: boolean, inside: Record<string, Stand | null> = {}): Stand => ({
@@ -227,9 +258,12 @@ describe('where focus goes in the control a reset hands it to (focusStopOf)', ()
   it('a group of swatches gives its picked radio, else its Tab stop, else itself; none gives none', () => {
     const picked = element('Vermillion', false);
     const stop = element('Black', false);
-    expect(focusStopOf(element('fieldset', false, { '[role="radio"][aria-checked="true"]': picked }))?.name).toBe('Vermillion');
+    const checked = element('fieldset', false, { '[role="radio"][aria-checked="true"]': picked });
+    expect(focusStopOf(checked)?.name).toBe('Vermillion');
     expect(
-      focusStopOf(element('fieldset', false, { '[role="radio"][tabindex="0"], input, select, textarea, button': stop }))?.name,
+      focusStopOf(
+        element('fieldset', false, { '[role="radio"][tabindex="0"], input, select, textarea, button': stop }),
+      )?.name,
     ).toBe('Black');
     expect(focusStopOf(element('fieldset', false))?.name).toBe('fieldset');
     expect(focusStopOf<Stand>(null)).toBeNull();
