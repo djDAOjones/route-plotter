@@ -30,16 +30,15 @@ counts the stages built; its acceptance criteria are kept as they are, under
   is added.
 - [x] scripts/publish-progress.test.mjs covers each of the above, and a planted
   fault for each fails it.
-- [ ] The gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only,
+- [x] The gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only,
   and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Now
 
 Updated: 2026-12-16
 
-Next step: the owner decides whether the branch prog-03/stages is pushed with
-its pull request; when CORE-12's stage 6 lands, its builder ticks stage 6 in
-CORE-12's Stages section.
+Next step: None; shipped as 8b0258c (#264). Each stage of CORE-12 and CORE-09
+is ticked in its Stages section in the commit that lands it.
 
 Open question: None.
 
@@ -81,3 +80,7 @@ Open question: None.
   to fit one line each, and the decision's heading shortened. Eighteen planted
   faults, round 2's two among them, each turned the tests red
   (PROBE-PROG-03/plants-3.log).
+- 2026-12-16 — Merged as 8b0258c (#264) on the owner's word, "Yes, merge on
+  green", after the pull request's Verify (1 h 8 min) and the push's Verify and
+  Publish dry run passed on its head, 65624c8; squashed against that head, the
+  branch deleted. Closed in the record by this commit.
