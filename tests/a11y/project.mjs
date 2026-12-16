@@ -1220,7 +1220,11 @@ async function flipByKeyboard(page) {
 // page's own tree, 6 Dec 2026). The points list's help is left out: its words name Command or Ctrl by platform. After
 // Codex's round 1 (6 Dec 2026, read from the page's tree again): the two move buttons under the route list's help, each
 // off, and the line that says why, since every state holds one route.
-const pointsColumn = (route, { selected = false, points = null } = {}) => [
+// CORE-12 stage 6 (D324): under a listed route's points and their help, "Move point up" and "Move point down", each on
+// or off as the page shows it for the chosen point (`off`: [up, down], true where the button is off), read from the
+// page's own tree (PROBE-295/trees.txt, 16 Dec 2026). The line under them that says why is left out, as the points
+// list's help is.
+const pointsColumn = (route, { selected = false, points = null, off = null } = {}) => [
   '  - region "Points":',
   '    - heading "Points" [level=2]',
   '    - heading "Routes" [level=3]',
@@ -1233,7 +1237,15 @@ const pointsColumn = (route, { selected = false, points = null } = {}) => [
   `    - paragraph: ${ONE_ROUTE}`,
   '    - heading "Points" [level=3]',
   ...(points ? ['    - listbox "Points":', ...points.map(([n, on]) => `      - option "${n}"${on ? ' [selected]' : ''}`)] : ['    - paragraph: Select a route to see its points.']),
+  ...(points ? pointMoves(off) : []),
 ];
+function pointMoves(off) {
+  if (!Array.isArray(off) || off.length !== 2) {
+    throw new Error('pointsColumn: a listed route\'s points need off: [up, down], as the page shows the two buttons');
+  }
+  const state = (on) => (on ? ' [disabled]' : '');
+  return [`    - button "Move point up"${state(off[0])}`, `    - button "Move point down"${state(off[1])}`];
+}
 // CORE-12 stage 4: the route panel (src/editor/panels/RoutePanel.tsx), mounted in the Settings region above the scene's
 // sections (App.tsx's `panels` slot): a group "Route settings" (tabIndex -1, out of the tab order) holding, with no
 // route selected, one line saying what to do, and with one selected, its sections "Line" (LineSection.tsx) and "Lead"
@@ -1998,7 +2010,9 @@ const sceneStated = (fixed, indent, route = null, stop = route ? [EVERY_STOP, ev
 const POINT_MENU_OPEN = [
   // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
   '- main:',
-  ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', true], ['Stop 2', false]] }),
+  ...pointsColumn('Route 1 (2 points)', {
+    selected: true, points: [['Stop 1', true], ['Stop 2', false]], off: [true, false],
+  }),
   // CORE-12 stage 3: the scene panel's stated nodes, beside the menu (stage 4: the route panel's above them; stage
   // 5a: the stop panel's, for Stop 1, below them).
   ...sceneStated(false, '  ', {}, ['Stop 1', newStopTokens()]),
@@ -3596,7 +3610,9 @@ const PROJECT = {
         '  - button "Open project"',
         '  - button "Help"',
         '- main:',
-        ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
+        ...pointsColumn('Route 1 (2 points)', {
+          selected: true, points: [['Stop 1', false], ['Stop 2', true]], off: [false, true],
+        }),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -3715,7 +3731,10 @@ const PROJECT = {
             '- main:', '  - region "Points":', '    - listbox "Routes":',
             '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]',
             '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":',
-            '      - option "Stop 1"', '      - option "Stop 2"', ...sceneStated(false, '  ', {})].join('\n'),
+            '      - option "Stop 1"', '      - option "Stop 2"',
+            // CORE-12 stage 6: the point buttons, both off with no point chosen (PROBE-295/trees.txt).
+            '    - button "Move point up" [disabled]', '    - button "Move point down" [disabled]',
+            ...sceneStated(false, '  ', {})].join('\n'),
         },
       ],
       keeps: {
@@ -4083,7 +4102,7 @@ const PROJECT = {
         '- main:',
         `  - img "${NOTICE_SAYS.icon}"`,
         `  - text: ${JSON.stringify(`${NOTICE_SAYS.title} ${NOTICE_SAYS.refused}`)}`,
-        ...pointsColumn('Route 1 (1 point)', { selected: true, points: [['Stop 1', true]] }),
+        ...pointsColumn('Route 1 (1 point)', { selected: true, points: [['Stop 1', true]], off: [true, true] }),
         '  - region "Preview":',
         '    - heading "Preview" [level=2]',
         '    - application "Route animation preview"',
@@ -4112,7 +4131,9 @@ const PROJECT = {
           },
           snapshot: [
             '- main:',
-            ...pointsColumn('Route 1 (2 points)', { selected: true, points: [['Stop 1', false], ['Stop 2', true]] }),
+            ...pointsColumn('Route 1 (2 points)', {
+              selected: true, points: [['Stop 1', false], ['Stop 2', true]], off: [false, true],
+            }),
             '  - group "Playback":', '    - button "Play"', '    - text: Timeline 0:00', '    - slider "Timeline"',
             '    - text: 0:04', ...sceneStated(false, '  ', {}, ['Stop 2', newStopTokens()])].join('\n'),
         },
