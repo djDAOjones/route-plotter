@@ -66,14 +66,25 @@ Open question: None.
   loaded only when asked for. Nothing on the page calls it yet, and its tests
   hand it a stand-in encoder: no real browser has encoded a video with it. Stage
   3 puts it on the page and must see one encoded.
-- 2026-12-17 — Revised after Codex's first review of stage 1 (#271). Blocking:
-  Cancel did not end the muxer's load or the finalizing. Now Cancel, or the
-  first error, ends every wait of the loop at once; nothing is encoded or handed
-  to the muxer after it; the answer then waits only for the muxer to cancel, and
-  one still loading is cancelled when it arrives. Also mended: a file that fails
-  to start is cancelled; the words for a missing encoder say what to do; the MP4
-  test reads its H.264 packets back from the file, through mediabunny and not a
-  browser, so a playable MP4 is still stage 3's to show.
+- 2026-12-17 — Revised after Codex's first two reviews of stage 1 (#271), both
+  on how an export ends early. At first Cancel did not end the muxer's load or
+  the finalizing; then a wait gave its value a turn after it had asked about
+  Cancel, so a frame could be encoded, or a video answered, after it, and an
+  error thrown by a drawing left the packets behind it to be written. Now Cancel
+  or the first error, whichever comes first, sets one state. Every wait of the
+  loop ends at once and asks that state again in the same turn as the next step,
+  and each queued packet asks it too; so once it is set no frame is encoded, no
+  packet more is handed to the muxer and no video is answered. A packet already
+  being written may finish. The answer waits only for the muxer to cancel; one
+  still loading is cancelled when it arrives. The tests stop a three-frame
+  export at every turn of the microtask queue, by Cancel and by an error.
+- 2026-12-17 — Mended with it, from the limits Codex named: a file that fails to
+  start is cancelled; the words for a missing encoder say what to do; the MP4
+  test reads its H.264 packets back, and the loop runs through the real muxer to
+  a WebM read back, both by mediabunny and not a browser, so a video that plays
+  is still stage 3's to show; frame times are rounded from each frame's place,
+  where v3 added up a rounded duration (after an hour, 36 ms early at 30 frames
+  a second and 72 ms late at 60).
 - 2026-12-17 — Where v3's assertions went (the architecture plan's §15, rule 1).
   `v3/tests/videoExporter.test.js`: the endpoint count and the sub-frame scene
   to `framePlan.test.ts`, without the start buffer's counts (CORE-08.A3); the
