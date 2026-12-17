@@ -25,7 +25,9 @@ const PACKAGES = [];
 // above): the ZIP library, for the ZIP adapter's save and open. It is
 // listed for the adapters alone, never in PACKAGES, which would open it to the core and the features too; the player
 // and exported code are still barred from it by NEVER_IN_PLAYER below, whatever any list says.
-const ADAPTER_PACKAGES = ['jszip'];
+// CORE-08 stage 1 (its decision entry): the video muxer, for the video adapter (src/adapters/video/mux.ts), loaded on
+// demand; listed for the adapters alone, as jszip is, and still barred from the player by NEVER_IN_PLAYER.
+const ADAPTER_PACKAGES = ['jszip', 'mediabunny'];
 
 // STACK-04, the plan's §8 rule 6: what the exported player never holds, directly or through another file, whatever
 // PACKAGES lists: React, React DOM, Carbon, the ZIP library and the video encoder.

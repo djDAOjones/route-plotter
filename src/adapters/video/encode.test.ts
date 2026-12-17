@@ -1,0 +1,214 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Probe } from './codecs';
+import { browserParts, encodeVideo, QUEUE_LIMIT } from './encode';
+import type { EncodeParts, EncoderLike, EncoderInit } from './encode';
+import { framePlan } from './framePlan';
+import type { FrameSample } from './framePlan';
+import type { ChunkLike, Muxer } from './mux';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const webm: Extract<Probe, { ok: true }> = {
+  ok: true, format: 'webm', mimeType: 'video/webm', muxCodec: 'vp8', label: 'VP8, software',
+  config: { codec: 'vp8', width: 640, height: 360, bitrate: 20_000_000, framerate: 25 },
+};
+
+/** A WebCodecs encoder stand-in: each frame encoded comes straight back out as a chunk, unless `queue` holds it. */
+class FakeEncoder implements EncoderLike<FakeFrame> {
+  encodeQueueSize = 0;
+  readonly encoded: { timestamp: number; keyFrame: boolean }[] = [];
+  readonly configure = vi.fn();
+  readonly close = vi.fn();
+  readonly flush = vi.fn(async () => {});
+  readonly listeners = new Set<() => void>();
+  encodeError: Error | null = null;
+  readonly init: EncoderInit;
+  constructor(init: EncoderInit) { this.init = init; }
+  encode(frame: FakeFrame, options: { keyFrame: boolean }) {
+    if (this.encodeError) throw this.encodeError;
+    const { timestamp } = frame;
+    this.encoded.push({ timestamp, keyFrame: options.keyFrame });
+    const out: ChunkLike = { type: options.keyFrame ? 'key' : 'delta', timestamp, duration: 40_000, byteLength: 1, copyTo: () => {} };
+    this.init.output(out, undefined);
+  }
+  addEventListener(_: 'dequeue', listener: () => void) { this.listeners.add(listener); }
+  removeEventListener(_: 'dequeue', listener: () => void) { this.listeners.delete(listener); }
+  dequeue() { this.encodeQueueSize = 0; for (const l of [...this.listeners]) l(); }
+}
+class FakeFrame { readonly close = vi.fn(); readonly timestamp: number; constructor(timestamp: number) { this.timestamp = timestamp; } }
+
+/** The first of a list, which the test has made sure is there. */
+function first<T>(list: readonly T[]): T {
+  const [item] = list;
+  if (item === undefined) throw new Error('nothing there yet');
+  return item;
+}
+
+function harness(change: Partial<EncodeParts<FakeFrame>> = {}) {
+  const encoders: FakeEncoder[] = [];
+  const frames: FakeFrame[] = [];
+  const added: number[] = [];
+  const muxer = {
+    add: vi.fn((c: ChunkLike) => { added.push(c.timestamp); return Promise.resolve(); }),
+    finalize: vi.fn(() => Promise.resolve(new Uint8Array([7, 7]))),
+    cancel: vi.fn(() => Promise.resolve()),
+  } satisfies Muxer;
+  const parts = {
+    makeEncoder: (init) => { const e = new FakeEncoder(init); encoders.push(e); return e; },
+    makeFrame: (sample) => { const f = new FakeFrame(sample.timestampUs); frames.push(f); return f; },
+    loadMuxer: vi.fn(() => Promise.resolve(muxer)),
+    wait: vi.fn(() => Promise.resolve()),
+    ...change,
+  } satisfies EncodeParts<FakeFrame>;
+  return { parts, encoders, frames, added, muxer };
+}
+
+describe('the WebCodecs loop (v3 _exportWebCodecs, VideoExporter.js:554)', () => {
+  it('draws, encodes and muxes every frame of the plan in order, then finalizes once and closes everything', async () => {
+    const { parts, encoders, frames, added, muxer } = harness();
+    const plan = framePlan({ frameRate: 25, lengthMs: 3000 });
+    const drawn: FrameSample[] = [];
+    const progress: number[] = [];
+    const result = await encodeVideo({ format: 'webm', plan, probe: webm, draw: (s) => { drawn.push(s); }, onProgress: (p) => progress.push(p) }, parts);
+    expect(result).toEqual({ kind: 'done', bytes: new Uint8Array([7, 7]), mimeType: 'video/webm', frames: 75 });
+    expect(drawn.map((s) => s.frameIndex)).toEqual([...plan.samples()].map((s) => s.frameIndex));
+    const [encoder] = encoders;
+    expect(encoder?.configure).toHaveBeenCalledWith(webm.config);
+    expect(encoder?.encoded.map((e) => e.timestamp)).toEqual([...plan.samples()].map((s) => s.timestampUs));
+    expect(encoder?.encoded.filter((e) => e.keyFrame).map((e) => encoder.encoded.indexOf(e))).toEqual([0, 60]);
+    expect(added).toEqual(encoder?.encoded.map((e) => e.timestamp));
+    expect(frames.every((f) => f.close.mock.calls.length === 1)).toBe(true);
+    expect(parts.wait).toHaveBeenCalledTimes(75);
+    expect(progress.at(-1)).toBe(100);
+    expect(encoder?.close).toHaveBeenCalledOnce();
+    expect(muxer.finalize).toHaveBeenCalledOnce();
+    expect(muxer.cancel).not.toHaveBeenCalled();
+  });
+
+  it('refuses a probe made for another format before it loads or draws anything (v3 format lock)', async () => {
+    const { parts, encoders } = harness();
+    const draw = vi.fn();
+    const result = await encodeVideo({ format: 'mp4', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw }, parts);
+    expect(result).toMatchObject({ kind: 'failed' });
+    expect(draw).not.toHaveBeenCalled();
+    expect(encoders).toHaveLength(0);
+    expect(parts.loadMuxer).not.toHaveBeenCalled();
+  });
+
+  it(`holds the next frame while the encoder has more than ${QUEUE_LIMIT} queued, until it takes one`, async () => {
+    const { parts, encoders } = harness();
+    let drawn = 0;
+    let release: () => void = () => {};
+    const done = encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 200 }), probe: webm, draw: () => {
+      drawn += 1;
+      if (drawn === 2) { const e = first(encoders); e.encodeQueueSize = QUEUE_LIMIT + 1; release = () => e.dequeue(); }
+    } }, parts);
+    await vi.waitFor(() => expect(encoders[0]?.listeners.size).toBe(1));
+    expect(drawn).toBe(2);
+    release();
+    expect(await done).toMatchObject({ kind: 'done', frames: 5 });
+    expect(drawn).toBe(5);
+    expect(encoders[0]?.listeners.size).toBe(0);
+  });
+
+  it('Cancel while held by the queue ends at once: no frame more, encoder closed, muxer cancelled, never finalized', async () => {
+    const { parts, encoders, muxer } = harness();
+    const stop = new AbortController();
+    let drawn = 0;
+    const done = encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, signal: stop.signal, draw: () => {
+      drawn += 1;
+      if (drawn === 3) first(encoders).encodeQueueSize = QUEUE_LIMIT + 1;
+    } }, parts);
+    await vi.waitFor(() => expect(encoders[0]?.listeners.size).toBe(1));
+    stop.abort();
+    expect(await done).toEqual({ kind: 'cancelled' });
+    expect(drawn).toBe(3);
+    expect(encoders[0]?.listeners.size).toBe(0);
+    expect(encoders[0]?.close).toHaveBeenCalledOnce();
+    expect(muxer.cancel).toHaveBeenCalledOnce();
+    expect(muxer.finalize).not.toHaveBeenCalled();
+  });
+
+  it('Cancel between frames stops before the next frame is drawn', async () => {
+    const { parts, muxer } = harness();
+    const stop = new AbortController();
+    const draw = vi.fn((s: FrameSample) => { if (s.frameIndex === 2) stop.abort(); });
+    const result = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, signal: stop.signal, draw }, parts);
+    expect(result).toEqual({ kind: 'cancelled' });
+    expect(draw).toHaveBeenCalledTimes(3);
+    expect(muxer.cancel).toHaveBeenCalledOnce();
+  });
+
+  it('a signal already aborted loads and draws nothing', async () => {
+    const { parts } = harness();
+    const draw = vi.fn();
+    const result = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, signal: AbortSignal.abort(), draw }, parts);
+    expect(result).toEqual({ kind: 'cancelled' });
+    expect(draw).not.toHaveBeenCalled();
+    expect(parts.loadMuxer).not.toHaveBeenCalled();
+  });
+
+  it('closes the frame, the encoder and the muxer when encode throws, and keeps that error (v3 clean-up)', async () => {
+    const failure = new Error('encode failed');
+    const { parts, encoders, frames, muxer } = harness({
+      makeEncoder: (init) => { const e = new FakeEncoder(init); e.encodeError = failure; encoders.push(e); return e; },
+    });
+    muxer.cancel.mockRejectedValueOnce(new Error('cancel failed too'));
+    const result = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: () => {} }, parts);
+    expect(result).toEqual({ kind: 'failed', error: failure });
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.close).toHaveBeenCalledOnce();
+    expect(encoders[0]?.close).toHaveBeenCalledOnce();
+    expect(muxer.cancel).toHaveBeenCalledOnce();
+    expect(muxer.finalize).not.toHaveBeenCalled();
+  });
+
+  it('waits for the muxer to cancel before it answers a failed draw', async () => {
+    const failure = new Error('draw failed');
+    const { parts, muxer } = harness();
+    let cancelled = false;
+    muxer.cancel.mockImplementationOnce(async () => { await new Promise((r) => setTimeout(r, 5)); cancelled = true; });
+    const result = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: () => { throw failure; } }, parts);
+    expect(result).toEqual({ kind: 'failed', error: failure });
+    expect(cancelled).toBe(true);
+  });
+
+  it("an error the encoder reports later, or a packet the muxer refuses, fails the export and finalizes nothing", async () => {
+    const late = new DOMException('encoder broke');
+    const one1 = harness();
+    const one = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: (s) => {
+      if (s.frameIndex === 4) first(one1.encoders).init.error(late);
+    } }, one1.parts);
+    expect(one).toEqual({ kind: 'failed', error: late });
+    expect(one1.muxer.finalize).not.toHaveBeenCalled();
+
+    const refused = new Error('packet refused');
+    const second = harness();
+    second.muxer.add.mockRejectedValueOnce(refused);
+    const two = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: () => {} }, second.parts);
+    expect(two).toEqual({ kind: 'failed', error: refused });
+    expect(second.muxer.finalize).not.toHaveBeenCalled();
+    expect(second.muxer.cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the browser's parts", () => {
+  it("builds WebCodecs' encoder and frames from the canvas, stamped by the plan, and waits with scheduler.yield where there is one", async () => {
+    const built: unknown[][] = [];
+    vi.stubGlobal('VideoEncoder', class { constructor(...args: unknown[]) { built.push(['encoder', ...args]); } });
+    vi.stubGlobal('VideoFrame', class { constructor(...args: unknown[]) { built.push(['frame', ...args]); } });
+    const yieldNow = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('scheduler', { yield: yieldNow });
+    const canvas = new VideoFrame(new Uint8Array(4), { format: 'RGBA', codedWidth: 1, codedHeight: 1, timestamp: 0 });
+    built.length = 0;
+    const parts = browserParts(canvas);
+    const init: EncoderInit = { output: () => {}, error: () => {} };
+    parts.makeEncoder(init);
+    parts.makeFrame(framePlan({ frameRate: 25, lengthMs: 1000 }).sampleAt(2));
+    await parts.wait();
+    expect(built).toEqual([['encoder', init], ['frame', canvas, { timestamp: 80_000, duration: 40_000 }]]);
+    expect(yieldNow).toHaveBeenCalledOnce();
+    vi.stubGlobal('scheduler', undefined);
+    await expect(browserParts(canvas).wait()).resolves.toBeUndefined();
+  });
+});

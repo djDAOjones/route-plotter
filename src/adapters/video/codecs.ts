@@ -1,0 +1,101 @@
+// CORE-08 stage 1: the codec probe, ported from v3's _testWebCodecsConfig (v3/src/services/VideoExporter.js:321). It
+// asks the browser which encoder settings it can take for the format asked for, and answers only in that format: an
+// MP4 is H.264 or nothing, a WebM is VP9 or VP8 (v3's format lock). There is no MediaRecorder fallback: v4 is
+// Chromium-only (the plan's A21). The browser's check is handed in, so Node tests the choice.
+
+export type VideoFormat = 'mp4' | 'webm';
+/** The codec names mediabunny's packet source takes. */
+export type MuxCodec = 'avc' | 'vp9' | 'vp8';
+
+/** The browser's `VideoEncoder.isConfigSupported`, or a stand-in. */
+export type IsSupported = (config: VideoEncoderConfig) => Promise<{ supported?: boolean; config?: VideoEncoderConfig }>;
+
+export type Probe =
+  | {
+      readonly ok: true;
+      readonly format: VideoFormat;
+      readonly mimeType: `video/${VideoFormat}`;
+      readonly muxCodec: MuxCodec;
+      /** Which candidate was taken, for a log or a bug report. */
+      readonly label: string;
+      /** The settings the encoder is configured with, as the browser confirmed them. */
+      readonly config: VideoEncoderConfig;
+    }
+  | { readonly ok: false; readonly format: string; readonly reason: string };
+
+export const VIDEO_WORDS = {
+  noWebCodecs: 'This browser cannot encode video here. Video export needs a recent Chrome or Edge.',
+  noEncoder: (format: string) => `This browser has no ${format} encoder for this video size.`,
+  unknownFormat: (format: string) => `“${format}” is not a video format this export makes. Choose MP4 or WebM.`,
+} as const;
+
+/** v3's 20 Mbps (v3/src/config/constants.js:32). */
+const DEFAULT_BITRATE = 20_000_000;
+
+interface Candidate {
+  readonly codec: string;
+  readonly hardwareAcceleration: HardwareAcceleration;
+  readonly muxCodec: MuxCodec;
+  readonly label: string;
+}
+
+// v3's candidates and order (VideoExporter.js:330-340): hardware first, then software.
+const CANDIDATES: Record<VideoFormat, readonly Candidate[]> = {
+  mp4: [
+    { codec: 'avc1.640033', hardwareAcceleration: 'prefer-hardware', muxCodec: 'avc', label: 'H.264 High L5.1, hardware' },
+    { codec: 'avc1.4D0032', hardwareAcceleration: 'prefer-hardware', muxCodec: 'avc', label: 'H.264 Main L5.0, hardware' },
+    { codec: 'avc1.640033', hardwareAcceleration: 'prefer-software', muxCodec: 'avc', label: 'H.264 High L5.1, software' },
+  ],
+  webm: [
+    { codec: 'vp09.00.31.08', hardwareAcceleration: 'prefer-hardware', muxCodec: 'vp9', label: 'VP9 Profile 0, hardware' },
+    { codec: 'vp09.00.31.08', hardwareAcceleration: 'prefer-software', muxCodec: 'vp9', label: 'VP9 Profile 0, software' },
+    { codec: 'vp8', hardwareAcceleration: 'prefer-hardware', muxCodec: 'vp8', label: 'VP8, hardware' },
+    { codec: 'vp8', hardwareAcceleration: 'prefer-software', muxCodec: 'vp8', label: 'VP8, software' },
+  ],
+};
+
+function isVideoFormat(format: string): format is VideoFormat {
+  return format === 'mp4' || format === 'webm';
+}
+
+function browserCheck(): IsSupported | null {
+  const encoder = (globalThis as { VideoEncoder?: { isConfigSupported?: IsSupported } }).VideoEncoder;
+  return typeof encoder?.isConfigSupported === 'function' ? encoder.isConfigSupported.bind(encoder) : null;
+}
+
+/**
+ * The first encoder setting the browser takes for `format` at this size and rate. `isSupported` defaults to the
+ * browser's own check; `null` stands for a browser without WebCodecs.
+ */
+export async function probeCodec(
+  request: { format: VideoFormat | (string & {}); width: number; height: number; frameRate: number; bitrate?: number },
+  isSupported: IsSupported | null = browserCheck(),
+): Promise<Probe> {
+  const { format, width, height, frameRate, bitrate = DEFAULT_BITRATE } = request;
+  if (!isVideoFormat(format)) return { ok: false, format, reason: VIDEO_WORDS.unknownFormat(format) };
+  const candidates = CANDIDATES[format];
+  if (!isSupported) return { ok: false, format, reason: VIDEO_WORDS.noWebCodecs };
+  for (const candidate of candidates) {
+    const config: VideoEncoderConfig = {
+      codec: candidate.codec,
+      width,
+      height,
+      bitrate,
+      framerate: frameRate,
+      hardwareAcceleration: candidate.hardwareAcceleration,
+      latencyMode: 'realtime',
+      // H.264 in an MP4 is stored in AVC byte format, not Annex B.
+      ...(candidate.muxCodec === 'avc' ? { avc: { format: 'avc' as const } } : {}),
+    };
+    try {
+      const answer = await isSupported(config);
+      if (answer.supported) {
+        const confirmed = { ...config, ...answer.config };
+        return { ok: true, format, mimeType: `video/${format}`, muxCodec: candidate.muxCodec, label: candidate.label, config: confirmed };
+      }
+    } catch {
+      // A setting the browser cannot even check is one it cannot take: try the next.
+    }
+  }
+  return { ok: false, format, reason: VIDEO_WORDS.noEncoder(format.toUpperCase()) };
+}
