@@ -1,12 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.44",
-  "preview": 44,
-  "source": "d074b3f2f8abb48873062641ae7983bf58665b2e",
-  "published": "2026-12-17T08:49:06Z",
+  "version": "4.0.0-preview.46",
+  "preview": 46,
+  "source": "401d45d111883a51d7233ca36a9c6afe623f3e94",
+  "published": "2026-12-17T23:51:42Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-09 — v4 autosaves each change to its own browser storage, pictures apart, and offers back a session no open tab holds, with Restore, Keep for later and Discard; two tabs never write one session, a session that cannot be restored is kept and offered, and v3's storage is never read, changed or deleted, by pull request (2026-12-17)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."

@@ -59,6 +59,94 @@ shared and not copied.
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
+**Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
+loop, with mediabunny loaded on demand, nothing on the page) is built now on a
+local branch and lands once CORE-12 closes, because the owner chose "Start both
+(Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead; and criterion 5's
+paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
+unless the owner objects.
+**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
+merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
+`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
+mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
+`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
+of another lane. The stage plan is the lead's (lane
+`PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
+the agent that finished it). The widened paths are those the stages name
+(`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
+`src/editor/App.tsx`, `src/editor/shell/`, `src/editor/panels/`,
+`src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
+`src/core/config/settings.ts`, `src/adapters/io/format.ts`,
+`project/wish-list.md`, and stage 5's only if the owner places Save project
+there), written into the criterion. Thirty-three plants, each red alone at
+`56aead8`; their logs are the lane's, outside the repository
+(`PROBE-LEAD-core-08-r2/`), so they cannot be checked from it alone.
+Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
+`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
+failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
+loader typed narrowly beside it, as io types jszip, because its own types clash
+with v4's DOM library — undo: read mediabunny's types once v4's library takes
+them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
+does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
+loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
+ambient `declare module`, the shape knip reads as a declaration (a module-shaped
+`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
+jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
+`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
+when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
+archiving the checker asks for (GATE-07.4), which waits for the owner's word as
+this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
+corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
+trajectory and backlog lines, each one line by the ledger's grammar, and
+decision headings. Codex's first two reviews of #271 each asked for a revision,
+as the code stopped on Cancel or an error less completely than the record said;
+what was mended is in the item's Notes.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
+for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
+each frame shows and when; it changes for one reason, how a length becomes
+frames; its contract is its header's first three lines; a caller asks for a
+sample and does no arithmetic; its two consumers are the encoder's loop now and
+stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
+will encode for one format or why not; one reason, the browsers' codecs; the
+loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
+(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
+the browser's encoder and a third-party library sit behind them, which is what
+lets Node test every ending, as their headers say. Each is tested alone, is
+smaller than what it hides and is named for what it does; none takes a flag (the
+format is the author's choice, not a mode), and none replaces a copy elsewhere,
+so question 8 does not arise.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-17 — GATE-07 — The full check takes six browser tests at once on the Mac
+**Decision:** The accessibility run and its planted faults take six browser
+tests at once on a person's machine, the 60 s limit, no retry and every test as
+before; GitHub, which sets `CI`, and the extended and sample runs keep one at a
+time; because the owner answered by card at 17:03 UTC on 17 Dec 2026, "Yes,
+change and land it (Recommended)".
+**Rationale:** The card named six at once on this Mac, the 60 s limit kept and
+GitHub at one until it is tried there. Three whole runs at six gave the
+one-at-a-time run's results, and v4's whole gate at six and 60 s took 1,044 s
+against 73 minutes at one (the item's Notes).
+`tests/architecture/a11y-workers.test.mjs` holds each case. Written with it, the
+record points Codex gpt-6-astra named when it approved CORE-12's close (#269,
+landed as `3413154`): v3's "None" line colour comes with CORE-19, on the owner's
+"Add it to CORE-19 (Recommended)", no longer with CORE-12's line panel, which
+supersedes D308's entry for that place alone, its wish CORE-13.8 reworded to
+match; CORE-12's Now and its line on stage 5a mended; CORE-19's question marked
+as the owner's; the checker's warnings that had no follow-up given wishes
+GATE-07.2 and GATE-07.3, and six on GitHub GATE-07.1. This entry makes 46 live
+decisions against the guide of 45; archiving waits for the owner's word. Digest
+rule applied: house conventions, 80 characters for Markdown and 120 for code;
+the test beside the architecture's others.
+**Assumption:** GATE-07.A1 — six whatever the machine's size, though only this
+Mac was tried — undo: `CI=1` in the environment gives one at a time, or change
+`AT_ONCE` in the configuration.
+**Supersedes:** 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg)
+comes later, with CORE-12, not in #203
+**Deferred:** none
+
 ## 2026-12-17 — CORE-12 — The item closes; D324's branch line corrected
 **Decision:** CORE-12 closes in the record, record only, its criteria read
 against the landed code; criterion 7 also admits stage 7's four files on the

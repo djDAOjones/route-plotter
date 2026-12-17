@@ -54,5 +54,8 @@
     "@axe-core/playwright": {
       "playwright-core": "1.56.1"
     }
+  },
+  "imports": {
+    "#mediabunny": "./src/adapters/video/mediabunny.js"
   }
 }

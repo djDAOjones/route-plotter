@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-17T07:39:56Z",
- "commit": "d074b3f",
+ "asOf": "2026-12-17T22:40:09Z",
+ "commit": "401d45d",
  "summary": {
-  "v4Items": 50,
-  "v4Done": 31,
+  "v4Items": 51,
+  "v4Done": 33,
   "v4InProgress": 1,
-  "v4SignOff": 3,
-  "v4ToDo": 15,
-  "shipped": 102,
-  "open": 23
+  "v4SignOff": 4,
+  "v4ToDo": 13,
+  "shipped": 104,
+  "open": 22
  },
  "phases": [
   {
@@ -1199,11 +1199,11 @@
     {
      "id": "CORE-12",
      "name": "The core panels and the points list",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-18",
+     "status": "Done",
+     "done": "2026-12-17",
+     "since": null,
      "criteria": {
-      "met": 7,
+      "met": 10,
       "total": 10,
       "shown": [
        {
@@ -1232,7 +1232,7 @@
        }
       ],
       "process": {
-       "met": 1,
+       "met": 4,
        "total": 4
       }
      },
@@ -1272,14 +1272,44 @@
      }
     },
     {
+     "id": "GATE-07",
+     "name": "The full check takes six browser tests at once on the Mac",
+     "status": "Done",
+     "done": "2026-12-17",
+     "since": null,
+     "criteria": {
+      "met": 5,
+      "total": 5,
+      "shown": [
+       {
+        "text": "On a person's machine the accessibility run and its planted faults take six browser tests at once; the 60 s limit, no retry and every test are unchanged.",
+        "met": true
+       },
+       {
+        "text": "GitHub keeps one at a time until six is tried there, and so do the extended and sample runs; a test holds each case and fails when the rule is taken out.",
+        "met": true
+       },
+       {
+        "text": "Whole runs at six give the one-at-a-time run's results: the same tests passed, no row of the report different, none over 60 s, the planted faults caught.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 2,
+       "total": 2
+      }
+     },
+     "stages": null
+    },
+    {
      "id": "CORE-19",
      "name": "The six untrue controls and the sliders' number",
-     "status": "To do",
+     "status": "Needs sign-off",
      "done": null,
      "since": "2026-12-17",
      "criteria": {
       "met": 0,
-      "total": 7,
+      "total": 8,
       "shown": [
        {
         "text": "Marker turns and Marker angle are offered only where the drawing uses them (wish CORE-12.43).",
@@ -1303,6 +1333,10 @@
        },
        {
         "text": "Every setting slider shows the value it holds, tied to it by `aria-describedby` (UI-06 B-06, wish CORE-12.8).",
+        "met": false
+       },
+       {
+        "text": "An author can give one stretch of a route's line v3's \"None\" colour, which hides it; it is drawn, saved and opened so (D308, wish CORE-13.8).",
         "met": false
        }
       ],
@@ -1346,7 +1380,7 @@
     {
      "id": "CORE-08",
      "name": "Video export, end to end",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1375,7 +1409,36 @@
        "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 1,
+      "total": 6,
+      "list": [
+       {
+        "text": "Stage 1: the frame plan and the encoder, nothing on the page",
+        "built": true
+       },
+       {
+        "text": "Stage 2: a frozen scene into frames, nothing on the page",
+        "built": false
+       },
+       {
+        "text": "Stage 3: Export video on the page",
+        "built": false
+       },
+       {
+        "text": "Stage 4: aspect presets and what to include",
+        "built": false
+       },
+       {
+        "text": "Stage 5: Save project, if the owner places it here",
+        "built": false
+       },
+       {
+        "text": "Stage 6: the close: one scripted run to export, held lines, records",
+        "built": false
+       }
+      ]
+     }
     },
     {
      "id": "CORE-10",
@@ -2202,8 +2265,8 @@
   },
   {
    "date": "2026-12-17",
-   "open": 23,
-   "shipped": 102
+   "open": 22,
+   "shipped": 104
   }
  ]
 }
