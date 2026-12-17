@@ -1,8 +1,11 @@
 // CORE-12 stage 6: a press and drag on a list's row, the route list's own from stage 1 and every Codex round after it,
-// moved here unchanged so the points list's drag (D324) is the same in every way: one pointer holds a press, a drag is
-// a move of 4 px or more, a release over the list drops there and anywhere else changes nothing, any change to the
-// project while a press is held abandons it, and a click the press owes nothing chooses nothing. The decisions are
-// listLogic.ts's; this holds the press between a row's events and tells the list where a drag was released.
+// moved here so the points list's drag (D324) is the same in every way, then changed for both lists by 4ed1bbf: a press
+// is given up when what the rows belong to changes (`within`) or its row goes (`pressOrphaned`), a move landing where
+// the last did draws nothing (`sameDrop`), and `pressed()` asks whether the row still holds the pointer. One pointer
+// holds a press, a drag is a move of 4 px or more, a release over the list drops there and anywhere else changes
+// nothing, any change to the project while a press is held abandons it, and a click the press owes nothing chooses
+// nothing. The decisions are listLogic.ts's; this holds the press between a row's events and tells the list where a
+// drag was released.
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import type { Project } from '../../adapters/io/format';
 import type { Announce } from '../kit/announce';

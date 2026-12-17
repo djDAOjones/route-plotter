@@ -52,6 +52,10 @@ import {
   renameRoom,
   roomProblem,
   saveRoom,
+  ADD_POINT,
+  ADD_ROUTE,
+  NO_POINTS,
+  NO_ROUTES,
   type Owed,
 } from './listLogic';
 
@@ -641,6 +645,14 @@ describe('moving a point along its route (stage 6, D324)', () => {
     expect(notMovedWords('Stop 3', { refused: 'next-to-branch', id: 'B', side: 'before', branch: 'join' })).toBe(
       'Stop 3 not moved: the point before it is a join, where lines meet.',
     );
+    // The review of #266, finding 1, and the owner's "Reword in stage 7 (Recommended)": no "join" where one line
+    // comes in.
+    expect(notMovedWords('Stop 1', { refused: 'branch', id: 'B', branch: 'from-unreached' })).toBe(
+      'Stop 1 not moved: a line from a point the lead does not reach comes into it.',
+    );
+    expect(
+      notMovedWords('Stop 2', { refused: 'next-to-branch', id: 'B', side: 'before', branch: 'from-unreached' }),
+    ).toBe('Stop 2 not moved: a line from a point the lead does not reach comes into the point before it.');
     expect(notMovedWords('Stop 1', { refused: 'end-of-run', id: 'A', side: 'before' })).toBe(
       'Stop 1 not moved: it is the first point on its run.',
     );
@@ -765,3 +777,46 @@ describe('the cold review of stage 6', () => {
     expect(sameDrop({ to: 0, edge: null }, null)).toBe(false);
   });
 });
+
+// CORE-12 stage 7, UI-06 J-06: an empty list says what belongs there and what to do next. v3's empty waypoint list
+// named only the click on the map, and left out its own add button. Each of v4's names its button as the button reads,
+// and the points list names the pointer's way and the keyboard's; Lists.tsx draws these words and these labels.
+describe('the empty lists’ words (UI-06 J-06)', () => {
+  it('name the add button as it reads, and the pointer’s and the keyboard’s ways on', () => {
+    expect([ADD_ROUTE, ADD_POINT]).toEqual(['Add route', 'Add point']);
+    expect(NO_ROUTES).toBe('No routes yet. Press Add route to start one, then add its points.');
+    expect(NO_POINTS).toBe(
+      'No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture, ' +
+        'then move it with the arrow keys on the preview.',
+    );
+    expect(NO_ROUTES).toContain(`Press ${ADD_ROUTE}`);
+    expect(NO_POINTS).toContain(`press ${ADD_POINT}`);
+    expect(NO_POINTS).toContain('Click the preview');
+    expect(NO_POINTS).toContain('arrow keys');
+  });
+
+  it('are the words and labels Lists.tsx draws, not a copy of them', () => {
+    const text = readText(new URL('Lists.tsx', import.meta.url));
+    for (const drawn of ['<p>{NO_ROUTES}</p>', '<p>{NO_POINTS}</p>', '{ADD_ROUTE}', '{ADD_POINT}']) {
+      expect(text, drawn).toContain(drawn);
+    }
+    expect(text).not.toContain('No points yet');
+    expect(text).not.toContain('No routes yet');
+  });
+});
+
+// Node reads the component's source itself, as choiceControls.test.ts does (no Node types here).
+const NODE_FS = 'node:fs';
+const fsModule: unknown = await import(NODE_FS);
+function readText(url: URL): string {
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  ) {
+    return '';
+  }
+  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
+  return typeof text === 'string' ? text : '';
+}
