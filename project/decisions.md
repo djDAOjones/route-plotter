@@ -45,25 +45,43 @@ the agent that finished it). The widened paths are those the stages name
 `src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
 `src/core/config/settings.ts`, `src/adapters/io/format.ts`,
 `project/wish-list.md`, and stage 5's only if the owner places Save project
-there), written into the criterion. Seventeen plants, each red alone (lane
-`PROBE-298/plants/`). Assumptions, each undone by a later commit: CORE-08.A1,
-the loop answers `done`, `cancelled` or `failed` and never rejects, where v3
-threw — undo: throw on failure; CORE-08.A2, mediabunny is reached through a
-one-line plain JavaScript loader typed narrowly beside it, as io types jszip,
-because its own types clash with v4's DOM library — undo: read mediabunny's
-types once v4's library takes them; CORE-08.A3, v3's two-second still start is
-not ported, since Hold at start does that job — undo: add a start buffer to the
-frame plan; CORE-08.A4, the loader is named `#mediabunny` through
-`package.json`'s `imports` and typed by an ambient `declare module`, the shape
-knip reads as a declaration (a module-shaped `.d.ts` beside the `.js` was
-reported unused; mediabunny's `exports` closes jszip's untyped-subpath shape) —
-undo: import `./mediabunny.js` and list its `.d.ts` in knip's ignore. Written
-with it, the limits Codex gpt-6-astra named when it approved GATE-07 (#270,
-landed as `46e36ae`): a wish line for the archiving the checker asks for
-(GATE-07.4), which waits for the owner's word as this entry makes 47 against the
-guide of 45; wish GATE-07.2 reworded; corrections in the Notes of GATE-07,
-CORE-12 and CORE-19. Not changed: trajectory and backlog lines, each one line by
-the ledger's grammar, and decision headings.
+there), written into the criterion. Twenty-seven plants, each red alone at
+`34d6f17`; their logs are the lane's, outside the repository
+(`PROBE-LEAD-core-08-r1/`), so they cannot be checked from it alone.
+Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
+`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
+failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
+loader typed narrowly beside it, as io types jszip, because its own types clash
+with v4's DOM library — undo: read mediabunny's types once v4's library takes
+them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
+does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
+loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
+ambient `declare module`, the shape knip reads as a declaration (a module-shaped
+`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
+jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
+`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
+when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
+archiving the checker asks for (GATE-07.4), which waits for the owner's word as
+this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
+corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
+trajectory and backlog lines, each one line by the ledger's grammar, and
+decision headings. Codex's first review of #271 asked for a revision: Cancel did
+not end the muxer's load or the finalizing, though the landing message said it
+ended every wait; mended with the limits it named, as the item's Notes say.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
+for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
+each frame shows and when; it changes for one reason, how a length becomes
+frames; its contract is its header's first three lines; a caller asks for a
+sample and does no arithmetic; its two consumers are the encoder's loop now and
+stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
+will encode for one format or why not; one reason, the browsers' codecs; the
+loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
+(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
+the browser's encoder and a third-party library sit behind them, which is what
+lets Node test every ending, as their headers say. Each is tested alone, is
+smaller than what it hides and is named for what it does; none takes a flag (the
+format is the author's choice, not a mode), and none replaces a copy elsewhere,
+so question 8 does not arise.
 **Supersedes:** none
 **Deferred:** none
 
