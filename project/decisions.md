@@ -33,10 +33,11 @@ local branch and lands once CORE-12 closes, because the owner chose "Start both
 paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
 unless the owner objects.
 **Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, CORE-12 is at stage 7. Stage 1 writes
-`src/adapters/video/`, admits mediabunny in `.dependency-cruiser.cjs`, lists the
-video tests in `vite.config.mjs` and names the loader `#mediabunny` in
-`package.json`; no file of another lane. The stage plan is the lead's (lane
+merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
+`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
+mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
+`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
+of another lane. The stage plan is the lead's (lane
 `PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
 the agent that finished it). The widened paths are those the stages name
 (`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
