@@ -16,7 +16,7 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 
 ## Stages
 
-- [ ] Stage 1: the outline's model: v3's keys and the rows, nothing on the page
+- [x] Stage 1: the outline's model: v3's keys and the rows, nothing on the page
 - [ ] Stage 2: Save project
 - [ ] Stage 3: the canvas works on the chosen route
 - [ ] Stage 4: the outline on the page: read and choose
@@ -30,7 +30,8 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-17
 
-Next step: Stage 1 is built ahead on a local branch (`core-07/stage-1`) and lands once CORE-12 closes; stages 2 and 3 follow, beside CORE-08.
+Next step: stage 2, Save project (the lane's `PLAN-LEAD-core-07-stages.md`), in
+a worktree cut from main.
 
 Open question: None.
 
@@ -44,3 +45,8 @@ Open question: None.
 
 - 2026-11-18 — Filed by PLAN-6 from the architecture plan (`reviews/v4-architecture-plan-2026-11-18.md`, §19). The owner's instructions in force, verbatim: "Standard now, extended before v4.0 (Recommended)" (Q22). Under the owner's overnight grant G3, "Proceed on recommendations (Recommended)" (word for word in the plan's Appendix A), this item builds on the plan's recommended options, each provisional until he rules; those bearing on it: A32 (the plan's §18; the night's decisions list).
 - 2026-11-19 — PLAN-7 opens Phase 7 and adds the criterion on the pull request's `## What to try` section, accessibility coverage and the published page, from what Phase 6 taught: every app merge now publishes (PUB-01), the publishing step copies the section to the live `version.json`, and v4's gate runs the accessibility run at AAA (STACK-03). Each new screen or control is declared in `tests/a11y/project.mjs` (its state, snapshot, interactions and kept functions; a journey that meets something it cannot check is extended in the same pull request) and each feature it adds or rules out is recorded in `project/a11y/coverage.json`, never the catalogue.
+- 2026-12-17 — Stage 1 landed ahead of the page that will use it:
+  `src/editor/outline/` turns the project into the outline's rows, the scene,
+  its routes, their stops and bends, under v3's stable keys, and says where
+  focus goes when a row closes or leaves. Nothing on the page shows it yet;
+  stage 4 does.
