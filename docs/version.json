@@ -1,13 +1,12 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.45",
-  "preview": 45,
-  "source": "46e36ae2d0d0d734c83b26842c8e82b5f1aa1785",
-  "published": "2026-12-17T19:52:14Z",
+  "version": "4.0.0-preview.46",
+  "preview": 46,
+  "source": "401d45d111883a51d7233ca36a9c6afe623f3e94",
+  "published": "2026-12-17T23:51:42Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "CORE-12 — a new route shows the core: the route and points lists, reordered by drag, keys and buttons, a point along its own run; Line and Lead for the route; Marker, Label and Pause for one or many stops, with \"As route\" and Reset to route; the scene's Background, Timing and Export; 15 controls on a new route; the preview first on narrow screens, by pull request (2026-12-17)",
-    "GATE-07 — the full check takes six browser tests at once on the Mac, about 18 minutes where it took 73, with no test, limit or result changed; GitHub keeps one at a time, by pull request (2026-12-17)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
     "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
