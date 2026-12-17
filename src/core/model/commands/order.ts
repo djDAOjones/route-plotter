@@ -1,13 +1,15 @@
 // CORE-12 stage 6: a point moved along its own run, the points list's reorder (D324, the owner's "Move along its
-// route", option A of the plan), keeping v3's meaning (DEF-54, DEF-55, DEF-73). A route is a graph, so a point's place
-// in the list is its place in the lead's travel, never its place in `points`. A run is a stretch of the lead's walk
-// with no fork or join inside it; a point on one swaps places with its neighbour there, and a fork or a join stays
-// where it is, as does every run that leaves or meets it, the lead reaching it or not. The swap relabels the two
-// points in every line, in the lead's start and in the marks, so each line keeps its id, place in `lines`, direction
-// and speed, and each point its own place on the picture and its settings: the route is drawn through the moved
-// point's place one stop sooner or later. A relabelling keeps the graph's shape, so the walk is the same walk with the
-// two names swapped. Pure, as graph.ts's edits are: a move the route cannot take gives back an `OrderRefusal`, and a
-// move of no places gives back the same route.
+// route", option A of the plan), keeping the held lines DEF-54, DEF-55 and DEF-73. It is not v3's meaning in two ways
+// the owner accepted (CORE-12.A96, A97): a bend is a place of its own, and a line's look and speed stay with the place
+// on the run, where v3 moved a stop with the bends after it and kept the look on the stop. A route is a graph, so a
+// point's place in the list is its place in the lead's travel, never its place in `points`. A run is a stretch of the
+// lead's walk with no fork or join inside it; a point on one swaps places with its neighbour there, and a fork or a
+// join stays where it is, as does every run that leaves or meets it, the lead reaching it or not. The swap relabels the
+// two points in every line, in the lead's start and in the marks, so each line keeps its id, place in `lines`,
+// direction and speed, and each point its own place on the picture and its settings: the route is drawn through the
+// moved point's place one stop sooner or later. A relabelling keeps the graph's shape, so the walk is the same walk
+// with the two names swapped. Pure, as graph.ts's edits are: a move the route cannot take gives back an `OrderRefusal`,
+// and a move of no places gives back the same route.
 import { leadWalk } from '../../timing/walk';
 import type { Route } from '../scene';
 

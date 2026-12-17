@@ -25,6 +25,28 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-17 — CORE-12 — The owner accepts two differences from v3's reordering
+**Decision:** CORE-12.A96 and A97 stand, reviewed by the owner: D324 keeps
+DEF-54, DEF-55 and DEF-73 but not v3's meaning, and no longer claims it.
+**Rationale:** The review of #266, finding 3, found two differences from v3
+that D324 and CORE-12.A93 did not name; the lead asked by card in its chat,
+answered by 01:29 UTC 17 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-16-stage-7.md`), and the owner chose, word for word,
+"Accept both (Recommended)". The claim is taken out of `order.ts`'s header and
+of D324's Rationale.
+**Assumption:** CORE-12.A96 — a bend is a place of its own: on Stop A, Bend,
+Bend, Stop B, "Move point up" on B gives A, Bend, B, Bend, so B takes three
+presses to pass A; v3 moved a stop with the bends after it
+(`v3/src/app/wiringControllers.js:33`) — undo: move a stop with the bends
+after it
+**Assumption:** CORE-12.A97 — a line's colour, width, dash, shape and speed
+stay with the place on the run, so they do not move with the point; v3 kept
+them on the stop (`v3/src/models/Waypoint.js`) — undo: carry the look and
+speed with the point
+**Reviewed:** CORE-12.A96, CORE-12.A97
+**Supersedes:** none
+**Deferred:** CORE-12
+
 ## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A92 to A95
 **Decision:** CORE-12.A92 to A95 (stage 6's point reordering, D324) stand as
 written, reviewed by the owner.
@@ -55,7 +77,8 @@ does, the owner first asked "what do you reccomend?" and, after orchestrator
 103's recommendation, chose option A, verbatim: "Move along its route" (the
 lane's `JOE-ANSWERS-2026-12-04-1136-d324-point-reorder.md`; option A swaps a
 point with its neighbour on its own run, a fork or join saying why it cannot
-move, v3's meaning, DEF-54, DEF-55, DEF-73). Built by sub-chat 294 for drive
+move, DEF-54, DEF-55, DEF-73; the claim of v3's meaning was taken out on 17
+Dec, see CORE-12.A96 and A97). Built by sub-chat 294 for drive
 11 (the lane's `BRIEF-294-core-12-stage-6-build.md`) on branch
 `core-12/stage-6` over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
 Label's text colour, CORE-12.48), `998b5ec` (the model's `travelOrder`,
