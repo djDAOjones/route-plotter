@@ -16,6 +16,17 @@ import { withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
 
+/** The route list's add button, as it reads; the empty list names it (UI-06 J-06). */
+export const ADD_ROUTE = 'Add route';
+/** The points list's add button, as it reads; the empty list names it (UI-06 J-06). */
+export const ADD_POINT = 'Add point';
+/** What an empty route list says (UI-06 J-06): what belongs there, its button and what comes next. */
+export const NO_ROUTES = 'No routes yet. Press Add route to start one, then add its points.';
+/** What an empty points list says (UI-06 J-06): the pointer's way, its button, and the keyboard's way on from there. */
+export const NO_POINTS =
+  'No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture, ' +
+  'then move it with the arrow keys on the preview.';
+
 /** A route's name in the lists: its place in the drawing order, from 1. */
 export const routeName = (index: number): string => `Route ${String(index + 1)}`;
 

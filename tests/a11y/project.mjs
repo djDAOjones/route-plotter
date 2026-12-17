@@ -8830,7 +8830,9 @@ const PROJECT = {
       // released chooses nothing, and a whole press chooses Stop 1 alone; Shift with a press on Stop 2 chooses both (a
       // run); the platform's command key (Cmd on a Mac, Ctrl elsewhere) with a press on Stop 1 takes it away, and again
       // puts it back; a plain press on Stop 2 chooses it alone. A planted fault (kept outside the code) turns it red
-      // alone: Shift not read from a click.
+      // alone: Shift not read from a click. CORE-12 stage 7 (DEF-32.1, v3's focus falling to the page after a Shift- or
+      // Command-click left several chosen): after each whole press, focus is on the row pressed, never on the page; a
+      // planted fault (the lane's PROBE-300/plants/pf-modifier-click-blurs.diff) turns it red.
       name: 'points-select-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2'],
@@ -8864,8 +8866,17 @@ const PROJECT = {
           if (key) await page.keyboard.up(key);
           await page.waitForTimeout(150);
           if (!same(await pointRows(page), want)) wrong.push(`${what} read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(want)}`);
+          // DEF-32.1: focus stays on the row pressed, whether one or several are left chosen.
+          const at = await page.evaluate((s) => {
+            const e = document.activeElement;
+            if (!e || e === document.body) return 'the page';
+            const row = [...document.querySelectorAll(s)].indexOf(e);
+            return row >= 0 ? `Stop ${row + 1}'s row` : e.outerHTML.slice(0, 60);
+          }, POINT_OPTION);
+          if (at !== `Stop ${i + 1}'s row`) wrong.push(`after ${what} focus was on ${at}, not Stop ${i + 1}'s row`);
         }
-        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`);
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`
+          + '; after each, focus is on the row pressed, with one or several chosen (DEF-32.1)');
       },
     },
     {
@@ -8878,7 +8889,8 @@ const PROJECT = {
       // both stops chosen and focus on the row. The list's help names that key as the platform does ("Command" on a Mac,
       // "Ctrl" elsewhere). Planted faults (kept outside the code) turn it red alone: Ctrl or Command with Space choosing
       // one, not adding it; an arrow that lands on the chosen route choosing it again with no points; a run from the
-      // point picked last, not the anchor.
+      // point picked last, not the anchor. CORE-12 stage 7 (DEF-13.2): a plain Down on a row not chosen, while another
+      // is, is the list's: focus moves and the next row is chosen.
       name: 'points-select-by-keys',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8961,10 +8973,36 @@ const PROJECT = {
           if (!same(await pointRows(page), both)) wrong.push(`${key} on Route 1's row, the route already chosen, read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(both)}: it cleared the chosen points`);
           if (!(await route.evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} on Route 1's row focus was not on it`);
         }
+        // CORE-12 stage 7 (DEF-13.2, v3's arrows doing nothing on a row not chosen while another was): pen-drawn again,
+        // Stop 2 chosen by the preview, Stop 1's row focused and not chosen; a plain Down is the list's (its default
+        // taken, so the page does not scroll by it): focus goes to Stop 2's row and chooses it alone. The page may
+        // scroll to bring that row into view, as focus does; v3's fault was an arrow that did nothing there.
+        await open('pen-drawn');
+        await rows.nth(0).focus();
+        const plain = ['Stop 1', 'Stop 2 [selected]'];
+        const rowsNow = async () => JSON.stringify(await pointRows(page));
+        if (!same(await pointRows(page), plain)) {
+          wrong.push(`pen-drawn with Stop 1's row focused read ${await rowsNow()}, not ${JSON.stringify(plain)}`);
+        }
+        await page.evaluate(() => {
+          window.__downTaken = null;
+          addEventListener('keydown', (e) => { setTimeout(() => { window.__downTaken = e.defaultPrevented; }); },
+            { capture: true, once: true });
+        });
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(100);
+        const down = "Down on Stop 1's row, not chosen, with Stop 2 chosen,";
+        if (!same(await pointRows(page), plain)) wrong.push(`${down} read ${await rowsNow()}, not the same`);
+        if (!(await rows.nth(1).evaluate((e) => e === document.activeElement))) {
+          wrong.push(`${down} did not move focus to Stop 2's row`);
+        }
+        if ((await page.evaluate(() => window.__downTaken)) !== true) wrong.push(`${down} was not taken by the list`);
         const word = process.platform === 'darwin' ? 'Command' : 'Ctrl';
         const help = await page.locator(POINTS_LIST).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
         if (!help.includes(`${word} with a click or Space`)) wrong.push(`the points list's help reads ${JSON.stringify(help)}, not naming ${word}`);
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`
+          + "; Down on Stop 1's row, not chosen, while Stop 2 is, moves focus to Stop 2's row and chooses it alone, "
+          + 'the key taken by the list (DEF-13.2)');
       },
     },
     {

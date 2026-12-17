@@ -4,7 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { radioKey, radioTabStop } from './choices';
+import { contrastRatio, radioKey, radioTabStop } from './choices';
 import type { Setting } from './controls';
 import { SettingChoice } from './SettingChoice';
 import { SettingColour } from './SettingColour';
@@ -219,6 +219,28 @@ describe('a swatch picked and focused (swatchLook.css)', () => {
     expect(rule('.rp-swatch__chip', true)).toMatch(/forced-color-adjust: none/);
     expect(rule('.rp-swatch__radio[aria-checked="true"] .rp-swatch__chip', true)).toMatch(/CanvasText/);
     expect(rule('.rp-swatches .rp-swatch__radio:focus-visible', true)).toMatch(/outline-color: Highlight/);
+  });
+});
+
+// CORE-12 stage 7, UI-06 B-13: choices.test.ts measures the token; this holds the stylesheet the swatch is drawn by to
+// it. The edge a swatch is seen by is the radio's own, 2 px of border-inverse, whose fallback is the colour measured at
+// 3:1 or more on Carbon's surfaces; the chip inside draws no edge of its own (v3's 1.52:1 chip edge), and the picked
+// ring is border-inverse too. In forced colours the edge is CanvasText. The pixels as a browser draws them are not
+// measured here.
+describe('a swatch’s edge as its stylesheet draws it (UI-06 B-13)', () => {
+  it('is the radio’s 2 px of border-inverse, 3:1 or more on Carbon’s surfaces, and the chip draws none', () => {
+    const edge = /(?:^|;)\s*border:\s*2px solid var\(--cds-border-inverse, (#[0-9a-f]{6})\)\s*(?:;|$)/.exec(
+      rule('.rp-swatch__radio', false),
+    );
+    expect(edge?.[1]).toBe('#161616');
+    for (const surface of ['#ffffff', '#f4f4f4', '#e8e8e8']) {
+      expect(contrastRatio(edge?.[1] ?? '#ffffff', surface), surface).toBeGreaterThanOrEqual(3);
+    }
+    expect(rule('.rp-swatch__chip', false)).not.toMatch(/border/);
+    expect(rule('.rp-swatch__radio[aria-checked="true"] .rp-swatch__chip', false)).toMatch(
+      /inset 0 0 0 4px var\(--cds-border-inverse, #161616\)/,
+    );
+    expect(rule('.rp-swatch__radio', true)).toMatch(/border-color: CanvasText/);
   });
 });
 
