@@ -6,14 +6,14 @@ v3's browser autosaves stay untouched (Q8). This item gives v4 autosave and reco
 
 ## Acceptance criteria
 
-- [ ] v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.
-- [ ] A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.
+- [x] v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.
+- [x] A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.
 - [x] Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).
-- [ ] It changes only these paths: src/adapters/storage/**, src/editor/recovery/**, and, by D327, vite.config.mjs (its one test line for src/adapters/storage/), src/editor/store/store.ts, src/editor/App.tsx and tests/a11y/; and, by the owner's answer of 2026-12-10, src/editor/shell/session.ts for its one line `opened: () => opener.opened() + pageOffer.restored()` and its import.
-- [ ] A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.
-- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
-- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [x] It changes only these paths: src/adapters/storage/**, src/editor/recovery/**, and, by D327, vite.config.mjs (its one test line for src/adapters/storage/), src/editor/store/store.ts, src/editor/App.tsx and tests/a11y/; and, by the owner's answer of 2026-12-10, src/editor/shell/session.ts for its one line `opened: () => opener.opened() + pageOffer.restored()` and its import; and, by the owner's answer of 2026-12-17, "Add it and close (Recommended)", src/editor/store/store.test.ts for stage 3's tests of an Open as changed.
+- [x] A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.
+- [x] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [x] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
+- [x] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 
@@ -25,11 +25,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-10
+Updated: 2026-12-17
 
-Next step: stage 3 is on main (`6365d64`, #244); criteria 1, 2, 5 and 6 are ticked against the landed code, and the item stays open until they are.
+Next step: None; closed in the record on its own branch, which lands by `tools/land.mjs` with Codex's review once CORE-12 stage 6 (#266) is on main.
 
-Open question: None; his answer on v4's browser storage (round 1, Q3), "open to reccomendation but no backwards compatibility needed", keeps v4's own storage (A15), as PLAN-6 of 2026-11-19 reads it.
+Open question: None.
 
 ## Context and sources
 
@@ -58,3 +58,4 @@ Open question: None; his answer on v4's browser storage (round 1, Q3), "open to 
 - 2026-12-10 — Criterion 4 widened by `src/editor/shell/session.ts`'s one line and its import (FINDING-265 item 2, option a), on the owner's answer of 2026-12-10: "Widen it, recorded (Recommended)"; main at `ad2abaa` merged into `core-09/stage-3` by drive 5, CORE-12 stage 3's code taken as its final head `f924cdf` has it.
 - 2026-12-10 — Codex round 1 (revise) mended (sub-chat 277): Restore holds the editor by the store's gesture, CORE-12's held edit, from before it begins until it ends, on the owner's answer of 2026-12-10: "Lock editing during Restore (Recommended)" (`offerLogic.ts` point 4); an edit, Undo or Redo meanwhile is refused with the store's `gesture-open`, worded "Another change is in progress. Finish it, then try again."; a change already held refuses the Restore in those words; an Open meanwhile ends the hold and the Restore restores nothing. Proved in `offerLogic.test.ts` by Codex's case, Hold at end 7 s to 8 s while Restore runs, each red without the mend. The scene panel's slider still drops the refusal's words (CORE-12.9). Also mended: a saved time no date can hold (`1e20`) is "time not known"; the three doc comments; the stale "unmounted" headers; stage 3's own files wrapped to 120. Recorded as CORE-09.1 to CORE-09.5.
 - 2026-12-10 — Stage 3 landed as `6365d64` (#244) by `tools/land.mjs`, Codex gpt-6-astra (max) round 2 of 7: "Verdict: approve", Floor: no, no blocking finding. Its named limits not already in the record are wishes CORE-09.6 to CORE-09.9; the rest were already wishes (CORE-09.1 to .5, CORE-12.9) or assumptions (A9, A12 to A14, A24, A27, A30) or the Restore hold's entry. Before it, the gate's held state could not flip the Background switch under the hold, so its state-cue check looks in the offer alone, on the owner's "(a) Check only the offer (Recommended)" (CORE-09.A30).
+- 2026-12-17 — Closed in the record, record only, on a branch cut from CORE-12 stage 6's `bb4a30a` (#266). Criterion 4 widened by `src/editor/store/store.test.ts`, the one file outside its list in the four landings (`898663e` #224, `449bc5c` #225, `f4c5381` #228, `6365d64` #244; 43 lines in `6365d64`, the describe now at its line 644), on the owner's answer by card to the lead chat, by 01:40 UTC 17 Dec 2026, verbatim: "Add it and close (Recommended)"; the option he picked said the close is record only and lands after #266 with Codex's review. That answer and the earlier ones quoted above are his instructions in force. The evidence, read at `bb4a30a`: criteria 1 and 5, `src/adapters/storage/names.ts` and the v3 tests in `indexeddb.test.ts` and the journey `v3-storage-kept-through-recovery` (`tests/a11y/project.mjs`, near its line 10468), whose nine keys, image database and locks are every `routePlotter_` name in `v3/src`; criterion 2, the lock taken `ifAvailable` in `recovery.ts` (`hold`) and `recovery.test.ts`'s DEF-28.1 test and its kept-and-offered tests, with `pictures.test.ts` and `offerLogic.test.ts`, the two tabs proved in Node on the stand-in lock manager (`standins.ts`), no browser check opening v4 twice (wish CORE-09.10); criterion 6, DEF-66 (`autosave.test.ts`), INTAKE.13 and DEF-28.1 (`recovery.test.ts`) and TST-05.1 (`offerLogic.test.ts` and the journey above) passed, #225 and #228 naming the first three, none naming TST-05.1, and this close's pull request names all four; criterion 7, each of #224, #225, #228 and #244 has `## What to try`, the offer and notice are in `project/a11y/coverage.json`, and preview 32 (`5d90aa9`) published from `6365d64` after Verify passed, the live page not opened by this close; criterion 8, CI passed on #224 and #225, Codex gpt-6-astra approved each stage (the lane's merge states for stages 1 and 2; round 1 at `f4c5381`, round 2 at `6365d64`), the checker reads 0 failures, and Codex reads this close at its landing. Wish CORE-09.4 is retired, met by the widening.
