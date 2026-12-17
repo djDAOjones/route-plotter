@@ -104,6 +104,7 @@ const editor = {
       'src/adapters/io/**/*.test.ts',
       'src/adapters/render/**/*.test.ts',
       'src/adapters/storage/**/*.test.ts',
+      'src/adapters/video/**/*.test.ts',
       'src/player/**/*.test.ts',
       'src/features/**/*.test.ts',
       'src/editor/**/*.test.ts',

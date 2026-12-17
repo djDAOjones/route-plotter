@@ -85,3 +85,7 @@ route, and no panel sets one stretch's own colour (Notes).
   are drawn (wish CORE-13.4).
 - 2026-12-17 — `## What to try` also gives steps for the stop panel's Marker,
   Label, Pause and Reset to route, which CORE-12's did not (Codex at #269).
+- 2026-12-17 — After Codex's review of GATE-07 (#270): the `## What to try` the
+  note above asks for is still to be written. Tests only, with the points from
+  #268: in `tests/architecture/a11y-workers.test.mjs`, lines 1, 3 and 19 run
+  past 120 characters and line 26 uses double quotes.

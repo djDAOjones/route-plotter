@@ -471,3 +471,5 @@ Open question: None.
   above that the section covers stage 5a's controls is wrong. `## What to try`
   gives no steps for the stop panel's Marker, Label, Pause or Reset to route;
   CORE-19, which changes Marker, gives them.
+- 2026-12-17 — Corrected after Codex's review of GATE-07 (#270): CORE-19 holds
+  no `## What to try` yet; it is to give those steps when it lands.
