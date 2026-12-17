@@ -3,6 +3,8 @@
  * reading order (left column, centre, right column) at a narrow width; from 66rem, the side columns that are filled
  * stand beside the centre, each 20rem. With neither side filled, the centre is the page as before (the theme holds
  * main to 48rem). Spacing from Carbon's scale: spacing-05 (1rem), spacing-07 (2rem).
+ * CORE-12 stage 7 (D332): under 50rem the centre comes before the left column. Frame.tsx puts it first in the page's
+ * own order; nothing here reorders what is drawn (no `order`, no grid placement), so what is seen is what is read.
  */
 .frame__header {
   flex-wrap: wrap;

@@ -54,6 +54,18 @@ describe('the measures, each proved on a planted fixture', () => {
     ]);
   });
 
+  // CORE-12 stage 7, the count: the owner's answer 17 Dec, "Show both figures (Recommended)". v3's 43 counted both side
+  // columns, so a bare 15 beside it would claim a drop not measured the same way. Each figure says how it was counted.
+  test("M5: v4 shows both figures, each with how it was counted, and where and when", async () => {
+    const m5 = (await measures({ root: boundaries('legal') })).find((row) => row.id === 'M5');
+    assert.equal(m5.failed, false);
+    assert.equal(m5.aim, 'at most 15');
+    assert.equal(m5.v4, '15 counted as v4 counts M5 (route settings: Line 4 and Lead 6; stop settings 5); 50 counted '
+      + "v3's way (both side columns, each colour swatch counted, Export's 3 left out: the lists 6, the settings 44); "
+      + 'both counted in headless Chromium on the built page at 405b194 (CORE-12 stage 7), 17 Dec 2026, a new route '
+      + 'of two stops, the second selected');
+  });
+
   test('M8: a function over 60 lines and a file over 400 count, each named', async () => {
     assert.deepEqual(await longCode(MEASURES), { functions: ['src/core/long.ts:1'], files: ['src/core/big.ts:401'] });
   });

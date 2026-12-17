@@ -31,6 +31,106 @@
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-17 — CORE-12 — Stage 7, the close: D332 built, the record finished
+**Decision:** D332 is built: under 50rem the preview and its play bar come
+before the lists in the page's own order, wide screens unchanged; stage 7's
+other choices are CORE-12.A98 to A101; the six untrue controls and the
+sliders' number (B-06) go to CORE-19, right after CORE-12, on Joe's answers.
+**Rationale:** D332, the owner's answer of 5 Dec 2026 by card (the lane's
+`JOE-ANSWERS-2026-12-05-2300-d332-d330-d331.md`), word for word: "Preview
+first, from stage 3 (Recommended)"; it had no entry in the decisions files
+and was never built. `405b194` builds it in `src/editor/shell/Frame.tsx` (a
+width query, the columns keyed, focus given back across the boundary; no CSS
+order), so reading and Tab follow what is seen (WCAG 1.3.2, 2.4.3): unit test
+`Frame.test.ts`, the journey narrow-preview-first and the 320 px walk, a plant
+red (the lane's `EVIDENCE-300-core-12.md`). The owner's answers by card, by
+01:40 UTC 17 Dec 2026, word for word: on the six controls, "Right after stage
+7 (Recommended)"; on the sliders' number, "With the six controls
+(Recommended)", so B-06 (wish CORE-12.8) is set aside for now and CORE-19
+holds both; on criterion 7's list, "Add them all (Recommended)", so the five
+test files under other names and the line floor's drawing files are written
+into it by name. Stage 7's commits: `6177388` (the archive), `51aaaa1`
+(criterion 5), `d6c5623` (DEF-88 end to end), `d05f2a8` (the wording),
+`6aec679` (v3's meaning, A96 and A97), `dcafa8b` and `fdd277f` (the count, 15
+and 50), `531854d` (the review's small points), `405b194` (D332), `3917b89`
+(DEF-32.1 met with no mend; DEF-13.2, J-06, B-13 checked), `df12f92` (main
+merged). DEF-73 stays "passed by analogy" (`order.test.ts`, the travel order
+keeps each run together; v4 has no Leg card), for the owner to accept or not.
+Codex's second review of #266, named limits taken here: CORE-12.A94's line,
+above, is reworded in place to say what is refused, and no more (an end, or a
+point beside a branch, may still move inward or away from it; the choice the
+owner reviewed is unchanged); wish CORE-12.23 gains reordering points with
+ids of unequal length; and D324's §16.1 answers for `travelOrder` and
+`runSpan` (`order.ts`) are completed here, after one wave. (1) One concept, a
+point's place in the lead's travel. (2) One reason to change, what the walk
+reaches (`leadWalk`): both consumers change together. (3) Contract: route to
+ids in travel order; route and point to how far it may move each way and why
+no further. (4) Less context: no caller reads the walk's lines. (5) Coupling
+reduced, not moved: the lists and the stop panel read these two, not the walk,
+and the refusal's kinds are a closed union that `listLogic.ts`'s switch on
+`refused` must cover; the cost is that both now hang on `order.ts`. (6) Tested
+alone in `order.test.ts`. (7) Two consumers each: `travelOrder` the points
+list and the stop panel's heading, `runSpan` the list's buttons and drop and
+`movePointAlong`. (8) Duplication is not safer: a copy could name a point
+"Stop 3" in the list and another in the panel (A92), or offer a move the
+command refuses. (9) Two signatures over about 150 lines. (10) No flags.
+(11) Named for the owner's words, travel and run. Retained, none of §16.2's
+signs.
+**Assumption:** CORE-12.A98 — the lead's start that a line from an unreached
+point comes into refuses with words of its own, "a line from a point the lead
+does not reach comes into it" (`d05f2a8`) — undo: say "it is a join" again
+**Assumption:** CORE-12.A99 — D332's "about 800 px" is 50rem, so from 50 to
+66rem the one column still stands the lists first — undo: query 66rem
+**Assumption:** CORE-12.A100 — the empty lists' words and buttons' labels are
+constants in `listLogic.ts`, drawn by `Lists.tsx` — undo: put the literals
+back in `Lists.tsx`
+**Assumption:** CORE-12.A101 — B-13 (a swatch's edge at 3:1) is tested on the
+stylesheet and its token, not on the colours drawn — undo: a browser step
+measuring the drawn edge
+**Supersedes:** none
+**Deferred:** CORE-19, CORE-12
+
+## 2026-12-17 — CORE-12 — The owner accepts two differences from v3's reordering
+**Decision:** CORE-12.A96 and A97 stand, reviewed by the owner: D324 keeps
+DEF-54, DEF-55 and DEF-73 but not v3's meaning, and no longer claims it.
+**Rationale:** The review of #266, finding 3, found two differences from v3
+that D324 and CORE-12.A93 did not name; the lead asked by card in its chat,
+answered by 01:29 UTC 17 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-16-stage-7.md`), and the owner chose, word for word,
+"Accept both (Recommended)". The claim is taken out of `order.ts`'s header and
+of D324's Rationale.
+**Assumption:** CORE-12.A96 — a bend is a place of its own: on Stop A, Bend,
+Bend, Stop B, "Move point up" on B gives A, Bend, B, Bend, so B takes three
+presses to pass A; v3 moved a stop with the bends after it
+(`v3/src/app/wiringControllers.js:33`) — undo: move a stop with the bends
+after it
+**Assumption:** CORE-12.A97 — a line's colour, width, dash, shape and speed
+stay with the place on the run, so they do not move with the point; v3 kept
+them on the stop (`v3/src/models/Waypoint.js`) — undo: carry the look and
+speed with the point
+**Reviewed:** CORE-12.A96, CORE-12.A97
+**Supersedes:** none
+**Deferred:** CORE-12
+
+## 2026-12-17 — CORE-09 — store.test.ts added to criterion 4; the item closes
+**Decision:** CORE-09's paths criterion also admits
+`src/editor/store/store.test.ts`, and the item closes in the record, record
+only; because the owner answered "Add it and close (Recommended)" on
+2026-12-17.
+**Rationale:** The lead chat's card, by 01:40 UTC 17 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-17-0138-next-lanes.md`, point 3); the option said the
+close is record only and lands after #266 with Codex's review. The four
+landings (`898663e`, `449bc5c`, `f4c5381`, `6365d64`) touch one file outside
+the list: stage 3's tests of an Open as changed, 43 lines in `6365d64`, wish
+CORE-09.4, now retired. The other criteria were read against the code and
+tests at `bb4a30a`, the evidence in the item's Notes of 2026-12-17. Held
+lines DEF-66, INTAKE.13, TST-05.1 and DEF-28.1 passed; DEF-28.1's two tabs are
+proved in Node on stand-in locks, and a real two-tab check is wish
+CORE-09.10. Digest rule applied: house conventions, 80 characters for
+Markdown, to this entry.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A92 to A95
 **Decision:** CORE-12.A92 to A95 (stage 6's point reordering, D324) stand as
 written, reviewed by the owner.
@@ -61,17 +161,20 @@ does, the owner first asked "what do you reccomend?" and, after orchestrator
 103's recommendation, chose option A, verbatim: "Move along its route" (the
 lane's `JOE-ANSWERS-2026-12-04-1136-d324-point-reorder.md`; option A swaps a
 point with its neighbour on its own run, a fork or join saying why it cannot
-move, v3's meaning, DEF-54, DEF-55, DEF-73). Built by sub-chat 294 for drive
+move, DEF-54, DEF-55, DEF-73; the claim of v3's meaning was taken out on 17
+Dec, see CORE-12.A96 and A97). Built by sub-chat 294 for drive
 11 (the lane's `BRIEF-294-core-12-stage-6-build.md`) on branch
 `core-12/stage-6` over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
 Label's text colour, CORE-12.48), `998b5ec` (the model's `travelOrder`,
 `runSpan` and `movePointAlong`; the points list's moves; the store's refusal
-`refused-order`; the stop panel naming a point by its row) and `22c795e` (the
+`refused-order`; the stop panel naming a point by its row), `22c795e` (the
 journeys point-order-by-keys, point-move-refusal-said and
 point-order-by-pointer; coverage.json's pointer gestures; CORE-12.55's long
-lines wrapped). The lines keep their ids, directions, speeds and saved order,
-so the walk keeps its shape; a refused move gives back the same route. Six
-plants, each red alone, are in the lane's `PROBE-294/plants/`. Codex's
+lines wrapped) and `4ed1bbf` (the cold review mended: a press gone with its
+row, the tab stop by point). The lines keep their ids, directions, speeds and
+saved order, so the walk keeps its shape; a refused move gives back the same
+route. Seven plants, each red alone, are in the lane's `PROBE-294/plants/`
+(the seventh, `pf-held-press-stuck`, from `4ed1bbf`). Codex's
 first round on the pull request found a join missed where the lead reaches
 one arm only (`A → B ← C`, the lead from A): sub-chat 296 counts every line
 into and out of a point, whatever the lead reaches, so that join, and a line
@@ -86,7 +189,9 @@ for none is duplication safer, since Marker and Label are to reset, look "As
 route" and drop a refusal alike, and `stopFittedOf` has one consumer.
 CORE-12.54 — retired — paid by this answer. Stage 6's one new shared
 abstraction, `useRowPress` (`src/editor/lists/rowPress.ts`, the route list's
-press and drag moved unchanged so both lists use it), answers §16.1: one
+press and drag moved so both lists use it, then changed for both by
+`4ed1bbf`: `within`, `pressOrphaned`, `sameDrop`, and `pressed()` asking
+whether the row still holds the pointer), answers §16.1: one
 concept, a press and drag on a list's row (one pointer, 4 px, a release
 outside or a change under it abandons, a click owed nothing chooses nothing);
 one reason to change, a pointer rule true of any row, as each of stage 1's
@@ -108,10 +213,12 @@ row, in the list and the stop panel — undo: name by saved order
 **Assumption:** CORE-12.A93 — the lead's start and the start/end marks stay
 with the place on the run (they follow the relabelling); the point keeps its
 own label, pause and settings and its x, y — undo: let marks follow the point
-**Assumption:** CORE-12.A94 — a point beside a fork or join, the first or last
-on its run, or one the lead does not reach does not move (a fork's run stays
-where it was); a command label of its own, 'Move point along its route', apart
-from the canvas's 'Move point' — undo: allow the swap beside a branch
+**Assumption:** CORE-12.A94 — refused: any move of a fork or join, of a point
+the lead does not reach, or of the lead's start where a line from such a point
+comes in; a step onto a fork, a join or that start; a step past the run's
+first or last place (a fork's run stays where it was); a command label of its
+own, 'Move point along its route', apart from the canvas's 'Move point' —
+undo: allow the swap beside a branch
 **Assumption:** CORE-12.A95 — touch drags a point only by its grip (⋮⋮) so a
 swipe still scrolls the list; mouse and pen drag from the row — undo: drag the
 row on touch after a long press
@@ -1003,26 +1110,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** Only the pointer that pressed a route moves or drops it, the dragged row is outlined, not dimmed, a refused label shows Carbon's error under its field, and a key landing on the chosen route keeps its points. Because Codex's round 3 found a second finger taking a drag (2.5.2), dimmed text under 7:1 (1.4.6), an unseen error, and points cleared.
 **Rationale:** Codex (gpt-6.2-sol), round 3 on stage 1 (tree 520fd77), read-only, five findings, fixed in `src/editor/lists/` with unit tests and browser checks: (1) every left-button down replaced the held pointer and the release checked only the route, so a second finger could take a drag over or drop it; `pressOwns` (listLogic.ts) lets only the press's pointerId move, release or cancel it while its row holds the capture, and a click while it is held chooses nothing (round 5: nor an ignored pointer's click after it, `routeClick`) (route-order-by-pointer, step 6: three fingers by Chromium's touch events); (2) `opacity: 0.6` took the count's #393939 to about 3.5:1; the dragged row keeps its text and is marked as Carbon's coachmark marks a drag, a 2 px outline in background-inverse, drawn inside it (9.4:1 on the hovered row); its contrast is measured in route-order-by-pointer while the press is held (round 4 replaced the moments hook this round added to helpers.ts); the theme has no dark variant to check; (3) the refusal was only announced; Carbon's TextInput `invalid` and `invalidText` show it under the field (aria-invalid, aria-errormessage), cleared when the label is short enough or the field closes, as the UI standards' error rule asks; the error's colour became Carbon's red 70, #a2191f (7.8:1 on white), as Carbon's red 60 is 5.0:1, moved by round 4 from the theme into listLook.css for this field; covered by stop-rename; (4) `chooseRoute` makes no new selection for the route already chosen (points-select-by-keys); (5) v4's gate lane ran 2,109 s against its 600 s budget, a standing finding on every v4 change, which the gate reports and passes: wish CORE-12.1, the owner's call. No new assumption: each fix follows Carbon or a rule in force. Each check red alone under a plant kept outside the code. Digest rules applied: WCAG 2.5.2, 1.4.6, 1.4.11, 3.3.1, 2.1.1; carbon (TextInput's invalid state, tokens); UI standards (errors linked to their control).
 **Supersedes:** none
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's second review: Escape abandons a route's press; touch panning off on route rows alone
-**Decision:** Escape abandons a route's press, row names wrap anywhere, only route rows set `touch-action: none`, and Add route and Add point are 48 px. Because Codex's round 2 found an abandoned drag selecting (2.5.2), a long label scrolling sideways (1.4.10), swipes on rows not scrolling, and 40 px targets (2.5.5).
-**Rationale:** Codex (gpt-6.2-sol), round 2 on stage 1 (tree caae3d5), read-only, five findings, fixed in `src/editor/lists/` and covered in `tests/a11y/project.mjs`: (1) Escape cleared the drag but left the press and its pointer capture, so the captured click on release selected the route; Escape now releases the capture, marks the press abandoned and says "Route not moved: the drag was cancelled", taken in the capture phase while a route is pressed, wherever focus is (a touch press moves none), before the page's Escape that clears the selection (route-order-by-pointer, step 5) [removed by round 5 for the one dispatcher, CORE-12.A5: a release outside the list abandons the drag, and step 5 expects nothing moved or chosen]; (2) a stop's label with no space pushed past the Points column at 320 px; a row's name wraps anywhere with min-width 0 (pen-drawn's kept function, 600 characters, under reflow and every adaptation); (3) `touch-action: none` on every row stopped a swipe from scrolling the page. By Pointer Events, a browser sends a touch's moves to the page only where touch-action stops panning, otherwise it cancels the pointer; a route row is the drag's handle, so it must set none for the drag to work by touch, and the route rows are few, with Move route up and down to reorder without a drag (2.5.7). A point row has no drag, so it keeps the default and a swipe that starts on it scrolls (pen-drawn's kept function: a synthesised touch swipe in Chromium, the computed touch-action elsewhere); (4) the empty states' buttons were Carbon's 40 px md, now its lg, as the move buttons; (5) add-point-focus's row comparison negated first and never compared; it now compares the rows. Each check red alone under a plant kept outside the code. Digest rules applied: WCAG 2.5.2, 1.4.10, 2.5.5, 2.5.7, 2.4.3.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's review: a pointer way to reorder routes, renaming outside the list, focus after Add point
-**Decision:** Two buttons under the route list move the selected route up or down, a stop is renamed in a field under the points list, not inside it, and Add point moves focus to the new stop's row. Because Codex's round 1 found the drag's other way a keyboard shortcut (2.5.7), the field inside the listbox breaking it (4.1.2), and focus dropped.
-**Rationale:** Codex (gpt-6.2-sol), round 1 on stage 1, read-only: (1) reordering failed WCAG 2.2 SC 2.5.7 (AA), Alt with an arrow being a keyboard way, not a single pointer's, and the 2.5.7 journey checked only the timeline's and the preview's drags; (2) the rename field replaced an option inside the listbox with a plain div holding a textbox (4.1.2), and its keys acted on Enter and Escape during composition, against the app opinion's rule that editor keys stand down then; (3) after Add point focus was dropped, though the empty state told the user to move the new stop with the arrow keys; (4) route reordering, the points list's multiselection and renaming had no browser coverage, and the rename field was not in coverage.json. Fixed in `src/editor/lists/` (listLogic.ts's `moveOff` and `renameKey`, unit-tested, the composition branch for key code 229 there alone) and covered by six journeys in `tests/a11y/project.mjs` (route-order-by-pointer for 2.5.7 and 2.5.2, route-order-by-keys, points-select-by-pointer, points-select-by-keys, stop-rename, add-point-focus), each turned red alone by a planted fault kept outside the code; the field joins inputs-purpose-and-labels (1.3.5, 3.3.2) and fields-and-status (3.3.5), and coverage.json's pointer-gestures and user-input evidence. Digest rules applied: WCAG 2.5.7, 4.1.2, 2.4.3, 2.5.5 (48 px buttons and field), 3.3.2, 3.3.5; the app opinion's composition and focus-return rules.
-**Assumption:** CORE-12.A1 — the single-pointer way is two Carbon secondary buttons, "Move route up" and "Move route down", under the route list's help, acting on the selected route, each move one undo step said as a drag's; a button that is off (at its end, no route chosen, or one route) keeps its name and is described by a visible line under them, as Play is — undo: take the two buttons and the line out of `RouteList` in Lists.tsx and `moveOff` out of listLogic.ts, and put the help line's words back
-**Assumption:** CORE-12.A2 — a button press keeps focus on the button unless the move turned it off, when focus goes to the moved route's row — undo: focus the moved row after every button move, or leave focus on the button always, in `move` in Lists.tsx
-**Assumption:** CORE-12.A3 — the rename field is Carbon's large TextInput directly under the points list, labelled "Rename Stop N", its help "Enter saves the label; Escape leaves it as it was.", focus back on the stop's row on save or cancel, left open on blur as before — undo: change the TextInput in `PointsList` in Lists.tsx (its place, words or blur)
-**Assumption:** CORE-12.A4 — Add point moves focus to the new stop's row, and the empty state's words say to move the stop with the arrow keys on the preview, since an arrow on a row moves focus — undo: drop the focus call in Add point's handler and the words "on the preview" in Lists.tsx
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-06 — TRIAL-01 — The advance grant widens to a stage of an item: a session lands each finished stage by the landing tool, on the same four conditions
-**Decision:** The owner's advance grant of 2026-12-05 now covers a stage of an open item as well as a closed item: a session lands its own finished stage of an item on `main` by `node tools/land.mjs land <ID>`, the item's own ID, and no other way, on the same four conditions (`test-and-build` passed on the head landed, the model that did not do the work approved that head, the tool found no floor crossed, no merge or push to `main` typed by a session). Because CORE-12, the drive's first item, is planned in seven stages, each its own pull request, and the grant as written left every stage for his merge.
-**Rationale:** Put to him in the drive's chat on 2026-12-06, after the landing tool's second check refused TRIAL-01's interim note as "outside the owner's advance grant for self-landing", the grant being limited "to closed items": "How should CORE-12's stages land?", with three options: he merges each stage; "You widen the grant to stages"; or the seven stages on one branch, landed once. His answer, chosen: "Widen grant to stages". A stage is one the item's record or its stage plan names (CORE-12's seven, sub-chat 244's plan); it is built to that stage's part of the item's criteria, closed with the gate green and `node tools/check.mjs` at 0 failures, its commit titled `ID: summary`. A landed stage leaves the item's backlog line open and adds no trajectory line; the item ships, and is counted by TRIAL-01, only when its last stage lands and closes it. A stage that is an app change publishes on landing by PLAN-5's grant, as a landed item does. The rest of the 2026-12-05 grant stands as written, its named limits included; a record-only change to an open item that is not a stage, such as TRIAL-01's own notes, is not covered and stays his to merge.
-**Supersedes:** 2026-12-05 — TRIAL-01 — A session lands its own closed item by the landing tool once `test-and-build` and the second model have passed it: the owner's advance grant, and the profile's Landing checks line
 **Deferred:** none

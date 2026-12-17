@@ -177,10 +177,11 @@ const longLabelWraps = async (page) => {
     return words.right <= box.right + 1 && box.right <= list.right + 1 && list.right <= window.innerWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
   });
 };
-// Codex round 2, finding 3: a point row has no drag, so it leaves touch panning on. In Chromium, a touch swipe up
-// from Stop 1's row (CDP's synthesised scroll gesture, a touch source, which meets touch-action as a finger does) at
-// 320 by 640 scrolls the page at least 50 px (the window put back after); Firefox and WebKit have no synthesised touch
-// here, so there the row's computed touch-action is read, and must be auto.
+// Codex round 2, finding 3: a finger drags a point only by its grip (stage 6, CORE-12.A95), so the row itself leaves
+// touch panning on. In Chromium, a touch swipe up from Stop 1's row (CDP's synthesised scroll gesture, a touch source,
+// which meets touch-action as a finger does) at 320 by 640 scrolls the page at least 50 px (the window put back after);
+// Firefox and WebKit have no synthesised touch here, so there the row's computed touch-action is read, and must be
+// auto.
 const swipeFromPointRow = async (page) => {
   const row = page.locator(POINT_OPTION).first();
   if (page.context().browser()?.browserType().name() !== 'chromium') return (await row.evaluate((e) => getComputedStyle(e).touchAction)) === 'auto';
@@ -293,6 +294,9 @@ const LANDS = async ([png, edge]) => {
 const dropCueShown = async (page, way) => {
   const rows = page.locator(ROUTE_OPTION);
   const [fromAt, ontoAt, edge, depth] = way === 'up' ? [1, 0, 'top', 1 / 4] : [0, 1, 'bottom', 3 / 4];
+  // Under 50rem the lists stand below the preview (D332), so the rows may start under the fold: brought into the window
+  // first, since the mouse and the pictures below read what the window shows.
+  await rows.nth(ontoAt).evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const from = await centreOf(rows.nth(fromAt)), onto = await rows.nth(ontoAt).boundingBox();
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -3404,7 +3408,6 @@ const PROJECT = {
           // edge for a move down.
           { name: 'show where a dragged route lands', run: async ({ page }) => {
             if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
-            const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
             // No text drag from a route row (CI's Linux run): the browser's drag of a selection there cancels the
             // pointer, and with it the route's drag, so a row neither starts a native drag nor selects text.
             const handle = await page.locator(ROUTE_OPTION).first().evaluate((e) => ({ kept: e.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true })), select: getComputedStyle(e).userSelect }));
@@ -3412,6 +3415,7 @@ const PROJECT = {
             const bad = [];
             for (const way of ['up', 'down']) {
               const cue = await dropCueShown(page, way);
+              const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
               await page.mouse.move(away.x, away.y, { steps: 4 });
               await page.mouse.up();
               if (!cue.lands || cue.shown.on * 2 < cue.shown.of || cue.other.on * 10 >= cue.other.of) bad.push(`${way} ${cue.where}; a move ${way}: the destination ${cue.lands ? 'marked' : 'not marked'} on its ${cue.edge} edge, that edge at 3:1 in ${cue.shown.on} of ${cue.shown.of} columns, the other in ${cue.other.on} of ${cue.other.of}`);
@@ -3515,7 +3519,10 @@ const PROJECT = {
                 // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
                 // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
-                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
+                // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
+                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start', 'Skip to end',
+                  'Timeline', 'Route 1 (0 points)', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
                 const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
@@ -8826,7 +8833,9 @@ const PROJECT = {
       // released chooses nothing, and a whole press chooses Stop 1 alone; Shift with a press on Stop 2 chooses both (a
       // run); the platform's command key (Cmd on a Mac, Ctrl elsewhere) with a press on Stop 1 takes it away, and again
       // puts it back; a plain press on Stop 2 chooses it alone. A planted fault (kept outside the code) turns it red
-      // alone: Shift not read from a click.
+      // alone: Shift not read from a click. CORE-12 stage 7 (DEF-32.1, v3's focus falling to the page after a Shift- or
+      // Command-click left several chosen): after each whole press, focus is on the row pressed, never on the page; a
+      // planted fault (the lane's PROBE-300/plants/pf-modifier-click-blurs.diff) turns it red.
       name: 'points-select-by-pointer',
       method: 'j-pointer',
       rows: ['2.5.2'],
@@ -8860,8 +8869,17 @@ const PROJECT = {
           if (key) await page.keyboard.up(key);
           await page.waitForTimeout(150);
           if (!same(await pointRows(page), want)) wrong.push(`${what} read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(want)}`);
+          // DEF-32.1: focus stays on the row pressed, whether one or several are left chosen.
+          const at = await page.evaluate((s) => {
+            const e = document.activeElement;
+            if (!e || e === document.body) return 'the page';
+            const row = [...document.querySelectorAll(s)].indexOf(e);
+            return row >= 0 ? `Stop ${row + 1}'s row` : e.outerHTML.slice(0, 60);
+          }, POINT_OPTION);
+          if (at !== `Stop ${i + 1}'s row`) wrong.push(`after ${what} focus was on ${at}, not Stop ${i + 1}'s row`);
         }
-        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`);
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`
+          + '; after each, focus is on the row pressed, with one or several chosen (DEF-32.1)');
       },
     },
     {
@@ -8874,7 +8892,8 @@ const PROJECT = {
       // both stops chosen and focus on the row. The list's help names that key as the platform does ("Command" on a Mac,
       // "Ctrl" elsewhere). Planted faults (kept outside the code) turn it red alone: Ctrl or Command with Space choosing
       // one, not adding it; an arrow that lands on the chosen route choosing it again with no points; a run from the
-      // point picked last, not the anchor.
+      // point picked last, not the anchor. CORE-12 stage 7 (DEF-13.2): a plain Down on a row not chosen, while another
+      // is, is the list's: focus moves and the next row is chosen.
       name: 'points-select-by-keys',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -8957,10 +8976,36 @@ const PROJECT = {
           if (!same(await pointRows(page), both)) wrong.push(`${key} on Route 1's row, the route already chosen, read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(both)}: it cleared the chosen points`);
           if (!(await route.evaluate((e) => e === document.activeElement))) wrong.push(`after ${key} on Route 1's row focus was not on it`);
         }
+        // CORE-12 stage 7 (DEF-13.2, v3's arrows doing nothing on a row not chosen while another was): pen-drawn again,
+        // Stop 2 chosen by the preview, Stop 1's row focused and not chosen; a plain Down is the list's (its default
+        // taken, so the page does not scroll by it): focus goes to Stop 2's row and chooses it alone. The page may
+        // scroll to bring that row into view, as focus does; v3's fault was an arrow that did nothing there.
+        await open('pen-drawn');
+        await rows.nth(0).focus();
+        const plain = ['Stop 1', 'Stop 2 [selected]'];
+        const rowsNow = async () => JSON.stringify(await pointRows(page));
+        if (!same(await pointRows(page), plain)) {
+          wrong.push(`pen-drawn with Stop 1's row focused read ${await rowsNow()}, not ${JSON.stringify(plain)}`);
+        }
+        await page.evaluate(() => {
+          window.__downTaken = null;
+          addEventListener('keydown', (e) => { setTimeout(() => { window.__downTaken = e.defaultPrevented; }); },
+            { capture: true, once: true });
+        });
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(100);
+        const down = "Down on Stop 1's row, not chosen, with Stop 2 chosen,";
+        if (!same(await pointRows(page), plain)) wrong.push(`${down} read ${await rowsNow()}, not the same`);
+        if (!(await rows.nth(1).evaluate((e) => e === document.activeElement))) {
+          wrong.push(`${down} did not move focus to Stop 2's row`);
+        }
+        if ((await page.evaluate(() => window.__downTaken)) !== true) wrong.push(`${down} was not taken by the list`);
         const word = process.platform === 'darwin' ? 'Command' : 'Ctrl';
         const help = await page.locator(POINTS_LIST).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
         if (!help.includes(`${word} with a click or Space`)) wrong.push(`the points list's help reads ${JSON.stringify(help)}, not naming ${word}`);
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`
+          + "; Down on Stop 1's row, not chosen, while Stop 2 is, moves focus to Stop 2's row and chooses it alone, "
+          + 'the key taken by the list (DEF-13.2)');
       },
     },
     {
@@ -11668,6 +11713,173 @@ const PROJECT = {
           wrong.push(`the status region said ${JSON.stringify(all)}: not each refusal once, in order`);
         record('4.1.3', !wrong.length, wrong.join('; ') || 'each refused move is said once in the status region, in '
           + `order, and changes nothing, focus kept on the row: ${steps.map(([, , w]) => `"${w}"`).join(', ')}`);
+      },
+    },
+    {
+      // DEF-88 end to end (CORE-12 stage 7, criterion 6's second half): the stop panel shows what is chosen however it
+      // was chosen. In pen-drawn (a picture, one route of two stops drawn at TAPS; the canvas hits a point only on a
+      // picture, so the two-stops project, which has none, cannot be used), Stop 2 is chosen three ways, each time from
+      // Stop 1 chosen by a press on its row: (1) on the canvas, the command key held with a press on Stop 1, which
+      // leaves nothing chosen, then on Stop 2: a plain press there is the pen's, which would join the two; (2) by a
+      // press on its row in the points list; (3) by the keyboard, Down from Stop 1's row, then Space. Each time the stop
+      // panel's heading reads "Stop 2", the points list has Stop 2 alone selected, and the stop panel's tree (its aria
+      // snapshot) is the same all three ways and not Stop 1's. A planted fault in the canvas's choice (PROBE-297/plants)
+      // turns it red.
+      name: 'stop-panel-same-however-chosen',
+      method: 'j-routes',
+      rows: ['3.2.4'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await open('pen-drawn');
+        const rows = page.locator(POINT_OPTION);
+        await rows.nth(1).waitFor();
+        const headingIs = (want) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent?.trim()
+          === w, [STOP_HEADING, want], { timeout: 3000 }).then(() => true, () => false);
+        const chosen = async () => (await pointRows(page)).filter((r) => r.endsWith(' [selected]'));
+        const panel = async () => { await twoFrames(page); return page.locator(STOP_PANEL).ariaSnapshot(); };
+        const fromStop1 = async (way) => {
+          await rows.nth(0).click();
+          if (!(await headingIs('Stop 1'))) wrong.push(`before ${way}, Stop 1's press did not head the panel "Stop 1"`);
+          return panel();
+        };
+        const box = await page.locator(PREVIEW).boundingBox();
+        const ways = [
+          ['the command key with a press on Stop 1, then on Stop 2, on the canvas', async () => {
+            await page.keyboard.down(COMMAND);
+            for (const [fx, fy] of TAPS) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+            await page.keyboard.up(COMMAND);
+            await page.mouse.move(1, 1);
+          }],
+          ['a press on Stop 2\'s row', async () => { await rows.nth(1).click(); }],
+          ['Down from Stop 1\'s row, then Space', async () => {
+            await rows.nth(0).focus();
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Space');
+          }],
+        ];
+        const read = [];
+        for (const [way, act] of ways) {
+          const stop1 = await fromStop1(way);
+          await act();
+          const headed = await headingIs('Stop 2'), picked = await chosen(), tree = await panel();
+          if (!headed) wrong.push(`by ${way} the panel was headed ${JSON.stringify(await page.locator(STOP_HEADING)
+            .textContent())}, not "Stop 2"`);
+          if (JSON.stringify(picked) !== '["Stop 2 [selected]"]') wrong.push(`by ${way} the points list chose ${JSON.stringify(picked)}, `
+            + 'not Stop 2 alone');
+          if (tree === stop1) wrong.push(`by ${way} the stop panel still read Stop 1's`);
+          read.push([way, tree]);
+        }
+        const [[, canvas]] = read;
+        for (const [way, tree] of read.slice(1))
+          if (tree !== canvas) wrong.push(`by ${way} the stop panel read ${JSON.stringify(tree)}, not as by `
+            + `${read[0][0]}: ${JSON.stringify(canvas)}`);
+        record('3.2.4', !wrong.length, wrong.join('; ') || 'the stop panel showed Stop 2 the same way, headed "Stop 2" '
+          + 'with Stop 2 alone chosen in the points list and the same tree, whether it was chosen by a press on the '
+          + 'canvas, a press on its row, or Down and Space from Stop 1\'s row; each time from Stop 1, whose panel differs '
+          + '(DEF-88)');
+      },
+    },
+    {
+      // D332 (CORE-12 stage 7), the owner's answer of 5 Dec 2026, word for word: "Preview first, from stage 3
+      // (Recommended)". Under about 800 px wide (50rem) the preview comes first and the lists go below it; wide screens
+      // are unchanged. Frame.tsx puts the centre column first in the page's own order there, so what is seen is what is
+      // read and what Tab meets (1.3.2, 2.4.3). In the shell at 700 by 800: the Preview region ends above the Points
+      // region; the regions' headings, in the page's order, run top to bottom; Tab from the page's top meets the
+      // preview's controls (the centre column's) before any of the lists' (the left column's), each column's top to
+      // bottom. At 1280 by 800, as before: the Points region beside the preview, to its left, and Tab meets the lists
+      // first. Then the width crosses 50rem each way with focus on Route 1's row, whose column moves in the page: focus
+      // stays on it. Written by sub-chat 300's helper while the browser was not free; not yet run.
+      name: 'narrow-preview-first',
+      method: 'j-order',
+      rows: ['1.3.2', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        const reading = [], focus = [], said = [];
+        const SEEN = 'section[aria-labelledby="preview-heading"]', LISTS = 'section[aria-labelledby="points-heading"]';
+        const box = (sel) => page.locator(sel).evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left + scrollX, right: r.right + scrollX };
+        });
+        // The regions' headings in the page's order, each with its top on the page.
+        const headings = () => page.evaluate(() => [...document.querySelectorAll('main .frame__region > h2')]
+          .map((h) => ({ name: h.textContent.trim(), top: h.getBoundingClientRect().top + scrollY })));
+        // Tab from a fresh open until focus leaves the page or comes round: the column of each control met, its top.
+        const walk = async () => {
+          const met = [], seen = new Set();
+          for (let i = 0; i < 40; i++) {
+            await tab();
+            const at = await page.evaluate(() => {
+              const e = document.activeElement;
+              if (!e || e === document.body) return null;
+              const column = e.closest('.frame__column'), r = e.getBoundingClientRect();
+              const where = !column ? 'outside the columns' : column.classList.contains('frame__column--centre')
+                ? 'preview' : column.classList.contains('frame__column--left') ? 'lists' : 'panels';
+              return { where, top: r.top + scrollY };
+            });
+            if (!at) break;
+            const name = await named(page.locator(':focus'));
+            if (seen.has(name)) break;
+            seen.add(name);
+            met.push({ ...at, name });
+          }
+          return met;
+        };
+        const firstOf = (met, where) => met.findIndex((m) => m.where === where);
+        const downwards = (met, where) => met.filter((m) => m.where === where)
+          .every((m, i, all) => i === 0 || m.top >= all[i - 1].top - 1);
+        const was = page.viewportSize();
+        try {
+          await page.setViewportSize({ width: 700, height: 800 });
+          await open('shell');
+          const [seen, lists] = [await box(SEEN), await box(LISTS)];
+          if (!(seen.bottom <= lists.top + 1)) reading.push(`at 700 px the Preview region (${Math.round(seen.top)} to `
+            + `${Math.round(seen.bottom)} px) does not end above the Points region (from ${Math.round(lists.top)} px)`);
+          const narrow = await headings();
+          const names = narrow.map((h) => h.name);
+          if (names.indexOf('Preview') < 0 || names.indexOf('Preview') > names.indexOf('Points'))
+            reading.push(`at 700 px the page reads ${JSON.stringify(names)}: not Preview before Points`);
+          if (!narrow.every((h, i) => i === 0 || h.top >= narrow[i - 1].top)) reading.push('at 700 px the headings, in '
+            + `the page's order, do not run top to bottom: ${JSON.stringify(narrow.map((h) => [h.name, h.top]))}`);
+          const metNarrow = await walk();
+          const [p, l] = [firstOf(metNarrow, 'preview'), firstOf(metNarrow, 'lists')];
+          if (p < 0 || l < 0 || p > l || metNarrow.slice(l).some((m) => m.where === 'preview'))
+            focus.push(`at 700 px Tab met ${JSON.stringify(metNarrow.map((m) => `${m.name} (${m.where})`))}: not every `
+              + 'preview control before the lists');
+          for (const where of ['preview', 'lists']) if (!downwards(metNarrow, where))
+            focus.push(`at 700 px Tab met the ${where} column's controls out of their top-to-bottom order`);
+          said.push(`at 700 px the Preview region above the Points region; headings ${narrow.map((h) => h.name)
+            .join(', ')}; Tab: ${metNarrow.map((m) => m.name).join(', ')}`);
+
+          await page.setViewportSize({ width: 1280, height: 800 });
+          await open('shell');
+          const [seenWide, listsWide] = [await box(SEEN), await box(LISTS)];
+          if (!(listsWide.right <= seenWide.left + 1)) reading.push('at 1280 px the Points region does not stand to '
+            + 'the left of the Preview region, as before');
+          const metWide = await walk();
+          const [pw, lw] = [firstOf(metWide, 'preview'), firstOf(metWide, 'lists')];
+          if (pw < 0 || lw < 0 || lw > pw) focus.push(`at 1280 px Tab met ${JSON.stringify(metWide.map((m) => m.name))}`
+            + ': not the lists first, as before');
+
+          // Across 50rem each way, focus on Route 1's row: its column moves in the page, and focus stays.
+          await page.locator(ROUTE_OPTION).first().focus();
+          for (const width of [700, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.waitForFunction(([a, b, w]) => {
+              const [s, l] = [document.querySelector(a), document.querySelector(b)];
+              return !!s && !!l && (w < 800) === !!(s.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING);
+            }, [SEEN, LISTS, width], { timeout: 3000 }).catch(() => focus.push(`at ${width} px the page's order did `
+              + 'not change with the width'));
+            await twoFrames(page);
+            if (!(await focusIs(page, ROUTE_OPTION))) focus.push(`crossing to ${width} px, focus left Route 1's row `
+              + `for ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60) ?? 'nothing')}`);
+          }
+        } finally {
+          await page.setViewportSize(was);
+        }
+        record('1.3.2', !reading.length, reading.join('; ') || `${said.join('; ')}; at 1280 px as before, the Points `
+          + 'region to the left of the preview');
+        record('2.4.3', !focus.length, focus.join('; ') || 'under 50rem Tab meets the preview\'s controls before the '
+          + 'lists\', each column top to bottom; at 1280 px the lists first, as before; focus stays on Route 1\'s row '
+          + 'as the width crosses 50rem each way');
       },
     },
     {
