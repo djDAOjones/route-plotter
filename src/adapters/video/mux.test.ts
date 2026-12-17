@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadMediabunny } from './mediabunny.js';
+import { loadMediabunny } from '#mediabunny';
 import { mediabunnyMuxer } from './mux';
 import type { ChunkLike } from './mux';
 

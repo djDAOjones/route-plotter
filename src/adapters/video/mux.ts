@@ -2,8 +2,8 @@
 // loaded only when an export asks for a muxer, so the editor's first load does not carry it (the plan's §15); the
 // player never reaches it (.dependency-cruiser.cjs, NEVER_IN_PLAYER).
 import type { MuxCodec, VideoFormat } from './codecs';
-import { loadMediabunny } from './mediabunny.js';
-import type { Mediabunny } from './mediabunny.js';
+import { loadMediabunny } from '#mediabunny';
+import type { Mediabunny } from '#mediabunny';
 
 /** The part of WebCodecs' `EncodedVideoChunk` the muxer reads. */
 export interface ChunkLike {

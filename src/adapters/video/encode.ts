@@ -5,7 +5,9 @@
 // encoder and cancels the muxer, keeping the first error. The encoder, the frames, the muxer and the wait between frames
 // are handed in, so Node tests the loop; browserParts gives the browser's own. v3 waited on a zero-length timer after
 // every frame (:711), which a browser slows to a second or more in a hidden tab: here the wait is handed in, and the
-// browser's is scheduler.yield where there is one. Nothing here reads the page or a clock.
+// browser's is scheduler.yield where there is one. The loop's waits on WebCodecs and the muxer (the queue, the flush, the
+// last frames into the muxer) also end on Cancel or on the first error reported, since WebCodecs promises no `dequeue`
+// after an error. Nothing here reads the page or a clock.
 import type { Probe, VideoFormat } from './codecs';
 import type { FramePlan, FrameSample } from './framePlan';
 import { mediabunnyMuxer } from './mux';
@@ -80,14 +82,26 @@ export async function encodeVideo<F extends FrameLike>(request: EncodeRequest, p
   const reported: { failure: { error: unknown } | null } = { failure: null };
   // Encoded frames reach the muxer one after another, in the order the encoder gave them.
   let muxing: Promise<void> = Promise.resolve();
-  const fail = (error: unknown) => { reported.failure ??= { error }; };
+  // Settles on Cancel or on the first error reported, so no wait outlasts either.
+  let stop: () => void = () => {};
+  const stopped = new Promise<void>((resolve) => { stop = resolve; });
+  signal?.addEventListener('abort', stop, { once: true });
+  const fail = (error: unknown) => { reported.failure ??= { error }; stop(); };
   const stopIfNeeded = () => {
     if (reported.failure) throw reported.failure.error;
     if (signal?.aborted) throw new Cancelled();
   };
+  /** Waits for `work`, or less on Cancel or an error; work left behind may still fail, unheard (its error is not the first). */
+  const until = async (work: Promise<unknown>) => {
+    work.catch(() => {});
+    await Promise.race([work, stopped]);
+    stopIfNeeded();
+  };
 
   try {
+    // The one wait Cancel does not cut short: the load is bounded, and the muxer it gives must be cancelled and awaited.
     muxer = await parts.loadMuxer({ format, muxCodec: probe.muxCodec, frameRate: plan.frameRate });
+    stopIfNeeded();
     const into = muxer;
     encoder = parts.makeEncoder({
       output: (chunk, meta) => { muxing = muxing.then(() => into.add(chunk, meta)).catch(fail); },
@@ -97,10 +111,7 @@ export async function encodeVideo<F extends FrameLike>(request: EncodeRequest, p
 
     for (const sample of plan.samples()) {
       stopIfNeeded();
-      if (encoder.encodeQueueSize > QUEUE_LIMIT) {
-        await taken(encoder, signal);
-        stopIfNeeded();
-      }
+      if (encoder.encodeQueueSize > QUEUE_LIMIT) await until(taken(encoder, stopped));
       await draw(sample);
       const frame = parts.makeFrame(sample);
       try {
@@ -113,9 +124,8 @@ export async function encodeVideo<F extends FrameLike>(request: EncodeRequest, p
     }
 
     stopIfNeeded();
-    await encoder.flush();
-    await muxing;
-    stopIfNeeded();
+    await until(encoder.flush());
+    await until(muxing);
     encoder.close();
     encoder = null;
     const bytes = await muxer.finalize();
@@ -124,6 +134,7 @@ export async function encodeVideo<F extends FrameLike>(request: EncodeRequest, p
   } catch (error) {
     return error instanceof Cancelled ? { kind: 'cancelled' } : { kind: 'failed', error: reported.failure ? reported.failure.error : error };
   } finally {
+    signal?.removeEventListener('abort', stop);
     if (encoder) {
       try { encoder.close(); } catch { /* the first error is the one answered */ }
     }
@@ -133,16 +144,15 @@ export async function encodeVideo<F extends FrameLike>(request: EncodeRequest, p
   }
 }
 
-/** Settles once the encoder takes a queued frame, or at once on Cancel; leaves no listener behind. */
-function taken(encoder: EncoderLike<FrameLike>, signal: AbortSignal | undefined): Promise<void> {
+/** Settles once the encoder takes a queued frame, or once `stopped` settles; leaves no listener behind. */
+function taken(encoder: EncoderLike<FrameLike>, stopped: Promise<void>): Promise<void> {
   return new Promise((resolve) => {
     const done = () => {
       encoder.removeEventListener('dequeue', done);
-      signal?.removeEventListener('abort', done);
       resolve();
     };
     encoder.addEventListener('dequeue', done, { once: true });
-    signal?.addEventListener('abort', done, { once: true });
+    void stopped.then(done);
   });
 }
 

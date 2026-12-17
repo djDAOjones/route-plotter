@@ -4,7 +4,7 @@ import { browserParts, encodeVideo, QUEUE_LIMIT } from './encode';
 import type { EncodeParts, EncoderLike, EncoderInit } from './encode';
 import { framePlan } from './framePlan';
 import type { FrameSample } from './framePlan';
-import type { ChunkLike, Muxer } from './mux';
+import type { ChunkLike, LoadMuxer, Muxer } from './mux';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -127,6 +127,55 @@ describe('the WebCodecs loop (v3 _exportWebCodecs, VideoExporter.js:554)', () =>
     expect(encoders[0]?.close).toHaveBeenCalledOnce();
     expect(muxer.cancel).toHaveBeenCalledOnce();
     expect(muxer.finalize).not.toHaveBeenCalled();
+  });
+
+  it('an error the encoder reports while the loop is held by the queue ends the wait with that error', async () => {
+    const broke = new DOMException('encoder broke');
+    const { parts, encoders, muxer } = harness();
+    const done = encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: (s) => {
+      if (s.frameIndex === 2) first(encoders).encodeQueueSize = QUEUE_LIMIT + 1;
+    } }, parts);
+    await vi.waitFor(() => expect(encoders[0]?.listeners.size).toBe(1));
+    first(encoders).init.error(broke); // no dequeue follows
+    expect(await done).toEqual({ kind: 'failed', error: broke });
+    expect(encoders[0]?.listeners.size).toBe(0);
+    expect(encoders[0]?.close).toHaveBeenCalledOnce();
+    expect(muxer.cancel).toHaveBeenCalledOnce();
+  });
+
+  it('Cancel while the encoder flushes, or while the muxer takes the last frames, ends at once', async () => {
+    const never = () => new Promise<void>(() => {});
+    const flushers: FakeEncoder[] = [];
+    const flushing = harness({ makeEncoder: (init) => { const e = new FakeEncoder(init); e.flush.mockImplementation(never); flushers.push(e); return e; } });
+    const stopFlush = new AbortController();
+    const one = encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 200 }), probe: webm, signal: stopFlush.signal, draw: () => {} }, flushing.parts);
+    await vi.waitFor(() => expect(flushers[0]?.flush).toHaveBeenCalled());
+    stopFlush.abort();
+    expect(await one).toEqual({ kind: 'cancelled' });
+    expect(flushers[0]?.close).toHaveBeenCalledOnce();
+    expect(flushing.muxer.cancel).toHaveBeenCalledOnce();
+    expect(flushing.muxer.finalize).not.toHaveBeenCalled();
+
+    const muxing = harness();
+    const stopMux = new AbortController();
+    muxing.muxer.add.mockImplementation(never);
+    const two = encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 200 }), probe: webm, signal: stopMux.signal, draw: () => {} }, muxing.parts);
+    await vi.waitFor(() => expect(muxing.encoders[0]?.flush).toHaveBeenCalled());
+    stopMux.abort();
+    expect(await two).toEqual({ kind: 'cancelled' });
+    expect(muxing.muxer.cancel).toHaveBeenCalledOnce();
+    expect(muxing.muxer.finalize).not.toHaveBeenCalled();
+  });
+
+  it('Cancel while mediabunny loads makes no encoder and cancels the muxer it loaded', async () => {
+    const { parts, encoders, muxer } = harness();
+    const stop = new AbortController();
+    const loaded = parts.loadMuxer;
+    parts.loadMuxer = vi.fn(async (choice: Parameters<LoadMuxer>[0]) => { stop.abort(); return loaded(choice); });
+    const result = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, signal: stop.signal, draw: () => {} }, parts);
+    expect(result).toEqual({ kind: 'cancelled' });
+    expect(encoders).toHaveLength(0);
+    expect(muxer.cancel).toHaveBeenCalledOnce();
   });
 
   it('Cancel between frames stops before the next frame is drawn', async () => {
