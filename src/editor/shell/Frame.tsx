@@ -86,7 +86,7 @@ function column(place: string, regions: readonly ReactNode[]): ReactNode {
 }
 
 /** D332: from this width the lists stand before the preview, as before; under it, the preview first. */
-export const WIDE = '(min-width: 50rem)';
+const WIDE = '(min-width: 50rem)';
 /** Where no width can be asked (no `matchMedia`, as in Node), the page is as it was before D332. */
 const isWide = (): boolean => typeof matchMedia !== 'function' || matchMedia(WIDE).matches;
 

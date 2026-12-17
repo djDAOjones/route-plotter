@@ -294,6 +294,9 @@ const LANDS = async ([png, edge]) => {
 const dropCueShown = async (page, way) => {
   const rows = page.locator(ROUTE_OPTION);
   const [fromAt, ontoAt, edge, depth] = way === 'up' ? [1, 0, 'top', 1 / 4] : [0, 1, 'bottom', 3 / 4];
+  // Under 50rem the lists stand below the preview (D332), so the rows may start under the fold: brought into the window
+  // first, since the mouse and the pictures below read what the window shows.
+  await rows.nth(ontoAt).evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const from = await centreOf(rows.nth(fromAt)), onto = await rows.nth(ontoAt).boundingBox();
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -3405,7 +3408,6 @@ const PROJECT = {
           // edge for a move down.
           { name: 'show where a dragged route lands', run: async ({ page }) => {
             if (!(await openTwoRoutes(page))) throw new Error('the project with a second route did not open');
-            const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
             // No text drag from a route row (CI's Linux run): the browser's drag of a selection there cancels the
             // pointer, and with it the route's drag, so a row neither starts a native drag nor selects text.
             const handle = await page.locator(ROUTE_OPTION).first().evaluate((e) => ({ kept: e.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true })), select: getComputedStyle(e).userSelect }));
@@ -3413,6 +3415,7 @@ const PROJECT = {
             const bad = [];
             for (const way of ['up', 'down']) {
               const cue = await dropCueShown(page, way);
+              const away = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
               await page.mouse.move(away.x, away.y, { steps: 4 });
               await page.mouse.up();
               if (!cue.lands || cue.shown.on * 2 < cue.shown.of || cue.other.on * 10 >= cue.other.of) bad.push(`${way} ${cue.where}; a move ${way}: the destination ${cue.lands ? 'marked' : 'not marked'} on its ${cue.edge} edge, that edge at 3:1 in ${cue.shown.on} of ${cue.shown.of} columns, the other in ${cue.other.on} of ${cue.other.of}`);
