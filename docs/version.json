@@ -1,18 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.42",
-  "preview": 42,
-  "source": "ac1e33ea989016ad55ca2ea81abb6f4d3fc48c2f",
-  "published": "2026-12-16T14:10:44Z",
+  "version": "4.0.0-preview.43",
+  "preview": 43,
+  "source": "76f12b70b91b7d04eef9b480109fcb37a441d111",
+  "published": "2026-12-17T04:08:08Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "PROG-03 — the progress page counts an item built in stages by its stages built, listed in its file's Stages section and ticked as each lands, its criteria kept under \"Done when\"; CORE-12 reads 5 of 7, by pull request (2026-12-16)"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "After the merge publishes, open the progress page:",
-    "1. Find CORE-12 in \"Every v4 item\": its bar reads \"5 of 7 stages built\".",
-    "2. Press \"7 stages and 10 criteria\": the stages are listed with their ticks, then the criteria under \"Done when\".",
-    "3. CORE-09 reads \"3 of 3 stages built\", in progress, its criteria still open.",
-    "4. Open \"How these numbers are counted\": the stages are explained."
+    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
   ]
 }
