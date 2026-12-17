@@ -11,7 +11,8 @@ describe('the codec probe (v3 _testWebCodecsConfig, VideoExporter.js:321), locke
     const probe = await probeCodec({ format: 'mp4', ...size }, asked);
     expect(probe).toMatchObject({ ok: true, format: 'mp4', mimeType: 'video/mp4', muxCodec: 'avc' });
     if (!probe.ok) throw new Error('refused');
-    expect(probe.config).toMatchObject({ codec: 'avc1.640033', width: 1920, height: 1080, framerate: 25, avc: { format: 'avc' } });
+    expect(probe.config).toMatchObject({ codec: 'avc1.640033', width: 1920, height: 1080, framerate: 25 });
+    expect(probe.config).toMatchObject({ avc: { format: 'avc' } });
     expect(asked).toHaveBeenCalledOnce();
   });
 
@@ -42,8 +43,11 @@ describe('the codec probe (v3 _testWebCodecsConfig, VideoExporter.js:321), locke
   });
 
   it('a browser without WebCodecs, or a format not offered, is refused in words', async () => {
-    expect(await probeCodec({ format: 'webm', ...size }, null)).toEqual({ ok: false, format: 'webm', reason: VIDEO_WORDS.noWebCodecs });
-    expect(await probeCodec({ format: 'gif', ...size }, all)).toEqual({ ok: false, format: 'gif', reason: VIDEO_WORDS.unknownFormat('gif') });
+    const { noWebCodecs, unknownFormat } = VIDEO_WORDS;
+    expect(await probeCodec({ format: 'webm', ...size }, null))
+      .toEqual({ ok: false, format: 'webm', reason: noWebCodecs });
+    expect(await probeCodec({ format: 'gif', ...size }, all))
+      .toEqual({ ok: false, format: 'gif', reason: unknownFormat('gif') });
   });
 
   it("asks the browser's own VideoEncoder when none is handed in", async () => {

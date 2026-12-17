@@ -15,7 +15,9 @@ declare module '#mediabunny' {
     EncodedVideoPacketSource: new (codec: 'avc' | 'vp9' | 'vp8') => {
       add(packet: object, meta?: EncodedVideoChunkMetadata): Promise<void>;
     };
-    EncodedPacket: new (data: Uint8Array, type: 'key' | 'delta', timestampSeconds: number, durationSeconds: number) => object;
+    EncodedPacket: new (
+      data: Uint8Array, type: 'key' | 'delta', timestampSeconds: number, durationSeconds: number,
+    ) => object;
   }
 
   /** Imports mediabunny; the editor's bundle carries it in a chunk of its own, fetched on the first export. */

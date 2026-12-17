@@ -1,8 +1,8 @@
-// CORE-08 stage 1: the frame plan, ported from v3's createVideoFramePlan (v3/src/services/VideoExporter.js:77). One plan
-// says which moment of the scene each frame shows and when it is shown, so the encoder and whatever draws the frames
-// agree. Each frame is stamped by its place in the plan, never by a clock, so a tab the browser slows cannot stretch the
-// video. v3's start buffer is not ported: Hold at start does that job (the plan's §5), so the plan samples the scene's
-// whole length, Hold at start and Hold at end included, as `playLength` gives it (src/core/clock/clock.ts).
+// CORE-08 stage 1: the frame plan, ported from v3's createVideoFramePlan (v3/src/services/VideoExporter.js:77). One
+// plan says which moment of the scene each frame shows and when it is shown, so the encoder and whatever draws the
+// frames agree. Each frame is stamped by its place in the plan, never by a clock, so a tab the browser slows cannot
+// stretch the video. v3's start buffer is not ported: Hold at start does that job (the plan's §4), so the plan samples
+// the scene's whole length, Hold at start and Hold at end included, as `playLength` gives it (src/core/clock/clock.ts).
 
 /** One frame of the plan. */
 export interface FrameSample {
@@ -21,6 +21,7 @@ export interface FrameSample {
   readonly percent: number;
 }
 
+/** Every frame of one export: how many, how long each is shown, and what each one shows. */
 export interface FramePlan {
   readonly frameRate: number;
   readonly lengthMs: number;
@@ -35,8 +36,12 @@ export interface FramePlan {
  * first and last moment both drawn, and never fewer than two, so a scene shorter than a frame still has both ends.
  */
 export function framePlan({ frameRate, lengthMs }: { frameRate: number; lengthMs: number }): FramePlan {
-  if (!Number.isFinite(frameRate) || frameRate <= 0) throw new RangeError(`A frame rate must be a positive number, not ${frameRate}.`);
-  if (!Number.isFinite(lengthMs) || lengthMs <= 0) throw new RangeError(`A length must be a positive number, not ${lengthMs}.`);
+  if (!Number.isFinite(frameRate) || frameRate <= 0) {
+    throw new RangeError(`A frame rate must be a positive number, not ${frameRate}.`);
+  }
+  if (!Number.isFinite(lengthMs) || lengthMs <= 0) {
+    throw new RangeError(`A length must be a positive number, not ${lengthMs}.`);
+  }
   const frameCount = Math.max(2, Math.ceil((lengthMs / 1000) * frameRate));
   const frameDurationUs = Math.round(1_000_000 / frameRate);
 
