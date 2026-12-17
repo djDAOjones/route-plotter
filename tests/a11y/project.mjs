@@ -11671,6 +11671,70 @@ const PROJECT = {
       },
     },
     {
+      // DEF-88 end to end (CORE-12 stage 7, criterion 6's second half): the stop panel shows what is chosen however it
+      // was chosen. In pen-drawn (a picture, one route of two stops drawn at TAPS; the canvas hits a point only on a
+      // picture, so the two-stops project, which has none, cannot be used), Stop 2 is chosen three ways, each time from
+      // Stop 1 chosen by a press on its row: (1) on the canvas, the command key held with a press on Stop 1, which
+      // leaves nothing chosen, then on Stop 2: a plain press there is the pen's, which would join the two; (2) by a
+      // press on its row in the points list; (3) by the keyboard, Down from Stop 1's row, then Space. Each time the stop
+      // panel's heading reads "Stop 2", the points list has Stop 2 alone selected, and the stop panel's tree (its aria
+      // snapshot) is the same all three ways and not Stop 1's. A planted fault in the canvas's choice (PROBE-297/plants)
+      // turns it red.
+      name: 'stop-panel-same-however-chosen',
+      method: 'j-routes',
+      rows: ['3.2.4'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await open('pen-drawn');
+        const rows = page.locator(POINT_OPTION);
+        await rows.nth(1).waitFor();
+        const headingIs = (want) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent?.trim()
+          === w, [STOP_HEADING, want], { timeout: 3000 }).then(() => true, () => false);
+        const chosen = async () => (await pointRows(page)).filter((r) => r.endsWith(' [selected]'));
+        const panel = async () => { await twoFrames(page); return page.locator(STOP_PANEL).ariaSnapshot(); };
+        const fromStop1 = async (way) => {
+          await rows.nth(0).click();
+          if (!(await headingIs('Stop 1'))) wrong.push(`before ${way}, Stop 1's press did not head the panel "Stop 1"`);
+          return panel();
+        };
+        const box = await page.locator(PREVIEW).boundingBox();
+        const ways = [
+          ['the command key with a press on Stop 1, then on Stop 2, on the canvas', async () => {
+            await page.keyboard.down(COMMAND);
+            for (const [fx, fy] of TAPS) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+            await page.keyboard.up(COMMAND);
+            await page.mouse.move(1, 1);
+          }],
+          ['a press on Stop 2\'s row', async () => { await rows.nth(1).click(); }],
+          ['Down from Stop 1\'s row, then Space', async () => {
+            await rows.nth(0).focus();
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Space');
+          }],
+        ];
+        const read = [];
+        for (const [way, act] of ways) {
+          const stop1 = await fromStop1(way);
+          await act();
+          const headed = await headingIs('Stop 2'), picked = await chosen(), tree = await panel();
+          if (!headed) wrong.push(`by ${way} the panel was headed ${JSON.stringify(await page.locator(STOP_HEADING)
+            .textContent())}, not "Stop 2"`);
+          if (JSON.stringify(picked) !== '["Stop 2 [selected]"]') wrong.push(`by ${way} the points list chose ${JSON.stringify(picked)}, `
+            + 'not Stop 2 alone');
+          if (tree === stop1) wrong.push(`by ${way} the stop panel still read Stop 1's`);
+          read.push([way, tree]);
+        }
+        const [[, canvas]] = read;
+        for (const [way, tree] of read.slice(1))
+          if (tree !== canvas) wrong.push(`by ${way} the stop panel read ${JSON.stringify(tree)}, not as by `
+            + `${read[0][0]}: ${JSON.stringify(canvas)}`);
+        record('3.2.4', !wrong.length, wrong.join('; ') || 'the stop panel showed Stop 2 the same way, headed "Stop 2" '
+          + 'with Stop 2 alone chosen in the points list and the same tree, whether it was chosen by a press on the '
+          + 'canvas, a press on its row, or Down and Space from Stop 1\'s row; each time from Stop 1, whose panel differs '
+          + '(DEF-88)');
+      },
+    },
+    {
       // 2.5.7 and 2.5.2 (CORE-12 stage 6, D324): the points list's drag and its single-pointer way, by the pointer
       // adapter alone, as route-order-by-pointer has the route list's. In the shell, FORKED opened, Route 1 chosen, no
       // point: both Move point buttons off, each described by the visible line "Select a point to move it."; Stop 2 and
