@@ -57,3 +57,10 @@ Open question: None.
   configuration, that case alone fails.
 - 2026-12-17 — Not tried: six at once on GitHub's machine, whose times and cores
   were not read (wish GATE-07.1), and Firefox, WebKit and the touch project.
+- 2026-12-17 — After Codex's review (#270): the timing logs are the lane's,
+  outside the repository, so the three comparisons cannot be checked from it
+  alone; the landing's own check at six, the first on the real branch, passed in
+  18 minutes 44 seconds (17:16:10 to 17:34:54 UTC), still over the profile's 10
+  minutes (wish CORE-12.1). The checker gives 15 warnings in a fresh checkout
+  and 14 once a build has written the player's file that STACK-09 names; so nine
+  paths or ten.
