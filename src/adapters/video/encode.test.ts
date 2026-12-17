@@ -207,6 +207,12 @@ describe('the WebCodecs loop (v3 _exportWebCodecs, VideoExporter.js:554)', () =>
     expect(encoders).toHaveLength(0);
   });
 
+  it('Cancel as a wait begins ends it too, though its work never does', async () => {
+    const stop = new AbortController();
+    const { parts } = harness({ loadMuxer: () => { stop.abort(); return never(); } });
+    expect(await encodeVideo(request(1000, { signal: stop.signal }), parts)).toEqual({ kind: 'cancelled' });
+  });
+
   it('a load that fails is the answer, and one that fails after Cancel is unheard', async () => {
     const offline = new Error('could not load');
     const failed = harness({ loadMuxer: () => Promise.reject(offline) });
@@ -382,6 +388,14 @@ describe('the WebCodecs loop (v3 _exportWebCodecs, VideoExporter.js:554)', () =>
     });
     expect(await encodeVideo(request(1000), one.parts)).toEqual({ kind: 'failed', error: broke });
     expect(one.muxer.add).toHaveBeenCalledTimes(3);
+
+    const both = harness();
+    const twice = await encodeVideo(request(1000, { draw: (s) => {
+      if (s.frameIndex !== 2) return;
+      first(both.encoders).init.error(broke);
+      first(both.encoders).init.error(new DOMException('and again'));
+    } }), both.parts);
+    expect(twice).toEqual({ kind: 'failed', error: broke });
 
     const closed = new DOMException('encode on a closed encoder', 'InvalidStateError');
     const two = harness();
