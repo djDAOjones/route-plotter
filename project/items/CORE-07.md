@@ -14,11 +14,23 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
+## Stages
+
+- [ ] Stage 1: the outline's model: v3's keys and the rows, nothing on the page
+- [ ] Stage 2: Save project
+- [ ] Stage 3: the canvas works on the chosen route
+- [ ] Stage 4: the outline on the page: read and choose
+- [ ] Stage 5: add, move and delete from the outline
+- [ ] Stage 6: a stop's settings and lines from the outline
+- [ ] Stage 7: the close: one keyboard journey to export, evidence, records
+
+Tick a stage in the commit that lands it on main.
+
 ## Now
 
-Updated: 2026-11-19
+Updated: 2026-12-17
 
-Next step: Start once CORE-06 and CORE-12 have merged; it may run beside CORE-08.
+Next step: Stage 1 is built ahead on a local branch (`core-07/stage-1`) and lands once CORE-12 closes; stages 2 and 3 follow, beside CORE-08.
 
 Open question: None.
 

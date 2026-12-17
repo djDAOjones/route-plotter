@@ -25,6 +25,12 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
+**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes, stops and bends, nothing on the page) is built now on a local branch and lands once CORE-12 closes, because the owner chose "Start both (Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only `src/editor/outline/` with no file of another lane.
+**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have merged"; CORE-06 has, CORE-12 is at stage 7. Stage 1 needs `travelOrder` from CORE-12's stage 6 (`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1, the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's id and its own, never its kind, label or place, so a stop made a bend, a rename or a move along its run keeps its row; CORE-07.A3, a row a closed row hides hands focus to the nearest row shown above it, and a key the project no longer holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the route is chosen, as in the route list.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A92 to A95
 **Decision:** CORE-12.A92 to A95 (stage 6's point reordering, D324) stand as
 written, reviewed by the owner.
