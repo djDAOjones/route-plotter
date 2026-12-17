@@ -26,10 +26,68 @@
      owner's word, as the rules file says. -->
 
 ## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
-**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes, stops and bends, nothing on the page) is built now on a local branch and lands once CORE-12 closes, because the owner chose "Start both (Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only `src/editor/outline/` with no file of another lane.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have merged"; CORE-06 has, CORE-12 is at stage 7. Stage 1 needs `travelOrder` from CORE-12's stage 6 (`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1, the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's id and its own, never its kind, label or place, so a stop made a bend, a rename or a move along its run keeps its row; CORE-07.A3, a row a closed row hides hands focus to the nearest row shown above it, and a key the project no longer holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the route is chosen, as in the route list.
+**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
+stops and bends, nothing on the page) is built now on a local branch and lands
+once CORE-12 closes, because the owner chose "Start both (Recommended)" for
+CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
+`src/editor/outline/` with no file of another lane.
+**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
+merged"; CORE-06 has, CORE-12 is at stage 7. Stage 1 needs `travelOrder` from
+CORE-12's stage 6 (`bb4a30a`), so it is cut from there, as CORE-09's early start
+was (D326). The stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`,
+read against the code by sub-chat 299). Assumptions, each undone by a later
+commit: CORE-07.A1, the scene's row is called "Scene"; CORE-07.A2, a point's key
+holds its route's id and its own, never its kind, label or place, so a stop made
+a bend, a rename or a move along its run keeps its row; CORE-07.A3, a row a
+closed row hides hands focus to the nearest row shown above it, and a key the
+project no longer holds is dropped, as v3's was; CORE-07.A4, a route's row is
+selected when the route is chosen, as in the route list.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-17 — CORE-12 — The item closes; D324's branch line corrected
+**Decision:** CORE-12 closes in the record, record only, its criteria read
+against the landed code; criterion 7 also admits stage 7's four files on the
+owner's answer "Accept all and close (Recommended)"; and D324's "or a point
+beside one, does not move" now reads: a point beside a fork or join may move
+away from it, never onto it (CORE-12.A94).
+**Rationale:** Stage 7 landed as `d074b3f` (#268; Codex gpt-6-astra, round 1 of
+7: approve; CI passed on its head `c3b40f0`). The item's Notes of this date give
+each landing's commit and number, the path-by-path check of criterion 7 and each
+held line's evidence. Criterion 7's four files are `src/editor/shell/Frame.tsx`,
+`Frame.test.ts` and `frameLook.css` (D332) and
+`tests/architecture/measures.test.mjs`, the test of `scripts/measures.mjs`.
+Criterion 8 rests on DEF-73 passed by analogy (`order.test.ts`: the travel order
+keeps each run together, and v4 has no Leg card to misname). The owner accepted
+both, and CORE-12.A98 to A101, stage 7's assumptions, on one card that named
+each, answered at 17:03 UTC on 17 Dec 2026, word for word: "Accept all and close
+(Recommended)". Owed and not built in CORE-12: v3's "None" line colour, a hidden
+stretch of line, which his D308 answer of 3 Dec 2026 ("Later, with CORE-12
+(Recommended)", wish CORE-13.8) put with this item's line panel; no stage took
+it up, and on his card of 17 Dec 2026, "Add it to CORE-19 (Recommended)", it is
+now a criterion of CORE-19. Criterion 9's published page was checked by the lead
+on preview 44, built from `d074b3f` (the item's Notes). D324's Decision line
+said a fork or join, or a point beside one, does not move; CORE-12.A94 as
+reworded in stage 7 refuses a step onto a fork, a join or the lead's start, not
+a step away, and the code (`runSpan` in `src/core/model/commands/order.ts`)
+moves such a point away from it, as `order.test.ts` proves (its line 152); this
+entry supersedes D324's entry for that clause alone, the rest of D324 standing
+(Codex's named limit at #268). Codex's other named limits at #268 are in the
+item's Notes: two new wish lines, CORE-12.64 and .65; the v3 count of 50 a dated
+constant, a Note; three test-only points in CORE-19's Notes. The form mends
+Codex named at #267, CORE-09's close: CORE-09's Now holds no status, its Note of
+17 Dec is wrapped to 80, and wish CORE-09.10 stands at the list's end within 80
+characters, its detail in CORE-09's Notes. Not wrapped: trajectory and wish
+lines, each one line by the ledger's grammar, and decision headings, which this
+file's rule keeps as written. The live decisions stood at 49 against the guide
+of 45; on his card of 17 Dec 2026, "Archive the four oldest (Recommended)",
+`tools/archive.mjs` moves stage 1's third to sixth reviews of 6 Dec 2026 to
+`decisions-2026-12.md`, verbatim. Digest rule applied: house conventions, 80
+characters for Markdown, to this entry and the item files.
+**Reviewed:** CORE-12.A98, CORE-12.A99, CORE-12.A100, CORE-12.A101
+**Supersedes:** 2026-12-16 — CORE-12 — Stage 6: a point moves along its own run
+(D324)
+**Deferred:** CORE-19
 
 ## 2026-12-17 — CORE-12 — Stage 7, the close: D332 built, the record finished
 **Decision:** D332 is built: under 50rem the preview and its play bar come
@@ -1084,30 +1142,5 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** CORE-12.A1 to A5 stand as written, reviewed by the owner; A5's undo, Escape abandoning a held route drag through the shell's one dispatcher, is wish CORE-12.3, for an upgrade.
 **Rationale:** The owner reviewed the five by question card in an outside chat at about 15:45 UTC, 6 Dec 2026, recorded word for word in the lane's `JOE-ANSWERS-2026-12-06-1545-core-12-assumptions-a1-a5.md` and relayed to the drive. A1 and A2 (the Move route buttons; focus after a press): "Keep both (Recommended)". A3 (the rename field under the points list): "Keep (Recommended)". A4 (Add point focuses the new row; the "on the preview" wording): "Keep (Recommended)". A5 (no Escape of the drag's own; release outside the list abandons it), typed: "keep for now but ensure noted for upgrade". The wish line carries that note, so a later plan meets it.
 **Reviewed:** CORE-12.A1, CORE-12.A2, CORE-12.A3, CORE-12.A4, CORE-12.A5
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's sixth review: a route's press belongs to its list, holds the order while held, and owes no click it cannot get
-**Decision:** A held route press is given up when its list changes or its capture is lost; while held nothing else reorders; a click owed nothing is tied to its pointer and row and never outlives a cancel, key or second.
-**Rationale:** Codex (gpt-6.2-sol), round 6 on stage 1 (tree 32fc390), read-only, three findings, fixed in `src/editor/lists/` with unit tests and browser checks: (1) the route list kept a press and its capture across an Open, so with the same ids a release dispatched `moveRoute` against the new project; a press now remembers the opening (the store's Opens, counted by `heed`) and the routes' order (`PressOn`, `pressStands`, listLogic.ts), and any Open or step that changes the order (Undo, Redo, a move, a route added or removed, the pressed one gone) abandons it: drawn no more, its capture released, its pointer loose until it rises, when it owes its click and a drag says "Route not moved: the route list changed during the drag"; the release checks again (lists.test.ts through the store; route-order-by-pointer step 9, a held touch drag across an Open of the same project and across an Undo, each lifted over the list); (2) the Move route buttons called `moveBy` without asking who held the press; while a press is held both are off and described by the visible line "A route is pressed or dragged, so these buttons are off until it is released." (`moveOff`'s `held`), `moveBy` refuses, and Alt with an arrow key moves nothing and says "Route not moved: a route is pressed or dragged. Release it first." (do nothing rather than abandon, so the order stays as the drag found it; step 8: a pen taps Move route down and Alt+Down is pressed under a held finger, then the finger lifts outside); (3) a cancel recorded a debt and a click with no pointerId spent any debt within the second; a cancel now owes nothing, a debt (`Owed`, `owe`, `routeClick`) is the up's pointer and the row it pressed, spent only by a click on that row, by its own pointer or one with none, and forgotten at the next pointerdown or keydown anywhere or after `OWED_FOR` (step 10: a touch cancelled, then rows activated by `element.click()`; a touch drag out of the list, then another row so activated; again with Shift pressed between). The drag's own review, adversarially, found and closed five more of the same class: a capture lost with no release heard left the drag drawn and every later press refused (`onLostPointerCapture` gives it up; step 9's capture released from the page); a press whose pointer pressed again with its up unheard refused that pointer for ever (given up at its next down); the handlers read the drag from the last drawing, so a release straight after a move could miss it (the press now lives in one ref, the drawing follows it); an ignored pointer lifted off the rows was never forgotten (the loose pointers' ups and cancels are heard on the document); and a button holding focus when a press turned it off dropped focus to the page (focus goes to the pressed row, as a mouse's press does). No new assumption. Each browser check red alone under a plant kept outside the code. Digest rules applied: WCAG 2.5.2, 2.5.7, 2.4.3, 4.1.3; the app opinion (one shortcut dispatcher: the document listeners only forget debts and hear loose pointers, they take no key).
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's fifth review: a rename belongs to its project, the drop line to its landing edge, and the drag takes no Escape
-**Decision:** A rename closes with its project, route or stop; an ignored pointer's click chooses nothing; selected rows keep forced colours; the drop line marks the edge the route lands against; the route drag takes no Escape (one dispatcher).
-**Rationale:** Codex (gpt-6.2-sol), round 5 on stage 1 (tree de4e2d1), read-only, five findings, fixed in `src/editor/lists/` with unit tests and browser checks: (1) the points list kept the draft and error and keyed the rename to the stop's id alone, so a copy of the project opened over a pending draft brought the field back, focused, with the old draft; the rename is now one value (its stop, draft and error) keyed to the store's Opens (counted by `heed`), its route and its stop, and closed while drawing once `renameStands` (listLogic.ts) fails: another opening, another route, the stop gone or made a bend (Undo and Redo among them; lists.test.ts through the store; stop-rename opens the same project again over "Draft"); (2) one shared flag answered every click, so a pen pressed during a touch press and lifted after it chose its route; each pointer ignored from its down to its up, and each abandoned or dragged press, is owed its own click (`routeClick`, by the click's pointerId; a click with none, an older MouseEvent's or an assistive technology's, answers for one owed within the second before it, so a stale debt never eats a later click; route-order-by-pointer step 7, the finger held still and dragged out); (3) `forced-color-adjust: none` on the selected row let its count keep #393939 on a black Canvas (1.8:1), against the UI standards' forced-colours rule (system colours only; only swatches opt out); the row now keeps the forced colours, its edge in Highlight; the dragged row's outline, left to the mode, came out #b3d7ff on a white Canvas (1.5:1, found by the new check) and is now CanvasText; route-order-by-pointer and stop-rename read the selected, focused and dragged rows, the destination, a chosen stop and the rename error at 7:1 with colours forced in a light and a dark scheme; (4) the line stood above the destination on a move down too; `dropPlace` now gives the place and the edge together (top moving up, bottom moving down), unit-tested against `moveRoute`, and the shell's kept function reads both edges from the pixels for a move each way under every adaptation, forced colours included; (5) the drag's window listener copied the shell's focus test and saw a dialog only among ancestors; `shell/keydown.ts` hands Escape to `cancelDrag() || cancelMove() || escapeClears(…)` in `canvas/dom.ts`, outside CORE-12's paths, and `store/command.ts` and `shell/settings.ts` offer no hook, so by the app opinion's one shortcut dispatcher the drag's own Escape is removed (option b of the brief): the shell's Escape clears the selection as anywhere, the drag stays held, a release outside the list abandons it ("Route not moved: dropped outside the list") and only a release on the list moves it, the up-event completing the function as 2.5.2 allows. This reverses round 2's Escape and makes round 4's `dragTakesEscape` moot (removed); route-order-by-pointer step 5 now expects nothing chosen and nothing moved, and the shell's kept function releases outside the list. Assumption A5 records the choice for the owner. Each check red alone under a plant kept outside the code. Digest rules applied: the app opinion (one shortcut dispatcher), WCAG 2.5.2, 1.4.6, 1.4.11, 1.4.1, 3.2.2, UI standards (forced colours).
-**Assumption:** CORE-12.A5 — the route drag takes no Escape of its own; release outside the list abandons it — undo: route Escape through the shell's dispatcher (keydown.ts) to abandon a held drag
-**Supersedes:** 2026-12-06 — CORE-12 — Stage 1's fourth review: a held drag leaves text entry its Escape; the theme, runner and moments hook back as on main
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's fourth review: a held drag leaves text entry its Escape; the theme, runner and moments hook back as on main
-**Decision:** Text entry, composition and dialogs keep Escape from a held route drag; Add route focuses the new row; the drop destination shows in forced colours; the round-3 colour and contrast checks move inside CORE-12's paths.
-**Rationale:** Codex (gpt-6.2-sol), round 4 on stage 1 (tree d6cfdf0), read-only, five findings: (1) the drag's capture-phase listener took every Escape; `dragTakesEscape` (listLogic.ts, unit-tested) stands down while composing (isComposing or key code 229), when the target or focused element takes typed text (shell/keydown.ts's test) or stands in an open dialog; the drag stays held and a release outside still abandons it (stop-rename: a touch drag held, an Escape carrying isComposing, then Escape closing the field) [round 5 removed the listener and `dragTakesEscape`: the drag takes no Escape, CORE-12.A5]; (2) Add route now focuses the new route's row (journey add-route-focus); (3) forced colours drop the destination's box-shadow, so a 2 px Highlight line takes its place (the shell's kept function "show where a dragged route lands", read from pixels under every adaptation); (4) the third finger taps Route 2, not chosen, and a pen taps it too, since Chromium sends no click for a further finger's tap (the plant stayed green without it); (5) the theme, runner and moments hook are reverted: the rename error's Carbon red 70 (#a2191f, 7.79:1 measured) is scoped in listLook.css, the theme's 5.0:1 text-error is wish CORE-12.2, and route-order-by-pointer and stop-rename measure the dragged row's text (7:1), its outline and the refused field's outline (3:1) and the error (7:1) from computed colours over the walked-up background, failing the journey when low; the report gains no 1.4.6 reading from them, which is accepted. `tests/a11y/helpers.ts` keeps D330's state-cue pin alone, outside the item's paths by D330's own ruling (orchestrator 103's, standing unless the owner objects): without it forced colours on the shell and refused-long-name time out (helpers.ts 422). No new assumption. Each check red alone under a plant kept outside the code. Digest rules applied: the app opinion (keys stand down in text entry and composition), WCAG 2.1.1, 2.4.3, 2.5.2, 1.4.6, 1.4.11, forced colours.
-**Supersedes:** 2026-12-06 — CORE-12 — Stage 1's second review: Escape abandons a route's press; touch panning off on route rows alone
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's third review: one pointer owns a route's drag; a refused label shows its error
-**Decision:** Only the pointer that pressed a route moves or drops it, the dragged row is outlined, not dimmed, a refused label shows Carbon's error under its field, and a key landing on the chosen route keeps its points. Because Codex's round 3 found a second finger taking a drag (2.5.2), dimmed text under 7:1 (1.4.6), an unseen error, and points cleared.
-**Rationale:** Codex (gpt-6.2-sol), round 3 on stage 1 (tree 520fd77), read-only, five findings, fixed in `src/editor/lists/` with unit tests and browser checks: (1) every left-button down replaced the held pointer and the release checked only the route, so a second finger could take a drag over or drop it; `pressOwns` (listLogic.ts) lets only the press's pointerId move, release or cancel it while its row holds the capture, and a click while it is held chooses nothing (round 5: nor an ignored pointer's click after it, `routeClick`) (route-order-by-pointer, step 6: three fingers by Chromium's touch events); (2) `opacity: 0.6` took the count's #393939 to about 3.5:1; the dragged row keeps its text and is marked as Carbon's coachmark marks a drag, a 2 px outline in background-inverse, drawn inside it (9.4:1 on the hovered row); its contrast is measured in route-order-by-pointer while the press is held (round 4 replaced the moments hook this round added to helpers.ts); the theme has no dark variant to check; (3) the refusal was only announced; Carbon's TextInput `invalid` and `invalidText` show it under the field (aria-invalid, aria-errormessage), cleared when the label is short enough or the field closes, as the UI standards' error rule asks; the error's colour became Carbon's red 70, #a2191f (7.8:1 on white), as Carbon's red 60 is 5.0:1, moved by round 4 from the theme into listLook.css for this field; covered by stop-rename; (4) `chooseRoute` makes no new selection for the route already chosen (points-select-by-keys); (5) v4's gate lane ran 2,109 s against its 600 s budget, a standing finding on every v4 change, which the gate reports and passes: wish CORE-12.1, the owner's call. No new assumption: each fix follows Carbon or a rule in force. Each check red alone under a plant kept outside the code. Digest rules applied: WCAG 2.5.2, 1.4.6, 1.4.11, 3.3.1, 2.1.1; carbon (TextInput's invalid state, tokens); UI standards (errors linked to their control).
 **Supersedes:** none
 **Deferred:** none

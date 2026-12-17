@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-17T03:00:36Z",
- "commit": "76f12b7",
+ "asOf": "2026-12-17T07:39:56Z",
+ "commit": "d074b3f",
  "summary": {
-  "v4Items": 49,
-  "v4Done": 30,
-  "v4InProgress": 2,
+  "v4Items": 50,
+  "v4Done": 31,
+  "v4InProgress": 1,
   "v4SignOff": 3,
-  "v4ToDo": 14,
-  "shipped": 101,
+  "v4ToDo": 15,
+  "shipped": 102,
   "open": 23
  },
  "phases": [
@@ -1146,13 +1146,64 @@
      "stages": null
     },
     {
+     "id": "CORE-09",
+     "name": "Autosave and recovery",
+     "status": "Done",
+     "done": "2026-12-17",
+     "since": null,
+     "criteria": {
+      "met": 8,
+      "total": 8,
+      "shown": [
+       {
+        "text": "v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.",
+        "met": true
+       },
+       {
+        "text": "A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.",
+        "met": true
+       },
+       {
+        "text": "Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).",
+        "met": true
+       },
+       {
+        "text": "A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 4,
+       "total": 4
+      }
+     },
+     "stages": {
+      "built": 3,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: storage for saved sessions, kept apart from version 3's",
+        "built": true
+       },
+       {
+        "text": "Stage 2: every change saved automatically, pictures included",
+        "built": true
+       },
+       {
+        "text": "Stage 3: an unsaved session offered back when the editor opens",
+        "built": true
+       }
+      ]
+     }
+    },
+    {
      "id": "CORE-12",
      "name": "The core panels and the points list",
      "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
-      "met": 1,
+      "met": 7,
       "total": 10,
       "shown": [
        {
@@ -1161,32 +1212,32 @@
        },
        {
         "text": "The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.",
-        "met": false
+        "met": true
        },
        {
         "text": "The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, \"Yes, all three (Recommended)\"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly (\"as route\"), so the stop's own settings stand out; each field has \"reset to route\"; a field can be set on several selected stops at once.",
-        "met": false
+        "met": true
        },
        {
         "text": "The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).",
-        "met": false
+        "met": true
        },
        {
         "text": "The panels' half of \"what the interface can author, a project can open\", each control at its limits (the plan's §15, rule 6).",
-        "met": false
+        "met": true
        },
        {
         "text": "A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).",
-        "met": false
+        "met": true
        }
       ],
       "process": {
-       "met": 0,
+       "met": 1,
        "total": 4
       }
      },
      "stages": {
-      "built": 6,
+      "built": 7,
       "total": 7,
       "list": [
        {
@@ -1215,10 +1266,52 @@
        },
        {
         "text": "Stage 7: the close: control count, end-to-end checks, records",
-        "built": false
+        "built": true
        }
       ]
      }
+    },
+    {
+     "id": "CORE-19",
+     "name": "The six untrue controls and the sliders' number",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-17",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "Marker turns and Marker angle are offered only where the drawing uses them (wish CORE-12.43).",
+        "met": false
+       },
+       {
+        "text": "Marker turns and Marker angle on a stop say \"As route\" and offer Reset to route only if the route has such a setting (wish CORE-12.44).",
+        "met": false
+       },
+       {
+        "text": "Trail length's range or words say what is drawn past 80% of the way walked (wish CORE-12.25).",
+        "met": false
+       },
+       {
+        "text": "Tint's range or words say what is drawn past 60% (wish CORE-12.10).",
+        "met": false
+       },
+       {
+        "text": "Head colour and Marker colour are true of what is drawn for picture heads and markers (wishes CORE-12.26, CORE-12.42).",
+        "met": false
+       },
+       {
+        "text": "Every setting slider shows the value it holds, tied to it by `aria-describedby` (UI-06 B-06, wish CORE-12.8).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     },
+     "stages": null
     },
     {
      "id": "CORE-07",
@@ -1313,57 +1406,6 @@
       }
      },
      "stages": null
-    },
-    {
-     "id": "CORE-09",
-     "name": "Autosave and recovery",
-     "status": "In progress",
-     "done": null,
-     "since": "2026-11-18",
-     "criteria": {
-      "met": 1,
-      "total": 8,
-      "shown": [
-       {
-        "text": "v4 autosaves to IndexedDB under names that do not begin `routePlotter_`, with its own image store and lock names; it never reads, changes or deletes v3's keys and never calls `localStorage.clear()`.",
-        "met": false
-       },
-       {
-        "text": "A Web Lock keeps two tabs from writing over each other (DEF-28.1); a session that cannot be restored is kept and offered.",
-        "met": false
-       },
-       {
-        "text": "Every saved setting autosaves and marks the project changed (DEF-66); recovery holds only fields the schema names (INTAKE.13).",
-        "met": true
-       },
-       {
-        "text": "A test seeds v3's storage names (its routePlotter_ keys, its image database and lock names) before v4 runs, and finds every one byte for byte unchanged afterwards.",
-        "met": false
-       }
-      ],
-      "process": {
-       "met": 0,
-       "total": 4
-      }
-     },
-     "stages": {
-      "built": 3,
-      "total": 3,
-      "list": [
-       {
-        "text": "Stage 1: storage for saved sessions, kept apart from version 3's",
-        "built": true
-       },
-       {
-        "text": "Stage 2: every change saved automatically, pictures included",
-        "built": true
-       },
-       {
-        "text": "Stage 3: an unsaved session offered back when the editor opens",
-        "built": true
-       }
-      ]
-     }
     }
    ]
   },
@@ -2157,6 +2199,11 @@
    "date": "2026-12-16",
    "open": 23,
    "shipped": 101
+  },
+  {
+   "date": "2026-12-17",
+   "open": 23,
+   "shipped": 102
   }
  ]
 }

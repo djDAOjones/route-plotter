@@ -6,16 +6,52 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 
 ## Acceptance criteria
 
-- [x] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
-- [x] The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
-- [x] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
-- [x] The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
-- [x] The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).
-- [x] A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).
-- [ ] It changes only these paths: src/editor/panels/**, src/editor/lists/**, the editor parts of the core modules under src/features/, src/features/catalogue.editor.ts, and (D322) src/editor/App.tsx, src/editor/kit/, src/editor/shell/settings.ts, src/editor/store/command.ts, each with its tests, src/core/model/commands/order.ts with its test, and scripts/measures.mjs; and, on the owner's answer of 17 Dec 2026, "Add them all (Recommended)", src/editor/shell/headColour.test.ts, src/editor/shell/settingControls.test.ts, src/editor/shell/markerColour.test.ts, src/editor/shell/pauseSetting.test.ts and src/editor/store/pause.test.ts, and the line floor's drawing files, src/adapters/render/layers.ts, src/player/compose.ts and src/editor/shell/previewLogic.ts, each with its test, src/player/lineFloor.test.ts, src/features/line/draw/line.ts and src/features/line/draw/overlays.ts.
-- [x] Its held lines in the plan's §16 are passed or weighed, each named in the pull request; UI-06's open findings are read as inputs to the panels.
-- [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
-- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+- [x] The points list selects and reorders by drag and keyboard; the scene's
+  route list reorders by drag and keyboard and sets the drawing order
+  (INTAKE.2's reorder).
+- [x] The route panel's Line and Lead sections, the stop panel's Marker, Label
+  and Pause sections and the scene panel's Background, Timing and Export
+  sections are the core modules' `editor/` parts, listed in
+  src/features/catalogue.editor.ts.
+- [x] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026,
+  "Yes, all three (Recommended)"), and its Label section by the same rule (brief
+  219's application, the orchestrator's, for stage 5's per-stop labels, which
+  share the form; listed for the owner's review): a field the stop has not set
+  shows the route's value faintly ("as route"), so the stop's own settings stand
+  out; each field has "reset to route"; a field can be set on several selected
+  stops at once.
+- [x] The route panel's Lead section: the head's colour choice reads the line's
+  colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
+- [x] The panels' half of "what the interface can author, a project can open",
+  each control at its limits (the plan's §15, rule 6).
+- [x] A new route shows about fourteen controls (M5); the panel shows what is
+  selected however it was selected (DEF-88).
+- [x] It changes only these paths: src/editor/panels/**, src/editor/lists/**,
+  the editor parts of the core modules under src/features/,
+  src/features/catalogue.editor.ts, and (D322) src/editor/App.tsx,
+  src/editor/kit/, src/editor/shell/settings.ts, src/editor/store/command.ts,
+  each with its tests, src/core/model/commands/order.ts with its test, and
+  scripts/measures.mjs; and, on the owner's answer of 17 Dec 2026, "Add them all
+  (Recommended)", src/editor/shell/headColour.test.ts,
+  src/editor/shell/settingControls.test.ts,
+  src/editor/shell/markerColour.test.ts, src/editor/shell/pauseSetting.test.ts
+  and src/editor/store/pause.test.ts, and the line floor's drawing files,
+  src/adapters/render/layers.ts, src/player/compose.ts and
+  src/editor/shell/previewLogic.ts, each with its test,
+  src/player/lineFloor.test.ts, src/features/line/draw/line.ts and
+  src/features/line/draw/overlays.ts; and, on the owner's answer of 17 Dec 2026,
+  "Accept all and close (Recommended)", stage 7's src/editor/shell/Frame.tsx,
+  src/editor/shell/Frame.test.ts and src/editor/shell/frameLook.css (D332) and
+  tests/architecture/measures.test.mjs.
+- [x] Its held lines in the plan's §16 are passed or weighed, each named in the
+  pull request; UI-06's open findings are read as inputs to the panels.
+- [x] Its pull request has a `## What to try` section for the owner; whatever
+  screen or control it adds is covered in `tests/a11y/project.mjs` and
+  `project/a11y/coverage.json`, shared files where it may add its own entries
+  beyond its own paths; and its merge, which publishes, leaves the published
+  page working (PLAN-7).
+- [x] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages
 
@@ -52,13 +88,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-17
 
-Next step: the drive lands stage 7 (the gate, the push, Codex's review),
-then CORE-19 right after.
+Next step: None; shipped, closed in the record.
 
-Open question: Two for the owner, in the hand-over: whether DEF-73 passed
-by analogy is accepted, and whether criterion 7 also takes stage 7's
-src/editor/shell/Frame.tsx, Frame.test.ts and frameLook.css (D332) and
-tests/architecture/measures.test.mjs.
+Open question: None.
 
 ## Context and sources
 
@@ -299,8 +331,9 @@ tests/architecture/measures.test.mjs.
 - 2026-12-16 — Stage 6 built by sub-chat 294 for drive 11, on the branch
   core-12/stage-6 over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
   Label's text colour, after "Near black"; CORE-12.48 retired), `998b5ec`,
-  `22c795e` and `4ed1bbf` (D324; the last, the cold review's mends). D324, the owner's answer of 4 Dec 2026, word for word:
-  "Move along its route" (he first asked "what do you reccomend?", then chose
+  `22c795e` and `4ed1bbf` (D324; the last, the cold review's mends). D324,
+  the owner's answer of 4 Dec 2026, word for word: "Move along its route"
+  (he first asked "what do you reccomend?", then chose
   option A). The points list shows a route's points in travel order, each
   named by its row, as the stop panel now names it; Alt with an arrow, a drag
   along the run (by the grip on touch) or "Move point up" and "Move point
@@ -378,3 +411,59 @@ tests/architecture/measures.test.mjs.
   9, the published page is proved only after the merge; 10, the gate, CI
   and Codex's review are the drive's. Each journey ran alone by `--grep`;
   the whole gate and the whole accessibility run were not run in the stage.
+- 2026-12-17 — Closed in the record, record only, after stage 7 landed. The
+  landings, each by `tools/land.mjs` with Codex gpt-6-astra's approval and CI
+  passed on its head unless named: stage 2 `9b1090a` (#221, merged on GitHub
+  before the landing tool, CI passed, Codex's reviews 245 and 247 in the Notes
+  above), stage 1 `f110ba4` (#222, round 6 of 9), stage 3 `91685b3` (#240, round
+  2 of 7), stage 4 `604a9c5` (#251, round 5), stage 5a `73d51b1` (#261, round
+  2), stage 5b `75037a3` (#263, round 2), stage 6 `76f12b7` (#266, round 2) and
+  stage 7 `d074b3f` (#268, round 1; CI passed on its head `c3b40f0`, runs
+  49992531260 and 49992534400); and four record-only landings, `74d324d` (#231),
+  `356f7bf` (#232), `ad2abaa` (#241) and `df3dbbd` (#252). Criterion 7, checked
+  path by path: the twelve landings change 100 paths outside `project/`, each in
+  its list but four, stage 7's `Frame.tsx`, `Frame.test.ts`, `frameLook.css` and
+  `measures.test.mjs`, written in on the owner's answer by card at 17:03 UTC on
+  17 Dec 2026, "Accept all and close (Recommended)"; `tests/a11y/project.mjs`
+  stands under criterion 9's shared files;
+  `src/features/catalogue.editor.test.ts` (40 lines in `604a9c5`) under "each
+  with its tests"; `tests/a11y/helpers.ts` (D330's state-cue pin, 6 lines in
+  `f110ba4`) outside the list by D330's own ruling, the orchestrator's, standing
+  unless the owner objects. Criterion 8, the held lines of the plan's §16 for
+  this item, each passed or weighed: DEF-54 and DEF-55 (`order.test.ts`,
+  `lists.test.ts` and the journeys point-order-by-keys and
+  point-move-refusal-said), DEF-88 (the journey stop-panel-same-however-chosen),
+  DEF-32.1 (points-select-by-pointer's focus step), DEF-13.2
+  (points-select-by-keys) and INTAKE.2 (criterion 1) passed; DEF-73 passed by
+  analogy, v4 having no Leg card and the travel order keeping each run together
+  (`order.test.ts`), on the same answer, which also accepts CORE-12.A98 to A101;
+  D277's two debts, DEF-42.1's page half by `sceneRebuild.test.ts` and one
+  slider for one setting by `fittedOf` (`sections.ts`); UI-06 read, J-06 and
+  B-13 checked, B-06 to CORE-19. Criterion 10: every stage approved and CI
+  passed as above; `node tools/check.mjs` and `--commit HEAD` at `d074b3f`, 0
+  failures, 15 warnings. Criterion 9: the published page was opened by the lead
+  at 08:50 UTC on 17 Dec 2026 in a fresh Chromium, preview 44, built from
+  `d074b3f` (the lane's PROBE-LEAD/published-44/): three clicks drew Stops 1 to
+  3; Move point down moved the first and Undo took it back; after "Set lead
+  start" on the middle stop the first row's two buttons were off and the line
+  gave the unreached point as the reason; Shift-click chose two and a
+  Command-click kept focus on its row; Play ran; at 412 px the preview stood
+  before the lists, on screen and in the page's order, and after them again at
+  1,280; a second visit offered the session and restored its route; no error in
+  the console and no failed request. Stage 5a's #261 carried no `## What to
+  try`, neither in its body nor in `73d51b1`'s message, a lapse; the section
+  above covers its controls. Codex's named limits on #268 (the lane's
+  DRIVE-12-PROBE/land-7-r1.log): criterion 7's four files and DEF-73, above;
+  D324's line on a point beside a branch, corrected in the decision of this
+  date; the live decisions over 45, archived to 45 on his card of 17 Dec 2026,
+  "Archive the four oldest (Recommended)"; record text past 80, wrapped here
+  where its grammar allows a wrap; the round trip without Marker picture and the
+  route's Marker controls, wish CORE-12.52; the panels' fixture writing two
+  values a fresh project's controls do not offer (white Line colour, a custom
+  head), wish CORE-12.64; a rename's draft, caret and composition across the
+  breakpoint untested, wish CORE-12.65; the v3 count of 50 a dated constant in
+  `scripts/measures.mjs` that its test checks and nothing counts again, so a
+  change to v3's count goes unseen; three test-only points to CORE-19's Notes.
+  Owed and not built here: v3's "None" line colour (D308, wish CORE-13.8),
+  promised with this item's line panel, now a criterion of CORE-19 on his card
+  of 17 Dec 2026, "Add it to CORE-19 (Recommended)".

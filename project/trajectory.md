@@ -57,6 +57,7 @@
 - DEF-102 — Open's refusal stays readable with colours forced: a Canvas box with its words, edge, icon and Close's cross in CanvasText and its Close ring on that box, read plain and forced in a light and a dark scheme, as autosave's notice is, by pull request (2026-12-13) — see decisions
 - REFACTOR-02 — the review's five staged refactors landed one by one, each with main merged in: one walk order in the core for the markers and the labels, one hand-made frame source for four tests, the open path's shared refusals from makers, the line's overlays through the kit's own styles, and the canvas module split in five, with no behaviour or test assertion changed, by pull request (2026-12-14) — see decisions
 - CORE-09 — v4 autosaves each change to its own browser storage, pictures apart, and offers back a session no open tab holds, with Restore, Keep for later and Discard; two tabs never write one session, a session that cannot be restored is kept and offered, and v3's storage is never read, changed or deleted, by pull request (2026-12-17) — see decisions
+- CORE-12 — a new route shows the core: the route and points lists, reordered by drag, keys and buttons, a point along its own run; Line and Lead for the route; Marker, Label and Pause for one or many stops, with "As route" and Reset to route; the scene's Background, Timing and Export; 15 controls on a new route; the preview first on narrow screens, by pull request (2026-12-17) — see decisions
 
 ## The progress page's criteria — the owner's word of 2026-12-03
 
