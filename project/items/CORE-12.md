@@ -277,8 +277,8 @@ Open question: None
   DRIVE-11-PROBE/verify-75037a3-attempt1-failure.txt).
 - 2026-12-16 — Stage 6 built by sub-chat 294 for drive 11, on the branch
   core-12/stage-6 over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
-  Label's text colour, after "Near black"; CORE-12.48 retired), `998b5ec` and
-  `22c795e` (D324). D324, the owner's answer of 4 Dec 2026, word for word:
+  Label's text colour, after "Near black"; CORE-12.48 retired), `998b5ec`,
+  `22c795e` and `4ed1bbf` (D324; the last, the cold review's mends). D324, the owner's answer of 4 Dec 2026, word for word:
   "Move along its route" (he first asked "what do you reccomend?", then chose
   option A). The points list shows a route's points in travel order, each
   named by its row, as the stop panel now names it; Alt with an arrow, a drag
@@ -287,10 +287,12 @@ Open question: None
   relabelling it with its run neighbour in the lines' ends, the lead's start
   and the marks (`src/core/model/commands/order.ts`); a fork or join, or a
   point beside one, does not move and the list says why. The route list's
-  press and drag moved unchanged into `src/editor/lists/rowPress.ts`, which
-  both lists use. Three journeys, point-order-by-keys,
-  point-move-refusal-said and point-order-by-pointer; six plants, each red
-  alone, in the lane's PROBE-294/plants. CORE-12.55 retired by `22c795e`
+  press and drag moved into `src/editor/lists/rowPress.ts`, which both lists
+  use, and `4ed1bbf` then changed it for both (`within`, `pressOrphaned`,
+  `sameDrop`, `pressed()` reading the live hold). Three journeys,
+  point-order-by-keys, point-move-refusal-said and point-order-by-pointer;
+  seven plants, each red alone, in the lane's PROBE-294/plants (the seventh,
+  pf-held-press-stuck, from `4ed1bbf`). CORE-12.55 retired by `22c795e`
   (the 26 long lines wrapped); CORE-12.54 retired by the decision of this
   date, which answers §16.4's review after one wave and writes CORE-12.A92
   to A95. Criterion 1 is ticked: the route list's half since stage 1, the
@@ -300,4 +302,33 @@ Open question: None
   out of a point, whatever the lead reaches, so it refuses as a join; a
   property keeps every line from an unreached point where it was. The round's
   named limits: the record's §16 note mended; CORE-12.58 to 61 written; the
-  move refusals' queue extends CORE-12.28.
+  move refusals' queue extends CORE-12.28. CORE-12.58: the points list
+  (`src/editor/lists/Lists.tsx`, `travelOf`) keeps each point's run
+  (`runSpan`) once asked, as long as its route object lives, so visiting
+  every point of a 10,000-point chain holds about 99,990,000 point
+  references. CORE-12.59: the row press (`src/editor/lists/rowPress.ts`,
+  `onPointerMove`) does not ask where a touch began, so a finger's move of
+  4 px from a point row's name reaches the drop unless the browser's panning
+  cancels it first; CORE-12.A95's grip-only drag rests on that cancelling.
+  CORE-12.60: the points list's grip (`Lists.tsx`, `.rp-list-grip`, ⋮⋮) is
+  unpadded text, with no measured 44×44 target and no recorded 2.5.5
+  exception for the Move point buttons that do the same. CORE-12.61:
+  `project/archive-index.md` has lines past the house's 80 characters
+  (three at 17 Dec); `tools/archive.mjs` writes them, and sub-chat 296 was
+  ruled out of `tools/`.
+- 2026-12-17 — Stage 7, the review of #266's small points (the lane's
+  FABLE-REVIEW-266.md, findings 4, 6 and 7), records and comments only.
+  Mended: `rowPress.ts`'s header and D324's Rationale no longer say the
+  press moved unchanged (`4ed1bbf` changed it); D324 and stage 6's Note
+  count seven plants and name `4ed1bbf`; CORE-12.58 to .61 have their
+  detail above; `order.test.ts`'s comment names `D > B`, the line drawn;
+  `tests/a11y/project.mjs`'s swipe comment says a finger drags a point by
+  its grip. Not mended, a wish line each: CORE-12.62, no journey drags a
+  point's grip by touch (point-order-by-pointer presses with the mouse in
+  `openForked`, and the review reads the touch project as marking such a
+  journey not run), so `touch-action: none` on the grip (`listLook.css`)
+  and CORE-12.A95 have no browser proof; CORE-12.63, the drag journeys move
+  Stop 2 one place down beside a fork only, none upwards, two places or at
+  a join, so the drop's wiring in `Lists.tsx` is proved there alone (the
+  model and list tests cover all three). The Now is left to the stage's
+  record.

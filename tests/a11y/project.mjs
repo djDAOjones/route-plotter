@@ -177,10 +177,11 @@ const longLabelWraps = async (page) => {
     return words.right <= box.right + 1 && box.right <= list.right + 1 && list.right <= window.innerWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth + 1;
   });
 };
-// Codex round 2, finding 3: a point row has no drag, so it leaves touch panning on. In Chromium, a touch swipe up
-// from Stop 1's row (CDP's synthesised scroll gesture, a touch source, which meets touch-action as a finger does) at
-// 320 by 640 scrolls the page at least 50 px (the window put back after); Firefox and WebKit have no synthesised touch
-// here, so there the row's computed touch-action is read, and must be auto.
+// Codex round 2, finding 3: a finger drags a point only by its grip (stage 6, CORE-12.A95), so the row itself leaves
+// touch panning on. In Chromium, a touch swipe up from Stop 1's row (CDP's synthesised scroll gesture, a touch source,
+// which meets touch-action as a finger does) at 320 by 640 scrolls the page at least 50 px (the window put back after);
+// Firefox and WebKit have no synthesised touch here, so there the row's computed touch-action is read, and must be
+// auto.
 const swipeFromPointRow = async (page) => {
   const row = page.locator(POINT_OPTION).first();
   if (page.context().browser()?.browserType().name() !== 'chromium') return (await row.evaluate((e) => getComputedStyle(e).touchAction)) === 'auto';

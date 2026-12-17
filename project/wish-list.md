@@ -176,3 +176,5 @@
 - CORE-12.59 — Row press: no touch-origin filter — (from: CORE-12, 2026-12-16)
 - CORE-12.60 — Touch grip has no 44×44 target — (from: CORE-12, 2026-12-16)
 - CORE-12.61 — Archive index lines pass 80 chars — (from: CORE-12, 2026-12-16)
+- CORE-12.62 — Grip drag (A95) has no touch proof — (from: CORE-12, 2026-12-17)
+- CORE-12.63 — Drag journeys: one place, down, fork only — (from: CORE-12, 2026-12-17)

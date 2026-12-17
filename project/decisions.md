@@ -83,12 +83,14 @@ Dec, see CORE-12.A96 and A97). Built by sub-chat 294 for drive
 `core-12/stage-6` over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
 Label's text colour, CORE-12.48), `998b5ec` (the model's `travelOrder`,
 `runSpan` and `movePointAlong`; the points list's moves; the store's refusal
-`refused-order`; the stop panel naming a point by its row) and `22c795e` (the
+`refused-order`; the stop panel naming a point by its row), `22c795e` (the
 journeys point-order-by-keys, point-move-refusal-said and
 point-order-by-pointer; coverage.json's pointer gestures; CORE-12.55's long
-lines wrapped). The lines keep their ids, directions, speeds and saved order,
-so the walk keeps its shape; a refused move gives back the same route. Six
-plants, each red alone, are in the lane's `PROBE-294/plants/`. Codex's
+lines wrapped) and `4ed1bbf` (the cold review mended: a press gone with its
+row, the tab stop by point). The lines keep their ids, directions, speeds and
+saved order, so the walk keeps its shape; a refused move gives back the same
+route. Seven plants, each red alone, are in the lane's `PROBE-294/plants/`
+(the seventh, `pf-held-press-stuck`, from `4ed1bbf`). Codex's
 first round on the pull request found a join missed where the lead reaches
 one arm only (`A → B ← C`, the lead from A): sub-chat 296 counts every line
 into and out of a point, whatever the lead reaches, so that join, and a line
@@ -103,7 +105,9 @@ for none is duplication safer, since Marker and Label are to reset, look "As
 route" and drop a refusal alike, and `stopFittedOf` has one consumer.
 CORE-12.54 — retired — paid by this answer. Stage 6's one new shared
 abstraction, `useRowPress` (`src/editor/lists/rowPress.ts`, the route list's
-press and drag moved unchanged so both lists use it), answers §16.1: one
+press and drag moved so both lists use it, then changed for both by
+`4ed1bbf`: `within`, `pressOrphaned`, `sameDrop`, and `pressed()` asking
+whether the row still holds the pointer), answers §16.1: one
 concept, a press and drag on a list's row (one pointer, 4 px, a release
 outside or a change under it abandons, a click owed nothing chooses nothing);
 one reason to change, a pointer rule true of any row, as each of stage 1's

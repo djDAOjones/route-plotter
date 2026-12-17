@@ -174,7 +174,7 @@ describe('a fork’s run stays where it was', () => {
 
   it('counts a point three lines touch as a branch, though the lead walks two: a join, or a fork where two lead ' +
     'on', () => {
-    // C > B closes a loop at B: three lines touch B, the lead walking two of them.
+    // D > B closes a loop at B: three lines touch B, the lead walking two of them.
     const loop = drawn('A B C D', ['A>B', 'B>C', 'C>D', 'D>B']);
     expect(movePointAlong(loop, 'B', 1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
     // B > A closes a loop back to the start: two ways lead on from B besides the line the lead came by.
