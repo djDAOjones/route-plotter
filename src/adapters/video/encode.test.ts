@@ -410,6 +410,90 @@ describe('the WebCodecs loop (v3 _exportWebCodecs, VideoExporter.js:554)', () =>
   });
 });
 
+describe('stopping at any moment', () => {
+  /** Lets `turns` turns of the microtask queue pass: a loop that waits can be caught between any two of its steps. */
+  const pass = async (turns: number) => { for (let turn = 0; turn < turns; turn += 1) await Promise.resolve(); };
+
+  /** A three-frame export whose every step is noted in order; it stops listening to its signal as it answers. */
+  function noted(change: Partial<EncodeRequest> = {}) {
+    const happened: string[] = [];
+    const stop = new AbortController();
+    const made = harness();
+    const { makeFrame } = made.parts;
+    made.parts.makeFrame = (sample) => { happened.push('frame'); return makeFrame(sample); };
+    made.muxer.add.mockImplementation(() => { happened.push('add'); return Promise.resolve(); });
+    made.muxer.finalize.mockImplementation(() => {
+      happened.push('finalize');
+      return Promise.resolve(new Uint8Array([7]));
+    });
+    made.muxer.cancel.mockImplementation(() => { happened.push('cancel'); return Promise.resolve(); });
+    const letGo = vi.spyOn(stop.signal, 'removeEventListener');
+    const drawing = { draw: () => Promise.resolve(), signal: stop.signal, ...change };
+    const done = encodeVideo(request(120, drawing), made.parts);
+    return { ...made, happened, stop, done, answered: () => letGo.mock.calls.length > 0 };
+  }
+
+  it.each(['Cancel', 'an error'])('%s between any two steps: nothing goes on after it', async (how) => {
+    const broke = new DOMException('encoder broke');
+    const lastSteps = new Set<string | undefined>();
+    let turns = 0;
+    for (let finished = false; !finished; turns += 1) {
+      const { happened, stop, encoders, muxer, done, answered } = noted();
+      await pass(turns);
+      const [encoder] = encoders;
+      if (how !== 'Cancel' && !encoder) continue; // nothing to report an error yet
+      finished = answered();
+      const before = happened.length;
+      lastSteps.add(happened.at(-1));
+      if (how === 'Cancel') stop.abort(); else encoder?.init.error(broke);
+      const answer = await done;
+      await pass(20);
+      const after = happened.slice(before);
+      if (finished) {
+        expect(answer, `stopped after ${String(turns)} turns`).toMatchObject({ kind: 'done' });
+      } else {
+        expect(answer, `stopped after ${String(turns)} turns`)
+          .toEqual(how === 'Cancel' ? { kind: 'cancelled' } : { kind: 'failed', error: broke });
+        expect(after, `stopped after ${String(turns)} turns`).toEqual(['cancel']);
+        expect(muxer.cancel).toHaveBeenCalledOnce();
+      }
+    }
+    expect([...lastSteps]).toEqual(expect.arrayContaining(['frame', 'add', 'finalize'])); // caught in every part of it
+  });
+
+  it('a drawing that fails while a packet is being written leaves the packets behind it unwritten', async () => {
+    const failure = new Error('draw failed');
+    for (const failing of [() => { throw failure; }, () => Promise.reject(failure)]) {
+      for (let turns = 0; turns < 60; turns += 1) {
+        const packet = held<void>();
+        const { happened, muxer, done } = noted({ draw: (s) => (s.frameIndex === 2 ? failing() : undefined) });
+        muxer.add.mockImplementation(() => { happened.push('add'); return packet.work; });
+        await pass(turns);
+        packet.end();
+        expect(await done).toEqual({ kind: 'failed', error: failure });
+        await pass(20);
+        expect(happened.slice(happened.indexOf('cancel')), `written after ${String(turns)} turns`).not.toContain('add');
+        expect(muxer.cancel).toHaveBeenCalledOnce();
+      }
+    }
+  });
+
+  it('answers with what came first: Cancel, or an error', async () => {
+    const broke = new DOMException('encoder broke');
+    const cancelled = noted({ draw: never });
+    await vi.waitFor(() => expect(cancelled.encoders).toHaveLength(1));
+    cancelled.stop.abort();
+    first(cancelled.encoders).init.error(broke);
+    expect(await cancelled.done).toEqual({ kind: 'cancelled' });
+
+    const failed = noted({ draw: never });
+    await vi.waitFor(() => expect(failed.encoders).toHaveLength(1));
+    first(failed.encoders).init.error(broke);
+    failed.stop.abort();
+    expect(await failed.done).toEqual({ kind: 'failed', error: broke });
+  });
+});
+
 describe("the browser's parts", () => {
   it("builds WebCodecs' encoder and frames from the canvas, and waits with scheduler.yield if it can", async () => {
     const built: unknown[][] = [];

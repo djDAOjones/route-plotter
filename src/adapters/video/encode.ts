@@ -5,11 +5,11 @@
 // encoder and cancels the muxer, keeping the first error. The encoder, the frames, the muxer and the wait between
 // frames are handed in, so Node tests the loop; browserParts gives the browser's own. v3 waited on a zero-length timer
 // after every frame (:711), which a browser slows to a second or more in a hidden tab: here the wait is handed in, and
-// the browser's is scheduler.yield where there is one. Cancel, or the first error the encoder or muxer reports, ends
-// every wait of the loop at once (the muxer's load, a drawing, the queue, the page's turn, the flush, the last packets,
-// the finalizing), since WebCodecs promises no `dequeue` after an error; nothing is encoded or handed to the muxer
-// after it. The answer then waits only for the muxer to cancel; one still loading is cancelled when it arrives. Nothing
-// here reads the page or a clock.
+// the browser's is scheduler.yield where there is one. Cancel or the first error, whichever comes first, ends the
+// export: every wait of the loop ends at once (the muxer's load, a drawing, the queue, the page's turn, the flush, the
+// last packets, the finalizing), since WebCodecs promises no `dequeue` after an error, and from then nothing is encoded
+// or handed to the muxer; a packet already being written may still finish. The answer then waits only for the muxer to
+// cancel; one still loading is cancelled when it arrives. Nothing here reads the page or a clock.
 import type { Probe, VideoFormat } from './codecs';
 import type { FramePlan, FrameSample } from './framePlan';
 import { mediabunnyMuxer } from './mux';
@@ -70,7 +70,8 @@ export type Encoded =
   | { readonly kind: 'cancelled' }
   | { readonly kind: 'failed'; readonly error: unknown };
 
-class Cancelled extends Error {}
+/** Leaves the loop once the export has ended early; how it ended is kept apart. */
+class EndedEarly extends Error {}
 
 /** Renders, encodes and muxes every frame of `request.plan`. Never rejects: every ending is an answer. */
 export async function encodeVideo<F extends FrameLike>(
@@ -87,40 +88,41 @@ export async function encodeVideo<F extends FrameLike>(
   let encoder: EncoderLike<F> | null = null;
   let muxer: Awaited<ReturnType<LoadMuxer>> | null = null;
   let finalized = false;
-  // The first error the encoder or muxer reports while the loop runs; set from their callbacks.
-  const reported: { failure: { error: unknown } | null } = { failure: null };
+  // How the export ended early, once it has: Cancel or an error, whichever came first. Every step asks it alone.
+  const early: { ending: Exclude<Encoded, { kind: 'done' }> | null } = { ending: null };
+  // Ends the wait that is on; the loop waits for one thing at a time.
+  let wake: () => void = () => {};
+  const onAbort = () => { early.ending ??= { kind: 'cancelled' }; wake(); };
+  const fail = (error: unknown) => { early.ending ??= { kind: 'failed', error }; wake(); };
+  signal?.addEventListener('abort', onAbort, { once: true });
+  /** What `work` gives, or null at once when the export ends early; what `work` does after that is unheard. */
+  const until = <T>(work: Promise<T>) => new Promise<T | null>((resolve) => {
+    wake = () => resolve(null);
+    work.then(resolve, fail);
+    if (early.ending) wake();
+  });
+  /**
+   * `given` if the export goes on. Every wait is `goOn(await until(work))`: an await takes a turn, in which the export
+   * may end, so this asks again with nothing between it and the next step.
+   */
+  const goOn = <T>(given: T | null): T => {
+    if (early.ending || given === null) throw new EndedEarly();
+    return given;
+  };
   // Encoded frames reach the muxer one after another, in the order the encoder gave them.
   let muxing: Promise<void> = Promise.resolve();
-  const stopIfNeeded = () => {
-    if (reported.failure) throw reported.failure.error;
-    if (signal?.aborted) throw new Cancelled();
-  };
-  const stopping = () => reported.failure !== null || signal?.aborted === true;
-  // Ends the wait that is on, called once Cancel or an error has come; the loop waits for one thing at a time.
-  let wake: () => void = () => {};
-  const onAbort = () => { wake(); };
-  signal?.addEventListener('abort', onAbort, { once: true });
-  const fail = (error: unknown) => { reported.failure ??= { error }; wake(); };
-  /** What `work` gives, or Cancel or the first error at once; whatever `work` does after that is unheard. */
-  const until = async <T>(work: Promise<T>): Promise<T> => {
-    const stopped = new Promise<void>((resolve) => { wake = resolve; });
-    if (stopping()) wake();
-    await Promise.race([stopped, work]);
-    stopIfNeeded();
-    return work; // settled, since nothing stopped the wait
-  };
 
   try {
     const loading = parts.loadMuxer({ format, muxCodec: probe.muxCodec, frameRate: plan.frameRate });
     try {
-      muxer = await until(loading);
+      muxer = goOn(await until(loading));
     } catch (error) {
       loading.then((late) => late.cancel()).catch(() => {});
       throw error;
     }
     const into = muxer;
     const write = async (chunk: ChunkLike, meta?: EncodedVideoChunkMetadata) => {
-      if (!stopping()) await into.add(chunk, meta);
+      if (!early.ending) await into.add(chunk, meta);
     };
     encoder = parts.makeEncoder({
       output: (chunk, meta) => { muxing = muxing.then(() => write(chunk, meta)).catch(fail); },
@@ -129,12 +131,11 @@ export async function encodeVideo<F extends FrameLike>(
     encoder.configure(probe.config);
 
     for (const sample of plan.samples()) {
-      stopIfNeeded();
       if (encoder.encodeQueueSize > QUEUE_LIMIT) {
         const { taken, letGo } = nextDequeue(encoder);
-        try { await until(taken); } finally { letGo(); }
+        try { goOn(await until(taken)); } finally { letGo(); }
       }
-      await until(Promise.resolve(draw(sample)));
+      goOn(await until(Promise.resolve(draw(sample))));
       const frame = parts.makeFrame(sample);
       try {
         encoder.encode(frame, { keyFrame: sample.frameIndex % KEYFRAME_INTERVAL === 0 });
@@ -142,20 +143,19 @@ export async function encodeVideo<F extends FrameLike>(
         frame.close();
       }
       onProgress?.(sample.percent);
-      await until(parts.wait());
+      goOn(await until(parts.wait()));
     }
 
-    stopIfNeeded();
-    await until(encoder.flush());
-    await until(muxing);
+    goOn(await until(encoder.flush()));
+    goOn(await until(muxing));
     encoder.close();
     encoder = null;
-    const bytes = await until(muxer.finalize());
+    const bytes = goOn(await until(muxer.finalize()));
     finalized = true;
     return { kind: 'done', bytes, mimeType: probe.mimeType, frames: plan.frameCount };
   } catch (error) {
-    if (error instanceof Cancelled) return { kind: 'cancelled' };
-    return { kind: 'failed', error: reported.failure ? reported.failure.error : error };
+    fail(error); // a step that threw; nothing changes when the export had ended already
+    return early.ending ?? { kind: 'failed', error };
   } finally {
     signal?.removeEventListener('abort', onAbort);
     if (encoder) {

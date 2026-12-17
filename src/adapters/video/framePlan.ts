@@ -15,7 +15,7 @@ export interface FrameSample {
   readonly sceneMs: number;
   /** When the frame is shown in the video, in microseconds, as WebCodecs takes it. */
   readonly timestampUs: number;
-  /** How long the frame is shown, in microseconds. */
+  /** How long the frame is shown, in microseconds: until the next one's time. */
   readonly durationUs: number;
   /** How much of the export is done once this frame is, 0 to 100. */
   readonly percent: number;
@@ -26,7 +26,6 @@ export interface FramePlan {
   readonly frameRate: number;
   readonly lengthMs: number;
   readonly frameCount: number;
-  readonly frameDurationUs: number;
   sampleAt(frameIndex: number): FrameSample;
   samples(): Generator<FrameSample, void, undefined>;
 }
@@ -43,7 +42,8 @@ export function framePlan({ frameRate, lengthMs }: { frameRate: number; lengthMs
     throw new RangeError(`A length must be a positive number, not ${lengthMs}.`);
   }
   const frameCount = Math.max(2, Math.ceil((lengthMs / 1000) * frameRate));
-  const frameDurationUs = Math.round(1_000_000 / frameRate);
+  // Rounded from the frame's own place, so no rounding adds up over a long scene (v3 added up a rounded duration).
+  const stampUs = (frameIndex: number) => Math.round((frameIndex * 1_000_000) / frameRate);
 
   const sampleAt = (frameIndex: number): FrameSample => {
     if (!Number.isInteger(frameIndex) || frameIndex < 0 || frameIndex >= frameCount) {
@@ -55,8 +55,8 @@ export function framePlan({ frameRate, lengthMs }: { frameRate: number; lengthMs
       ordinal: frameIndex + 1,
       progress,
       sceneMs: progress * lengthMs,
-      timestampUs: frameIndex * frameDurationUs,
-      durationUs: frameDurationUs,
+      timestampUs: stampUs(frameIndex),
+      durationUs: stampUs(frameIndex + 1) - stampUs(frameIndex),
       percent: Math.round(progress * 100),
     });
   };
@@ -65,7 +65,6 @@ export function framePlan({ frameRate, lengthMs }: { frameRate: number; lengthMs
     frameRate,
     lengthMs,
     frameCount,
-    frameDurationUs,
     sampleAt,
     *samples() {
       for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) yield sampleAt(frameIndex);

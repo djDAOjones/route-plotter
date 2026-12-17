@@ -14,9 +14,21 @@ describe('the frame plan (v3 createVideoFramePlan, VideoExporter.js:77)', () => 
 
   it('timestamps each frame by its place, not by the clock, so a slow tab cannot stretch the video', () => {
     const plan = framePlan({ frameRate: 30, lengthMs: 2000 });
-    expect(plan.frameDurationUs).toBe(33_333);
-    expect(plan.sampleAt(3).timestampUs).toBe(99_999);
+    expect(plan.sampleAt(3).timestampUs).toBe(100_000);
     expect(plan.sampleAt(59).sceneMs).toBe(2000);
+  });
+
+  it('keeps time over an hour at any rate, with no gap between two frames', () => {
+    // v3 added up a rounded duration: after an hour, 36 ms early at 30 frames a second and 72 ms late at 60.
+    for (const frameRate of [24, 25, 30, 50, 60]) {
+      const plan = framePlan({ frameRate, lengthMs: 3_600_000 });
+      const last = plan.sampleAt(plan.frameCount - 1);
+      expect(Math.abs(last.timestampUs + last.durationUs - 3_600_000_000)).toBeLessThanOrEqual(1);
+      for (const i of [0, 1, 2, 1000, plan.frameCount - 2]) {
+        const { timestampUs, durationUs } = plan.sampleAt(i);
+        expect(timestampUs + durationUs).toBe(plan.sampleAt(i + 1).timestampUs);
+      }
+    }
   });
 
   it('a scene shorter than one frame still has its first and last moment', () => {

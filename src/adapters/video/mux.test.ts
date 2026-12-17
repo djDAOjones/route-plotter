@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadMediabunny } from '#mediabunny';
+import { encodeVideo } from './encode';
+import type { EncoderInit, EncodeParts } from './encode';
+import { framePlan } from './framePlan';
 import { mediabunnyMuxer } from './mux';
 import type { ChunkLike } from './mux';
 
@@ -69,6 +72,41 @@ describe('the muxer: mediabunny, loaded only when an export asks for it', () => 
       { ms: 0, type: 'key', data: [...H264[0]] },
       { ms: 40, type: 'delta', data: [...H264[1]] },
     ] });
+  });
+
+  it('the loop writes a whole WebM through the real muxer, and Cancel part-way leaves it quiet', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const decoderConfig = { codec: 'vp8', codedWidth: 4, codedHeight: 4 };
+    const parts: EncodeParts<{ close: () => void; index: number }> = {
+      makeEncoder: ({ output }: EncoderInit) => ({
+        encodeQueueSize: 0,
+        configure: () => {},
+        encode: ({ index }) => { output(chunk(index, VP8), index === 0 ? { decoderConfig } : undefined); },
+        flush: () => Promise.resolve(),
+        close: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+      makeFrame: ({ frameIndex }) => ({ index: frameIndex, close: () => {} }),
+      loadMuxer: (choice) => mediabunnyMuxer(choice),
+      wait: () => Promise.resolve(),
+    };
+    const plan = framePlan({ frameRate: 25, lengthMs: 400 });
+    const probe = {
+      ok: true, format: 'webm', mimeType: 'video/webm', muxCodec: 'vp8', label: 'VP8',
+      config: { codec: 'vp8', width: 4, height: 4 },
+    } as const;
+    const made = await encodeVideo({ format: 'webm', plan, probe, draw: () => {} }, parts);
+    if (made.kind !== 'done') throw new Error(made.kind);
+    const read = await readBack(made.bytes);
+    expect(read.packets.map((p) => p.ms)).toEqual([...plan.samples()].map((s) => s.timestampUs / 1000));
+
+    const stop = new AbortController();
+    const draw = ({ frameIndex }: { frameIndex: number }) => { if (frameIndex === 5) stop.abort(); };
+    const cancelled = await encodeVideo({ format: 'webm', plan, probe, draw, signal: stop.signal }, parts);
+    expect(cancelled).toEqual({ kind: 'cancelled' });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('a file being finalized, or finished, may still be cancelled, as Cancel then does', async () => {
