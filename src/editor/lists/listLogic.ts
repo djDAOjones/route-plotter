@@ -16,6 +16,17 @@ import { withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
 
+/** The route list's add button, as it reads; the empty list names it (UI-06 J-06). */
+export const ADD_ROUTE = 'Add route';
+/** The points list's add button, as it reads; the empty list names it (UI-06 J-06). */
+export const ADD_POINT = 'Add point';
+/** What an empty route list says (UI-06 J-06): what belongs there, its button and what comes next. */
+export const NO_ROUTES = 'No routes yet. Press Add route to start one, then add its points.';
+/** What an empty points list says (UI-06 J-06): the pointer's way, its button, and the keyboard's way on from there. */
+export const NO_POINTS =
+  'No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture, ' +
+  'then move it with the arrow keys on the preview.';
+
 /** A route's name in the lists: its place in the drawing order, from 1. */
 export const routeName = (index: number): string => `Route ${String(index + 1)}`;
 
@@ -528,16 +539,20 @@ export function pointMoveKey(press: Press): -1 | 1 | null {
   return press.key === 'ArrowUp' ? -1 : press.key === 'ArrowDown' ? 1 : null;
 }
 
-const branchWords = (branch: Branch): string =>
-  branch === 'fork' ? 'a fork, where the route splits' : 'a join, where lines meet';
+/** Why `point` (it, or the point next to it) keeps its place: a fork, a join, or the lead's start that a line from a
+ *  point the lead does not reach comes into, which is no join (the review of #266, finding 1). */
+function branchWords(branch: Branch, point: string): string {
+  if (branch === 'from-unreached') return `a line from a point the lead does not reach comes into ${point}`;
+  return `${point} is ${branch === 'fork' ? 'a fork, where the route splits' : 'a join, where lines meet'}`;
+}
 
 /** Why a point cannot move, in plain words, as a clause the list's sentences below end with. */
 function orderClause(refusal: OrderRefusal): string {
   switch (refusal.refused) {
     case 'branch':
-      return `it is ${branchWords(refusal.branch)}`;
+      return branchWords(refusal.branch, 'it');
     case 'next-to-branch':
-      return `the point ${refusal.side} it is ${branchWords(refusal.branch)}`;
+      return branchWords(refusal.branch, `the point ${refusal.side} it`);
     case 'end-of-run':
       return `it is the ${refusal.side === 'before' ? 'first' : 'last'} point on its run`;
     case 'not-reached':

@@ -1,18 +1,22 @@
 // CORE-12 stage 6: a point moved along its own run, the points list's reorder (D324, the owner's "Move along its
-// route", option A of the plan), keeping v3's meaning (DEF-54, DEF-55, DEF-73). A route is a graph, so a point's place
-// in the list is its place in the lead's travel, never its place in `points`. A run is a stretch of the lead's walk
-// with no fork or join inside it; a point on one swaps places with its neighbour there, and a fork or a join stays
-// where it is, as does every run that leaves or meets it, the lead reaching it or not. The swap relabels the two
-// points in every line, in the lead's start and in the marks, so each line keeps its id, place in `lines`, direction
-// and speed, and each point its own place on the picture and its settings: the route is drawn through the moved
-// point's place one stop sooner or later. A relabelling keeps the graph's shape, so the walk is the same walk with the
-// two names swapped. Pure, as graph.ts's edits are: a move the route cannot take gives back an `OrderRefusal`, and a
-// move of no places gives back the same route.
+// route", option A of the plan), keeping the held lines DEF-54, DEF-55 and DEF-73. It is not v3's meaning in two ways
+// the owner accepted (CORE-12.A96, A97): a bend is a place of its own, and a line's look and speed stay with the place
+// on the run, where v3 moved a stop with the bends after it and kept the look on the stop. A route is a graph, so a
+// point's place in the list is its place in the lead's travel, never its place in `points`. A run is a stretch of the
+// lead's walk with no fork or join inside it; a point on one swaps places with its neighbour there, and a fork or a
+// join stays where it is, as does every run that leaves or meets it, the lead reaching it or not. The swap relabels the
+// two points in every line, in the lead's start and in the marks, so each line keeps its id, place in `lines`,
+// direction and speed, and each point its own place on the picture and its settings: the route is drawn through the
+// moved point's place one stop sooner or later. A relabelling keeps the graph's shape, so the walk is the same walk
+// with the two names swapped. Pure, as graph.ts's edits are: a move the route cannot take gives back an `OrderRefusal`,
+// and a move of no places gives back the same route.
 import { leadWalk } from '../../timing/walk';
 import type { Route } from '../scene';
 
-/** A point where the route splits (a fork) or where lines meet (a join). */
-export type Branch = 'fork' | 'join';
+/** A point where the route splits (a fork) or where lines meet (a join), or the lead's start that a line from a point
+ *  the lead never reaches comes into (`from-unreached`): one line in and one out, so no join, yet it keeps its place so
+ *  that line keeps its end (the review of #266, finding 1; the owner's "Reword in stage 7 (Recommended)"). */
+export type Branch = 'fork' | 'join' | 'from-unreached';
 
 /** Which way along a run: `before` is towards the lead's start (up the list), `after` away from it (down). */
 type Side = 'before' | 'after';
@@ -23,7 +27,7 @@ export type OrderRefusal =
   | { readonly refused: 'no-such-point'; readonly id: string }
   /** The lead never reaches the point (or the route has no lead start), so it stands on no run. */
   | { readonly refused: 'not-reached'; readonly id: string }
-  /** The point is a fork or a join itself: the runs that leave or meet it stay where they are. */
+  /** The point is a fork or a join itself, or the start a line from an unreached point comes into: it stays put. */
   | { readonly refused: 'branch'; readonly id: string; readonly branch: Branch }
   /** The point next to it on that side, `id`, is a fork or a join, which keeps its place. */
   | { readonly refused: 'next-to-branch'; readonly id: string; readonly side: Side; readonly branch: Branch }
@@ -45,6 +49,8 @@ interface Runs {
   readonly outOf: ReadonlyMap<string, readonly WalkedLine[]>;
   readonly entering: ReadonlyMap<string, number>;
   readonly leaving: ReadonlyMap<string, number>;
+  /** The lead's start, when a line from a point the lead never reaches comes into it; else null. */
+  readonly metFromUnreached: string | null;
 }
 
 function readRuns(route: Route): Runs {
@@ -82,23 +88,25 @@ function readRuns(route: Route): Runs {
     if (line.direction === 'both ways' && !later) runs(line.to, line.from);
     else runs(line.from, line.to);
   }
-  // The lead comes into its start too, from nowhere on the route: so a line from a point it never reaches meets the
-  // start as a join. A loop's closing line into the start, from a point the lead reaches, closes the run on itself.
+  // A line from a point the lead never reaches into its start would move with the start: the start keeps its place,
+  // for a reason of its own, as only a line comes in. A loop's closing line into the start, from a point the lead
+  // reaches, closes the run on itself.
   const start = route.leadStart;
   const outsider = (line: Route['lines'][number]) => line.to === start && !reachedAt.has(line.from);
-  if (start !== null && route.lines.some(outsider)) entering.set(start, (entering.get(start) ?? 0) + 1);
-  return { route, into, outOf, entering, leaving };
+  const metFromUnreached = start !== null && route.lines.some(outsider) ? start : null;
+  return { route, into, outOf, entering, leaving, metFromUnreached };
 }
 
 /**
  * Whether a point is a fork or a join, or neither, by the route's shape, whatever the lead reaches: two of the route's
  * lines going out of it make a fork, else two coming into it a join (each line running the way Runs says). So a point
  * a loop's closing line meets, or a line from a point the lead never reaches, is a branch, though the lead walks one
- * line into it and one out.
+ * line into it and one out. Else the lead's start such a line comes into keeps its place too, as `from-unreached`.
  */
 function branchOf(runs: Runs, id: string): Branch | null {
   if ((runs.leaving.get(id) ?? 0) >= 2) return 'fork';
   if ((runs.entering.get(id) ?? 0) >= 2) return 'join';
+  if (id === runs.metFromUnreached) return 'from-unreached';
   return null;
 }
 

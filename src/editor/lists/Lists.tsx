@@ -15,6 +15,10 @@ import { LIMITS } from '../../core/config/limits';
 import { runSpan, travelOrder, type Span } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import {
+  ADD_POINT,
+  ADD_ROUTE,
+  NO_POINTS,
+  NO_ROUTES,
   anchorAfter,
   anchorFor,
   chooseRoute,
@@ -198,7 +202,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   if (routes.length === 0) {
     return (
       <div className="rp-list-empty">
-        <p>No routes yet. Press Add route to start one, then add its points.</p>
+        <p>{NO_ROUTES}</p>
         <Button
           kind="tertiary"
           size="lg"
@@ -215,7 +219,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
             });
           }}
         >
-          Add route
+          {ADD_ROUTE}
         </Button>
       </div>
     );
@@ -510,11 +514,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   if (route.points.length === 0) {
     return (
       <div className="rp-list-empty">
-        <p>
-          No points yet. Click the preview to add one, or press Add point to put a stop in the middle of the picture,
-          then
-          move it with the arrow keys on the preview.
-        </p>
+        <p>{NO_POINTS}</p>
         <Button
           kind="tertiary"
           size="lg"
@@ -530,7 +530,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             });
           }}
         >
-          Add point
+          {ADD_POINT}
         </Button>
       </div>
     );

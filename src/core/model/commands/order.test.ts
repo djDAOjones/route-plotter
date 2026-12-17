@@ -174,7 +174,7 @@ describe('a fork’s run stays where it was', () => {
 
   it('counts a point three lines touch as a branch, though the lead walks two: a join, or a fork where two lead ' +
     'on', () => {
-    // C > B closes a loop at B: three lines touch B, the lead walking two of them.
+    // D > B closes a loop at B: three lines touch B, the lead walking two of them.
     const loop = drawn('A B C D', ['A>B', 'B>C', 'C>D', 'D>B']);
     expect(movePointAlong(loop, 'B', 1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
     // B > A closes a loop back to the start: two ways lead on from B besides the line the lead came by.
@@ -193,8 +193,26 @@ describe('a fork’s run stays where it was', () => {
     // The same where the lead comes to the join over a two-way line, and where the unreached arm meets its start.
     const twoWay = drawn('A B C', ['A>B', 'B=C'], 'C');
     expect(movePointAlong(twoWay, 'B', -1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
+    // Where the unreached arm meets the lead's start, one line comes in and one goes out: no join, but a reason of its
+    // own (the owner's "Reword in stage 7 (Recommended)", 17 Dec), and the start still does not move.
     const atStart = drawn('A B C', ['A>B', 'C>A']);
-    expect(movePointAlong(atStart, 'A', 1)).toEqual({ refused: 'branch', id: 'A', branch: 'join' });
+    expect(movePointAlong(atStart, 'A', 1)).toEqual({ refused: 'branch', id: 'A', branch: 'from-unreached' });
+  });
+
+  it('refuses the lead\'s start mid-chain, which a line from a point it never reaches comes into, as no join', () => {
+    // The review of #266, finding 1: A > B > C with the lead starting at B. One line comes into B and one leaves it,
+    // so B is neither fork nor join; it keeps its place, so A's line stays at B's, with a reason of its own.
+    const mid = drawn('A B C', ['A>B', 'B>C'], 'B');
+    expect(checked(mid)).toBe(true);
+    const own = { refused: 'branch', id: 'B', branch: 'from-unreached' };
+    expect(movePointAlong(mid, 'B', 1)).toEqual(own);
+    expect(movePointAlong(mid, 'B', -1)).toEqual(own);
+    expect(movePointAlong(mid, 'C', -1)).toEqual({
+      refused: 'next-to-branch', id: 'B', side: 'before', branch: 'from-unreached',
+    });
+    // A true join at the start stays a join: a loop's closing line comes in beside the unreached point's.
+    const loop = drawn('A B C D', ['A>B', 'B>C', 'C>D', 'D>B'], 'B');
+    expect(movePointAlong(loop, 'B', 1)).toEqual({ refused: 'branch', id: 'B', branch: 'join' });
   });
 
   it('refuses a fork, its mirror A < B > C, and the points next to it', () => {
@@ -307,8 +325,32 @@ describe('a move, as a property', () => {
       fc.property(routeOf, fc.nat(7), fc.integer({ min: -4, max: 4 }), (route, at, steps) => {
         const id = route.points[at % route.points.length]?.id ?? '';
         const result = movePointAlong(route, id, steps);
+        const leadReaches = new Set([route.leadStart, ...leadWalk(route).walked.map((line) => line.to)]);
+        // The review of #266, finding 5: work out from the lines alone which points are branches. Sure: two one-way
+        // lines in, two out, or three lines touching. Possible: the same, a two-way line counting either way.
+        const ends = route.points.map((point) => {
+          const touching = route.lines.filter((line) => line.from === point.id || line.to === point.id);
+          const oneWay = touching.filter((line) => line.direction !== 'both ways');
+          const twoWay = touching.length - oneWay.length;
+          const into = oneWay.filter((line) => line.to === point.id).length;
+          const out = oneWay.length - into;
+          return {
+            id: point.id,
+            sure: into >= 2 || out >= 2 || touching.length >= 3,
+            possible: into + twoWay >= 2 || out + twoWay >= 2 || touching.length >= 3,
+          };
+        });
         if (isOrderRefusal(result)) {
           reached.refused.add(result.refused);
+          // A refusal for a branch names only a point the lines make a branch, or the lead's start that a line from a
+          // point it never reaches comes into, and that only as such.
+          if (result.refused === 'branch' || result.refused === 'next-to-branch') {
+            const at = result.id;
+            if (result.branch === 'from-unreached') {
+              expect(at).toBe(route.leadStart);
+              expect(route.lines.some((line) => line.to === at && !leadReaches.has(line.from))).toBe(true);
+            } else expect(ends.find((end) => end.id === at)?.possible).toBe(true);
+          }
           return;
         }
         if (steps === 0) {
@@ -326,10 +368,16 @@ describe('a move, as a property', () => {
         expect(result.points).toBe(route.points);
         // A line from a point the lead never reaches keeps both its ends: no arm the lead does not walk moves (Codex
         // round 1 on stage 6).
-        const leadReaches = new Set([route.leadStart, ...was.walked.map((line) => line.to)]);
         route.lines.forEach((line, i) => {
           if (!leadReaches.has(line.from)) expect(result.lines[i]).toBe(line);
         });
+        // A sure branch keeps every line end it had: it stays where it is, and so do the runs that leave or meet it.
+        for (const end of ends.filter((point) => point.sure)) {
+          route.lines.forEach((line, i) => {
+            if (line.from === end.id) expect(result.lines[i]?.from).toBe(end.id);
+            if (line.to === end.id) expect(result.lines[i]?.to).toBe(end.id);
+          });
+        }
       }),
       // GATE-06's lesson: an example of each refusal and of a move runs first, so the reach checks below hold whatever
       // the random runs draw; fast-check counts them among numRuns.
@@ -342,6 +390,7 @@ describe('a move, as a property', () => {
           [drawn('A B C', ['A>B', 'A>C']), 1, -1],
           [drawn('A B C', ['A>B']), 2, 1],
           [drawn('A B C', ['A>B', 'C>B']), 1, -1],
+          [drawn('A B C', ['A>B', 'B>C'], 'B'), 1, 1],
         ],
       },
     );
