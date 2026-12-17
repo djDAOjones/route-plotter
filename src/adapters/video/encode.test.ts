@@ -239,6 +239,26 @@ describe('the WebCodecs loop (v3 _exportWebCodecs, VideoExporter.js:554)', () =>
     expect(second.muxer.finalize).not.toHaveBeenCalled();
     expect(second.muxer.cancel).toHaveBeenCalledOnce();
   });
+  it('keeps the first error reported when a later one follows, and when encode then throws on the broken encoder', async () => {
+    const broke1 = new DOMException('encoder broke');
+    const refusedLater = new Error('packet refused after');
+    const one = harness({ wait: () => new Promise<void>((resolve) => { setTimeout(resolve, 0); }) });
+    one.muxer.add.mockImplementation((c: ChunkLike) => (c.timestamp === 80_000 ? Promise.reject(refusedLater) : Promise.resolve()));
+    const first1 = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: (s) => {
+      if (s.frameIndex === 2) first(one.encoders).init.error(broke1); // its frame still reaches the muxer, which refuses it
+    } }, one.parts);
+    expect(one.muxer.add).toHaveBeenCalledTimes(3);
+    expect(first1).toEqual({ kind: 'failed', error: broke1 });
+
+    const broke = new DOMException('encoder broke');
+    const closed = new DOMException('encode on a closed encoder', 'InvalidStateError');
+    const two = harness();
+    const first2 = await encodeVideo({ format: 'webm', plan: framePlan({ frameRate: 25, lengthMs: 1000 }), probe: webm, draw: (s) => {
+      if (s.frameIndex === 2) { const e = first(two.encoders); e.init.error(broke); e.encodeError = closed; }
+    } }, two.parts);
+    expect(first2).toEqual({ kind: 'failed', error: broke });
+    expect(two.frames.at(-1)?.close).toHaveBeenCalledOnce();
+  });
 });
 
 describe("the browser's parts", () => {
