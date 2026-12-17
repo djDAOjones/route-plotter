@@ -37,8 +37,8 @@ Updated: 2026-12-17
 Next step: build in its own worktree cut from main, on the owner's answers of
 17 Dec 2026 in the Notes.
 
-Open question: Where "None" is offered, the owner's: v4's Line panel colours
-the whole route, and no panel sets one stretch's own colour (Notes).
+Open question: Owner: where is "None" offered? v4's Line panel colours the whole
+route, and no panel sets one stretch's own colour (Notes).
 
 ## Context and sources
 
@@ -83,3 +83,5 @@ the whole route, and no panel sets one stretch's own colour (Notes).
   and Marker colour are true of what is drawn today, a dot in that colour, so
   four controls need mending, not six; they are looked at again when pictures
   are drawn (wish CORE-13.4).
+- 2026-12-17 — `## What to try` also gives steps for the stop panel's Marker,
+  Label, Pause and Reset to route, which CORE-12's did not (Codex at #269).

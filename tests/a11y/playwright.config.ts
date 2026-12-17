@@ -1,4 +1,4 @@
-// V31-A11Y stage 3: the standard pack's Playwright configuration. Headless Chromium, one worker, no retry; every
+// V31-A11Y stage 3: the standard pack's Playwright configuration. Headless Chromium, no retry; every
 // output — the JSON report, attachments and test output — goes to the run folder the command made outside the
 // checkout, and snapshots are never updated, so the gate writes nothing in the checkout. Run it through
 // `npm run a11y` (tools/a11y-run.mjs), which sets A11Y_RUN_DIR and the project's server. Stage 4's extended command
@@ -19,6 +19,10 @@ const declared: { name: string; stands: string }[] = process.env.A11Y_PROJECTS ?
 // CORE-18: the slider's planted faults (plants.spec.ts) are styled for Chromium's range parts (::-webkit-slider-*), so
 // they run in the standard Chromium project alone; the engines' re-runs and touch leave them out.
 const PLANTS = ['plants.spec.ts'];
+// GATE-07: the gate's own run (Chromium alone, and its planted faults) takes six tests at once away from GitHub, each
+// test in its own worker's page, the 60 s limit as it was. GitHub's machine sets CI and keeps one at a time until six
+// is tried there; the extended and sample runs, whose engines and timings were not tried, keep one too.
+const AT_ONCE = process.env.CI || process.env.A11Y_PROJECTS || process.env.A11Y_SAMPLE ? 1 : 6;
 const projects = declared.map((p) => (p.name === 'touch'
   ? { name: 'touch', testMatch: ['adaptation.spec.ts', 'journeys.spec.ts'], use: { ...devices['Pixel 7'], browserName: 'chromium' as const } }
   : p.name === 'firefox'
@@ -33,8 +37,8 @@ export default defineConfig({
   updateSnapshots: 'none',
   forbidOnly: true,
   retries: 0,
-  workers: 1,
-  fullyParallel: false,
+  workers: AT_ONCE,
+  fullyParallel: AT_ONCE > 1,
   timeout: 60_000,
   use: { baseURL: process.env.A11Y_BASE_URL || undefined, headless: true, viewport: { width: 1280, height: 800 }, trace: 'off', screenshot: 'off', video: 'off' },
   projects,
