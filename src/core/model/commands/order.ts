@@ -11,8 +11,10 @@
 import { leadWalk } from '../../timing/walk';
 import type { Route } from '../scene';
 
-/** A point where the route splits (a fork) or where lines meet (a join). */
-export type Branch = 'fork' | 'join';
+/** A point where the route splits (a fork) or where lines meet (a join), or the lead's start that a line from a point
+ *  the lead never reaches comes into (`from-unreached`): one line in and one out, so no join, yet it keeps its place so
+ *  that line keeps its end (the review of #266, finding 1; the owner's "Reword in stage 7 (Recommended)"). */
+export type Branch = 'fork' | 'join' | 'from-unreached';
 
 /** Which way along a run: `before` is towards the lead's start (up the list), `after` away from it (down). */
 type Side = 'before' | 'after';
@@ -23,7 +25,7 @@ export type OrderRefusal =
   | { readonly refused: 'no-such-point'; readonly id: string }
   /** The lead never reaches the point (or the route has no lead start), so it stands on no run. */
   | { readonly refused: 'not-reached'; readonly id: string }
-  /** The point is a fork or a join itself: the runs that leave or meet it stay where they are. */
+  /** The point is a fork or a join itself, or the start a line from an unreached point comes into: it stays put. */
   | { readonly refused: 'branch'; readonly id: string; readonly branch: Branch }
   /** The point next to it on that side, `id`, is a fork or a join, which keeps its place. */
   | { readonly refused: 'next-to-branch'; readonly id: string; readonly side: Side; readonly branch: Branch }
@@ -45,6 +47,8 @@ interface Runs {
   readonly outOf: ReadonlyMap<string, readonly WalkedLine[]>;
   readonly entering: ReadonlyMap<string, number>;
   readonly leaving: ReadonlyMap<string, number>;
+  /** The lead's start, when a line from a point the lead never reaches comes into it; else null. */
+  readonly metFromUnreached: string | null;
 }
 
 function readRuns(route: Route): Runs {
@@ -82,23 +86,25 @@ function readRuns(route: Route): Runs {
     if (line.direction === 'both ways' && !later) runs(line.to, line.from);
     else runs(line.from, line.to);
   }
-  // The lead comes into its start too, from nowhere on the route: so a line from a point it never reaches meets the
-  // start as a join. A loop's closing line into the start, from a point the lead reaches, closes the run on itself.
+  // A line from a point the lead never reaches into its start would move with the start: the start keeps its place,
+  // for a reason of its own, as only a line comes in. A loop's closing line into the start, from a point the lead
+  // reaches, closes the run on itself.
   const start = route.leadStart;
   const outsider = (line: Route['lines'][number]) => line.to === start && !reachedAt.has(line.from);
-  if (start !== null && route.lines.some(outsider)) entering.set(start, (entering.get(start) ?? 0) + 1);
-  return { route, into, outOf, entering, leaving };
+  const metFromUnreached = start !== null && route.lines.some(outsider) ? start : null;
+  return { route, into, outOf, entering, leaving, metFromUnreached };
 }
 
 /**
  * Whether a point is a fork or a join, or neither, by the route's shape, whatever the lead reaches: two of the route's
  * lines going out of it make a fork, else two coming into it a join (each line running the way Runs says). So a point
  * a loop's closing line meets, or a line from a point the lead never reaches, is a branch, though the lead walks one
- * line into it and one out.
+ * line into it and one out. Else the lead's start such a line comes into keeps its place too, as `from-unreached`.
  */
 function branchOf(runs: Runs, id: string): Branch | null {
   if ((runs.leaving.get(id) ?? 0) >= 2) return 'fork';
   if ((runs.entering.get(id) ?? 0) >= 2) return 'join';
+  if (id === runs.metFromUnreached) return 'from-unreached';
   return null;
 }
 

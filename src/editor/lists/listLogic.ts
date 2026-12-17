@@ -528,16 +528,20 @@ export function pointMoveKey(press: Press): -1 | 1 | null {
   return press.key === 'ArrowUp' ? -1 : press.key === 'ArrowDown' ? 1 : null;
 }
 
-const branchWords = (branch: Branch): string =>
-  branch === 'fork' ? 'a fork, where the route splits' : 'a join, where lines meet';
+/** Why `point` (it, or the point next to it) keeps its place: a fork, a join, or the lead's start that a line from a
+ *  point the lead does not reach comes into, which is no join (the review of #266, finding 1). */
+function branchWords(branch: Branch, point: string): string {
+  if (branch === 'from-unreached') return `a line from a point the lead does not reach comes into ${point}`;
+  return `${point} is ${branch === 'fork' ? 'a fork, where the route splits' : 'a join, where lines meet'}`;
+}
 
 /** Why a point cannot move, in plain words, as a clause the list's sentences below end with. */
 function orderClause(refusal: OrderRefusal): string {
   switch (refusal.refused) {
     case 'branch':
-      return `it is ${branchWords(refusal.branch)}`;
+      return branchWords(refusal.branch, 'it');
     case 'next-to-branch':
-      return `the point ${refusal.side} it is ${branchWords(refusal.branch)}`;
+      return branchWords(refusal.branch, `the point ${refusal.side} it`);
     case 'end-of-run':
       return `it is the ${refusal.side === 'before' ? 'first' : 'last'} point on its run`;
     case 'not-reached':

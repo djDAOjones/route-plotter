@@ -641,6 +641,14 @@ describe('moving a point along its route (stage 6, D324)', () => {
     expect(notMovedWords('Stop 3', { refused: 'next-to-branch', id: 'B', side: 'before', branch: 'join' })).toBe(
       'Stop 3 not moved: the point before it is a join, where lines meet.',
     );
+    // The review of #266, finding 1, and the owner's "Reword in stage 7 (Recommended)": no "join" where one line
+    // comes in.
+    expect(notMovedWords('Stop 1', { refused: 'branch', id: 'B', branch: 'from-unreached' })).toBe(
+      'Stop 1 not moved: a line from a point the lead does not reach comes into it.',
+    );
+    expect(
+      notMovedWords('Stop 2', { refused: 'next-to-branch', id: 'B', side: 'before', branch: 'from-unreached' }),
+    ).toBe('Stop 2 not moved: a line from a point the lead does not reach comes into the point before it.');
     expect(notMovedWords('Stop 1', { refused: 'end-of-run', id: 'A', side: 'before' })).toBe(
       'Stop 1 not moved: it is the first point on its run.',
     );
