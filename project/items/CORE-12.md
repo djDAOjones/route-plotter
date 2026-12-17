@@ -7,13 +7,13 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 ## Acceptance criteria
 
 - [x] The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).
-- [ ] The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
-- [ ] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
-- [ ] The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
-- [ ] The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).
-- [ ] A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).
-- [ ] It changes only these paths: src/editor/panels/**, src/editor/lists/**, the editor parts of the core modules under src/features/, src/features/catalogue.editor.ts, and (D322) src/editor/App.tsx, src/editor/kit/, src/editor/shell/settings.ts, src/editor/store/command.ts, each with its tests, src/core/model/commands/order.ts with its test, and scripts/measures.mjs.
-- [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request; UI-06's open findings are read as inputs to the panels.
+- [x] The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.
+- [x] The stop panel's Marker section (the owner's D301 answer, 2 Dec 2026, "Yes, all three (Recommended)"), and its Label section by the same rule (brief 219's application, the orchestrator's, for stage 5's per-stop labels, which share the form; listed for the owner's review): a field the stop has not set shows the route's value faintly ("as route"), so the stop's own settings stand out; each field has "reset to route"; a field can be set on several selected stops at once.
+- [x] The route panel's Lead section: the head's colour choice reads the line's colour (`headColourFrom`, D296), shown as such (Codex 206 Q4).
+- [x] The panels' half of "what the interface can author, a project can open", each control at its limits (the plan's §15, rule 6).
+- [x] A new route shows about fourteen controls (M5); the panel shows what is selected however it was selected (DEF-88).
+- [ ] It changes only these paths: src/editor/panels/**, src/editor/lists/**, the editor parts of the core modules under src/features/, src/features/catalogue.editor.ts, and (D322) src/editor/App.tsx, src/editor/kit/, src/editor/shell/settings.ts, src/editor/store/command.ts, each with its tests, src/core/model/commands/order.ts with its test, and scripts/measures.mjs; and, on the owner's answer of 17 Dec 2026, "Add them all (Recommended)", src/editor/shell/headColour.test.ts, src/editor/shell/settingControls.test.ts, src/editor/shell/markerColour.test.ts, src/editor/shell/pauseSetting.test.ts and src/editor/store/pause.test.ts, and the line floor's drawing files, src/adapters/render/layers.ts, src/player/compose.ts and src/editor/shell/previewLogic.ts, each with its test, src/player/lineFloor.test.ts, src/features/line/draw/line.ts and src/features/line/draw/overlays.ts.
+- [x] Its held lines in the plan's §16 are passed or weighed, each named in the pull request; UI-06's open findings are read as inputs to the panels.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
@@ -25,19 +25,40 @@ A new route shows only the core (the plan's §9): the points list and the Line, 
 - [x] Stage 4: the route panel: the line and the lead
 - [x] Stage 5: the stop panel: marker, label and pause
 - [x] Stage 6: reordering points along their route
-- [ ] Stage 7: the close: control count, end-to-end checks, records
+- [x] Stage 7: the close: control count, end-to-end checks, records
 
 Tick a stage in the commit that lands it on main.
 
+## What to try
+
+- Click the preview three times to draw Stop 1, Stop 2 and Stop 3 in a
+  row. Open the middle stop's menu on the preview and choose "Set lead
+  start". In the Points list choose the first row, where the lead now
+  starts: "Move point up" and "Move point down" are off, and the line under
+  them says a line from a point the lead does not reach comes into it, not
+  that it is a join.
+- Make the window narrower than about 800 pixels: the preview and its play
+  bar come first and the lists below them, and Tab meets the preview before
+  the lists. Widen it again and the page is as before.
+- In the Points list, click Stop 1, then Shift-click Stop 2: both are
+  chosen and focus stays on Stop 2's row (an arrow key then moves from
+  there). Command-click (Ctrl-click off a Mac) a row: focus stays on the row
+  clicked, never lost to the page.
+- With two stops and the second chosen, count the controls in the route and
+  stop panels: 15 (Line 4, Lead 6, the stop 5), about 50 counted v3's way,
+  each colour swatch as one.
+
 ## Now
 
-Updated: 2026-12-16
+Updated: 2026-12-17
 
-Next step: stage 6 is built on the branch core-12/stage-6 by sub-chat 294,
-for drive 11 to land (the gate, the push, Codex's review); then stage 7, the
-close. Stage 5b landed as `75037a3` (#263); stage 5a as `73d51b1` (#261).
+Next step: the drive lands stage 7 (the gate, the push, Codex's review),
+then CORE-19 right after.
 
-Open question: None
+Open question: Two for the owner, in the hand-over: whether DEF-73 passed
+by analogy is accepted, and whether criterion 7 also takes stage 7's
+src/editor/shell/Frame.tsx, Frame.test.ts and frameLook.css (D332) and
+tests/architecture/measures.test.mjs.
 
 ## Context and sources
 
@@ -332,3 +353,28 @@ Open question: None
   a join, so the drop's wiring in `Lists.tsx` is proved there alone (the
   model and list tests cover all three). The Now is left to the stage's
   record.
+- 2026-12-17 — Stage 7, the close (sub-chat 300; the decision of this date,
+  Stage 7, the close). D332 built (`405b194`): under 50rem the preview and
+  its play bar come before the lists. The ticks and what each rests on:
+  2, `catalogue.editor.test.ts` and the panels' tests (the lane's
+  `EVIDENCE-297-core-12.md`); 3, `StopPanel.test.ts`, `stopSections.test.ts`,
+  `asRoute.test.ts`, `ResetToRoute.test.ts` and the journey
+  stop-panel-own-reset; 4, `headColour.test.ts`, `LeadSection.test.ts` and
+  the journey route-panel-follow-pick; 5,
+  `src/editor/panels/panels.authorable.test.ts` (`51aaaa1`, a plant red
+  alone); 6, M5 counted on the built page, 15 v4's way and 50 v3's
+  (`fdd277f`), on the owner's "Show both figures (Recommended)", and DEF-88
+  by the journey stop-panel-same-however-chosen (`d6c5623`, a plant red); 8,
+  DEF-54, DEF-55 and INTAKE.2 by their tests and journeys, DEF-88 above,
+  DEF-32.1 met by points-select-by-pointer's focus step (`3917b89`, a plant
+  red), DEF-13.2 by points-select-by-keys, DEF-73 passed by analogy
+  (`order.test.ts`; the owner's to accept, else 8 is unticked), and UI-06's
+  findings read: J-06 by `lists.test.ts`, B-13 on the stylesheet
+  (CORE-12.A101), B-06 set aside for now on the owner's "With the six
+  controls (Recommended)", to CORE-19. Not ticked: 7, since stage 7's D332
+  files (`src/editor/shell/Frame.tsx`, its test, `frameLook.css`) and
+  `tests/architecture/measures.test.mjs` are outside its list, widened here
+  by name on "Add them all (Recommended)" for the files his answer named;
+  9, the published page is proved only after the merge; 10, the gate, CI
+  and Codex's review are the drive's. Each journey ran alone by `--grep`;
+  the whole gate and the whole accessibility run were not run in the stage.

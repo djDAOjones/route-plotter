@@ -25,6 +25,65 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-17 — CORE-12 — Stage 7, the close: D332 built, the record finished
+**Decision:** D332 is built: under 50rem the preview and its play bar come
+before the lists in the page's own order, wide screens unchanged; stage 7's
+other choices are CORE-12.A98 to A101; the six untrue controls and the
+sliders' number (B-06) go to CORE-19, right after CORE-12, on Joe's answers.
+**Rationale:** D332, the owner's answer of 5 Dec 2026 by card (the lane's
+`JOE-ANSWERS-2026-12-05-2300-d332-d330-d331.md`), word for word: "Preview
+first, from stage 3 (Recommended)"; it had no entry in the decisions files
+and was never built. `405b194` builds it in `src/editor/shell/Frame.tsx` (a
+width query, the columns keyed, focus given back across the boundary; no CSS
+order), so reading and Tab follow what is seen (WCAG 1.3.2, 2.4.3): unit test
+`Frame.test.ts`, the journey narrow-preview-first and the 320 px walk, a plant
+red (the lane's `EVIDENCE-300-core-12.md`). The owner's answers by card, by
+01:40 UTC 17 Dec 2026, word for word: on the six controls, "Right after stage
+7 (Recommended)"; on the sliders' number, "With the six controls
+(Recommended)", so B-06 (wish CORE-12.8) is set aside for now and CORE-19
+holds both; on criterion 7's list, "Add them all (Recommended)", so the five
+test files under other names and the line floor's drawing files are written
+into it by name. Stage 7's commits: `6177388` (the archive), `51aaaa1`
+(criterion 5), `d6c5623` (DEF-88 end to end), `d05f2a8` (the wording),
+`6aec679` (v3's meaning, A96 and A97), `dcafa8b` and `fdd277f` (the count, 15
+and 50), `531854d` (the review's small points), `405b194` (D332), `3917b89`
+(DEF-32.1 met with no mend; DEF-13.2, J-06, B-13 checked), `df12f92` (main
+merged). DEF-73 stays "passed by analogy" (`order.test.ts`, the travel order
+keeps each run together; v4 has no Leg card), for the owner to accept or not.
+Codex's second review of #266, named limits taken here: CORE-12.A94's line,
+above, is reworded in place to say what is refused, and no more (an end, or a
+point beside a branch, may still move inward or away from it; the choice the
+owner reviewed is unchanged); wish CORE-12.23 gains reordering points with
+ids of unequal length; and D324's §16.1 answers for `travelOrder` and
+`runSpan` (`order.ts`) are completed here, after one wave. (1) One concept, a
+point's place in the lead's travel. (2) One reason to change, what the walk
+reaches (`leadWalk`): both consumers change together. (3) Contract: route to
+ids in travel order; route and point to how far it may move each way and why
+no further. (4) Less context: no caller reads the walk's lines. (5) Coupling
+reduced, not moved: the lists and the stop panel read these two, not the walk,
+and the refusal's kinds are a closed union that `listLogic.ts`'s switch on
+`refused` must cover; the cost is that both now hang on `order.ts`. (6) Tested
+alone in `order.test.ts`. (7) Two consumers each: `travelOrder` the points
+list and the stop panel's heading, `runSpan` the list's buttons and drop and
+`movePointAlong`. (8) Duplication is not safer: a copy could name a point
+"Stop 3" in the list and another in the panel (A92), or offer a move the
+command refuses. (9) Two signatures over about 150 lines. (10) No flags.
+(11) Named for the owner's words, travel and run. Retained, none of §16.2's
+signs.
+**Assumption:** CORE-12.A98 — the lead's start that a line from an unreached
+point comes into refuses with words of its own, "a line from a point the lead
+does not reach comes into it" (`d05f2a8`) — undo: say "it is a join" again
+**Assumption:** CORE-12.A99 — D332's "about 800 px" is 50rem, so from 50 to
+66rem the one column still stands the lists first — undo: query 66rem
+**Assumption:** CORE-12.A100 — the empty lists' words and buttons' labels are
+constants in `listLogic.ts`, drawn by `Lists.tsx` — undo: put the literals
+back in `Lists.tsx`
+**Assumption:** CORE-12.A101 — B-13 (a swatch's edge at 3:1) is tested on the
+stylesheet and its token, not on the colours drawn — undo: a browser step
+measuring the drawn edge
+**Supersedes:** none
+**Deferred:** CORE-19, CORE-12
+
 ## 2026-12-17 — CORE-12 — The owner accepts two differences from v3's reordering
 **Decision:** CORE-12.A96 and A97 stand, reviewed by the owner: D324 keeps
 DEF-54, DEF-55 and DEF-73 but not v3's meaning, and no longer claims it.
@@ -129,10 +188,12 @@ row, in the list and the stop panel — undo: name by saved order
 **Assumption:** CORE-12.A93 — the lead's start and the start/end marks stay
 with the place on the run (they follow the relabelling); the point keeps its
 own label, pause and settings and its x, y — undo: let marks follow the point
-**Assumption:** CORE-12.A94 — a point beside a fork or join, the first or last
-on its run, or one the lead does not reach does not move (a fork's run stays
-where it was); a command label of its own, 'Move point along its route', apart
-from the canvas's 'Move point' — undo: allow the swap beside a branch
+**Assumption:** CORE-12.A94 — refused: any move of a fork or join, of a point
+the lead does not reach, or of the lead's start where a line from such a point
+comes in; a step onto a fork, a join or that start; a step past the run's
+first or last place (a fork's run stays where it was); a command label of its
+own, 'Move point along its route', apart from the canvas's 'Move point' —
+undo: allow the swap beside a branch
 **Assumption:** CORE-12.A95 — touch drags a point only by its grip (⋮⋮) so a
 swipe still scrolls the list; mouse and pen drag from the row — undo: drag the
 row on touch after a long press
