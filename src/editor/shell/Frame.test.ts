@@ -5,7 +5,7 @@
 // landmarks, the layout at 320 px) is proved by the accessibility run (tests/a11y/project.mjs).
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Frame, PAGE_NAME, SLOTS, type FrameProps } from './Frame';
 
 type Filling = Partial<Omit<FrameProps, 'help'>>;
@@ -84,4 +84,68 @@ describe('the frame, as it draws', () => {
     expect(html).toMatch(/class="[^"]*frame--left frame--right/);
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
+
+  // D332, the owner's answer of 5 Dec 2026, word for word: "Preview first, from stage 3 (Recommended)". Under about
+  // 800 px wide the preview comes first and the lists go below it; wider, the page is as before. The page's own order
+  // changes, not only where things are drawn, so reading and Tab meet what is seen in the order it is seen (1.3.2,
+  // 2.4.3). The width is asked of the browser's matchMedia, stubbed here as a window of each width would answer.
+  describe('on a narrow screen, the preview first (D332)', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+    const asked: string[] = [];
+    const windowOf = (px: number) => {
+      vi.stubGlobal('matchMedia', (query: string) => {
+        asked.push(query);
+        const min = /^\(min-width: (\d+(?:\.\d+)?)rem\)$/.exec(query);
+        return { matches: min !== null && px >= Number(min[1]) * 16, media: query,
+          addEventListener: () => undefined, removeEventListener: () => undefined };
+      });
+    };
+    const all = (): Filling => ({
+      notice: mark('notice'), outline: mark('outline'), pointsList: mark('pointsList'), preview: mark('preview'),
+      transport: mark('transport'), panels: mark('panels'), exportPanel: mark('exportPanel'), children: mark('after'),
+    });
+
+    it('under 50rem (800 px) the preview and play bar stand before the lists, in the page\'s own order', () => {
+      for (const px of [320, 700, 799]) {
+        windowOf(px);
+        const html = draw(all());
+        expect(slotsInOrder(html), `${String(px)} px`).toEqual(
+          ['notice', 'preview', 'transport', 'outline', 'pointsList', 'panels', 'exportPanel', 'after']);
+        expect(regions(html).map(({ name }) => name)).toEqual(['Preview', 'Outline', 'Points', 'Settings', 'Export']);
+        const centreFirst = '<div class="frame__column frame__column--centre">';
+        expect(html.indexOf(centreFirst)).toBeLessThan(html.indexOf('frame__column--left'));
+        expect(html).toMatch(/<main[^>]*><div class="frame__notice">/);
+      }
+      expect(asked).toContain('(min-width: 50rem)');
+    });
+
+    it('the frame\'s stylesheet moves nothing out of the page\'s order, so what is seen is what is read', () => {
+      const look = readText(new URL('frameLook.css', import.meta.url));
+      expect(look).toContain('.frame__column--centre');
+      expect(look).not.toMatch(/(^|[\s;{])order\s*:|-reverse|grid-(row|area|template-areas)\s*:/);
+      expect([...look.matchAll(/grid-column\s*:\s*([^;]+);/g)].map((m) => m[1])).toEqual(['1 / -1']);
+    });
+
+    it('from 50rem, and where no width can be asked, the page is as before: the lists, then the preview', () => {
+      const before = ['notice', 'outline', 'pointsList', 'preview', 'transport', 'panels', 'exportPanel', 'after'];
+      for (const px of [800, 1056, 1280]) {
+        windowOf(px);
+        expect(slotsInOrder(draw(all())), `${String(px)} px`).toEqual(before);
+      }
+      vi.unstubAllGlobals();
+      expect(slotsInOrder(draw(all()))).toEqual(before);
+    });
+  });
 });
+
+// Node reads the stylesheet itself, as choiceControls.test.ts does: Vitest hands a stylesheet in empty.
+const NODE_FS = 'node:fs';
+const fsModule: unknown = await import(NODE_FS);
+function readText(url: URL): string {
+  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule)) return '';
+  if (typeof fsModule.readFileSync !== 'function') return '';
+  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
+  return typeof text === 'string' ? text : '';
+}

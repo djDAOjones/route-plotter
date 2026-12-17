@@ -3516,7 +3516,10 @@ const PROJECT = {
                 // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
                 // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
-                const seven = ['Open project', 'Help', 'Close', 'Route 1 (0 points)', 'Route animation preview', 'Skip to start', 'Skip to end', 'Timeline', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
+                // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
+                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start', 'Skip to end',
+                  'Timeline', 'Route 1 (0 points)', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
                 const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
@@ -11733,6 +11736,109 @@ const PROJECT = {
           + 'with Stop 2 alone chosen in the points list and the same tree, whether it was chosen by a press on the '
           + 'canvas, a press on its row, or Down and Space from Stop 1\'s row; each time from Stop 1, whose panel differs '
           + '(DEF-88)');
+      },
+    },
+    {
+      // D332 (CORE-12 stage 7), the owner's answer of 5 Dec 2026, word for word: "Preview first, from stage 3
+      // (Recommended)". Under about 800 px wide (50rem) the preview comes first and the lists go below it; wide screens
+      // are unchanged. Frame.tsx puts the centre column first in the page's own order there, so what is seen is what is
+      // read and what Tab meets (1.3.2, 2.4.3). In the shell at 700 by 800: the Preview region ends above the Points
+      // region; the regions' headings, in the page's order, run top to bottom; Tab from the page's top meets the
+      // preview's controls (the centre column's) before any of the lists' (the left column's), each column's top to
+      // bottom. At 1280 by 800, as before: the Points region beside the preview, to its left, and Tab meets the lists
+      // first. Then the width crosses 50rem each way with focus on Route 1's row, whose column moves in the page: focus
+      // stays on it. Written by sub-chat 300's helper while the browser was not free; not yet run.
+      name: 'narrow-preview-first',
+      method: 'j-order',
+      rows: ['1.3.2', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        const reading = [], focus = [], said = [];
+        const SEEN = 'section[aria-labelledby="preview-heading"]', LISTS = 'section[aria-labelledby="points-heading"]';
+        const box = (sel) => page.locator(sel).evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return { top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left + scrollX, right: r.right + scrollX };
+        });
+        // The regions' headings in the page's order, each with its top on the page.
+        const headings = () => page.evaluate(() => [...document.querySelectorAll('main .frame__region > h2')]
+          .map((h) => ({ name: h.textContent.trim(), top: h.getBoundingClientRect().top + scrollY })));
+        // Tab from a fresh open until focus leaves the page or comes round: the column of each control met, its top.
+        const walk = async () => {
+          const met = [], seen = new Set();
+          for (let i = 0; i < 40; i++) {
+            await tab();
+            const at = await page.evaluate(() => {
+              const e = document.activeElement;
+              if (!e || e === document.body) return null;
+              const column = e.closest('.frame__column'), r = e.getBoundingClientRect();
+              const where = !column ? 'outside the columns' : column.classList.contains('frame__column--centre')
+                ? 'preview' : column.classList.contains('frame__column--left') ? 'lists' : 'panels';
+              return { where, top: r.top + scrollY };
+            });
+            if (!at) break;
+            const name = await named(page.locator(':focus'));
+            if (seen.has(name)) break;
+            seen.add(name);
+            met.push({ ...at, name });
+          }
+          return met;
+        };
+        const firstOf = (met, where) => met.findIndex((m) => m.where === where);
+        const downwards = (met, where) => met.filter((m) => m.where === where)
+          .every((m, i, all) => i === 0 || m.top >= all[i - 1].top - 1);
+        const was = page.viewportSize();
+        try {
+          await page.setViewportSize({ width: 700, height: 800 });
+          await open('shell');
+          const [seen, lists] = [await box(SEEN), await box(LISTS)];
+          if (!(seen.bottom <= lists.top + 1)) reading.push(`at 700 px the Preview region (${Math.round(seen.top)} to `
+            + `${Math.round(seen.bottom)} px) does not end above the Points region (from ${Math.round(lists.top)} px)`);
+          const narrow = await headings();
+          const names = narrow.map((h) => h.name);
+          if (names.indexOf('Preview') < 0 || names.indexOf('Preview') > names.indexOf('Points'))
+            reading.push(`at 700 px the page reads ${JSON.stringify(names)}: not Preview before Points`);
+          if (!narrow.every((h, i) => i === 0 || h.top >= narrow[i - 1].top)) reading.push('at 700 px the headings, in '
+            + `the page's order, do not run top to bottom: ${JSON.stringify(narrow.map((h) => [h.name, h.top]))}`);
+          const metNarrow = await walk();
+          const [p, l] = [firstOf(metNarrow, 'preview'), firstOf(metNarrow, 'lists')];
+          if (p < 0 || l < 0 || p > l || metNarrow.slice(l).some((m) => m.where === 'preview'))
+            focus.push(`at 700 px Tab met ${JSON.stringify(metNarrow.map((m) => `${m.name} (${m.where})`))}: not every `
+              + 'preview control before the lists');
+          for (const where of ['preview', 'lists']) if (!downwards(metNarrow, where))
+            focus.push(`at 700 px Tab met the ${where} column's controls out of their top-to-bottom order`);
+          said.push(`at 700 px the Preview region above the Points region; headings ${narrow.map((h) => h.name)
+            .join(', ')}; Tab: ${metNarrow.map((m) => m.name).join(', ')}`);
+
+          await page.setViewportSize({ width: 1280, height: 800 });
+          await open('shell');
+          const [seenWide, listsWide] = [await box(SEEN), await box(LISTS)];
+          if (!(listsWide.right <= seenWide.left + 1)) reading.push('at 1280 px the Points region does not stand to '
+            + 'the left of the Preview region, as before');
+          const metWide = await walk();
+          const [pw, lw] = [firstOf(metWide, 'preview'), firstOf(metWide, 'lists')];
+          if (pw < 0 || lw < 0 || lw > pw) focus.push(`at 1280 px Tab met ${JSON.stringify(metWide.map((m) => m.name))}`
+            + ': not the lists first, as before');
+
+          // Across 50rem each way, focus on Route 1's row: its column moves in the page, and focus stays.
+          await page.locator(ROUTE_OPTION).first().focus();
+          for (const width of [700, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            await page.waitForFunction(([a, b, w]) => {
+              const [s, l] = [document.querySelector(a), document.querySelector(b)];
+              return !!s && !!l && (w < 800) === !!(s.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING);
+            }, [SEEN, LISTS, width], { timeout: 3000 }).catch(() => focus.push(`at ${width} px the page's order did `
+              + 'not change with the width'));
+            await twoFrames(page);
+            if (!(await focusIs(page, ROUTE_OPTION))) focus.push(`crossing to ${width} px, focus left Route 1's row `
+              + `for ${await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 60) ?? 'nothing')}`);
+          }
+        } finally {
+          await page.setViewportSize(was);
+        }
+        record('1.3.2', !reading.length, reading.join('; ') || `${said.join('; ')}; at 1280 px as before, the Points `
+          + 'region to the left of the preview');
+        record('2.4.3', !focus.length, focus.join('; ') || 'under 50rem Tab meets the preview\'s controls before the '
+          + 'lists\', each column top to bottom; at 1280 px the lists first, as before; focus stays on Route 1\'s row '
+          + 'as the width crosses 50rem each way');
       },
     },
     {
