@@ -99,3 +99,10 @@ Open question: None.
   are stamped by the plan. The app's own export tests (`videoExportConcurrency`,
   `exportSizeDuringExport`, `exportMinimisation`, `noRouteExport`) wait for
   stages 2 to 4, which hold what they test.
+- 2026-12-17 — Stage 1 landed as `401d45d` (#271; Codex gpt-6-astra, round 3 of
+  7, approve, after two revisions). The two limits it named, both for stage 2 to
+  mend: `mux.ts`'s comment on `cancel` says "nothing is written", yet a file
+  cancelled while it is being finalized is still finished by mediabunny, and it
+  is `encodeVideo` that withholds it; and `mux.test.ts` checks that nothing was
+  warned before the last `cancel()`, which does warn ("Output has already been
+  finalized") into a silenced console.
