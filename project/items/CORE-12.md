@@ -88,7 +88,7 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-17
 
-Next step: None; shipped, closed in the record.
+Next step: None.
 
 Open question: None.
 
@@ -467,3 +467,7 @@ Open question: None.
   Owed and not built here: v3's "None" line colour (D308, wish CORE-13.8),
   promised with this item's line panel, now a criterion of CORE-19 on his card
   of 17 Dec 2026, "Add it to CORE-19 (Recommended)".
+- 2026-12-17 — Corrected after Codex's review of the close (#269): the line
+  above that the section covers stage 5a's controls is wrong. `## What to try`
+  gives no steps for the stop panel's Marker, Label, Pause or Reset to route;
+  CORE-19, which changes Marker, gives them.
