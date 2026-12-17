@@ -47,6 +47,15 @@ Open question: None.
 - 2026-11-19 — PLAN-7 opens Phase 7 and adds the criterion on the pull request's `## What to try` section, accessibility coverage and the published page, from what Phase 6 taught: every app merge now publishes (PUB-01), the publishing step copies the section to the live `version.json`, and v4's gate runs the accessibility run at AAA (STACK-03). Each new screen or control is declared in `tests/a11y/project.mjs` (its state, snapshot, interactions and kept functions; a journey that meets something it cannot check is extended in the same pull request) and each feature it adds or rules out is recorded in `project/a11y/coverage.json`, never the catalogue.
 - 2026-12-17 — Stage 1 landed ahead of the page that will use it:
   `src/editor/outline/` turns the project into the outline's rows, the scene,
-  its routes, their stops and bends, under v3's stable keys, and says where
-  focus goes when a row closes or leaves. Nothing on the page shows it yet;
-  stage 4 does.
+  its routes, their stops and bends, under v3's stable keys, says where focus
+  goes when a closed row hides its own, and drops a key the project no longer
+  holds. Nothing on the page shows it yet; stage 4 does.
+- 2026-12-17 — Where v3's assertions went (the architecture plan's §15, rule 1).
+  Of `v3/tests/sceneOutline.test.js`'s model tests, the four on keys and a stale
+  selection (from lines 167, 210, 250 and 266) are in `outline.test.ts`, on v4's
+  routes and points instead of v3's crowds and graphs; the key strings are the
+  same but for the kind's name, and the length bound is v3's 600,000 characters
+  at the same longest id, 256. Not ported: the projection of every v3 noun
+  (124), which v4's rows replace, and unnamed crowds (282), until v4 has crowds.
+  The tests of v3's outline on the page (from 294 on, and
+  `sceneOutlineApp.test.js`) wait for stages 4 to 6, each to say which it takes.

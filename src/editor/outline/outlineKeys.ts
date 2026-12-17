@@ -2,8 +2,8 @@
 // a kind and the ids that place a row ("route", the route's id; "point", the route's and the point's), each part
 // encoded so the colon between parts is structural: an id holding a colon or percent-like text cannot pass for another
 // tuple. A lone UTF-16 surrogate, which `encodeURIComponent` would throw on, is written `%uXXXX`; a percent sign is
-// always `%25`, so that form cannot be forged. A key holds ids only, never a name or a place, so it survives a rename, a
-// route moved and a point moved along its run (order.ts relabels lines, never points).
+// always `%25`, so that form cannot be forged. A key holds ids only, never a name or a place, so it survives a rename,
+// a route moved and a point moved along its run (order.ts relabels lines, never points).
 
 /** One part of a key, encoded: a string's characters by `encodeURIComponent`, a lone surrogate as `%uXXXX`. */
 export function encodeKeyPart(part: string | number): string {
@@ -24,7 +24,7 @@ export function encodeKeyPart(part: string | number): string {
   return encoded;
 }
 
-/** The key of the row `kind` placed by `parts`: every part encoded, joined by colons. Different tuples, different keys. */
+/** The key of the row `kind` placed by `parts`, each encoded and joined by colons. Different tuples, different keys. */
 export function outlineKey(kind: string, ...parts: readonly (string | number)[]): string {
   return [kind, ...parts].map(encodeKeyPart).join(':');
 }

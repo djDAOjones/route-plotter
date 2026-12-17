@@ -43,6 +43,19 @@ or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
 hands focus to the nearest row shown above it, and a key the project no longer
 holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
 route is chosen, as in the route list.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
+for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
+stable name; it changes for one reason, what may be in an id; its contract is
+its doc comment's two lines; a caller joins and escapes nothing; it is used by
+every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
+(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
+stands among them; one reason, what the outline lists; a caller hands in the
+project, the selection and the open keys and reads no model. Their one consumer
+is stage 4's page: they stand on cohesion, kept apart from the page so Node
+proves them, as the header says. Both are tested without the page, are smaller
+than what they hide, take no flag and are named for the outline; the names and
+the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
+shared and not copied.
 **Supersedes:** none
 **Deferred:** none
 

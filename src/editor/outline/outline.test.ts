@@ -5,6 +5,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
+import { LIMITS } from '../../core/config/limits';
 import { travelOrder } from '../../core/model/commands/order';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { moveRoute, renameStop, reorderPoint } from '../lists/commands';
@@ -23,15 +24,19 @@ function counter(prefix: string): IdSource {
 function twoRoutes(): Project {
   const ids = counter('n');
   const scene = newScene(ids);
-  const named = (id: string, x: number, kind: 'stop' | 'bend' = 'stop') => ({ ...newPoint(ids, { x, y: 0.25, kind }), id });
-  const points = [named('X', 0.9), named('E', 0.123456), named('D', 0.4), named('C', 0.3, 'bend'), named('B', 0.2), named('A', 0.1)];
+  const named = (id: string, x: number, kind: 'stop' | 'bend' = 'stop') =>
+    ({ ...newPoint(ids, { x, y: 0.25, kind }), id });
+  const market = { ...named('D', 0.4), label: ' Market ', pauseMs: 1500 };
+  const [e, c] = [named('E', 0.123456), named('C', 0.3, 'bend')];
+  const points = [named('X', 0.9), e, market, c, named('B', 0.2), named('A', 0.1)];
   const lines = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['B', 'E']].map(([from = '', to = '']) => newLine(ids, from, to));
-  const first = { ...newRoute(ids), id: 'R1', points: points.map((p) => (p.id === 'D' ? { ...p, label: ' Market ', pauseMs: 1500 } : p)), lines, leadStart: 'A' };
+  const first = { ...newRoute(ids), id: 'R1', points, lines, leadStart: 'A' };
   const second = { ...newRoute(ids), id: 'R2' };
   return { scene: { ...scene, routes: [first, second] }, images: [] };
 }
 
-const allOpen = (project: Project) => new Set([SCENE_KEY, ...project.scene.routes.map((r) => outlineKey('route', r.id))]);
+const allOpen = (project: Project) =>
+  new Set([SCENE_KEY, ...project.scene.routes.map((r) => outlineKey('route', r.id))]);
 const keysOf = (rows: readonly OutlineRow[]) => rows.map((row) => row.key);
 
 describe('the keys (v3 sceneSemantics.js 44 to 66)', () => {
@@ -59,16 +64,19 @@ describe('the keys (v3 sceneSemantics.js 44 to 66)', () => {
     expect(encodeKeyPart(3)).toBe('3');
   });
 
-  // v3/tests/sceneOutline.test.js 250: the keys of a long route stay distinct and bounded.
-  it('bounds the keys of 2,000 points with a 64-character route id', () => {
+  // v3/tests/sceneOutline.test.js 250: at the longest id a project may hold, 256 characters in v3 and v4 alike.
+  it('keeps the keys of 2,000 points distinct and bounded at the longest route id', () => {
     const ids = counter('p');
-    const routeId = 'r'.repeat(64);
-    const points = Array.from({ length: 2000 }, (_, i) => ({ ...newPoint(ids, { x: i / 1999, y: 0.5, kind: 'bend' }), id: `point-${String(i)}` }));
-    const project: Project = { scene: { ...newScene(ids), routes: [{ ...newRoute(ids), id: routeId, points }] }, images: [] };
+    const routeId = 'r'.repeat(LIMITS.idLength);
+    const points = Array.from({ length: 2000 }, (_, i) => (
+      { ...newPoint(ids, { x: i / 1999, y: 0.5, kind: 'bend' }), id: `point-${String(i)}` }
+    ));
+    const route = { ...newRoute(ids), id: routeId, points };
+    const project: Project = { scene: { ...newScene(ids), routes: [route] }, images: [] };
     const keys = keysOf(outlineRows(project, NOTHING_SELECTED, allOpen(project))).slice(2);
     expect(new Set(keys).size).toBe(2000);
     expect(keys.at(-1)).toBe(outlineKey('point', routeId, 'point-1999'));
-    expect(keys.reduce((total, key) => total + key.length, 0)).toBeLessThan(200000);
+    expect(keys.reduce((total, key) => total + key.length, 0)).toBeLessThan(600000);
   });
 
   // v3/tests/sceneOutline.test.js 266.
@@ -101,7 +109,8 @@ describe('the rows', () => {
     expect(rows.map((row) => row.name).slice(2, 5)).toEqual(['Stop 1', 'Stop 2', 'Bend 3']);
     expect(rows.find((row) => row.pointId === 'D')?.name).toBe('Stop 4, Market');
     expect(rows.map((row) => row.level)).toEqual([1, 2, 3, 3, 3, 3, 3, 3, 2]);
-    expect(rows.map((row) => row.parent)).toEqual([null, SCENE_KEY, ...Array<string>(6).fill(outlineKey('route', 'R1')), SCENE_KEY]);
+    const underR1 = Array<string>(6).fill(outlineKey('route', 'R1'));
+    expect(rows.map((row) => row.parent)).toEqual([null, SCENE_KEY, ...underR1, SCENE_KEY]);
   });
 
   it('gives each row its place in its set, for the tree to say "3 of 6"', () => {
@@ -198,8 +207,9 @@ describe('keys as a property', () => {
     });
     fc.assert(
       fc.property(aProject, fc.nat(), fc.string({ maxLength: 8 }), (project, pick, label) => {
+        const said = (row: OutlineRow) => `${row.kind}/${row.routeId ?? ''}/${row.pointId ?? ''}`;
         const byKey = (p: Project) =>
-          new Map(outlineRows(p, NOTHING_SELECTED, allOpen(p)).map((row) => [row.key, `${row.kind}/${row.routeId ?? ''}/${row.pointId ?? ''}`]));
+          new Map(outlineRows(p, NOTHING_SELECTED, allOpen(p)).map((row) => [row.key, said(row)]));
         const before = byKey(project);
         expect(before.size).toBe(outlineRows(project, NOTHING_SELECTED, allOpen(project)).length);
         const store = createStore({ project, nextId: counter('new') });
