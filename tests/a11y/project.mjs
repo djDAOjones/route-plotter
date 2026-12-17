@@ -2669,7 +2669,9 @@ const POINTER_ON = (fn) => {
     for (const [e, style, inert] of kept) { e.setAttribute('style', style ?? ''); if (style === null) e.removeAttribute('style'); if (inert !== null) e.setAttribute('inert', inert); }
   }
 };
-const panelSeen = (page, ids) => page.evaluate(([all, on]) => {
+// The page's finite animations end first: More reopened while it is still closing keeps its content clipped for half of
+// Carbon's 110 ms, so a look taken then, on a busy machine, finds its controls covered (GATE-08).
+const panelSeen = (page, ids) => animationsDone(page).then(() => page.evaluate(([all, on]) => {
   const pointerOn = new Function(`return (${on})`)();
   const tag = (h) => (!h ? 'nothing' : h.id ? `#${h.id}` : `${h.tagName.toLowerCase()}${typeof h.className === 'string' && h.className.trim() ? `.${h.className.trim().split(/\s+/)[0]}` : ''}`);
   const bad = [];
@@ -2717,7 +2719,7 @@ const panelSeen = (page, ids) => page.evaluate(([all, on]) => {
     }
   }
   return bad;
-}, [ids, POINTER_ON.toString()]);
+}, [ids, POINTER_ON.toString()]));
 // For a state whose keeps cannot take a function of their own (time): the controls seen, or throws.
 const panelSeenOk = async (page, ids) => { const bad = await panelSeen(page, ids); if (bad.length) throw new Error(bad.join('; ')); return true; };
 const SWITCH_PIXELS = async ([png, word]) => {

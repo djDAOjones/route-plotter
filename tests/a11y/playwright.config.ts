@@ -20,9 +20,10 @@ const declared: { name: string; stands: string }[] = process.env.A11Y_PROJECTS ?
 // they run in the standard Chromium project alone; the engines' re-runs and touch leave them out.
 const PLANTS = ['plants.spec.ts'];
 // GATE-07: the gate's own run (Chromium alone, and its planted faults) takes six tests at once away from GitHub, each
-// test in its own worker's page, the 60 s limit as it was. GitHub's machine sets CI and keeps one at a time until six
-// is tried there; the extended and sample runs, whose engines and timings were not tried, keep one too.
-const AT_ONCE = process.env.CI || process.env.A11Y_PROJECTS || process.env.A11Y_SAMPLE ? 1 : 6;
+// test in its own worker's page, the 60 s limit as it was. GATE-08: GitHub's machine, which sets CI, takes four, the
+// number tried there; the extended and sample runs, whose engines and timings were not tried, keep one.
+const ONE_AT_A_TIME = process.env.A11Y_PROJECTS || process.env.A11Y_SAMPLE;
+const AT_ONCE = ONE_AT_A_TIME ? 1 : process.env.CI ? 4 : 6;
 const projects = declared.map((p) => (p.name === 'touch'
   ? { name: 'touch', testMatch: ['adaptation.spec.ts', 'journeys.spec.ts'], use: { ...devices['Pixel 7'], browserName: 'chromium' as const } }
   : p.name === 'firefox'

@@ -180,7 +180,7 @@
 - CORE-09.10 — v4 never opened in two real tabs — (from: CORE-09, 2026-12-17)
 - CORE-12.64 — Panels fixture: unoffered values — (from: CORE-12, 2026-12-17)
 - CORE-12.65 — Rename draft untested at breakpoint — (from: CORE-12, 2026-12-17)
-- GATE-07.1 — Try six browser tests on GitHub — (from: GATE-07, 2026-12-17)
 - GATE-07.2 — Item files name missing paths — (from: GATE-07, 2026-12-17)
 - GATE-07.3 — Always, app digest over length — (from: GATE-07, 2026-12-17)
 - GATE-07.4 — Archive decisions down to 45 — (from: GATE-07, 2026-12-17)
+- GATE-08.1 — Split the two slowest browser tests — (from: GATE-08, 2026-12-17)
