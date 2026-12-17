@@ -235,7 +235,12 @@ export async function measures({ root = ROOT, gateSeconds } = {}) {
       return `${cycles.length} cycles; ${crossings.length} edges the layer rules forbid${list([...cycles, ...crossings])}`;
     }),
     M4: await take('M4', () => { const found = sharedThis(root); return `${found.length}${list(found)}`; }),
-    M5: 'not yet: v4 has no route until CORE-06 and CORE-12, which add the count to the Playwright suite',
+    // M5 by the owner's answer, 17 Dec, "Show both figures (Recommended)": counted v3's way v4 is about 50, so 15 alone
+    // beside v3's 43 would claim a drop not measured alike. Counted by hand on the published page, not by this script.
+    M5: '15 counted as v4 counts M5 (route settings: Line 4 and Lead 6; stop settings 5); about 50 '
+      + "counted v3's way (both side columns, each colour swatch counted, Export's 3 left out); both on preview 42 "
+      + "(stage 5b), two stops, the second selected. Stage 6's two Move point buttons, not on that page, are not yet "
+      + 'in the 50; both figures to be counted again on the built page',
     M6: await take('M6', async () => {
       const words = await interfaceWords(root);
       return `${words.retired.length} retired words in ${words.strings} interface strings${list(words.retired)}`;
