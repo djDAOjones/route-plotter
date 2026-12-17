@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-16T13:05:28Z",
- "commit": "ac1e33e",
+ "asOf": "2026-12-17T03:00:36Z",
+ "commit": "76f12b7",
  "summary": {
   "v4Items": 49,
   "v4Done": 30,
@@ -1152,12 +1152,12 @@
      "done": null,
      "since": "2026-11-18",
      "criteria": {
-      "met": 0,
+      "met": 1,
       "total": 10,
       "shown": [
        {
         "text": "The points list selects and reorders by drag and keyboard; the scene's route list reorders by drag and keyboard and sets the drawing order (INTAKE.2's reorder).",
-        "met": false
+        "met": true
        },
        {
         "text": "The route panel's Line and Lead sections, the stop panel's Marker, Label and Pause sections and the scene panel's Background, Timing and Export sections are the core modules' `editor/` parts, listed in src/features/catalogue.editor.ts.",
@@ -1186,7 +1186,7 @@
       }
      },
      "stages": {
-      "built": 5,
+      "built": 6,
       "total": 7,
       "list": [
        {
@@ -1211,7 +1211,7 @@
        },
        {
         "text": "Stage 6: reordering points along their route",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 7: the close: control count, end-to-end checks, records",
