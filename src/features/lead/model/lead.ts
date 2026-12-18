@@ -8,6 +8,7 @@
 import { LEAD_SETTINGS, LINE_SETTINGS } from '../../../core/config/settings';
 import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
+import { HIDDEN_LINE } from '../../../core/model/scene';
 import type { Values } from '../../../core/schema/field';
 import type { Timeline } from '../../../core/timing/timeline';
 import { type HeadLook, lookOf } from './presets';
@@ -133,7 +134,19 @@ function colourOf(settings: Settings, route: RouteInput<Settings>['route'], head
   const { timeline, shape } = route;
   const lineId = head.lineId ?? timeline.lines.find((each) => each.from === timeline.start)?.lineId ?? null;
   const own = shape.lines.find((line) => line.id === lineId)?.colour ?? null;
-  return own ?? settings.lineColour;
+  // A hidden stretch has no colour to take (CORE-13.8): a head shown beside one takes the route's.
+  return own === null || own === HIDDEN_LINE ? settings.lineColour : own;
+}
+
+/**
+ * Whether a head shows by the stretch it is on, as v3's head vanished along a "None" stretch (CORE-13.8, D308): along a
+ * line, that line; resting at a point, the line it leaves by, at the route's end the line it came along.
+ */
+function shownBy(route: RouteInput<Settings>['route'], head: LeadHead): boolean {
+  const { timeline, shape } = route;
+  const leaving = head.pointId === null ? undefined : timeline.lines.find((each) => each.from === head.pointId);
+  const lineId = leaving?.lineId ?? head.lineId;
+  return lineId === null || shape.lines.find((line) => line.id === lineId)?.colour !== HIDDEN_LINE;
 }
 
 /** The module's evaluation, once a route a frame: the lead's heads now, once it has set off and while shown. */
@@ -144,7 +157,7 @@ function evaluate({ settings, route, lead }: RouteInput<Settings>): Evaluation<L
   const setOff = [...lead.progress.values()].some((share) => share > 0);
   if (!settings.visible || !setOff) return { ok: true, value: { look, heads: [] } };
   const total = timeline.lines.reduce((sum, each) => sum + (timeline.shapes.get(each.lineId)?.lengthWidths ?? 0), 0);
-  const heads = lead.heads.map((head) => ({
+  const heads = lead.heads.filter((head) => shownBy(route, head)).map((head) => ({
     at: head.at,
     main: head === lead.main,
     heading: headingOf(timeline, head, lead, total),

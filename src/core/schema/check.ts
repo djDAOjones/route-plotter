@@ -75,7 +75,7 @@ function accepts(field: Field): string {
     case 'choice':
       return `one of ${field.choices.join(', ')}`;
     case 'colour':
-      return 'a colour written #rrggbb';
+      return field.none === true ? 'a colour written #rrggbb, or none' : 'a colour written #rrggbb';
     case 'text':
       return `text of at most ${field.maxLength} characters`;
     case 'id':

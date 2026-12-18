@@ -57,6 +57,7 @@ import type { Frame } from '../../../adapters/render/layers';
 import { own, plusHandle, unitAt, wayArrow, type Overlay, type Place, type Screen } from '../../../adapters/render/overlays';
 import { pointAt } from '../../../core/geometry/path';
 import type { ImagePoint } from '../../../core/geometry/units';
+import { HIDDEN_LINE } from '../../../core/model/scene';
 import { lineStyleOf } from '../model/line';
 import { DASHES, lineWidthOf } from './line';
 
@@ -180,9 +181,11 @@ function stretchOf(hovered: HoveredLine, frame: Frame, screen: Screen, unit: num
   const route = screen.routes.get(hovered.routeId);
   const samples = route?.timeline.shapes.get(hovered.lineId)?.samples;
   if (route === undefined || samples === undefined) return null;
-  const hidden = route.settings.line.appearance === 'hidden';
+  const line = route.shape.lines.find((each) => each.id === hovered.lineId);
+  // A stretch hidden alone (CORE-13.8) is found as a hidden route's line is: in the guide's look.
+  const hidden = route.settings.line.appearance === 'hidden' || line?.colour === HIDDEN_LINE;
   // The line's own look over the route's, as its layer draws it (CORE-13); a hidden line's guide keeps the route's colour.
-  const style = lineStyleOf(route.settings.line, route.shape.lines.find((line) => line.id === hovered.lineId));
+  const style = lineStyleOf(route.settings.line, line);
   // The line's floor in the editor's preview (./line.ts, FINDING-272) holds here too, so the redraw is the line as drawn.
   const width = hidden ? GUIDE.width * unit : lineWidthOf(frame, style.width, screen.zoom) * screen.zoom;
   const look: Look = hidden

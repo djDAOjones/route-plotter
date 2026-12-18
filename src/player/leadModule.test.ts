@@ -5,7 +5,7 @@ import type { Frame } from '../adapters/render/layers';
 import { Recorder } from '../adapters/render/recorder';
 import { pointAt } from '../core/geometry/path';
 import type { ImagePoint } from '../core/geometry/units';
-import { newLine, newPoint, newRoute, newScene, type Route } from '../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newRoute, newScene, type Route } from '../core/model/scene';
 import { composeTimeline, leadAt } from '../core/timing/timeline';
 import { CATALOGUE, type Catalogue } from '../features/catalogue';
 import { compose } from './compose';
@@ -41,7 +41,12 @@ interface Look {
 }
 interface LeadDrawing {
   readonly look: Look;
-  readonly heads: readonly { readonly at: ImagePoint; readonly main: boolean; readonly heading: Heading }[];
+  readonly heads: readonly {
+    readonly at: ImagePoint;
+    readonly main: boolean;
+    readonly heading: Heading;
+    readonly colour: string | null;
+  }[];
 }
 
 /** Stops at (x, y), each with its pause, joined by `pairs` of indices from stop 0, walked in 10 s by total time. */
@@ -351,4 +356,56 @@ test('the same moment at two clock times draws the same heads, with no clock or 
   vi.spyOn(Math, 'random').mockImplementation(refuse('Math.random'));
   expect(evaluated(route, 3_000).heads).toHaveLength(1);
   expect(framed(route, 3_000).entries).toEqual(first);
+});
+
+/** `straight` with its lines at these indices hidden (v3's "None" colour, CORE-13.8), its lead as given. */
+function hiding(hidden: readonly number[], settings: Partial<Lead> = {}): Route {
+  const route = straight();
+  const lines = route.lines.map((each, i) => (hidden.includes(i) ? { ...each, colour: HIDDEN_LINE } : each));
+  return { ...route, lines, settings: { ...route.settings, lead: { ...route.settings.lead, ...settings } } };
+}
+
+// CORE-13.8 (v3's "None"): a head resting at a stop shows by the line it leaves by; at the end, by the one it came by.
+test('CORE-13.8: no head along a hidden line; one resting shows by the line it leaves by, at the end its last', () => {
+  const { timeline } = evaluated(straight(), 0);
+  const [ab, bc] = timeline.lines;
+  if (ab === undefined || bc === undefined) throw new Error('two walked lines');
+  const along = (line: typeof ab) => (line.departMs + line.arriveMs) / 2;
+  const paused = ab.arriveMs + 500;
+  const at = (route: Route, ms: number) => evaluated(route, ms).heads.map((head) => head.at);
+  // a → b hidden: none along it; paused at b, leaving by the shown b → c, the head shows; on to the end.
+  expect(at(hiding([0]), along(ab))).toEqual([]);
+  expect(at(hiding([0]), paused)).toEqual([{ x: 0.5, y: 0.5 }]);
+  expect(at(hiding([0]), along(bc))).toHaveLength(1);
+  expect(at(hiding([0]), timeline.endMs)).toEqual([{ x: 0.9, y: 0.5 }]);
+  // b → c hidden: a head along a → b; paused at b, leaving by the hidden line, none; none along it or at the end.
+  expect(at(hiding([1]), along(ab))).toHaveLength(1);
+  expect(at(hiding([1]), paused)).toEqual([]);
+  expect(at(hiding([1]), along(bc))).toEqual([]);
+  expect(at(hiding([1]), timeline.endMs)).toEqual([]);
+  // The camera still follows the lead, drawn or not.
+  expect(evaluated(hiding([0, 1]), along(ab)).at).toEqual(evaluated(straight(), along(ab)).at);
+});
+
+test('CORE-13.8: a head in the line’s colour, resting after a hidden line, takes the route’s, never `none`', () => {
+  const route = hiding([0], { headColourFrom: 'line' });
+  const { timeline } = evaluated(route, 0);
+  const [ab] = timeline.lines;
+  if (ab === undefined) throw new Error('a walked line');
+  const [head, ...more] = evaluated(route, ab.arriveMs + 500).heads;
+  expect(more).toEqual([]);
+  expect(head?.colour).toBe(route.settings.line.colour);
+});
+
+test('CORE-13.8: a hidden two-way line walked against the way it was drawn carries no head', () => {
+  const route = straight();
+  const [first, ...rest] = route.lines;
+  if (first === undefined) throw new Error('a line');
+  const backward = { ...first, from: first.to, to: first.from, direction: 'both ways' as const, colour: HIDDEN_LINE };
+  const lines = [backward, ...rest];
+  const { timeline } = evaluated({ ...route, lines }, 0);
+  const [ab] = timeline.lines;
+  if (ab === undefined) throw new Error('a walked line');
+  expect(ab.from).toBe(route.leadStart);
+  expect(evaluated({ ...route, lines }, (ab.departMs + ab.arriveMs) / 2).heads).toEqual([]);
 });

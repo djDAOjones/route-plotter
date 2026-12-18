@@ -7,7 +7,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../config/limits';
 import { check } from '../schema/check';
-import { defaultsOf, type Field, type Fields } from '../schema/field';
+import { defaultsOf, NO_COLOUR, type Field, type Fields } from '../schema/field';
 import { LINE_FIELDS, POINT_FIELDS, ROUTE_FIELDS, SCENE, checkScene, newScene } from './scene';
 
 const RUNS = 100;
@@ -38,7 +38,10 @@ function valueOf(field: Field): fc.Arbitrary<unknown> | null {
     case 'choice':
       return fc.constantFrom(...field.choices);
     case 'colour':
-      return colourOf;
+      // A line's own colour may be v3's "None" (CORE-13.8): drawn now and then where the field takes it.
+      return field.none === true
+        ? fc.oneof({ arbitrary: colourOf, weight: 4 }, { arbitrary: fc.constant(NO_COLOUR), weight: 1 })
+        : colourOf;
     case 'text':
       return textOf(field.maxLength);
     case 'group':

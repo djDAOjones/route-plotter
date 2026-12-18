@@ -17,9 +17,11 @@ import fc from 'fast-check';
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../../core/config/limits';
-import { LINE_FIELDS, POINT_FIELDS, ROUTE_FIELDS, SCENE, checkScene, newLine, newPoint, newRoute, newScene } from '../../core/model/scene';
+import {
+  HIDDEN_LINE, LINE_FIELDS, POINT_FIELDS, ROUTE_FIELDS, SCENE, checkScene, newLine, newPoint, newRoute, newScene,
+} from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
-import type { Field, Fields } from '../../core/schema/field';
+import { NO_COLOUR, type Field, type Fields } from '../../core/schema/field';
 import { decodeHeader, jpeg, png, webpLossy } from './fixtures';
 import type { Project } from './format';
 import { openProject } from './open';
@@ -68,7 +70,10 @@ function valueOf(field: Field, pictures: boolean): fc.Arbitrary<unknown> | null 
     case 'choice':
       return fc.constantFrom(...field.choices);
     case 'colour':
-      return colourOf;
+      // A line's own colour may be v3's "None" (CORE-13.8): drawn now and then where the field takes it.
+      return field.none === true
+        ? fc.oneof({ arbitrary: colourOf, weight: 4 }, { arbitrary: fc.constant(NO_COLOUR), weight: 1 })
+        : colourOf;
     case 'text':
       return textOf(field.maxLength);
     case 'group':
@@ -200,6 +205,7 @@ describe('Save and Open’s properties', () => {
             if (route.settings.markers.style !== 'dot') reached.add('route style');
             if (route.settings.markers.picture === HELD_PICTURE) reached.add('route picture');
             if (route.settings.markers.colourFrom === 'line') reached.add('route colourFrom line');
+            if (route.lines.some((line) => line.colour === HIDDEN_LINE)) reached.add('hidden line');
             for (const point of route.points) {
               for (const name of STOP_MARKER_FIELDS) if (point[name] !== null) reached.add(name);
               for (const name of STOP_LABEL_FIELDS) if (point[name] !== null) reached.add(name);
@@ -216,9 +222,12 @@ describe('Save and Open’s properties', () => {
     expect(drawn.withPictures).toBeGreaterThan(0);
     expect(drawn.withoutPictures).toBeGreaterThan(0);
     // Each stop's own marker and label field is drawn set, its picture as one the project holds, the route's style drawn,
-    // and stage 7's route picture and line colour drawn.
+    // stage 7's route picture and line colour drawn, and a hidden line (CORE-13.8).
     expect([...reached].sort()).toEqual(
-      [...STOP_MARKER_FIELDS, ...STOP_LABEL_FIELDS, 'held picture', 'route style', 'route picture', 'route colourFrom line'].sort(),
+      [
+        ...STOP_MARKER_FIELDS, ...STOP_LABEL_FIELDS,
+        'held picture', 'route style', 'route picture', 'route colourFrom line', 'hidden line',
+      ].sort(),
     );
   }, 60_000);
 

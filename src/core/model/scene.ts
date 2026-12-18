@@ -24,6 +24,7 @@ import {
   group,
   id,
   list,
+  NO_COLOUR,
   number,
   optional,
   reference,
@@ -149,6 +150,9 @@ export const POINT_FIELDS = {
   }),
 };
 
+/** A line's own colour that hides it (v3's "None" colour, CORE-13.8, D308): drawn as nothing, timed as before. */
+export const HIDDEN_LINE = NO_COLOUR;
+
 export const LINE_FIELDS = {
   id: idOf('line'),
   from: onRoute('The point the line leaves.'),
@@ -169,9 +173,11 @@ export const LINE_FIELDS = {
   // CORE-13: v3's per-leg look (v3/src/models/Waypoint.js:37–39, segmentColor, segmentWidth, segmentStyle). Each holds
   // the route's own declaration (LINE_SETTINGS), so its range, words and check are the route's; empty (null) means the
   // route's value, so a new line draws as the route does (D291, D292).
+  // CORE-13.8 (D308): a line's own colour may also be `none` (HIDDEN_LINE), v3's "None", which hides that line alone;
+  // the route's own colour may not.
   colour: optional({
-    of: LINE_SETTINGS.colour,
-    description: 'The line’s own colour; empty, it is drawn in the route’s.',
+    of: { ...LINE_SETTINGS.colour, none: true },
+    description: 'The line’s own colour, or none to hide the line; empty, it is drawn in the route’s.',
   }),
   width: optional({
     of: LINE_SETTINGS.thickness,

@@ -7,7 +7,7 @@ import { unitAt, type Overlay, type Screen } from '../adapters/render/overlays';
 import { Recorder } from '../adapters/render/recorder';
 import { pointAt } from '../core/geometry/path';
 import type { View } from '../core/feature/contract';
-import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
 import { CATALOGUE, type Catalogue, type SceneFeature } from '../features/catalogue';
 import { OVERLAY_MAKERS } from '../features/catalogue.editor';
 import { compose, type FrameRequest } from './compose';
@@ -292,6 +292,29 @@ test('D208: over its glow the hovered stretch is redrawn whole as its own line: 
   const scene = sceneOf(['whole']);
   expect(strokes(both(scene, viewing, scene.routes, { hovered: null }).added)).toEqual([]);
   expect(strokes(both(scene, viewing).added)).toEqual([]);
+});
+
+test('CORE-13.8: a hidden stretch hovered glows round the guide’s look, redrawn in it in the route’s colour', () => {
+  const plain = sceneOf(['whole']);
+  const scene: Scene = {
+    ...plain,
+    routes: plain.routes.map((route) => ({
+      ...route,
+      lines: route.lines.map((line, i) => (i === 1 ? { ...line, colour: HIDDEN_LINE } : line)),
+    })),
+  };
+  for (const [name, viewing] of Object.entries(VIEWINGS)) {
+    const unit = unitAt(viewing.zoom);
+    const { added } = both(scene, viewing, scene.routes, { hovered: hover(scene) });
+    const [white, accent, again, ...more] = strokes(added);
+    expect(more, name).toEqual([]);
+    expect(widthOf(white), name).toBeCloseTo((2 + 9) * unit, 6);
+    expect(widthOf(accent), name).toBeCloseTo((2 + 4) * unit, 6);
+    expect(widthOf(again), name).toBeCloseTo(2 * unit, 6);
+    expect(again, name).toContain('lineDash=');
+    expect(again, name).toContain(scene.routes[0]?.settings.line.colour ?? 'no colour');
+    expect(again, name).not.toContain(HIDDEN_LINE);
+  }
 });
 
 test('CORE-13: the hovered stretch is redrawn in the look its layer draws it with, its own colour, width and dash over the route’s', () => {

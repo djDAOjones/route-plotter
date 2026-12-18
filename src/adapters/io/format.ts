@@ -4,7 +4,9 @@
 // never a second list of its fields) and the images. So a field the core declares is saved and checked at open with no
 // change here. Until v4.0 is declared, each preview opens only its own `version` (PLAN-7): raise FORMAT_VERSION whenever
 // what project.json may hold changes, the scene's declarations included. A range narrowed with its saved values lowered
-// at open (lower.ts, CORE-19) is no such change: every file that opened before still opens.
+// at open (lower.ts, CORE-19) is no such change: every file that opened before still opens. Nor is a line's own colour
+// taking `none`, which hides it (CORE-13.8, D308): a file saved before opens unchanged, and an older preview refuses a
+// file holding a hidden line by its colour check, so the version stays 2.
 import { LIMITS } from '../../core/config/limits';
 import { SCENE } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';

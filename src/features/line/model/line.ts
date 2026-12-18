@@ -11,7 +11,7 @@ import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/fe
 import { item } from '../../../core/geometry/item';
 import { pointAt } from '../../../core/geometry/path';
 import type { ImagePoint } from '../../../core/geometry/units';
-import type { Route } from '../../../core/model/scene';
+import { HIDDEN_LINE, type Route } from '../../../core/model/scene';
 import type { Values } from '../../../core/schema/field';
 import type { Part } from '../../../core/timing/sceneLength';
 import { leadAt, type Timeline } from '../../../core/timing/timeline';
@@ -217,10 +217,11 @@ const routeStyleOf = ({ colour, thickness, dash }: Settings): LineStyle => ({ co
 
 /**
  * A line's style (D135, CORE-13): field by field, the line's own colour, width or dash where it holds one, the route's
- * where that field is empty (null), so a line with none set draws as the route does.
+ * where that field is empty (null), so a line with none set draws as the route does. A hidden line (HIDDEN_LINE,
+ * CORE-13.8) is never stroked; its colour reads as the route's, so `none` is never a paint colour.
  */
 const styleOf = (route: LineStyle, own: OwnLook | undefined): LineStyle => ({
-  colour: own?.colour ?? route.colour,
+  colour: own?.colour === HIDDEN_LINE ? route.colour : (own?.colour ?? route.colour),
   width: own?.width ?? route.width,
   dash: own?.dash ?? route.dash,
 });
@@ -261,7 +262,8 @@ function evaluate({ settings, route, lead, timeMs }: RouteInput<Settings>): Eval
   const strokes: { points: ImagePoint[]; style: LineStyle }[] = [];
   for (const lineId of order) {
     const shape = timeline.shapes.get(lineId);
-    if (shape === undefined) continue;
+    // A hidden line (v3's "None" colour, CORE-13.8) draws nothing in any appearance, its trail included.
+    if (shape === undefined || looks.get(lineId)?.colour === HIDDEN_LINE) continue;
     // A line the lead never walks has no progress of its own: `leftOut` gives it one (D273 part 2).
     const [from, to] = shown(lead.progress.get(lineId) ?? leftOut(lineId), lineId);
     const points = between(shape.samples, from, to);
