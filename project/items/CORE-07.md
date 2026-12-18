@@ -59,3 +59,10 @@ Open question: None.
   (124), which v4's rows replace, and unnamed crowds (282), until v4 has crowds.
   The tests of v3's outline on the page (from 294 on, and
   `sceneOutlineApp.test.js`) wait for stages 4 to 6, each to say which it takes.
+- 2026-12-18 — Codex gpt-6-astra's named limits on stage 1 (`ef8ada4`, #273),
+  written here by CORE-08's stage 2: `outline.test.ts:44` ports v3's colon and
+  surrogate keys without v3's assertions at the projection level, on keys and
+  selection, and the note on v3's assertions above did not say so; this item
+  named `PLAN-LEAD-core-07-stages.md`, which lies in the lane, outside the
+  repository; and the landing message's Standards line left the rule on a
+  purpose comment for every export unstated, though each export has one.
