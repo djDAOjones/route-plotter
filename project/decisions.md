@@ -39,7 +39,11 @@ six, the Mac's, was not. The extended and sample runs keep one. This entry
 replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
 `tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
 house conventions, 80 characters for Markdown and 120 for code.
-**Supersedes:** none
+**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
+tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
+`AT_ONCE` in `tests/a11y/playwright.config.ts`.
+**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
+once on the Mac
 **Deferred:** none
 
 ## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name

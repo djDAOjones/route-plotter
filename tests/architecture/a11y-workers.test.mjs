@@ -42,5 +42,7 @@ describe("the accessibility run's tests at once (GATE-07, GATE-08)", () => {
     assert.deepEqual(configured({ A11Y_PROJECTS: JSON.stringify([{ name: 'firefox', stands: 'engines' }]) }), ONE);
     assert.deepEqual(configured({ A11Y_SAMPLE: 'probe' }), ONE);
     assert.deepEqual(configured({ CI: 'true', A11Y_SAMPLE: 'probe' }), ONE);
+    const engines = JSON.stringify([{ name: 'firefox', stands: 'engines' }]);
+    assert.deepEqual(configured({ CI: 'true', A11Y_PROJECTS: engines }), ONE);
   });
 });

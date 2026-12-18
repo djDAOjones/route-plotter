@@ -59,3 +59,12 @@ Open question: None.
   "journey: route-order-by-pointer", stand within about 6 s of the 60 s limit,
   at one as at four. New controls could push either over; they are to be split
   first (wish GATE-08.1).
+- 2026-12-17 — Codex gpt-6-astra, round 1 of #272: approve, and the floor
+  crossed, as it changes how GitHub's CI runs; so the owner's word lands it, by
+  card at 00:51 UTC on 18 Dec 2026: "Lead merges it after CORE-07 lands
+  (Recommended)". Its six limits: a test of CI with the extended run (added
+  here); the Supersedes line (now GATE-07's entry); GATE-07.A1's undo by `CI=1`,
+  which now gives four (said in GATE-08.A1); the reproduction of the animation
+  fault, kept in the lane outside the repository, so not checkable from it; the
+  gate still over the profile's ten minutes (wish CORE-12.1); and the checker's
+  warnings left without a follow-up named in the Verify line (wish TRIAL-01.7).
