@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-17T18:44:24Z",
- "commit": "46e36ae",
+ "asOf": "2026-12-17T22:40:09Z",
+ "commit": "401d45d",
  "summary": {
   "v4Items": 51,
   "v4Done": 33,
-  "v4InProgress": 0,
+  "v4InProgress": 1,
   "v4SignOff": 4,
-  "v4ToDo": 14,
+  "v4ToDo": 13,
   "shipped": 104,
   "open": 22
  },
@@ -1380,7 +1380,7 @@
     {
      "id": "CORE-08",
      "name": "Video export, end to end",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1409,7 +1409,36 @@
        "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 1,
+      "total": 6,
+      "list": [
+       {
+        "text": "Stage 1: the frame plan and the encoder, nothing on the page",
+        "built": true
+       },
+       {
+        "text": "Stage 2: a frozen scene into frames, nothing on the page",
+        "built": false
+       },
+       {
+        "text": "Stage 3: Export video on the page",
+        "built": false
+       },
+       {
+        "text": "Stage 4: aspect presets and what to include",
+        "built": false
+       },
+       {
+        "text": "Stage 5: Save project, if the owner places it here",
+        "built": false
+       },
+       {
+        "text": "Stage 6: the close: one scripted run to export, held lines, records",
+        "built": false
+       }
+      ]
+     }
     },
     {
      "id": "CORE-10",
