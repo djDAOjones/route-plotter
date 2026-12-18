@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-17T22:40:09Z",
- "commit": "401d45d",
+ "asOf": "2026-12-18T01:21:58Z",
+ "commit": "ef8ada4",
  "summary": {
   "v4Items": 51,
   "v4Done": 33,
-  "v4InProgress": 1,
+  "v4InProgress": 2,
   "v4SignOff": 4,
-  "v4ToDo": 13,
+  "v4ToDo": 12,
   "shipped": 104,
   "open": 22
  },
@@ -1350,7 +1350,7 @@
     {
      "id": "CORE-07",
      "name": "The scene outline",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1375,7 +1375,40 @@
        "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 1,
+      "total": 7,
+      "list": [
+       {
+        "text": "Stage 1: the outline's model: v3's keys and the rows, nothing on the page",
+        "built": true
+       },
+       {
+        "text": "Stage 2: Save project",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the canvas works on the chosen route",
+        "built": false
+       },
+       {
+        "text": "Stage 4: the outline on the page: read and choose",
+        "built": false
+       },
+       {
+        "text": "Stage 5: add, move and delete from the outline",
+        "built": false
+       },
+       {
+        "text": "Stage 6: a stop's settings and lines from the outline",
+        "built": false
+       },
+       {
+        "text": "Stage 7: the close: one keyboard journey to export, evidence, records",
+        "built": false
+       }
+      ]
+     }
     },
     {
      "id": "CORE-08",
@@ -2265,6 +2298,11 @@
   },
   {
    "date": "2026-12-17",
+   "open": 22,
+   "shipped": 104
+  },
+  {
+   "date": "2026-12-18",
    "open": 22,
    "shipped": 104
   }
