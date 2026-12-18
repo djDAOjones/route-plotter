@@ -117,7 +117,7 @@ describe('the Marker section over stops', () => {
     const { store, route, ids } = routeOf();
     const fitted = stopFittedOf(store, route, [at(ids, 1)]);
     expect(first(fitted)).toContain('As route: Vermillion #D55E00');
-    let html = more(fitted);
+    const html = more(fitted);
     expect(controls(html)).toEqual(['stop-marker-size']);
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
     expect(html).toContain(
@@ -126,14 +126,38 @@ describe('the Marker section over stops', () => {
     expect(html).not.toContain('Reset to route');
     // Wish CORE-12.43: turns only while the marker is a picture, the one marker the drawing turns.
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
-    html = more(fitted);
-    expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
-    expect(html).toContain(
-      '<div id="stop-marker-rotation-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
-    );
+    expect(controls(more(fitted))).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
   });
 
-  it('the angle while the picture turns with the route, in degrees, with Reset for the stop’s own turn', () => {
+  // Wish CORE-12.44 (the owner: "Yes, start it next (Recommended)"): the route has no turns or angle of its own, so
+  // these two say no "As route" and offer no Reset to route, which would do nothing; they show what the drawing uses.
+  it('Marker turns and Marker angle show their real value: Fixed and 0° when empty, no "As route", no Reset', () => {
+    const { store, route, ids } = routeOf();
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
+    const fitted = stopFittedOf(store, route, [at(ids, 1)]);
+    // Marker turns and the angle under it, the last of Marker's More; Marker picture before them keeps "As route".
+    const turnsPart = (html: string) =>
+      html.slice(html.lastIndexOf('<div class="stop-panel__control">', html.indexOf('id="stop-marker-rotation"')));
+    let html = more(fitted);
+    expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
+    expect(turnsPart(html)).toContain('<option class="cds--select-option" value="fixed" selected="">Fixed</option>');
+    expect(turnsPart(html)).not.toContain('As route');
+    expect(turnsPart(html)).not.toContain('rp-as-route');
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerRotation', 'auto'));
+    html = more(fitted);
+    expect(controls(html)).toEqual([
+      'stop-marker-size',
+      'stop-marker-picture',
+      'stop-marker-rotation',
+      'stop-marker-turn',
+    ]);
+    expect(/<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0]).toContain(' aria-valuetext="0°"');
+    expect(turnsPart(html)).not.toContain('As route');
+    expect(turnsPart(html)).not.toContain('rp-as-route');
+    expect(turnsPart(html)).not.toContain('Reset to route');
+  });
+
+  it('the angle while the picture turns with the route, in degrees; no Reset for the stop’s own turn', () => {
     const { store, route, ids } = routeOf();
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerRotation', 'auto'));
@@ -143,9 +167,7 @@ describe('the Marker section over stops', () => {
       'stop-marker-size',
       'stop-marker-picture',
       'stop-marker-rotation',
-      'stop-marker-rotation-reset',
       'stop-marker-turn',
-      'stop-marker-turn-reset',
     ]);
     const input = /<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0] ?? '';
     expect(input).toContain(' min="-180" max="180" step="1"');
@@ -168,7 +190,7 @@ describe('the Marker section over stops', () => {
     expect(input).toContain(` aria-valuetext="${MIXED}"`);
     expect(input).toContain(' aria-describedby="stop-marker-turn-help"');
     expect(html).toContain(`<p id="stop-marker-turn-help" class="cds--form__helper-text">${MIXED}</p>`);
-    expect(html).toContain('id="stop-marker-turn-reset"');
+    expect(html).not.toContain('id="stop-marker-turn-reset"');
     // A move sets every stop as one step.
     const turn = fitted.markers.turn;
     if (turn === null) throw new Error('stops have a turn');

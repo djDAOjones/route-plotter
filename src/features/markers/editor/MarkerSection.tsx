@@ -12,6 +12,8 @@
 // - Over stops, every control says "As route" and is drawn faint while the stops show the route's value (a colour,
 //   "As route: Vermillion #D55E00" or "As route: Line’s colour"), and has Reset to route under it while they hold their
 //   own value or a mix (the kit's stopControls.tsx). With no stop chosen, the settings are the route's own: neither.
+//   Marker turns and Marker angle never: the route has neither, so they show the value the drawing uses (Fixed and 0°
+//   where a stop holds none, stopLooks.ts), and a Reset would change nothing the author sees (wish CORE-12.44).
 // - "Your own picture" is listed only while it is the marker shown, since no command adds a picture yet (as the
 //   Lead section's head): a marker that came with its picture keeps its word, and no one picks one that has none. The
 //   pictures have no names, so each is called by its place among the project's pictures ("Picture 1").
@@ -311,7 +313,10 @@ function MarkerPicture({
   );
 }
 
-/** Marker angle, a slider in whole degrees; while the stops differ it rests at the first stop's turn. */
+/**
+ * Marker angle, a slider in whole degrees; while the stops differ it rests at the first stop's turn. The route has no
+ * angle, so it shows the stops' real one (0° where empty) with no "As route" and no Reset to route (wish CORE-12.44).
+ */
 function MarkerAngle({
   setting,
   first,
@@ -319,29 +324,26 @@ function MarkerAngle({
   readonly setting: StopOrRoute<number>;
   readonly first: (() => number | undefined) | null;
 }) {
-  const whose = useWhose(setting);
-  const id = 'stop-marker-turn';
-  const label = 'Marker angle';
   const range = { min: -180, max: 180 };
   return (
-    <>
-      <SettingSlider
-        id={id}
-        labelText={label}
-        setting={setting}
-        min={range.min}
-        max={range.max}
-        step={1}
-        readout={(value, end) => degreesWords(end === 'start' ? range.min : end === 'end' ? range.max : value)}
-        {...(first === null ? {} : { mixedAt: first })}
-        {...asRouteOf(whose)}
-      />
-      <StopReset controlId={id} labelText={label} setting={setting} />
-    </>
+    <SettingSlider
+      id="stop-marker-turn"
+      labelText="Marker angle"
+      setting={setting}
+      min={range.min}
+      max={range.max}
+      step={1}
+      readout={(value, end) => degreesWords(end === 'start' ? range.min : end === 'end' ? range.max : value)}
+      {...(first === null ? {} : { mixedAt: first })}
+    />
   );
 }
 
-/** Marker turns, and the angle while the picture turns with the route (stops only, while the marker is a picture). */
+/**
+ * Marker turns, and the angle while the picture turns with the route (stops only, while the marker is a picture). The
+ * route has no turns, so it shows the stops' real choice (Fixed where empty) with no "As route" and no Reset to route
+ * (wish CORE-12.44).
+ */
 function MarkerTurns({
   rotation,
   turn,
@@ -352,19 +354,10 @@ function MarkerTurns({
   readonly first: (() => number | undefined) | null;
 }) {
   const turns = useHeld(rotation) === 'auto';
-  const whose = useWhose(rotation);
-  const label = 'Marker turns';
   return (
     <>
       <HandsBack to={STYLE_ID}>
-        <SettingChoice
-          id={ROTATION_ID}
-          labelText={label}
-          setting={rotation}
-          choices={ROTATION_CHOICES}
-          {...asRouteOf(whose)}
-        />
-        <StopReset controlId={ROTATION_ID} labelText={label} setting={rotation} />
+        <SettingChoice id={ROTATION_ID} labelText="Marker turns" setting={rotation} choices={ROTATION_CHOICES} />
       </HandsBack>
       {turns ? (
         <HandsBack to={ROTATION_ID} orElse={STYLE_ID}>
