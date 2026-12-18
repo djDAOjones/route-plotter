@@ -1,7 +1,7 @@
-// GATE-07: how many browser tests the accessibility run takes at once. Six on a person's machine, where three whole runs
-// gave the one-at-a-time run's results; one on GitHub, which sets CI, and one for the extended and sample runs, none of
-// which was tried at six. Playwright's configuration reads its environment once, when it is loaded, so each case has its
-// own Node.
+// GATE-07: how many browser tests the accessibility run takes at once. Six on a person's machine, where three whole
+// runs gave the one-at-a-time run's results; one on GitHub, which sets CI, and one for the extended and sample runs,
+// none of which was tried at six. Playwright's configuration reads its environment once, when it is loaded, so each
+// case has its own Node.
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -16,14 +16,15 @@ function configured(set) {
   const env = { ...process.env };
   for (const name of Object.keys(env)) if (name === 'CI' || name.startsWith('A11Y_')) delete env[name];
   const code = `const c = (await import(${JSON.stringify(pathToFileURL(CONFIG).href)})).default;
-    process.stdout.write(JSON.stringify({ workers: c.workers, fullyParallel: c.fullyParallel, timeout: c.timeout, retries: c.retries }));`;
+    process.stdout.write(JSON.stringify(
+      { workers: c.workers, fullyParallel: c.fullyParallel, timeout: c.timeout, retries: c.retries }));`;
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', code],
     { env: { ...env, A11Y_RUN_DIR: tmpdir(), ...set }, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
 
-describe("the accessibility run's tests at once (GATE-07)", () => {
+describe('the accessibility run\'s tests at once (GATE-07)', () => {
   const ONE = { workers: 1, fullyParallel: false, timeout: 60_000, retries: 0 };
 
   test('six at once on a person\'s machine, the planted faults too, with the limit and no retry as before', () => {

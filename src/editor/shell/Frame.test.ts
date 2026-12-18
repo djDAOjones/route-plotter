@@ -8,6 +8,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Frame, PAGE_NAME, SLOTS, type FrameProps } from './Frame';
 
+// Node reads the stylesheet itself, as choiceControls.test.ts does: Vitest hands a stylesheet in empty.
+const NODE_FS = 'node:fs';
+const fsModule: unknown = await import(NODE_FS);
+function readText(url: URL): string {
+  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule)) return '';
+  if (typeof fsModule.readFileSync !== 'function') return '';
+  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
+  return typeof text === 'string' ? text : '';
+}
+
 type Filling = Partial<Omit<FrameProps, 'help'>>;
 const mark = (what: string): ReactNode => createElement('i', { 'data-slot': what });
 const draw = (filling: Filling = {}) => renderToStaticMarkup(createElement(Frame, { help: createElement('button', { id: 'help' }, 'Help'), ...filling }));
@@ -139,13 +149,3 @@ describe('the frame, as it draws', () => {
     });
   });
 });
-
-// Node reads the stylesheet itself, as choiceControls.test.ts does: Vitest hands a stylesheet in empty.
-const NODE_FS = 'node:fs';
-const fsModule: unknown = await import(NODE_FS);
-function readText(url: URL): string {
-  if (typeof fsModule !== 'object' || fsModule === null || !('readFileSync' in fsModule)) return '';
-  if (typeof fsModule.readFileSync !== 'function') return '';
-  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
-  return typeof text === 'string' ? text : '';
-}

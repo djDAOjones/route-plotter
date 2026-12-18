@@ -59,6 +59,22 @@ import {
   type Owed,
 } from './listLogic';
 
+// Node reads the component's source itself, as choiceControls.test.ts does (no Node types here).
+const NODE_FS = 'node:fs';
+const fsModule: unknown = await import(NODE_FS);
+function readText(url: URL): string {
+  if (
+    typeof fsModule !== 'object' ||
+    fsModule === null ||
+    !('readFileSync' in fsModule) ||
+    typeof fsModule.readFileSync !== 'function'
+  ) {
+    return '';
+  }
+  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
+  return typeof text === 'string' ? text : '';
+}
+
 const counter = (prefix: string): IdSource => {
   let n = 0;
   return () => `${prefix}${String((n += 1))}`;
@@ -804,19 +820,3 @@ describe('the empty lists’ words (UI-06 J-06)', () => {
     expect(text).not.toContain('No routes yet');
   });
 });
-
-// Node reads the component's source itself, as choiceControls.test.ts does (no Node types here).
-const NODE_FS = 'node:fs';
-const fsModule: unknown = await import(NODE_FS);
-function readText(url: URL): string {
-  if (
-    typeof fsModule !== 'object' ||
-    fsModule === null ||
-    !('readFileSync' in fsModule) ||
-    typeof fsModule.readFileSync !== 'function'
-  ) {
-    return '';
-  }
-  const text: unknown = Reflect.apply(fsModule.readFileSync, fsModule, [url, 'utf8']);
-  return typeof text === 'string' ? text : '';
-}

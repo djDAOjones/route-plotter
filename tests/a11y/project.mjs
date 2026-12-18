@@ -3532,8 +3532,9 @@ const PROJECT = {
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
                 // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
-                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start', 'Skip to end',
-                  'Timeline', 'Route 1 (0 points)', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
+                  'Skip to end', 'Timeline', 'Route 1 (0 points)',
+                  ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
                 const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
@@ -8892,8 +8893,10 @@ const PROJECT = {
           }, POINT_OPTION);
           if (at !== `Stop ${i + 1}'s row`) wrong.push(`after ${what} focus was on ${at}, not Stop ${i + 1}'s row`);
         }
-        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`
-          + '; after each, focus is on the row pressed, with one or several chosen (DEF-32.1)');
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'the points list chooses on the up-event: a '
+          + 'press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift '
+          + `with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press `
+          + 'chooses one; after each, focus is on the row pressed, with one or several chosen (DEF-32.1)');
       },
     },
     {
@@ -9017,7 +9020,10 @@ const PROJECT = {
         const word = process.platform === 'darwin' ? 'Command' : 'Ctrl';
         const help = await page.locator(POINTS_LIST).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
         if (!help.includes(`${word} with a click or Space`)) wrong.push(`the points list's help reads ${JSON.stringify(help)}, not naming ${word}`);
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'the points list\'s selection by keys alone, '
+          + `from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, `
+          + `${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, `
+          + `Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`
           + "; Down on Stop 1's row, not chosen, while Stop 2 is, moves focus to Stop 2's row and chooses it alone, "
           + 'the key taken by the list (DEF-13.2)');
       },
@@ -11735,10 +11741,10 @@ const PROJECT = {
       // picture, so the two-stops project, which has none, cannot be used), Stop 2 is chosen three ways, each time from
       // Stop 1 chosen by a press on its row: (1) on the canvas, the command key held with a press on Stop 1, which
       // leaves nothing chosen, then on Stop 2: a plain press there is the pen's, which would join the two; (2) by a
-      // press on its row in the points list; (3) by the keyboard, Down from Stop 1's row, then Space. Each time the stop
-      // panel's heading reads "Stop 2", the points list has Stop 2 alone selected, and the stop panel's tree (its aria
-      // snapshot) is the same all three ways and not Stop 1's. A planted fault in the canvas's choice (PROBE-297/plants)
-      // turns it red.
+      // press on its row in the points list; (3) by the keyboard, Down from Stop 1's row, then Space. Each time the
+      // stop panel's heading reads "Stop 2", the points list has Stop 2 alone selected, and the stop panel's tree (its
+      // aria snapshot) is the same all three ways and not Stop 1's. A planted fault in the canvas's choice
+      // (PROBE-297/plants) turns it red.
       name: 'stop-panel-same-however-chosen',
       method: 'j-routes',
       rows: ['3.2.4'],
@@ -11756,9 +11762,18 @@ const PROJECT = {
           if (!(await headingIs('Stop 1'))) wrong.push(`before ${way}, Stop 1's press did not head the panel "Stop 1"`);
           return panel();
         };
-        const box = await page.locator(PREVIEW).boundingBox();
+        // Codex on DEF-88: Stop 2 is given a Marker of its own, Square, where Stop 1 keeps the route's Dot, so a panel
+        // headed "Stop 2" that kept Stop 1's values reads wrong, not only one whose heading is stale.
+        const SQUARE = '- option "Square" [selected]';
+        await rows.nth(1).click();
+        if (!(await headingIs('Stop 2'))) wrong.push('Stop 2\'s press did not head the panel "Stop 2"');
+        await page.locator('#stop-marker-style').focus();
+        await page.keyboard.press('s');
+        if (!(await panel()).includes(SQUARE)) wrong.push('Stop 2\'s Marker did not read Square after "s" on it');
         const ways = [
           ['the command key with a press on Stop 1, then on Stop 2, on the canvas', async () => {
+            // Read where the preview stands now: Stop 2's Reset to route, there only while it is chosen, moves it.
+            const box = await page.locator(PREVIEW).boundingBox();
             await page.keyboard.down(COMMAND);
             for (const [fx, fy] of TAPS) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
             await page.keyboard.up(COMMAND);
@@ -11778,9 +11793,11 @@ const PROJECT = {
           const headed = await headingIs('Stop 2'), picked = await chosen(), tree = await panel();
           if (!headed) wrong.push(`by ${way} the panel was headed ${JSON.stringify(await page.locator(STOP_HEADING)
             .textContent())}, not "Stop 2"`);
-          if (JSON.stringify(picked) !== '["Stop 2 [selected]"]') wrong.push(`by ${way} the points list chose ${JSON.stringify(picked)}, `
-            + 'not Stop 2 alone');
+          if (JSON.stringify(picked) !== '["Stop 2 [selected]"]') wrong.push(`by ${way} the points list chose `
+            + `${JSON.stringify(picked)}, not Stop 2 alone`);
           if (tree === stop1) wrong.push(`by ${way} the stop panel still read Stop 1's`);
+          if (stop1.includes(SQUARE)) wrong.push(`before ${way}, Stop 1's panel read Square, Stop 2's own Marker`);
+          if (!tree.includes(SQUARE)) wrong.push(`by ${way} the stop panel did not read Stop 2's own Marker, Square`);
           read.push([way, tree]);
         }
         const [[, canvas]] = read;
@@ -11788,9 +11805,9 @@ const PROJECT = {
           if (tree !== canvas) wrong.push(`by ${way} the stop panel read ${JSON.stringify(tree)}, not as by `
             + `${read[0][0]}: ${JSON.stringify(canvas)}`);
         record('3.2.4', !wrong.length, wrong.join('; ') || 'the stop panel showed Stop 2 the same way, headed "Stop 2" '
-          + 'with Stop 2 alone chosen in the points list and the same tree, whether it was chosen by a press on the '
-          + 'canvas, a press on its row, or Down and Space from Stop 1\'s row; each time from Stop 1, whose panel differs '
-          + '(DEF-88)');
+          + 'with Stop 2 alone chosen in the points list and the same tree, its own Marker Square where Stop 1 keeps '
+          + 'the route\'s Dot, whether it was chosen by a press on the canvas, a press on its row, or Down and Space '
+          + 'from Stop 1\'s row; each time from Stop 1, whose panel differs (DEF-88)');
       },
     },
     {
