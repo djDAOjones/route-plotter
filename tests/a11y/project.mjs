@@ -1046,6 +1046,7 @@ const LONG_TEXT_FILE = { ...TEXT_FILE, name: LONG_NAME };
 // Presses "Open project" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens; false
 // when no chooser opened.
 const choose = async (page, file, key) => {
+  await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
   if (key) { await page.locator(OPEN).focus(); await page.keyboard.press(key); } else await page.locator(OPEN).click();
   const c = await chooser;
@@ -1496,6 +1497,7 @@ const routeByKey = async (page, i) => {
 // Opens `file` by Open project's chord pressed where focus is (a typing field keeps that chord: CORE-12.A14); false
 // if no chooser opened.
 const openByChord = async (page, file) => {
+  await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
   await page.keyboard.press(OPEN_KEY);
   const c = await chooser;
@@ -9527,6 +9529,7 @@ const PROJECT = {
         await twoFrames(page);
         const undone = await at();
         if (JSON.stringify(undone) !== JSON.stringify(inField)) wrong.push(`Undo's chord in the field, with nothing typed, read ${JSON.stringify(undone)}: the field keeps every chord but Open project, so nothing should have changed`);
+        await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
         const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
         await page.keyboard.press(OPEN_KEY);
         const c = await chooser;
@@ -9763,6 +9766,7 @@ const PROJECT = {
           await reads(project, `${when}, after Undo's chord`);
         };
         const byChord = async (file) => {
+          await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
           const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
           await page.keyboard.press(OPEN_KEY);
           const c = await chooser;

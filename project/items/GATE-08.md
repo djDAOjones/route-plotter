@@ -68,3 +68,14 @@ Open question: None.
   fault, kept in the lane outside the repository, so not checkable from it; the
   gate still over the profile's ten minutes (wish CORE-12.1); and the checker's
   warnings left without a follow-up named in the Verify line (wish TRIAL-01.7).
+- 2026-12-18 — After CORE-07 landed, #272's push run at four (Actions run
+  50200617962) failed once: "journey: route-panel-open-underneath" found no file
+  chooser after Open project's chord; the pull request's run on the same head
+  passed. Its helper `openByChord`, like `choose` and two waiters inside
+  journeys, started its wait for the chooser and pressed at once. Playwright
+  turns the chooser's interception on without waiting for it, so a press can
+  come first: the race this file's notes already describe, which `catchChoosers`
+  was written to end and these four never called. Each now holds the catcher
+  before it waits. The race did not show on the Mac (two journeys, 15 times
+  each, eight at once: 30 of 30 passed before the mend), so the mend rests on
+  that reading, and on GitHub's runs that follow.
