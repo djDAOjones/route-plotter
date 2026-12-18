@@ -2,6 +2,7 @@
 // nothing behind (DEF-51, inverted from v3/tests/projectRollback.test.js:14–15).
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
+import { BACKGROUND_SETTINGS, LINE_SETTINGS } from '../../core/config/settings';
 import { newPoint, newScene } from '../../core/model/scene';
 import { RETIRED_WORDS, decodeHeader, jpeg, png, webpLossy } from './fixtures';
 import { FORMAT_VERSION } from './format';
@@ -156,6 +157,48 @@ describe('Open', () => {
     expect(again.project.scene).not.toBe(first.project.scene);
     expect(again.project.images[0]?.bytes).not.toBe(first.project.images[0]?.bytes);
     expect(again.project.images[0]?.bytes.buffer).not.toBe(bytes.buffer);
+  });
+});
+
+describe('saved work past a narrowed range (CORE-19: the owner’s card, 17 Dec 2026)', () => {
+  const images = { 'images/1.png': png(4, 3), 'images/2.jpg': jpeg(3, 4), 'images/3.webp': webpLossy(2, 2) };
+
+  /** The object at `keys` inside `value`, to change. */
+  function inside(value: unknown, keys: readonly (string | number)[]): Record<string, unknown> {
+    const found = keys.reduce<unknown>((now, key) => (isRecord(now) ? Reflect.get(now, key) : undefined), value);
+    if (!isRecord(found)) throw new Error(`nothing at ${keys.join('.')}`);
+    return found;
+  }
+
+  /** project.json as Save wrote it, its route's Trail length and its Tint set as an older preview could save them. */
+  async function holding(trailLength: number, tint: number, background = {}): Promise<Record<string, unknown>> {
+    const file = structuredClone(await savedFile());
+    inside(file, ['scene', 'routes', 0, 'settings', 'line']).trailLength = trailLength;
+    Object.assign(inside(file, ['scene', 'settings', 'background']), { tint }, background);
+    return file;
+  }
+
+  it('a file with Trail length past its most and Tint past its limit either way opens with them lowered', async () => {
+    const { trailLength } = LINE_SETTINGS;
+    const { tint } = BACKGROUND_SETTINGS;
+    for (const [saved, limit] of [[2 * tint.min, tint.min], [2 * tint.max, tint.max]] as const) {
+      const file = await holding(2 * trailLength.max, saved);
+      const opened = await openProject(await zipOf({ 'project.json': text(file), ...images }), decodeHeader);
+      if (!opened.ok) throw new Error(opened.refusal.message);
+      expect(opened.project.scene.routes[0]?.settings.line.trailLength, `tint ${saved}`).toBe(trailLength.max);
+      expect(opened.project.scene.settings.background.tint).toBe(limit);
+    }
+  });
+
+  it('every other value past its range is still refused, a Trail length below its least among them', async () => {
+    const cases: [string, Record<string, unknown>][] = [
+      ['Trail length below 4%', await holding(0.01, 0)],
+      ['Zoom past 400%', await holding(0.2, 0, { zoom: 1000 })],
+    ];
+    for (const [name, file] of cases) {
+      const opened = await openProject(await zipOf({ 'project.json': text(file), ...images }), decodeHeader);
+      expect(reasonOf(opened), name).toBe('invalid');
+    }
   });
 });
 
