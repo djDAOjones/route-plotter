@@ -25,6 +25,40 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
+**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
+stops and bends, nothing on the page) is built now on a local branch and lands
+once CORE-12 closes, because the owner chose "Start both (Recommended)" for
+CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
+`src/editor/outline/` with no file of another lane.
+**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
+merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
+`3413154` before it landed. Stage 1 needs `travelOrder` from CORE-12's stage 6
+(`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The
+stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the
+code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1,
+the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's
+id and its own, never its kind, label or place, so a stop made a bend, a rename
+or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
+hands focus to the nearest row shown above it, and a key the project no longer
+holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
+route is chosen, as in the route list.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
+for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
+stable name; it changes for one reason, what may be in an id; its contract is
+its doc comment's two lines; a caller joins and escapes nothing; it is used by
+every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
+(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
+stands among them; one reason, what the outline lists; a caller hands in the
+project, the selection and the open keys and reads no model. Their one consumer
+is stage 4's page: they stand on cohesion, kept apart from the page so Node
+proves them, as the header says. Both are tested without the page, are smaller
+than what they hide, take no flag and are named for the outline; the names and
+the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
+shared and not copied.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
 **Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
 loop, with mediabunny loaded on demand, nothing on the page) is built now on a
