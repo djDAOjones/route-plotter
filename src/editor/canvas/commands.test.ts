@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { LIMITS } from '../../core/config/limits';
-import { newLine, newPoint, newRoute, newScene, type IdSource, type Route } from '../../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newRoute, newScene, type IdSource, type Route } from '../../core/model/scene';
 import type { Command } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import {
@@ -22,6 +22,7 @@ import {
   reverseLine,
   setDirection,
   setKind,
+  setLinesHidden,
   setLeadStart,
   splitLine,
   unmarkPoint,
@@ -72,6 +73,8 @@ describe('the drawing commands, each one undo step', () => {
     ['penStep to a point', ({ route, c, a }) => penStep(route, c, { point: a }), 'Join points'],
     ['setDirection', ({ route, ab }) => setDirection(route, ab, 'both ways'), 'Make line two-way'],
     ['reverseLine', ({ route, ab }) => reverseLine(route, ab), 'Reverse line'],
+    ['setLinesHidden, one line', ({ route, ab }) => setLinesHidden(route, [ab], true), 'Hide line'],
+    ['setLinesHidden, two lines', ({ route, ab, bc }) => setLinesHidden(route, [ab, bc], true), 'Hide line'],
     ['deletePoints, one point', ({ route, b }) => deletePoints(route, [b]), 'Delete point'],
     ['deletePoints, two points', ({ route, b, c }) => deletePoints(route, [b, c]), 'Delete points'],
     ['deleteLine', ({ route, bc }) => deleteLine(route, bc), 'Delete line'],
@@ -110,6 +113,39 @@ describe('the drawing commands, each one undo step', () => {
     expect(markPoint(ids.route, ids.a, 'start').label).toBe('Mark as start');
     expect(unmarkPoint(ids.route, ids.a, 'end').label).toBe('Remove end mark');
     expect(setKind(ids.route, ids.a, 'stop').label).toBe('Make stop');
+  });
+});
+
+describe('hiding a line (CORE-13.8, D308): its own colour `none`, v3’s "None"', () => {
+  it('hides each line named and shows it again, as its own colour none or empty, the rest kept', () => {
+    const { store, route, ab, bc } = chain();
+    const colours = () => routeIn(store).lines.map((line) => line.colour);
+    expect(store.dispatch(setLinesHidden(route, [ab, bc], true))).toEqual({ ok: true, changed: true });
+    expect(colours()).toEqual([HIDDEN_LINE, HIDDEN_LINE]);
+    expect(setLinesHidden(route, [bc], false).label).toBe('Show line');
+    expect(store.dispatch(setLinesHidden(route, [bc], false))).toEqual({ ok: true, changed: true });
+    expect(colours()).toEqual([HIDDEN_LINE, null]);
+    // Hiding a line hidden already changes nothing, so makes no step; neither does showing one shown.
+    const before = store.getState();
+    expect(store.dispatch(setLinesHidden(route, [ab], true))).toEqual({ ok: true, changed: false });
+    expect(store.dispatch(setLinesHidden(route, [bc], false))).toEqual({ ok: true, changed: false });
+    expect(store.getState()).toBe(before);
+  });
+
+  it('showing a line in its own colour leaves it; hidden, it holds none, and shown again it is empty', () => {
+    const { store, route, ab } = chain();
+    const project = store.getState().project;
+    const scene = project.scene;
+    const coloured = scene.routes.map((each) => ({
+      ...each,
+      lines: each.lines.map((line) => ({ ...line, colour: '#0072b2' })),
+    }));
+    expect(store.open({ ...project, scene: { ...scene, routes: coloured } }).ok).toBe(true);
+    expect(store.dispatch(setLinesHidden(route, [ab], false))).toEqual({ ok: true, changed: false });
+    expect(store.dispatch(setLinesHidden(route, [ab], true)).ok).toBe(true);
+    expect(routeIn(store).lines[0]?.colour).toBe(HIDDEN_LINE);
+    expect(store.dispatch(setLinesHidden(route, [ab], false)).ok).toBe(true);
+    expect(routeIn(store).lines[0]?.colour).toBeNull();
   });
 });
 
@@ -231,6 +267,7 @@ describe('refusals and edits that change nothing make no step', () => {
       [penStep(route, 'nope', { point: a }), { refused: 'no-such-point', id: 'nope' }],
       [setDirection(route, 'nope', 'both ways'), { refused: 'no-such-line', id: 'nope' }],
       [reverseLine(route, 'nope'), { refused: 'no-such-line', id: 'nope' }],
+      [setLinesHidden(route, [ab, 'nope'], true), { refused: 'no-such-line', id: 'nope' }],
       [deletePoints(route, [a, 'nope']), { refused: 'no-such-point', id: 'nope' }],
       [deleteLine(route, 'nope'), { refused: 'no-such-line', id: 'nope' }],
       [splitLine(route, 'nope', stop(0.5, 0.5)), { refused: 'no-such-line', id: 'nope' }],
@@ -256,6 +293,8 @@ describe('refusals and edits that change nothing make no step', () => {
     const before = store.getState();
     for (const command of [
       setDirection(route, ab, 'one way'),
+      setLinesHidden(route, [ab], false),
+      setLinesHidden(route, [], true),
       setLeadStart(route, a),
       markPoint(route, a, 'start'),
       unmarkPoint(route, a, 'end'),

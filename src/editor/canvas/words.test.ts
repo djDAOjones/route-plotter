@@ -97,6 +97,12 @@ describe('the words for each edit (D268)', () => {
     expect(editWords('Reverse line', before, before)).toBe('Line reversed');
   });
 
+  it('hiding a line (CORE-13.8, D308): "Line hidden", "Line shown"', () => {
+    const before = currentOf(three);
+    expect(editWords('Hide line', before, before)).toBe('Line hidden');
+    expect(editWords('Show line', before, before)).toBe('Line shown');
+  });
+
   it('a nudge, the line commands no menu reaches and an unknown label are silent', () => {
     const before = currentOf(three);
     const after = currentOf(moving(three, [0, 1]));

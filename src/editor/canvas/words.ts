@@ -83,6 +83,10 @@ export function editWords(label: string, before: Current, after: Current): strin
       return 'Line made two-way';
     case 'Reverse line':
       return 'Line reversed';
+    case 'Hide line':
+      return 'Line hidden';
+    case 'Show line':
+      return 'Line shown';
     default:
       return null;
   }

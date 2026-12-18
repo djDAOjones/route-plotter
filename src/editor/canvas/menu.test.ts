@@ -4,7 +4,7 @@
 // command's words; Delete on a point inside the selection deleting the selection; and how the menu selects its point.
 import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../adapters/io/format';
-import { newLine, newPoint, newRoute, newScene, type IdSource, type Route } from '../../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newRoute, newScene, type IdSource, type Route } from '../../core/model/scene';
 import { createStore, type Store } from '../store/store';
 import { NOTHING_SELECTED } from '../store/selection';
 import { deletePoints } from './commands';
@@ -259,14 +259,18 @@ describe('a line\'s menu (brief 140, EB; D271 (a))', () => {
     return menu;
   };
 
-  it('a line running one way: "Make line two-way" first, then "Reverse line", both on, none apart, none "Move"', () => {
+  it('a line running one way: "Make line two-way", "Reverse line", "Hide line", all on, none apart or "Move"', () => {
     const { store, route } = scene();
     const line = lineOf(store);
     expect(line.direction).toBe('one way');
     const menu = lineItems(store, route, line.id);
     expect(menu.route).toBe(route);
     expect(menu.line).toBe(line.id);
-    expect(shape(menu.items)).toEqual([['Make line two-way', true, false], ['Reverse line', true, false]]);
+    expect(shape(menu.items)).toEqual([
+      ['Make line two-way', true, false],
+      ['Reverse line', true, false],
+      ['Hide line', true, false],
+    ]);
     expect(menu.items.every((each) => each.move === null && each.command !== null)).toBe(true);
   });
 
@@ -278,7 +282,11 @@ describe('a line\'s menu (brief 140, EB; D271 (a))', () => {
     expect(runItem(store, direction)).toBe(true);
     expect(lineOf(store).direction).toBe('both ways');
     expect(store.getState().undo).toBe('Make line two-way');
-    expect(shape(lineItems(store, route, line.id).items)).toEqual([['Make line one way', true, false], ['Reverse line', true, false]]);
+    expect(shape(lineItems(store, route, line.id).items)).toEqual([
+      ['Make line one way', true, false],
+      ['Reverse line', true, false],
+      ['Hide line', true, false],
+    ]);
     const [back] = lineItems(store, route, line.id).items;
     if (back === undefined) throw new Error('an item');
     expect(runItem(store, back)).toBe(true);
@@ -299,6 +307,26 @@ describe('a line\'s menu (brief 140, EB; D271 (a))', () => {
     expect(store.getState().selection).toBe(selection);
     store.undo();
     expect(lineOf(store)).toMatchObject({ id: line.id, from: line.from, to: line.to });
+  });
+
+  it('CORE-13.8: "Hide line" hides that line alone as one undo step; the menu then offers "Show line"', () => {
+    const { store, route } = scene();
+    const line = lineOf(store);
+    const hide = lineItems(store, route, line.id).items[2];
+    if (hide === undefined) throw new Error('an item');
+    expect(runItem(store, hide)).toBe(true);
+    expect(lineOf(store).colour).toBe(HIDDEN_LINE);
+    expect(store.getState().undo).toBe('Hide line');
+    const show = lineItems(store, route, line.id).items[2];
+    expect(show?.label).toBe('Show line');
+    if (show === undefined) throw new Error('an item');
+    expect(runItem(store, show)).toBe(true);
+    expect(lineOf(store).colour).toBeNull();
+    expect(store.getState().undo).toBe('Show line');
+    store.undo();
+    expect(lineOf(store).colour).toBe(HIDDEN_LINE);
+    store.undo();
+    expect(lineOf(store)).toEqual(line);
   });
 
   it('no such line or route: no menu; a line gone since the menu opened: its items off with their reason, running nothing', () => {

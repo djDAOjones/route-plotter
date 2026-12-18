@@ -58,8 +58,9 @@
 // 9. CORE-06, chat G2c (brief 140, ruling EE; D271 (a), answered by the owner, 2026-11-27): a line's menu. The binding
 //    is also handed `lineMenu`: a right-click on a line or its "+" opens it, selecting nothing (dom.ts point 9); its
 //    items are built then from the store (../canvas/menu.ts `lineMenu`: "Make line two-way" or "Make line one way",
-//    then "Reverse line") and drawn by the same kit menu, named "Line actions". An item chosen runs as one undo step
-//    (`runItem`), the store's hook says its words ("Line made two-way", "Line made one way", "Line reversed"), and the
+//    then "Reverse line", then "Hide line" or "Show line", CORE-13.8) and drawn by the same kit menu, named "Line
+//    actions". An item chosen runs as one undo step (`runItem`), the store's hook says its words ("Line made two-way",
+//    "Line made one way", "Line reversed", "Line hidden", "Line shown"), and the
 //    menu closes with focus back on the box. It opens by pointer only: no key picks out a line yet.
 // 10. CORE-06, close (brief 141, FD; D272 (c), answered by the owner, 2026-11-27): the binding is handed `pause`, the
 //    page's (App.tsx: Play or pause's toggle, heard "Animation paused"): a press or right-click on the picture while

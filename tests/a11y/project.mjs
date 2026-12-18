@@ -7618,9 +7618,10 @@ const PROJECT = {
       // In pen-drawn's set-up (two taps, the second point selected), skipped to the route's end. A listener on the
       // document (after the canvas's own) notes whether each right-click's menu event was cancelled.
       // (1) A right-click three tenths along the line (line-insert-plus's place, clear of the points and the "+"): a
-      // menu named "Line actions" stands in document.body, outside .preview, its menuitems "Make line two-way" then
-      // "Reverse line" (the line runs one way), focus on the first; the browser's menu cancelled. Escape closes it,
-      // focus on the box, and the rings at the two taps read as before the right-click (the selection unchanged).
+      // menu named "Line actions" stands in document.body, outside .preview, its menuitems "Make line two-way", then
+      // "Reverse line" (the line runs one way), then "Hide line" (CORE-13.8), focus on the first; the browser's menu
+      // cancelled. Escape closes it, focus on the box, and the rings at the two taps read as before the right-click
+      // (the selection unchanged).
       // (2) Again; "Make line two-way" clicked: the menu closes, focus on the box, "Line made two-way" heard. (3) Again:
       // the first item now reads "Make line one way" (the direction read back); "Reverse line" clicked: "Line reversed"
       // heard, focus on the box. (4) One Undo: "Undo" heard, and a right-click still shows "Make line one way" (the Undo
@@ -7655,7 +7656,7 @@ const PROJECT = {
         const MIDDLE = [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2];
         const EMPTY = [0.3, 0.7];
         const NAME = 'Line actions';
-        const [TWO, ONE, REVERSE] = ['Make line two-way', 'Make line one way', 'Reverse line'];
+        const [TWO, ONE, REVERSE, HIDE] = ['Make line two-way', 'Make line one way', 'Reverse line', 'Hide line'];
         const settle = async () => { await page.waitForTimeout(250); await twoFrames(page); };
         const box = await page.locator(PREVIEW).boundingBox();
         const on = ([fx, fy]) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
@@ -7673,14 +7674,15 @@ const PROJECT = {
         const prevented = () => page.evaluate(() => window.__menuPrevented);
         const ringed = async () => (await ringsAt(page, [first, second])).map((n) => n > 50);
         const wrong = [];
-        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", focus on the first.
+        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", "Hide line"; focus on the
+        // first.
         const opens = async (place, head, when) => {
           await rightClick(place);
           const m = await readMenu();
           if (m === null) { wrong.push(`${when}: the right-click opened no menu`); return false; }
           if (m.name !== NAME) wrong.push(`${when}: the menu was named ${JSON.stringify(m.name)}`);
           if (!m.inBody || m.inPreview) wrong.push(`${when}: the menu stood ${m.inPreview ? 'inside .preview' : 'outside document.body'}`);
-          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE])) wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not ${JSON.stringify([head, REVERSE])}`);
+          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE, HIDE])) wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not ${JSON.stringify([head, REVERSE, HIDE])}`);
           if (m.focused !== head) wrong.push(`${when}: focus was on ${JSON.stringify(m.focused)} on opening, not ${JSON.stringify(head)}`);
           if ((await prevented()) !== true) wrong.push(`${when}: the browser's own menu was not cancelled`);
           return true;
