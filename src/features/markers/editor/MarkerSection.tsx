@@ -5,8 +5,10 @@
 //   colour offers "Line’s colour" first (the route's `colourFrom`, CORE-12.A67, the head colour's pattern); over stops
 //   the Okabe-Ito eight alone.
 // - More stop settings (`MarkerMore`): Marker shows (no stop chosen only: the route's alone), Marker size, Marker
-//   picture (while the marker is your own picture), Marker turns (stops only) and Marker angle (stops only, while the
-//   picture turns with the route: the model reads the turn only then, look.ts and draw/markers.ts `turnOf`).
+//   picture (while the marker is your own picture), Marker turns (stops only, while the marker is your own picture:
+//   the drawing turns only a picture, draw/markers.ts; wish CORE-12.43) and Marker angle (the same, and while the
+//   picture turns with the route: the model reads the turn only then, look.ts and draw/markers.ts `turnOf`). Over
+//   stops whose marker styles differ, neither picture nor turns shows, as no one marker is shown.
 // - Over stops, every control says "As route" and is drawn faint while the stops show the route's value (a colour,
 //   "As route: Vermillion #D55E00" or "As route: Line’s colour"), and has Reset to route under it while they hold their
 //   own value or a mix (the kit's stopControls.tsx). With no stop chosen, the settings are the route's own: neither.
@@ -14,7 +16,8 @@
 //   Lead section's head): a marker that came with its picture keeps its word, and no one picks one that has none. The
 //   pictures have no names, so each is called by its place among the project's pictures ("Picture 1").
 // - A marker size outside 4 to 16 pixels is refused in the design's words before the store is asked, never clamped.
-// - As Marker picture or Marker angle goes while it has focus, focus goes to the choice that took it away.
+// - As Marker picture, Marker turns or Marker angle goes while it has focus, focus goes to the choice that took it
+//   away.
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { MARKER_SETTINGS } from '../../../core/config/settings';
 import { FOLLOW, NOT_AVAILABLE, type Swatch } from '../../../editor/kit/choices';
@@ -183,15 +186,28 @@ function Owned({ children }: { readonly children: ReactNode }) {
   return <div className="stop-panel__control">{children}</div>;
 }
 
-/** Controls shown only while another allows it; as they go, focus held in them is handed to the control `to`. */
-function HandsBack({ to, children }: { readonly to: string; readonly children: ReactNode }) {
+/**
+ * Controls shown only while another allows it; as they go, focus held in them is handed to the control `to`, or, when
+ * that has gone with them, to `orElse` (Marker angle goes with Marker turns as the marker stops being a picture).
+ */
+function HandsBack({
+  to,
+  orElse,
+  children,
+}: {
+  readonly to: string;
+  readonly orElse?: string;
+  readonly children: ReactNode;
+}) {
   const around = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const held = around.current;
     return () => {
       handFocusOn(held, to);
+      // Looked at after `to`'s look, and only if focus is still on the page's body, so `to` found is never overridden.
+      if (orElse !== undefined) handFocusOn(held, orElse);
     };
-  }, [to]);
+  }, [to, orElse]);
   return (
     <div ref={around} className="stop-panel__control">
       {children}
@@ -325,7 +341,7 @@ function MarkerAngle({
   );
 }
 
-/** Marker turns, and the angle while the picture turns with the route (stops only). */
+/** Marker turns, and the angle while the picture turns with the route (stops only, while the marker is a picture). */
 function MarkerTurns({
   rotation,
   turn,
@@ -340,7 +356,7 @@ function MarkerTurns({
   const label = 'Marker turns';
   return (
     <>
-      <Owned>
+      <HandsBack to={STYLE_ID}>
         <SettingChoice
           id={ROTATION_ID}
           labelText={label}
@@ -349,9 +365,9 @@ function MarkerTurns({
           {...asRouteOf(whose)}
         />
         <StopReset controlId={ROTATION_ID} labelText={label} setting={rotation} />
-      </Owned>
+      </HandsBack>
       {turns ? (
-        <HandsBack to={ROTATION_ID}>
+        <HandsBack to={ROTATION_ID} orElse={STYLE_ID}>
           <MarkerAngle setting={turn} first={first} />
         </HandsBack>
       ) : null}
@@ -371,7 +387,7 @@ export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
           <MarkerPicture setting={settings.picture} stops={stops} pictures={pictures} />
         </HandsBack>
       ) : null}
-      {settings.rotation === null || settings.turn === null ? null : (
+      {!custom || settings.rotation === null || settings.turn === null ? null : (
         <MarkerTurns rotation={settings.rotation} turn={settings.turn} first={settings.turnFirst} />
       )}
     </>

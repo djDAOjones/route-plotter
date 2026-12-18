@@ -113,29 +113,35 @@ describe('the Marker section, no stop chosen (the route’s own values)', () => 
 });
 
 describe('the Marker section over stops', () => {
-  it('a new route’s stop: each control faint with "As route", no Reset; turns Fixed, so no angle', () => {
+  it('a new route’s stop: each control faint with "As route", no Reset; a Dot, so no turns or angle', () => {
     const { store, route, ids } = routeOf();
     const fitted = stopFittedOf(store, route, [at(ids, 1)]);
     expect(first(fitted)).toContain('As route: Vermillion #D55E00');
-    const html = more(fitted);
-    expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-rotation']);
+    let html = more(fitted);
+    expect(controls(html)).toEqual(['stop-marker-size']);
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
     expect(html).toContain(
       '<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
     );
+    expect(html).not.toContain('Reset to route');
+    // Wish CORE-12.43: turns only while the marker is a picture, the one marker the drawing turns.
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
+    html = more(fitted);
+    expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
     expect(html).toContain(
       '<div id="stop-marker-rotation-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
     );
-    expect(html).not.toContain('Reset to route');
   });
 
   it('the angle while the picture turns with the route, in degrees, with Reset for the stop’s own turn', () => {
     const { store, route, ids } = routeOf();
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerRotation', 'auto'));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', 45));
     const html = more(stopFittedOf(store, route, [at(ids, 1)]));
     expect(controls(html)).toEqual([
       'stop-marker-size',
+      'stop-marker-picture',
       'stop-marker-rotation',
       'stop-marker-rotation-reset',
       'stop-marker-turn',
@@ -150,6 +156,7 @@ describe('the Marker section over stops', () => {
   it('a slider over stops that differ rests at the first stop’s value, "Mixed" its value text and line', () => {
     const { store, route, ids } = routeOf();
     const both = [at(ids, 0), at(ids, 1)];
+    store.dispatch(setPointSetting(route, both, 'markerStyle', 'custom'));
     store.dispatch(setPointSetting(route, both, 'markerRotation', 'auto'));
     store.dispatch(setPointSetting(route, [at(ids, 0)], 'markerTurn', 30));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', -45));

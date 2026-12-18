@@ -1338,13 +1338,15 @@ const ROUTE_FIELDS = [
   { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
   { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
 ];
-// CORE-12 stage 5a: the stop panel's fields, as ROUTE_FIELDS: the first view's three and More's two a new route's stop
-// shows (Marker size, Marker turns); its swatches are read as the route panel's are.
+// CORE-12 stage 5a: the stop panel's fields, as ROUTE_FIELDS: the first view's three and More's Marker size a new
+// route's stop shows; Marker picture and Marker turns, shown only while the stop's marker is your own picture (wish
+// CORE-12.43), read on a picture stop (PICTURE_STOP); its swatches are read as the route panel's are.
 const STOP_FIELDS = [
   { id: 'stop-marker-style', kind: 'choice', label: 'Marker' },
   { id: 'stop-label-appearance', kind: 'choice', label: 'Label' },
   { id: 'stop-pause', kind: 'field', label: 'Pause (seconds)' },
   { id: 'stop-marker-size', kind: 'field', label: 'Marker size (pixels)' },
+  { id: 'stop-marker-picture', kind: 'choice', label: 'Marker picture' },
   { id: 'stop-marker-rotation', kind: 'choice', label: 'Marker turns' },
   // CORE-12 stage 5b: Label's in More.
   { id: 'stop-label-size', kind: 'field', label: 'Label size (pixels)' },
@@ -1605,13 +1607,13 @@ const LABEL_MORE = (whose = 'as route') => [stopField('Label size (pixels)', '16
   stopSlider('Label background opacity', ['0%', '100%'], '85', whose)];
 const LABEL_MORE_IDS = ['stop-label-size', 'stop-label-width', 'stop-label-across', 'stop-label-down',
   'stop-label-text-colour', 'stop-label-background', 'stop-label-opacity'];
-const NEW_STOP_MORE = [stopField('Marker size (pixels)', '8', 'as route'),
-  stopChoice('Marker turns', ['Fixed', 'With the route'], 'Fixed', 'as route'), ...LABEL_MORE()];
-// Two stops that differ in each first-view control and in Marker size and Marker turns (MIXED_STOPS).
+// A new route's stop is a Dot, so More holds no Marker turns: the drawing turns only a picture (wish CORE-12.43).
+const NEW_STOP_MORE = [stopField('Marker size (pixels)', '8', 'as route'), ...LABEL_MORE()];
+// Two stops that differ in each first-view control and in Marker size and Marker turns (MIXED_STOPS); their markers
+// differ, so More shows no Marker turns, as no one marker is shown.
 const mixedTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, null, 'mixed'), stopColour(null, 'mixed'),
   stopChoice('Label', LABEL_SHOWS, null, 'mixed'), stopField(PAUSE_LABEL, null, 'mixed', false), stopMore(more)];
-const MIXED_MORE = [stopField('Marker size (pixels)', null, 'mixed'),
-  stopChoice('Marker turns', ['Fixed', 'With the route'], null, 'mixed')];
+const MIXED_MORE = [stopField('Marker size (pixels)', null, 'mixed')];
 const MIXED_STOPS = (golden) => {
   const [a, b] = golden.scene.routes[0].points;
   Object.assign(a, { markerStyle: 'square', markerColour: '#0072b2', labelAppearance: 'on', pauseMs: 2000,
@@ -1779,10 +1781,15 @@ const everyStopKept = async (page) => {
     throw new Error(`the no-stop view read ${JSON.stringify(r)}`);
   return true;
 };
+// Stop 2 of the journeys' project made your own picture (none chosen), so More shows Marker picture and Marker turns.
+const PICTURE_STOP = (golden) => {
+  golden.scene.routes[0].points[1].markerStyle = 'custom';
+  return true;
+};
 // Stops that differ (MIXED_STOPS), each control's "Mixed": a choice's select reads its disabled "Mixed" item; Marker
 // colour picks no swatch and its value line, which describes the group, says "Mixed"; a number field is empty and is
 // described by "Mixed"; each of those but Pause has Reset to route (a mix counts as held), Pause none. Then More
-// opened by Enter on its button, focus kept there: Marker size and Marker turns the same, and Label's seven (stage 5b),
+// opened by Enter on its button, focus kept there: Marker size the same, and Label's seven (stage 5b),
 // each slider resting with "Mixed" its value text and description. Throws naming each shortfall.
 const mixedKept = async (page) => {
   const read = (ids) => page.evaluate((ids) => ids.map((id) => {
@@ -1804,13 +1811,13 @@ const mixedKept = async (page) => {
   await page.locator('#stop-more').focus(); await page.keyboard.press('Enter');
   await page.locator('#stop-marker-size').waitFor({ timeout: 2000 }).catch(() => {});
   if (await stopFocus(page) !== 'stop-more') wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}`);
-  wrong.push(...(await read(['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS])));
+  wrong.push(...(await read(['stop-marker-size', ...LABEL_MORE_IDS])));
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
 // More stop settings by its keys (CORE-12.A66), in the stopped view with More opened by Enter in the setup: Space on
 // its button closes it (aria-expanded false, its controls gone) and Enter opens it again, focus kept on the button
-// each time; Tab from it then meets Marker size and Marker turns, each seen (panelSeen). Throws naming what it found.
+// each time; Tab from it then meets Marker size and Label size, each seen (panelSeen). Throws naming what it found.
 const moreByKeys = async (page) => {
   const more = page.locator('#stop-more'), wrong = [];
   const at = async (what, open) => {
@@ -1824,9 +1831,9 @@ const moreByKeys = async (page) => {
   await page.keyboard.press('Enter'); await at('Enter on More stop settings', true);
   const met = [];
   for (let i = 0; i < 2; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
-  if (met.join() !== 'stop-marker-size,stop-marker-rotation') wrong.push(`Tab from More met ${met.join(', ')}`);
+  if (met.join() !== 'stop-marker-size,stop-label-size') wrong.push(`Tab from More met ${met.join(', ')}`);
   if (wrong.length) throw new Error(wrong.join('; '));
-  return panelSeenOk(page, ['stop-more', 'stop-marker-size', 'stop-marker-rotation']);
+  return panelSeenOk(page, ['stop-more', 'stop-marker-size', 'stop-label-size']);
 };
 // CORE-12 stage 5b: whether `sel` is described by words that start "As route" (a control's line, or a colour's value
 // line), so the meaning is never in the faint style alone (1.4.1).
@@ -1867,7 +1874,7 @@ const labelResetKept = async (page) => {
   return true;
 };
 // Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's button
-// closes it and Enter opens it again, focus kept there; Tab from it meets Marker's two and then Label's seven in
+// closes it and Enter opens it again, focus kept there; Tab from it meets Marker size and then Label's seven in
 // reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
 // 7:1 or more at rest and hovered; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as
 // its description, the field marked aria-invalid with the text and focus kept, and Escape gives back 16. Worked under
@@ -1881,10 +1888,10 @@ const labelMoreKept = async (page) => {
   if (await stopFocus(page) !== 'stop-more' || !(await page.locator('#stop-label-size').count()))
     wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}, Label size not shown`);
   const met = [];
-  for (let i = 0; i < 2 + LABEL_MORE_IDS.length; i++) {
+  for (let i = 0; i < 1 + LABEL_MORE_IDS.length; i++) {
     await page.keyboard.press('Tab'); met.push(await stopFocus(page));
   }
-  const want = ['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS];
+  const want = ['stop-marker-size', ...LABEL_MORE_IDS];
   if (met.join() !== want.join()) wrong.push(`Tab from More met ${met.join(', ')}, not ${want.join(', ')}`);
   for (const id of LABEL_MORE_IDS)
     if (!(await describedAsRoute(page, `#${id}`))) wrong.push(`#${id} is not described by "As route"`);
@@ -4323,10 +4330,9 @@ const PROJECT = {
         name: 'each control "Mixed", in the first view and in More', run: ({ page }) => mixedKept(page) }]),
     // stop-panel-more: More stop settings opened by Enter on its button; its keep function works it by its keys under
     // each adaptation, at 320 px wide among them (reflow).
-    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size and Marker turns, and Label\'s '
-      + 'seven (stage 5b)', stopOpened({ keys: [['#stop-more', 'Enter']] }),
-      stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
-      [...STOP_IDS, 'stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS], {
+    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size, and Label\'s seven (stage 5b)',
+      stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
+      [...STOP_IDS, 'stop-marker-size', ...LABEL_MORE_IDS], {
         name: 'close More stop settings by Space',
         run: async ({ page }) => { await page.locator('#stop-more').focus(); await page.keyboard.press('Space'); },
         snapshot: stopStated(stopTree('Stop 2', newStopTokens())).join('\n'),
@@ -4364,7 +4370,7 @@ const PROJECT = {
           await page.locator('#stop-label-text-colour [role=radio][aria-label="Blue"]').focus();
           await page.keyboard.press('Space');
         },
-        snapshot: stopStated(stopTree('Stop 2', newStopTokens([...NEW_STOP_MORE.slice(0, 2),
+        snapshot: stopStated(stopTree('Stop 2', newStopTokens([...NEW_STOP_MORE.slice(0, 1),
           ...LABEL_MORE().slice(0, 4), labelColour('Label text colour', LABEL_TEXT_SWATCHES, 'Blue', 'own'),
           ...LABEL_MORE().slice(5)]))).join('\n'),
       }, '#stop-label-text-colour .rp-swatch:nth-child(n+2)', [{
@@ -6486,6 +6492,10 @@ const PROJECT = {
         // CORE-12 stage 5a: the stop panel's More, open (its fields drawn only while it is), on a new route's Stop 2.
         await open('stop-panel-more');
         seen.push(['the stop panel with More open', await read()]);
+        // Wish CORE-12.43: Marker picture and Marker turns, shown only while the stop's marker is your own picture.
+        await open('shell');
+        await stopOpened({ mod: PICTURE_STOP, keys: [['#stop-more', 'Enter']] })({ page });
+        seen.push(['the stop panel with More open on a picture stop', await read()]);
         await open('shell');
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();

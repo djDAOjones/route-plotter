@@ -11,7 +11,7 @@ import { FOLLOW } from '../../../editor/kit/choices';
 import { editOfOne, type Result } from '../../../editor/kit/controls';
 import type { StopOrRoute } from '../../../editor/kit/stopControls';
 import { AS_ROUTE_OF } from '../../../editor/panels/stopLooks';
-import { lookOf } from '../model/look';
+import { lookOf, type MarkerStyle } from '../model/look';
 import {
   asRouteColourWords,
   MarkerMore,
@@ -76,11 +76,15 @@ function routeProps(style: 'dot' | 'custom' = 'dot'): MarkerSectionProps {
   };
 }
 
-/** The stops view's props: every field `whose`, the route's colour `routeColour`. */
-function stopProps(whose: 'own' | 'as route' | 'mixed', routeColour = '#d55e00'): MarkerSectionProps {
+/** The stops view's props: every field `whose`, the route's colour `routeColour`, the marker `style` (none: a mix). */
+function stopProps(
+  whose: 'own' | 'as route' | 'mixed',
+  routeColour = '#d55e00',
+  style: MarkerStyle | undefined = 'dot',
+): MarkerSectionProps {
   return {
     settings: {
-      style: held('dot', whose),
+      style: held(style, whose),
       colour: held('#d55e00', whose),
       size: held(8, whose),
       picture: held<string | null>(null, whose),
@@ -164,11 +168,9 @@ describe('the Marker section’s controls', () => {
       '<p id="stop-marker-colour-value" class="cds--form__helper-text rp-as-route">As route: Vermillion #D55E00</p>',
     );
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
-    expect(html.match(/>As route</g)).toHaveLength(3);
+    expect(html.match(/>As route</g)).toHaveLength(2);
     expect(html).not.toContain('Reset to route');
-    expect(controls(html)).toEqual(
-      ['stop-marker-style', 'stop-marker-colour', 'stop-marker-size', 'stop-marker-rotation'],
-    );
+    expect(controls(html)).toEqual(['stop-marker-style', 'stop-marker-colour', 'stop-marker-size']);
   });
 
   it('over stops holding their own value: Reset to route under each, nothing faint', () => {
@@ -181,10 +183,15 @@ describe('the Marker section’s controls', () => {
       'stop-marker-colour-reset',
       'stop-marker-size',
       'stop-marker-size-reset',
-      'stop-marker-rotation',
-      'stop-marker-rotation-reset',
     ]);
     expect(html).not.toContain('rp-as-route');
+  });
+
+  // Wish CORE-12.43: the drawing turns only a picture (draw/markers.ts), so turns and angle show only while it is one.
+  it('Marker turns only while the marker is your own picture: none on a Dot stop or a mix, there on a picture', () => {
+    expect(controls(more(stopProps('as route')))).not.toContain('stop-marker-rotation');
+    expect(controls(more(stopProps('mixed', undefined, undefined)))).not.toContain('stop-marker-rotation');
+    expect(controls(more(stopProps('as route', undefined, 'custom')))).toContain('stop-marker-rotation');
   });
 });
 
