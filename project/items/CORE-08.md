@@ -134,3 +134,20 @@ drawn and encoded at 1920 by 1080.
   asks again once each await has taken its turn. A new test stops the job at
   every turn before its frames, and once before it starts; each of the three
   checks, taken out alone, turns it red (the lane's PROBE-LEAD-core-08-s2).
+- 2026-12-18 — Codex gpt-6-astra, round 1 of 7 on stage 2 (#274), revise: a
+  Cancel in the turn `encodeVideo`'s answer is read still gave a finished video.
+  The job now asks once more there. A new test cancels in every turn until the
+  job has let its canvas go, and answers cancelled in each; without the new
+  check it gave a video at turn 92. The note above, that the job asks again
+  after every await, was not true of that last one until this mend. Its named
+  limits: `probeCodec` goes on trying candidates after a Cancel (stage 1's
+  adapter takes no signal; stage 3, which hands the page's probe in, gives it
+  one); the account of v3's assertions overstates `exportJob.test.ts`, which
+  does not check the scene times frames are drawn at or an edit made just before
+  the export, so a job drawing every frame at time 0 would pass it; the
+  picture's failure words give no way out (Nielsen 9), stage 3's to mend when
+  they reach the page; `tests/a11y/project.mjs` lies outside this item's paths,
+  its change GATE-08's, carried here on the lead's word to save a landing;
+  GATE-08's chooser mend has no committed regression test; the planted faults
+  are in the lane, outside the repository; and the digest rules applied were not
+  named, now in the decision entry.

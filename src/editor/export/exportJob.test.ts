@@ -310,6 +310,22 @@ describe('the export job (CORE-08 stage 2)', () => {
     }
   });
 
+  it('4b. Cancel in any turn before the job has let go: it answers cancelled, never a video', async () => {
+    // The canvas is let go in the job's last step, the turn it returns; a Cancel after that rightly finds a video.
+    let settled = false;
+    for (let at = 0; !settled; at += 1) {
+      const job = harness();
+      const stop = new AbortController();
+      const answer = job.run({ signal: stop.signal });
+      for (let turn = 0; turn < at; turn += 1) await Promise.resolve();
+      settled = job.canvases.some((made) => made.released > 0);
+      stop.abort();
+      const ended = await answer;
+      if (settled) { expect(ended).toMatchObject({ kind: 'done' }); break; }
+      expect(ended, `Cancel after ${String(at)} turns`).toEqual({ kind: 'cancelled' });
+    }
+  });
+
   it('5. INTAKE.17: Show image off keeps every place; only the background’s own drawing goes', async () => {
     const shown = harness();
     await shown.run();

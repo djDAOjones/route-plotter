@@ -215,6 +215,8 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
     };
     const plan = framePlan({ frameRate, lengthMs });
     const encoded = await encodeVideo({ format, plan, probe, draw, onProgress, signal }, parts.encodeParts(canvas));
+    // A Cancel in the turn the encoder's answer is read wins over a finished video (Codex, CORE-08 stage 2 round 1).
+    if (signal?.aborted) return { kind: 'cancelled' };
     return encoded.kind === 'done' ? { ...encoded, size, rounded } : encoded;
   } catch (error) {
     return { kind: 'failed', error };

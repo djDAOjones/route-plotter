@@ -49,7 +49,11 @@ third review of stage 1 (#271): the comment on `Muxer.cancel` no longer claims
 nothing is written, as mediabunny finishes a buffer cancelled while finalizing
 and `encodeVideo` withholds it; and the muxer test checks the warning the last
 `cancel()` gives. knip met the job as it met stage 1: its test imports every
-export, `Rounding` included. Assumptions, each undone by a later commit:
+export, `Rounding` included. Digest rules applied: house conventions (80
+characters for Markdown, 120 for code, single quotes) and JSDoc (a purpose
+comment on every export); Nielsen 9, a way out in the picture's failure words,
+waits for stage 3, which puts the words on the page. Assumptions, each undone
+by a later commit:
 CORE-08.A5, the job probes the encoder itself, as only it knows the rounded size
 — undo: take a ready `Probe` and refuse one of another size; CORE-08.A6, a
 module's reports go to a required `onReports` for each frame with any, and the
