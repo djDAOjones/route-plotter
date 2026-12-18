@@ -1,14 +1,18 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.47",
-  "preview": 47,
-  "source": "ef8ada452fb9094cfc90ce2687ea1384491d29dd",
-  "published": "2026-12-18T02:32:57Z",
+  "version": "4.0.0-preview.48",
+  "preview": 48,
+  "source": "cf087a2d1f4c022072a0b46d6d73f901cf376b9f",
+  "published": "2026-12-18T03:34:35Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "GATE-08 — GitHub's run of the gate takes four browser tests at once, about 20 minutes where it took 70, with no test or limit changed; one check now waits for a section to finish opening before it looks, by pull request (2026-12-17)"
   ],
   "whatToTry": [
-    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
+    "Nothing new to try: this changes how the tests run, not the page.",
+    "Standards: house conventions, 80 characters for Markdown, 120 for code; the",
+    "test stands with the architecture's others.",
+    "Verify: with main at 401d45d: the workers test 3 of 3; npm run typecheck and",
+    "lint exit 0; node tools/check.mjs 0 failures, 14 warnings, the live"
   ]
 }

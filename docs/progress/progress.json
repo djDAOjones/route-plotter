@@ -1,13 +1,13 @@
 {
- "asOf": "2026-12-18T01:21:58Z",
- "commit": "ef8ada4",
+ "asOf": "2026-12-18T03:10:26Z",
+ "commit": "cf087a2",
  "summary": {
-  "v4Items": 51,
-  "v4Done": 33,
+  "v4Items": 52,
+  "v4Done": 34,
   "v4InProgress": 2,
   "v4SignOff": 4,
   "v4ToDo": 12,
-  "shipped": 104,
+  "shipped": 105,
   "open": 22
  },
  "phases": [
@@ -1302,6 +1302,40 @@
      "stages": null
     },
     {
+     "id": "GATE-08",
+     "name": "GitHub takes four browser tests at once",
+     "status": "Done",
+     "done": "2026-12-17",
+     "since": null,
+     "criteria": {
+      "met": 5,
+      "total": 5,
+      "shown": [
+       {
+        "text": "On GitHub the accessibility run and its planted faults take four browser tests at once; the 60 s limit, no retry and every test are unchanged.",
+        "met": true
+       },
+       {
+        "text": "The extended and sample runs keep one at a time, on GitHub too; a test holds each case.",
+        "met": true
+       },
+       {
+        "text": "A whole run of the gate on GitHub at four and 60 s passes: every browser test, none over 60 s, the planted faults caught.",
+        "met": true
+       },
+       {
+        "text": "The one test that failed in the first trial no longer looks while a section is still opening, shown failing before and passing after.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 1,
+       "total": 1
+      }
+     },
+     "stages": null
+    },
+    {
      "id": "CORE-19",
      "name": "The six untrue controls and the sliders' number",
      "status": "Needs sign-off",
@@ -2304,7 +2338,7 @@
   {
    "date": "2026-12-18",
    "open": 22,
-   "shipped": 104
+   "shipped": 105
   }
  ]
 }
