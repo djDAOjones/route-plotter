@@ -26,7 +26,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 ## Stages
 
 - [x] Stage 1: the frame plan and the encoder, nothing on the page
-- [ ] Stage 2: a frozen scene into frames, nothing on the page
+- [x] Stage 2: a frozen scene into frames, nothing on the page
 - [ ] Stage 3: Export video on the page
 - [ ] Stage 4: aspect presets and what to include
 - [ ] Stage 5: Save project, if the owner places it here
@@ -36,10 +36,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-18
 
-Next step: stage 2, a frozen scene into frames, nothing on the page (the lane's
-`PLAN-LEAD-core-08-stages.md`), in a worktree cut from main.
+Next step: stage 3, Export video on the page (the lane's
+`PLAN-LEAD-core-08-stages.md`), in a worktree cut from main; it writes the
+browser's parts for `runExport` and must see a real video encoded.
 
 Open question: None.
 
@@ -99,3 +100,23 @@ Open question: None.
   are stamped by the plan. The app's own export tests (`videoExportConcurrency`,
   `exportSizeDuringExport`, `exportMinimisation`, `noRouteExport`) wait for
   stages 2 to 4, which hold what they test.
+- 2026-12-18 — Stage 2 landed unmounted: `src/editor/export/exportJob.ts` turns
+the project the store holds at the start into frames through `compose.ts` and
+hands them to `encodeVideo` (the decision entry of this date). Proven with
+stand-ins only: the draw recorder for the canvas, a test's picture loader,
+encoder and muxer. No real browser has decoded a picture into it, drawn a frame
+on a canvas or encoded a video from it; stage 3 must.
+- 2026-12-18 — Where v3's assertions went (the architecture plan's §15, rule 1),
+as far as stage 2 holds them. `v3/tests/noRouteExport.test.js`: the frame plan
+running from 0 to the play length, every frame drawn, to `exportJob.test.ts`
+(every frame composed through the plan `contentEnd` and `playLength` give); an
+export pressed straight after an edit exporting the scene as it stands to the
+DEF-58 test, the store read once at the start; its export items and refusals are
+stage 3's, and a crowd with no route waits for crowds.
+`videoExportConcurrency.test.js` (a second export refused while one runs, double
+clicks, late probes) is the panel's, stage 3. `exportMinimisation.test.js` is
+DEF-23's, what a project file or an HTML export carries, not a video: not this
+item's. `exportSizeDuringExport.test.js` is not in v4's copy of `v3/tests/`; by
+DEF-53 and DEF-100 it holds the size choices and path-only frames, stage 4's.
+v3's even sides (`exporting.js:130`) went to the rounding test, 1921 by 1081
+drawn and encoded at 1920 by 1080.

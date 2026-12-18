@@ -118,6 +118,9 @@ describe('the muxer: mediabunny, loaded only when an export asks for it', () => 
     expect(warn).not.toHaveBeenCalled();
     expect((await finishing).length).toBeGreaterThan(0);
     await expect(muxer.cancel()).resolves.toBeUndefined();
+    // A file already finished is cancelled quietly but for mediabunny's own warning, which says so.
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0]?.[0])).toContain('Output has already been finalized');
     warn.mockRestore();
   });
 
