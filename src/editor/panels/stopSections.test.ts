@@ -188,7 +188,7 @@ describe('the Marker section over stops', () => {
     const input = /<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0] ?? '';
     expect(input).toContain(' value="30"');
     expect(input).toContain(` aria-valuetext="${MIXED}"`);
-    expect(input).toContain(' aria-describedby="stop-marker-turn-help"');
+    expect(input).toContain(' aria-describedby="stop-marker-turn-value stop-marker-turn-help"');
     expect(html).toContain(`<p id="stop-marker-turn-help" class="cds--form__helper-text">${MIXED}</p>`);
     expect(html).not.toContain('id="stop-marker-turn-reset"');
     // A move sets every stop as one step.

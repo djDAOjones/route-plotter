@@ -27,6 +27,10 @@
 // `mixedAt`, its thumb rests at that value (the first selected stop's) with "Mixed" as its value text and its line, so
 // the stops' mix is said, never a number they do not share; a move sets every stop. Without `mixedAt` it draws as
 // before.
+// UI-06 B-06 (CORE-12.8): the value is shown as well as read out, just after the label and outside it, so it is no part
+// of the slider's name and the name stays as it is while the value changes; tied to the input by `aria-describedby`
+// before the line, as the colour's value line is (SettingColour). Its words are the thumb's `aria-valuetext`, "Mixed"
+// included. A screen reader hears the value twice, as its value and in its description, as B-06 accepts.
 import {
   useCallback,
   useEffect,
@@ -74,6 +78,8 @@ export interface SettingSliderProps {
    * function for the setting's life: a new one makes a new slider logic.
    */
   readonly mixedAt?: () => number | undefined;
+  /** Shows the value after the label (UI-06 B-06); off only where the slider's ends already show it, as the timeline's. */
+  readonly valueShown?: boolean;
 }
 
 /**
@@ -119,6 +125,7 @@ export function SettingSlider({
   help,
   asRoute = false,
   mixedAt,
+  valueShown = true,
 }: SettingSliderProps) {
   // The setting the slider reads: the one handed, or, given `mixedAt`, that one resting there while the stops differ.
   const setting = useMemo(() => (mixedAt === undefined ? given : restingAt(given, mixedAt)), [given, mixedAt]);
@@ -210,14 +217,25 @@ export function SettingSlider({
           minLabel: readout(held, 'start'),
           maxLabel: readout(held, 'end'),
         };
+  const valueText = mixed ? MIXED : words.formatLabel(position, undefined);
+  const describedBy = [valueShown ? `${id}-value` : null, line === undefined ? null : `${id}-help`].filter(
+    (each) => each !== null,
+  );
   const fill = max > min ? (Math.min(max, Math.max(min, position)) - min) / (max - min) : 0;
   /** How far the track is filled, for the look's gradient. */
   const fillStyle: CSSProperties & { readonly '--setting-slider-fill': string } = { '--setting-slider-fill': String(fill) };
   return (
     <div className="setting-slider">
-      <label className="cds--label setting-slider__label" htmlFor={id}>
-        {labelText}
-      </label>
+      <div className="setting-slider__head">
+        <label className="cds--label setting-slider__label" htmlFor={id}>
+          {labelText}
+        </label>
+        {valueShown ? (
+          <span id={`${id}-value`} className="setting-slider__value">
+            {valueText}
+          </span>
+        ) : null}
+      </div>
       <div className="setting-slider__row">
         <span className="setting-slider__end">{words.formatLabel(min, words.minLabel)}</span>
         <input
@@ -228,8 +246,8 @@ export function SettingSlider({
           max={max}
           step={step}
           value={position}
-          aria-valuetext={mixed ? MIXED : words.formatLabel(position, undefined)}
-          aria-describedby={line === undefined ? undefined : `${id}-help`}
+          aria-valuetext={valueText}
+          aria-describedby={describedBy.join(' ') || undefined}
           style={fillStyle}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}

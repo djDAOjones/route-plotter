@@ -204,6 +204,28 @@ describe('a slider’s readout', () => {
     expect(thumb(markup).text).toBe('12 px');
   });
 
+  // UI-06 B-06 (CORE-12.8): the number is shown, not only read out, just after the label and outside it, so it is no
+  // part of the slider's name; tied to the slider as its description.
+  it('is shown after the label, outside it, and describes the slider', () => {
+    const { store, route } = opened();
+    const markup = renderToStaticMarkup(
+      createElement(SettingSlider, {
+        id: 't',
+        labelText: 'Thickness',
+        setting: routeSetting(store, route, 'line', 'thickness'),
+        min: 1,
+        max: 40,
+        step: 1,
+        unit: ' px',
+      }),
+    );
+    expect(markup).toContain(
+      '<label class="cds--label setting-slider__label" for="t">Thickness</label>' +
+        '<span id="t-value" class="setting-slider__value">12 px</span>',
+    );
+    expect(attribute(sliderTag(markup), 'aria-describedby')).toBe('t-value');
+  });
+
   it('on a scale, the thumb stands at the position and the readout is of the value held, exactly', () => {
     const store = createStore({ project: project(1.05).project, nextId: counter('new') });
     const route = store.getState().project.scene.routes[0]?.id ?? '';

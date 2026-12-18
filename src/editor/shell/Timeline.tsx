@@ -6,7 +6,8 @@
 //
 // It draws again whenever the words change, not only the thousandth held: within one thousandth of a long scene the
 // time now can pass a whole second. Its look over Carbon's (timelineLook.css): a 44 px target round Carbon's knob
-// (2.5.5), and a track that narrows to fit a 320 px page (1.4.10).
+// (2.5.5), and a track that narrows to fit a 320 px page (1.4.10). Its value is not shown again after its label (UI-06
+// B-06, the kit's readout): its two ends already show both times its thumb reads out.
 import { useCallback, useSyncExternalStore } from 'react';
 import { SettingSlider } from '../kit/SettingSlider';
 import { THOUSANDTHS, type Timeline as TimelineLogic } from './timelineLogic';
@@ -35,6 +36,7 @@ export function Timeline({ timeline }: TimelineProps) {
         max={THOUSANDTHS}
         step={1}
         readout={readout}
+        valueShown={false}
       />
     </div>
   );

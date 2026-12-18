@@ -136,11 +136,12 @@ describe('the faint "as route" style on the kit’s controls (asRoute)', () => {
       );
     const html = draw({ help: 'As route', asRoute: true });
     expect(input(html)).toContain('class="setting-slider__input rp-as-route"');
-    expect(input(html)).toContain('aria-describedby="turn-help"');
+    expect(input(html)).toContain('aria-describedby="turn-value turn-help"');
     expect(html).toContain('<p id="turn-help" class="cds--form__helper-text">As route</p></div>');
     const plain = draw({});
     expect(input(plain)).toContain('class="setting-slider__input"');
-    expect(plain).not.toMatch(/rp-as-route|aria-describedby|turn-help/);
+    expect(input(plain)).toContain('aria-describedby="turn-value"');
+    expect(plain).not.toMatch(/rp-as-route|turn-help/);
   });
 });
 

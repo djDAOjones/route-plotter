@@ -1286,7 +1286,7 @@ const routeTree = ({
   '    - radiogroup "Colour":',
   ...ROUTE_SWATCHES.map((n) => `      - radio "${n}"${n === 'Vermillion' ? ' [checked]' : ''}`),
   '    - paragraph: "Vermillion, #d55e00"',
-  '    - text: Width 1 pixel',
+  '    - text: Width 3 pixels 1 pixel',
   '    - slider "Width": "3"',
   '    - text: 40 pixels Dash',
   '    - combobox "Dash":',
@@ -1295,7 +1295,7 @@ const routeTree = ({
   '    - combobox "Appearance":',
   ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
     trail ? 'Trail' : 'Grows behind the lead', '      '),
-  ...(trail ? ['    - text: Trail length 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
+  ...(trail ? ['    - text: Trail length 20% of the route 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
   '  - region "Lead":',
   '    - heading "Lead" [level=3]',
   `    - switch "Show lead"${hidden ? '' : ' [checked]'}`,
@@ -1587,7 +1587,10 @@ const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot
 const LABEL_TEXT_SWATCHES = ['Near black', 'White', ...ROUTE_SWATCHES];
 const LABEL_BACKGROUND_SWATCHES = ['White', ...ROUTE_SWATCHES];
 const LABEL_HEX = { ...SWATCH_HEX, 'Near black': '#1a1a1a', White: '#ffffff' };
-const stopSlider = (label, [start, end], value, whose) => [words(`${label} ${start}`),
+// UI-06 B-06 (CORE-12.8): the value's words (`shown`, "Mixed" while the stops differ) after the label, before its
+// start.
+const stopSlider = (label, [start, end], value, shown, whose) => [
+  words(`${label} ${whose === 'mixed' ? 'Mixed' : shown} ${start}`),
   lines(`- slider "${label}": "${value}"`), words(end),
   ...(whose === 'mixed' ? [lines('- paragraph: Mixed')]
     : whose === 'as route' ? [lines(`- paragraph: ${AS_ROUTE}`)] : []),
@@ -1600,11 +1603,12 @@ const labelColour = (label, all, picked, whose) => [words(label), lines(`- radio
 // Label's seven over a stop of the journeys' project, the route's values (a new route's): 16 px, 15 % wide, not moved,
 // near black on white, 85 % solid.
 const LABEL_MORE = (whose = 'as route') => [stopField('Label size (pixels)', '16', whose),
-  stopSlider('Label width', ['5%', '50%'], '15', whose), stopSlider('Label across', ['-50%', '50%'], '0', whose),
-  stopSlider('Label down', ['-50%', '50%'], '0', whose),
+  stopSlider('Label width', ['5%', '50%'], '15', '15% of the picture’s width', whose),
+  stopSlider('Label across', ['-50%', '50%'], '0', '0%', whose),
+  stopSlider('Label down', ['-50%', '50%'], '0', '0%', whose),
   labelColour('Label text colour', LABEL_TEXT_SWATCHES, 'Near black', whose),
   labelColour('Label background', LABEL_BACKGROUND_SWATCHES, 'White', whose),
-  stopSlider('Label background opacity', ['0%', '100%'], '85', whose)];
+  stopSlider('Label background opacity', ['0%', '100%'], '85', '85%', whose)];
 const LABEL_MORE_IDS = ['stop-label-size', 'stop-label-width', 'stop-label-across', 'stop-label-down',
   'stop-label-text-colour', 'stop-label-background', 'stop-label-opacity'];
 // A new route's stop is a Dot, so More holds no Marker turns: the drawing turns only a picture (wish CORE-12.43).
@@ -1969,9 +1973,9 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
   '      - switch "Show image" [checked]',
   '      - text: Show image',
   `      - paragraph: ${SHOW_IMAGE_HELP}`,
-  '      - text: Tint Darker',
+  '      - text: Tint No tint Darker',
   '      - slider "Tint": "0"',
-  '      - text: Lighter Zoom 50%',
+  '      - text: Lighter Zoom 100% 50%',
   '      - slider "Zoom": "100"',
   '      - text: 400%',
   '    - region "Timing":',
@@ -1981,9 +1985,9 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
   `        - option "From content"${fixed ? '' : ' [selected]'}`,
   `        - option "Fixed length"${fixed ? ' [selected]' : ''}`,
   ...(fixed ? ['      - text: Fixed length (milliseconds)', '      - textbox "Fixed length (milliseconds)": "1200000"', '      - alert'] : []),
-  '      - text: Hold at start 0 seconds',
+  '      - text: Hold at start 0 seconds 0 seconds',
   '      - slider "Hold at start": "0"',
-  '      - text: 10 seconds Hold at end 0 seconds',
+  '      - text: 10 seconds Hold at end 2 seconds 0 seconds',
   '      - slider "Hold at end": "20"',
   '      - text: 10 seconds',
   '  - region "Export":',
@@ -1996,7 +2000,7 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
   '      - text: Height (pixels)',
   '      - textbox "Height (pixels)": "1080"',
   '      - alert',
-  '      - text: Frames a second 10',
+  '      - text: Frames a second 25 10',
   '      - slider "Frames a second": "25"',
   '      - text: "60"',
 ];
