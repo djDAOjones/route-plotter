@@ -268,11 +268,13 @@ export const BACKGROUND_SETTINGS = {
     default: true,
     description: 'Whether the background image shows, while editing, playing and in exports.',
   }),
-  // v3's tint, −100 darker to +100 lighter (v3/src/config/constants.js:294–295; v3/index.html:978).
+  // v3's tint, −100 darker to +100 lighter (v3/src/config/constants.js:294–295; v3/index.html:978), narrowed to 60%
+  // each way (CORE-19, CORE-12.10): v3 drew no more than 60% of a cover (TINT_OPACITY_MAX, constants.js:296), so past
+  // it the slider moved and the picture did not. A saved value past it is lowered at open (src/adapters/io/lower.ts).
   tint: number({
     default: 0,
-    min: -100,
-    max: 100,
+    min: -60,
+    max: 60,
     unit: 'percent',
     description: 'How much the background is darkened (below 0) or lightened (above 0).',
   }),

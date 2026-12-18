@@ -1,6 +1,5 @@
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
-import { BACKGROUND_SETTINGS } from '../../core/config/settings';
 import { newScene } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
 import { decodeHeader } from '../io/fixtures';
@@ -113,16 +112,15 @@ describe('recovery', () => {
     expect(await store.keys(STORES.sessions)).toEqual([]);
   });
 
-  it('restores a session with Trail length 400% and Tint past its limits, lowered (CORE-19)', async () => {
+  it('restores a session with Trail length 400% and Tint 100% either way, at 80% and 60% (CORE-19)', async () => {
     const { store, tab } = await browser();
-    const { tint } = BACKGROUND_SETTINGS;
     const isHolder = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
     const at = (value: unknown, keys: readonly string[]): Record<string, unknown> => {
       const found = keys.reduce<unknown>((now, key) => (isHolder(now) ? now[key] : undefined), value);
       if (!isHolder(found)) throw new Error(`nothing at ${keys.join('.')}`);
       return found;
     };
-    for (const [saved, limit] of [[2 * tint.min, tint.min], [2 * tint.max, tint.max]] as const) {
+    for (const [saved, limit] of [[-100, -60], [100, 60]] as const) {
       const bytes = await crafted((written) => {
         at(written, ['routes', '0', 'settings', 'line']).trailLength = 4;
         at(written, ['settings', 'background']).tint = saved;

@@ -2,7 +2,6 @@
 // nothing behind (DEF-51, inverted from v3/tests/projectRollback.test.js:14–15).
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
-import { BACKGROUND_SETTINGS } from '../../core/config/settings';
 import { newPoint, newScene } from '../../core/model/scene';
 import { check } from '../../core/schema/check';
 import { RETIRED_WORDS, decodeHeader, jpeg, png, webpLossy } from './fixtures';
@@ -179,9 +178,8 @@ describe('saved work past a narrowed range (CORE-19: the owner’s card, 17 Dec 
     return file;
   }
 
-  it('a file with Trail length 400%, the old most, and Tint past its limits opens with them lowered', async () => {
-    const { tint } = BACKGROUND_SETTINGS;
-    for (const [saved, limit] of [[2 * tint.min, tint.min], [2 * tint.max, tint.max]] as const) {
+  it('a file with Trail length 400% and Tint 100% either way opens with them at 80% and 60%', async () => {
+    for (const [saved, limit] of [[-100, -60], [100, 60]] as const) {
       const file = await holding(4, saved);
       const opened = await openProject(await zipOf({ 'project.json': text(file), ...images }), decodeHeader);
       if (!opened.ok) throw new Error(opened.refusal.message);
@@ -190,11 +188,14 @@ describe('saved work past a narrowed range (CORE-19: the owner’s card, 17 Dec 
     }
   });
 
-  it('the check alone, with nothing lowered, refuses Trail length 81%', async () => {
-    const checked = check(PROJECT_FILE, await holding(0.81, 0));
-    expect(checked.ok ? [] : checked.problems.map(({ path, rule }) => `${path} ${rule}`)).toEqual([
-      'scene.routes[0].settings.line.trailLength range',
-    ]);
+  it('the check alone, with nothing lowered, refuses Trail length 81% and Tint 61% either way', async () => {
+    for (const tint of [-61, 61]) {
+      const checked = check(PROJECT_FILE, await holding(0.81, tint));
+      expect(checked.ok ? [] : checked.problems.map(({ path, rule }) => `${path} ${rule}`), `tint ${tint}`).toEqual([
+        'scene.routes[0].settings.line.trailLength range',
+        'scene.settings.background.tint range',
+      ]);
+    }
   });
 
   it('every other value past its range is still refused, a Trail length below its least among them', async () => {

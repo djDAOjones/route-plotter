@@ -16,11 +16,11 @@ const drawn = (tint = 0, zoom = 100, showImage = true) =>
 
 describe('the Background section', () => {
   it('reads the tint out in words at its limits, at none and between, and names each end of its range', () => {
-    expect(tintWords(BACKGROUND.settings.tint.min)).toBe('100% darker');
+    expect(tintWords(BACKGROUND.settings.tint.min)).toBe('60% darker');
     expect(tintWords(-1)).toBe('1% darker');
     expect(tintWords(0)).toBe('No tint');
     expect(tintWords(40)).toBe('40% lighter');
-    expect(tintWords(BACKGROUND.settings.tint.max)).toBe('100% lighter');
+    expect(tintWords(BACKGROUND.settings.tint.max)).toBe('60% lighter');
     expect(tintWords(40, 'start')).toBe('Darker');
     expect(tintWords(-40, 'end')).toBe('Lighter');
   });
@@ -37,7 +37,7 @@ describe('the Background section', () => {
   it('gives each slider the model’s own range, and the thumb its words', () => {
     const { tint, zoom } = BACKGROUND.settings;
     const html = drawn(tint.min, zoom.max);
-    expect(html).toContain(`id="background-tint" class="setting-slider__input" type="range" min="${String(tint.min)}" max="${String(tint.max)}" step="1" aria-valuetext="100% darker" value="${String(tint.min)}"`);
+    expect(html).toContain(`id="background-tint" class="setting-slider__input" type="range" min="${String(tint.min)}" max="${String(tint.max)}" step="1" aria-valuetext="60% darker" value="${String(tint.min)}"`);
     expect(html).toContain(`id="background-zoom" class="setting-slider__input" type="range" min="${String(zoom.min)}" max="${String(zoom.max)}" step="1" aria-valuetext="400%" value="${String(zoom.max)}"`);
   });
 
