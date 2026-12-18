@@ -558,8 +558,11 @@ const holdInterception = async (page) => {
     throw new Error(`the file chooser's interception cannot be held: playwright-core is ${version}, `
       + `pinned at ${PINNED_PLAYWRIGHT}`);
   }
-  page.on('filechooser', () => {});
+  // As in `catchChoosers`: off then on, both awaited, so the enabling awaited is one this call sent, not one a listener
+  // started and Playwright already counts as on while its reply is due (Codex, GATE-08 round 3); then the listener.
+  await page._channel.updateSubscription({ event: 'fileChooser', enabled: false });
   await page._channel.updateSubscription({ event: 'fileChooser', enabled: true });
+  page.on('filechooser', () => {});
   heldInterception.add(page);
 };
 const CONTROL_MS = 3000;

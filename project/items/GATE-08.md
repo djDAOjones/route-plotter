@@ -85,3 +85,26 @@ Open question: None.
   passed before the mend; five journeys that open projects, six times each, 30
   of 30 after), so the mend rests on that reading, and on GitHub's runs that
   follow.
+- 2026-12-18 — Landed as `cf087a2` (#272), merged by the lead on the owner's
+  word once both test-and-build runs on the checked head passed. Codex
+  gpt-6-astra approved rounds 2 and 3, the floor crossed each time. Round 2's
+  limits: the animation fault's reproduction kept in the lane, outside the
+  repository; the gate's 20 minutes over the profile's ten (wish CORE-12.1); two
+  browser tests within about 6 s of their 60 s limit (wish GATE-08.1); the
+  Verify line naming a follow-up for the archiving warning only (wish
+  TRIAL-01.7). Round 3 repeated those four and added four. `holdInterception`
+  added its listener before its awaited enabling, so Playwright could count
+  interception as on and return early while the listener's own enabling was
+  still due; mended with CORE-08's stage 2, which turns it off then on, both
+  awaited, then adds the listener, as `catchChoosers` does (the five journeys
+  that open projects, six times each at eight at once, 30 of 30). Neither helper
+  has a committed regression test, and the chooser's race never showed on the
+  Mac. The landing message's round-2 paragraph said the limits were in this item
+  before they were; they are now. `trajectory.md`'s line runs past 80
+  characters, as that file's lines do, one entry to a line.
+- 2026-12-18 — The abstraction plan's §16.1 for `holdInterception` (Codex, round
+  3): one kind of caller, a waiter that must see a chooser open, four of them;
+  `catchChoosers` was tried there first and its control fails on a page still
+  settling, and a waiter alone races the enabling. It sits beside
+  `catchChoosers` in `tests/a11y/project.mjs`, shares its pin to playwright-core
+  1.56.1, and goes when Playwright awaits interception itself.
