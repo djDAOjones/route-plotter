@@ -279,6 +279,37 @@ describe('the export job (CORE-08 stage 2)', () => {
     expect(made.counts.closed).toBe(1);
   });
 
+  it('4. Cancel in any turn before the frames: nothing more is probed, told, loaded or made after it', async () => {
+    const early = harness();
+    const stopped = new AbortController();
+    stopped.abort();
+    expect(await early.run({ signal: stopped.signal })).toEqual({ kind: 'cancelled' });
+    expect([early.probes.length, early.loads.mock.calls.length, early.canvases.length]).toEqual([0, 0, 0]);
+    let finished = false;
+    for (let at = 0; !finished; at += 1) {
+      const store = storeOf();
+      store.dispatch(setSceneSetting('export', 'width', 1921));
+      const seen: string[] = [];
+      const job = harness({ store });
+      const stop = new AbortController();
+      const answer = job.run({ signal: stop.signal, onRounded: () => { seen.push('rounded'); } });
+      const note = () => {
+        const counts = [job.probes.length, job.loads.mock.calls.length, job.canvases.length, job.encoders.length];
+        return counts.join(' ');
+      };
+      for (let turn = 0; turn < at; turn += 1) await Promise.resolve();
+      const before = [note(), seen.length];
+      finished = job.encoders.length > 0;
+      stop.abort();
+      const ended = await answer;
+      await turns();
+      if (finished) break;
+      expect(ended, `Cancel after ${String(at)} turns`).toEqual({ kind: 'cancelled' });
+      expect([note(), seen.length], `Cancel after ${String(at)} turns`).toEqual(before);
+      expect(job.pictures.every((made) => made.counts.closed === 1), `after ${String(at)} turns`).toBe(true);
+    }
+  });
+
   it('5. INTAKE.17: Show image off keeps every place; only the background’s own drawing goes', async () => {
     const shown = harness();
     await shown.run();

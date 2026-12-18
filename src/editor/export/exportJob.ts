@@ -10,7 +10,8 @@
 //    store hands out frozen copies and never changes one (store.ts, own.ts), so holding the reference is the freeze: an
 //    edit, an Undo or an Open while the video is made changes nothing drawn.
 // 2. REL-725.2: with a background, its picture is loaded through `loadPicture` before frame 0 is drawn, inside the
-//    job's own wait, which Cancel ends at once; a picture that arrives after Cancel is closed when it arrives. A load
+//    job's own wait, which Cancel ends at once; a picture that arrives after Cancel is closed when it arrives. After
+//    Cancel nothing more is probed, told, loaded or made: each wait asks again in the turn its answer is read. A load
 //    that gives null, throws or rejects answers `failed` in words and no frame is drawn: a video is never made without
 //    its picture. v3 never found REL-725.2's cause; a picture not yet decoded when frame 0 is drawn is the lead chat's
 //    reading, not a proven cause. A header whose size cannot be read, with a picture that loads, gives the frame no
@@ -113,8 +114,9 @@ type Waited<T> =
   | { readonly kind: 'failed'; readonly error: unknown };
 
 /**
- * What `start` gives, or `cancelled` at once on Cancel, or `failed` when it throws or rejects. A value that arrives
- * after Cancel is handed to `late`, to be let go.
+ * What `start` gives, or `cancelled` at once on Cancel, or `failed` when it throws or rejects. After Cancel nothing is
+ * started; a value that arrives after it is handed to `late`, to be let go. The caller asks `signal` again once its own
+ * await has taken its turn, in which Cancel may come.
  */
 function waitFor<T>(start: () => Promise<T>, signal: AbortSignal | undefined, late: (value: T) => void) {
   return new Promise<Waited<T>>((resolve) => {
@@ -129,8 +131,11 @@ function waitFor<T>(start: () => Promise<T>, signal: AbortSignal | undefined, la
     const onAbort = () => {
       end({ kind: 'cancelled' });
     };
+    if (signal?.aborted) {
+      resolve({ kind: 'cancelled' });
+      return;
+    }
     signal?.addEventListener('abort', onAbort, { once: true });
-    if (signal?.aborted) onAbort();
     let work: Promise<T>;
     try {
       work = start();
@@ -184,6 +189,7 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
 
     const probed = await waitFor(() => parts.probe({ format, ...size, frameRate }), signal, () => undefined);
     if (probed.kind !== 'given') return probed;
+    if (signal?.aborted) return { kind: 'cancelled' };
     const probe = probed.value;
     if (!probe.ok) return failed(probe.reason);
     if (rounded !== null) onRounded?.(rounded);
@@ -195,6 +201,7 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
       if (loaded.kind === 'failed') return failed(EXPORT_WORDS.pictureFailed, loaded.error);
       if (loaded.value === null) return failed(EXPORT_WORDS.pictureFailed);
       picture = loaded.value;
+      if (signal?.aborted) return { kind: 'cancelled' };
     }
     const image = placed === null ? null : picture === null ? placed : { ...placed, source: picture.source };
 

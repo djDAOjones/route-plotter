@@ -120,3 +120,10 @@ item's. `exportSizeDuringExport.test.js` is not in v4's copy of `v3/tests/`; by
 DEF-53 and DEF-100 it holds the size choices and path-only frames, stage 4's.
 v3's even sides (`exporting.js:130`) went to the rounding test, 1921 by 1081
 drawn and encoded at 1920 by 1080.
+- 2026-12-18 — The lead's reading of stage 2 before landing, against Codex's
+  round 2 of stage 1 (#271): a Cancel in the turn a wait's answer is read still
+  let the job report the rounding and start the picture's load, and a job
+  started after Cancel still probed. The job now starts nothing after Cancel and
+  asks again once each await has taken its turn. A new test stops the job at
+  every turn before its frames, and once before it starts; each of the three
+  checks, taken out alone, turns it red (the lane's PROBE-LEAD-core-08-s2).
