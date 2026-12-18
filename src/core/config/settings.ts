@@ -19,11 +19,13 @@ export const LINE_SETTINGS = {
     description: 'How the route appears over time: whole, growing behind the lead, shrinking, as a trail, or hidden.',
   }),
   // v3/src/config/constants.js:270–271; default v3's model default, 0.20 (v3/src/config/constants.js:269), which
-  // v3/src/main.js:171 gives every new project.
+  // v3/src/main.js:171 gives every new project. v3's most, 4, narrowed to 0.8 (CORE-19, CORE-12.25): the trail is never
+  // drawn past four fifths of the way walked (line.ts, TRAIL_CAP), so a longer one only slowed its closing. A saved
+  // value past it is lowered at open (src/adapters/io/lower.ts).
   trailLength: number({
     default: 0.2,
     min: 0.04,
-    max: 4,
+    max: 0.8,
     unit: 'times',
     description: 'A trail’s length, as a share of the route.',
   }),

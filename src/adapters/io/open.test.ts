@@ -2,10 +2,11 @@
 // nothing behind (DEF-51, inverted from v3/tests/projectRollback.test.js:14–15).
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
-import { BACKGROUND_SETTINGS, LINE_SETTINGS } from '../../core/config/settings';
+import { BACKGROUND_SETTINGS } from '../../core/config/settings';
 import { newPoint, newScene } from '../../core/model/scene';
+import { check } from '../../core/schema/check';
 import { RETIRED_WORDS, decodeHeader, jpeg, png, webpLossy } from './fixtures';
-import { FORMAT_VERSION } from './format';
+import { FORMAT_VERSION, PROJECT_FILE } from './format';
 import type { Project } from './format';
 import type { Decode } from './images';
 import { ARCHIVE_LIMITS, IMAGE_LIMITS } from './limits';
@@ -178,16 +179,22 @@ describe('saved work past a narrowed range (CORE-19: the owner’s card, 17 Dec 
     return file;
   }
 
-  it('a file with Trail length past its most and Tint past its limit either way opens with them lowered', async () => {
-    const { trailLength } = LINE_SETTINGS;
+  it('a file with Trail length 400%, the old most, and Tint past its limits opens with them lowered', async () => {
     const { tint } = BACKGROUND_SETTINGS;
     for (const [saved, limit] of [[2 * tint.min, tint.min], [2 * tint.max, tint.max]] as const) {
-      const file = await holding(2 * trailLength.max, saved);
+      const file = await holding(4, saved);
       const opened = await openProject(await zipOf({ 'project.json': text(file), ...images }), decodeHeader);
       if (!opened.ok) throw new Error(opened.refusal.message);
-      expect(opened.project.scene.routes[0]?.settings.line.trailLength, `tint ${saved}`).toBe(trailLength.max);
+      expect(opened.project.scene.routes[0]?.settings.line.trailLength, `tint ${saved}`).toBe(0.8);
       expect(opened.project.scene.settings.background.tint).toBe(limit);
     }
+  });
+
+  it('the check alone, with nothing lowered, refuses Trail length 81%', async () => {
+    const checked = check(PROJECT_FILE, await holding(0.81, 0));
+    expect(checked.ok ? [] : checked.problems.map(({ path, rule }) => `${path} ${rule}`)).toEqual([
+      'scene.routes[0].settings.line.trailLength range',
+    ]);
   });
 
   it('every other value past its range is still refused, a Trail length below its least among them', async () => {

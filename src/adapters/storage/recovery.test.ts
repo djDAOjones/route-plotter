@@ -1,6 +1,6 @@
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
-import { BACKGROUND_SETTINGS, LINE_SETTINGS } from '../../core/config/settings';
+import { BACKGROUND_SETTINGS } from '../../core/config/settings';
 import { newScene } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
 import { decodeHeader } from '../io/fixtures';
@@ -113,9 +113,8 @@ describe('recovery', () => {
     expect(await store.keys(STORES.sessions)).toEqual([]);
   });
 
-  it('restores a session saved with Trail length and Tint past their limits, both lowered (CORE-19)', async () => {
+  it('restores a session with Trail length 400% and Tint past its limits, lowered (CORE-19)', async () => {
     const { store, tab } = await browser();
-    const { trailLength } = LINE_SETTINGS;
     const { tint } = BACKGROUND_SETTINGS;
     const isHolder = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
     const at = (value: unknown, keys: readonly string[]): Record<string, unknown> => {
@@ -125,7 +124,7 @@ describe('recovery', () => {
     };
     for (const [saved, limit] of [[2 * tint.min, tint.min], [2 * tint.max, tint.max]] as const) {
       const bytes = await crafted((written) => {
-        at(written, ['routes', '0', 'settings', 'line']).trailLength = 2 * trailLength.max;
+        at(written, ['routes', '0', 'settings', 'line']).trailLength = 4;
         at(written, ['settings', 'background']).tint = saved;
       });
       const json = await (await JSZip.loadAsync(bytes)).file('project.json')?.async('uint8array');
@@ -133,7 +132,7 @@ describe('recovery', () => {
       await store.put(STORES.sessions, id, { savedAt: 3, json, pictures: [] });
       const restored = await tab().restore(id);
       if (!restored.ok) throw new Error(restored.message);
-      expect(restored.project.scene.routes[0]?.settings.line.trailLength, id).toBe(trailLength.max);
+      expect(restored.project.scene.routes[0]?.settings.line.trailLength, id).toBe(0.8);
       expect(restored.project.scene.settings.background.tint).toBe(limit);
     }
   });

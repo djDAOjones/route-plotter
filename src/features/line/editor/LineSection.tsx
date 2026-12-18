@@ -51,7 +51,7 @@ export function pixelsWords(pixels: number): string {
   return `${String(pixels)} ${pixels === 1 ? 'pixel' : 'pixels'}`;
 }
 
-/** A trail's length in words, as a percent of the route: 0.2 reads "20% of the route", 4 "400% of the route". */
+/** A trail's length in words, as a percent of the route: 0.2 reads "20% of the route", 0.8 "80% of the route". */
 export function trailWords(times: number): string {
   return `${String(Math.round(times * 10_000) / 100)}% of the route`;
 }
@@ -69,7 +69,7 @@ export function percentWords(times: number): string {
 }
 
 /**
- * The trail slider's words: the thumb reads "20% of the route"; its two ends, drawn beside the track, "4%" and "400%"
+ * The trail slider's words: the thumb reads "20% of the route"; its two ends, drawn beside the track, "4%" and "80%"
  * (PROBE-279, finding W-2: "4% of the route" and "400% of the route" left the track 12 px wide on a 320 px page, under
  * the 44 px target; the thumb's own words still say what the percent is of).
  */

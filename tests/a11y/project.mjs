@@ -1295,7 +1295,7 @@ const routeTree = ({
   '    - combobox "Appearance":',
   ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
     trail ? 'Trail' : 'Grows behind the lead', '      '),
-  ...(trail ? ['    - text: Trail length 4%', '    - slider "Trail length": "20"', '    - text: 400%'] : []),
+  ...(trail ? ['    - text: Trail length 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
   '  - region "Lead":',
   '    - heading "Lead" [level=3]',
   `    - switch "Show lead"${hidden ? '' : ' [checked]'}`,
@@ -4220,7 +4220,7 @@ const PROJECT = {
       },
       snapshot: routeStated({ follow: true }).join('\n'),
     }, '[aria-labelledby="route-line-heading"]', [], false),
-    // route-panel-trail: Trail length's slider (ends "4%" and "400%", its thumb "20% of the route") is held at 320 px
+    // route-panel-trail: Trail length's slider (ends "4%" and "80%", its thumb "20% of the route") is held at 320 px
     // wide by its own keep: its track 44 px or more both ways (WALK-279, W-2: the long ends left it 12 px wide at 320
     // px).
     routePanelState('route-panel-trail', 'Appearance "Trail", so Trail length shows', [['#line-appearance', 't']],

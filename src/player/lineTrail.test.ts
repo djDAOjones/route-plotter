@@ -211,15 +211,16 @@ test('TST-09.3: a stopped comet has no tail, so the trail is empty in a final wa
   expect(drawn(route, 0).end).toEqual({ endsAtMs: 15_500 + 2_000 + 500 });
 });
 
-test('TST-03.1: the maximum trail (4.0) shows the last four fifths of the way walked, as v3 draws it', () => {
-  const route = walkOf(4, 1_000, 0);
-  // v3: at the end the tail is at 0.2, part way at a fifth of the way walked; a trail of 1 draws the same.
+test('TST-03.1: the longest trail (0.8, CORE-19) shows the last four fifths walked, as v3 draws its 4.0', () => {
+  const route = walkOf(0.8, 1_000, 0);
+  // v3: at the end the tail is at 0.2, part way at a fifth of the way walked; v3's trails of 1 and 4 draw the same.
   expectComet(route, 4_000, [0.08, 0.4]);
   expectComet(route, 5_000, [0.1, 0.5]);
   expectComet(route, 11_000, [0.2, 1]);
   expectComet(walkOf(1, 1_000, 0), 11_000, [0.2, 1]);
-  // Its fade lasts 4 × the 10 s walk, and the scene waits for it.
-  expect(drawn(route, 0).end).toEqual({ endsAtMs: 11_000 + 40_000 + 500 });
+  expectComet(walkOf(4, 1_000, 0), 11_000, [0.2, 1]);
+  // Its fade lasts 0.8 × the 10 s walk, and the scene waits for it.
+  expect(drawn(route, 0).end).toEqual({ endsAtMs: 11_000 + 8_000 + 500 });
 });
 
 test('on branches the comet trails every head back to one moment', () => {
