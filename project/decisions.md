@@ -121,6 +121,78 @@ whole, nothing hidden — undo: hide the lines still there
 **Supersedes:** none
 **Deferred:** CORE-19
 
+## 2026-12-18 — CORE-08 — Stage 2, the export job: a frozen copy of the scene into video frames, nothing on the page
+**Decision:** `src/editor/export/exportJob.ts` reads the store's project once,
+rounds an odd side down to even and says so, measures the length by `contentEnd`
+and `playLength`, decodes the background picture before frame 0 inside a wait
+Cancel ends, composes each frame synchronously through `compose.ts` with no
+overlays, viewing, pixel ratio or images, and hands the frames to stage 1's
+`encodeVideo`, letting the picture and the canvas go at every ending; because
+the brief (lane `BRIEF-303-core-08-stage-2.md`) and the plan's stage 2 ask for
+exactly that, unmounted.
+**Rationale:** Plain `.ts` under `src/editor/export/`, as the plan found:
+adapters cannot reach the composer and no `.tsx` may draw. DEF-58: the project
+is immutable, so the one reference read at the start is the frozen copy; an
+edit, an Undo and an Open between frames change no recorded call. DEF-99.1: a
+selected stop draws what nothing selected draws. REL-725.2: frame 0 waits for
+the picture and two exports straight after an Open draw the same calls; v3 never
+found that fault's cause, so a picture not yet decoded is the lead's reading,
+not a proven cause. INTAKE.17: Show image off keeps the picture's size, so every
+place stays. Own pictures and the drone stay dots, as in the preview (wish
+CORE-13.4). Eleven tests, each red under its plant first (the lane's
+`PROBE-303/plants/`, outside the repository). With it, two mends from Codex's
+third review of stage 1 (#271): the comment on `Muxer.cancel` no longer claims
+nothing is written, as mediabunny finishes a buffer cancelled while finalizing
+and `encodeVideo` withholds it; and the muxer test checks the warning the last
+`cancel()` gives. knip met the job as it met stage 1: its test imports every
+export, `Rounding` included. Digest rules applied: house conventions (80
+characters for Markdown, 120 for code, single quotes) and JSDoc (a purpose
+comment on every export); Nielsen 9, a way out in the picture's failure words,
+waits for stage 3, which puts the words on the page. Assumptions, each undone
+by a later commit:
+CORE-08.A5, the job probes the encoder itself, as only it knows the rounded size
+— undo: take a ready `Probe` and refuse one of another size; CORE-08.A6, a
+module's reports go to a required `onReports` for each frame with any, and the
+export goes on — undo: collect them into the answer; CORE-08.A7, a picture whose
+header cannot be read is loaded and closed but the frame takes no image, as the
+preview does — undo: refuse in words; CORE-08.A8, only a length of 0 or less is
+refused as nothing to play, so an empty scene with Hold at end exports the
+background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
+export items) — undo: refuse a scene with no line, or leave it to stage 3's
+`hasSomethingToPlay`; CORE-08.A9, the composer's `catalogue` is an optional
+part, handed in only by the report test — undo: drop it for a real failing
+scene. The abstraction plan's §16.1, for the new abstractions: `runExport` is
+one concept, a frozen scene into one video; it changes for one reason, how a
+scene becomes frames; its contract is its header's claim; its one consumer is
+stage 3's panel. `ExportParts` and `ExportCanvas` have that one consumer and
+stand on side-effect isolation, the browser's canvas, decoder and encoder behind
+them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
+words to the caller. Each is tested, smaller than what it hides and named for
+what it does; none takes a flag, and none replaces a copy elsewhere.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
+**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
+faults take four browser tests at once, the 60 s limit, no retry and every test
+as before, because a whole run there at four passed in 20 minutes against about
+70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
+trial again, land if clean (Recommended)".
+**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
+the check `panelSeen` looked at a section while it was still opening, and now
+waits for the page's finite animations. The second, with that mend, passed 454
+of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
+six, the Mac's, was not. The extended and sample runs keep one. This entry
+replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
+`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
+house conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
+tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
+`AT_ONCE` in `tests/a11y/playwright.config.ts`.
+**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
+once on the Mac
+**Deferred:** none
+
 ## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
 **Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
 stops and bends, nothing on the page) is built now on a local branch and lands

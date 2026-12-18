@@ -21,7 +21,10 @@ export interface Muxer {
   add(chunk: ChunkLike, meta?: EncodedVideoChunkMetadata): Promise<void>;
   /** Ends the file and gives its bytes. */
   finalize(): Promise<Uint8Array>;
-  /** Abandons the file; nothing is written. */
+  /**
+   * Abandons the file. Cancelled while being finalized, mediabunny still finishes the buffer: it is `encodeVideo` that
+   * withholds the bytes, never answering them after Cancel.
+   */
   cancel(): Promise<void>;
 }
 

@@ -26,7 +26,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 ## Stages
 
 - [x] Stage 1: the frame plan and the encoder, nothing on the page
-- [ ] Stage 2: a frozen scene into frames, nothing on the page
+- [x] Stage 2: a frozen scene into frames, nothing on the page
 - [ ] Stage 3: Export video on the page
 - [ ] Stage 4: aspect presets and what to include
 - [ ] Stage 5: Save project, if the owner places it here
@@ -36,10 +36,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-18
 
-Next step: stage 2, a frozen scene into frames, nothing on the page (the lane's
-`PLAN-LEAD-core-08-stages.md`), in a worktree cut from main.
+Next step: stage 3, Export video on the page (the lane's
+`PLAN-LEAD-core-08-stages.md`), in a worktree cut from main; it writes the
+browser's parts for `runExport` and must see a real video encoded.
 
 Open question: None.
 
@@ -106,3 +107,47 @@ Open question: None.
   is `encodeVideo` that withholds it; and `mux.test.ts` checks that nothing was
   warned before the last `cancel()`, which does warn ("Output has already been
   finalized") into a silenced console.
+- 2026-12-18 — Stage 2 landed unmounted: `src/editor/export/exportJob.ts` turns
+the project the store holds at the start into frames through `compose.ts` and
+hands them to `encodeVideo` (the decision entry of this date). Proven with
+stand-ins only: the draw recorder for the canvas, a test's picture loader,
+encoder and muxer. No real browser has decoded a picture into it, drawn a frame
+on a canvas or encoded a video from it; stage 3 must.
+- 2026-12-18 — Where v3's assertions went (the architecture plan's §15, rule 1),
+as far as stage 2 holds them. `v3/tests/noRouteExport.test.js`: the frame plan
+running from 0 to the play length, every frame drawn, to `exportJob.test.ts`
+(every frame composed through the plan `contentEnd` and `playLength` give); an
+export pressed straight after an edit exporting the scene as it stands to the
+DEF-58 test, the store read once at the start; its export items and refusals are
+stage 3's, and a crowd with no route waits for crowds.
+`videoExportConcurrency.test.js` (a second export refused while one runs, double
+clicks, late probes) is the panel's, stage 3. `exportMinimisation.test.js` is
+DEF-23's, what a project file or an HTML export carries, not a video: not this
+item's. `exportSizeDuringExport.test.js` is not in v4's copy of `v3/tests/`; by
+DEF-53 and DEF-100 it holds the size choices and path-only frames, stage 4's.
+v3's even sides (`exporting.js:130`) went to the rounding test, 1921 by 1081
+drawn and encoded at 1920 by 1080.
+- 2026-12-18 — The lead's reading of stage 2 before landing, against Codex's
+  round 2 of stage 1 (#271): a Cancel in the turn a wait's answer is read still
+  let the job report the rounding and start the picture's load, and a job
+  started after Cancel still probed. The job now starts nothing after Cancel and
+  asks again once each await has taken its turn. A new test stops the job at
+  every turn before its frames, and once before it starts; each of the three
+  checks, taken out alone, turns it red (the lane's PROBE-LEAD-core-08-s2).
+- 2026-12-18 — Codex gpt-6-astra, round 1 of 7 on stage 2 (#274), revise: a
+  Cancel in the turn `encodeVideo`'s answer is read still gave a finished video.
+  The job now asks once more there. A new test cancels in every turn until the
+  job has let its canvas go, and answers cancelled in each; without the new
+  check it gave a video at turn 92. The note above, that the job asks again
+  after every await, was not true of that last one until this mend. Its named
+  limits: `probeCodec` goes on trying candidates after a Cancel (stage 1's
+  adapter takes no signal; stage 3, which hands the page's probe in, gives it
+  one); the account of v3's assertions overstates `exportJob.test.ts`, which
+  does not check the scene times frames are drawn at or an edit made just before
+  the export, so a job drawing every frame at time 0 would pass it; the
+  picture's failure words give no way out (Nielsen 9), stage 3's to mend when
+  they reach the page; `tests/a11y/project.mjs` lies outside this item's paths,
+  its change GATE-08's, carried here on the lead's word to save a landing;
+  GATE-08's chooser mend has no committed regression test; the planted faults
+  are in the lane, outside the repository; and the digest rules applied were not
+  named, now in the decision entry.
