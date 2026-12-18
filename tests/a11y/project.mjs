@@ -543,6 +543,25 @@ const catchChoosers = async (page) => {
   chooserCatchers.set(page, catcher);
   return catcher;
 };
+// GATE-08: for a waiter that must see a chooser open (`choose`, `openByChord`, two inside journeys). Interception is
+// turned on by the page's own subscription call, awaited, and held by a listener for the page's life, so the press
+// cannot come before it and no waiter's end turns it off. No control is run: a waiter that sees no chooser fails by
+// itself, so interception off cannot pass it, and the control's own checks (the page unchanged across it) fail on a
+// page still settling (stop-rename-new-line, 18 Dec). The negative checks keep `catchChoosers` and its control.
+const heldInterception = new WeakSet();
+const holdInterception = async (page) => {
+  if (chooserCatchers.has(page) || heldInterception.has(page)) return;
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const required = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`);
+  const version = required('playwright-core/package.json').version;
+  if (version !== PINNED_PLAYWRIGHT || typeof page._channel?.updateSubscription !== 'function') {
+    throw new Error(`the file chooser's interception cannot be held: playwright-core is ${version}, `
+      + `pinned at ${PINNED_PLAYWRIGHT}`);
+  }
+  page.on('filechooser', () => {});
+  await page._channel.updateSubscription({ event: 'fileChooser', enabled: true });
+  heldInterception.add(page);
+};
 const CONTROL_MS = 3000;
 const showInterception = async (page, catcher) => {
   let timer;
@@ -1046,7 +1065,7 @@ const LONG_TEXT_FILE = { ...TEXT_FILE, name: LONG_NAME };
 // Presses "Open project" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens; false
 // when no chooser opened.
 const choose = async (page, file, key) => {
-  await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
+  await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
   if (key) { await page.locator(OPEN).focus(); await page.keyboard.press(key); } else await page.locator(OPEN).click();
   const c = await chooser;
@@ -1497,7 +1516,7 @@ const routeByKey = async (page, i) => {
 // Opens `file` by Open project's chord pressed where focus is (a typing field keeps that chord: CORE-12.A14); false
 // if no chooser opened.
 const openByChord = async (page, file) => {
-  await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
+  await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
   await page.keyboard.press(OPEN_KEY);
   const c = await chooser;
@@ -9529,7 +9548,7 @@ const PROJECT = {
         await twoFrames(page);
         const undone = await at();
         if (JSON.stringify(undone) !== JSON.stringify(inField)) wrong.push(`Undo's chord in the field, with nothing typed, read ${JSON.stringify(undone)}: the field keeps every chord but Open project, so nothing should have changed`);
-        await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
+        await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
         const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
         await page.keyboard.press(OPEN_KEY);
         const c = await chooser;
@@ -9766,7 +9785,7 @@ const PROJECT = {
           await reads(project, `${when}, after Undo's chord`);
         };
         const byChord = async (file) => {
-          await catchChoosers(page); // interception held before the waiter, so the press cannot race it (GATE-08)
+          await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
           const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
           await page.keyboard.press(OPEN_KEY);
           const c = await chooser;

@@ -74,8 +74,14 @@ Open question: None.
   passed. Its helper `openByChord`, like `choose` and two waiters inside
   journeys, started its wait for the chooser and pressed at once. Playwright
   turns the chooser's interception on without waiting for it, so a press can
-  come first: the race this file's notes already describe, which `catchChoosers`
-  was written to end and these four never called. Each now holds the catcher
-  before it waits. The race did not show on the Mac (two journeys, 15 times
-  each, eight at once: 30 of 30 passed before the mend), so the mend rests on
-  that reading, and on GitHub's runs that follow.
+  come first: the race this file's notes already describe. The first mend made
+  each call `catchChoosers`, whose control (a chooser of the test's own, the
+  page checked unchanged across it) then failed the land check on a page still
+  settling ("stop-rename-new-line", the element count changed). So these four
+  now call `holdInterception`: interception turned on, awaited and held by a
+  listener for the page's life, with no control, since a waiter that sees no
+  chooser fails by itself; the negative checks keep `catchChoosers`. The race
+  did not show on the Mac (two journeys, 15 times each, eight at once: 30 of 30
+  passed before the mend; five journeys that open projects, six times each, 30
+  of 30 after), so the mend rests on that reading, and on GitHub's runs that
+  follow.
