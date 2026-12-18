@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-18T03:10:26Z",
- "commit": "cf087a2",
+ "asOf": "2026-12-18T04:33:29Z",
+ "commit": "5d8e7e3",
  "summary": {
   "v4Items": 52,
   "v4Done": 34,
@@ -1477,7 +1477,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 6,
       "list": [
        {
@@ -1486,7 +1486,7 @@
        },
        {
         "text": "Stage 2: a frozen scene into frames, nothing on the page",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: Export video on the page",
