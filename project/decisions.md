@@ -25,6 +25,102 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-18 — CORE-19 — The misleading controls made true, every slider's number, and Hide line
+**Decision:** CORE-19 is built on its branch: Marker turns and Marker angle show
+only on a picture stop, at their real value, with no "As route" or Reset; Trail
+length ends at 80% and Tint at 60% either way, a saved value past them lowered
+silently on opening; every setting slider shows its number; and one stretch of
+line may be hidden, v3's "None", from the line's menu or the stop panel; because
+the owner answered "Yes, start it next (Recommended)", "Add it to CORE-19
+(Recommended)" and "Yes, add it that way (Recommended)". This is D333.
+**Rationale:** The owner's answers by card on 17 Dec 2026: at 17:03 UTC "Yes,
+start it next (Recommended)" for the controls and "Add it to CORE-19
+(Recommended)" for v3's "None"; at 17:46 UTC "Yes, add it that way
+(Recommended)" for where it is offered, the card naming "Hide line" and "Show
+line" in a line's right-click menu, a matching switch in the stop panel, and the
+head gone along a hidden stretch, as in v3. The controls' card said: "Saved work
+with a value past the new limit is lowered on opening, or you're asked first if
+it's not small." Lowering is built; asking first is not (CORE-19.A5, wish
+CORE-19.1). Ten commits, each test seen red first (the lane's
+STATUS-302-core-19.md): `46667fc` and `d8d2e9f` (Marker turns and angle),
+`bcfdd94` (open lowers, `src/adapters/io/lower.ts`), `cd534ab` (Trail length),
+`e0186ba` (Tint), `9027f3d` (the sliders' number, UI-06 B-06), `552ab24`
+(Codex's three test points from #268: DEF-88's journey gives the second stop
+other values and failed on a planted fault), `a3ab76f`, `55cd770` and `df4488e`
+(the hidden line: saved, drawn, the menu, the switch). Head colour and Marker
+colour change nothing: they are true of what is drawn, as no caller hands
+pictures in (`src/player/compose.ts` :234 takes none as empty; the preview hands
+none, `src/editor/shell/previewLogic.ts` :34-35), so a drone or own-picture head
+draws as a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and
+a picture marker as a dot in Marker colour
+(`src/features/markers/draw/markers.ts` :53, :94-99). Wishes CORE-12.8,
+CORE-12.10, CORE-12.25, CORE-12.43, CORE-12.44 and CORE-13.8 — retired — paid by
+this item; CORE-12.26 and CORE-12.42 — retired — carried to wish CORE-13.4,
+which looks at both again when pictures are drawn. On a fresh build of
+`df4488e`, two at once, the two slowest browser tests ran 54.0 s (orientation:
+pen-drawn) and 54.5 s (journey: route-order-by-pointer) of their 60 s; GATE-08's
+branch, not yet on main, files their split as its wish GATE-08.1. This entry
+makes 49 live decisions against the guide of 45; archiving waits for the owner's
+word (wish GATE-07.4). Digest rules applied (AGENTS.md rule 8): house
+conventions, a persisted value's save and reload round-trip test (the hidden
+line's `none`, `src/adapters/io/save.test.ts`), serialisation assumptions
+documented (`src/adapters/io/format.ts`'s header), every import at the top, and
+120 characters for code, 80 for Markdown.
+**Assumption:** CORE-19.A1 — two or more stops chosen whose markers differ show
+no Marker picture, Marker turns or Marker angle, Marker picture's own rule —
+undo: show them for a mix with "Mixed"
+**Assumption:** CORE-19.A2 — a stop made your own picture with no picture chosen
+yet still shows Marker turns — undo: show it only once a picture is chosen
+**Assumption:** CORE-19.A3 — when Marker angle or Marker turns goes from the
+panel with focus in it, focus goes to Marker turns, else to Marker (a new
+optional `orElse` on the hand-back) — undo: hand focus to More's button
+**Assumption:** CORE-19.A4 — Marker turns and Marker angle offer no "As route"
+or Reset in any state, a stop's own value and a mix among them, so an author can
+no longer empty these two fields — undo: give back Reset for a stop's own value
+**Assumption:** CORE-19.A5 — lowering at open is always silent: the card's
+branch "you're asked first if it's not small" is not built (wish CORE-19.1) —
+undo: ask before lowering past a margin the owner names
+**Assumption:** CORE-19.A6 — the lowering table lowers each field to its own
+limit, so a later narrowing of those two ranges lowers silently too — undo: list
+each narrowing's value in the table
+**Assumption:** CORE-19.A7 — FORMAT_VERSION stays 2: the two ranges are lowered
+on reading, so every file that opened before still opens, and `none` is a new
+value of a field files already hold, refused by an older preview's colour check
+(`src/adapters/io/format.ts`'s header) — undo: raise it to 3 with a migration
+**Assumption:** CORE-19.A8 — TST-03.1 now walks a trail of 0.8 and expects an 8
+s fade, and still checks through the model that 1 and 4 draw the same comet —
+undo: walk 4 again
+**Assumption:** CORE-19.A9 — the drawing's own cap on the tint's cover at 60%
+(`TINT_COVER_MAX`) is kept, as `sceneModules.test.ts` feeds it 80 and -100
+directly — undo: take the cap out with that test
+**Assumption:** CORE-19.A10 — a slider's number is the words of its
+`aria-valuetext` ("Mixed" for a mix, nothing when it holds no value) — undo:
+show the bare number
+**Assumption:** CORE-19.A11 — the timeline shows no number
+(`valueShown={false}`), as its two ends show both times — undo: show it there
+too
+**Assumption:** CORE-19.A12 — a slider's label and number share one line that
+wraps, in the end labels' type and `--cds-text-primary` — undo: a line of its
+own under the label
+**Assumption:** CORE-19.A13 — a screen reader hears a slider's value twice, as
+its value and in its description, the lead's choice — undo: leave the number out
+of `aria-describedby`
+**Assumption:** CORE-19.A14 — a hidden line holds `none` as its own colour
+(`HIDDEN_LINE`), and Show line empties its own colour, back to the route's, as
+v3 did; hovered, a hidden line shows in the guide's look — undo: keep the colour
+it held before
+**Assumption:** CORE-19.A15 — a stop's way out runs through its bends to the
+next stop and ends at a bend with two or more other ways out or none, named for
+that bend ("Line to Bend 6"); lines past a fork at a bend have no switch — undo:
+a switch for each line past a fork
+**Assumption:** CORE-19.A16 — the switches stand after Pause in the stop panel's
+first view, ids `stop-line-N`, their help "Off hides this stretch of line and
+the lead along it. The lead keeps its timing." — undo: move them into More
+**Assumption:** CORE-19.A17 — a press naming a line that is gone is refused
+whole, nothing hidden — undo: hide the lines still there
+**Supersedes:** none
+**Deferred:** CORE-19
+
 ## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
 **Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
 stops and bends, nothing on the page) is built now on a local branch and lands
