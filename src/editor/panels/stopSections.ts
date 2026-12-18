@@ -9,11 +9,18 @@
 // - `stopFittedOf` makes the settings once for each store, route and set of stops, and keeps them, so a control is
 //   handed the same `Setting` at every draw (one slider, one setting), each saying its opening (`withOpening`).
 // - What a stop's empty field draws (`asRoute`) is read as the markers' and labels' models read it (stopLooks.ts).
+// - CORE-13.8 (D308, the owner's answer of 17 Dec 2026): with exactly one stop chosen, its ways out (`waysFrom`), each
+//   a switch "Line to …" over its lines, so a keyboard reaches what a line's right-click menu hides. A way runs on
+//   through bends to the next stop, so lines leaving a bend are reached too; it is read live, as the pictures are.
 import type { ReactNode } from 'react';
+import { travelOrder } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
+import { waysOut } from '../../core/timing/walk';
 import type { Setting } from '../kit/controls';
 import type { StopOrRoute } from '../kit/stopControls';
+import { pointName } from '../lists/listLogic';
 import {
+  lineShownSetting,
   markerColourSetting,
   pauseSecondsSetting,
   routeSetting,
@@ -72,6 +79,16 @@ export interface StopFitted {
   };
   /** The stops' pause in seconds; none with no stop chosen (a pause has no route value: design fact 1). */
   readonly pause: PauseSetting | null;
+  /** The chosen stop's ways out, each a switch over its lines (CORE-13.8); none unless exactly one stop is chosen. */
+  readonly lines: Watched<readonly LineWay[]> | null;
+}
+
+/** One way out of a stop as its switch shows it: its React key, its control's id, its name and its lines' setting. */
+interface LineWay {
+  readonly key: string;
+  readonly id: string;
+  readonly name: string;
+  readonly setting: Setting<boolean>;
 }
 
 /** The label fields drawn as sliders: the slider rests at the first stop's value while the stops differ. */
@@ -122,6 +139,73 @@ function picturesOf(store: Store): Watched<readonly string[]> {
   };
 }
 
+/** One way out of a stop: its lines, in the order the way runs, and the point it reaches. */
+interface Way {
+  readonly lineIds: readonly string[];
+  readonly to: string;
+}
+
+/**
+ * Each way out of the stop `stopId` (CORE-13.8), in the lines' saved order (a two-way line is a way out from either
+ * end): its first line, then on through each bend it reaches up to the next stop. A bend with no other way out, or
+ * more than one, ends the way there; so does a point the way has already passed.
+ */
+export function waysFrom(route: Pick<Route, 'points' | 'lines'>, stopId: string): Way[] {
+  const ways = waysOut(route.lines);
+  const kinds = new Map(route.points.map((point) => [point.id, point.kind]));
+  return (ways.get(stopId) ?? []).map((first) => {
+    const lineIds = [first.lineId];
+    const passed = new Set([stopId]);
+    let step = first;
+    while (kinds.get(step.to) === 'bend' && !passed.has(step.to)) {
+      passed.add(step.to);
+      const came = step.lineId;
+      const [next, ...others] = (ways.get(step.to) ?? []).filter((each) => each.lineId !== came);
+      if (next === undefined || others.length > 0) break;
+      lineIds.push(next.lineId);
+      step = next;
+    }
+    return { lineIds, to: step.to };
+  });
+}
+
+/**
+ * The stop `stopId`'s ways out, each named "Line to" the point it reaches as the points list names it, read again at
+ * each change: the same list while the ways and their names are the same, and the same setting for the same lines.
+ */
+function linesOf(store: Store, routeId: string, stopId: string): Watched<readonly LineWay[]> {
+  const settings = new Map<string, Setting<boolean>>();
+  let from: unknown;
+  let said = '';
+  let ways: readonly LineWay[] = [];
+  return {
+    read: () => {
+      const route = store.getState().project.scene.routes.find((each) => each.id === routeId);
+      if (route === from) return ways;
+      from = route;
+      const held = route !== undefined && route.points.some((point) => point.id === stopId);
+      const found = held ? waysFrom(route, stopId) : [];
+      const rows = route === undefined ? [] : travelOrder(route);
+      const named = found.map(({ lineIds, to }) => {
+        const point = route?.points.find((each) => each.id === to);
+        const name = point === undefined ? to : pointName(point.kind, Math.max(0, rows.indexOf(to)), point.label);
+        return { lineIds, name: `Line to ${name}` };
+      });
+      const saying = JSON.stringify(named);
+      if (saying === said) return ways;
+      said = saying;
+      ways = named.map(({ lineIds, name }, i) => {
+        const key = JSON.stringify(lineIds);
+        const setting = settings.get(key) ?? withOpening(store, lineShownSetting(store, routeId, lineIds));
+        settings.set(key, setting);
+        return { key, id: `stop-line-${String(i + 1)}`, name, setting };
+      });
+      return ways;
+    },
+    subscribe: (listener) => store.subscribe(listener),
+  };
+}
+
 /** The fitted settings of the no-stop view: the route's own marker and label values. */
 function routeView(store: Store, routeId: string): StopFitted {
   const fit = <M extends 'markers' | 'labels', K extends keyof Route['settings'][M]>(module: M, key: K) =>
@@ -154,6 +238,7 @@ function routeView(store: Store, routeId: string): StopFitted {
       firsts: null,
     },
     pause: null,
+    lines: null,
   };
 }
 
@@ -206,6 +291,7 @@ function stopsView(store: Store, routeId: string, stops: readonly string[]): Sto
       },
     },
     pause: opened(store, pauseSecondsSetting(store, routeId, stops)),
+    lines: stops.length === 1 && stops[0] !== undefined ? linesOf(store, routeId, stops[0]) : null,
   };
 }
 

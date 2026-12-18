@@ -1576,9 +1576,14 @@ const stopTree = (heading = null, tokens = []) => (heading === null ? ['- group 
 const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
   stopChoice('Marker', MARKER_STYLES, 'Dot', 'route'), stopColour('Vermillion', 'route'),
   stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), stopMore(more)];
-const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+// CORE-13.8 (D308): with one stop chosen, a switch for each way out of it, "Line to …", on while its lines show, after
+// the pause (src/features/line/editor/LineStopSection.tsx); the golden's Stop 1 has one, to Stop 2, Stop 2 none.
+const LINE_SHOWN_HELP = 'Off hides this stretch of line and the lead along it. The lead keeps its timing.';
+const lineSwitch = (name) => [lines(`- switch "${name}" [checked]`), words(name),
+  lines(`- paragraph: ${LINE_SHOWN_HELP}`)];
+const newStopTokens = (more = null, ways = []) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
   stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
-  stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore(more)];
+  stopField(PAUSE_LABEL, '1.5', 'own', false), ...ways.map(lineSwitch), stopMore(more)];
 // CORE-12 stage 5b: Label's part of More (src/features/labels/editor/LabelSection.tsx), after Marker's. A slider: its
 // label and its start's words, the slider at its position, its end's words, then its line ("As route" while the stops
 // show the route's value, "Mixed" while they differ) and Reset to route while they hold their own or a mix. A label
@@ -2030,7 +2035,8 @@ const POINT_MENU_OPEN = [
   }),
   // CORE-12 stage 3: the scene panel's stated nodes, beside the menu (stage 4: the route panel's above them; stage
   // 5a: the stop panel's, for Stop 1, below them).
-  ...sceneStated(false, '  ', {}, ['Stop 1', newStopTokens()]),
+  // CORE-13.8: Stop 1's one way out, to Stop 2, its switch on.
+  ...sceneStated(false, '  ', {}, ['Stop 1', newStopTokens(null, ['Line to Stop 2'])]),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',

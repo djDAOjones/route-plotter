@@ -12,6 +12,7 @@ import { ExportSection } from './export/editor/ExportSection';
 import { LabelMore, LabelSection } from './labels/editor/LabelSection';
 import { LeadSection } from './lead/editor/LeadSection';
 import { LineSection } from './line/editor/LineSection';
+import { LineStopSection } from './line/editor/LineStopSection';
 import { guideOverlay, lineOverlay } from './line/draw/overlays';
 import { dotOverlay, pointOverlay } from './markers/draw/overlays';
 import { MarkerMore, MarkerSection, type MarkerSectionProps } from './markers/editor/MarkerSection';
@@ -45,7 +46,8 @@ function markerProps(fitted: Parameters<StopSection['first']>[0]): MarkerSection
  * for its head's "Line’s colour".
  * The stop panel's sections (CORE-12, stage 5a; DESIGN-289), in reading order, each handed the settings of the route
  * or stops shown (src/editor/panels/StopPanel.tsx): Marker, Label, Pause in the first view (Joe's answer 2), then each
- * one's part of More stop settings: Marker's, then Label's (stage 5b, the labels' editor part).
+ * one's part of More stop settings: Marker's, then Label's (stage 5b, the labels' editor part). Last in the first
+ * view, with one stop chosen, a switch for each line out of it (CORE-13.8, D308).
  */
 export const EDITOR_SECTIONS = {
   scene: [
@@ -78,6 +80,7 @@ export const EDITOR_SECTIONS = {
       more: (fitted) => createElement(LabelMore, { settings: fitted.labels }),
     },
     { id: 'pauses', first: (fitted) => createElement(PauseSection, { pause: fitted.pause }) },
+    { id: 'lines', first: (fitted) => createElement(LineStopSection, { lines: fitted.lines }) },
   ],
 } satisfies {
   readonly scene: readonly SceneSection[];

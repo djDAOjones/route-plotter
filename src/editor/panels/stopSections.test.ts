@@ -8,12 +8,13 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
-import { newLine, newPoint, newScene, type IdSource, type Route } from '../../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newScene, type IdSource, type Route } from '../../core/model/scene';
 import { EDITOR_SECTIONS } from '../../features/catalogue.editor';
 import type { Announce } from '../kit/announce';
 import {
   createChoice,
   createColour,
+  createToggle,
   fieldRefusal,
   MIXED,
   NOT_A_COLOUR,
@@ -23,13 +24,14 @@ import {
   refusalShown,
   refusalUnder,
 } from '../kit/choices';
+import { setLinesHidden, splitLine } from '../canvas/commands';
 import { createNumberField, editOfOne } from '../kit/controls';
 import type { Around } from '../kit/handFocus';
 import { pressReset } from '../kit/ResetToRoute';
 import { withinRange } from '../kit/stopControls';
 import { setPointSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
-import { stopFittedOf, type StopFitted, type StopSection } from './stopSections';
+import { stopFittedOf, waysFrom, type StopFitted, type StopSection } from './stopSections';
 
 /** What the Marker section refuses a size outside its range with (DESIGN-289, section 1). */
 const SIZE_RANGE = 'A marker is 4 to 16 pixels.';
@@ -444,5 +446,100 @@ describe('the Label section over stops', () => {
     field.type('48');
     expect(field.commit()).toEqual({ ok: true, changed: true });
     expect(routeIn(store).points.map((point) => point.labelSize)).toEqual([null, 48]);
+  });
+});
+
+describe('a stop’s lines out, one switch each (CORE-13.8, D308)', () => {
+  /**
+   * Stop 1 (a) runs through two bends (p, q) to Stop 4 (c), and both ways to Stop 5 (d); from d one line runs on to a
+   * bend at a dead end (Bend 6, e). The points list's rows: a, p, q, c, d, e.
+   */
+  function branched() {
+    const nextId = counter('ways');
+    const scene = newScene(nextId);
+    const [held] = scene.routes;
+    if (held === undefined) throw new Error('a new scene holds a route');
+    const kinds = { a: 'stop', p: 'bend', q: 'bend', c: 'stop', d: 'stop', e: 'bend' } as const;
+    const points = Object.entries(kinds).map(
+      ([name, kind], i) => [name, newPoint(nextId, { x: 0.1 * (i + 1), y: 0.5, kind })] as const,
+    );
+    const id = (name: string) => points.find(([each]) => each === name)?.[1].id ?? '';
+    const line = (from: string, to: string) => ({ ...newLine(nextId, id(from), id(to)), id: `${from}${to}` });
+    const twoWay = { ...line('a', 'd'), direction: 'both ways' as const };
+    const lines = [line('a', 'p'), line('p', 'q'), line('q', 'c'), twoWay, line('d', 'e')];
+    const route = { ...held, points: points.map(([, point]) => point), lines, leadStart: id('a') };
+    const project: Project = { scene: { ...scene, routes: [route] }, images: [] };
+    return { store: createStore({ project, nextId: counter('new') }), route: route.id, id };
+  }
+  const LINES: StopSection | undefined = EDITOR_SECTIONS.stop.find((section) => section.id === 'lines');
+  const ways = (fitted: StopFitted) => fitted.lines?.read().map(({ id, name }) => [id, name]);
+
+  it('each way out of a stop, through its bends up to the next stop, or to a bend where it ends', () => {
+    const { store, id } = branched();
+    expect(waysFrom(routeIn(store), id('a'))).toEqual([
+      { lineIds: ['ap', 'pq', 'qc'], to: id('c') },
+      { lineIds: ['ad'], to: id('d') },
+    ]);
+    expect(waysFrom(routeIn(store), id('d'))).toEqual([
+      { lineIds: ['ad'], to: id('a') },
+      { lineIds: ['de'], to: id('e') },
+    ]);
+    expect(waysFrom(routeIn(store), id('c'))).toEqual([]);
+  });
+
+  it('named for the point each reaches, as the points list names it, with one stop chosen; none otherwise', () => {
+    const { store, route, id } = branched();
+    expect(ways(stopFittedOf(store, route, [id('a')]))).toEqual([
+      ['stop-line-1', 'Line to Stop 4'],
+      ['stop-line-2', 'Line to Stop 5'],
+    ]);
+    expect(ways(stopFittedOf(store, route, [id('d')]))).toEqual([
+      ['stop-line-1', 'Line to Stop 1'],
+      ['stop-line-2', 'Line to Bend 6'],
+    ]);
+    expect(ways(stopFittedOf(store, route, [id('c')]))).toEqual([]);
+    expect(stopFittedOf(store, route, []).lines).toBeNull();
+    expect(stopFittedOf(store, route, [id('a'), id('d')]).lines).toBeNull();
+  });
+
+  it('a switch over each way: on while it shows, "Mixed" while they differ, a press setting all as one step', () => {
+    const { store, route, id } = branched();
+    const fitted = stopFittedOf(store, route, [id('a')]);
+    const drawn = () => markup(LINES?.first(fitted));
+    const colours = () => routeIn(store).lines.map((line) => line.colour);
+    expect(drawn()).toMatch(/<button[^>]*id="stop-line-1"[^>]*role="switch"[^>]*aria-checked="true"/);
+    expect(drawn()).toContain('Line to Stop 4');
+    const [through] = fitted.lines?.read() ?? [];
+    if (through === undefined) throw new Error('a way');
+    // On, a press hides the way's three lines, one step; off, the switch reads so.
+    expect(createToggle(through.setting).set(false)).toEqual({ ok: true, changed: true });
+    const hidden = [HIDDEN_LINE, HIDDEN_LINE, HIDDEN_LINE, null, null];
+    expect([colours(), store.getState().undo]).toEqual([hidden, 'Hide line']);
+    expect(drawn()).toMatch(/<button[^>]*id="stop-line-1"[^>]*aria-checked="false"/);
+    store.undo();
+    // A mix reads "Mixed" and draws off, so a press shows them all, one step.
+    store.dispatch(setLinesHidden(route, ['pq'], true));
+    expect(drawn()).toContain(MIXED);
+    expect(drawn()).toMatch(/<button[^>]*id="stop-line-1"[^>]*aria-checked="false"/);
+    expect(createToggle(through.setting).set(true)).toEqual({ ok: true, changed: true });
+    expect([colours(), store.getState().undo]).toEqual([[null, null, null, null, null], 'Show line']);
+    store.undo();
+    expect(colours()).toEqual([null, HIDDEN_LINE, null, null, null]);
+  });
+
+  it('read live: the same list and settings while the ways stay the same; a way an edit changes is read again', () => {
+    const { store, route, id } = branched();
+    const lines = stopFittedOf(store, route, [id('a')]).lines;
+    const before = lines?.read();
+    store.dispatch(setLinesHidden(route, ['ad'], true));
+    expect(lines?.read()).toBe(before);
+    // A bend put into the two-way line: that way now runs through it, its switch over both its lines.
+    store.dispatch(splitLine(route, 'ad', { x: 0.5, y: 0.8, kind: 'bend' }));
+    const after = lines?.read();
+    expect(after).not.toBe(before);
+    expect(after?.map(({ name }) => name)).toEqual(['Line to Stop 4', 'Line to Stop 6']);
+    expect(after?.[0]?.setting).toBe(before?.[0]?.setting);
+    expect(after?.[1]?.setting.read()).toBe(false);
+    expect(waysFrom(routeIn(store), id('a'))[1]?.lineIds).toHaveLength(2);
   });
 });
