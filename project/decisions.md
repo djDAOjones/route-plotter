@@ -25,6 +25,27 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
+**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
+faults take four browser tests at once, the 60 s limit, no retry and every test
+as before, because a whole run there at four passed in 20 minutes against about
+70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
+trial again, land if clean (Recommended)".
+**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
+the check `panelSeen` looked at a section while it was still opening, and now
+waits for the page's finite animations. The second, with that mend, passed 454
+of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
+six, the Mac's, was not. The extended and sample runs keep one. This entry
+replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
+`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
+house conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
+tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
+`AT_ONCE` in `tests/a11y/playwright.config.ts`.
+**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
+once on the Mac
+**Deferred:** none
+
 ## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
 **Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
 stops and bends, nothing on the page) is built now on a local branch and lands

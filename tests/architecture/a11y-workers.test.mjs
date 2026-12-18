@@ -1,7 +1,7 @@
-// GATE-07: how many browser tests the accessibility run takes at once. Six on a person's machine, where three whole runs
-// gave the one-at-a-time run's results; one on GitHub, which sets CI, and one for the extended and sample runs, none of
-// which was tried at six. Playwright's configuration reads its environment once, when it is loaded, so each case has its
-// own Node.
+// GATE-07 and GATE-08: how many browser tests the accessibility run takes at once. Six on a person's machine, where
+// three whole runs gave the one-at-a-time run's results; four on GitHub, which sets CI, as tried there; and one for the
+// extended and sample runs, on either, which were not tried at more. Playwright's configuration reads its environment
+// once, when it is loaded, so each case has its own Node.
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,7 @@ function configured(set) {
   return JSON.parse(run.stdout);
 }
 
-describe("the accessibility run's tests at once (GATE-07)", () => {
+describe("the accessibility run's tests at once (GATE-07, GATE-08)", () => {
   const ONE = { workers: 1, fullyParallel: false, timeout: 60_000, retries: 0 };
 
   test('six at once on a person\'s machine, the planted faults too, with the limit and no retry as before', () => {
@@ -32,12 +32,17 @@ describe("the accessibility run's tests at once (GATE-07)", () => {
     assert.deepEqual(configured({ A11Y_KNOWN_BAD: 'name' }), six);
   });
 
-  test('one at a time on GitHub, which sets CI', () => {
-    assert.deepEqual(configured({ CI: 'true' }), ONE);
+  test('four at once on GitHub, which sets CI, the planted faults too, with the same limit and no retry', () => {
+    const four = { ...ONE, workers: 4, fullyParallel: true };
+    assert.deepEqual(configured({ CI: 'true' }), four);
+    assert.deepEqual(configured({ CI: 'true', A11Y_KNOWN_BAD: 'name' }), four);
   });
 
   test('one at a time for the extended and sample runs', () => {
     assert.deepEqual(configured({ A11Y_PROJECTS: JSON.stringify([{ name: 'firefox', stands: 'engines' }]) }), ONE);
     assert.deepEqual(configured({ A11Y_SAMPLE: 'probe' }), ONE);
+    assert.deepEqual(configured({ CI: 'true', A11Y_SAMPLE: 'probe' }), ONE);
+    const engines = JSON.stringify([{ name: 'firefox', stands: 'engines' }]);
+    assert.deepEqual(configured({ CI: 'true', A11Y_PROJECTS: engines }), ONE);
   });
 });
