@@ -78,6 +78,15 @@ async function editor({ failing = false, id = 'tab-a' } = {}) {
   return { store, autosave, hand, puts, state, locks, otherTab, landed, database, id };
 }
 
+describe('CORE-07 stage 2: autosave’s words name Save project as the way to keep work', () => {
+  it('notKept says what happened, why, and then Save project', () => {
+    expect(AUTOSAVE_WORDS.notKept('The browser would not open its storage for this page.')).toBe(
+      'Changes in this tab are not being kept in the browser: The browser would not open its storage for this page. ' +
+        'To keep your work, use Save project.',
+    );
+  });
+});
+
 describe('autosave (CORE-09 stage 2, DEF-66)', () => {
   it('a command that changes nothing, a selection, and a gesture that ends as it began or is cancelled schedule no write', async () => {
     const { store, autosave, hand, puts } = await editor();

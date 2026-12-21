@@ -31,7 +31,8 @@ import type { Store } from '../store/store';
 export const AUTOSAVE_DELAY = 1000;
 
 export const AUTOSAVE_WORDS = {
-  notKept: (why: string) => `Changes in this tab are not being kept in the browser: ${why}`,
+  /** CORE-07 stage 2: names Save project, the one way left to keep the work. */
+  notKept: (why: string) => `Changes in this tab are not being kept in the browser: ${why} To keep your work, use Save project.`,
   storageClosed: 'The browser would not open its storage for this page.',
   failed: (why: string) => `Your last change could not be kept in the browser: ${why} It will be tried again at your next change.`,
   writeRefused: 'The browser’s storage refused to keep it.',

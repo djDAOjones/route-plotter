@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import type { Decode } from '../../adapters/io/images';
+import { RETIRED_WORDS } from '../../adapters/io/fixtures';
 import { openProject } from '../../adapters/io/open';
 import { saveProject, type Saved } from '../../adapters/io/save';
 import { WORDS as IO_WORDS, type Refusal } from '../../adapters/io/words';
@@ -79,6 +80,7 @@ describe('CORE-07 stage 2: Save project', () => {
     expect(SAVE_WORDS.saved).toBe('Project saved');
     expect(SAVE_WORDS.savedNewer).toBe('Project file saved; newer changes remain unsaved.');
     expect(SAVE_WORDS.refused).toBe('Could not save the project');
+    for (const words of Object.values(SAVE_WORDS)) expect(words).not.toMatch(RETIRED_WORDS);
   });
 
   it('CORE-07.A5: a file is named by its local date and time to the second', () => {

@@ -305,6 +305,10 @@ describe('the recovery offer: Restore (points 3 to 6)', () => {
     await vi.waitFor(() => { expect(autosave.read().problem).not.toBeNull(); });
     await offer.restore('a');
     const words = OFFER_WORDS.unkept(AUTOSAVE_WORDS.failed(AUTOSAVE_WORDS.writeRefused));
+    // CORE-07 stage 2: the refusal names Save project as the next step, after why.
+    expect(OFFER_WORDS.unkept('Why.')).toBe(
+      'Not restored: that would replace changes here that the browser has not kept. Why. Save project first, then Restore.',
+    );
     expect(offer.read().sessions).toEqual([{ id: 'a', savedAt: 1000, restorable: true, message: words }]);
     expect(said.at(-1)).toEqual(told(words, true));
     expect(holdOf(store.getState().project)).toBe(7_000);
