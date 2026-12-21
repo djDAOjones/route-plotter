@@ -36,7 +36,13 @@ describe('the Video export section', () => {
   it('gives the frame rate the model’s own range, at each limit', () => {
     const { frameRate } = EXPORT.settings;
     for (const held of [frameRate.min, frameRate.max]) {
-      expect(drawn(1920, 1080, held)).toContain(`id="export-frame-rate" class="setting-slider__input" type="range" min="${String(frameRate.min)}" max="${String(frameRate.max)}" step="1" aria-valuetext="${String(held)}" aria-describedby="export-frame-rate-value" value="${String(held)}"`);
+      expect(drawn(1920, 1080, held)).toContain(
+        [
+          `id="export-frame-rate" class="setting-slider__input" type="range" min="${String(frameRate.min)}"`,
+          `max="${String(frameRate.max)}" step="1" aria-valuetext="${String(held)}"`,
+          `aria-describedby="export-frame-rate-value" value="${String(held)}"`,
+        ].join(' '),
+      );
     }
   });
 });

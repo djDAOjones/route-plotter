@@ -1351,7 +1351,8 @@ const routeTree = ({
   '    - combobox "Appearance":',
   ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
     trail ? 'Trail' : 'Grows behind the lead', '      '),
-  ...(trail ? ['    - text: Trail length 20% of the route 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
+  ...(trail
+    ? ['    - text: Trail length 20% of the route 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
   '  - region "Lead":',
   '    - heading "Lead" [level=3]',
   `    - switch "Show lead"${hidden ? '' : ' [checked]'}`,
@@ -1395,15 +1396,15 @@ const ROUTE_FIELDS = [
   { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
 ];
 // CORE-12 stage 5a: the stop panel's fields, as ROUTE_FIELDS: the first view's three and More's Marker size a new
-// route's stop shows; Marker picture and Marker turns, shown only while the stop's marker is your own picture (wish
-// CORE-12.43), read on a picture stop (PICTURE_STOP); its swatches are read as the route panel's are.
+// route's stop shows; Marker picture, shown only while the stop's marker is your own picture (wish CORE-12.43), read
+// on a picture stop (PICTURE_STOP); its swatches are read as the route panel's are. Marker turns is not shown there
+// while the preview draws such a marker as a dot (Codex round 1 of CORE-19, CORE-19.A18).
 const STOP_FIELDS = [
   { id: 'stop-marker-style', kind: 'choice', label: 'Marker' },
   { id: 'stop-label-appearance', kind: 'choice', label: 'Label' },
   { id: 'stop-pause', kind: 'field', label: 'Pause (seconds)' },
   { id: 'stop-marker-size', kind: 'field', label: 'Marker size (pixels)' },
   { id: 'stop-marker-picture', kind: 'choice', label: 'Marker picture' },
-  { id: 'stop-marker-rotation', kind: 'choice', label: 'Marker turns' },
   // CORE-12 stage 5b: Label's in More.
   { id: 'stop-label-size', kind: 'field', label: 'Label size (pixels)' },
   { id: 'stop-label-width', kind: 'slider', label: 'Label width' },
@@ -1636,11 +1637,56 @@ const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`)
 // CORE-13.8 (D308): with one stop chosen, a switch for each way out of it, "Line to …", on while its lines show, after
 // the pause (src/features/line/editor/LineStopSection.tsx); the golden's Stop 1 has one, to Stop 2, Stop 2 none.
 const LINE_SHOWN_HELP = 'Off hides this stretch of line and the lead along it. The lead keeps its timing.';
-const lineSwitch = (name) => [lines(`- switch "${name}" [checked]`), words(name),
+const lineSwitch = (name, on = true) => [lines(`- switch "${name}"${on ? ' [checked]' : ''}`), words(name),
   lines(`- paragraph: ${LINE_SHOWN_HELP}`)];
+// Each way a name, on; or [name, on].
 const newStopTokens = (more = null, ways = []) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
   stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
-  stopField(PAUSE_LABEL, '1.5', 'own', false), ...ways.map(lineSwitch), stopMore(more)];
+  stopField(PAUSE_LABEL, '1.5', 'own', false), ...ways.map((way) => lineSwitch(...[way].flat())), stopMore(more)];
+// Codex round 1 of CORE-19 (1.4.10, reflow): Stop 2 of the journeys' project named at length, so Stop 1's switch reads
+// "Line to Stop 2, Geography field trip meeting point", too long for the panel's line at 320 CSS px. Not Codex's own
+// longer name ("University of Nottingham School of Geography field trip meeting point"): on three lines in the Points
+// list its row is pressed 2 px under its content, which spills over the row above, so the focus check reads that row
+// as partly hidden (2.4.12; PROBE in HANDOVER-307), a fault of the list's, not the switch's, handed on to the lead.
+const LONG_STOP_LABEL = 'Geography field trip meeting point';
+const LONG_WAY = `Line to Stop 2, ${LONG_STOP_LABEL}`;
+const LONG_STOP = (golden) => {
+  golden.scene.routes[0].points[1].label = LONG_STOP_LABEL;
+  return true;
+};
+// The long switch, at whatever width the adaptation gives: inside the stop panel and the page (no sideways scroll),
+// its label wrapped onto two lines or more at 320 CSS px, and its words "On" or "Off" on the track's line (their
+// middle within the track's height; they stand at the cell's foot, which is the track's, CORE-19.A20). Throws naming
+// each shortfall.
+const longWayKept = async (page) => {
+  const r = await page.evaluate(() => {
+    const button = document.getElementById('stop-line-1');
+    const cell = button?.closest('.rp-switch');
+    const panel = cell?.closest('.stop-panel');
+    const label = cell?.querySelector('.cds--toggle__label-text');
+    const track = cell?.querySelector('.cds--toggle__switch');
+    const state = cell?.querySelector('.rp-switch__state');
+    if (!cell || !panel || !label || !track || !state) return null;
+    const box = (e) => e.getBoundingClientRect();
+    const [c, p, l, t, w] = [cell, panel, label, track, state].map(box);
+    const page = document.scrollingElement;
+    return {
+      at: [w.top, w.bottom, t.top, t.bottom, c.top, c.bottom, l.top, l.bottom].map(Math.round),
+      onTrack: (w.top + w.bottom) / 2 >= t.top && (w.top + w.bottom) / 2 <= t.bottom,
+      inPanel: c.left >= p.left - 0.5 && c.right <= p.right + 0.5,
+      noSideways: page.scrollWidth <= page.clientWidth,
+      lines: Math.round(l.height / parseFloat(getComputedStyle(label).lineHeight)),
+      fits: label.scrollWidth <= label.clientWidth + 0.5,
+      narrow: innerWidth <= 320,
+    };
+  });
+  if (r === null) throw new Error('the long "Line to …" switch is not on the page');
+  const wrong = Object.entries({ inPanel: true, noSideways: true, fits: true, onTrack: true })
+    .filter(([key, want]) => r[key] !== want).map(([key]) => key);
+  if (r.narrow && r.lines < 2) wrong.push(`its label on ${String(r.lines)} line at 320 CSS px`);
+  if (wrong.length) throw new Error(`the long switch read ${JSON.stringify(r)}: ${wrong.join(', ')}`);
+  return true;
+};
 // CORE-12 stage 5b: Label's part of More (src/features/labels/editor/LabelSection.tsx), after Marker's. A slider: its
 // label and its start's words, the slider at its position, its end's words, then its line ("As route" while the stops
 // show the route's value, "Mixed" while they differ) and Reset to route while they hold their own or a mix. A label
@@ -1847,7 +1893,8 @@ const everyStopKept = async (page) => {
     throw new Error(`the no-stop view read ${JSON.stringify(r)}`);
   return true;
 };
-// Stop 2 of the journeys' project made your own picture (none chosen), so More shows Marker picture and Marker turns.
+// Stop 2 of the journeys' project made your own picture (none chosen), so More shows Marker picture, and in place of
+// Marker turns a line saying the preview draws that picture as a dot (CORE-19.A18).
 const PICTURE_STOP = (golden) => {
   golden.scene.routes[0].points[1].markerStyle = 'custom';
   return true;
@@ -4463,6 +4510,19 @@ const PROJECT = {
         name: 'Label\'s More by its keys: Tab meets Label\'s seven, each "As route"; Label size\'s faint value at 7:1; '
           + '49 refused with its words shown and described, focus kept; Escape gives back 16',
         run: ({ page }) => labelMoreKept(page) }]),
+    // Codex round 1 of CORE-19 (1.4.10, reflow): Stop 1 chosen while Stop 2 is named at length (LONG_STOP), so its
+    // "Line to …" switch's label wraps inside the panel at 320 CSS px with no sideways scroll, its words "On" or "Off"
+    // still on the track's line; with the state's own checks (axe, contrast, targets, reflow, 200 %, text spacing,
+    // forced colours, both orientations). Its keep function measures the switch under each adaptation.
+    stopPanelState('stop-panel-line-long', 'Stop 1 chosen, its "Line to …" switch named for a stop with a long name',
+      stopOpened({ mod: LONG_STOP, points: [0] }), stopTree('Stop 1', newStopTokens(null, [LONG_WAY])),
+      [...STOP_IDS, 'stop-line-1'], {
+        name: 'hide the line by Space on its switch',
+        run: async ({ page }) => { await page.locator('#stop-line-1').focus(); await page.keyboard.press('Space'); },
+        snapshot: stopStated(stopTree('Stop 1', newStopTokens(null, [[LONG_WAY, false]]))).join('\n'),
+      }, '.rp-switch:has(#stop-line-1)', [{
+        name: 'the long switch inside the panel and the page, wrapped where narrow, its words on the track\'s line',
+        run: ({ page }) => longWayKept(page) }]),
   ],
   // Keyboard functions run at no delay and with long gaps between keys: steps of { focus }, { press } or { type }.
   keyboardFunctions: [
@@ -6695,7 +6755,7 @@ const PROJECT = {
         // CORE-12 stage 5a: the stop panel's More, open (its fields drawn only while it is), on a new route's Stop 2.
         await open('stop-panel-more');
         seen.push(['the stop panel with More open', await read()]);
-        // Wish CORE-12.43: Marker picture and Marker turns, shown only while the stop's marker is your own picture.
+        // Wish CORE-12.43: Marker picture, shown only while the stop's marker is your own picture.
         await open('shell');
         await stopOpened({ mod: PICTURE_STOP, keys: [['#stop-more', 'Enter']] })({ page });
         seen.push(['the stop panel with More open on a picture stop', await read()]);
@@ -7874,15 +7934,17 @@ const PROJECT = {
         const prevented = () => page.evaluate(() => window.__menuPrevented);
         const ringed = async () => (await ringsAt(page, [first, second])).map((n) => n > 50);
         const wrong = [];
-        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", "Hide line"; focus on the
-        // first.
+        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", "Hide line"; focus on
+        // the first.
         const opens = async (place, head, when) => {
           await rightClick(place);
           const m = await readMenu();
           if (m === null) { wrong.push(`${when}: the right-click opened no menu`); return false; }
           if (m.name !== NAME) wrong.push(`${when}: the menu was named ${JSON.stringify(m.name)}`);
           if (!m.inBody || m.inPreview) wrong.push(`${when}: the menu stood ${m.inPreview ? 'inside .preview' : 'outside document.body'}`);
-          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE, HIDE])) wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not ${JSON.stringify([head, REVERSE, HIDE])}`);
+          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE, HIDE]))
+            wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not `
+              + JSON.stringify([head, REVERSE, HIDE]));
           if (m.focused !== head) wrong.push(`${when}: focus was on ${JSON.stringify(m.focused)} on opening, not ${JSON.stringify(head)}`);
           if ((await prevented()) !== true) wrong.push(`${when}: the browser's own menu was not cancelled`);
           return true;

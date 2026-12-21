@@ -16,7 +16,7 @@ import type { ReactNode } from 'react';
 import { travelOrder } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import { waysOut } from '../../core/timing/walk';
-import type { Setting } from '../kit/controls';
+import type { LineWay, Setting, Watched } from '../kit/controls';
 import type { StopOrRoute } from '../kit/stopControls';
 import { pointName } from '../lists/listLogic';
 import {
@@ -35,12 +35,6 @@ import { withOpening } from './sections';
 type Markers = Route['settings']['markers'];
 type Labels = Route['settings']['labels'];
 type Point = Route['points'][number];
-
-/** Something read and watched, never edited: the project's pictures, for the marker picture's choices. */
-interface Watched<T> {
-  read(): T;
-  subscribe(listener: () => void): () => void;
-}
 
 /**
  * The settings the stop panel's sections are handed, for one route and one set of stops (none: the route's own).
@@ -70,6 +64,8 @@ export interface StopFitted {
   readonly lineColour: Setting<string>;
   /** The project's pictures, by id, in saved order. */
   readonly pictures: Watched<readonly string[]>;
+  /** Whether the preview draws a marker's own picture (`PICTURES_DRAWN`), so Marker turns has something to turn. */
+  readonly picturesDrawn: boolean;
   /**
    * One setting for each of the eight label fields (stage 5b): with no stop chosen the route's own, over stops theirs;
    * `firsts`, over stops only, where each slider rests while the stops differ (CORE-12.A69): the first stop's value.
@@ -83,13 +79,12 @@ export interface StopFitted {
   readonly lines: Watched<readonly LineWay[]> | null;
 }
 
-/** One way out of a stop as its switch shows it: its React key, its control's id, its name and its lines' setting. */
-interface LineWay {
-  readonly key: string;
-  readonly id: string;
-  readonly name: string;
-  readonly setting: Setting<boolean>;
-}
+/**
+ * Whether the preview draws a marker's own picture: not yet, as it hands in no pictures (previewLogic.ts, point (c)),
+ * so such a marker draws as a dot, which never turns (Codex round 1 of CORE-19). Wish CORE-13.4 hands them in and
+ * makes this true, and Marker turns and Marker angle show again over a picture stop.
+ */
+const PICTURES_DRAWN: boolean = false;
 
 /** The label fields drawn as sliders: the slider rests at the first stop's value while the stops differ. */
 type LabelSlid = 'width' | 'offsetX' | 'offsetY' | 'backgroundOpacity';
@@ -226,6 +221,7 @@ function routeView(store: Store, routeId: string): StopFitted {
     routeColour: colour,
     lineColour: routeFittedOf(store, routeId).line.colour,
     pictures: picturesOf(store),
+    picturesDrawn: PICTURES_DRAWN,
     labels: {
       appearance: fit('labels', 'appearance'),
       size: fit('labels', 'size'),
@@ -266,6 +262,7 @@ function stopsView(store: Store, routeId: string, stops: readonly string[]): Sto
     routeColour: route.routeColour,
     lineColour: route.lineColour,
     pictures: route.pictures,
+    picturesDrawn: route.picturesDrawn,
     labels: {
       appearance: opened(store, stopSetting(store, routeId, stops, 'labelAppearance', AS_ROUTE_OF.labelAppearance)),
       size: opened(store, stopSetting(store, routeId, stops, 'labelSize', AS_ROUTE_OF.labelSize)),

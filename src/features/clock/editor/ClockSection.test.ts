@@ -55,8 +55,20 @@ describe('the Timing section', () => {
   it('gives each hold the model’s own range at its limits, read out in seconds', () => {
     const { holdAtStartMs, holdAtEndMs } = CLOCK.settings;
     const html = drawn('from content', holdAtStartMs.max, holdAtEndMs.min);
-    expect(html).toContain(`id="clock-hold-at-start" class="setting-slider__input" type="range" min="${String(holdAtStartMs.min / 100)}" max="${String(holdAtStartMs.max / 100)}" step="1" aria-valuetext="10 seconds" aria-describedby="clock-hold-at-start-value" value="100"`);
-    expect(html).toContain(`id="clock-hold-at-end" class="setting-slider__input" type="range" min="${String(holdAtEndMs.min / 100)}" max="${String(holdAtEndMs.max / 100)}" step="1" aria-valuetext="0 seconds" aria-describedby="clock-hold-at-end-value" value="0"`);
+    expect(html).toContain(
+      [
+        `id="clock-hold-at-start" class="setting-slider__input" type="range"`,
+        `min="${String(holdAtStartMs.min / 100)}" max="${String(holdAtStartMs.max / 100)}" step="1"`,
+        `aria-valuetext="10 seconds" aria-describedby="clock-hold-at-start-value" value="100"`,
+      ].join(' '),
+    );
+    expect(html).toContain(
+      [
+        `id="clock-hold-at-end" class="setting-slider__input" type="range" min="${String(holdAtEndMs.min / 100)}"`,
+        `max="${String(holdAtEndMs.max / 100)}" step="1" aria-valuetext="0 seconds"`,
+        `aria-describedby="clock-hold-at-end-value" value="0"`,
+      ].join(' '),
+    );
     // Each end is labelled with the range's own value there, whatever the thumb holds.
     for (const id of ['clock-hold-at-start', 'clock-hold-at-end']) {
       expect(html).toMatch(new RegExp(`<span class="setting-slider__end">0 seconds</span><input id="${id}"[^>]*/><span class="setting-slider__end">10 seconds</span>`));
