@@ -37,8 +37,20 @@ describe('the Background section', () => {
   it('gives each slider the model’s own range, and the thumb its words', () => {
     const { tint, zoom } = BACKGROUND.settings;
     const html = drawn(tint.min, zoom.max);
-    expect(html).toContain(`id="background-tint" class="setting-slider__input" type="range" min="${String(tint.min)}" max="${String(tint.max)}" step="1" aria-valuetext="60% darker" aria-describedby="background-tint-value" value="${String(tint.min)}"`);
-    expect(html).toContain(`id="background-zoom" class="setting-slider__input" type="range" min="${String(zoom.min)}" max="${String(zoom.max)}" step="1" aria-valuetext="400%" aria-describedby="background-zoom-value" value="${String(zoom.max)}"`);
+    expect(html).toContain(
+      [
+        `id="background-tint" class="setting-slider__input" type="range" min="${String(tint.min)}"`,
+        `max="${String(tint.max)}" step="1" aria-valuetext="60% darker" aria-describedby="background-tint-value"`,
+        `value="${String(tint.min)}"`,
+      ].join(' '),
+    );
+    expect(html).toContain(
+      [
+        `id="background-zoom" class="setting-slider__input" type="range" min="${String(zoom.min)}"`,
+        `max="${String(zoom.max)}" step="1" aria-valuetext="400%" aria-describedby="background-zoom-value"`,
+        `value="${String(zoom.max)}"`,
+      ].join(' '),
+    );
   });
 
   it('ties the switch’s help to the switch, and holds no help that nothing points at', () => {

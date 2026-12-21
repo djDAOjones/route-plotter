@@ -1318,7 +1318,8 @@ const routeTree = ({
   '    - combobox "Appearance":',
   ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
     trail ? 'Trail' : 'Grows behind the lead', '      '),
-  ...(trail ? ['    - text: Trail length 20% of the route 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
+  ...(trail
+    ? ['    - text: Trail length 20% of the route 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
   '  - region "Lead":',
   '    - heading "Lead" [level=3]',
   `    - switch "Show lead"${hidden ? '' : ' [checked]'}`,
@@ -7706,15 +7707,17 @@ const PROJECT = {
         const prevented = () => page.evaluate(() => window.__menuPrevented);
         const ringed = async () => (await ringsAt(page, [first, second])).map((n) => n > 50);
         const wrong = [];
-        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", "Hide line"; focus on the
-        // first.
+        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", "Hide line"; focus on
+        // the first.
         const opens = async (place, head, when) => {
           await rightClick(place);
           const m = await readMenu();
           if (m === null) { wrong.push(`${when}: the right-click opened no menu`); return false; }
           if (m.name !== NAME) wrong.push(`${when}: the menu was named ${JSON.stringify(m.name)}`);
           if (!m.inBody || m.inPreview) wrong.push(`${when}: the menu stood ${m.inPreview ? 'inside .preview' : 'outside document.body'}`);
-          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE, HIDE])) wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not ${JSON.stringify([head, REVERSE, HIDE])}`);
+          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE, HIDE]))
+            wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not `
+              + JSON.stringify([head, REVERSE, HIDE]));
           if (m.focused !== head) wrong.push(`${when}: focus was on ${JSON.stringify(m.focused)} on opening, not ${JSON.stringify(head)}`);
           if ((await prevented()) !== true) wrong.push(`${when}: the browser's own menu was not cancelled`);
           return true;
