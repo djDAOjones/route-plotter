@@ -1,0 +1,171 @@
+// CORE-07 stage 2: Save project's rule, as logic with no page (the owner's "Yes, after Choose picture (Recommended)",
+// 2026-12-17, to "each save downloads a new dated file, as in v3"). Nothing here names a browser global: the store,
+// the queue's `announce`, the decoder, the download, the clock and, for a test, `saveProject` itself are handed in, so
+// Node proves it. The page hands in the browser's decoder and its download (download.ts) and draws what the saver holds
+// (Save.tsx). v3's own save is persistence.js 1240 to 1279.
+//
+// Its claim (one saver made once a session, `createSaver`; `save()` once for each press or Cmd or Ctrl+S):
+// 1. One save at a time: a save asked for while one is under way does nothing at all (nothing read, nothing said, no
+//    telling) and gives `{ kind: 'busy' }`.
+// 2. The project saved is the one the store holds at the ask (`getState().project`, read before anything waits), so an
+//    edit made while the file is being made is not in it. It is made through `saveProject(project, decode)` and
+//    nothing else, with the decoder handed in.
+// 3. A project io refuses changes nothing: no download, the store is not marked, nothing is said through the queue.
+//    The refusal is given back as io gave it, its `message` as it stands, and held in the saver's state
+//    (`read().refusal`, with a telling), as the opener holds Open's: how it is shown and spoken is the page's (an
+//    alert, never the queue as well). A new save asked for clears it at once; `dismiss()` clears it at rest.
+// 4. A throw from `saveProject` or from the download is caught and never escapes: it is held as a refusal of io's own
+//    kind (`reason: 'unsafe'`) in io's own words (`WORDS.savedUnsafe`), so there is one rule for what an author reads.
+//    A download that threw marks nothing.
+// 5. A file io made is handed to `download(bytes, name)` once, its name `saveName(now())` (CORE-07.A5:
+//    `route-project-YYYY-MM-DD-HHMMSS.zip` in local time, v3's `route-project-YYYY-MM-DD.zip` with the time added,
+//    so each save is a new dated file). Then `store.saved(project)` marks the project of point 2 as in a file.
+// 6. Then, once, through `announce`: v3's "Project saved" when the store now reads unchanged; v3's "Project file
+//    saved; newer changes remain unsaved." when it does not (an edit came during the save, or an Open replaced the
+//    project, which v3 left unsaid: a press of Save is never met with silence). A throw from `announce` is dropped.
+// 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
+//    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
+// 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
+import { saveProject as ioSaveProject, type Saved } from '../../adapters/io/save';
+import type { Decode } from '../../adapters/io/images';
+import type { Project } from '../../adapters/io/format';
+import { WORDS as IO_WORDS, type Refusal } from '../../adapters/io/words';
+import type { Announce } from '../kit/announce';
+import type { Store } from '../store/store';
+
+/** Every word of Save: the saver says `saved` or `savedNewer`; the rest are Save's control and notice's (Save.tsx). */
+export const SAVE_WORDS = Object.freeze({
+  /** The button: v3's "Save project". */
+  button: 'Save project',
+  /** The busy line: v3's. */
+  saving: 'Saving project…',
+  /** Said when the file holds what the editor holds: v3's. */
+  saved: 'Project saved',
+  /** Said when the editor holds more than the file: v3's. */
+  savedNewer: 'Project file saved; newer changes remain unsaved.',
+  /** A refusal's title, as Open's "Could not open <name>". */
+  refused: 'Could not save the project',
+  /** The refusal's close button's name. */
+  close: 'Close',
+  /** The refusal's icon's name. */
+  error: 'Error',
+});
+
+/** Why a throw stopped a save, in `WORDS.savedUnsafe`'s sentence. */
+const BROKE = 'something went wrong while its file was being made';
+/** Why a download that threw stopped a save. */
+const NOT_TAKEN = 'the browser did not take the file';
+
+const two = (value: number) => String(value).padStart(2, '0');
+
+/** CORE-07.A5: a save's file name, in local time to the second: `route-project-YYYY-MM-DD-HHMMSS.zip`. */
+export const saveName = (at: Date): string =>
+  `route-project-${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}-` +
+  `${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}.zip`;
+
+/** What the page reads: the same frozen object until one field changes. */
+interface SaverState {
+  /** Whether a save asked for is still being made. */
+  readonly saving: boolean;
+  /** Why the latest save was refused, in io's words, or null. */
+  readonly refusal: Refusal | null;
+}
+
+/** What `save` gives its caller. */
+type SaveResult =
+  | { readonly kind: 'saved' }
+  | { readonly kind: 'refused'; readonly refusal: Refusal }
+  /** A save was under way, so this one did nothing (point 1). */
+  | { readonly kind: 'busy' };
+
+export interface Saver {
+  /** Saves the project the store holds to a new file; never rejects. */
+  save(): Promise<SaveResult>;
+  /** Clears a refusal held; does nothing while a save is under way or at rest. */
+  dismiss(): void;
+  read(): SaverState;
+  /** Calls `listener` when the state changes; gives back the call that stops it. */
+  subscribe(listener: () => void): () => void;
+}
+
+export interface SaverOptions {
+  readonly store: Pick<Store, 'getState' | 'saved' | 'changed'>;
+  readonly announce: Announce;
+  /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
+  readonly decode: Decode;
+  /** Hands a file to the person: the browser's download (download.ts); a test's recorder in Node. */
+  readonly download: (bytes: Uint8Array, name: string) => void;
+  /** The clock a file's name is read from. */
+  readonly now: () => Date;
+  /** io's Save; handed in only by a test that stands in for it. */
+  readonly saveProject?: (project: Project, decode: Decode) => Promise<Saved>;
+}
+
+const AT_REST: SaverState = Object.freeze({ saving: false, refusal: null });
+
+/** The page's one saver (the claim's points 1 to 8). */
+export function createSaver({ store, announce, decode, download, now, saveProject = ioSaveProject }: SaverOptions): Saver {
+  let state = AT_REST;
+  const listeners = new Set<() => void>();
+
+  const write = (next: SaverState) => {
+    if (next.saving === state.saving && next.refusal === state.refusal) return;
+    state = next.saving || next.refusal !== null ? Object.freeze({ ...next }) : AT_REST;
+    for (const listener of [...listeners]) {
+      try {
+        listener();
+      } catch {
+        // A listener's throw is its own (point 7).
+      }
+    }
+  };
+
+  const say = (words: string) => {
+    try {
+      announce(words);
+    } catch {
+      // The file is made and the store marked whatever the queue does (point 6).
+    }
+  };
+
+  const refuse = (refusal: Refusal): SaveResult => {
+    write({ saving: false, refusal });
+    return { kind: 'refused', refusal };
+  };
+
+  const unsafe = (why: string): Refusal => ({ reason: 'unsafe', message: IO_WORDS.savedUnsafe(why) });
+
+  return {
+    async save() {
+      if (state.saving) return { kind: 'busy' };
+      const { project } = store.getState();
+      write({ saving: true, refusal: null });
+      let made: Saved;
+      try {
+        made = await saveProject(project, decode);
+      } catch {
+        return refuse(unsafe(BROKE));
+      }
+      if (!made.ok) return refuse(made.refusal);
+      try {
+        download(made.bytes, saveName(now()));
+      } catch {
+        return refuse(unsafe(NOT_TAKEN));
+      }
+      const marked = store.saved(project);
+      write(AT_REST);
+      say(marked && !store.changed() ? SAVE_WORDS.saved : SAVE_WORDS.savedNewer);
+      return { kind: 'saved' };
+    },
+    dismiss() {
+      if (!state.saving && state.refusal !== null) write(AT_REST);
+    },
+    read: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
