@@ -15,8 +15,10 @@ function dataOf(value: object, key: string): { readonly value: unknown } | null 
 }
 
 /** A copy of `value`, a list a list, with the same prototype and own properties, made without running a getter. */
-function copyOf<T extends object>(value: T): T {
-  const copy = (Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value) as object | null)) as T;
+function copyOf(value: object): object {
+  const copy: object = Array.isArray(value) ? [] : {};
+  const prototype: unknown = Object.getPrototypeOf(value);
+  if (prototype === null || typeof prototype === 'object') Object.setPrototypeOf(copy, prototype);
   return Object.defineProperties(copy, Object.getOwnPropertyDescriptors(value));
 }
 

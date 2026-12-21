@@ -1,11 +1,11 @@
 // CORE-21: files from earlier previews open, each field they lack at its declared default (the owner's card, 17 Dec
 // 2026: "Yes, once Save exists (Recommended)"); a file from a newer preview is still refused, in words that say so.
-import { readFileSync } from 'node:fs';
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
 import { decodeHeader } from './fixtures';
 import { FORMAT_VERSION } from './format';
 import type { Project } from './format';
+import { current } from './older';
 import { openProject } from './open';
 import type { Opened } from './open';
 import { saveProject } from './save';
@@ -26,10 +26,33 @@ const OLDER: readonly { readonly file: string; readonly from: string }[] = [
   { file: 'v2-2a99e28', from: '2a99e28, 2 Dec: CORE-13 stage 5, each stop’s label its own look' },
 ];
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const older = (file: string) => JSON.parse(read(`./older/${file}.project.json`)) as Record<string, unknown>;
+const OLDER_TEXT = import.meta.glob<string>('./older/*.project.json', { query: '?raw', import: 'default', eager: true });
+const GOLDEN = '../../editor/shell/goldens/two-stops.project.json';
+const GOLDEN_TEXT = import.meta.glob<string>('../../editor/shell/goldens/two-stops.project.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+type Json = Record<string, unknown>;
+const isHolder = (value: unknown): value is Json => typeof value === 'object' && value !== null;
+
+function parsed(text: string | undefined): Json {
+  const value: unknown = JSON.parse(text ?? 'null');
+  if (!isHolder(value)) throw new Error('not a project.json');
+  return value;
+}
+
+const older = (file: string) => parsed(OLDER_TEXT[`./older/${file}.project.json`]);
 /** The same project as this preview saves it: every field at the value the golden's two stops take. */
-const golden = () => JSON.parse(read('../../editor/shell/goldens/two-stops.project.json')) as Record<string, unknown>;
+const golden = () => parsed(GOLDEN_TEXT[GOLDEN]);
+
+/** The object at `path` in `json`. */
+function at(json: Json, path: readonly (string | number)[]): Json {
+  const found = path.reduce<unknown>((now, key) => (isHolder(now) ? now[String(key)] : undefined), json);
+  if (!isHolder(found)) throw new Error(`nothing at ${path.join('.')}`);
+  return found;
+}
 
 async function zipOf(json: unknown): Promise<Uint8Array> {
   const zip = new JSZip();
@@ -46,13 +69,12 @@ async function opened(json: unknown): Promise<Project> {
 }
 
 /** A deep copy of `json` with the key at `path` taken out. */
-function without(json: Record<string, unknown>, path: readonly (string | number)[]): Record<string, unknown> {
+function without(json: Json, path: readonly (string | number)[]): Json {
   const copy = structuredClone(json);
-  let at: Record<string | number, unknown> = copy;
-  for (const key of path.slice(0, -1)) at = at[key] as Record<string | number, unknown>;
-  const last = path.at(-1);
-  if (last === undefined || !(last in at)) throw new Error(`nothing at ${path.join('.')}`);
-  delete at[last];
+  const holder = at(copy, path.slice(0, -1));
+  const last = String(path.at(-1));
+  if (!Object.hasOwn(holder, last)) throw new Error(`nothing at ${path.join('.')}`);
+  Reflect.deleteProperty(holder, last);
   return copy;
 }
 
@@ -74,7 +96,7 @@ describe('a file from an earlier preview', () => {
       const saved = await saveProject(first, decodeHeader);
       if (!saved.ok) throw new Error(saved.refusal.message);
       const zip = await JSZip.loadAsync(saved.bytes);
-      const json = JSON.parse((await zip.file('project.json')?.async('string')) ?? 'null') as Record<string, unknown>;
+      const json = parsed(await zip.file('project.json')?.async('string'));
       expect(json.version, file).toBe(FORMAT_VERSION);
       expect(json, file).toEqual(golden());
       expect(await opened(json), file).toEqual(first);
@@ -97,9 +119,7 @@ describe('a file from an earlier preview', () => {
 
   it('is still refused for a field it holds outside its range, or an id it lacks, which has no default', async () => {
     const outside = older('v1-f4b7bad');
-    const line = ((outside.scene as { routes: { settings: { line: Record<string, unknown> } }[] }).routes[0]?.settings
-      .line) ?? {};
-    line.thickness = 999;
+    at(outside, ['scene', 'routes', 0, 'settings', 'line']).thickness = 999;
     expect(await open(outside)).toMatchObject({ ok: false, refusal: { reason: 'invalid' } });
     const noId = without(older('v1-f4b7bad'), ['scene', 'routes', 0, 'points', 0, 'id']);
     expect(await open(noId)).toMatchObject({ ok: false, refusal: { reason: 'invalid' } });
@@ -115,6 +135,11 @@ describe('a file from an earlier preview', () => {
 });
 
 describe('a file from a newer preview', () => {
+  it('is never taken as this preview’s version, whatever judges it first', () => {
+    for (const version of [FORMAT_VERSION + 1, FORMAT_VERSION + 10]) expect(current({ version })).toEqual({ version });
+    expect(current({ version: 1 })).toEqual({ version: FORMAT_VERSION });
+  });
+
   it('is refused whole, in words that say a newer Route Plotter made it', async () => {
     for (const version of [FORMAT_VERSION + 1, FORMAT_VERSION + 10]) {
       expect(await open({ ...golden(), version })).toEqual({

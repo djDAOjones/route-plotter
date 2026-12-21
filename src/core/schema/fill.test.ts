@@ -1,6 +1,6 @@
 // CORE-21: a value's absent fields filled from their declarations, and nothing else touched.
 import { describe, expect, it } from 'vitest';
-import { boolean, defaultsOf, group, id, list, number, optional, reference } from './field';
+import { boolean, defaultsOf, group, id, isRecord, list, number, optional, reference } from './field';
 import { filled } from './fill';
 
 const POINT = {
@@ -45,11 +45,13 @@ describe('filled', () => {
   it('runs no getter, and keeps a hole in a list for the check to refuse', () => {
     let ran = false;
     const value = Object.defineProperty({}, 'look', { get: () => ((ran = true), {}), enumerable: true });
-    const out = filled(ROUTE, value) as object;
+    const out = filled(ROUTE, value);
     expect(ran).toBe(false);
-    expect(Object.getOwnPropertyDescriptor(out, 'look')?.get).toBeTypeOf('function');
+    const look = typeof out === 'object' && out !== null ? Object.getOwnPropertyDescriptor(out, 'look') : undefined;
+    expect(look !== undefined && 'get' in look && typeof look.get === 'function').toBe(true);
     // eslint-disable-next-line no-sparse-arrays
-    const points = (filled(ROUTE, { points: [, { id: 'p' }] }) as { points: unknown[] }).points;
+    const route = filled(ROUTE, { points: [, { id: 'p' }] });
+    const points = isRecord(route) && Array.isArray(route.points) ? route.points : [];
     expect(0 in points).toBe(false);
     expect(points[1]).toEqual({ id: 'p', size: 4, look: { shown: true } });
   });
