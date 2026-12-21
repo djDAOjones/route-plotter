@@ -9,6 +9,9 @@
 //   the drawing turns only a picture, draw/markers.ts; wish CORE-12.43) and Marker angle (the same, and while the
 //   picture turns with the route: the model reads the turn only then, look.ts and draw/markers.ts `turnOf`). Over
 //   stops whose marker styles differ, neither picture nor turns shows, as no one marker is shown.
+// - Marker turns and Marker angle only while the preview draws a marker's own picture (`picturesDrawn`, Codex round 1
+//   of CORE-19): until it hands its pictures in (wish CORE-13.4) it draws that marker as a dot, which never turns, so
+//   in their place over a picture stop a line says why there is no turn to set (CORE-19.A18).
 // - Over stops, every control says "As route" and is drawn faint while the stops show the route's value (a colour,
 //   "As route: Vermillion #D55E00" or "As route: Line’s colour"), and has Reset to route under it while they hold their
 //   own value or a mix (the kit's stopControls.tsx). With no stop chosen, the settings are the route's own: neither.
@@ -20,11 +23,11 @@
 // - A marker size outside 4 to 16 pixels is refused in the design's words before the store is asked, never clamped.
 // - As Marker picture, Marker turns or Marker angle goes while it has focus, focus goes to the choice that took it
 //   away.
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { MARKER_SETTINGS } from '../../../core/config/settings';
 import { FOLLOW, NOT_AVAILABLE, type Swatch } from '../../../editor/kit/choices';
 import type { Begun, Setting } from '../../../editor/kit/controls';
-import { handFocusOn } from '../../../editor/kit/handFocus';
+import { HandsBack } from '../../../editor/kit/HandsBack';
 import { SettingChoice } from '../../../editor/kit/SettingChoice';
 import { SettingColour } from '../../../editor/kit/SettingColour';
 import { SettingField } from '../../../editor/kit/SettingField';
@@ -61,6 +64,8 @@ export interface MarkerSectionProps {
   readonly lineColour: Setting<string>;
   /** The project's pictures' ids, in saved order. */
   readonly pictures: { read(): readonly string[]; subscribe(listener: () => void): () => void };
+  /** Whether the preview draws a marker's own picture; while it does not, Marker turns and Marker angle are not. */
+  readonly picturesDrawn: boolean;
 }
 
 /** The words shown for each marker style a user can pick, in the declaration's order: all but your own picture. */
@@ -88,6 +93,10 @@ const APPEARANCE_CHOICES = [
   { value: 'at arrival', text: 'At arrival' },
   { value: 'never', text: 'Never' },
 ] as const satisfies readonly { readonly value: Appearance; readonly text: string }[];
+
+/** What stands in place of Marker turns over a picture stop while the preview draws that picture as a dot. */
+export const NO_TURN_YET =
+  'The preview shows your own picture as a dot for now, and a dot does not turn, so there is no turn to set yet.';
 
 /** The words shown for how a stop's picture turns. */
 const ROTATION_CHOICES = [
@@ -186,35 +195,6 @@ function useHeld<V>(setting: { read(): V; subscribe(listener: () => void): () =>
 /** One control and its Reset to route, read as one. */
 function Owned({ children }: { readonly children: ReactNode }) {
   return <div className="stop-panel__control">{children}</div>;
-}
-
-/**
- * Controls shown only while another allows it; as they go, focus held in them is handed to the control `to`, or, when
- * that has gone with them, to `orElse` (Marker angle goes with Marker turns as the marker stops being a picture).
- */
-function HandsBack({
-  to,
-  orElse,
-  children,
-}: {
-  readonly to: string;
-  readonly orElse?: string;
-  readonly children: ReactNode;
-}) {
-  const around = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const held = around.current;
-    return () => {
-      handFocusOn(held, to);
-      // Looked at after `to`'s look, and only if focus is still on the page's body, so `to` found is never overridden.
-      if (orElse !== undefined) handFocusOn(held, orElse);
-    };
-  }, [to, orElse]);
-  return (
-    <div ref={around} className="stop-panel__control">
-      {children}
-    </div>
-  );
 }
 
 const STYLE_ID = 'stop-marker-style';
@@ -369,7 +349,7 @@ function MarkerTurns({
 }
 
 /** The Marker section's part of More stop settings, in reading order. */
-export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
+export function MarkerMore({ settings, stops, pictures, picturesDrawn }: MarkerSectionProps) {
   const custom = useHeld(settings.style) === 'custom';
   return (
     <>
@@ -380,8 +360,10 @@ export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
           <MarkerPicture setting={settings.picture} stops={stops} pictures={pictures} />
         </HandsBack>
       ) : null}
-      {!custom || settings.rotation === null || settings.turn === null ? null : (
+      {!custom || settings.rotation === null || settings.turn === null ? null : picturesDrawn ? (
         <MarkerTurns rotation={settings.rotation} turn={settings.turn} first={settings.turnFirst} />
+      ) : (
+        <p className="stop-panel__line">{NO_TURN_YET}</p>
       )}
     </>
   );

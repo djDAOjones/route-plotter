@@ -165,6 +165,23 @@ export interface Setting<V = number> {
   resets?(): number;
 }
 
+/** Something read and watched, never edited: the project's pictures, or the chosen stop's ways out. */
+export interface Watched<T> {
+  read(): T;
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * One way out of a stop as its switch shows it (CORE-13.8): its React key, its switch's id, its name ("Line to Stop
+ * 3") and its lines' setting. Declared here once, as the stop panel's fitting makes it and the line's section draws it.
+ */
+export interface LineWay {
+  readonly key: string;
+  readonly id: string;
+  readonly name: string;
+  readonly setting: Setting<boolean>;
+}
+
 /** How a slider's thumb position stands for a value, and back: a pair from sliderScales.ts, or the identity. */
 export interface Scale {
   toPosition(value: number): number;

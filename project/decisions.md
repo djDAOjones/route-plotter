@@ -135,7 +135,8 @@ Digest rule applied: house conventions, 80 characters for Markdown.
 
 ## 2026-12-18 — CORE-19 — The misleading controls made true, every slider's number, and Hide line
 **Decision:** CORE-19 is built on its branch: Marker turns and Marker angle show
-only on a picture stop, at their real value, with no "As route" or Reset; Trail
+only on a picture stop, at their real value, with no "As route" or Reset, and
+only once the preview draws that picture (until then a line says why); Trail
 length ends at 80% and Tint at 60% either way, a saved value past them lowered
 silently on opening; every setting slider shows its number; and one stretch of
 line may be hidden, v3's "None", from the line's menu or the stop panel; because
@@ -167,9 +168,10 @@ this item; CORE-12.26 and CORE-12.42 — retired — carried to wish CORE-13.4,
 which looks at both again when pictures are drawn. On a fresh build of
 `df4488e`, two at once, the two slowest browser tests ran 54.0 s (orientation:
 pen-drawn) and 54.5 s (journey: route-order-by-pointer) of their 60 s; GATE-08's
-branch, not yet on main, files their split as its wish GATE-08.1. This entry
-makes 49 live decisions against the guide of 45; archiving waits for the owner's
-word (wish GATE-07.4). Digest rules applied (AGENTS.md rule 8): house
+branch, not yet on main, files their split as its wish GATE-08.1. The owner's
+word to archive came on 18 Dec (the entry above) and the log stands at 45 live
+entries on this branch: wish GATE-07.4 — retired — paid by this item. Digest
+rules applied (AGENTS.md rule 8): house
 conventions, a persisted value's save and reload round-trip test (the hidden
 line's `none`, `src/adapters/io/save.test.ts`), serialisation assumptions
 documented (`src/adapters/io/format.ts`'s header), every import at the top, and
@@ -226,6 +228,50 @@ first view, ids `stop-line-N`, their help "Off hides this stretch of line and
 the lead along it. The lead keeps its timing." — undo: move them into More
 **Assumption:** CORE-19.A17 — a press naming a line that is gone is refused
 whole, nothing hidden — undo: hide the lines still there
+Codex's round 1 on #275 (verdict revise; the lane's CODEX-CORE-19-round-1.md),
+mended by sub-chat 307: a "Line to …" switch named for a long stop pushed past a
+320 CSS px window (1.4.10), so the kit's switch (`switchLook.css`) now holds its
+cell at most the panel's width and wraps its label, the a11y state
+`stop-panel-line-long` proving it under each adaptation; and the preview, which
+hands in no pictures, draws a picture marker as a dot, so Fixed at 0° and With
+the route at 90° drew alike (`markersModule.test.ts`), and Marker turns and
+Marker angle now wait for wish CORE-13.4 (`stopSections.ts` `PICTURES_DRAWN`),
+which makes criterion 1 and wish CORE-12.43's retirement true. Its named limits:
+a way's switch read the route's lines once for each of its lines at every store
+notification (1.4 to 2.1 s at 5,000 points), now once for each route held;
+`LineWay` and `Watched` are declared once, in the kit's `controls.ts`; an Undo
+that takes a focused switch away hands focus to the first switch left, else
+Pause; the mixed-style test passes a real mix; and the changed lines keep to 120
+characters.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1.
+`lowerPastLimits` (`src/adapters/io/lower.ts`) is one concept, a saved value
+brought inside a narrowed range; it changes for one reason, a range narrowed;
+its contract is its header's table; its one consumer is `judge()`, which files
+and sessions both reach. `lineShownSetting` is one concept, whether a way's
+lines show, as one switch; one reason, how a hidden line is held
+(`HIDDEN_LINE`); its contract is the kit's `Setting`; its one consumer is the
+stop panel's fitting. `waysFrom` with `linesOf` is the stop's ways out and their
+names, read live, for that same consumer. `HandsBack` (the kit) and `LineWay`
+and `Watched` (`controls.ts`) stand on reuse: each has two consumers, the Marker
+section and the line's, which may not reach each other (the boundaries' rule 4).
+Each is tested without the page, is smaller than what it hides, takes no flag
+and is named for what it does; none replaces a copy elsewhere but the two it
+joins.
+**Assumption:** CORE-19.A18 — while the preview draws a picture marker as a
+dot, Marker turns and Marker angle show on no stop, a picture stop's More
+showing the line "The preview shows your own picture as a dot for now, and a
+dot does not turn, so there is no turn to set yet." in their place; A2's case
+(your own picture, none chosen) is one of these — undo: show them, disabled,
+with those words
+**Assumption:** CORE-19.A19 — as an Undo takes a focused "Line to …" switch
+away, focus goes to the first switch left, else to Pause — undo: hand it to
+More stop settings
+**Assumption:** CORE-19.A20 — a switch's words "On" and "Off" stand at the
+foot of its cell, so a wrapped label carries them down with the track; Carbon's
+track row is laid as a block, not on a line of its label, so the track's foot is
+the cell's foot and the words stay on the track's line, 8 px from it, as before;
+the switch is 2 px shorter, the line's gap under the track gone — undo: place
+the words by the label's measured height
 **Supersedes:** none
 **Deferred:** CORE-19
 

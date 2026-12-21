@@ -16,7 +16,11 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
 
 - [x] Marker turns and Marker angle are offered only where the drawing uses them
   (wish CORE-12.43). `46667fc`, MarkerSection.test.ts "Marker turns only
-  while the marker is your own picture".
+  while the marker is your own picture"; since Codex's round 1, nowhere while
+  the preview draws a picture marker as a dot (CORE-19.A18): `2d881fb`,
+  MarkerSection.test.ts "no Marker turns or angle while the preview draws no
+  marker picture" and markersModule.test.ts "as the preview asks, with no
+  pictures handed in, a picture stop draws the same whatever its turn".
 - [x] Marker turns and Marker angle on a stop say "As route" and offer Reset to
   route only if the route has such a setting (wish CORE-12.44). The route has
   none: `d8d2e9f`, stopSections.test.ts "Marker turns and Marker angle show
@@ -43,7 +47,9 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
   hides it; it is drawn, saved and opened so (D308, wish CORE-13.8).
   `a3ab76f`, save.test.ts "a hidden line saves as `none`" and
   leadModule.test.ts "no head along a hidden line"; `55cd770`, menu.test.ts
-  "Hide line hides that line alone"; `df4488e`, LineStopSection.test.ts.
+  "Hide line hides that line alone"; `df4488e`, LineStopSection.test.ts;
+  a long "Line to …" wraps at 320 CSS px, `6d321b5`, the a11y state
+  stop-panel-line-long.
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
@@ -51,10 +57,10 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
 
 1. Click the preview three times to draw Stop 1, Stop 2 and Stop 3. Choose
    Stop 2 and open "More stop settings": Marker size is there, Marker turns
-   is not, as a dot never turns. Marker turns shows only on a stop whose
-   marker is your own picture, from a project saved with one (no control adds
-   a picture yet). There it reads Fixed; set it to With the route and Marker
-   angle shows 0°; neither has "As route" or "Reset to route".
+   is not, as a dot never turns. On a stop whose marker is your own picture,
+   from a project saved with one (no control adds a picture yet), Marker turns
+   is not there either: a line in its place says the preview shows that
+   picture as a dot for now, and a dot does not turn.
 2. In the route panel set Appearance to Trail: Trail length's track ends at
    "80%", and its number shows after its name. With nothing chosen, move
    Tint to either end: its number reads "60% darker" or "60% lighter".
@@ -75,12 +81,17 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
    route" appears under it. Set Label to On, then type 601 in Pause and press
    Enter: refused, with words saying a pause is 0 to 600 seconds. Press
    "Reset to route" under Marker: back to Dot, the button gone.
+8. Give Stop 2 a long label, such as "University of Nottingham School of
+   Geography field trip meeting point", choose Stop 1 and narrow the window to
+   a phone's width: the switch "Line to Stop 2, …" wraps inside the panel,
+   with no sideways scroll, its "On" beside the track.
 
 ## Now
 
-Updated: 2026-12-18
+Updated: 2026-12-21
 
-Next step: the drive's gate and Codex's read-only review of the pull request.
+Codex's round 1 on #275 (revise) is mended on the branch by sub-chat 307
+(Notes, 2026-12-21). Next step: the drive's check and Codex's round 2.
 
 Open question: None. Where "None" is offered was answered by the owner's "Yes,
 add it that way (Recommended)", 17:46 UTC 17 Dec 2026 (Notes).
@@ -142,3 +153,16 @@ add it that way (Recommended)", 17:46 UTC 17 Dec 2026 (Notes).
   opening; the card's "or you're asked first if it's not small" is not built
   (A5, wish CORE-19.1). `## What to try` above gives the stop panel's Marker,
   Label, Pause and Reset to route (step 7).
+- 2026-12-21 — Codex's round 1 on #275 (verdict revise, floor no; the lane's
+  CODEX-CORE-19-round-1.md), mended by sub-chat 307 in five commits and the
+  record: the two blocking findings, a long "Line to …" that would not wrap at
+  320 CSS px (`6d321b5`) and Marker turns over a picture the preview draws as a
+  dot (`2d881fb`, CORE-19.A18); and the named limits: the switches' quadratic
+  read (`873d175`), `LineWay` declared once (`873d175`), the 120-character lines
+  (`6ad8c19`), focus handed on when an Undo takes a focused switch away
+  (`38ec744`, CORE-19.A19), the mixed-style test, GATE-07.4 struck and D333's
+  §16.1 paragraph. Found on the way, not mended here: Codex's own long stop name
+  on three lines in the Points list leaves its row 2 px shorter than its
+  content, which spills over the row above, so the a11y focus check reads that
+  row as partly hidden (2.4.12); the new state names the stop more briefly, and
+  the lane's HANDOVER-307 hands the fault to the lead.

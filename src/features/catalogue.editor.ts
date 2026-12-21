@@ -16,7 +16,7 @@ import { LineStopSection } from './line/editor/LineStopSection';
 import { guideOverlay, lineOverlay } from './line/draw/overlays';
 import { dotOverlay, pointOverlay } from './markers/draw/overlays';
 import { MarkerMore, MarkerSection, type MarkerSectionProps } from './markers/editor/MarkerSection';
-import { PauseSection } from './pauses/editor/PauseSection';
+import { PAUSE_ID, PauseSection } from './pauses/editor/PauseSection';
 
 /**
  * The editor's overlays' makers (stage 6): each is handed plain ids and returns an Overlay for the request's list,
@@ -33,6 +33,7 @@ function markerProps(fitted: Parameters<StopSection['first']>[0]): MarkerSection
     routeColour: fitted.routeColour,
     lineColour: fitted.lineColour,
     pictures: fitted.pictures,
+    picturesDrawn: fitted.picturesDrawn,
   };
 }
 
@@ -85,7 +86,7 @@ export const EDITOR_SECTIONS = {
       more: (fitted) => createElement(LabelMore, { settings: fitted.labels }),
     },
     { id: 'pauses', first: (fitted) => createElement(PauseSection, { pause: fitted.pause }) },
-    { id: 'lines', first: (fitted) => createElement(LineStopSection, { lines: fitted.lines }) },
+    { id: 'lines', first: (fitted) => createElement(LineStopSection, { lines: fitted.lines, orElse: PAUSE_ID }) },
   ],
 } satisfies {
   readonly scene: readonly SceneSection[];

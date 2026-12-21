@@ -18,6 +18,7 @@ import {
   MarkerSection,
   NO_OWN_NONE,
   NO_PICTURE,
+  NO_TURN_YET,
   pictureChoices,
   pictureWords,
   SIZE_RANGE,
@@ -73,18 +74,23 @@ function routeProps(style: 'dot' | 'custom' = 'dot'): MarkerSectionProps {
     routeColour: colour,
     lineColour: held('#0072b2'),
     pictures: pictures(['image-1']),
+    picturesDrawn: true,
   };
 }
 
-/** The stops view's props: every field `whose`, the route's colour `routeColour`, the marker `style` (none: a mix). */
+/**
+ * The stops view's props: every field `whose`, the route's colour `routeColour`, the marker `style` (null: a mix, read
+ * as none held), and whether the preview draws a marker's picture.
+ */
 function stopProps(
   whose: 'own' | 'as route' | 'mixed',
   routeColour = '#d55e00',
-  style: MarkerStyle | undefined = 'dot',
+  style: MarkerStyle | null = 'dot',
+  picturesDrawn = true,
 ): MarkerSectionProps {
   return {
     settings: {
-      style: held(style, whose),
+      style: held(style ?? undefined, whose),
       colour: held('#d55e00', whose),
       size: held(8, whose),
       picture: held<string | null>(null, whose),
@@ -97,6 +103,7 @@ function stopProps(
     routeColour: held(routeColour),
     lineColour: held('#0072b2'),
     pictures: pictures([]),
+    picturesDrawn,
   };
 }
 
@@ -104,6 +111,8 @@ const first = (props: MarkerSectionProps) => renderToStaticMarkup(createElement(
 const more = (props: MarkerSectionProps) => renderToStaticMarkup(createElement(MarkerMore, props));
 const controls = (html: string) =>
   [...html.matchAll(/<(?:button|fieldset|input|select)\b[^>]*?\sid="([^"]+)"/g)].map((found) => found[1]);
+/** The controls but each Reset to route. */
+const fields = (html: string) => controls(html).filter((id) => id !== undefined && !id.endsWith('-reset'));
 
 describe('what a stop’s empty field draws, as the markers’ model reads it', () => {
   it('agrees with lookOf for a stop that holds none: the markers’ own colour or the line’s, a picture or none', () => {
@@ -190,8 +199,26 @@ describe('the Marker section’s controls', () => {
   // Wish CORE-12.43: the drawing turns only a picture (draw/markers.ts), so turns and angle show only while it is one.
   it('Marker turns only while the marker is your own picture: none on a Dot stop or a mix, there on a picture', () => {
     expect(controls(more(stopProps('as route')))).not.toContain('stop-marker-rotation');
-    expect(controls(more(stopProps('mixed', undefined, undefined)))).not.toContain('stop-marker-rotation');
+    // A mix of styles holds no one style (Codex round 1 of CORE-19: `undefined` had stood for the default, a Dot).
+    const mix = stopProps('mixed', undefined, null);
+    expect([mix.settings.style.read(), mix.settings.style.mixed?.()]).toEqual([undefined, true]);
+    expect(fields(more(mix))).toEqual(['stop-marker-size']);
     expect(controls(more(stopProps('as route', undefined, 'custom')))).toContain('stop-marker-rotation');
+  });
+
+  // Codex round 1 of CORE-19: the preview draws a picture marker as a dot, which never turns, so over a picture stop
+  // neither Marker turns nor Marker angle is shown while it does, and a line says why instead.
+  it('no Marker turns or angle while the preview draws no marker picture, and words saying why', () => {
+    for (const rotation of ['fixed', 'auto'] as const) {
+      const props = stopProps('own', undefined, 'custom', false);
+      const shown = { ...props, settings: { ...props.settings, rotation: held(rotation, 'own') } };
+      const html = more(shown);
+      expect(fields(html)).toEqual(['stop-marker-size', 'stop-marker-picture']);
+      expect(html).toContain(`<p class="stop-panel__line">${NO_TURN_YET}</p>`);
+    }
+    // Not on a Dot stop, which has no picture to turn, nor over no stop, which has no turns.
+    expect(more(stopProps('own', undefined, 'dot', false))).not.toContain(NO_TURN_YET);
+    expect(more({ ...routeProps('custom'), picturesDrawn: false })).not.toContain(NO_TURN_YET);
   });
 });
 

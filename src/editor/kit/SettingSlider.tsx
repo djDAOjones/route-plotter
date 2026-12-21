@@ -78,7 +78,7 @@ export interface SettingSliderProps {
    * function for the setting's life: a new one makes a new slider logic.
    */
   readonly mixedAt?: () => number | undefined;
-  /** Shows the value after the label (UI-06 B-06); off only where the slider's ends already show it, as the timeline's. */
+  /** Shows the value after the label (UI-06 B-06); off only where its ends already show it, as the timeline's do. */
   readonly valueShown?: boolean;
 }
 
