@@ -33,6 +33,8 @@
 //   store, and the store's `stepped` hook says each step's words (../canvas/words.ts `stepWords`: an edit's line, "Undo",
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
 //   all's line goes the same way (keydown.ts). The point's menu says nothing yet (D268: its own chat names its words).
+// - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
+//   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
 import { newScene } from '../../core/model/scene';
 import { createTransport, type FrameSource } from '../../player/transport/transport';
 import { stepWords } from '../canvas/words';
@@ -43,6 +45,7 @@ import { createEditorTransport, hasSomethingToPlay, WORDS, type EditorTransport 
 import { decode } from './decode';
 import { holdForVisit, type Held } from './held';
 import { createOpener, type Opener } from './openLogic';
+import { createPictureChooser, type PictureChooser } from './pictureLogic';
 import { createReplaceAsker, type ReplaceAsker } from './ReplaceQuestion';
 import { loadPicture } from './loadPicture';
 import { createDrawer, createFrameInputs, createPictures, type Drawer, type FrameInputs } from './previewLogic';
@@ -57,6 +60,8 @@ export interface PageSession {
   readonly timeline: Timeline;
   /** Whether single-key shortcuts are on (D183). */
   readonly singleKeys: Held<boolean>;
+  /** Choose image's chooser: a picture file into the store as the background (CORE-20). */
+  readonly picture: PictureChooser;
   /** Open's opener: a project file's bytes into the store (stage 6). */
   readonly opener: Opener & { readonly question: ReplaceAsker };
   /** What the preview's canvas needs: the one inputs (its size, and the scene whose export gives its shape) and the one
@@ -128,6 +133,7 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
+  const picture = createPictureChooser({ store, decode });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });
   const drawer = createDrawer({
@@ -145,7 +151,7 @@ function make(): PageSession {
     },
   });
   const preview = Object.freeze({ inputs, drawer });
-  return Object.freeze({ store, transport, canPlay, timeline, singleKeys: holdForVisit(true), opener, preview, announce });
+  return Object.freeze({ store, transport, canPlay, timeline, singleKeys: holdForVisit(true), opener, picture, preview, announce });
 }
 
 let made: PageSession | null = null;

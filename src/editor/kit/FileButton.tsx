@@ -9,6 +9,8 @@
 // the input's value is cleared, so the same file chosen again is a new choice (v3 cleared it too); with no file chosen
 // (the chooser cancelled), nothing is handed on. It holds nothing of its own and imports nothing of the shell, the store
 // or io: the kit's rule.
+// CORE-20: Choose image's button is described by a line of help while the project has no picture, so the button may be
+// handed the id of what describes it (`describedBy`), set as its `aria-describedby`; Open's is handed none.
 import { Button } from '@carbon/react';
 import { useRef, type ReactNode } from 'react';
 
@@ -22,6 +24,8 @@ export interface FileButtonProps {
   readonly accept: readonly string[];
   /** Handed the one file chosen. */
   readonly onChoose: (file: File) => void;
+  /** The id of the text that describes the button, if any: its `aria-describedby` (CORE-20). */
+  readonly describedBy?: string;
 }
 
 /** What a choice in a file input does: the first file to `onChoose`, then the input's value cleared. */
@@ -32,12 +36,13 @@ export function takeChoice<T>(input: { readonly files: ArrayLike<T> | null; valu
 }
 
 /** One button that opens the browser's file chooser for one file. */
-export function FileButton({ id, children, accept, onChoose }: FileButtonProps) {
+export function FileButton({ id, children, accept, onChoose, describedBy }: FileButtonProps) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
       <Button
         id={id}
+        aria-describedby={describedBy}
         onClick={() => {
           input.current?.click();
         }}

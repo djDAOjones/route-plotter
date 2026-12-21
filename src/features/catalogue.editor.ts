@@ -51,7 +51,12 @@ function markerProps(fitted: Parameters<StopSection['first']>[0]): MarkerSection
  */
 export const EDITOR_SECTIONS = {
   scene: [
-    { id: 'background', title: 'Background', slot: 'panels', draw: (fitted) => createElement(BackgroundSection, { settings: fitted.background }) },
+    {
+      id: 'background',
+      title: 'Background',
+      slot: 'panels',
+      draw: (fitted, picture) => createElement(BackgroundSection, { settings: fitted.background, picture }),
+    },
     { id: 'timing', title: 'Timing', slot: 'panels', draw: (fitted) => createElement(ClockSection, { settings: fitted.clock }) },
     { id: 'video-export', title: 'Video export', slot: 'exportPanel', draw: (fitted) => createElement(ExportSection, { settings: fitted.export }) },
   ],

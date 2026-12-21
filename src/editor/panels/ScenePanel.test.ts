@@ -10,9 +10,10 @@ import { describe, expect, it } from 'vitest';
 import { newScene, type IdSource } from '../../core/model/scene';
 import { createNumberField, editOfOne } from '../kit/controls';
 import { FieldAnnouncer, NumberFieldView, SettingField } from '../kit/SettingField';
+import { createPictureChooser } from '../shell/pictureLogic';
 import { createStore, type Store } from '../store/store';
 import { ScenePanel } from './ScenePanel';
-import { fittedOf, type SceneSection } from './sections';
+import { fittedOf, picturedOf, type PictureControl, type SceneSection } from './sections';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -25,7 +26,12 @@ const SECTIONS: readonly SceneSection[] = [
   { id: 'two', title: 'Second things', slot: 'exportPanel', draw: () => createElement('p', null, 'two’s controls') },
   { id: 'three', title: 'Third things', slot: 'panels', draw: (fitted) => createElement('p', null, `zoom ${String(fitted.background.zoom.read())}`) },
 ];
-const drawn = (slot: SceneSection['slot']) => renderToStaticMarkup(createElement(ScenePanel, { store: storeOf(), sections: SECTIONS, slot }));
+/** CORE-20: the session's picture chooser over `store`, as the page hands the panel one. */
+const chooserOf = (store: Store) => createPictureChooser({ store, decode: () => Promise.resolve(null) });
+const drawn = (slot: SceneSection['slot']) => {
+  const store = storeOf();
+  return renderToStaticMarkup(createElement(ScenePanel, { store, sections: SECTIONS, slot, chooser: chooserOf(store) }));
+};
 
 describe('the scene panel’s frame', () => {
   it('draws each section of its slot as a region named by a real third-level heading, in the list’s order', () => {
@@ -189,6 +195,37 @@ describe('a panel number field’s refusal, described and handed the announcer',
     expect(attribute(draw(), 'aria-describedby')).toBeUndefined();
   });
 
+  it('hands every section the chooser it is given and whether the project holds a picture, never the store (CORE-20)', () => {
+    const store = storeOf();
+    const chooser = chooserOf(store);
+    const handed: PictureControl[] = [];
+    const sections: readonly SceneSection[] = [
+      {
+        id: 'one',
+        title: 'First things',
+        slot: 'panels',
+        draw: (_, picture) => {
+          handed.push(picture);
+          return createElement('p', null, picture.pictured.read() ? 'a picture' : 'no picture');
+        },
+      },
+    ];
+    expect(renderToStaticMarkup(createElement(ScenePanel, { store, sections, slot: 'panels', chooser }))).toContain('no picture');
+    expect(handed[0]?.chooser).toBe(chooser);
+    expect(handed[0]?.pictured).toBe(picturedOf(store));
+    expect(Object.keys(handed[0] ?? {})).toEqual(['chooser', 'pictured']);
+  });
+
+  it('says whether the project holds a picture, one watcher for a store’s life (CORE-20)', () => {
+    const store = createStore({
+      project: { scene: newScene(counter('seed')), images: [{ id: 'map', type: 'image/png', bytes: new Uint8Array([1]) }] },
+      nextId: counter('new'),
+    });
+    expect(picturedOf(store).read()).toBe(true);
+    expect(picturedOf(store)).toBe(picturedOf(store));
+    expect(picturedOf(storeOf()).read()).toBe(false);
+  });
+
   it('hands every section the announcer it is given, and none when it is given none', () => {
     const said = (words: string) => words;
     const reads = (announce?: (words: string) => string) => {
@@ -197,7 +234,10 @@ describe('a panel number field’s refusal, described and handed the announcer',
         return createElement('p', null, got === undefined ? 'none' : got === said ? 'the one given' : 'another');
       }
       const sections: readonly SceneSection[] = [{ id: 'one', title: 'First things', slot: 'panels', draw: () => createElement(Reader) }];
-      return renderToStaticMarkup(createElement(ScenePanel, { store: storeOf(), sections, slot: 'panels', ...(announce ? { announce } : {}) }));
+      const store = storeOf();
+      return renderToStaticMarkup(
+        createElement(ScenePanel, { store, sections, slot: 'panels', chooser: chooserOf(store), ...(announce ? { announce } : {}) }),
+      );
     };
     expect(reads(said)).toContain('the one given');
     expect(reads()).toContain('none');
