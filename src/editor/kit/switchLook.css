@@ -5,15 +5,23 @@
  * the whole switch, the box that has focus and takes the press, 2 px in Carbon's focus colour and 2 px out (2.4.13),
  * as the kit's swatches draw theirs; Carbon's ring on the track stays. In forced colours the ring is Highlight and the
  * words take the system's text colour. */
-/* One cell holds Carbon's toggle and, over it, the words: placed past the track (3rem) and Carbon's gap (0.5rem), and
-   under the label's line and Carbon's space below it (1rem each), which is where the track stands, so the cell is as wide as the wider of the label and the track with its words, as Carbon's
-   own layout was. */
-.rp-switch { position: relative; display: inline-grid; grid-template-columns: max-content; }
+/* One cell holds Carbon's toggle and, over it, the words: placed past the track (3rem) and Carbon's gap (0.5rem), on
+   the cell's last line, under the label's lines and Carbon's space below them, which is where the track stands. The
+   cell is as wide as the wider of the label and the track with its words, as Carbon's own layout was, but never wider
+   than the panel: a long label ("Line to" a stop named at length) wraps at 320 CSS px, with no sideways scroll
+   (1.4.10, reflow; Codex round 1 of CORE-19), a word longer than the line broken where it must. */
+.rp-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: minmax(0, max-content);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
 .rp-switch > * { grid-area: 1 / 1; }
+/* The words stand on the cell's last line, the track's, so a label wrapped onto more lines moves them down with it. */
 .rp-switch__state {
-  align-self: start;
+  align-self: end;
   justify-self: start;
-  margin-block-start: 2rem;
   margin-inline-start: 3.5rem;
   block-size: 1.5rem;
   color: var(--cds-text-primary, #161616);
