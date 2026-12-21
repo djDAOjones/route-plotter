@@ -177,3 +177,5 @@
 - GATE-07.4 — Archive decisions down to 45 — (from: GATE-07, 2026-12-17)
 - GATE-08.1 — Split the two slowest browser tests — (from: GATE-08, 2026-12-17)
 - CORE-19.1 — Ask first before lowering much — (from: CORE-19, 2026-12-18)
+- CORE-20.1 — Drop a picture onto the canvas to choose it, as v3 did — (from: CORE-20, 2026-12-21)
+- CORE-20.2 — CORE-08: whether the export size follows a chosen picture, as v3 did — (from: CORE-20, 2026-12-21)

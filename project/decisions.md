@@ -25,6 +25,93 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
+**Decision:** CORE-20 is built on its branch: "Choose image", first in the
+Background section, makes a PNG, JPEG or WebP the project's background as one
+undo step through io's one gate, turning Show image on with it, autosaved and
+recovered as any step; and the pictures only the undo history holds are bounded
+at 80 MB; because the owner answered "Yes, right after CORE-19 (Recommended)".
+**Rationale:** The owner's answer by card in "Questions walkthrough", 20:41 UTC
+on 17 Dec 2026, to a card that said "A small job adding a "Choose picture"
+control.", word for word: "Yes, right after CORE-19 (Recommended)". Everything
+past that is sub-chat 304's reading, built as assumptions. Six commits, each
+test seen red first (the lane's STATUS-304-core-20.md, plants in
+PROBE-304/plants/): `d530f46` the command `choosePicture` (command.test.ts, 5);
+`c5dd344` the history's bound (pictureHistory.test.ts, 3); `985fe30` the
+chooser, `src/editor/shell/pictureLogic.ts`, modelled on Open's
+(pictureLogic.test.ts, 12), and io's words `chosen…`; `ee2fcf3` the control
+(BackgroundSection.test.ts, 11); `0db9e7d` autosave and recovery with a chosen
+picture and Undo to none (pictureRecovery.test.ts, 3); `d39bb83` two states and
+six journeys, and the one-line mend the journeys found (the refusal's Close ring
+2.31:1 on the dark notice: frameLook.css now names `.open-notice`). Undo's
+cost: unbounded, 150 steps each holding a distinct 16 MB picture could keep
+2.4 GB in the tab; now at most 80 MB beyond the project's own 40 MB, the oldest
+steps dropped past it. No change to the saved format: the background stays the
+project's first picture (wish CORE-05.1). v3 set the export size to the
+picture's; v4's is a scene setting (D202), left alone (wish CORE-20.2, for
+CORE-08); dropping a picture on the canvas is wish CORE-20.1. The abstraction
+plan's §16.1: `createPictureChooser` is one concept, a file made the background
+once admitted; it changes for one reason, how a picture is taken; its contract
+is its header's claim; its consumers are the Background section and its tests.
+It stands on side-effect isolation (the decoder handed in, so Node tests every
+ending) and mirrors `createOpener`'s latest-ask-wins rather than sharing it, as
+the two settle different things (a project, a step). `PictureControl` is the
+section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
+store's bound, a policy of one place. Each is tested, smaller than what it
+hides, named for what it does; none takes a flag. Digest rules applied: house
+conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
+characters for code, 80 for Markdown.
+**Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
+still names it — undo: keep every old picture
+**Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
+project's total, 80 MB — undo: another bound, or none
+**Assumption:** CORE-20.A3 — the chooser is modelled on Open's: the latest ask
+wins and an opened project supersedes it — undo: queue choices
+**Assumption:** CORE-20.A4 — the control is a file button above Show image, its
+refusal an alert whose Close returns focus — undo: move or restyle it
+**Assumption:** CORE-20.A5 — an empty project shows one line of help under the
+button; the canvas is unchanged — undo: invite on the canvas too
+**Assumption:** CORE-20.A6 — the export size does not follow the picture —
+undo: wish CORE-20.2
+**Assumption:** CORE-20.A7 — the word is "Choose image", the owner's card said
+"Choose picture" — undo: "picture" throughout
+**Assumption:** CORE-20.A8 — whether the old background is named is asked of
+the scene's own check; a kept one goes second — undo: list reference fields
+**Assumption:** CORE-20.A9 — "Image chosen" is the step's own words, said once
+by the session; Undo says "Undo" — undo: the chooser says its own
+**Assumption:** CORE-20.A10 — refusals are io's `chosen…` words, each ending
+"Choose … Nothing was changed." — undo: other words
+**Assumption:** CORE-20.A11 — an Open or a restore puts the chooser at rest at
+once, a held refusal cleared — undo: keep the refusal shown
+**Assumption:** CORE-20.A12 — if what the project keeps changes while the gate
+works, the pictures are admitted again — undo: refuse the choice
+**Assumption:** CORE-20.A13 — a step the store refuses (a gesture under way) is
+said in the chooser's own words — undo: wait for the gesture
+**Assumption:** CORE-20.A14 — the bound counts a picture by its bytes' identity,
+only those the project does not hold — undo: count every step's
+**Assumption:** CORE-20.A15 — the refusal carries Open's notice class, so the
+forced-colours and focus rules draw it — undo: its own class
+**Assumption:** CORE-20.A16 — the section is handed the chooser as a second
+argument to `draw`, every scene panel given one — undo: put it in `Fitted`
+**Assumption:** CORE-20.A17 — `FileButton` takes an optional `describedBy` —
+undo: wrap it instead
+**Assumption:** CORE-20.A18 — the button is Carbon's primary kind, as Open's;
+its look in the panel unseen by the owner — undo: a quieter kind
+**Assumption:** CORE-20.A19 — each choice decodes the kept pictures again beside
+the new one — undo: remember sizes admitted
+**Assumption:** CORE-20.A20 — the control at rest is proved by the shell's
+state and one journey, not a state of its own — undo: add a state
+**Assumption:** CORE-20.A21 — only the not-an-image refusal runs on the page;
+size and damage refusals stay in Node — undo: a journey each
+**Assumption:** CORE-20.A22 — Undo to none is claimed under 3.3.6 and Show
+image turned on under 3.2.2 — undo: other rows
+**Assumption:** CORE-20.A23 — the busy line is checked by its words; Carbon's
+spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
+**Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
+its words still say nine — undo: reword it
+**Supersedes:** none
+**Deferred:** CORE-20
+
 ## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
 **Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
 on opening without asking (CORE-19.A5), Show line brings a stretch back in the
