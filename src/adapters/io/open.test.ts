@@ -83,7 +83,7 @@ describe('Open', () => {
       ['project.json not JSON', await zipOf({ 'project.json': new TextEncoder().encode('{') }), 'not-a-project'],
       ['a forbidden key', await zipOf({ 'project.json': new TextEncoder().encode('{"__proto__":{}}') }), 'unsafe'],
       ['a v3 project', await zipOf({ 'project.json': text({ coordVersion: 9, waypoints: [] }), 'background.png': png(1, 1) }), 'v3'],
-      ['a newer preview', await zipOf({ 'project.json': text({ ...file, version: FORMAT_VERSION + 1 }), ...images }), 'other-preview'],
+      ['a newer preview', await zipOf({ 'project.json': text({ ...file, version: FORMAT_VERSION + 1 }), ...images }), 'newer-preview'],
       ['an unknown field', await zipOf({ 'project.json': text({ ...file, extra: true }), ...images }), 'unknown'],
       ['an invalid field', await zipOf({ 'project.json': text({ ...file, images: 'none' }), ...images }), 'invalid'],
       ['a file the project does not name', await zipOf({ 'project.json': text(file), ...images, 'notes.txt': png(1, 1) }), 'unknown'],
@@ -235,15 +235,16 @@ describe('the refusals by name, with the words each shows (brief 17, proof 4)', 
     });
   });
 
-  it('an older and a newer v4 save format are refused alike, saying another preview made the file (PLAN-7)', async () => {
+  it('an older v4 save format opens; a newer one is refused, saying a newer preview made the file (CORE-21, amending PLAN-7)', async () => {
     const file = await savedFile();
-    for (const version of [FORMAT_VERSION - 1, FORMAT_VERSION + 1]) {
-      expect(await refusal(await zipOf({ 'project.json': text({ ...file, version }), ...images })), `version ${version}`).toEqual({
-        reason: 'other-preview',
-        version: String(version),
-        message: `This file was saved by another preview of Route Plotter v4 (save format ${version}); this preview opens save format ${FORMAT_VERSION} only. Choose a project saved by this preview. Nothing was opened.`,
-      });
-    }
+    const older = await openProject(await zipOf({ 'project.json': text({ ...file, version: FORMAT_VERSION - 1 }), ...images }), decodeHeader);
+    expect(older.ok).toBe(true);
+    const version = FORMAT_VERSION + 1;
+    expect(await refusal(await zipOf({ 'project.json': text({ ...file, version }), ...images }))).toEqual({
+      reason: 'newer-preview',
+      version: String(version),
+      message: `This file was saved by a newer preview of Route Plotter v4 (save format ${version}); this preview opens save formats 1 to ${FORMAT_VERSION}. Open it in a newer preview of Route Plotter v4. Nothing was opened.`,
+    });
   });
 
   it('an unknown feature is refused, listing it by its id', async () => {

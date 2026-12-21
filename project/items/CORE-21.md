@@ -1,0 +1,56 @@
+# CORE-21 — Older files open, anything missing at its default
+
+## Intent
+
+A project saved by an earlier preview of Route Plotter v4 opens in a later one,
+each field the file lacks taking its declared default, so an author's work
+outlives the preview that saved it. Until now each preview opened its own save
+format only (PLAN-7, D82). The owner's card of 20:41 UTC on 17 Dec 2026, to
+"Once Save exists, later previews open older files and fill anything missing
+with its default": "Yes, once Save exists (Recommended)". So it lands after
+CORE-07 stage 2 (Save), never before.
+
+## Acceptance criteria
+
+- A v4 file of any version from 1 to this preview's opens; each scene field it
+  lacks, at any depth (a route's, a stop's, a line's, a group of settings),
+  takes the default its declaration holds, with no second list of fields.
+- A value the file holds outside its range is refused as before; an id or a
+  reference it lacks, which has no default, is refused as before; so is a file
+  lacking its format's mark (`app`, `format`, `version`).
+- A file of a newer version than this preview's is refused whole, in words
+  that say a newer preview of Route Plotter v4 made it.
+- A session an earlier preview kept in the browser restores the same way.
+- A file opened, saved and opened again is the same project, saved in this
+  preview's version.
+- v3 files go to v3's message as before (Q14).
+
+## Now
+
+Updated: 2026-12-21
+
+Next step: the drive lands it after CORE-07 stage 2 (Save), taking origin's
+main in first.
+
+Open question: Owner: SAVE_NOTICE still says "A file saved in this preview may
+not open in a later preview." The page's words were out of this item; should
+they change once this lands?
+
+## Context and sources
+
+- The owner's card of 20:41 UTC 17 Dec 2026, in the lane's answers file of
+  that time; the lead's brief 306
+- src/adapters/io/format.ts
+- src/adapters/io/classify.ts
+- src/adapters/io/older.ts
+- src/core/schema/fill.ts
+- src/adapters/storage/recovery.ts
+
+## Notes
+
+- 2026-12-21 — Built by sub-chat 306. The fixtures in src/adapters/io/older/
+  are the journeys' golden project file as Save wrote it at seven commits:
+  version 1 (f4b7bad) and six of version 2 (7cdb0f0 to 2a99e28). Version 2 was
+  raised once for CORE-13 and its later stages added fields without a raise,
+  so a file of this very version may lack fields; each fixture opens equal to
+  today's golden.

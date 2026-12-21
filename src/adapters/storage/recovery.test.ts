@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
 import { newScene } from '../../core/model/scene';
@@ -133,6 +134,18 @@ describe('recovery', () => {
       expect(restored.project.scene.routes[0]?.settings.line.trailLength, id).toBe(0.8);
       expect(restored.project.scene.settings.background.tint).toBe(limit);
     }
+  });
+
+  it('restores a session an earlier preview kept, each field it lacks at its default (CORE-21)', async () => {
+    const { store, tab } = await browser();
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url));
+    const older = read('../io/older/v1-f4b7bad.project.json');
+    const now = JSON.parse(read('../../editor/shell/goldens/two-stops.project.json').toString('utf8')) as { scene: Scene };
+    await store.put(STORES.sessions, 'version 1', { savedAt: 4, json: new Uint8Array(older), pictures: [] });
+    expect(await tab().offers()).toEqual([{ kind: 'restorable', id: 'version 1', savedAt: 4 }]);
+    const restored = await tab().restore('version 1');
+    if (!restored.ok) throw new Error(restored.message);
+    expect(restored.project).toEqual({ scene: now.scene, images: [] });
   });
 
   it('keeps and offers a record that cannot be read at all, never deleting it', async () => {
