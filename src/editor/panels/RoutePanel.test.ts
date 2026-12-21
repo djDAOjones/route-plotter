@@ -144,8 +144,8 @@ describe('the route panel’s frame', () => {
     const chooser = createPictureChooser({ store, decode: () => Promise.resolve(null) });
     const page = [
       drawn(store),
-      renderToStaticMarkup(createElement(ScenePanel, { store, sections: EDITOR_SECTIONS.scene, slot: 'panels', chooser })),
-      renderToStaticMarkup(createElement(ScenePanel, { store, sections: EDITOR_SECTIONS.scene, slot: 'exportPanel', chooser })),
+      ...(['panels', 'exportPanel'] as const).map((slot) =>
+        renderToStaticMarkup(createElement(ScenePanel, { store, sections: EDITOR_SECTIONS.scene, slot, chooser }))),
     ].join('');
     const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map((found) => found[1]);
     expect(ids.length).toBeGreaterThan(20);

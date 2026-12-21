@@ -5,6 +5,7 @@
 // `nextId` (CORE-01's hand-over). A command changes only what it names, keeping every other value and key order as it
 // was, so the project after a set of edits never depends on their order (DEF-10's lesson).
 import type { Project } from '../../adapters/io/format';
+import { writtenFile, type FileProblem } from '../../adapters/io/written';
 import type { EditRefusal } from '../../core/model/commands/graph';
 import type { OrderRefusal } from '../../core/model/commands/order';
 import type { Checked } from '../../core/schema/check';
@@ -27,7 +28,9 @@ export type Refusal =
   /** A drawing edit the route could not take (CORE-06): the core's own refusal, naming what it refused. */
   | { readonly why: 'refused-edit'; readonly refusal: EditRefusal }
   /** A point the points list could not move along its route (CORE-12 stage 6): the core's own refusal, naming why. */
-  | { readonly why: 'refused-order'; readonly refusal: OrderRefusal };
+  | { readonly why: 'refused-order'; readonly refusal: OrderRefusal }
+  /** A picture chosen that would leave a project Save refuses (CORE-20, Codex round 1): Save's own finding, said. */
+  | { readonly why: 'unsaveable'; readonly problem: FileProblem };
 
 interface CommandContext {
   readonly nextId: IdSource;
@@ -216,7 +219,9 @@ export function picturesKept(project: Project): readonly Picture[] {
  * id; the old background kept only as `picturesKept` says; and Show image turned on in the same step, as v3 showed a
  * picture chosen while hidden (UI-08), so one Undo takes back both. The routes are untouched: their places are
  * fractions of the picture, so they stand where they were on the new one. Admission (types, sizes, totals, decoding)
- * is io's, run by the chooser before this is dispatched; the store's check still holds every reference.
+ * is io's, run by the chooser before this is dispatched; the store's check still holds every reference. A project Save
+ * would refuse with the picture (written.ts: its pictures' count, project.json's bytes, Open's limits) is refused
+ * here, `unsaveable`, so choosing never leaves one that Save and autosave cannot keep.
  */
 export function choosePicture(image: Omit<Picture, 'id'>): Command {
   return {
@@ -227,7 +232,11 @@ export function choosePicture(image: Omit<Picture, 'id'>): Command {
       const background = withKey(settings.background, 'showImage', true);
       const scene = { ...project.scene, settings: withKey(settings, 'background', background) };
       const chosen = { id: nextId(), type: image.type, bytes: image.bytes };
-      return { project: { scene, images: [chosen, ...picturesKept(project)] }, selection: current.selection };
+      const next = { scene, images: [chosen, ...picturesKept(project)] };
+      // Codex round 1, finding 1: measured as Save measures it, its new id included, so a saveable project stays so.
+      const written = writtenFile(next);
+      if (!written.ok) return { why: 'unsaveable', problem: written.problem };
+      return { project: next, selection: current.selection };
     },
   };
 }

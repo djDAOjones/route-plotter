@@ -30,7 +30,8 @@ const SECTIONS: readonly SceneSection[] = [
 const chooserOf = (store: Store) => createPictureChooser({ store, decode: () => Promise.resolve(null) });
 const drawn = (slot: SceneSection['slot']) => {
   const store = storeOf();
-  return renderToStaticMarkup(createElement(ScenePanel, { store, sections: SECTIONS, slot, chooser: chooserOf(store) }));
+  const chooser = chooserOf(store);
+  return renderToStaticMarkup(createElement(ScenePanel, { store, sections: SECTIONS, slot, chooser }));
 };
 
 describe('the scene panel’s frame', () => {
@@ -195,7 +196,7 @@ describe('a panel number field’s refusal, described and handed the announcer',
     expect(attribute(draw(), 'aria-describedby')).toBeUndefined();
   });
 
-  it('hands every section the chooser it is given and whether the project holds a picture, never the store (CORE-20)', () => {
+  it('hands each section the chooser given and whether the project holds a picture, never the store (CORE-20)', () => {
     const store = storeOf();
     const chooser = chooserOf(store);
     const handed: PictureControl[] = [];
@@ -210,7 +211,8 @@ describe('a panel number field’s refusal, described and handed the announcer',
         },
       },
     ];
-    expect(renderToStaticMarkup(createElement(ScenePanel, { store, sections, slot: 'panels', chooser }))).toContain('no picture');
+    const html = renderToStaticMarkup(createElement(ScenePanel, { store, sections, slot: 'panels', chooser }));
+    expect(html).toContain('no picture');
     expect(handed[0]?.chooser).toBe(chooser);
     expect(handed[0]?.pictured).toBe(picturedOf(store));
     expect(Object.keys(handed[0] ?? {})).toEqual(['chooser', 'pictured']);
@@ -218,7 +220,10 @@ describe('a panel number field’s refusal, described and handed the announcer',
 
   it('says whether the project holds a picture, one watcher for a store’s life (CORE-20)', () => {
     const store = createStore({
-      project: { scene: newScene(counter('seed')), images: [{ id: 'map', type: 'image/png', bytes: new Uint8Array([1]) }] },
+      project: {
+        scene: newScene(counter('seed')),
+        images: [{ id: 'map', type: 'image/png', bytes: new Uint8Array([1]) }],
+      },
       nextId: counter('new'),
     });
     expect(picturedOf(store).read()).toBe(true);
@@ -236,7 +241,9 @@ describe('a panel number field’s refusal, described and handed the announcer',
       const sections: readonly SceneSection[] = [{ id: 'one', title: 'First things', slot: 'panels', draw: () => createElement(Reader) }];
       const store = storeOf();
       return renderToStaticMarkup(
-        createElement(ScenePanel, { store, sections, slot: 'panels', chooser: chooserOf(store), ...(announce ? { announce } : {}) }),
+        createElement(ScenePanel, {
+          store, sections, slot: 'panels', chooser: chooserOf(store), ...(announce ? { announce } : {}),
+        }),
       );
     };
     expect(reads(said)).toContain('the one given');

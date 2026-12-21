@@ -35,14 +35,22 @@ control."
   a restored session opens with the chosen picture as its background, and
   after Undo with none, no picture left in storage. `0db9e7d`,
   pictureRecovery.test.ts (3); `d39bb83`, journey choose-image-undo-to-none.
+  A picture that would leave a project Save and autosave refuse (a 129th
+  picture, or project.json past 15 MB) is refused in words, nothing changed
+  (Codex round 1, finding 1): pictureLogic.test.ts, 2 tests.
 - [x] Undo's memory is bounded: unbounded, 150 steps each holding a distinct
   16 MB picture could keep 2.4 GB; the pictures only the undo history holds are
   now kept within 80 MB (twice a project's 40 MB total), the oldest steps
-  dropped past it. `c5dd344`, pictureHistory.test.ts (3).
+  dropped past it. `c5dd344`, pictureHistory.test.ts (3). The bound holds
+  through Undo and Redo too, the steps farthest from the project held dropped
+  first (Codex round 1, finding 2): pictureHistory.test.ts, 2 more.
 - [x] Accessibility states and journeys for all of it, in
   `tests/a11y/project.mjs` and `project/a11y/coverage.json`. `d39bb83`: two
   states, six journeys, the shell's sequences and the scene panel's snapshot
-  brought up to date; narrowed runs 46 and 55 passed, 0 failed.
+  brought up to date; narrowed runs 46 and 55 passed, 0 failed. A long file
+  name with no spaces wraps at 320 px in the busy line and the refusal (Codex
+  round 1, finding 3): state choose-image-refused with a 60-character name,
+  and a third state, choose-image-loading-long-name.
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
@@ -67,19 +75,18 @@ control."
 6. Reload the page and Restore the session it offers: your map comes back as
    the background, with your route on it.
 
-The word "Choose image" is an assumption (CORE-20.A7): the panel already says
-"Show image" and v3 said "Choose image", but your card said "Choose picture".
-Say if you would rather "picture" throughout.
+The word "Choose image" is CORE-20.A7, which you accepted on 21 Dec: "Choose
+image (Recommended)".
 
 ## Now
 
 Updated: 2026-12-21
 
-Next step: the drive lands it once CORE-19 is on main and merged in; Codex
-reviews it read-only.
+Next step: the drive sends it to Codex for round 2, after round 1's three
+blocking findings were mended (sub-chat 310).
 
-Open question: Owner: "image" or "picture" for the control and its words
-(CORE-20.A7).
+Open question: none. The naming is answered: "Choose image (Recommended)",
+21 Dec (CORE-20.A7).
 
 ## Context and sources
 
@@ -114,3 +121,14 @@ Open question: Owner: "image" or "picture" for the control and its words
 - 2026-12-21 — The page's journeys found Choose image's refusal drawing its
   Close ring at 2.31:1 on the dark notice: frameLook.css drew the inverse ring
   for `.frame__notice` only; it now names `.open-notice` too (`d39bb83`).
+- 2026-12-21 — Codex round 1 sent it back with three blocking findings, each
+  mended by sub-chat 310 with a test seen red first: (1) choosing a picture
+  could leave a project Save refuses; `choosePicture` now measures the project
+  it makes with Save's own measure (io's new written.ts, which save.ts uses)
+  and refuses it, `unsaveable`, in io's words; (2) Undo kept all six 16 MB
+  pictures for Redo, 96 MB; the bound is now recounted whenever steps move,
+  the farthest dropped first; (3) a long file name overflowed Choose image's
+  busy line and refusal at 320 px; frameLook.css's wrap rule now names their
+  class, `file-notice`. Its cheap named limits are mended (an Open ending a
+  refusal while its Close held focus now leaves focus on the button; long lines
+  wrapped); the rest are wishes CORE-20.3 and CORE-20.4.

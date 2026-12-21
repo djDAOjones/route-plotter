@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { png } from '../../adapters/io/fixtures';
 import { sizeOf, type Decode } from '../../adapters/io/images';
-import { IMAGE_LIMITS } from '../../adapters/io/limits';
+import { ARCHIVE_LIMITS, IMAGE_LIMITS } from '../../adapters/io/limits';
 import { WORDS as IO_WORDS } from '../../adapters/io/words';
+import { writtenFile } from '../../adapters/io/written';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { stepWords } from '../canvas/words';
 import { setRouteSetting } from '../store/command';
@@ -134,12 +135,13 @@ describe('Choose image: only the latest ask may change the project', () => {
       for (const n of order) hand.settle(n);
       expect(await first).toEqual({ kind: 'superseded' });
       expect(await second).toEqual({ kind: 'chosen' });
-      expect(store.getState().project.images.map((image) => sizeOf(image.bytes, image.type))).toEqual([{ width: 20, height: 20 }]);
+      const sizes = store.getState().project.images.map((image) => sizeOf(image.bytes, image.type));
+      expect(sizes).toEqual([{ width: 20, height: 20 }]);
       expect(said).toEqual(['Image chosen']);
     }
   });
 
-  it('a project opened meanwhile supersedes it: the opened project stands, nothing is said, the state at rest', async () => {
+  it('a project opened meanwhile supersedes it: the opened project stands, nothing said, at rest', async () => {
     const hand = byHand();
     const { store, chooser, said } = setUp(project().project, hand.decode);
     const choosing = chooser.chooseFile(fileOf('map.png', png(4, 4)).file);
@@ -154,7 +156,7 @@ describe('Choose image: only the latest ask may change the project', () => {
     expect(said).toEqual([]);
   });
 
-  it('admits again when what the project keeps changed meanwhile, and keeps a picture a head came to name', async () => {
+  it('admits again when what the project keeps changed meanwhile, keeping a picture a head came to name', async () => {
     const hand = byHand();
     const old = { id: 'old', type: 'image/png' as const, bytes: png(8, 8) };
     const { project: start, route } = project([old]);
@@ -190,9 +192,11 @@ describe('Choose image: a refusal changes nothing and is held, in io’s words, 
     const { store, chooser } = setUp();
     const before = store.getState();
     const gone = { name: 'gone.png', size: 4, arrayBuffer: () => Promise.reject(new Error('moved')) };
-    expect(await chooser.chooseFile(gone)).toEqual({ kind: 'refused', refusal: { message: IO_WORDS.chosenUnreadable } });
+    const unreadable = { kind: 'refused', refusal: { message: IO_WORDS.chosenUnreadable } };
+    expect(await chooser.chooseFile(gone)).toEqual(unreadable);
     const text = fileOf('notes.png', new TextEncoder().encode('not a picture'));
-    expect(await chooser.chooseFile(text.file)).toEqual({ kind: 'refused', refusal: { message: IO_WORDS.chosenNotAnImage } });
+    const notAnImage = { kind: 'refused', refusal: { message: IO_WORDS.chosenNotAnImage } };
+    expect(await chooser.chooseFile(text.file)).toEqual(notAnImage);
     expect(store.getState()).toBe(before);
   });
 
@@ -202,7 +206,8 @@ describe('Choose image: a refusal changes nothing and is held, in io’s words, 
     const message = IO_WORDS.chosenInvalid([
       { path: 'the image', rule: 'type', expected: 'a PNG image that can be shown', received: 'a damaged image' },
     ]);
-    expect(await chooser.chooseFile(fileOf('broken.png', png(4, 4)).file)).toEqual({ kind: 'refused', refusal: { message } });
+    const broken = await chooser.chooseFile(fileOf('broken.png', png(4, 4)).file);
+    expect(broken).toEqual({ kind: 'refused', refusal: { message } });
     const wide = await chooser.chooseFile(fileOf('wide.png', png(IMAGE_LIMITS.dimension + 1, 4)).file);
     expect(wide.kind).toBe('refused');
     expect(messageOf(wide)).toContain('(the image: expected an image from 1 to 8,192 pixels wide and high');
@@ -220,9 +225,64 @@ describe('Choose image: a refusal changes nothing and is held, in io’s words, 
     const before = store.getState();
     const result = await chooser.chooseFile(fileOf('big.png', png(5000, 4000)).file);
     expect(result.kind).toBe('refused');
-    expect(messageOf(result)).toContain('(all the project’s images: expected 48,000,000 pixels at most in all images');
+    const totals = '(all the project’s images: expected 48,000,000 pixels at most in all images';
+    expect(messageOf(result)).toContain(totals);
     expect(store.getState()).toBe(before);
   });
+
+  // Codex round 1, finding 1: a saveable project must stay so. Each case is measured first by Save's own measure.
+  it('refuses a 129th picture: a project of 128 whose background a head names stays saveable', async () => {
+    const images = Array.from({ length: IMAGE_LIMITS.count }, (_, at) => ({
+      id: `p${String(at + 1)}`, type: 'image/png' as const, bytes: png(1, 1),
+    }));
+    const { project: start, route } = project(images);
+    const { store, chooser, said } = setUp(start);
+    store.dispatch(setRouteSetting(route, 'lead', 'headPicture', 'p1'));
+    expect(writtenFile(store.getState().project).ok).toBe(true);
+    const before = store.getState();
+    const saidBefore = [...said];
+    const message = IO_WORDS.chosenUnsaveable([{
+      path: 'all the project’s images', rule: 'count', expected: 'a list of at most 128', received: 'a list of 129',
+    }]);
+    const result = await chooser.chooseFile(fileOf('map.png', png(4, 4)).file);
+    expect(result).toEqual({ kind: 'refused', refusal: { message } });
+    expect(store.getState()).toBe(before);
+    expect(said).toEqual(saidBefore);
+    expect(chooser.read()).toEqual({ choosing: false, refusal: { message }, name: 'map.png' });
+  });
+
+  it('refuses a picture that would take project.json past 15 MB, from eight bytes under it', async () => {
+    const most = ARCHIVE_LIMITS.projectJsonBytes;
+    const start = project().project;
+    const route = start.scene.routes[0];
+    if (route === undefined) throw new Error('a route');
+    const nextId = counter('fill');
+    const stop = (label: string) => ({ ...newPoint(nextId, { x: 0.5, y: 0.5, kind: 'stop' }), label });
+    // A control character is one text byte but six of project.json (save.test.ts): 26 such labels of 100,000 take
+    // 15,600,000 bytes, inside Open's limits on texts; two labels of plain letters bring it to eight bytes under.
+    const filled = Array.from({ length: 26 }, () => stop('\u0001'.repeat(100_000)));
+    const [first, second] = [stop(''), stop('')];
+    const withPads = (a: number, b: number): Project => {
+      const padded = [{ ...first, label: 'a'.repeat(a) }, { ...second, label: 'a'.repeat(b) }];
+      const points = [...route.points, ...filled, ...padded];
+      return { scene: { ...start.scene, routes: [{ ...route, points }] }, images: [] };
+    };
+    const size = (measured: Project): number => {
+      const written = writtenFile(measured);
+      if (!written.ok) throw new Error('Save refuses it');
+      return written.json.byteLength;
+    };
+    const left = most - 8 - size(withPads(0, 0));
+    const full = withPads(Math.min(left, 100_000), Math.max(0, left - 100_000));
+    expect(size(full)).toBe(most - 8);
+    const { store, chooser, said } = setUp(full);
+    const before = store.getState();
+    const message = IO_WORDS.chosenUnsaveable('its routes and settings need 16 MB, and a file holds at most 15 MB');
+    const result = await chooser.chooseFile(fileOf('map.png', png(4, 4)).file);
+    expect(result).toEqual({ kind: 'refused', refusal: { message } });
+    expect(store.getState()).toBe(before);
+    expect(said).toEqual([]);
+  }, 30_000);
 
   it('refuses, changing nothing, when the store will not take the step (an edit under way)', async () => {
     const hand = byHand();
@@ -237,7 +297,7 @@ describe('Choose image: a refusal changes nothing and is held, in io’s words, 
     if (begun.ok) begun.gesture.cancel();
   });
 
-  it('clears a refusal when a new choice is asked for, and on dismiss, telling once; dismiss at rest tells nobody', async () => {
+  it('clears a refusal on a new choice and on dismiss, telling once; dismiss at rest tells nobody', async () => {
     const { chooser, told } = setUp();
     const text = fileOf('notes.png', new TextEncoder().encode('not a picture'));
     await chooser.chooseFile(text.file);

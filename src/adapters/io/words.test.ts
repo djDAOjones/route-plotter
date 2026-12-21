@@ -26,6 +26,7 @@ const MESSAGES: Readonly<Record<keyof typeof WORDS, string>> = {
   chosenTooLarge: WORDS.chosenTooLarge('an image holds at most 16 MB'),
   chosenProjectTooLarge: WORDS.chosenProjectTooLarge('its images come to more than 40 MB'),
   chosenInvalid: WORDS.chosenInvalid([problem]),
+  chosenUnsaveable: WORDS.chosenUnsaveable('its routes and settings need 16 MB, and a file holds at most 15 MB'),
 };
 
 /** What each kind of message ends by saying did not happen (CORE-20: a picture refused changes nothing). */
@@ -54,7 +55,7 @@ describe('the words Save and Open show an author', () => {
     }
   });
 
-  it('say, when they refuse a picture, what to choose instead, just before saying nothing was changed (CORE-20)', () => {
+  it('say, when they refuse a picture, what to choose instead, just before saying nothing changed (CORE-20)', () => {
     for (const [name, message] of Object.entries(MESSAGES)) {
       if (name.startsWith('chosen')) expect(message, name).toMatch(/ Choose [^.]+\. Nothing was changed\.$/);
     }

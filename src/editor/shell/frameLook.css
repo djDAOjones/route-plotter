@@ -21,10 +21,14 @@
   flex-wrap: wrap;
   gap: 1rem;
 }
-/* Open's notice: first in main, across every column (stage 6). A file name with no spaces breaks anywhere, so a
-   long one wraps inside the page at 320 px rather than scrolling it sideways (1.4.10, brief 80). */
+/* Open's notice: first in main, across every column (stage 6). */
 .frame__notice {
   grid-column: 1 / -1;
+}
+/* A file name with no spaces breaks anywhere, so a long one wraps inside the page at 320 px rather than scrolling it
+   sideways (1.4.10, brief 80): in Open's notice, and in Choose image's busy line and refusal, `file-notice` (CORE-20,
+   Codex round 1). */
+.frame__notice, .file-notice {
   overflow-wrap: anywhere;
 }
 /* CORE-06 (D209): at rest the notice's slot holds nothing (OpenNotice draws no element), and then takes no row and no
@@ -35,7 +39,8 @@
 /* The notice's Close keeps the theme's ring (3 px, at 2.4.13), drawn inside the button in Carbon's focus colour for an
    inverse surface: the notice is dark (#393939), where the theme's #0f62fe outside the button is 2.3:1 on its left and
    bottom (351 of the 368 px a 2 px perimeter asks, brief 81); --cds-focus-inverse (#fff) on #393939 is 11.7:1. */
-.frame__notice .cds--inline-notification__close-button:focus-visible, .open-notice .cds--inline-notification__close-button:focus-visible {
+.frame__notice .cds--inline-notification__close-button:focus-visible,
+.open-notice .cds--inline-notification__close-button:focus-visible {
   outline-color: var(--cds-focus-inverse) !important;
   outline-offset: -3px !important;
 }

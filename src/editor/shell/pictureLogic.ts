@@ -17,7 +17,9 @@
 // 3. Admitted, the store is handed `choosePicture` (command.ts), once: one step, Show image turned on in it. Its words
 //    are the step's own, said by the session's `stepped` (../canvas/words.ts: "Image chosen"; Undo says "Undo"), so
 //    the choice is said once and nothing here speaks. Should the store refuse or throw (an edit under way), nothing
-//    changes and `PICTURE_WORDS.notNow` is held.
+//    changes and `PICTURE_WORDS.notNow` is held. The store refuses a picture that would leave a project Save refuses
+//    (the command's `unsaveable`, Codex round 1: 129 pictures, or project.json past 15 MB); that is held in io's
+//    words (`chosenUnsaveable`), the image count said of "all the project's images".
 // 4. A refusal changes nothing: the store is not called, so its state is the same object. It is held in the chooser's
 //    state with the file's name until a new choice is asked for or it is dismissed; it is not said through the queue:
 //    how it is shown and spoken is the page's (an alert in the Background section).
@@ -35,7 +37,7 @@ import type { Project } from '../../adapters/io/format';
 import { admitImages, typeOf, type Admission, type Decode } from '../../adapters/io/images';
 import { IMAGE_LIMITS } from '../../adapters/io/limits';
 import { WORDS as IO_WORDS, type Problem } from '../../adapters/io/words';
-import { choosePicture, picturesKept } from '../store/command';
+import { choosePicture, picturesKept, type Refusal } from '../store/command';
 import type { Store } from '../store/store';
 
 /** The chooser's own words: the one refusal that is the store's, not the gate's (point 3). */
@@ -109,6 +111,13 @@ function refusalWords(admitted: Exclude<Admission, { ok: true }>): string {
     : IO_WORDS.chosenInvalid(admitted.problems.map(said));
 }
 
+/** The store's refusal of the step in words (point 3): Save's finding said of the image, else `notNow`. */
+function storeWords(refusal: Refusal | undefined): string {
+  if (refusal?.why !== 'unsaveable') return PICTURE_WORDS.notNow;
+  const { problem } = refusal;
+  return IO_WORDS.chosenUnsaveable(problem.reason === 'invalid' ? problem.problems.map(said) : problem.why);
+}
+
 /** Whether two lists hold the same pictures, the same objects in the same order. */
 const samePictures = (a: Project['images'], b: Project['images']): boolean =>
   a.length === b.length && a.every((image, index) => image === b[index]);
@@ -150,11 +159,13 @@ export function createPictureChooser({ store, decode }: PictureChooserOptions): 
   };
 
   /** The gate's answer for the chosen picture beside those kept; a gate that throws refuses it as damaged. */
-  const admit = async (image: { type: Project['images'][number]['type']; bytes: Uint8Array }, kept: Project['images']) => {
+  const admit = async (image: Omit<Project['images'][number], 'id'>, kept: Project['images']) => {
     try {
       return await admitImages([image, ...kept], decode);
     } catch {
-      const problem: Problem = { path: 'images[0]', rule: 'type', expected: 'an image that can be shown', received: 'a damaged image' };
+      const problem: Problem = {
+        path: 'images[0]', rule: 'type', expected: 'an image that can be shown', received: 'a damaged image',
+      };
       return { ok: false, problems: [problem] } as const;
     }
   };
@@ -186,13 +197,13 @@ export function createPictureChooser({ store, decode }: PictureChooserOptions): 
       if (samePictures(now, kept)) break;
       kept = now;
     }
-    let taken = false;
+    let outcome: ReturnType<typeof store.dispatch> | null = null;
     try {
-      taken = store.dispatch(choosePicture({ type, bytes })).ok;
+      outcome = store.dispatch(choosePicture({ type, bytes }));
     } catch {
       // The store threw before it changed anything (its claim's point 4): refused as point 3 says.
     }
-    if (!taken) return refuse(mine, name, PICTURE_WORDS.notNow);
+    if (outcome?.ok !== true) return refuse(mine, name, storeWords(outcome?.refusal));
     if (mine === asked) hold(QUIET);
     return CHOSEN;
   };

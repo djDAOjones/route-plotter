@@ -83,9 +83,14 @@ export const WORDS = {
   chosenUnreadable:
     'This file could not be read: it may have been moved, or the browser may no longer have access to it. Choose it ' +
     'again from where it is now. Nothing was changed.',
-  chosenTooLarge: (what: string) => `This image is too large to use: ${what}. Choose a smaller image. Nothing was changed.`,
+  chosenTooLarge: (what: string) =>
+    `This image is too large to use: ${what}. Choose a smaller image. Nothing was changed.`,
   chosenProjectTooLarge: (what: string) =>
     `With this image the project would be too large: ${what}. Choose a smaller image. Nothing was changed.`,
+  /** CORE-20, Codex round 1: a picture that would leave the project one Save refuses (written.ts), in Save's terms. */
+  chosenUnsaveable: (what: string | readonly Problem[]) =>
+    `With this image the project could not be saved: ${typeof what === 'string' ? what : listed(what)}. ` +
+    'Choose an image once the project holds fewer images or routes. Nothing was changed.',
   chosenInvalid: (problems: readonly Problem[]) =>
     `This image cannot be used, because some of it is outside what Route Plotter allows (${listed(problems)}). ` +
     'Choose another image. Nothing was changed.',

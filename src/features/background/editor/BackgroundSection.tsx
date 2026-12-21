@@ -11,13 +11,16 @@
 // 2. While the project has no picture, one line of help under it, tied to it by `aria-describedby`: what to do first.
 // 3. While a picture is read and judged, Carbon's `InlineLoading`, "Loading <name>…", in a polite live region, as
 //    Open's busy line (Open.tsx point 4).
-// 4. A refusal held: Carbon's `InlineNotification`, kind error, `role="alert"`, titled "Could not use <name>", its words
-//    io's as they stand, one Close. Carbon's own closing is refused, so what shows is the chooser's state; Close puts
-//    focus back on the button before the notice goes, so focus never falls to the page's body. It carries Open's
-//    notice class, `open-notice` (DEF-102), so frameLook.css draws it in paired system colours when colours are forced.
+// 4. A refusal held: Carbon's `InlineNotification`, kind error, `role="alert"`, titled "Could not use <name>", its
+//    words io's as they stand, one Close. Carbon's own closing is refused, so what shows is the chooser's state; Close
+//    puts focus back on the button before the notice goes, so focus never falls to the page's body; so does anything
+//    else that ends it while focus is in it (an Open, by its keys). It carries Open's notice class, `open-notice`
+//    (DEF-102), so frameLook.css draws it in paired system colours when colours are forced.
 // 5. A file's name is text a user's file brought: it is drawn as text, never as markup.
+// 6. The busy line and the refusal carry `file-notice`: frameLook.css breaks a file's name anywhere in them, as in
+//    Open's notice, so a long one with no spaces wraps inside the page at 320 px (1.4.10; Codex round 1, finding 3).
 import { InlineLoading, InlineNotification } from '@carbon/react';
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { Scene } from '../../../core/model/scene';
 import type { Setting } from '../../../editor/kit/controls';
 import { FileButton } from '../../../editor/kit/FileButton';
@@ -69,6 +72,8 @@ export const CHOOSE_IMAGE_WORDS = Object.freeze({
 
 const CHOOSE_ID = 'background-choose-image';
 const CHOOSE_HELP_ID = `${CHOOSE_ID}-help`;
+/** frameLook.css's class for a notice that may carry a file's name: it wraps anywhere at 320 px (1.4.10). */
+const FILE_NOTICE = 'file-notice';
 /** The kinds of file the chooser offers first: the three a project may hold (io's `IMAGE_TYPES`). */
 const ACCEPT = ['.png', '.jpg', '.jpeg', '.webp'];
 
@@ -93,24 +98,50 @@ function ChooseImage({ chooser, pictured }: BackgroundSectionProps['picture']) {
           {CHOOSE_IMAGE_WORDS.empty}
         </p>
       )}
-      {choosing ? <InlineLoading description={CHOOSE_IMAGE_WORDS.loading(name)} aria-live="polite" /> : null}
+      {choosing ? (
+        <InlineLoading className={FILE_NOTICE} description={CHOOSE_IMAGE_WORDS.loading(name)} aria-live="polite" />
+      ) : null}
       {choosing || refusal === null ? null : (
-        <InlineNotification
-          className="open-notice"
-          kind="error"
-          role="alert"
+        <Refusal
           title={CHOOSE_IMAGE_WORDS.refused(name)}
-          subtitle={refusal.message}
-          aria-label={CHOOSE_IMAGE_WORDS.close}
-          statusIconDescription={CHOOSE_IMAGE_WORDS.error}
+          message={refusal.message}
           onClose={() => {
-            document.getElementById(CHOOSE_ID)?.focus();
             chooser.dismiss();
-            return false;
           }}
         />
       )}
     </>
+  );
+}
+
+/** Choose image's refusal (point 4): Close, or anything else that ends it, leaves focus on the button. */
+function Refusal({ title, message, onClose }: { title: string; message: string; onClose: () => void }) {
+  const notice = useRef<HTMLDivElement>(null);
+  // Codex round 1's named limit: an Open (or a new choice) clears the refusal too. Run as the notice goes, while it is
+  // still in the page: focus held in it moves to the button, never to the page's body.
+  useLayoutEffect(() => {
+    const box = notice.current;
+    return () => {
+      if (box?.contains(document.activeElement)) document.getElementById(CHOOSE_ID)?.focus();
+    };
+  }, []);
+  return (
+    <div ref={notice} className={FILE_NOTICE}>
+      <InlineNotification
+        className="open-notice"
+        kind="error"
+        role="alert"
+        title={title}
+        subtitle={message}
+        aria-label={CHOOSE_IMAGE_WORDS.close}
+        statusIconDescription={CHOOSE_IMAGE_WORDS.error}
+        onClose={() => {
+          document.getElementById(CHOOSE_ID)?.focus();
+          onClose();
+          return false;
+        }}
+      />
+    </div>
   );
 }
 

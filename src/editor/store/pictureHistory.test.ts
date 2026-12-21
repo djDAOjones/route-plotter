@@ -50,7 +50,7 @@ describe('the undo history’s bound on pictures (CORE-20)', () => {
     expect(store.undo()).toEqual({ ok: false, refusal: { why: 'nothing-to-undo' } });
   });
 
-  it('never counts a picture the project still holds, and keeps every step while the history’s own are within it', () => {
+  it('never counts a picture the project holds, and keeps every step while the history’s own are within it', () => {
     const { project, route, a } = oneStop();
     const store = createStore({ project, nextId: counter('new'), historyPictureBytes: 10 });
     store.dispatch(choosePicture(picture(6)));
@@ -58,5 +58,39 @@ describe('the undo history’s bound on pictures (CORE-20)', () => {
     store.dispatch(choosePicture(picture(6)));
     expect(depth(store)).toBe(7);
     expect(store.getState().project.images).toEqual([]);
+  });
+
+  it('holds through Undo: six 16 MB pictures chosen and all undone keep at most 80 MB for Redo (Codex round 1)', () => {
+    const { project } = oneStop();
+    const store = createStore({ project, nextId: counter('new') });
+    const chosen = Array.from({ length: 6 }, () => picture(IMAGE_LIMITS.bytes));
+    for (const each of chosen) expect(store.dispatch(choosePicture(each)).ok).toBe(true);
+    chosen.forEach(() => {
+      expect(store.undo().ok).toBe(true);
+    });
+    expect(store.getState().project.images).toEqual([]);
+    // What only the history holds now is what Redo can bring back: count it by taking every Redo.
+    const held = new Set<Uint8Array>();
+    while (store.redo().ok) for (const { bytes } of store.getState().project.images) held.add(bytes);
+    const bytes = [...held].reduce((sum, each) => sum + each.byteLength, 0);
+    expect(bytes).toBeLessThanOrEqual(HISTORY_PICTURE_BYTES);
+    // The farthest step, the sixth picture, went; the five nearest stay, 80 MB.
+    expect(held.size).toBe(5);
+    expect(store.getState().project.images[0]?.bytes.byteLength).toBe(IMAGE_LIMITS.bytes);
+  });
+
+  it('keeps the nearest step either way, and drops the farthest, when Undo moves the pictures held', () => {
+    const { project } = oneStop();
+    const store = createStore({ project, nextId: counter('new'), historyPictureBytes: 10 });
+    store.dispatch(choosePicture(picture(6)));
+    store.dispatch(choosePicture(picture(6)));
+    expect(store.undo().ok).toBe(true);
+    // Both pictures, 12 bytes, are the history's alone once both are undone: the second choice, farthest, goes.
+    expect(store.undo().ok).toBe(true);
+    expect(store.getState().redo).toBe('Choose image');
+    expect(store.redo().ok).toBe(true);
+    expect(store.redo()).toEqual({ ok: false, refusal: { why: 'nothing-to-redo' } });
+    expect(store.undo().ok).toBe(true);
+    expect(store.undo()).toEqual({ ok: false, refusal: { why: 'nothing-to-undo' } });
   });
 });

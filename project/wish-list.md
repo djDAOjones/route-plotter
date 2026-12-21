@@ -186,3 +186,5 @@
 - CORE-19.7 — Points list: 3-line label overflow — (from: CORE-19, 2026-12-21)
 - CORE-19.8 — CORE-19 Markdown passes 80 chars — (from: CORE-19, 2026-12-21)
 - CORE-19.9 — Verify omits warnings' follow-ups — (from: CORE-19, 2026-12-21)
+- CORE-20.3 — Baseline's pictures outside Undo's bound — (from: CORE-20, 2026-12-21)
+- CORE-20.4 — Background, panels repeat Watched type — (from: CORE-20, 2026-12-21)

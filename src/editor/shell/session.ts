@@ -151,7 +151,8 @@ function make(): PageSession {
     },
   });
   const preview = Object.freeze({ inputs, drawer });
-  return Object.freeze({ store, transport, canPlay, timeline, singleKeys: holdForVisit(true), opener, picture, preview, announce });
+  const singleKeys = holdForVisit(true);
+  return Object.freeze({ store, transport, canPlay, timeline, singleKeys, opener, picture, preview, announce });
 }
 
 let made: PageSession | null = null;

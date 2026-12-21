@@ -8,7 +8,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Setting } from '../../../editor/kit/controls';
 import { BACKGROUND } from '../model/background';
-import { BackgroundSection, CHOOSE_IMAGE_WORDS, SHOW_IMAGE_HELP, tintWords, type ImageChooser } from './BackgroundSection';
+import {
+  BackgroundSection, CHOOSE_IMAGE_WORDS, SHOW_IMAGE_HELP, tintWords, type ImageChooser,
+} from './BackgroundSection';
 
 function fixed<V>(value: V): Setting<V> {
   return { read: () => value, subscribe: () => () => undefined, begin: () => ({ ok: false, why: 'unused' }) };
@@ -32,7 +34,10 @@ const drawnWith = (state: ChooserState, pictured: boolean, tint = 0, zoom = 100,
   renderToStaticMarkup(
     createElement(BackgroundSection, {
       settings: { showImage: fixed(showImage), tint: fixed(tint), zoom: fixed(zoom) },
-      picture: { chooser: chooserOf(state).chooser, pictured: { read: () => pictured, subscribe: () => () => undefined } },
+      picture: {
+        chooser: chooserOf(state).chooser,
+        pictured: { read: () => pictured, subscribe: () => () => undefined },
+      },
     }),
   ).replace(/ style="[^"]*"/g, '');
 const drawn = (tint = 0, zoom = 100, showImage = true) => drawnWith(AT_REST, true, tint, zoom, showImage);
@@ -98,9 +103,11 @@ describe('Choose image, in the Background section (CORE-20)', () => {
   it('says what to do first, tied to the button, while the project has no picture, and nothing once it has', () => {
     const empty = drawnWith(AT_REST, false);
     expect(empty).toContain('<button id="background-choose-image" aria-describedby="background-choose-image-help"');
-    expect(empty).toContain(`<p id="background-choose-image-help" class="cds--form__helper-text">${CHOOSE_IMAGE_WORDS.empty}</p>`);
+    const help = `<p id="background-choose-image-help" class="cds--form__helper-text">${CHOOSE_IMAGE_WORDS.empty}</p>`;
+    expect(empty).toContain(help);
     const helpers = [...empty.matchAll(/id="([^"]+-help)"/g)].map((found) => found[1]);
-    const pointedAt = [...empty.matchAll(/aria-describedby="([^"]+)"/g)].flatMap((found) => (found[1] ?? '').split(' '));
+    const pointedAt = [...empty.matchAll(/aria-describedby="([^"]+)"/g)]
+      .flatMap((found) => (found[1] ?? '').split(' '));
     expect(helpers.filter((id) => !pointedAt.includes(id ?? ''))).toEqual([]);
     const pictured = drawnWith(AT_REST, true);
     expect(pictured).not.toContain(CHOOSE_IMAGE_WORDS.empty);
@@ -113,16 +120,20 @@ describe('Choose image, in the Background section (CORE-20)', () => {
 
   it('while a picture is read and judged, says so with the file’s name, in a polite live region', () => {
     const html = drawnWith({ choosing: true, refusal: null, name: 'map.png' }, false);
-    expect(html).toMatch(/<div class="cds--inline-loading" aria-live="polite">/);
+    // Codex round 1, finding 3: in `file-notice`, which breaks a long name anywhere at 320 px (frameLook.css).
+    expect(html).toMatch(/<div class="cds--inline-loading file-notice" aria-live="polite">/);
     expect(html).toContain('<div class="cds--inline-loading__text">Loading map.png…</div>');
     expect(html).not.toContain('role="alert"');
   });
 
   it('shows a refusal as an alert naming the file, with io’s words as they stand and one Close', () => {
-    const message = 'This file is not a PNG, JPEG or WebP image. Choose an image saved as one of those. Nothing was changed.';
+    const message =
+      'This file is not a PNG, JPEG or WebP image. Choose an image saved as one of those. Nothing was changed.';
     const html = drawnWith({ choosing: false, refusal: { message }, name: 'notes.png' }, false);
-    expect(html).toContain('<div role="alert" class="open-notice cds--inline-notification cds--inline-notification--error">');
-    expect(html).toContain(`<div class="cds--inline-notification__title" dir="auto">${CHOOSE_IMAGE_WORDS.refused('notes.png')}</div>`);
+    const alert = '<div role="alert" class="open-notice cds--inline-notification cds--inline-notification--error">';
+    expect(html).toContain(`<div class="file-notice">${alert}`);
+    const title = CHOOSE_IMAGE_WORDS.refused('notes.png');
+    expect(html).toContain(`<div class="cds--inline-notification__title" dir="auto">${title}</div>`);
     expect(html).toContain(`<div class="cds--inline-notification__subtitle" dir="auto">${message}</div>`);
     expect([...html.matchAll(/aria-label="Close"/g)]).toHaveLength(1);
     expect(html).toContain('<title>Error</title>');

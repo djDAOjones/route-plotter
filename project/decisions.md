@@ -46,7 +46,11 @@ stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
 verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
-**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2, CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8, CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14, CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20, CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24
+**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
+CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
+CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
+CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
+CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24
 
 ## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
 **Decision:** CORE-20 is built on its branch: "Choose image", first in the
@@ -95,6 +99,26 @@ element is outside the layout, the tab order and the accessibility tree, so it
 is neither a target nor a field, and a known control that went hidden would
 still turn the whole-list comparison red. Choose image's two states now review
 4.1.2's states after Show image is turned off by a click.
+Codex round 1 (gpt-6-astra) sent it back with three blocking findings, each
+mended by sub-chat 310 with a test seen red first. (1) Choosing a picture could
+leave a project Save and autosave refuse: 128 pictures and one more, or
+project.json eight bytes under 15 MB. Save's measure of project.json is now one
+function, io's `writtenFile` (written.ts), which `saveProject` uses and
+`choosePicture` runs on the project it makes, its new id included; past it the
+store refuses the step, `unsaveable`, said in io's words (`chosenUnsaveable`).
+(2) The 80 MB bound held only at a commit: six 16 MB pictures chosen, then all
+undone, kept 96 MB for Redo. `withinPictures` now runs whenever steps move, a
+step kept, an Undo or a Redo, reading outward from the project held, one undo
+step and one redo step at each distance, dropping every step from the distance
+that passes the bound; the nearest either way is always kept. (3) A file name
+with no spaces overflowed Choose image's busy line and refusal title at 320 px:
+frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
+`file-notice`, beside `.frame__notice`; the state choose-image-refused takes a
+60-character name and a third state, choose-image-loading-long-name, holds the
+busy line. Of its named limits, an Open that ends a refusal while its Close held
+focus now leaves focus on the button (journey choose-image-close-returns-focus),
+and the long lines are wrapped; the baseline's pictures outside the bound and
+the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4.
 **Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
 still names it — undo: keep every old picture
 **Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
@@ -143,6 +167,14 @@ image turned on under 3.2.2 — undo: other rows
 spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
 **Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
 its words still say nine — undo: reword it
+**Assumption:** CORE-20.A25 — a picture that would make the project unsaveable
+is refused with "Choose an image once the project holds fewer images or routes."
+— undo: reword `chosenUnsaveable`
+**Assumption:** CORE-20.A26 — through Undo and Redo the bound drops the steps
+farthest from the project held, one undo and one redo step at each distance —
+undo: favour one side in `withinPictures`
+**Assumption:** CORE-20.A27 — an Open ending a refusal whose Close held focus
+puts focus on "Choose image" — undo: drop `Refusal`'s layout effect
 **Supersedes:** none
 **Deferred:** CORE-20
 

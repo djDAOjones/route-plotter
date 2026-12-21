@@ -1111,6 +1111,18 @@ const NOT_AN_IMAGE_CAUSE = 'This file is not a PNG, JPEG or WebP image.';
 const NOT_AN_IMAGE_CHOICE = 'Choose an image saved as one of those.';
 // Choose image's refusal: Carbon's notice in the Background section.
 const CHOOSE_NOTICE = 'section[aria-labelledby="background-heading"] .cds--inline-notification';
+// Choose image's busy line: Carbon's InlineLoading in the Background section, and its words.
+const CHOOSE_BUSY = 'section[aria-labelledby="background-heading"] .cds--inline-loading';
+// Codex round 1 of CORE-20, finding 3 (1.4.10, reflow): file names of 60 characters with no spaces, as refused-long-
+// name's (LONG_NAME), for Choose image's refusal and its busy line: each must wrap inside the page at 320 px.
+const LONG_TEXT_AS_PNG = { ...TEXT_AS_PNG, name: `${'b'.repeat(56)}.png` };
+const LONG_PICTURE_NAME = `${'c'.repeat(56)}.png`;
+// Holds every decode of a Blob of `size` bytes, so a picture of that size chosen stays "Loading <name>…"; the pack's
+// own decodes (its contrast and pixel reads, of other sizes) go on. Run in the page, after it has loaded.
+const HOLD_DECODE = (size) => {
+  const real = window.createImageBitmap.bind(window);
+  window.createImageBitmap = (source, ...rest) => (source instanceof Blob && source.size === size ? new Promise(() => undefined) : real(source, ...rest));
+};
 // Whether the canvas comes to show (`shown`) or not the picture's blue at its centre within `ms`: the picture drawn as
 // the background, centred in the frame (compose.ts), or not drawn.
 const pictureDrawn = (page, shown, ms = 4000) => page.waitForFunction(([sel, rgb, want]) => {
@@ -2176,11 +2188,12 @@ const sceneStated = (fixed, indent, route = null, stop = route ? [EVERY_STOP, ev
 // line of help gone; with `refused` (a file's name), Choose image's alert under the line of help, before Show image:
 // its icon named "Error", its title "Could not use <name>" and io's words, and its Close.
 // Gate mend 308 (4.1.2): with `shown` false, the switch "Show image" turned off, as each state's interaction leaves it.
-function chooseImageSnapshot({ pictured = false, refused = null, shown = true } = {}) {
+function chooseImageSnapshot({ pictured = false, refused = null, shown = true, loading = null } = {}) {
   const scene = sceneColumn(false, { none: true }, [], pictured);
   const at = scene.indexOf('      - switch "Show image" [checked]');
   if (!shown) scene[at] = '      - switch "Show image"';
   if (refused) scene.splice(at, 0, '      - alert:', '        - img "Error"', `        - text: Could not use ${refused} ${NOT_AN_IMAGE}`, '        - button "Close"');
+  if (loading) scene.splice(at, 0, '      - img "loading"', `      - text: Loading ${loading}…`);
   return [
     '- banner "Route Plotter":',
     '  - heading "Route Plotter" [level=1]',
@@ -4371,17 +4384,19 @@ const PROJECT = {
     {
       // choose-image-refused: a text file under a picture's name chosen, refused by one alert in io's words under the
       // button, the line of help still there (the project still has no picture). A press on the banner's blank corner
-      // then puts the Tab starting point at the document's start, as refused-long-name's does.
+      // then puts the Tab starting point at the document's start, as refused-long-name's does. Codex round 1 of CORE-20,
+      // finding 3 (1.4.10, reflow): its name is 60 characters with no spaces (LONG_TEXT_AS_PNG), so its title wraps
+      // inside the page at 320 px, nothing cut and no sideways scroll (frameLook.css, `file-notice`), as Open's does.
       name: 'choose-image-refused',
       path: '/',
       setAside: PREVIEW_ASIDE,
-      setup: async ({ page }) => { await settled({ page }); await chooseImage(page, TEXT_AS_PNG); await alerts(page).waitFor(); await page.mouse.click(1, 1); },
-      snapshot: chooseImageSnapshot({ refused: TEXT_AS_PNG.name }),
+      setup: async ({ page }) => { await settled({ page }); await chooseImage(page, LONG_TEXT_AS_PNG); await alerts(page).waitFor(); await page.mouse.click(1, 1); },
+      snapshot: chooseImageSnapshot({ refused: LONG_TEXT_AS_PNG.name }),
       dialogs: [],
       // Nothing here draws motion: the notice stands until it is closed. 4.1.2 (gate mend 308): the state's two
       // stateful controls, the switch "Show image" and the choice "Scene length", reviewed after the switch is turned
       // off by a click: the switch reads off, the refusal and the line of help stay, nothing else changes.
-      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ refused: TEXT_AS_PNG.name, shown: false }) }],
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ refused: LONG_TEXT_AS_PNG.name, shown: false }) }],
       keeps: {
         content: [`${CHOOSE_NOTICE} .cds--inline-notification__title`, `${CHOOSE_NOTICE} .cds--inline-notification__subtitle`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
@@ -4392,6 +4407,34 @@ const PROJECT = {
           // and its outline (openNoticeInk). Before the notice is closed below.
           { name: "Choose image's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page, CHOOSE_NOTICE, CHOOSE_IMAGE, "Choose image's refusal") },
           { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, CHOOSE_IMAGE); } },
+        ],
+      },
+    },
+    {
+      // choose-image-loading-long-name (Codex round 1 of CORE-20, finding 3; 1.4.10, reflow): a plain picture chosen
+      // under a name of 60 characters with no spaces, its decode held (HOLD_DECODE), so the busy line "Loading <name>…"
+      // stands under the button for every check; it wraps inside the page at 320 px, nothing cut and no sideways scroll
+      // (frameLook.css, `file-notice`). A press on the banner's blank corner, as above.
+      name: 'choose-image-loading-long-name',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        const picture = { ...(await pictureFile(page)), name: LONG_PICTURE_NAME };
+        await page.evaluate(HOLD_DECODE, picture.buffer.length);
+        if (!(await chooseImage(page, picture))) throw new Error('"Choose image" opened no file chooser');
+        await page.locator(CHOOSE_BUSY).waitFor({ timeout: 5000 });
+        await page.mouse.click(1, 1);
+      },
+      snapshot: chooseImageSnapshot({ loading: LONG_PICTURE_NAME }),
+      dialogs: [],
+      // 4.1.2, as the other two states': the switch reads off, the busy line and the line of help stay.
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ loading: LONG_PICTURE_NAME, shown: false }) }],
+      keeps: {
+        content: [`${CHOOSE_BUSY} .cds--inline-loading__text`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
         ],
       },
     },
@@ -7007,7 +7050,9 @@ const PROJECT = {
     {
       // 2.4.3: Choose image's refusal, by the keyboard: Tab from "Choose image" meets the alert's Close (the alert stands
       // under the button, before "Show image"); Enter on Close removes the alert and puts focus on "Choose image", not
-      // on the page's body, and Tab from there goes on to "Show image".
+      // on the page's body, and Tab from there goes on to "Show image". Codex round 1 of CORE-20's named limit: refused
+      // again and Close focused, Open project's chord opens the journeys' project, which ends the refusal too: focus
+      // goes to "Choose image", not to the page's body.
       name: 'choose-image-close-returns-focus',
       method: 'j-order',
       rows: ['2.4.3'],
@@ -7024,7 +7069,22 @@ const PROJECT = {
         if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push(`focus went to ${await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing')}, not "Choose image"`);
         await page.keyboard.press('Tab');
         if (!(await focusOn(page, '#background-show-image'))) wrong.push('Tab from "Choose image" did not go on to "Show image"');
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Choose image\'s refusal: Tab from "Choose image" met the alert\'s Close; Enter on it removed the alert and put focus on "Choose image"; Tab went on to "Show image"');
+        await chooseImage(page, TEXT_AS_PNG, 'Enter');
+        if (!(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('no alert showed the second time');
+        await page.keyboard.press('Tab');
+        if (!(await page.evaluate((s) => !!document.activeElement?.closest(s) && document.activeElement.matches('button'), CHOOSE_NOTICE))) wrong.push('Tab from "Choose image" did not meet the alert\'s Close the second time');
+        await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
+        const opening = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+        await page.keyboard.press(OPEN_KEY);
+        const opener = await opening;
+        if (!opener) wrong.push('Open project\'s chord, pressed on Close, opened no file chooser');
+        else {
+          await opener.setFiles(await projectFile());
+          if (!(await saysOpened(page))) wrong.push('the journeys\' project was not said opened');
+          if (await alerts(page).count()) wrong.push('the Open left the alert');
+          if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push(`the Open, Close focused, left focus on ${await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing')}, not "Choose image"`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Choose image\'s refusal: Tab from "Choose image" met the alert\'s Close; Enter on it removed the alert and put focus on "Choose image"; Tab went on to "Show image"; refused again, Close focused, Open project\'s chord opened a project, the alert went and focus went to "Choose image"');
       },
     },
     {
