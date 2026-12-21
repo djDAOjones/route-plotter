@@ -1623,8 +1623,8 @@ const LONG_STOP = (golden) => {
 };
 // The long switch, at whatever width the adaptation gives: inside the stop panel and the page (no sideways scroll),
 // its label wrapped onto two lines or more at 320 CSS px, and its words "On" or "Off" on the track's line (their
-// middle within the track's height: they stand 2 px lower than they did, at the cell's foot). Throws naming each
-// shortfall.
+// middle within the track's height; they stand at the cell's foot, which is the track's, CORE-19.A20). Throws naming
+// each shortfall.
 const longWayKept = async (page) => {
   const r = await page.evaluate(() => {
     const button = document.getElementById('stop-line-1');

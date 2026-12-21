@@ -180,9 +180,11 @@ with those words
 away, focus goes to the first switch left, else to Pause — undo: hand it to
 More stop settings
 **Assumption:** CORE-19.A20 — a switch's words "On" and "Off" stand at the
-foot of its cell, 2 px lower than before at one line of label, so a wrapped
-label carries them down with the track — undo: place them by the label's
-measured height
+foot of its cell, so a wrapped label carries them down with the track; Carbon's
+track row is laid as a block, not on a line of its label, so the track's foot is
+the cell's foot and the words stay on the track's line, 8 px from it, as before;
+the switch is 2 px shorter, the line's gap under the track gone — undo: place
+the words by the label's measured height
 **Supersedes:** none
 **Deferred:** CORE-19
 

@@ -18,7 +18,12 @@
   overflow-wrap: anywhere;
 }
 .rp-switch > * { grid-area: 1 / 1; }
-/* The words stand on the cell's last line, the track's, so a label wrapped onto more lines moves them down with it. */
+/* The words stand on the cell's last line, the track's, so a label wrapped onto more lines moves them down with it.
+   Carbon lays the track's row (inline-grid) on a line of its inline <label>, so the line's strut left a gap under the
+   track (2 px at Carbon's label type) and words set at the cell's foot stood that much under the track's line. The row
+   is laid as a block here, with no line round it, so the track's foot is the cell's foot and the words' middle is the
+   track's at any type size or text spacing. The cell is that gap shorter; the track and its label do not move. */
+.rp-switch .cds--toggle__appearance { display: grid; }
 .rp-switch__state {
   align-self: end;
   justify-self: start;
