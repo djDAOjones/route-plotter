@@ -4,25 +4,11 @@
 // while they differ (the kit's), a press setting them all as one undo step. It is handed the ways, read live, and
 // never the store; with no stop or several chosen it draws nothing.
 import { useCallback, useSyncExternalStore } from 'react';
-import type { Setting } from '../../../editor/kit/controls';
+import type { LineWay, Watched } from '../../../editor/kit/controls';
 import { SettingSwitch } from '../../../editor/kit/SettingSwitch';
 
 /** Each switch's help: what turning it off stops and what keeps working. */
 export const LINE_SHOWN_HELP = 'Off hides this stretch of line and the lead along it. The lead keeps its timing.';
-
-/** One way out of the stop: its React key, its switch's id and name, and its lines' setting. */
-export interface LineWay {
-  readonly key: string;
-  readonly id: string;
-  readonly name: string;
-  readonly setting: Setting<boolean>;
-}
-
-/** The stop's ways out, read and watched, never edited. */
-interface Watched<T> {
-  read(): T;
-  subscribe(listener: () => void): () => void;
-}
 
 export interface LineStopSectionProps {
   /** The chosen stop's ways out; none unless exactly one stop is chosen. */

@@ -5,8 +5,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MIXED } from '../../../editor/kit/choices';
-import type { Setting } from '../../../editor/kit/controls';
-import { LINE_SHOWN_HELP, LineStopSection, type LineWay } from './LineStopSection';
+import type { LineWay, Setting } from '../../../editor/kit/controls';
+import { LINE_SHOWN_HELP, LineStopSection } from './LineStopSection';
 
 function fixed(value: boolean | undefined, mixed = false): Setting<boolean> {
   return {

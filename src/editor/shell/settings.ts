@@ -186,11 +186,17 @@ export function headColourSetting(store: Store, routeId: string): Setting<string
  * menu names it; so not `fitSetting`, which names a step after the value held. Nothing held while one is gone.
  */
 export function lineShownSetting(store: Store, routeId: string, lineIds: readonly string[]): Setting<boolean> {
+  // Read once for each route the store holds (Codex round 1 of CORE-19): the route's lines looked through once, by
+  // id, not once for each line of the way; and a read of the same route, at every store notification, asks nothing.
+  let seen: { readonly route: Route | undefined; readonly shown: boolean[] | undefined } | null = null;
   const shownIn = (project: Project): boolean[] | undefined => {
     const route = project.scene.routes.find((each) => each.id === routeId);
-    const shown = lineIds.map((lineId) => route?.lines.find((line) => line.id === lineId)?.colour);
-    if (shown.length === 0 || shown.includes(undefined)) return undefined;
-    return shown.map((colour) => colour !== HIDDEN_LINE);
+    if (seen !== null && seen.route === route) return seen.shown;
+    const colours = new Map(route?.lines.map((line) => [line.id, line.colour]));
+    const found = lineIds.map((lineId) => (colours.has(lineId) ? colours.get(lineId) !== HIDDEN_LINE : undefined));
+    const shown = found.length === 0 || found.includes(undefined) ? undefined : found.map((each) => each === true);
+    seen = { route, shown };
+    return shown;
   };
   const read = () => {
     const shown = shownIn(store.getState().project);
