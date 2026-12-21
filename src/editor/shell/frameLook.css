@@ -21,6 +21,16 @@
   flex-wrap: wrap;
   gap: 1rem;
 }
+/* CORE-07 stage 2: the preview's notice beside "Save project" (SAVE_NOTICE), in Carbon's helper size and secondary
+   text (#525252 on the header's #fbfbfb, 7.5:1), centred on the buttons' line and wrapping within its own width. */
+.save-notice {
+  margin: 0;
+  max-inline-size: 24rem;
+  align-self: center;
+  color: var(--cds-text-secondary, #525252);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
 /* Open's notice: first in main, across every column (stage 6). A file name with no spaces breaks anywhere, so a
    long one wraps inside the page at 320 px rather than scrolling it sideways (1.4.10, brief 80). */
 .frame__notice {
