@@ -27,7 +27,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 
 - [x] Stage 1: the frame plan and the encoder, nothing on the page
 - [x] Stage 2: a frozen scene into frames, nothing on the page
-- [ ] Stage 3: Export video on the page
+- [x] Stage 3: Export video on the page
 - [ ] Stage 4: aspect presets and what to include
 - [ ] Stage 5: Save project, if the owner places it here
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
@@ -36,11 +36,10 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-18
+Updated: 2026-12-21
 
-Next step: stage 3, Export video on the page (the lane's
-`PLAN-LEAD-core-08-stages.md`), in a worktree cut from main; it writes the
-browser's parts for `runExport` and must see a real video encoded.
+Next step: stage 4, aspect presets and what to include, with the held MP4 size
+offer (wish CORE-08.1), in a worktree cut from main.
 
 Open question: None.
 
@@ -162,3 +161,29 @@ drawn and encoded at 1920 by 1080.
   paths, disclosed; no committed test forces the chooser's race; the planted
   faults are in the lane; and the decision entry's heading is 116 characters, as
   headings there run to one line.
+- 2026-12-21 — Stage 3 puts Export video on the page, after the Video export
+  section: Format (a Select, MP4 or WebM), Export video, a progress bar and
+  Cancel while it runs, the download (v3's `route-animation-<time>` name), and
+  refusals in words (`src/editor/export/exporterLogic.ts`, `ExportVideo.tsx`,
+  `pageParts.ts`; one exporter in `session.ts`). Criteria evidence: 1, a real
+  WebM encoded in Chromium through stage 1's loop and stage 2's job and played
+  back in a `<video>` at the export's size and length (journey
+  export-a-video); MP4 is not proved there, as Playwright's Chromium has no
+  H.264 encoder or decoder (`isConfigSupported` false for every H.264 setting),
+  so MP4 is Chrome's by hand. 2, in a browser: Width changed during an export
+  leaves the video at the size it started with (DEF-58, export-a-video); two
+  exports straight after opening a project with a picture give the same
+  first, middle and last frame, 0 values differing, the first frame's centre
+  the picture's colour (REL-725.2, export-twice-same-frames); DEF-99.1 stays
+  stage 2's Node proof. 4, the panel fills the shell's export slot (`App.tsx`).
+  7, three states (export-running, export-refused, export-cancelled) with axe
+  and reviewed snapshots, journeys export-cancel and
+  export-refused-nothing-to-play, the snapshots that now hold Export video
+  re-reviewed, and `exports` present in `coverage.json`. Progress is said at
+  25, 50 and 75% once each, in v3's words ("Exporting WebM 25%"). Held to stage
+  4 by the stage's size line: v3's "MP4 resolution too large" dialog (wish
+  CORE-08.1); an MP4 refused for its size gives the probe's words, which name a
+  smaller size or the other format. Mended from stage 2's limits: a Cancel
+  while the muxer is cleaned up no longer hides an encoder's failure;
+  `probeCodec` stops trying candidates after Cancel; the picture's failure
+  words give a way out.

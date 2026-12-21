@@ -176,3 +176,4 @@
 - GATE-07.3 — Always, app digest over length — (from: GATE-07, 2026-12-17)
 - GATE-08.1 — Split the two slowest browser tests — (from: GATE-08, 2026-12-17)
 - CORE-19.1 — Ask first before lowering much — (from: CORE-19, 2026-12-18)
+- CORE-08.1 — MP4 too large: offer a smaller MP4 or WebM, as v3 — (from: CORE-08, 2026-12-21)
