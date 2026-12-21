@@ -72,6 +72,8 @@ function runPort(value) {
   return Number(value);
 }
 const ORIGIN = `http://127.0.0.1:${PORT}`;
+// CORE-07 stage 2: Save's notice of the preview, beside its button in the banner (io's words.ts, SAVE_NOTICE, its words).
+const SAVE_NOTICE = 'This is a preview of Route Plotter v4. A file saved in this preview may not open in a later preview.';
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
 // CORE-12 stage 1 (brief 259, decided by orchestrator 103): READING and FOCUS are sequences, read in turn. Each runs top
@@ -79,7 +81,8 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 // right (at 1280 wide the Points column, then the Preview column beside it: the left column is read first, as the DOM
 // and Tab already go).
 const READING = [
-  ['Route Plotter'],
+  // CORE-07 stage 2: Save's notice of the preview, beside its button in the banner, read after the h1.
+  ['Route Plotter', SAVE_NOTICE],
   ['Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
   ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
   // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
@@ -90,7 +93,8 @@ const READING = [
     'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
 ];
 const FOCUS = [
-  ['button "Open project"', 'button "Help"'],
+  // CORE-07 stage 2: "Save project" after "Open project", before Help.
+  ['button "Open project"', 'button "Save project"', 'button "Help"'],
   ['option "Route 1 (0 points)"'],
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
   // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
@@ -688,6 +692,35 @@ const quiet = (page) => page.waitForFunction((s) => !document.querySelector(s)?.
 // long, zipped here as a saved file is; a text file io refuses, in its words.
 const OPEN = '#open-project';
 const OPENED = 'Project opened';
+// CORE-07 stage 2: Save project, its button, its chord (as OPEN_KEY is built: Cmd+S on a Mac, Ctrl+S elsewhere), the
+// words it says in the status region (saveLogic.ts, SAVE_WORDS.saved) and the name of the file it downloads
+// (saveName: route-project-YYYY-MM-DD-HHMMSS.zip, local time).
+const SAVE = '#save-project';
+const SAVE_KEY = process.platform === 'darwin' ? 'Meta+s' : 'Control+s';
+const SAVED = 'Project saved';
+const SAVE_NAME = /^route-project-\d{4}-\d{2}-\d{2}-\d{6}\.zip$/;
+// Runs `act` (a press of the chord, or of the button) and gives the download it started within `ms`, or null: its
+// suggested name, its bytes, and whether a keydown of S came out cancelled (a listener on the window, after the
+// editor's on `document`, reads it, as pressOpenKey's does; a chord not cancelled would also reach the browser's own
+// Save page).
+const saveDownload = async (page, act, ms = 6000) => {
+  await page.evaluate(() => { window.__sTaken = null; if (!window.__sWatched) { window.__sWatched = true; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 's') window.__sTaken = e.defaultPrevented; }); } });
+  const waiting = page.waitForEvent('download', { timeout: ms }).then((d) => d, () => null);
+  await act();
+  const d = await waiting;
+  const taken = await page.evaluate(() => window.__sTaken);
+  if (!d) return { name: null, buffer: null, taken };
+  const path = await d.path();
+  return { name: d.suggestedFilename(), buffer: path ? process.getBuiltinModule('node:fs').readFileSync(path) : null, taken };
+};
+// A saved file's project.json, as text (jszip, as projectFile writes one), or null when it holds none.
+const savedProjectJson = async (buffer) => {
+  const root = process.env.A11Y_ROOT || process.cwd();
+  const JSZip = process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip');
+  const zip = await JSZip.loadAsync(buffer);
+  return (await zip.file('project.json')?.async('string')) ?? null;
+};
+const saysSaved = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, SAVED], { timeout: 6000 }).then(() => true, () => false);
 const PAUSED = 'Animation paused';
 const LENGTH_MS = 6000;
 const NOT_A_PROJECT = 'This file is not a Route Plotter project, or it is damaged. Choose a project saved by Route Plotter v4 (a .zip file). Nothing was opened.';
@@ -2364,6 +2397,7 @@ const helpOpen = (checked) => [
   '      - caption: General',
   '      - rowgroup:',
   '        - row /Open project (Cmd|Ctrl)\\+O/',
+  '        - row /Save project (Cmd|Ctrl)\\+S/',
   '        - row /Undo (Cmd|Ctrl)\\+Z/',
   '        - row /Redo (Cmd|Ctrl)\\+Shift\\+Z/',
   '        - row "Open help question mark"',
@@ -2376,7 +2410,7 @@ const helpOpen = (checked) => [
   '        - row "Nudge the selected points Left arrow Right arrow Up arrow Down arrow"',
   '        - row "Nudge them further Shift+Left arrow Shift+Right arrow Shift+Up arrow Shift+Down arrow"',
   `    - switch "Single-key shortcuts"${checked ? ' [checked]' : ''}`,
-  '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Undo, Redo, Duplicate and Select all keep working.',
+  '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, Redo, Duplicate and Select all keep working.',
 ].join('\n');
 // The processes the shell presents (CONF03): none. A process is a series of steps toward a goal inside the app; the
 // shell has no form and no link at all (its one link, to a page it did not own, went with D209). The item that adds a
@@ -3394,6 +3428,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         ...pointsColumn('Route 1 (0 points)'),
@@ -3492,6 +3528,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         '  - alert:',
@@ -3552,7 +3590,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the seventeen controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the eighteen controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -3564,7 +3602,8 @@ const PROJECT = {
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
                 // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
-                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
+                // CORE-07 stage 2: "Save project" joined the walk after "Open project", before Help, held to the same tests.
+                const seven = ['Open project', 'Save project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
                   'Skip to end', 'Timeline', 'Route 1 (0 points)',
                   ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
                 const walked = [], problems = [], edges = [], ids = [];
@@ -3594,7 +3633,7 @@ const PROJECT = {
                   if (at.edge) edges.push(`${name} ${at.edge}`);
                 }
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
-                if (JSON.stringify(ids.slice(8)) !== JSON.stringify(PANEL_AT_REST)) throw new Error(`the panel's controls walked by id ${ids.slice(8).map((i) => `#${i}`).join(', ')}, not ${PANEL_AT_REST.map((i) => `#${i}`).join(', ')}`);
+                if (JSON.stringify(ids.slice(9)) !== JSON.stringify(PANEL_AT_REST)) throw new Error(`the panel's controls walked by id ${ids.slice(9).map((i) => `#${i}`).join(', ')}, not ${PANEL_AT_REST.map((i) => `#${i}`).join(', ')}`);
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -3659,6 +3698,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         ...pointsColumn('Route 1 (2 points)', {
@@ -3748,6 +3789,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         ...pointsColumn('Route 1 (2 points)'),
@@ -3857,6 +3900,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         ...pointsColumn('Route 1 (2 points)'),
@@ -3925,6 +3970,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         ...offerRegion([0, 1]),
@@ -4149,6 +4196,8 @@ const PROJECT = {
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
         '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
         '  - button "Help"',
         '- main:',
         `  - img "${NOTICE_SAYS.icon}"`,
@@ -5819,6 +5868,123 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 2, 2.1.1: Save project by the keyboard alone, in pen-drawn (two points drawn). Cmd or Ctrl+S with
+      // focus on the timeline, an ordinary control, and again in a text field (the scene panel's Width, its value
+      // untouched), as Open's chord is taken everywhere: each downloads one file named
+      // route-project-YYYY-MM-DD-HHMMSS.zip holding a project.json, the key cancelled (the browser's own Save page never
+      // runs), "Project saved" said, focus kept where it was. From "Open project" one Tab reaches "Save project", and
+      // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
+      // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever.
+      name: 'save-by-keyboard',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [], done = [];
+        const where = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
+        const saves = async (how, act, sel, chord) => {
+          const { name, buffer, taken } = await saveDownload(page, act);
+          if (!name) { wrong.push(`${how} downloaded no file`); return; }
+          if (!SAVE_NAME.test(name)) wrong.push(`${how} downloaded "${name}", not route-project-YYYY-MM-DD-HHMMSS.zip`);
+          if (!buffer?.length || !(await savedProjectJson(buffer))) wrong.push(`${how} downloaded "${name}" with no project.json in it`);
+          if (chord && taken !== true) wrong.push(`${how}: the key came out ${taken === false ? 'not cancelled' : 'unseen'}, so the browser's own Save page could run too`);
+          if (!(await saysSaved(page))) wrong.push(`after ${how} the status region never said "${SAVED}"`);
+          if (!(await focusOn(page, sel))) wrong.push(`after ${how} focus was on ${await where()}, not ${sel}`);
+          await quiet(page);
+          done.push(`${how}: ${name}`);
+        };
+        await page.locator(TIMELINE).focus();
+        await saves('Cmd/Ctrl+S on the timeline', () => page.keyboard.press(SAVE_KEY), TIMELINE, true);
+        const width = page.locator('#export-width');
+        const before = await width.inputValue();
+        await width.focus();
+        await saves('Cmd/Ctrl+S in the Width field', () => page.keyboard.press(SAVE_KEY), '#export-width', true);
+        if ((await width.inputValue()) !== before) wrong.push(`the chord in the Width field changed its value from ${before} to ${await width.inputValue()}`);
+        await page.locator(OPEN).focus();
+        await page.keyboard.press('Tab');
+        if (!(await focusOn(page, SAVE))) wrong.push(`Tab from "Open project" put focus on ${await where()}, not "Save project"`);
+        else {
+          await saves('Enter on "Save project"', () => page.keyboard.press('Enter'), SAVE, false);
+          await saves('Space on "Save project"', () => page.keyboard.press(' '), SAVE, false);
+        }
+        await page.locator(HELP).click();
+        if (!(await helpDialog(page).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) wrong.push('Help did not open');
+        else {
+          const { name, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+          if (name) wrong.push(`with Help open the chord downloaded "${name}"`);
+          if (taken !== true) wrong.push('with Help open the chord was not taken');
+          await page.keyboard.press('Escape');
+          if (!(await backOnHelp(page))) wrong.push('Escape did not close Help with focus back on "Help"');
+        }
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Save project by the keyboard alone: ${done.join('; ')}; each named route-project-YYYY-MM-DD-HHMMSS.zip with a project.json in it, "${SAVED}" said, focus kept, the chord cancelled; with Help open the chord taken and nothing saved`);
+      },
+    },
+    {
+      // CORE-07 stage 2, 4.1.3 and 3.3.6: a save is said, and a saved project opens with no needless question. In
+      // pen-drawn, "Save project" pressed: one file downloaded, "Project saved" said once in the status region and
+      // nothing else, no alert, focus kept on the button. That very file chosen with "Open project": no "Replace your
+      // route?" (nothing would be lost: what is drawn is in the file), "Project opened" said, the route list as before,
+      // and a second save writes the same project.json as the first, so the file held the route exactly. Then one tap
+      // on the preview, an edit: Open asks "Replace your route?" again, naming Save project as the way to keep it, and
+      // Escape keeps the route as drawn (3.3.6: the question stands wherever work would be lost, and only there).
+      name: 'save-then-open-asks-nothing',
+      method: 'j-forms',
+      rows: ['4.1.3', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        await catchChoosers(page);
+        const wrong = [], status = [];
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const rows = async () => (await routeRows(page)).map((r) => r.replace(' [selected]', ''));
+        const drawnRows = await rows();
+        const heard = await hear(page);
+        const first = await saveDownload(page, () => page.locator(SAVE).click());
+        if (!first.buffer) wrong.push('a press on "Save project" downloaded no file');
+        if (!(await saysSaved(page))) status.push(`after a press on "Save project" the status region never said "${SAVED}"`);
+        if (await alerts(page).count()) status.push(`an alert showed after the save: "${await alerts(page).first().innerText()}"`);
+        if (!(await focusOn(page, SAVE))) status.push('the save moved focus off "Save project"');
+        await quiet(page);
+        const said = await heard();
+        if (JSON.stringify(said) !== JSON.stringify([SAVED])) status.push(`the status region said ${JSON.stringify(said)}, not "${SAVED}" once and nothing else`);
+        record('4.1.3', !status.length && !wrong.length, [...wrong, ...status].join('; ') || `"${SAVED}" said once in the status region and nothing else, no alert, focus kept on "Save project", one file downloaded (${first.name})`);
+        if (first.buffer) {
+          const json1 = await savedProjectJson(first.buffer);
+          if (!(await choose(page, { name: first.name, mimeType: 'application/zip', buffer: first.buffer }))) wrong.push('a press on "Open project" opened no file chooser');
+          else {
+            if (!(await saysOpened(page))) wrong.push(`the file just saved, opened, never said "${OPENED}"`);
+            if (await question.count()) wrong.push('Open over the route just saved asked "Replace your route?"');
+            await quiet(page);
+            await twoFrames(page);
+            const opened = await rows();
+            if (JSON.stringify(opened) !== JSON.stringify(drawnRows)) wrong.push(`the opened file's routes read ${JSON.stringify(opened)}, not ${JSON.stringify(drawnRows)} as drawn`);
+            const second = await saveDownload(page, () => page.locator(SAVE).click());
+            await saysSaved(page);
+            await quiet(page);
+            const json2 = second.buffer ? await savedProjectJson(second.buffer) : null;
+            if (!json1 || json1 !== json2) wrong.push('the file saved, opened and saved again did not write the same project.json');
+          }
+          const before = await pixels(page);
+          await tapPreview(page, [0.3, 0.75]);
+          await twoFrames(page);
+          if ((await pixels(page)).hash === before.hash) wrong.push('the tap on the preview changed nothing, so no edit was made');
+          await quiet(page);
+          if (!(await choose(page, { name: first.name, mimeType: 'application/zip', buffer: first.buffer }))) wrong.push('after the edit a press on "Open project" opened no file chooser');
+          else if (!(await question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false))) wrong.push('after an edit Open asked no "Replace your route?"');
+          else {
+            const text = (await question.innerText()).replace(/\s+/g, ' ');
+            if (!text.includes(`Replace your route with ${first.name}? What you have drawn is not saved and will be lost. To keep it, choose Keep my route, then Save project.`)) wrong.push(`the question read "${text}", not naming the file and Save project`);
+            const edited = await pixels(page);
+            await page.keyboard.press('Escape');
+            await quiet(page);
+            await twoFrames(page);
+            if (await question.count()) wrong.push('Escape left the question open');
+            if ((await pixels(page)).hash !== edited.hash) wrong.push('after Escape the canvas did not read as the edited route');
+          }
+        }
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : `the route saved (${first.name}) and that file opened asked nothing ("${OPENED}" said, the routes ${JSON.stringify(drawnRows)} as drawn, a second save writing the same project.json); after one edit Open asked "Replace your route?" again, naming Save project, and Escape kept the edited route`);
+      },
+    },
+    {
       // STACK-08 (briefs 164 and 165), 3.3.7 Redundant Entry: Open over a route drawn since the page opened is a process
       // of more than one step ("Open project", the file chosen, then "Replace your route?"). First, for reference,
       // two-stops.zip is opened on the page fresh (nothing drawn), and its canvas and timeline are read. Then, in
@@ -6644,7 +6810,7 @@ const PROJECT = {
     },
     {
       // 2.4.3 (stage 6): Close on a refusal's alert removes it and puts focus on "Open project", not on the page's
-      // body, and Tab from there goes on to "Help" as the reviewed order has it.
+      // body, and Tab from there goes on to "Save project" (CORE-07 stage 2), then "Help", as the reviewed order has it.
       name: 'refused-close-returns-focus',
       method: 'j-order',
       rows: ['2.4.3'],
@@ -6658,8 +6824,10 @@ const PROJECT = {
         if (await alerts(page).count()) wrong.push('Close left the alert');
         if (!(await focusOn(page, OPEN))) wrong.push(`focus went to ${await page.evaluate(() => document.activeElement?.tagName ?? 'nothing')}, not "Open project"`);
         await page.keyboard.press('Tab');
-        if (!(await focusOn(page, HELP))) wrong.push('Tab from "Open project" did not go on to "Help"');
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Close removed the alert and put focus on "Open project"; Tab went on to "Help"');
+        if (!(await focusOn(page, SAVE))) wrong.push('Tab from "Open project" did not go on to "Save project"');
+        await page.keyboard.press('Tab');
+        if (!(await focusOn(page, HELP))) wrong.push('Tab from "Save project" did not go on to "Help"');
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Close removed the alert and put focus on "Open project"; Tab went on to "Save project", then "Help"');
       },
     },
     {
@@ -10670,7 +10838,7 @@ const PROJECT = {
       // Open, so its refusal shows). 1.3.2: the place's three children in that order in the document, drawn top to
       // bottom, and read in that order in main's tree (Open's alert, the problem's icon and words, the region "Saved
       // sessions"), all before the region "Points". 2.4.3: from the banner's blank corner Tab meets "Open project",
-      // "Help", Open's "Close" (in its alert), then the offer's six buttons in their rows' order, and nothing in the
+      // "Save project" (CORE-07 stage 2), "Help", Open's "Close" (in its alert), then the offer's six buttons in their rows' order, and nothing in the
       // problem's box, which has no control.
       name: 'recovery-notices-in-order',
       method: 'j-order',
@@ -10708,7 +10876,7 @@ const PROJECT = {
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.mouse.click(1, 1);
         const met = [];
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < 10; i++) {
           await page.keyboard.press('Tab');
           met.push(await page.evaluate((title) => {
             const e = document.activeElement, c = e?.closest('.frame__notice > *');
@@ -10716,8 +10884,9 @@ const PROJECT = {
             return `"${e?.getAttribute('aria-label') ?? e?.textContent?.trim() ?? ''}" ${where}`;
           }, NOTICE_SAYS.title));
         }
-        const reviewed = ['"Open project" outside the notice place', '"Help" outside the notice place', `"Close" in Open's notice`, ...[1, 2].flatMap((r) => [...(r === 1 ? ['Restore'] : []), 'Keep for later', 'Discard'].map((b) => `"${b}" in the offer's row ${r}`))];
-        // The second row (a kept session) has no Restore, so Tab meets eight in the place and the banner; the ninth press
+        const reviewed = ['"Open project" outside the notice place', '"Save project" outside the notice place', '"Help" outside the notice place', `"Close" in Open's notice`, ...[1, 2].flatMap((r) => [...(r === 1 ? ['Restore'] : []), 'Keep for later', 'Discard'].map((b) => `"${b}" in the offer's row ${r}`))];
+        // The second row (a kept session) has no Restore, so Tab meets nine in the place and the banner (CORE-07 stage 2:
+        // "Save project" one more there); the tenth press
         // goes on past the offer.
         const first = met.slice(0, reviewed.length);
         if (JSON.stringify(first) !== JSON.stringify(reviewed)) focus.push(`Tab met ${JSON.stringify(first)}, reviewed ${JSON.stringify(reviewed)}`);
