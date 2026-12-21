@@ -26,11 +26,14 @@ const draw = (exporter: ReturnType<typeof exporterOf>['exporter']) =>
 describe('ExportVideo, as it draws', () => {
   it('at rest: the Format choice (MP4 chosen), “Export video”, no progress, no Cancel, no alert', () => {
     const html = draw(exporterOf().exporter);
-    expect(html).toMatch(new RegExp(`<legend class="cds--label"[^>]*>${EXPORTER_WORDS.format}</legend>`));
-    expect(html).not.toMatch(/<fieldset[^>]*disabled/);
-    expect(html).toMatch(/<input[^>]*id="export-format-mp4"[^>]*checked=""/);
-    expect(html).toMatch(/<input[^>]*id="export-format-webm"/);
-    expect(html).not.toMatch(/<input[^>]*id="export-format-webm"[^>]*checked=""/);
+    // The Format choice is a native select at Carbon's large size, labelled "Format" (not radios: point 1).
+    expect(html).toMatch(new RegExp(`<label for="export-format"[^>]*>${EXPORTER_WORDS.format}</label>`));
+    expect(html).toMatch(/<select[^>]*id="export-format"/);
+    expect(html).toMatch(/cds--select--lg|cds--select-input--lg/);
+    expect(html).not.toMatch(/<select[^>]*id="export-format"[^>]*disabled/);
+    expect(html).toMatch(/<option[^>]*value="mp4"[^>]*selected=""[^>]*>MP4<\/option>/);
+    expect(html).toMatch(/<option[^>]*value="webm"[^>]*>WebM<\/option>/);
+    expect(html).not.toMatch(/type="radio"/);
     expect(html).toMatch(/<button[^>]*id="export-video"[^>]*>Export video<\/button>/);
     expect(html).not.toMatch(/<button[^>]*id="export-video"[^>]*disabled/);
     expect(html).not.toMatch(/role="progressbar"|id="export-cancel"|role="alert"/);
@@ -42,8 +45,8 @@ describe('ExportVideo, as it draws', () => {
     void exporter.start();
     requests[0]?.request.onProgress?.(42);
     const html = draw(exporter);
-    expect(html).toMatch(/<fieldset class="cds--radio-button-group[^"]*" disabled="">/);
-    expect(html).toMatch(/<input[^>]*id="export-format-webm"[^>]*checked=""/);
+    expect(html).toMatch(/<select[^>]*id="export-format"[^>]*disabled=""/);
+    expect(html).toMatch(/<option[^>]*value="webm"[^>]*selected=""[^>]*>WebM<\/option>/);
     expect(html).toContain('Exporting WebM 42%');
     expect(html).toMatch(/role="progressbar"[^>]*aria-valuenow="42"/);
     expect(html).toMatch(/<button[^>]*id="export-cancel"[^>]*>Cancel<\/button>/);
@@ -55,6 +58,8 @@ describe('ExportVideo, as it draws', () => {
     await exporter.start();
     const html = draw(exporter);
     expect(html.match(/role="alert"/g)).toHaveLength(1);
+    // Drawn as Open's notice is (point 5): its own class, which exportVideoLook.css styles.
+    expect(html).toMatch(/class="[^"]*export-video__notice[^"]*"[^>]*role="alert"|role="alert"[^>]*class="[^"]*export-video__notice/);
     expect(html).toContain(EXPORTER_WORDS.refusedTitle);
     expect(html).toContain(EXPORTER_WORDS.nothingToPlay);
     expect(html).toMatch(/<button[^>]*aria-label="Close"/);
