@@ -9,6 +9,9 @@
 //   the drawing turns only a picture, draw/markers.ts; wish CORE-12.43) and Marker angle (the same, and while the
 //   picture turns with the route: the model reads the turn only then, look.ts and draw/markers.ts `turnOf`). Over
 //   stops whose marker styles differ, neither picture nor turns shows, as no one marker is shown.
+// - Marker turns and Marker angle only while the preview draws a marker's own picture (`picturesDrawn`, Codex round 1
+//   of CORE-19): until it hands its pictures in (wish CORE-13.4) it draws that marker as a dot, which never turns, so
+//   in their place over a picture stop a line says why there is no turn to set (CORE-19.A18).
 // - Over stops, every control says "As route" and is drawn faint while the stops show the route's value (a colour,
 //   "As route: Vermillion #D55E00" or "As route: Line’s colour"), and has Reset to route under it while they hold their
 //   own value or a mix (the kit's stopControls.tsx). With no stop chosen, the settings are the route's own: neither.
@@ -61,6 +64,8 @@ export interface MarkerSectionProps {
   readonly lineColour: Setting<string>;
   /** The project's pictures' ids, in saved order. */
   readonly pictures: { read(): readonly string[]; subscribe(listener: () => void): () => void };
+  /** Whether the preview draws a marker's own picture; while it does not, Marker turns and Marker angle are not. */
+  readonly picturesDrawn: boolean;
 }
 
 /** The words shown for each marker style a user can pick, in the declaration's order: all but your own picture. */
@@ -88,6 +93,10 @@ const APPEARANCE_CHOICES = [
   { value: 'at arrival', text: 'At arrival' },
   { value: 'never', text: 'Never' },
 ] as const satisfies readonly { readonly value: Appearance; readonly text: string }[];
+
+/** What stands in place of Marker turns over a picture stop while the preview draws that picture as a dot. */
+export const NO_TURN_YET =
+  'The preview shows your own picture as a dot for now, and a dot does not turn, so there is no turn to set yet.';
 
 /** The words shown for how a stop's picture turns. */
 const ROTATION_CHOICES = [
@@ -369,7 +378,7 @@ function MarkerTurns({
 }
 
 /** The Marker section's part of More stop settings, in reading order. */
-export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
+export function MarkerMore({ settings, stops, pictures, picturesDrawn }: MarkerSectionProps) {
   const custom = useHeld(settings.style) === 'custom';
   return (
     <>
@@ -380,8 +389,10 @@ export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
           <MarkerPicture setting={settings.picture} stops={stops} pictures={pictures} />
         </HandsBack>
       ) : null}
-      {!custom || settings.rotation === null || settings.turn === null ? null : (
+      {!custom || settings.rotation === null || settings.turn === null ? null : picturesDrawn ? (
         <MarkerTurns rotation={settings.rotation} turn={settings.turn} first={settings.turnFirst} />
+      ) : (
+        <p className="stop-panel__line">{NO_TURN_YET}</p>
       )}
     </>
   );

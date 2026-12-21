@@ -33,6 +33,7 @@ function markerProps(fitted: Parameters<StopSection['first']>[0]): MarkerSection
     routeColour: fitted.routeColour,
     lineColour: fitted.lineColour,
     pictures: fitted.pictures,
+    picturesDrawn: fitted.picturesDrawn,
   };
 }
 

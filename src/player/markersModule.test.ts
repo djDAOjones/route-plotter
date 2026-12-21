@@ -391,6 +391,27 @@ test('a custom stop draws its own picture, handed in as asset:<id>, turned as se
   expect(framed(one({ markerStyle: 'custom' }), 0).dots[0]).toEqual([600, 540, 8]);
 });
 
+// Codex round 1 of CORE-19, its composer check: the preview hands in no pictures (previewLogic.ts, point (c)), so a
+// picture stop draws as a dot there, the same whether Fixed at 0° or turned with the route at 90°. This is why the
+// stop panel offers no Marker turns or Marker angle until it does (stopSections.ts `PICTURES_DRAWN`, wish CORE-13.4).
+test('as the preview asks, with no pictures handed in, a picture stop draws the same whatever its turn', () => {
+  const asked = (first: Partial<Route['points'][number]>) => {
+    const recorder = new Recorder();
+    const appearing = routeOf(ROW, { appearance: 'always' });
+    const points = appearing.points.map((point, i) => (i === 0 ? { ...point, ...first } : point));
+    const route = { ...appearing, points };
+    const scene = { ...newScene(counter()), routes: [route] };
+    const image = { width: 400, height: 300, source };
+    const surface = () => ({ context: new Recorder(), image: source });
+    compose(recorder, { scene, sceneMs: 0, seed: 7, size: HD, image, surface }, CATALOGUE);
+    return recorder.take();
+  };
+  const custom = { markerStyle: 'custom', markerPicture: 'pin' } as const;
+  const fixed = asked({ ...custom, markerRotation: 'fixed', markerTurn: 0 });
+  expect(asked({ ...custom, markerRotation: 'auto', markerTurn: 90 })).toEqual(fixed);
+  expect(turned(fixed)).toEqual([]);
+});
+
 // CORE-13 stage 7 (the owner's D302 answer): the route's markers in "the line's colour", the route's own, never a stretch's.
 test('markers set to the line’s colour take the route’s line colour, follow its change, ignore a stretch’s own; a stop’s own wins', () => {
   // Three different colours: the route's line (#d55e00), its markers (#0072b2, ownRoute's) and each stretch's own (#cc79a7).
