@@ -29,8 +29,11 @@ CORE-07 stage 2 (Save), never before.
 
 Updated: 2026-12-21
 
-Next step: the drive lands it after CORE-07 stage 2 (Save), taking origin's
-main in first.
+Next step: take origin's main in once CORE-07 stage 2 (Save) lands, then the
+drive lands it.
+
+What to try: once it lands, open a project saved in an earlier preview; it now
+opens, each setting it never had at its usual starting value.
 
 Open question: Owner: SAVE_NOTICE still says "A file saved in this preview may
 not open in a later preview." The page's words were out of this item; should

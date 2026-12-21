@@ -25,6 +25,36 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-21 — CORE-21 — Earlier previews' files open, anything missing at its default
+**Decision:** Open takes a v4 file of save format 1 up to this preview's,
+each scene field it lacks at its declared default, through the schema's own
+`filled`; anything else wrong is refused as before. A newer format is refused,
+saying a newer preview made it. Recovery restores the same way. This amends
+PLAN-7 and D82, under which a preview opened its own format only.
+The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
+list of fields; a value outside its range, a missing id or reference, and a
+file lacking its mark (`app`, `format`, `version`) are refused; the images
+are never filled.
+**Rationale:** Assumptions: CORE-21.A1, every format from 1 to this one is filled, this one
+too, since version 2 was raised once for CORE-13 and its later stages added
+fields without a raise (the fixtures prove such files exist); A2, the mark and
+the images are never filled; A3, a format of 0, below 0 or fractional is left
+to the check (invalid), no longer "another preview"; A4, a file opened from an
+earlier format is not counted as changed, and Save then writes this one; A5,
+the reason `other-preview` is renamed `newer-preview`, read by io alone. The
+owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
+exists, later previews open older files and fill anything missing with its
+default": "Yes, once Save exists (Recommended)". Filling through the
+declarations keeps the check the one judge, so a field declared later is
+filled with no change to Open. Seven fixtures, the journeys' golden as Save
+wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
+open equal to today's golden, and open, save, open is stable. Abstraction plan
+§16.1 for `filled`: one caller now (older.ts), and the schema is its home since
+it walks declarations as `check` and `defaultsOf` do. Each test was seen red on
+the old Open; six planted faults are each caught (sub-chat 306's PROBE-306).
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
 **Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
 on opening without asking (CORE-19.A5), Show line brings a stretch back in the
