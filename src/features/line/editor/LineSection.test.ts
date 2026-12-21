@@ -121,7 +121,9 @@ describe('the Line section', () => {
           `max="${String(max * 100)}" step="1" aria-valuetext="20% of the route" ` +
           'aria-describedby="line-trail-length-value" value="20"',
       );
-      expect(html).toMatch(/<span class="setting-slider__end">4%<\/span><input id="line-trail-length"[^>]*\/><span class="setting-slider__end">80%<\/span>/);
+      const ends = '<span class="setting-slider__end">4%</span><input id="line-trail-length" [^>]*/>'
+        + '<span class="setting-slider__end">80%</span>';
+      expect(html).toMatch(new RegExp(ends));
       expect(trailWords(1)).toBe('100% of the route');
       expect(percentWords(0.04)).toBe('4%');
       for (let position = min * 100; position <= max * 100; position += 1) {

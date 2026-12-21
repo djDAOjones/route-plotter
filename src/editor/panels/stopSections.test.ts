@@ -69,6 +69,8 @@ const MARKERS: StopSection | undefined = EDITOR_SECTIONS.stop.find((section) => 
 const markup = (node: ReactNode) => renderToStaticMarkup(createElement(Fragment, null, node));
 const first = (fitted: StopFitted) => markup(MARKERS?.first(fitted));
 const more = (fitted: StopFitted) => markup(MARKERS?.more?.(fitted));
+/** Part of the line in place of Marker turns (MarkerSection.tsx's NO_TURN_YET; a panel's test imports no feature). */
+const NO_TURN_YET_WORDS = 'a dot does not turn, so there is no turn to set yet';
 const controls = (html: string) =>
   [...html.matchAll(/<(?:button|fieldset|input|select)\b[^>]*?\sid="([^"]+)"/g)].map((found) => found[1]);
 const at = (ids: readonly string[], n: number): string => ids[n] ?? '';
@@ -126,9 +128,15 @@ describe('the Marker section over stops', () => {
       '<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
     );
     expect(html).not.toContain('Reset to route');
-    // Wish CORE-12.43: turns only while the marker is a picture, the one marker the drawing turns.
+    // Wish CORE-12.43: turns only while the marker is a picture, the one marker the drawing turns, and (Codex round 1
+    // of CORE-19) only while the preview draws that picture: until then a line says why there is no turn to set.
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
-    expect(controls(more(fitted))).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
+    expect(fitted.picturesDrawn).toBe(false);
+    expect(controls(more(fitted))).toEqual(['stop-marker-size', 'stop-marker-picture']);
+    expect(more(fitted)).toContain(NO_TURN_YET_WORDS);
+    const drawn = { ...fitted, picturesDrawn: true };
+    expect(controls(more(drawn))).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
+    expect(more(drawn)).not.toContain(NO_TURN_YET_WORDS);
   });
 
   // Wish CORE-12.44 (the owner: "Yes, start it next (Recommended)"): the route has no turns or angle of its own, so
@@ -136,7 +144,8 @@ describe('the Marker section over stops', () => {
   it('Marker turns and Marker angle show their real value: Fixed and 0° when empty, no "As route", no Reset', () => {
     const { store, route, ids } = routeOf();
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
-    const fitted = stopFittedOf(store, route, [at(ids, 1)]);
+    // As the preview will once it draws a marker's own picture (wish CORE-13.4).
+    const fitted = { ...stopFittedOf(store, route, [at(ids, 1)]), picturesDrawn: true };
     // Marker turns and the angle under it, the last of Marker's More; Marker picture before them keeps "As route".
     const turnsPart = (html: string) =>
       html.slice(html.lastIndexOf('<div class="stop-panel__control">', html.indexOf('id="stop-marker-rotation"')));
@@ -164,7 +173,7 @@ describe('the Marker section over stops', () => {
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerRotation', 'auto'));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', 45));
-    const html = more(stopFittedOf(store, route, [at(ids, 1)]));
+    const html = more({ ...stopFittedOf(store, route, [at(ids, 1)]), picturesDrawn: true });
     expect(controls(html)).toEqual([
       'stop-marker-size',
       'stop-marker-picture',
@@ -184,7 +193,7 @@ describe('the Marker section over stops', () => {
     store.dispatch(setPointSetting(route, both, 'markerRotation', 'auto'));
     store.dispatch(setPointSetting(route, [at(ids, 0)], 'markerTurn', 30));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', -45));
-    const fitted = stopFittedOf(store, route, both);
+    const fitted = { ...stopFittedOf(store, route, both), picturesDrawn: true };
     expect([fitted.markers.turn?.read(), fitted.markers.turnFirst?.()]).toEqual([undefined, 30]);
     const html = more(fitted);
     const input = /<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0] ?? '';
