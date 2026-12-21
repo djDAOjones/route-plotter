@@ -4,11 +4,11 @@
 // lines that touch in one look joined in one stroke, and a change of look breaking the stroke there. A bad value is
 // refused at open by the declarations alone, naming the field. The drawing's side is `../draw/looks.test.ts`.
 import { describe, expect, test } from 'vitest';
-import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
+import { HIDDEN_LINE, checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
 import { composeTimeline, leadAt } from '../../../core/timing/timeline';
 import { LINE } from './line';
 
-type LineLook = Pick<Route['lines'][number], 'colour' | 'width' | 'dash'>;
+type LineLook = Pick<Route['lines'][number], 'colour' | 'width' | 'dash' | 'direction'>;
 type RouteLook = Partial<Route['settings']['line']>;
 
 const BLUE = '#0072b2';
@@ -34,10 +34,10 @@ function opened(routeLook: RouteLook = {}, lineLooks: readonly Partial<LineLook>
 }
 
 /** The line's strokes once the lead has finished, through the module's own `evaluate`. */
-function strokesOf(route: Route) {
+function strokesOf(route: Route, timeMs = 60_000) {
   const timeline = composeTimeline(route, 1);
   const shape = { points: route.points, lines: route.lines, leadStart: route.leadStart, marks: route.marks };
-  const input = { route: { shape, timeline }, seed: 1, scale: 1, timeMs: 60_000, lead: leadAt(timeline, 60_000) };
+  const input = { route: { shape, timeline }, seed: 1, scale: 1, timeMs, lead: leadAt(timeline, timeMs) };
   const result = LINE.evaluate({ ...input, settings: LINE.select(route.settings) });
   if (!result.ok) throw new Error(result.reason);
   return result.value.strokes;
@@ -145,6 +145,13 @@ describe('a bad look is refused at open, by the declarations alone, naming the f
     ['a line’s width, too thin', (s: Saved) => (s.line.width = 0.5), 'routes[0].lines[0].width', 'range'],
     ['a line’s colour, not a colour', (s: Saved) => (s.line.colour = 'red'), 'routes[0].lines[0].colour', 'colour'],
     ['a line’s look, missing', (s: Saved) => delete s.line.colour, 'routes[0].lines[0].colour', 'missing'],
+    [
+      'the route’s colour, none: only a line may be hidden',
+      (s: Saved) => (s.routeLine.colour = HIDDEN_LINE),
+      'routes[0].settings.line.colour',
+      'colour',
+    ],
+    ['a line’s colour, None', (s: Saved) => (s.line.colour = 'None'), 'routes[0].lines[0].colour', 'colour'],
   ])('%s', (_name, spoil, path, rule) => {
     const parts = saved();
     expect(checkScene(parts.file).ok).toBe(true);
@@ -152,5 +159,49 @@ describe('a bad look is refused at open, by the declarations alone, naming the f
     const verdict = checkScene(parts.file);
     expect(verdict.ok).toBe(false);
     if (!verdict.ok) expect(verdict.problems.map((p) => [p.path, p.rule])).toEqual([[path, rule]]);
+  });
+});
+
+describe('a hidden line, v3’s "None" colour (CORE-13.8, D308)', () => {
+  test('is saved as its own colour `none` and opens so', () => {
+    expect(HIDDEN_LINE).toBe('none');
+    const { lines } = opened({}, [{}, { colour: HIDDEN_LINE }]);
+    expect(lines.map((line) => line.colour)).toEqual([null, HIDDEN_LINE, null]);
+  });
+
+  const APPEARANCES = ['whole', 'grows', 'shrinks', 'trail'] as const;
+  test.each(APPEARANCES)('draws nothing along it, %s, and never paints in `none`', (appearance) => {
+    const route = opened({ appearance }, [{}, { colour: HIDDEN_LINE }]);
+    const { endMs } = composeTimeline(route, 1);
+    // Moments through the hidden middle line and after it: no stroke ever reaches inside it.
+    for (const timeMs of [0.4, 0.5, 0.6, 0.75, 0.9].map((share) => share * endMs)) {
+      const strokes = strokesOf(route, timeMs);
+      const inside = strokes.flatMap(({ points }) => points).filter(({ x }) => x > 0.3 + 1e-9 && x < 0.5 - 1e-9);
+      expect(inside, `${appearance} at ${timeMs}`).toEqual([]);
+      expect(strokes.map(({ style }) => style.colour), `${appearance} at ${timeMs}`).not.toContain(HIDDEN_LINE);
+    }
+    if (appearance === 'whole') {
+      expect(strokesOf(route).map(({ points }) => [points.at(0)?.x, points.at(-1)?.x])).toEqual([
+        [0.1, 0.3],
+        [0.5, 0.7],
+      ]);
+    }
+  });
+
+  test('times the route exactly as when it shows: the schedule is the same', () => {
+    expect(composeTimeline(opened({}, [{}, { colour: HIDDEN_LINE }]), 1)).toEqual(composeTimeline(opened(), 1));
+  });
+
+  test('a two-way line is one stretch: hidden, it draws nothing whichever way the lead walks it', () => {
+    for (const drawnBackward of [false, true]) {
+      const opens = opened({}, [{ direction: 'both ways', colour: HIDDEN_LINE }]);
+      // Drawn from its second point to its first, the lead walks the two-way line against the way it was drawn.
+      const lines = opens.lines.map((line, i) =>
+        i === 0 && drawnBackward ? { ...line, from: line.to, to: line.from } : line);
+      const route = { ...opens, lines };
+      const [first] = composeTimeline(route, 1).lines;
+      expect(first?.from === lines[0]?.from).toBe(!drawnBackward);
+      expect(strokesOf(route).map(({ points }) => [points.at(0)?.x, points.at(-1)?.x])).toEqual([[0.3, 0.7]]);
+    }
   });
 });

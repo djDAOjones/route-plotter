@@ -19,11 +19,13 @@ export const LINE_SETTINGS = {
     description: 'How the route appears over time: whole, growing behind the lead, shrinking, as a trail, or hidden.',
   }),
   // v3/src/config/constants.js:270–271; default v3's model default, 0.20 (v3/src/config/constants.js:269), which
-  // v3/src/main.js:171 gives every new project.
+  // v3/src/main.js:171 gives every new project. v3's most, 4, narrowed to 0.8 (CORE-19, CORE-12.25): the trail is never
+  // drawn past four fifths of the way walked (line.ts, TRAIL_CAP), so a longer one only slowed its closing. A saved
+  // value past it is lowered at open (src/adapters/io/lower.ts).
   trailLength: number({
     default: 0.2,
     min: 0.04,
-    max: 4,
+    max: 0.8,
     unit: 'times',
     description: 'A trail’s length, as a share of the route.',
   }),
@@ -266,11 +268,13 @@ export const BACKGROUND_SETTINGS = {
     default: true,
     description: 'Whether the background image shows, while editing, playing and in exports.',
   }),
-  // v3's tint, −100 darker to +100 lighter (v3/src/config/constants.js:294–295; v3/index.html:978).
+  // v3's tint, −100 darker to +100 lighter (v3/src/config/constants.js:294–295; v3/index.html:978), narrowed to 60%
+  // each way (CORE-19, CORE-12.10): v3 drew no more than 60% of a cover (TINT_OPACITY_MAX, constants.js:296), so past
+  // it the slider moved and the picture did not. A saved value past it is lowered at open (src/adapters/io/lower.ts).
   tint: number({
     default: 0,
-    min: -100,
-    max: 100,
+    min: -60,
+    max: 60,
     unit: 'percent',
     description: 'How much the background is darkened (below 0) or lightened (above 0).',
   }),

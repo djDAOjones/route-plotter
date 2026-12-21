@@ -44,8 +44,13 @@ interface ChoiceField<C extends string = string> extends Valued<'choice', C> {
   readonly choices: readonly C[];
 }
 
-/** A colour written `#rrggbb` (v3's safe colour grammar, opaque form). */
-type ColourField = Valued<'colour', string>;
+/** A colour written `#rrggbb` (v3's safe colour grammar, opaque form); where `none` is set, also `NO_COLOUR`. */
+interface ColourField extends Valued<'colour', string> {
+  readonly none?: true;
+}
+
+/** v3's "None" colour, which a colour field takes only where it is declared with `none` (CORE-13.8, D308). */
+export const NO_COLOUR = 'none';
 
 /** Text of at most `maxLength` characters. */
 interface TextField extends Valued<'text', string> {
@@ -231,7 +236,9 @@ export function ruleBrokenBy(field: Field, value: unknown): FieldRule | null {
     case 'choice':
       return typeof value === 'string' && field.choices.includes(value) ? null : 'choice';
     case 'colour':
-      return typeof value === 'string' && COLOUR.test(value) ? null : 'colour';
+      return typeof value === 'string' && (COLOUR.test(value) || (field.none === true && value === NO_COLOUR))
+        ? null
+        : 'colour';
     case 'text':
       if (typeof value !== 'string') return 'type';
       return value.length <= field.maxLength ? null : 'length';

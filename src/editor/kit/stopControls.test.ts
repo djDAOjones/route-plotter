@@ -108,7 +108,8 @@ describe('a slider over stops that differ (CORE-12.A69)', () => {
     const html = slider(fixed(undefined, true), () => 30);
     expect(input(html)).toContain(' value="30"');
     expect(input(html)).toContain(` aria-valuetext="${MIXED}"`);
-    expect(input(html)).toContain(' aria-describedby="turn-help"');
+    expect(input(html)).toContain(' aria-describedby="turn-value turn-help"');
+    expect(html).toContain(`<span id="turn-value" class="setting-slider__value">${MIXED}</span>`);
     expect(html).toContain(`<p id="turn-help" class="cds--form__helper-text">${MIXED}</p>`);
     expect(restingAt(fixed(undefined, true), () => 30).read()).toBe(30);
     expect(restingAt(fixed(12), () => 30).read()).toBe(12);
@@ -120,6 +121,6 @@ describe('a slider over stops that differ (CORE-12.A69)', () => {
     const html = slider(fixed(12));
     expect(input(html)).toContain(' aria-valuetext="12"');
     expect(html).not.toContain(MIXED);
-    expect(input(html)).not.toContain('aria-describedby');
+    expect(input(html)).toContain(' aria-describedby="turn-value"');
   });
 });

@@ -14,36 +14,93 @@ of 17 Dec 2026, word for word: on the six, "Right after stage 7
 
 ## Acceptance criteria
 
-- [ ] Marker turns and Marker angle are offered only where the drawing uses them
-  (wish CORE-12.43).
-- [ ] Marker turns and Marker angle on a stop say "As route" and offer Reset to
-  route only if the route has such a setting (wish CORE-12.44).
-- [ ] Trail length's range or words say what is drawn past 80% of the way walked
-  (wish CORE-12.25).
-- [ ] Tint's range or words say what is drawn past 60% (wish CORE-12.10).
-- [ ] Head colour and Marker colour are true of what is drawn for picture heads
-  and markers (wishes CORE-12.26, CORE-12.42).
-- [ ] Every setting slider shows the value it holds, tied to it by
-  `aria-describedby` (UI-06 B-06, wish CORE-12.8).
-- [ ] An author can give one stretch of a route's line v3's "None" colour, which
+- [x] Marker turns and Marker angle are offered only where the drawing uses them
+  (wish CORE-12.43). `46667fc`, MarkerSection.test.ts "Marker turns only
+  while the marker is your own picture"; since Codex's round 1, nowhere while
+  the preview draws a picture marker as a dot (CORE-19.A18): `2d881fb`,
+  MarkerSection.test.ts "no Marker turns or angle while the preview draws no
+  marker picture" and markersModule.test.ts "as the preview asks, with no
+  pictures handed in, a picture stop draws the same whatever its turn".
+- [x] Marker turns and Marker angle on a stop say "As route" and offer Reset to
+  route only if the route has such a setting (wish CORE-12.44). The route has
+  none: `d8d2e9f`, stopSections.test.ts "Marker turns and Marker angle show
+  their real value: Fixed and 0° when empty".
+- [x] Trail length's range or words say what is drawn past 80% of the way walked
+  (wish CORE-12.25). The range ends at 80%: `cd534ab`, LineSection.test.ts
+  (end "80%") and open.test.ts "the check alone ... refuses Trail length 81%";
+  saved values lowered, `bcfdd94`, open.test.ts and recovery.test.ts.
+- [x] Tint's range or words say what is drawn past 60% (wish CORE-12.10). The
+  range ends at 60% either way: `e0186ba`, BackgroundSection.test.ts ("60%
+  darker") and open.test.ts (Tint 61% refused, 100% lowered to 60%).
+- [x] Head colour and Marker colour are true of what is drawn for picture heads
+  and markers (wishes CORE-12.26, CORE-12.42). No caller hands pictures in
+  (`src/player/compose.ts` :234, `src/editor/shell/previewLogic.ts` :34-35),
+  so a picture head is a dot in Head colour (`src/features/lead/draw/lead.ts`
+  :39, :62-63) and a picture marker a dot in Marker colour
+  (`src/features/markers/draw/markers.ts` :53, :94-99); no change, the wishes
+  carried to CORE-13.4.
+- [x] Every setting slider shows the value it holds, tied to it by
+  `aria-describedby` (UI-06 B-06, wish CORE-12.8). `9027f3d`,
+  settingControls.test.ts "a slider's readout > is shown after the label,
+  outside it, and describes the slider".
+- [x] An author can give one stretch of a route's line v3's "None" colour, which
   hides it; it is drawn, saved and opened so (D308, wish CORE-13.8).
+  `a3ab76f`, save.test.ts "a hidden line saves as `none`" and
+  leadModule.test.ts "no head along a hidden line"; `55cd770`, menu.test.ts
+  "Hide line hides that line alone"; `df4488e`, LineStopSection.test.ts;
+  a long "Line to …" wraps at 320 CSS px, `6d321b5`, the a11y state
+  stop-panel-line-long.
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
   read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
+## What to try
+
+1. Click the preview three times to draw Stop 1, Stop 2 and Stop 3. Choose
+   Stop 2 and open "More stop settings": Marker size is there, Marker turns
+   is not, as a dot never turns. On a stop whose marker is your own picture,
+   from a project saved with one (no control adds a picture yet), Marker turns
+   is not there either: a line in its place says the preview shows that
+   picture as a dot for now, and a dot does not turn.
+2. In the route panel set Appearance to Trail: Trail length's track ends at
+   "80%", and its number shows after its name. With nothing chosen, move
+   Tint to either end: its number reads "60% darker" or "60% lighter".
+3. Every slider shows its number after its name, and it changes as you move
+   it.
+4. Before this lands, in the current preview set Trail length to 400% and Tint
+   to 100% darker. After it lands, open the new preview in the same browser
+   and take back the work it offers: it opens, Trail length at 80%, Tint at
+   60% darker.
+5. Right-click a line between two stops: the menu reads "Make line two-way",
+   "Reverse line", "Hide line". Choose "Hide line" and play: no line and no
+   moving head along that stretch, and the route takes as long as before.
+   Right-click the same place, choose "Show line": it is back, in the route's
+   colour.
+6. Choose Stop 1 alone: the stop panel shows a switch "Line to Stop 2", on.
+   Turn it off: that stretch hides. Undo turns it on again.
+7. Choose Stop 2. Set Marker to Square: the marker changes and "Reset to
+   route" appears under it. Set Label to On, then type 601 in Pause and press
+   Enter: refused, with words saying a pause is 0 to 600 seconds. Press
+   "Reset to route" under Marker: back to Dot, the button gone.
+8. Give Stop 2 a long label, such as "University of Nottingham School of
+   Geography field trip meeting point", choose Stop 1 and narrow the window to
+   a phone's width: the switch "Line to Stop 2, …" wraps inside the panel,
+   with no sideways scroll, its "On" beside the track.
+
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-21
 
-Next step: build in its own worktree cut from main, on the owner's answers of
-17 Dec 2026 in the Notes.
+Codex's round 1 on #275 (revise) is mended on the branch by sub-chat 307
+(Notes, 2026-12-21). Next step: the drive's check and Codex's round 2.
 
-Open question: Owner: where is "None" offered? v4's Line panel colours the whole
-route, and no panel sets one stretch's own colour (Notes).
+Open question: None. Where "None" is offered was answered by the owner's "Yes,
+add it that way (Recommended)", 17:46 UTC 17 Dec 2026 (Notes).
 
 ## Context and sources
 
 - [CORE-12](./CORE-12.md) (stage 7's Notes, 2026-12-17)
-- [The decisions](../decisions.md): CORE-12, "Stage 7, the close"
+- [The decisions](../decisions.md): CORE-12, "Stage 7, the close"; CORE-19
+  (D333, 2026-12-18)
 - [The wish-list](../wish-list.md): CORE-12.8, .10, .25, .26, .42, .43, .44
   and CORE-13.8
 - reviews/ui-06-gui-review-2026-10-08.md (B-06)
@@ -89,3 +146,23 @@ route, and no panel sets one stretch's own colour (Notes).
   note above asks for is still to be written. Tests only, with the points from
   #268: in `tests/architecture/a11y-workers.test.mjs`, lines 1, 3 and 19 run
   past 120 characters and line 26 uses double quotes.
+- 2026-12-18 — Built by sub-chat 302 in ten commits on its branch, each test
+  seen red first (the lane's STATUS-302-core-19.md), Codex's three test
+  points and the #270 points among them (`552ab24`); the decision CORE-19,
+  D333, with assumptions CORE-19.A1 to A17. Saved work is lowered silently on
+  opening; the card's "or you're asked first if it's not small" is not built
+  (A5, wish CORE-19.1). `## What to try` above gives the stop panel's Marker,
+  Label, Pause and Reset to route (step 7).
+- 2026-12-21 — Codex's round 1 on #275 (verdict revise, floor no; the lane's
+  CODEX-CORE-19-round-1.md), mended by sub-chat 307 in five commits and the
+  record: the two blocking findings, a long "Line to …" that would not wrap at
+  320 CSS px (`6d321b5`) and Marker turns over a picture the preview draws as a
+  dot (`2d881fb`, CORE-19.A18); and the named limits: the switches' quadratic
+  read (`873d175`), `LineWay` declared once (`873d175`), the 120-character lines
+  (`6ad8c19`), focus handed on when an Undo takes a focused switch away
+  (`38ec744`, CORE-19.A19), the mixed-style test, GATE-07.4 struck and D333's
+  §16.1 paragraph. Found on the way, not mended here: Codex's own long stop name
+  on three lines in the Points list leaves its row 2 px shorter than its
+  content, which spills over the row above, so the a11y focus check reads that
+  row as partly hidden (2.4.12); the new state names the stop more briefly, and
+  the lane's HANDOVER-307 hands the fault to the lead.

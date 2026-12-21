@@ -151,3 +151,14 @@ drawn and encoded at 1920 by 1080.
   GATE-08's chooser mend has no committed regression test; the planted faults
   are in the lane, outside the repository; and the digest rules applied were not
   named, now in the decision entry.
+- 2026-12-18 — Stage 2 landed as `5d8e7e3` (#274; Codex gpt-6-astra, round 2 of
+  7, approve, Floor: no). Its named limits, written here by CORE-19: a Cancel
+  while the muxer is being cleaned up replaces an earlier encoder failure with
+  `cancelled`, against the comment that a failure passes through (reproduced by
+  Codex; stage 3's to mend before the panel shows the answer); `probeCodec` goes
+  on trying candidates after a Cancel (above); the frames' scene times and an
+  edit just before the export are not asserted (above); the picture's failure
+  words give no way out (stage 3); the chooser mend lies outside this item's
+  paths, disclosed; no committed test forces the chooser's race; the planted
+  faults are in the lane; and the decision entry's heading is 116 characters, as
+  headings there run to one line.

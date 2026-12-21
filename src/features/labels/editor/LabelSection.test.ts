@@ -142,7 +142,7 @@ describe('the Label section’s controls', () => {
       '<p id="stop-label-background-value" class="cds--form__helper-text rp-as-route">As route: White #FFFFFF</p>',
     );
     for (const id of ['stop-label-width', 'stop-label-across', 'stop-label-down', 'stop-label-opacity']) {
-      expect(input(html, id)).toContain(` aria-describedby="${id}-help"`);
+      expect(input(html, id)).toContain(` aria-describedby="${id}-value ${id}-help"`);
       expect(html).toContain(`<p id="${id}-help" class="cds--form__helper-text">As route</p>`);
     }
     // Label, size, and four sliders say it alone; the two colours in their value lines.

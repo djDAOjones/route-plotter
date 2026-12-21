@@ -8,12 +8,13 @@ import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
-import { newLine, newPoint, newScene, type IdSource, type Route } from '../../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newScene, type IdSource, type Route } from '../../core/model/scene';
 import { EDITOR_SECTIONS } from '../../features/catalogue.editor';
 import type { Announce } from '../kit/announce';
 import {
   createChoice,
   createColour,
+  createToggle,
   fieldRefusal,
   MIXED,
   NOT_A_COLOUR,
@@ -23,13 +24,14 @@ import {
   refusalShown,
   refusalUnder,
 } from '../kit/choices';
+import { setLinesHidden, splitLine } from '../canvas/commands';
 import { createNumberField, editOfOne } from '../kit/controls';
 import type { Around } from '../kit/handFocus';
 import { pressReset } from '../kit/ResetToRoute';
 import { withinRange } from '../kit/stopControls';
 import { setPointSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
-import { stopFittedOf, type StopFitted, type StopSection } from './stopSections';
+import { stopFittedOf, waysFrom, type StopFitted, type StopSection } from './stopSections';
 
 /** What the Marker section refuses a size outside its range with (DESIGN-289, section 1). */
 const SIZE_RANGE = 'A marker is 4 to 16 pixels.';
@@ -67,6 +69,8 @@ const MARKERS: StopSection | undefined = EDITOR_SECTIONS.stop.find((section) => 
 const markup = (node: ReactNode) => renderToStaticMarkup(createElement(Fragment, null, node));
 const first = (fitted: StopFitted) => markup(MARKERS?.first(fitted));
 const more = (fitted: StopFitted) => markup(MARKERS?.more?.(fitted));
+/** Part of the line in place of Marker turns (MarkerSection.tsx's NO_TURN_YET; a panel's test imports no feature). */
+const NO_TURN_YET_WORDS = 'a dot does not turn, so there is no turn to set yet';
 const controls = (html: string) =>
   [...html.matchAll(/<(?:button|fieldset|input|select)\b[^>]*?\sid="([^"]+)"/g)].map((found) => found[1]);
 const at = (ids: readonly string[], n: number): string => ids[n] ?? '';
@@ -113,33 +117,68 @@ describe('the Marker section, no stop chosen (the route’s own values)', () => 
 });
 
 describe('the Marker section over stops', () => {
-  it('a new route’s stop: each control faint with "As route", no Reset; turns Fixed, so no angle', () => {
+  it('a new route’s stop: each control faint with "As route", no Reset; a Dot, so no turns or angle', () => {
     const { store, route, ids } = routeOf();
     const fitted = stopFittedOf(store, route, [at(ids, 1)]);
     expect(first(fitted)).toContain('As route: Vermillion #D55E00');
     const html = more(fitted);
-    expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-rotation']);
+    expect(controls(html)).toEqual(['stop-marker-size']);
     expect(html).toContain('<div class="cds--form-item rp-number-field rp-as-route cds--text-input-wrapper">');
     expect(html).toContain(
       '<div id="stop-marker-size-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
     );
-    expect(html).toContain(
-      '<div id="stop-marker-rotation-helper-text" class="cds--form__helper-text" dir="auto">As route</div>',
-    );
     expect(html).not.toContain('Reset to route');
+    // Wish CORE-12.43: turns only while the marker is a picture, the one marker the drawing turns, and (Codex round 1
+    // of CORE-19) only while the preview draws that picture: until then a line says why there is no turn to set.
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
+    expect(fitted.picturesDrawn).toBe(false);
+    expect(controls(more(fitted))).toEqual(['stop-marker-size', 'stop-marker-picture']);
+    expect(more(fitted)).toContain(NO_TURN_YET_WORDS);
+    const drawn = { ...fitted, picturesDrawn: true };
+    expect(controls(more(drawn))).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
+    expect(more(drawn)).not.toContain(NO_TURN_YET_WORDS);
   });
 
-  it('the angle while the picture turns with the route, in degrees, with Reset for the stop’s own turn', () => {
+  // Wish CORE-12.44 (the owner: "Yes, start it next (Recommended)"): the route has no turns or angle of its own, so
+  // these two say no "As route" and offer no Reset to route, which would do nothing; they show what the drawing uses.
+  it('Marker turns and Marker angle show their real value: Fixed and 0° when empty, no "As route", no Reset', () => {
     const { store, route, ids } = routeOf();
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
+    // As the preview will once it draws a marker's own picture (wish CORE-13.4).
+    const fitted = { ...stopFittedOf(store, route, [at(ids, 1)]), picturesDrawn: true };
+    // Marker turns and the angle under it, the last of Marker's More; Marker picture before them keeps "As route".
+    const turnsPart = (html: string) =>
+      html.slice(html.lastIndexOf('<div class="stop-panel__control">', html.indexOf('id="stop-marker-rotation"')));
+    let html = more(fitted);
+    expect(controls(html)).toEqual(['stop-marker-size', 'stop-marker-picture', 'stop-marker-rotation']);
+    expect(turnsPart(html)).toContain('<option class="cds--select-option" value="fixed" selected="">Fixed</option>');
+    expect(turnsPart(html)).not.toContain('As route');
+    expect(turnsPart(html)).not.toContain('rp-as-route');
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerRotation', 'auto'));
-    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', 45));
-    const html = more(stopFittedOf(store, route, [at(ids, 1)]));
+    html = more(fitted);
     expect(controls(html)).toEqual([
       'stop-marker-size',
+      'stop-marker-picture',
       'stop-marker-rotation',
-      'stop-marker-rotation-reset',
       'stop-marker-turn',
-      'stop-marker-turn-reset',
+    ]);
+    expect(/<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0]).toContain(' aria-valuetext="0°"');
+    expect(turnsPart(html)).not.toContain('As route');
+    expect(turnsPart(html)).not.toContain('rp-as-route');
+    expect(turnsPart(html)).not.toContain('Reset to route');
+  });
+
+  it('the angle while the picture turns with the route, in degrees; no Reset for the stop’s own turn', () => {
+    const { store, route, ids } = routeOf();
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerStyle', 'custom'));
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerRotation', 'auto'));
+    store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', 45));
+    const html = more({ ...stopFittedOf(store, route, [at(ids, 1)]), picturesDrawn: true });
+    expect(controls(html)).toEqual([
+      'stop-marker-size',
+      'stop-marker-picture',
+      'stop-marker-rotation',
+      'stop-marker-turn',
     ]);
     const input = /<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0] ?? '';
     expect(input).toContain(' min="-180" max="180" step="1"');
@@ -150,18 +189,19 @@ describe('the Marker section over stops', () => {
   it('a slider over stops that differ rests at the first stop’s value, "Mixed" its value text and line', () => {
     const { store, route, ids } = routeOf();
     const both = [at(ids, 0), at(ids, 1)];
+    store.dispatch(setPointSetting(route, both, 'markerStyle', 'custom'));
     store.dispatch(setPointSetting(route, both, 'markerRotation', 'auto'));
     store.dispatch(setPointSetting(route, [at(ids, 0)], 'markerTurn', 30));
     store.dispatch(setPointSetting(route, [at(ids, 1)], 'markerTurn', -45));
-    const fitted = stopFittedOf(store, route, both);
+    const fitted = { ...stopFittedOf(store, route, both), picturesDrawn: true };
     expect([fitted.markers.turn?.read(), fitted.markers.turnFirst?.()]).toEqual([undefined, 30]);
     const html = more(fitted);
     const input = /<input id="stop-marker-turn"[^>]*>/.exec(html)?.[0] ?? '';
     expect(input).toContain(' value="30"');
     expect(input).toContain(` aria-valuetext="${MIXED}"`);
-    expect(input).toContain(' aria-describedby="stop-marker-turn-help"');
+    expect(input).toContain(' aria-describedby="stop-marker-turn-value stop-marker-turn-help"');
     expect(html).toContain(`<p id="stop-marker-turn-help" class="cds--form__helper-text">${MIXED}</p>`);
-    expect(html).toContain('id="stop-marker-turn-reset"');
+    expect(html).not.toContain('id="stop-marker-turn-reset"');
     // A move sets every stop as one step.
     const turn = fitted.markers.turn;
     if (turn === null) throw new Error('stops have a turn');
@@ -415,5 +455,100 @@ describe('the Label section over stops', () => {
     field.type('48');
     expect(field.commit()).toEqual({ ok: true, changed: true });
     expect(routeIn(store).points.map((point) => point.labelSize)).toEqual([null, 48]);
+  });
+});
+
+describe('a stop’s lines out, one switch each (CORE-13.8, D308)', () => {
+  /**
+   * Stop 1 (a) runs through two bends (p, q) to Stop 4 (c), and both ways to Stop 5 (d); from d one line runs on to a
+   * bend at a dead end (Bend 6, e). The points list's rows: a, p, q, c, d, e.
+   */
+  function branched() {
+    const nextId = counter('ways');
+    const scene = newScene(nextId);
+    const [held] = scene.routes;
+    if (held === undefined) throw new Error('a new scene holds a route');
+    const kinds = { a: 'stop', p: 'bend', q: 'bend', c: 'stop', d: 'stop', e: 'bend' } as const;
+    const points = Object.entries(kinds).map(
+      ([name, kind], i) => [name, newPoint(nextId, { x: 0.1 * (i + 1), y: 0.5, kind })] as const,
+    );
+    const id = (name: string) => points.find(([each]) => each === name)?.[1].id ?? '';
+    const line = (from: string, to: string) => ({ ...newLine(nextId, id(from), id(to)), id: `${from}${to}` });
+    const twoWay = { ...line('a', 'd'), direction: 'both ways' as const };
+    const lines = [line('a', 'p'), line('p', 'q'), line('q', 'c'), twoWay, line('d', 'e')];
+    const route = { ...held, points: points.map(([, point]) => point), lines, leadStart: id('a') };
+    const project: Project = { scene: { ...scene, routes: [route] }, images: [] };
+    return { store: createStore({ project, nextId: counter('new') }), route: route.id, id };
+  }
+  const LINES: StopSection | undefined = EDITOR_SECTIONS.stop.find((section) => section.id === 'lines');
+  const ways = (fitted: StopFitted) => fitted.lines?.read().map(({ id, name }) => [id, name]);
+
+  it('each way out of a stop, through its bends up to the next stop, or to a bend where it ends', () => {
+    const { store, id } = branched();
+    expect(waysFrom(routeIn(store), id('a'))).toEqual([
+      { lineIds: ['ap', 'pq', 'qc'], to: id('c') },
+      { lineIds: ['ad'], to: id('d') },
+    ]);
+    expect(waysFrom(routeIn(store), id('d'))).toEqual([
+      { lineIds: ['ad'], to: id('a') },
+      { lineIds: ['de'], to: id('e') },
+    ]);
+    expect(waysFrom(routeIn(store), id('c'))).toEqual([]);
+  });
+
+  it('named for the point each reaches, as the points list names it, with one stop chosen; none otherwise', () => {
+    const { store, route, id } = branched();
+    expect(ways(stopFittedOf(store, route, [id('a')]))).toEqual([
+      ['stop-line-1', 'Line to Stop 4'],
+      ['stop-line-2', 'Line to Stop 5'],
+    ]);
+    expect(ways(stopFittedOf(store, route, [id('d')]))).toEqual([
+      ['stop-line-1', 'Line to Stop 1'],
+      ['stop-line-2', 'Line to Bend 6'],
+    ]);
+    expect(ways(stopFittedOf(store, route, [id('c')]))).toEqual([]);
+    expect(stopFittedOf(store, route, []).lines).toBeNull();
+    expect(stopFittedOf(store, route, [id('a'), id('d')]).lines).toBeNull();
+  });
+
+  it('a switch over each way: on while it shows, "Mixed" while they differ, a press setting all as one step', () => {
+    const { store, route, id } = branched();
+    const fitted = stopFittedOf(store, route, [id('a')]);
+    const drawn = () => markup(LINES?.first(fitted));
+    const colours = () => routeIn(store).lines.map((line) => line.colour);
+    expect(drawn()).toMatch(/<button[^>]*id="stop-line-1"[^>]*role="switch"[^>]*aria-checked="true"/);
+    expect(drawn()).toContain('Line to Stop 4');
+    const [through] = fitted.lines?.read() ?? [];
+    if (through === undefined) throw new Error('a way');
+    // On, a press hides the way's three lines, one step; off, the switch reads so.
+    expect(createToggle(through.setting).set(false)).toEqual({ ok: true, changed: true });
+    const hidden = [HIDDEN_LINE, HIDDEN_LINE, HIDDEN_LINE, null, null];
+    expect([colours(), store.getState().undo]).toEqual([hidden, 'Hide line']);
+    expect(drawn()).toMatch(/<button[^>]*id="stop-line-1"[^>]*aria-checked="false"/);
+    store.undo();
+    // A mix reads "Mixed" and draws off, so a press shows them all, one step.
+    store.dispatch(setLinesHidden(route, ['pq'], true));
+    expect(drawn()).toContain(MIXED);
+    expect(drawn()).toMatch(/<button[^>]*id="stop-line-1"[^>]*aria-checked="false"/);
+    expect(createToggle(through.setting).set(true)).toEqual({ ok: true, changed: true });
+    expect([colours(), store.getState().undo]).toEqual([[null, null, null, null, null], 'Show line']);
+    store.undo();
+    expect(colours()).toEqual([null, HIDDEN_LINE, null, null, null]);
+  });
+
+  it('read live: the same list and settings while the ways stay the same; a way an edit changes is read again', () => {
+    const { store, route, id } = branched();
+    const lines = stopFittedOf(store, route, [id('a')]).lines;
+    const before = lines?.read();
+    store.dispatch(setLinesHidden(route, ['ad'], true));
+    expect(lines?.read()).toBe(before);
+    // A bend put into the two-way line: that way now runs through it, its switch over both its lines.
+    store.dispatch(splitLine(route, 'ad', { x: 0.5, y: 0.8, kind: 'bend' }));
+    const after = lines?.read();
+    expect(after).not.toBe(before);
+    expect(after?.map(({ name }) => name)).toEqual(['Line to Stop 4', 'Line to Stop 6']);
+    expect(after?.[0]?.setting).toBe(before?.[0]?.setting);
+    expect(after?.[1]?.setting.read()).toBe(false);
+    expect(waysFrom(routeIn(store), id('a'))[1]?.lineIds).toHaveLength(2);
   });
 });

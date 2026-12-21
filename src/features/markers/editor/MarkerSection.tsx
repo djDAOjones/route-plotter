@@ -5,21 +5,29 @@
 //   colour offers "Line’s colour" first (the route's `colourFrom`, CORE-12.A67, the head colour's pattern); over stops
 //   the Okabe-Ito eight alone.
 // - More stop settings (`MarkerMore`): Marker shows (no stop chosen only: the route's alone), Marker size, Marker
-//   picture (while the marker is your own picture), Marker turns (stops only) and Marker angle (stops only, while the
-//   picture turns with the route: the model reads the turn only then, look.ts and draw/markers.ts `turnOf`).
+//   picture (while the marker is your own picture), Marker turns (stops only, while the marker is your own picture:
+//   the drawing turns only a picture, draw/markers.ts; wish CORE-12.43) and Marker angle (the same, and while the
+//   picture turns with the route: the model reads the turn only then, look.ts and draw/markers.ts `turnOf`). Over
+//   stops whose marker styles differ, neither picture nor turns shows, as no one marker is shown.
+// - Marker turns and Marker angle only while the preview draws a marker's own picture (`picturesDrawn`, Codex round 1
+//   of CORE-19): until it hands its pictures in (wish CORE-13.4) it draws that marker as a dot, which never turns, so
+//   in their place over a picture stop a line says why there is no turn to set (CORE-19.A18).
 // - Over stops, every control says "As route" and is drawn faint while the stops show the route's value (a colour,
 //   "As route: Vermillion #D55E00" or "As route: Line’s colour"), and has Reset to route under it while they hold their
 //   own value or a mix (the kit's stopControls.tsx). With no stop chosen, the settings are the route's own: neither.
+//   Marker turns and Marker angle never: the route has neither, so they show the value the drawing uses (Fixed and 0°
+//   where a stop holds none, stopLooks.ts), and a Reset would change nothing the author sees (wish CORE-12.44).
 // - "Your own picture" is listed only while it is the marker shown, since no command adds a picture yet (as the
 //   Lead section's head): a marker that came with its picture keeps its word, and no one picks one that has none. The
 //   pictures have no names, so each is called by its place among the project's pictures ("Picture 1").
 // - A marker size outside 4 to 16 pixels is refused in the design's words before the store is asked, never clamped.
-// - As Marker picture or Marker angle goes while it has focus, focus goes to the choice that took it away.
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+// - As Marker picture, Marker turns or Marker angle goes while it has focus, focus goes to the choice that took it
+//   away.
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { MARKER_SETTINGS } from '../../../core/config/settings';
 import { FOLLOW, NOT_AVAILABLE, type Swatch } from '../../../editor/kit/choices';
 import type { Begun, Setting } from '../../../editor/kit/controls';
-import { handFocusOn } from '../../../editor/kit/handFocus';
+import { HandsBack } from '../../../editor/kit/HandsBack';
 import { SettingChoice } from '../../../editor/kit/SettingChoice';
 import { SettingColour } from '../../../editor/kit/SettingColour';
 import { SettingField } from '../../../editor/kit/SettingField';
@@ -56,6 +64,8 @@ export interface MarkerSectionProps {
   readonly lineColour: Setting<string>;
   /** The project's pictures' ids, in saved order. */
   readonly pictures: { read(): readonly string[]; subscribe(listener: () => void): () => void };
+  /** Whether the preview draws a marker's own picture; while it does not, Marker turns and Marker angle are not. */
+  readonly picturesDrawn: boolean;
 }
 
 /** The words shown for each marker style a user can pick, in the declaration's order: all but your own picture. */
@@ -83,6 +93,10 @@ const APPEARANCE_CHOICES = [
   { value: 'at arrival', text: 'At arrival' },
   { value: 'never', text: 'Never' },
 ] as const satisfies readonly { readonly value: Appearance; readonly text: string }[];
+
+/** What stands in place of Marker turns over a picture stop while the preview draws that picture as a dot. */
+export const NO_TURN_YET =
+  'The preview shows your own picture as a dot for now, and a dot does not turn, so there is no turn to set yet.';
 
 /** The words shown for how a stop's picture turns. */
 const ROTATION_CHOICES = [
@@ -183,22 +197,6 @@ function Owned({ children }: { readonly children: ReactNode }) {
   return <div className="stop-panel__control">{children}</div>;
 }
 
-/** Controls shown only while another allows it; as they go, focus held in them is handed to the control `to`. */
-function HandsBack({ to, children }: { readonly to: string; readonly children: ReactNode }) {
-  const around = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const held = around.current;
-    return () => {
-      handFocusOn(held, to);
-    };
-  }, [to]);
-  return (
-    <div ref={around} className="stop-panel__control">
-      {children}
-    </div>
-  );
-}
-
 const STYLE_ID = 'stop-marker-style';
 const COLOUR_ID = 'stop-marker-colour';
 const ROTATION_ID = 'stop-marker-rotation';
@@ -295,7 +293,10 @@ function MarkerPicture({
   );
 }
 
-/** Marker angle, a slider in whole degrees; while the stops differ it rests at the first stop's turn. */
+/**
+ * Marker angle, a slider in whole degrees; while the stops differ it rests at the first stop's turn. The route has no
+ * angle, so it shows the stops' real one (0° where empty) with no "As route" and no Reset to route (wish CORE-12.44).
+ */
 function MarkerAngle({
   setting,
   first,
@@ -303,29 +304,26 @@ function MarkerAngle({
   readonly setting: StopOrRoute<number>;
   readonly first: (() => number | undefined) | null;
 }) {
-  const whose = useWhose(setting);
-  const id = 'stop-marker-turn';
-  const label = 'Marker angle';
   const range = { min: -180, max: 180 };
   return (
-    <>
-      <SettingSlider
-        id={id}
-        labelText={label}
-        setting={setting}
-        min={range.min}
-        max={range.max}
-        step={1}
-        readout={(value, end) => degreesWords(end === 'start' ? range.min : end === 'end' ? range.max : value)}
-        {...(first === null ? {} : { mixedAt: first })}
-        {...asRouteOf(whose)}
-      />
-      <StopReset controlId={id} labelText={label} setting={setting} />
-    </>
+    <SettingSlider
+      id="stop-marker-turn"
+      labelText="Marker angle"
+      setting={setting}
+      min={range.min}
+      max={range.max}
+      step={1}
+      readout={(value, end) => degreesWords(end === 'start' ? range.min : end === 'end' ? range.max : value)}
+      {...(first === null ? {} : { mixedAt: first })}
+    />
   );
 }
 
-/** Marker turns, and the angle while the picture turns with the route (stops only). */
+/**
+ * Marker turns, and the angle while the picture turns with the route (stops only, while the marker is a picture). The
+ * route has no turns, so it shows the stops' real choice (Fixed where empty) with no "As route" and no Reset to route
+ * (wish CORE-12.44).
+ */
 function MarkerTurns({
   rotation,
   turn,
@@ -336,22 +334,13 @@ function MarkerTurns({
   readonly first: (() => number | undefined) | null;
 }) {
   const turns = useHeld(rotation) === 'auto';
-  const whose = useWhose(rotation);
-  const label = 'Marker turns';
   return (
     <>
-      <Owned>
-        <SettingChoice
-          id={ROTATION_ID}
-          labelText={label}
-          setting={rotation}
-          choices={ROTATION_CHOICES}
-          {...asRouteOf(whose)}
-        />
-        <StopReset controlId={ROTATION_ID} labelText={label} setting={rotation} />
-      </Owned>
+      <HandsBack to={STYLE_ID}>
+        <SettingChoice id={ROTATION_ID} labelText="Marker turns" setting={rotation} choices={ROTATION_CHOICES} />
+      </HandsBack>
       {turns ? (
-        <HandsBack to={ROTATION_ID}>
+        <HandsBack to={ROTATION_ID} orElse={STYLE_ID}>
           <MarkerAngle setting={turn} first={first} />
         </HandsBack>
       ) : null}
@@ -360,7 +349,7 @@ function MarkerTurns({
 }
 
 /** The Marker section's part of More stop settings, in reading order. */
-export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
+export function MarkerMore({ settings, stops, pictures, picturesDrawn }: MarkerSectionProps) {
   const custom = useHeld(settings.style) === 'custom';
   return (
     <>
@@ -371,8 +360,10 @@ export function MarkerMore({ settings, stops, pictures }: MarkerSectionProps) {
           <MarkerPicture setting={settings.picture} stops={stops} pictures={pictures} />
         </HandsBack>
       ) : null}
-      {settings.rotation === null || settings.turn === null ? null : (
+      {!custom || settings.rotation === null || settings.turn === null ? null : picturesDrawn ? (
         <MarkerTurns rotation={settings.rotation} turn={settings.turn} first={settings.turnFirst} />
+      ) : (
+        <p className="stop-panel__line">{NO_TURN_YET}</p>
       )}
     </>
   );

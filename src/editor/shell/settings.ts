@@ -12,7 +12,8 @@
 // control over `colourFrom` and `colour` (`markerColourSetting`, on the head colour's pattern).
 import type { Project } from '../../adapters/io/format';
 import { LIMITS } from '../../core/config/limits';
-import type { Route, Scene } from '../../core/model/scene';
+import { HIDDEN_LINE, type Route, type Scene } from '../../core/model/scene';
+import { setLinesHidden } from '../canvas/commands';
 import { FOLLOW } from '../kit/choices';
 import type { Begun, Result, Setting } from '../kit/controls';
 import {
@@ -176,6 +177,45 @@ export function headColourSetting(store: Store, routeId: string): Setting<string
       return inTurn(colour.label, setRouteSetting(routeId, 'lead', 'headColourFrom', 'own'), colour);
     },
   );
+}
+
+/**
+ * Whether the lines `lineIds` of the route `routeId` show, as one switch (CORE-13.8, D308; the stop panel's "Line to
+ * …"): on while every one shows, off while every one is hidden (its own colour `none`), none while they differ
+ * (`mixed`). A press sets them all as one undo step named for what it does, "Hide line" or "Show line", as the line's
+ * menu names it; so not `fitSetting`, which names a step after the value held. Nothing held while one is gone.
+ */
+export function lineShownSetting(store: Store, routeId: string, lineIds: readonly string[]): Setting<boolean> {
+  // Read once for each route the store holds (Codex round 1 of CORE-19): the route's lines looked through once, by
+  // id, not once for each line of the way; and a read of the same route, at every store notification, asks nothing.
+  let seen: { readonly route: Route | undefined; readonly shown: boolean[] | undefined } | null = null;
+  const shownIn = (project: Project): boolean[] | undefined => {
+    const route = project.scene.routes.find((each) => each.id === routeId);
+    if (seen !== null && seen.route === route) return seen.shown;
+    const colours = new Map(route?.lines.map((line) => [line.id, line.colour]));
+    const found = lineIds.map((lineId) => (colours.has(lineId) ? colours.get(lineId) !== HIDDEN_LINE : undefined));
+    const shown = found.length === 0 || found.includes(undefined) ? undefined : found.map((each) => each === true);
+    seen = { route, shown };
+    return shown;
+  };
+  const read = () => {
+    const shown = shownIn(store.getState().project);
+    return shown === undefined || shown.some((each) => each !== shown[0]) ? undefined : shown[0];
+  };
+  return {
+    read,
+    mixed: () => {
+      const shown = shownIn(store.getState().project);
+      return shown !== undefined && shown.some((each) => each !== shown[0]);
+    },
+    subscribe: (listener) => store.subscribe(listener),
+    begin: () => {
+      if (shownIn(store.getState().project) === undefined) return { ok: false, why: WORDS.missing };
+      // Named for a switch's press, which turns it from what it shows: from on, Hide; from off or a mix, Show.
+      const label = setLinesHidden(routeId, lineIds, read() === true).label;
+      return beginOn(store, label, (on: boolean) => setLinesHidden(routeId, lineIds, !on));
+    },
+  };
 }
 
 /**

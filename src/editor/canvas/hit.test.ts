@@ -18,7 +18,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ImageBounds } from '../../core/geometry/transform';
 import { imageToCanvas } from '../../core/geometry/transform';
-import { newLine, newPoint, newRoute, type IdSource, type Route } from '../../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newRoute, type IdSource, type Route } from '../../core/model/scene';
 import { routeShape } from '../../core/timing/shape';
 import { composeTimeline } from '../../core/timing/timeline';
 import { pointAt } from '../../core/geometry/path';
@@ -243,6 +243,14 @@ describe('a line under the pointer', () => {
     expect(hitTest({ x: 300, y: 400 - LINE_HIT_RADIUS - 0.5 }, BOUNDS, [edited(made)])).toBeNull();
     // Beyond its end, measured to the end itself (clamped), not to the line carried on.
     expect(hitTest({ x: 906, y: 400 + 14 }, BOUNDS, [edited(made)])).toBeNull();
+  });
+
+  it('CORE-13.8: a hidden line, drawn as nothing, is still found by its shape, as the guide draws it', () => {
+    const made = straight();
+    const route = { ...made.route, lines: made.route.lines.map((each) => ({ ...each, colour: HIDDEN_LINE })) };
+    const hidden = { ...made, route, timeline: composeTimeline(route, ASPECT) };
+    const line = { kind: 'line', route: made.route.id, id: made.id('a>b') };
+    expect(hitTest({ x: 300, y: 400 }, BOUNDS, [edited(hidden)])).toEqual(line);
   });
 
   it('a line is measured by projection onto its spans, not to its nearest sample', () => {

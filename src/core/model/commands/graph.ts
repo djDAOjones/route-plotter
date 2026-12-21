@@ -6,7 +6,7 @@
 // other point, line, mark, key and order as it was; and an edit that changes nothing gives back the same route
 // object. Saved order is behaviour (the lead's walk follows `lines` in it), so a new point goes at the end of
 // `points` and a new line at the end of `lines`.
-import { newLine, newPoint, type IdSource, type Route } from '../scene';
+import { HIDDEN_LINE, newLine, newPoint, type IdSource, type Route } from '../scene';
 
 type Point = Route['points'][number];
 
@@ -96,6 +96,18 @@ export function setDirection(route: Route, lineId: string, direction: Line['dire
   if (line === undefined) return { refused: 'no-such-line', id: lineId };
   if (line.direction === direction) return route;
   return { ...route, lines: replaced(route.lines, lineId, (each) => ({ ...each, direction })) };
+}
+
+/**
+ * A line hidden, its own colour `none` (v3's "None", CORE-13.8, D308), or shown again, its own colour empty, so it
+ * draws in the route's as v3's did; a line already so is left as it is.
+ */
+export function setLineHidden(route: Route, lineId: string, hidden: boolean): Route | EditRefusal {
+  const line = route.lines.find((each) => each.id === lineId);
+  if (line === undefined) return { refused: 'no-such-line', id: lineId };
+  if ((line.colour === HIDDEN_LINE) === hidden) return route;
+  const colour = hidden ? HIDDEN_LINE : null;
+  return { ...route, lines: replaced(route.lines, lineId, (each) => ({ ...each, colour })) };
 }
 
 /**

@@ -25,6 +25,169 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
+**Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
+on opening without asking (CORE-19.A5), Show line brings a stretch back in the
+route's colour (A14), and a line past a fork at a bend is hidden by its
+right-click menu alone (A15). The owner reviews and accepts CORE-19.A1 to A17,
+GATE-07.A1 and GATE-08.A1, and the live decisions are archived down to the guide
+of 45.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+at 15:31 UTC on 18 Dec 2026, each card naming every assumption by number with a
+plain reading, word for word: to the three choices sub-chat 302 built and left
+to him, "Keep all three (Recommended)"; to CORE-19.A1 to A4 and A10 to A13,
+"Accept all eight (Recommended)"; to CORE-19.A6 to A9, A16, A17, GATE-07.A1 and
+GATE-08.A1, "Accept all eight (Recommended)"; and to archiving the oldest
+entries down to 45 when CORE-19 lands, "Archive oldest down to 45
+(Recommended)". The first answer settles wish CORE-19.1, the card's "asked
+first" branch, as not wanted now; the wish stands as written.
+`tools/archive.mjs` moves the oldest entries to the month's archive, verbatim.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-19.A1, CORE-19.A2, CORE-19.A3, CORE-19.A4, CORE-19.A5, CORE-19.A6, CORE-19.A7, CORE-19.A8, CORE-19.A9, CORE-19.A10, CORE-19.A11, CORE-19.A12, CORE-19.A13, CORE-19.A14, CORE-19.A15, CORE-19.A16, CORE-19.A17, GATE-07.A1, GATE-08.A1
+
+## 2026-12-18 — CORE-19 — The misleading controls made true, every slider's number, and Hide line
+**Decision:** CORE-19 is built on its branch: Marker turns and Marker angle show
+only on a picture stop, at their real value, with no "As route" or Reset, and
+only once the preview draws that picture (until then a line says why); Trail
+length ends at 80% and Tint at 60% either way, a saved value past them lowered
+silently on opening; every setting slider shows its number; and one stretch of
+line may be hidden, v3's "None", from the line's menu or the stop panel; because
+the owner answered "Yes, start it next (Recommended)", "Add it to CORE-19
+(Recommended)" and "Yes, add it that way (Recommended)". This is D333.
+**Rationale:** The owner's answers by card on 17 Dec 2026: at 17:03 UTC "Yes,
+start it next (Recommended)" for the controls and "Add it to CORE-19
+(Recommended)" for v3's "None"; at 17:46 UTC "Yes, add it that way
+(Recommended)" for where it is offered, the card naming "Hide line" and "Show
+line" in a line's right-click menu, a matching switch in the stop panel, and the
+head gone along a hidden stretch, as in v3. The controls' card said: "Saved work
+with a value past the new limit is lowered on opening, or you're asked first if
+it's not small." Lowering is built; asking first is not (CORE-19.A5, wish
+CORE-19.1). Ten commits, each test seen red first (the lane's
+STATUS-302-core-19.md): `46667fc` and `d8d2e9f` (Marker turns and angle),
+`bcfdd94` (open lowers, `src/adapters/io/lower.ts`), `cd534ab` (Trail length),
+`e0186ba` (Tint), `9027f3d` (the sliders' number, UI-06 B-06), `552ab24`
+(Codex's three test points from #268: DEF-88's journey gives the second stop
+other values and failed on a planted fault), `a3ab76f`, `55cd770` and `df4488e`
+(the hidden line: saved, drawn, the menu, the switch). Head colour and Marker
+colour change nothing: they are true of what is drawn, as no caller hands
+pictures in (`src/player/compose.ts` :234 takes none as empty; the preview hands
+none, `src/editor/shell/previewLogic.ts` :34-35), so a drone or own-picture head
+draws as a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and
+a picture marker as a dot in Marker colour
+(`src/features/markers/draw/markers.ts` :53, :94-99). Wishes CORE-12.8,
+CORE-12.10, CORE-12.25, CORE-12.43, CORE-12.44 and CORE-13.8 — retired — paid by
+this item; CORE-12.26 and CORE-12.42 — retired — carried to wish CORE-13.4,
+which looks at both again when pictures are drawn. On a fresh build of
+`df4488e`, two at once, the two slowest browser tests ran 54.0 s (orientation:
+pen-drawn) and 54.5 s (journey: route-order-by-pointer) of their 60 s; GATE-08's
+branch, not yet on main, files their split as its wish GATE-08.1. The owner's
+word to archive came on 18 Dec (the entry above) and the log stands at 45 live
+entries on this branch: wish GATE-07.4 — retired — paid by this item. Digest
+rules applied (AGENTS.md rule 8): house
+conventions, a persisted value's save and reload round-trip test (the hidden
+line's `none`, `src/adapters/io/save.test.ts`), serialisation assumptions
+documented (`src/adapters/io/format.ts`'s header), every import at the top, and
+120 characters for code, 80 for Markdown.
+**Assumption:** CORE-19.A1 — two or more stops chosen whose markers differ show
+no Marker picture, Marker turns or Marker angle, Marker picture's own rule —
+undo: show them for a mix with "Mixed"
+**Assumption:** CORE-19.A2 — a stop made your own picture with no picture chosen
+yet still shows Marker turns — undo: show it only once a picture is chosen
+**Assumption:** CORE-19.A3 — when Marker angle or Marker turns goes from the
+panel with focus in it, focus goes to Marker turns, else to Marker (a new
+optional `orElse` on the hand-back) — undo: hand focus to More's button
+**Assumption:** CORE-19.A4 — Marker turns and Marker angle offer no "As route"
+or Reset in any state, a stop's own value and a mix among them, so an author can
+no longer empty these two fields — undo: give back Reset for a stop's own value
+**Assumption:** CORE-19.A5 — lowering at open is always silent: the card's
+branch "you're asked first if it's not small" is not built (wish CORE-19.1) —
+undo: ask before lowering past a margin the owner names
+**Assumption:** CORE-19.A6 — the lowering table lowers each field to its own
+limit, so a later narrowing of those two ranges lowers silently too — undo: list
+each narrowing's value in the table
+**Assumption:** CORE-19.A7 — FORMAT_VERSION stays 2: the two ranges are lowered
+on reading, so every file that opened before still opens, and `none` is a new
+value of a field files already hold, refused by an older preview's colour check
+(`src/adapters/io/format.ts`'s header) — undo: raise it to 3 with a migration
+**Assumption:** CORE-19.A8 — TST-03.1 now walks a trail of 0.8 and expects an 8
+s fade, and still checks through the model that 1 and 4 draw the same comet —
+undo: walk 4 again
+**Assumption:** CORE-19.A9 — the drawing's own cap on the tint's cover at 60%
+(`TINT_COVER_MAX`) is kept, as `sceneModules.test.ts` feeds it 80 and -100
+directly — undo: take the cap out with that test
+**Assumption:** CORE-19.A10 — a slider's number is the words of its
+`aria-valuetext` ("Mixed" for a mix, nothing when it holds no value) — undo:
+show the bare number
+**Assumption:** CORE-19.A11 — the timeline shows no number
+(`valueShown={false}`), as its two ends show both times — undo: show it there
+too
+**Assumption:** CORE-19.A12 — a slider's label and number share one line that
+wraps, in the end labels' type and `--cds-text-primary` — undo: a line of its
+own under the label
+**Assumption:** CORE-19.A13 — a screen reader hears a slider's value twice, as
+its value and in its description, the lead's choice — undo: leave the number out
+of `aria-describedby`
+**Assumption:** CORE-19.A14 — a hidden line holds `none` as its own colour
+(`HIDDEN_LINE`), and Show line empties its own colour, back to the route's, as
+v3 did; hovered, a hidden line shows in the guide's look — undo: keep the colour
+it held before
+**Assumption:** CORE-19.A15 — a stop's way out runs through its bends to the
+next stop and ends at a bend with two or more other ways out or none, named for
+that bend ("Line to Bend 6"); lines past a fork at a bend have no switch — undo:
+a switch for each line past a fork
+**Assumption:** CORE-19.A16 — the switches stand after Pause in the stop panel's
+first view, ids `stop-line-N`, their help "Off hides this stretch of line and
+the lead along it. The lead keeps its timing." — undo: move them into More
+**Assumption:** CORE-19.A17 — a press naming a line that is gone is refused
+whole, nothing hidden — undo: hide the lines still there
+Codex's round 1 on #275 (verdict revise; the lane's CODEX-CORE-19-round-1.md),
+mended by sub-chat 307: a "Line to …" switch named for a long stop pushed past a
+320 CSS px window (1.4.10), so the kit's switch (`switchLook.css`) now holds its
+cell at most the panel's width and wraps its label, the a11y state
+`stop-panel-line-long` proving it under each adaptation; and the preview, which
+hands in no pictures, draws a picture marker as a dot, so Fixed at 0° and With
+the route at 90° drew alike (`markersModule.test.ts`), and Marker turns and
+Marker angle now wait for wish CORE-13.4 (`stopSections.ts` `PICTURES_DRAWN`),
+which makes criterion 1 and wish CORE-12.43's retirement true. Its named limits:
+a way's switch read the route's lines once for each of its lines at every store
+notification (1.4 to 2.1 s at 5,000 points), now once for each route held;
+`LineWay` and `Watched` are declared once, in the kit's `controls.ts`; an Undo
+that takes a focused switch away hands focus to the first switch left, else
+Pause; the mixed-style test passes a real mix; and the changed lines keep to 120
+characters.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1.
+`lowerPastLimits` (`src/adapters/io/lower.ts`) is one concept, a saved value
+brought inside a narrowed range; it changes for one reason, a range narrowed;
+its contract is its header's table; its one consumer is `judge()`, which files
+and sessions both reach. `lineShownSetting` is one concept, whether a way's
+lines show, as one switch; one reason, how a hidden line is held
+(`HIDDEN_LINE`); its contract is the kit's `Setting`; its one consumer is the
+stop panel's fitting. `waysFrom` with `linesOf` is the stop's ways out and their
+names, read live, for that same consumer. `HandsBack` (the kit) and `LineWay`
+and `Watched` (`controls.ts`) stand on reuse: each has two consumers, the Marker
+section and the line's, which may not reach each other (the boundaries' rule 4).
+Each is tested without the page, is smaller than what it hides, takes no flag
+and is named for what it does; none replaces a copy elsewhere but the two it
+joins.
+**Assumption:** CORE-19.A18 — while the preview draws a picture marker as a
+dot, Marker turns and Marker angle show on no stop, a picture stop's More
+showing the line "The preview shows your own picture as a dot for now, and a
+dot does not turn, so there is no turn to set yet." in their place; A2's case
+(your own picture, none chosen) is one of these — undo: show them, disabled,
+with those words
+**Assumption:** CORE-19.A19 — as an Undo takes a focused "Line to …" switch
+away, focus goes to the first switch left, else to Pause — undo: hand it to
+More stop settings
+**Assumption:** CORE-19.A20 — a switch's words "On" and "Off" stand at the
+foot of its cell, so a wrapped label carries them down with the track; Carbon's
+track row is laid as a block, not on a line of its label, so the track's foot is
+the cell's foot and the words stay on the track's line, 8 px from it, as before;
+the switch is 2 px shorter, the line's gap under the track gone — undo: place
+the words by the label's measured height
+**Supersedes:** none
+**Deferred:** CORE-19
+
 ## 2026-12-18 — CORE-08 — Stage 2, the export job: a frozen copy of the scene into video frames, nothing on the page
 **Decision:** `src/editor/export/exportJob.ts` reads the store's project once,
 rounds an odd side down to even and says so, measures the length by `contentEnd`
@@ -1274,47 +1437,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** Before round 9, the drive ran one extra read-only Codex check of stage 1, outside the landing tool's count, asking for every finding, and fixes what it found; the drive's extra checks run on gpt-6.2-sol, which found more.
 **Rationale:** The owner, about 15:10 UTC, 7 Dec 2026, in an outside chat: "ask codex for every finding, not just the top few"; then in the drive chat: "make it astra not sol", then "actually, try both and use sol in future if it works better, otherwise astra" (lane: JOE-ANSWERS-2026-12-07-1510-codex-every-finding.md, JOE-ANSWERS-2026-12-07-codex-model.md). The landing tool's brief, its own and a floor file, is unchanged; the extra check sent that brief with "List every finding you can find, not only the most serious few" through `codex exec` read-only, `< /dev/null`, on bfd7de7 (tree 9b2cd70), once on each model. gpt-6.2-sol found eight, gpt-6-astra five; sol's took in astra's but one (astra's first), so sol is kept. Fixed in `src/editor/lists/`, with unit tests and journeys: (1) a still press released over Help, opened by its key, chose the route behind it; a still press now chooses only where its own row is under the pointer, as a drag already drops only where the list is (route-press-under-help, WCAG 2.5.2); (2) a Shift run with no anchor of the list's own (a stop chosen on the preview, a Ctrl or Command choice, a reopened project) ran from the selection's last point and kept the rest, so it only grew; where no anchor fits the opening, route and selection, the selection's last point becomes the anchor, the rest kept beside the run, so Shift the other way shrinks it (points-select-by-keys; lists.test.ts, astra's two cases included); (3) F2 on another stop replaced an unsaved rename; it now keeps the draft, returns to its field and says "Finish renaming Stop N first: Enter saves it; Escape or Cancel rename leaves it as it was", and a 48 px "Cancel rename" button closes the field where no Escape key is (stop-rename, WCAG 2.1.1, 2.5.5); (4) an Undo of Add point or Add route, focus on the row it made, left focus on the page; when the focused row or field goes, focus goes to Add point or Add route, a frame on, after the lists' own focus moves, since acting at once let a Tab land between the two in CI's Linux run at 4b3749a and Add point's own move then pulled focus back (add-point-focus, add-route-focus, WCAG 2.4.3); (5) the drawing-order words now say a route is drawn first, under the rest, in each layer, since the composer draws layer by layer; (6) P09's record said Escape abandons a route press, which CORE-12.A5 ruled out; it now says a release outside the list does; (7) lines over 120 characters wrapped, and ListsProps and Press have doc comments; astra's first: (8) the points list read the whole store, redrawn every playback frame, and found each point's mark by a search of the selection; it reads only the project and the selection, with a set. Sol's sixth, that the record named CI only at 48a2d67 and 11 warnings: the close's Verify gives 12 warnings in a clean checkout (11 with dist/player built) and leaves CI to the head that lands. Each new journey step failed on a build of the lists at bfd7de7 with the new journeys: the Shift run read both stops chosen; F2 on Stop 2 left its field empty and announced "Stop renamed"; no "Cancel rename" was met; after each Undo focus was on the page; the still press chose Route 2 behind Help. Digest rules applied: WCAG 2.5.2, 2.4.3, 2.5.5, 2.1.1; house conventions (line length, doc comments).
 **Supersedes:** 2026-12-07 — CORE-12 — Stage 1's eighth review: no drop through a dialog, a Shift run from a fixed anchor, F2 again keeps the draft
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — Stage 1's eighth review: no drop through a dialog, a Shift run from a fixed anchor, F2 again keeps the draft
-**Decision:** A route's drop counts only where the list itself is under the pointer; a Shift run always starts at the point last chosen without Shift; and F2 on the stop being renamed goes back to its field with the draft kept.
-**Rationale:** Codex (gpt-6.2-sol), round 8 of 9 on stage 1 (tree 99530e1), read-only, three findings, fixed in `src/editor/lists/` with unit tests and browser checks: (1) the captured row heard a release over Help's dialog, opened by its key during a drag, and the drop read only the list's box, so a route moved behind the modal; the drop now also asks the page what the pointer is over (route-order-by-pointer's step 13); (2) Shift ran from the point picked last, so Shift+End then Shift+Up kept the whole run; an anchor set by a choice without Shift, kept by one with it, with what was chosen beside it, now starts every run (points-select-by-keys, and the lists' unit tests); (3) F2 again set the draft back to the saved label, and the field, the same one, took no focus; it now focuses the field (stop-rename). A run of the three journeys on a build without the fixes failed each at its new step: Shift+Up read both stops chosen; the release under Help moved the route, so the journey ran out of time waiting for "Route not moved"; and Escape after F2 again went to the shell, the field not focused, and cleared the route.
-**Supersedes:** 2026-12-06 — CORE-12 — Stage 1's seventh review: any change to the project gives up a held route press; a click no pointer made is never owed
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — The owner's answer is merged by the drive on his word, the notice record's rounds having been spent by the park
-**Decision:** The owner's two further checks of stage 1 stand, nine rounds of its second check in all; his answer (PR #232) was squash-merged by the drive on his word, because the landing tool could not land it.
-**Rationale:** `node tools/land.mjs land CORE-12 --notice` stopped at once (exit 4): "7 rounds of the second check have ended without an approval of CORE-12's notice". The tool counts a notice's seven rounds over the item's whole notice record, and the park had spent them; removing the record, as it says, would also drop the park's landing and refuse the answer. Asked, the owner said "you squash if possible, or I will". The drive merged #232 at its checked head c29fd06 (`--match-head-commit`, both test-and-build runs and pm-skills/landing green), with the pull request's own title and body, as 356f7bf, whose message carries `Further checks: 2`. The tool's check then took the merged answer for a new park, the drive's state still holding CORE-12 parked, so on his word "Yes, add it (Recommended)" the drive wrote the record's landed entry for 356f7bf with its grant of two by hand (6b56f38 on refs/pm-skills/notice/CORE-12), as the tool's cleanup would have.
-**Supersedes:** 2026-12-07 — CORE-12 — The owner grants stage 1 two further checks, and the landing tool lands his answer
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — The owner grants stage 1 two further checks, and the landing tool lands his answer
-**Decision:** The owner answers CORE-12's park with two further checks of stage 1, nine rounds of its second check in all, and the landing tool lands this answer notice on its own check rather than his hand.
-**Rationale:** The parking notice landed on main as 74d324d (PR #231, squash-merged by the owner at 11:20 UTC, 7 Dec 2026). The landing tool's record did not know that head, which it had never attempted, so on his word "Repair the record" the drive added the record's landed entry for 74d324d by hand (b5702ea on refs/pm-skills/notice/CORE-12). Asked the park's question in the drive chat, he answered "Grant two more checks", kept verbatim in the lane's questions.md with the notice's commit. Asked who merges this answer, which the entry below made his, he chose "Tool lands it (Recommended)". Stage 1's work on core-12/stage-1 then goes to the landing tool again and lands only if the second check approves the head it reviews.
-**Supersedes:** 2026-12-07 — CORE-12 — The owner merges CORE-12's parking notice by hand; his answer to the park is asked once it is on main
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — The owner merges CORE-12's parking notice by hand; his answer to the park is asked once it is on main
-**Decision:** The owner merges CORE-12's parking notice (PR #231) himself, after seven rounds of the notice's own second check ended without an approval; TRIAL-01's grant is unchanged.
-**Rationale:** TRIAL-01's grant of 2026-12-06 covers finished stages and closed items and reserves a record-only change to an open item to the owner, so the notice's first check asked for his authority. At about 01:50 UTC, 7 Dec 2026, by question card in the outside chat, he chose "Drive merges it (Recommended)", for this notice alone. The landing tool then ran the notice's second check (Codex gpt-6.2-sol) to its seventh round, each round asking for record fixes and none faulting the park, and stopped (exit 4), so it could not carry out his word. At about 07:40 UTC, by a second card, he chose "Fix, then I merge (Recommended)": this entry and the item's Now take round 7's two findings, and he merges #231 by hand on GitHub. Both answers are kept in the lane (JOE-ANSWERS-2026-12-07-0150-merge-231.md, JOE-ANSWERS-2026-12-07-0740-231-fix-then-joe-merges.md). Neither answers the park's own question, grant further checks, change the item or drop it: by the drive's step 6, that is asked of him once this notice is on main, and his answer is checked at source against its commit there. If he grants further checks, an answer notice on park/core-12, cut from main, quotes him and carries `Further checks: <n>`, and is his to merge; stage 1's work on core-12/stage-1 then goes to the landing tool again and lands only if the second check approves the head it reviews.
-**Supersedes:** none
-**Deferred:** CORE-12
-
-## 2026-12-06 — CORE-12 — Stage 1 in CI: a route row starts no text drag, and the swipe check uses the fingers' touches
-**Decision:** A route row neither selects text nor starts the browser's drag, and the swipe keep sends CDP touch events, because CI's Linux run failed both keeps where macOS passed.
-**Rationale:** #222's CI was red from 62a4c36 (round 2) on, unseen until 6 Dec, since the landing tool holds the checks itself and passed the local gate. A probe in CI (c2155b3) read the shell's drop-cue keep on its move down: one pointerdown, two moves, then pointercancel and the capture lost, no cue. That is the browser's drag of a text selection the move up had left across the rows, cancelling the pointer and with it the route's drag; macOS's headless shell starts no such drag, so no run here showed it. Fix: `user-select: none` on route rows (`listLook.css`) and the row's `dragstart` cancelled (`Lists.tsx`); the keep first checks both (a dispatched dragstart is cancelled; user-select none), each red alone here with its half taken out, and reads the cue after waiting for it up to 2 s. The swipe keep's `Input.synthesizeScrollGesture` scrolled nothing on Linux (scroll 0 before and after, the page 1331 px in a 640 px window); it now sends `Input.dispatchTouchEvent`, as the journeys' fingers do, green in CI, and still red here with `touch-action: none` on every row. Both keeps' failures now open with the positions and scroll they read.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — Stage 1's seventh review: any change to the project gives up a held route press; a click no pointer made is never owed
-**Decision:** A held route press stands only while the store holds the project it found, so every step, Undo, Redo, Open or gesture move abandons it; only a click from the owing pointer itself spends a debt.
-**Rationale:** Codex (gpt-6.2-sol), round 7 on stage 1 (tree ab548d0), read-only, two findings, fixed in `src/editor/lists/` with unit tests and browser checks: (1) the press compared only the opening and the routes' order, so an Undo of a stop edit during a held drag left it standing and the release moved the route; `watchPress` (listLogic.ts) now abandons the press at the first change the store reports whose project is not the object the press found, and at every step or Open heeded (an Open may hand back the very object, and a change undone within one report must not slip by); a selection or the transport keeps it, and the drag's own drawing is the list's state, not the store's (lists.test.ts through the store; route-order-by-pointer step 11, a held touch drag across an Undo of a point just added, lifted over the list); (2) `routeClick` let a click with no pointerId spend a debt on its row within the second; such a click is now owed nothing and always chooses, and only a click carrying the owing pointer's own pointerId spends it (`clickPointer`: pointerId -1 or an empty pointerType is no pointer; step 12, a touch drag lifted on its own row, which Chromium sends no click, then that row activated by `element.click()`). Measured in Chromium 141: mouse, touch and pen clicks carry the pointer's own id and type; `element.click()`, Enter and Space on a button carry -1 and an empty type. From sources, not measured: Firefox 129 on and Safari 18.2 on send clicks as PointerEvents with -1 for synthetic and keyboard clicks (Firefox's mouse is pointer 0, so 0 stays a pointer); WebKit bug 282988 (reopened) gives an iOS tap's click the type "mouse", so there a touch's owed click may not be matched. The review also closed: a gesture's uncommitted move, or one moved then cancelled, left the press standing; a click with no pointer while another pointer held a press chose nothing. No new assumption. Each browser check red alone under a plant kept outside the code. Digest rules applied: WCAG 2.5.2, 4.1.2.
-**Supersedes:** 2026-12-06 — CORE-12 — Stage 1's sixth review: a route's press belongs to its list, holds the order while held, and owes no click it cannot get
-**Deferred:** none
-
-## 2026-12-06 — CORE-12 — The owner keeps stage 1's five assumptions; Escape for a held drag waits for an upgrade
-**Decision:** CORE-12.A1 to A5 stand as written, reviewed by the owner; A5's undo, Escape abandoning a held route drag through the shell's one dispatcher, is wish CORE-12.3, for an upgrade.
-**Rationale:** The owner reviewed the five by question card in an outside chat at about 15:45 UTC, 6 Dec 2026, recorded word for word in the lane's `JOE-ANSWERS-2026-12-06-1545-core-12-assumptions-a1-a5.md` and relayed to the drive. A1 and A2 (the Move route buttons; focus after a press): "Keep both (Recommended)". A3 (the rename field under the points list): "Keep (Recommended)". A4 (Add point focuses the new row; the "on the preview" wording): "Keep (Recommended)". A5 (no Escape of the drag's own; release outside the list abandons it), typed: "keep for now but ensure noted for upgrade". The wish line carries that note, so a later plan meets it.
-**Reviewed:** CORE-12.A1, CORE-12.A2, CORE-12.A3, CORE-12.A4, CORE-12.A5
-**Supersedes:** none
 **Deferred:** none

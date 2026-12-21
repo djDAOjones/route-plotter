@@ -9,6 +9,7 @@ import { check } from '../../core/schema/check';
 import { ruleBrokenBy } from '../../core/schema/field';
 import { FORMAT_VERSION, PROJECT_FILE } from './format';
 import type { ProjectFile } from './format';
+import { lowered } from './lower';
 import { REFUSAL, WORDS } from './words';
 import type { Problem, Refusal } from './words';
 
@@ -73,9 +74,12 @@ function unknowns(root: unknown, problems: readonly Problem[]): { features: stri
 
 export type Judged = { readonly ok: true; readonly file: ProjectFile } | { readonly ok: false; readonly refusal: Refusal };
 
-/** project.json judged by its declaration alone: its checked copy (declared fields only), or why it is refused. */
+/**
+ * project.json judged by its declaration alone: its checked copy (declared fields only), or why it is refused. Two
+ * values saved past a range since narrowed are lowered first (lower.ts, CORE-19); nothing else is changed.
+ */
 export function judge(value: unknown): Judged {
-  const checked = check(PROJECT_FILE, value);
+  const checked = check(PROJECT_FILE, lowered(value));
   if (checked.ok) return { ok: true, file: checked.value };
   const unknown = checked.problems.filter((problem) => problem.rule === 'unknown');
   if (unknown.length > 0) {

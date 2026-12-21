@@ -16,14 +16,15 @@ function configured(set) {
   const env = { ...process.env };
   for (const name of Object.keys(env)) if (name === 'CI' || name.startsWith('A11Y_')) delete env[name];
   const code = `const c = (await import(${JSON.stringify(pathToFileURL(CONFIG).href)})).default;
-    process.stdout.write(JSON.stringify({ workers: c.workers, fullyParallel: c.fullyParallel, timeout: c.timeout, retries: c.retries }));`;
+    process.stdout.write(JSON.stringify(
+      { workers: c.workers, fullyParallel: c.fullyParallel, timeout: c.timeout, retries: c.retries }));`;
   const run = spawnSync(process.execPath, ['--input-type=module', '-e', code],
     { env: { ...env, A11Y_RUN_DIR: tmpdir(), ...set }, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
   return JSON.parse(run.stdout);
 }
 
-describe("the accessibility run's tests at once (GATE-07, GATE-08)", () => {
+describe('the accessibility run\'s tests at once (GATE-07, GATE-08)', () => {
   const ONE = { workers: 1, fullyParallel: false, timeout: 60_000, retries: 0 };
 
   test('six at once on a person\'s machine, the planted faults too, with the limit and no retry as before', () => {

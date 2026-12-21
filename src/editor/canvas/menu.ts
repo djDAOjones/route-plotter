@@ -22,10 +22,15 @@
 // runs one way, "Make line one way" when it runs both ways (so the item also tells which it is now), then "Reverse
 // line". Each runs a built store command (./commands.ts `setDirection`, `reverseLine`) through `runItem`, as the point's
 // do, one undo step under its words; none is "Move" nor set apart. Opening it selects nothing (lines cannot be selected).
+// CORE-13.8 (D308, the owner's answer of 17 Dec 2026): a third item, "Hide line" or "Show line", hides that line alone
+// (`setLinesHidden`), v3's "None" colour.
 import type { Command, Current, Refusal } from '../store/command';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
-import { deletePoints, markPoint, reverseLine, setDirection, setKind, setLeadStart, unmarkPoint } from './commands';
+import { HIDDEN_LINE } from '../../core/model/scene';
+import {
+  deletePoints, markPoint, reverseLine, setDirection, setKind, setLeadStart, setLinesHidden, unmarkPoint,
+} from './commands';
 
 /** What "Move" hands the canvas's binding (dom.ts point 10): the route, the menu's point, and every point to move. */
 export interface MoveRequest {
@@ -126,7 +131,11 @@ export function lineMenu(current: Current, routeId: string, lineId: string): Lin
   const route = current.project.scene.routes.find((each) => each.id === routeId);
   const line = route?.lines.find((each) => each.id === lineId);
   if (line === undefined) return null;
-  const built = [setDirection(routeId, lineId, line.direction === 'one way' ? 'both ways' : 'one way'), reverseLine(routeId, lineId)];
+  const built = [
+    setDirection(routeId, lineId, line.direction === 'one way' ? 'both ways' : 'one way'),
+    reverseLine(routeId, lineId),
+    setLinesHidden(routeId, [lineId], line.colour !== HIDDEN_LINE),
+  ];
   const items = built.map((command): MenuItem => ({ label: command.label, command, move: null, reason: itemReason(current, command, UNCHANGED), apart: false }));
   return { route: routeId, line: lineId, items };
 }

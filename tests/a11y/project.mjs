@@ -1309,7 +1309,7 @@ const routeTree = ({
   '    - radiogroup "Colour":',
   ...ROUTE_SWATCHES.map((n) => `      - radio "${n}"${n === 'Vermillion' ? ' [checked]' : ''}`),
   '    - paragraph: "Vermillion, #d55e00"',
-  '    - text: Width 1 pixel',
+  '    - text: Width 3 pixels 1 pixel',
   '    - slider "Width": "3"',
   '    - text: 40 pixels Dash',
   '    - combobox "Dash":',
@@ -1318,7 +1318,8 @@ const routeTree = ({
   '    - combobox "Appearance":',
   ...choices(['Whole', 'Grows behind the lead', 'Shrinks', 'Trail', 'Hidden'],
     trail ? 'Trail' : 'Grows behind the lead', '      '),
-  ...(trail ? ['    - text: Trail length 4%', '    - slider "Trail length": "20"', '    - text: 400%'] : []),
+  ...(trail
+    ? ['    - text: Trail length 20% of the route 4%', '    - slider "Trail length": "20"', '    - text: 80%'] : []),
   '  - region "Lead":',
   '    - heading "Lead" [level=3]',
   `    - switch "Show lead"${hidden ? '' : ' [checked]'}`,
@@ -1361,14 +1362,16 @@ const ROUTE_FIELDS = [
   { id: 'lead-total-time', kind: 'field', label: TOTAL_LABEL },
   { id: 'lead-starts-at', kind: 'field', label: STARTS_LABEL },
 ];
-// CORE-12 stage 5a: the stop panel's fields, as ROUTE_FIELDS: the first view's three and More's two a new route's stop
-// shows (Marker size, Marker turns); its swatches are read as the route panel's are.
+// CORE-12 stage 5a: the stop panel's fields, as ROUTE_FIELDS: the first view's three and More's Marker size a new
+// route's stop shows; Marker picture, shown only while the stop's marker is your own picture (wish CORE-12.43), read
+// on a picture stop (PICTURE_STOP); its swatches are read as the route panel's are. Marker turns is not shown there
+// while the preview draws such a marker as a dot (Codex round 1 of CORE-19, CORE-19.A18).
 const STOP_FIELDS = [
   { id: 'stop-marker-style', kind: 'choice', label: 'Marker' },
   { id: 'stop-label-appearance', kind: 'choice', label: 'Label' },
   { id: 'stop-pause', kind: 'field', label: 'Pause (seconds)' },
   { id: 'stop-marker-size', kind: 'field', label: 'Marker size (pixels)' },
-  { id: 'stop-marker-rotation', kind: 'choice', label: 'Marker turns' },
+  { id: 'stop-marker-picture', kind: 'choice', label: 'Marker picture' },
   // CORE-12 stage 5b: Label's in More.
   { id: 'stop-label-size', kind: 'field', label: 'Label size (pixels)' },
   { id: 'stop-label-width', kind: 'slider', label: 'Label width' },
@@ -1598,9 +1601,59 @@ const stopTree = (heading = null, tokens = []) => (heading === null ? ['- group 
 const everyStopTokens = (more = null) => [lines(`- paragraph: ${CHOOSE_A_STOP}`),
   stopChoice('Marker', MARKER_STYLES, 'Dot', 'route'), stopColour('Vermillion', 'route'),
   stopChoice('Label', LABEL_SHOWS, 'Fade in', 'route'), stopMore(more)];
-const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
+// CORE-13.8 (D308): with one stop chosen, a switch for each way out of it, "Line to …", on while its lines show, after
+// the pause (src/features/line/editor/LineStopSection.tsx); the golden's Stop 1 has one, to Stop 2, Stop 2 none.
+const LINE_SHOWN_HELP = 'Off hides this stretch of line and the lead along it. The lead keeps its timing.';
+const lineSwitch = (name, on = true) => [lines(`- switch "${name}"${on ? ' [checked]' : ''}`), words(name),
+  lines(`- paragraph: ${LINE_SHOWN_HELP}`)];
+// Each way a name, on; or [name, on].
+const newStopTokens = (more = null, ways = []) => [stopChoice('Marker', MARKER_STYLES, 'Dot', 'as route'),
   stopColour('Vermillion', 'as route'), stopChoice('Label', LABEL_SHOWS, 'Fade in', 'as route'),
-  stopField(PAUSE_LABEL, '1.5', 'own', false), stopMore(more)];
+  stopField(PAUSE_LABEL, '1.5', 'own', false), ...ways.map((way) => lineSwitch(...[way].flat())), stopMore(more)];
+// Codex round 1 of CORE-19 (1.4.10, reflow): Stop 2 of the journeys' project named at length, so Stop 1's switch reads
+// "Line to Stop 2, Geography field trip meeting point", too long for the panel's line at 320 CSS px. Not Codex's own
+// longer name ("University of Nottingham School of Geography field trip meeting point"): on three lines in the Points
+// list its row is pressed 2 px under its content, which spills over the row above, so the focus check reads that row
+// as partly hidden (2.4.12; PROBE in HANDOVER-307), a fault of the list's, not the switch's, handed on to the lead.
+const LONG_STOP_LABEL = 'Geography field trip meeting point';
+const LONG_WAY = `Line to Stop 2, ${LONG_STOP_LABEL}`;
+const LONG_STOP = (golden) => {
+  golden.scene.routes[0].points[1].label = LONG_STOP_LABEL;
+  return true;
+};
+// The long switch, at whatever width the adaptation gives: inside the stop panel and the page (no sideways scroll),
+// its label wrapped onto two lines or more at 320 CSS px, and its words "On" or "Off" on the track's line (their
+// middle within the track's height; they stand at the cell's foot, which is the track's, CORE-19.A20). Throws naming
+// each shortfall.
+const longWayKept = async (page) => {
+  const r = await page.evaluate(() => {
+    const button = document.getElementById('stop-line-1');
+    const cell = button?.closest('.rp-switch');
+    const panel = cell?.closest('.stop-panel');
+    const label = cell?.querySelector('.cds--toggle__label-text');
+    const track = cell?.querySelector('.cds--toggle__switch');
+    const state = cell?.querySelector('.rp-switch__state');
+    if (!cell || !panel || !label || !track || !state) return null;
+    const box = (e) => e.getBoundingClientRect();
+    const [c, p, l, t, w] = [cell, panel, label, track, state].map(box);
+    const page = document.scrollingElement;
+    return {
+      at: [w.top, w.bottom, t.top, t.bottom, c.top, c.bottom, l.top, l.bottom].map(Math.round),
+      onTrack: (w.top + w.bottom) / 2 >= t.top && (w.top + w.bottom) / 2 <= t.bottom,
+      inPanel: c.left >= p.left - 0.5 && c.right <= p.right + 0.5,
+      noSideways: page.scrollWidth <= page.clientWidth,
+      lines: Math.round(l.height / parseFloat(getComputedStyle(label).lineHeight)),
+      fits: label.scrollWidth <= label.clientWidth + 0.5,
+      narrow: innerWidth <= 320,
+    };
+  });
+  if (r === null) throw new Error('the long "Line to …" switch is not on the page');
+  const wrong = Object.entries({ inPanel: true, noSideways: true, fits: true, onTrack: true })
+    .filter(([key, want]) => r[key] !== want).map(([key]) => key);
+  if (r.narrow && r.lines < 2) wrong.push(`its label on ${String(r.lines)} line at 320 CSS px`);
+  if (wrong.length) throw new Error(`the long switch read ${JSON.stringify(r)}: ${wrong.join(', ')}`);
+  return true;
+};
 // CORE-12 stage 5b: Label's part of More (src/features/labels/editor/LabelSection.tsx), after Marker's. A slider: its
 // label and its start's words, the slider at its position, its end's words, then its line ("As route" while the stops
 // show the route's value, "Mixed" while they differ) and Reset to route while they hold their own or a mix. A label
@@ -1609,7 +1662,10 @@ const newStopTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, 'Dot
 const LABEL_TEXT_SWATCHES = ['Near black', 'White', ...ROUTE_SWATCHES];
 const LABEL_BACKGROUND_SWATCHES = ['White', ...ROUTE_SWATCHES];
 const LABEL_HEX = { ...SWATCH_HEX, 'Near black': '#1a1a1a', White: '#ffffff' };
-const stopSlider = (label, [start, end], value, whose) => [words(`${label} ${start}`),
+// UI-06 B-06 (CORE-12.8): the value's words (`shown`, "Mixed" while the stops differ) after the label, before its
+// start.
+const stopSlider = (label, [start, end], value, shown, whose) => [
+  words(`${label} ${whose === 'mixed' ? 'Mixed' : shown} ${start}`),
   lines(`- slider "${label}": "${value}"`), words(end),
   ...(whose === 'mixed' ? [lines('- paragraph: Mixed')]
     : whose === 'as route' ? [lines(`- paragraph: ${AS_ROUTE}`)] : []),
@@ -1622,20 +1678,21 @@ const labelColour = (label, all, picked, whose) => [words(label), lines(`- radio
 // Label's seven over a stop of the journeys' project, the route's values (a new route's): 16 px, 15 % wide, not moved,
 // near black on white, 85 % solid.
 const LABEL_MORE = (whose = 'as route') => [stopField('Label size (pixels)', '16', whose),
-  stopSlider('Label width', ['5%', '50%'], '15', whose), stopSlider('Label across', ['-50%', '50%'], '0', whose),
-  stopSlider('Label down', ['-50%', '50%'], '0', whose),
+  stopSlider('Label width', ['5%', '50%'], '15', '15% of the picture’s width', whose),
+  stopSlider('Label across', ['-50%', '50%'], '0', '0%', whose),
+  stopSlider('Label down', ['-50%', '50%'], '0', '0%', whose),
   labelColour('Label text colour', LABEL_TEXT_SWATCHES, 'Near black', whose),
   labelColour('Label background', LABEL_BACKGROUND_SWATCHES, 'White', whose),
-  stopSlider('Label background opacity', ['0%', '100%'], '85', whose)];
+  stopSlider('Label background opacity', ['0%', '100%'], '85', '85%', whose)];
 const LABEL_MORE_IDS = ['stop-label-size', 'stop-label-width', 'stop-label-across', 'stop-label-down',
   'stop-label-text-colour', 'stop-label-background', 'stop-label-opacity'];
-const NEW_STOP_MORE = [stopField('Marker size (pixels)', '8', 'as route'),
-  stopChoice('Marker turns', ['Fixed', 'With the route'], 'Fixed', 'as route'), ...LABEL_MORE()];
-// Two stops that differ in each first-view control and in Marker size and Marker turns (MIXED_STOPS).
+// A new route's stop is a Dot, so More holds no Marker turns: the drawing turns only a picture (wish CORE-12.43).
+const NEW_STOP_MORE = [stopField('Marker size (pixels)', '8', 'as route'), ...LABEL_MORE()];
+// Two stops that differ in each first-view control and in Marker size and Marker turns (MIXED_STOPS); their markers
+// differ, so More shows no Marker turns, as no one marker is shown.
 const mixedTokens = (more = null) => [stopChoice('Marker', MARKER_STYLES, null, 'mixed'), stopColour(null, 'mixed'),
   stopChoice('Label', LABEL_SHOWS, null, 'mixed'), stopField(PAUSE_LABEL, null, 'mixed', false), stopMore(more)];
-const MIXED_MORE = [stopField('Marker size (pixels)', null, 'mixed'),
-  stopChoice('Marker turns', ['Fixed', 'With the route'], null, 'mixed')];
+const MIXED_MORE = [stopField('Marker size (pixels)', null, 'mixed')];
 const MIXED_STOPS = (golden) => {
   const [a, b] = golden.scene.routes[0].points;
   Object.assign(a, { markerStyle: 'square', markerColour: '#0072b2', labelAppearance: 'on', pauseMs: 2000,
@@ -1803,10 +1860,16 @@ const everyStopKept = async (page) => {
     throw new Error(`the no-stop view read ${JSON.stringify(r)}`);
   return true;
 };
+// Stop 2 of the journeys' project made your own picture (none chosen), so More shows Marker picture, and in place of
+// Marker turns a line saying the preview draws that picture as a dot (CORE-19.A18).
+const PICTURE_STOP = (golden) => {
+  golden.scene.routes[0].points[1].markerStyle = 'custom';
+  return true;
+};
 // Stops that differ (MIXED_STOPS), each control's "Mixed": a choice's select reads its disabled "Mixed" item; Marker
 // colour picks no swatch and its value line, which describes the group, says "Mixed"; a number field is empty and is
 // described by "Mixed"; each of those but Pause has Reset to route (a mix counts as held), Pause none. Then More
-// opened by Enter on its button, focus kept there: Marker size and Marker turns the same, and Label's seven (stage 5b),
+// opened by Enter on its button, focus kept there: Marker size the same, and Label's seven (stage 5b),
 // each slider resting with "Mixed" its value text and description. Throws naming each shortfall.
 const mixedKept = async (page) => {
   const read = (ids) => page.evaluate((ids) => ids.map((id) => {
@@ -1828,13 +1891,13 @@ const mixedKept = async (page) => {
   await page.locator('#stop-more').focus(); await page.keyboard.press('Enter');
   await page.locator('#stop-marker-size').waitFor({ timeout: 2000 }).catch(() => {});
   if (await stopFocus(page) !== 'stop-more') wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}`);
-  wrong.push(...(await read(['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS])));
+  wrong.push(...(await read(['stop-marker-size', ...LABEL_MORE_IDS])));
   if (wrong.length) throw new Error(wrong.join('; '));
   return true;
 };
 // More stop settings by its keys (CORE-12.A66), in the stopped view with More opened by Enter in the setup: Space on
 // its button closes it (aria-expanded false, its controls gone) and Enter opens it again, focus kept on the button
-// each time; Tab from it then meets Marker size and Marker turns, each seen (panelSeen). Throws naming what it found.
+// each time; Tab from it then meets Marker size and Label size, each seen (panelSeen). Throws naming what it found.
 const moreByKeys = async (page) => {
   const more = page.locator('#stop-more'), wrong = [];
   const at = async (what, open) => {
@@ -1848,9 +1911,9 @@ const moreByKeys = async (page) => {
   await page.keyboard.press('Enter'); await at('Enter on More stop settings', true);
   const met = [];
   for (let i = 0; i < 2; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
-  if (met.join() !== 'stop-marker-size,stop-marker-rotation') wrong.push(`Tab from More met ${met.join(', ')}`);
+  if (met.join() !== 'stop-marker-size,stop-label-size') wrong.push(`Tab from More met ${met.join(', ')}`);
   if (wrong.length) throw new Error(wrong.join('; '));
-  return panelSeenOk(page, ['stop-more', 'stop-marker-size', 'stop-marker-rotation']);
+  return panelSeenOk(page, ['stop-more', 'stop-marker-size', 'stop-label-size']);
 };
 // CORE-12 stage 5b: whether `sel` is described by words that start "As route" (a control's line, or a colour's value
 // line), so the meaning is never in the faint style alone (1.4.1).
@@ -1891,7 +1954,7 @@ const labelResetKept = async (page) => {
   return true;
 };
 // Label's part of More by its keys, More opened by Enter in the setup, on Stop 2 of a new route: Space on More's button
-// closes it and Enter opens it again, focus kept there; Tab from it meets Marker's two and then Label's seven in
+// closes it and Enter opens it again, focus kept there; Tab from it meets Marker size and then Label's seven in
 // reading order, each described by "As route" (a colour's "As route: Near black #1A1A1A"); Label size's faint value at
 // 7:1 or more at rest and hovered; 49 in Label size refused where made, "A label is 16 to 48 pixels." shown under it as
 // its description, the field marked aria-invalid with the text and focus kept, and Escape gives back 16. Worked under
@@ -1905,10 +1968,10 @@ const labelMoreKept = async (page) => {
   if (await stopFocus(page) !== 'stop-more' || !(await page.locator('#stop-label-size').count()))
     wrong.push(`Enter on More stop settings left focus on ${await stopFocus(page)}, Label size not shown`);
   const met = [];
-  for (let i = 0; i < 2 + LABEL_MORE_IDS.length; i++) {
+  for (let i = 0; i < 1 + LABEL_MORE_IDS.length; i++) {
     await page.keyboard.press('Tab'); met.push(await stopFocus(page));
   }
-  const want = ['stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS];
+  const want = ['stop-marker-size', ...LABEL_MORE_IDS];
   if (met.join() !== want.join()) wrong.push(`Tab from More met ${met.join(', ')}, not ${want.join(', ')}`);
   for (const id of LABEL_MORE_IDS)
     if (!(await describedAsRoute(page, `#${id}`))) wrong.push(`#${id} is not described by "As route"`);
@@ -1986,9 +2049,9 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
   '      - switch "Show image" [checked]',
   '      - text: Show image',
   `      - paragraph: ${SHOW_IMAGE_HELP}`,
-  '      - text: Tint Darker',
+  '      - text: Tint No tint Darker',
   '      - slider "Tint": "0"',
-  '      - text: Lighter Zoom 50%',
+  '      - text: Lighter Zoom 100% 50%',
   '      - slider "Zoom": "100"',
   '      - text: 400%',
   '    - region "Timing":',
@@ -1998,9 +2061,9 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
   `        - option "From content"${fixed ? '' : ' [selected]'}`,
   `        - option "Fixed length"${fixed ? ' [selected]' : ''}`,
   ...(fixed ? ['      - text: Fixed length (milliseconds)', '      - textbox "Fixed length (milliseconds)": "1200000"', '      - alert'] : []),
-  '      - text: Hold at start 0 seconds',
+  '      - text: Hold at start 0 seconds 0 seconds',
   '      - slider "Hold at start": "0"',
-  '      - text: 10 seconds Hold at end 0 seconds',
+  '      - text: 10 seconds Hold at end 2 seconds 0 seconds',
   '      - slider "Hold at end": "20"',
   '      - text: 10 seconds',
   '  - region "Export":',
@@ -2013,7 +2076,7 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
   '      - text: Height (pixels)',
   '      - textbox "Height (pixels)": "1080"',
   '      - alert',
-  '      - text: Frames a second 10',
+  '      - text: Frames a second 25 10',
   '      - slider "Frames a second": "25"',
   '      - text: "60"',
 ];
@@ -2043,7 +2106,8 @@ const POINT_MENU_OPEN = [
   }),
   // CORE-12 stage 3: the scene panel's stated nodes, beside the menu (stage 4: the route panel's above them; stage
   // 5a: the stop panel's, for Stop 1, below them).
-  ...sceneStated(false, '  ', {}, ['Stop 1', newStopTokens()]),
+  // CORE-13.8: Stop 1's one way out, to Stop 2, its switch on.
+  ...sceneStated(false, '  ', {}, ['Stop 1', newStopTokens(null, ['Line to Stop 2'])]),
   '- menu "Point actions":',
   '  - menuitem "Mark as start"',
   '  - menuitem "Mark as end"',
@@ -3547,8 +3611,9 @@ const PROJECT = {
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
                 // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
-                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start', 'Skip to end',
-                  'Timeline', 'Route 1 (0 points)', ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                const seven = ['Open project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
+                  'Skip to end', 'Timeline', 'Route 1 (0 points)',
+                  ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
                 const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
                   await page.keyboard.press(key);
@@ -4239,7 +4304,7 @@ const PROJECT = {
       },
       snapshot: routeStated({ follow: true }).join('\n'),
     }, '[aria-labelledby="route-line-heading"]', [], false),
-    // route-panel-trail: Trail length's slider (ends "4%" and "400%", its thumb "20% of the route") is held at 320 px
+    // route-panel-trail: Trail length's slider (ends "4%" and "80%", its thumb "20% of the route") is held at 320 px
     // wide by its own keep: its track 44 px or more both ways (WALK-279, W-2: the long ends left it 12 px wide at 320
     // px).
     routePanelState('route-panel-trail', 'Appearance "Trail", so Trail length shows', [['#line-appearance', 't']],
@@ -4349,10 +4414,9 @@ const PROJECT = {
         name: 'each control "Mixed", in the first view and in More', run: ({ page }) => mixedKept(page) }]),
     // stop-panel-more: More stop settings opened by Enter on its button; its keep function works it by its keys under
     // each adaptation, at 320 px wide among them (reflow).
-    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size and Marker turns, and Label\'s '
-      + 'seven (stage 5b)', stopOpened({ keys: [['#stop-more', 'Enter']] }),
-      stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
-      [...STOP_IDS, 'stop-marker-size', 'stop-marker-rotation', ...LABEL_MORE_IDS], {
+    stopPanelState('stop-panel-more', 'More stop settings open by Enter: Marker size, and Label\'s seven (stage 5b)',
+      stopOpened({ keys: [['#stop-more', 'Enter']] }), stopTree('Stop 2', newStopTokens(NEW_STOP_MORE)),
+      [...STOP_IDS, 'stop-marker-size', ...LABEL_MORE_IDS], {
         name: 'close More stop settings by Space',
         run: async ({ page }) => { await page.locator('#stop-more').focus(); await page.keyboard.press('Space'); },
         snapshot: stopStated(stopTree('Stop 2', newStopTokens())).join('\n'),
@@ -4390,13 +4454,26 @@ const PROJECT = {
           await page.locator('#stop-label-text-colour [role=radio][aria-label="Blue"]').focus();
           await page.keyboard.press('Space');
         },
-        snapshot: stopStated(stopTree('Stop 2', newStopTokens([...NEW_STOP_MORE.slice(0, 2),
+        snapshot: stopStated(stopTree('Stop 2', newStopTokens([...NEW_STOP_MORE.slice(0, 1),
           ...LABEL_MORE().slice(0, 4), labelColour('Label text colour', LABEL_TEXT_SWATCHES, 'Blue', 'own'),
           ...LABEL_MORE().slice(5)]))).join('\n'),
       }, '#stop-label-text-colour .rp-swatch:nth-child(n+2)', [{
         name: 'Label\'s More by its keys: Tab meets Label\'s seven, each "As route"; Label size\'s faint value at 7:1; '
           + '49 refused with its words shown and described, focus kept; Escape gives back 16',
         run: ({ page }) => labelMoreKept(page) }]),
+    // Codex round 1 of CORE-19 (1.4.10, reflow): Stop 1 chosen while Stop 2 is named at length (LONG_STOP), so its
+    // "Line to …" switch's label wraps inside the panel at 320 CSS px with no sideways scroll, its words "On" or "Off"
+    // still on the track's line; with the state's own checks (axe, contrast, targets, reflow, 200 %, text spacing,
+    // forced colours, both orientations). Its keep function measures the switch under each adaptation.
+    stopPanelState('stop-panel-line-long', 'Stop 1 chosen, its "Line to …" switch named for a stop with a long name',
+      stopOpened({ mod: LONG_STOP, points: [0] }), stopTree('Stop 1', newStopTokens(null, [LONG_WAY])),
+      [...STOP_IDS, 'stop-line-1'], {
+        name: 'hide the line by Space on its switch',
+        run: async ({ page }) => { await page.locator('#stop-line-1').focus(); await page.keyboard.press('Space'); },
+        snapshot: stopStated(stopTree('Stop 1', newStopTokens(null, [[LONG_WAY, false]]))).join('\n'),
+      }, '.rp-switch:has(#stop-line-1)', [{
+        name: 'the long switch inside the panel and the page, wrapped where narrow, its words on the track\'s line',
+        run: ({ page }) => longWayKept(page) }]),
   ],
   // Keyboard functions run at no delay and with long gaps between keys: steps of { focus }, { press } or { type }.
   keyboardFunctions: [
@@ -6512,6 +6589,10 @@ const PROJECT = {
         // CORE-12 stage 5a: the stop panel's More, open (its fields drawn only while it is), on a new route's Stop 2.
         await open('stop-panel-more');
         seen.push(['the stop panel with More open', await read()]);
+        // Wish CORE-12.43: Marker picture, shown only while the stop's marker is your own picture.
+        await open('shell');
+        await stopOpened({ mod: PICTURE_STOP, keys: [['#stop-more', 'Enter']] })({ page });
+        seen.push(['the stop panel with More open on a picture stop', await read()]);
         await open('shell');
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
@@ -7629,9 +7710,10 @@ const PROJECT = {
       // In pen-drawn's set-up (two taps, the second point selected), skipped to the route's end. A listener on the
       // document (after the canvas's own) notes whether each right-click's menu event was cancelled.
       // (1) A right-click three tenths along the line (line-insert-plus's place, clear of the points and the "+"): a
-      // menu named "Line actions" stands in document.body, outside .preview, its menuitems "Make line two-way" then
-      // "Reverse line" (the line runs one way), focus on the first; the browser's menu cancelled. Escape closes it,
-      // focus on the box, and the rings at the two taps read as before the right-click (the selection unchanged).
+      // menu named "Line actions" stands in document.body, outside .preview, its menuitems "Make line two-way", then
+      // "Reverse line" (the line runs one way), then "Hide line" (CORE-13.8), focus on the first; the browser's menu
+      // cancelled. Escape closes it, focus on the box, and the rings at the two taps read as before the right-click
+      // (the selection unchanged).
       // (2) Again; "Make line two-way" clicked: the menu closes, focus on the box, "Line made two-way" heard. (3) Again:
       // the first item now reads "Make line one way" (the direction read back); "Reverse line" clicked: "Line reversed"
       // heard, focus on the box. (4) One Undo: "Undo" heard, and a right-click still shows "Make line one way" (the Undo
@@ -7666,7 +7748,7 @@ const PROJECT = {
         const MIDDLE = [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2];
         const EMPTY = [0.3, 0.7];
         const NAME = 'Line actions';
-        const [TWO, ONE, REVERSE] = ['Make line two-way', 'Make line one way', 'Reverse line'];
+        const [TWO, ONE, REVERSE, HIDE] = ['Make line two-way', 'Make line one way', 'Reverse line', 'Hide line'];
         const settle = async () => { await page.waitForTimeout(250); await twoFrames(page); };
         const box = await page.locator(PREVIEW).boundingBox();
         const on = ([fx, fy]) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
@@ -7684,14 +7766,17 @@ const PROJECT = {
         const prevented = () => page.evaluate(() => window.__menuPrevented);
         const ringed = async () => (await ringsAt(page, [first, second])).map((n) => n > 50);
         const wrong = [];
-        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", focus on the first.
+        // A right-click at `place` opens "Line actions" with `head` first, then "Reverse line", "Hide line"; focus on
+        // the first.
         const opens = async (place, head, when) => {
           await rightClick(place);
           const m = await readMenu();
           if (m === null) { wrong.push(`${when}: the right-click opened no menu`); return false; }
           if (m.name !== NAME) wrong.push(`${when}: the menu was named ${JSON.stringify(m.name)}`);
           if (!m.inBody || m.inPreview) wrong.push(`${when}: the menu stood ${m.inPreview ? 'inside .preview' : 'outside document.body'}`);
-          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE])) wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not ${JSON.stringify([head, REVERSE])}`);
+          if (JSON.stringify(m.items) !== JSON.stringify([head, REVERSE, HIDE]))
+            wrong.push(`${when}: its items read ${JSON.stringify(m.items)}, not `
+              + JSON.stringify([head, REVERSE, HIDE]));
           if (m.focused !== head) wrong.push(`${when}: focus was on ${JSON.stringify(m.focused)} on opening, not ${JSON.stringify(head)}`);
           if ((await prevented()) !== true) wrong.push(`${when}: the browser's own menu was not cancelled`);
           return true;
@@ -8904,8 +8989,10 @@ const PROJECT = {
           }, POINT_OPTION);
           if (at !== `Stop ${i + 1}'s row`) wrong.push(`after ${what} focus was on ${at}, not Stop ${i + 1}'s row`);
         }
-        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : `the points list chooses on the up-event: a press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press chooses one`
-          + '; after each, focus is on the row pressed, with one or several chosen (DEF-32.1)');
+        record('2.5.2', !wrong.length, wrong.length ? wrong.join('; ') : 'the points list chooses on the up-event: a '
+          + 'press held on Stop 1 or moved off it and released chooses nothing; a whole press chooses it alone; Shift '
+          + `with a press extends a run, ${COMMAND} with a press takes one away and puts it back, and a plain press `
+          + 'chooses one; after each, focus is on the row pressed, with one or several chosen (DEF-32.1)');
       },
     },
     {
@@ -9029,7 +9116,10 @@ const PROJECT = {
         const word = process.platform === 'darwin' ? 'Command' : 'Ctrl';
         const help = await page.locator(POINTS_LIST).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? '');
         if (!help.includes(`${word} with a click or Space`)) wrong.push(`the points list's help reads ${JSON.stringify(help)}, not naming ${word}`);
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `the points list's selection by keys alone, from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, ${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'the points list\'s selection by keys alone, '
+          + `from Stop 2's row: Shift+Up chooses a run, Down one, ${COMMAND}+Up moves focus and chooses nothing new, `
+          + `${COMMAND}+Space adds a point and takes it away, Space chooses one, Shift+End extends to the end; Up, `
+          + `Down, Home and End on the one route's row, already chosen, keep both stops chosen; the help names ${word}`
           + "; Down on Stop 1's row, not chosen, while Stop 2 is, moves focus to Stop 2's row and chooses it alone, "
           + 'the key taken by the list (DEF-13.2)');
       },
@@ -11749,10 +11839,10 @@ const PROJECT = {
       // picture, so the two-stops project, which has none, cannot be used), Stop 2 is chosen three ways, each time from
       // Stop 1 chosen by a press on its row: (1) on the canvas, the command key held with a press on Stop 1, which
       // leaves nothing chosen, then on Stop 2: a plain press there is the pen's, which would join the two; (2) by a
-      // press on its row in the points list; (3) by the keyboard, Down from Stop 1's row, then Space. Each time the stop
-      // panel's heading reads "Stop 2", the points list has Stop 2 alone selected, and the stop panel's tree (its aria
-      // snapshot) is the same all three ways and not Stop 1's. A planted fault in the canvas's choice (PROBE-297/plants)
-      // turns it red.
+      // press on its row in the points list; (3) by the keyboard, Down from Stop 1's row, then Space. Each time the
+      // stop panel's heading reads "Stop 2", the points list has Stop 2 alone selected, and the stop panel's tree (its
+      // aria snapshot) is the same all three ways and not Stop 1's. A planted fault in the canvas's choice
+      // (PROBE-297/plants) turns it red.
       name: 'stop-panel-same-however-chosen',
       method: 'j-routes',
       rows: ['3.2.4'],
@@ -11770,9 +11860,18 @@ const PROJECT = {
           if (!(await headingIs('Stop 1'))) wrong.push(`before ${way}, Stop 1's press did not head the panel "Stop 1"`);
           return panel();
         };
-        const box = await page.locator(PREVIEW).boundingBox();
+        // Codex on DEF-88: Stop 2 is given a Marker of its own, Square, where Stop 1 keeps the route's Dot, so a panel
+        // headed "Stop 2" that kept Stop 1's values reads wrong, not only one whose heading is stale.
+        const SQUARE = '- option "Square" [selected]';
+        await rows.nth(1).click();
+        if (!(await headingIs('Stop 2'))) wrong.push('Stop 2\'s press did not head the panel "Stop 2"');
+        await page.locator('#stop-marker-style').focus();
+        await page.keyboard.press('s');
+        if (!(await panel()).includes(SQUARE)) wrong.push('Stop 2\'s Marker did not read Square after "s" on it');
         const ways = [
           ['the command key with a press on Stop 1, then on Stop 2, on the canvas', async () => {
+            // Read where the preview stands now: Stop 2's Reset to route, there only while it is chosen, moves it.
+            const box = await page.locator(PREVIEW).boundingBox();
             await page.keyboard.down(COMMAND);
             for (const [fx, fy] of TAPS) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
             await page.keyboard.up(COMMAND);
@@ -11792,9 +11891,11 @@ const PROJECT = {
           const headed = await headingIs('Stop 2'), picked = await chosen(), tree = await panel();
           if (!headed) wrong.push(`by ${way} the panel was headed ${JSON.stringify(await page.locator(STOP_HEADING)
             .textContent())}, not "Stop 2"`);
-          if (JSON.stringify(picked) !== '["Stop 2 [selected]"]') wrong.push(`by ${way} the points list chose ${JSON.stringify(picked)}, `
-            + 'not Stop 2 alone');
+          if (JSON.stringify(picked) !== '["Stop 2 [selected]"]') wrong.push(`by ${way} the points list chose `
+            + `${JSON.stringify(picked)}, not Stop 2 alone`);
           if (tree === stop1) wrong.push(`by ${way} the stop panel still read Stop 1's`);
+          if (stop1.includes(SQUARE)) wrong.push(`before ${way}, Stop 1's panel read Square, Stop 2's own Marker`);
+          if (!tree.includes(SQUARE)) wrong.push(`by ${way} the stop panel did not read Stop 2's own Marker, Square`);
           read.push([way, tree]);
         }
         const [[, canvas]] = read;
@@ -11802,9 +11903,9 @@ const PROJECT = {
           if (tree !== canvas) wrong.push(`by ${way} the stop panel read ${JSON.stringify(tree)}, not as by `
             + `${read[0][0]}: ${JSON.stringify(canvas)}`);
         record('3.2.4', !wrong.length, wrong.join('; ') || 'the stop panel showed Stop 2 the same way, headed "Stop 2" '
-          + 'with Stop 2 alone chosen in the points list and the same tree, whether it was chosen by a press on the '
-          + 'canvas, a press on its row, or Down and Space from Stop 1\'s row; each time from Stop 1, whose panel differs '
-          + '(DEF-88)');
+          + 'with Stop 2 alone chosen in the points list and the same tree, its own Marker Square where Stop 1 keeps '
+          + 'the route\'s Dot, whether it was chosen by a press on the canvas, a press on its row, or Down and Space '
+          + 'from Stop 1\'s row; each time from Stop 1, whose panel differs (DEF-88)');
       },
     },
     {

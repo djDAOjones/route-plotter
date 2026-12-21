@@ -14,6 +14,22 @@
   flex-direction: column;
   inline-size: 100%;
 }
+/* UI-06 B-06 (CORE-12.8): the value just after the label, on its line, in the ends' type and colour (Carbon's
+   text-primary, as the panel's text, AAA); it wraps under the label where the panel is too narrow for both (1.4.10). */
+.setting-slider__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--cds-spacing-03, 0.5rem);
+  min-inline-size: 0;
+}
+.setting-slider__value {
+  margin-block-end: var(--cds-spacing-03, 0.5rem);
+  color: var(--cds-text-primary);
+  font-size: var(--cds-body-compact-01-font-size, 0.875rem);
+  line-height: var(--cds-body-compact-01-line-height, 1.28572);
+  overflow-wrap: anywhere;
+}
 .setting-slider__row {
   display: flex;
   align-items: center;

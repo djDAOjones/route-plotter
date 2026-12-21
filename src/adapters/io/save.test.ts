@@ -1,6 +1,6 @@
 import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
-import { newPoint, newScene } from '../../core/model/scene';
+import { HIDDEN_LINE, newLine, newPoint, newScene } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
 import { decodeHeader, jpeg, png } from './fixtures';
 import type { ImageType } from './format';
@@ -89,6 +89,34 @@ describe('the save format', () => {
     expect(result.refusal.reason).toBe('invalid');
     expect(result.refusal.message).toContain('scene.notes: expected no such field');
     expect(result.refusal.message).toMatch(/Nothing was saved\.$/);
+  });
+
+  it('CORE-13.8: a hidden line saves as `none`, its own colour, and reopens unchanged, in this version', async () => {
+    const scene = sceneWithLabels('a', 'b', 'c');
+    const route = scene.routes[0];
+    const [a, b, c] = route?.points ?? [];
+    if (route === undefined || a === undefined || b === undefined || c === undefined) throw new Error('three stops');
+    let n = 0;
+    const lineId = () => `line${String((n += 1))}`;
+    route.lines.push({ ...newLine(lineId, a.id, b.id), colour: HIDDEN_LINE }, newLine(lineId, b.id, c.id));
+    const bytes = await saved({ scene, images: [] });
+    const { text } = await readBack(bytes);
+    const lines = [{ colour: 'none' }, { colour: null }];
+    expect(JSON.parse(text)).toMatchObject({ version: FORMAT_VERSION, scene: { routes: [{ lines }] } });
+    const opened = await openProject(bytes, decodeHeader);
+    if (!opened.ok) throw new Error(opened.refusal.message);
+    expect(opened.project.scene).toEqual(scene);
+  });
+
+  it('CORE-13.8: refuses `none` as a route’s own colour: only a line may be hidden', async () => {
+    const scene = sceneWithLabels('a');
+    const route = scene.routes[0];
+    if (route === undefined) throw new Error('a route');
+    route.settings.line.colour = HIDDEN_LINE;
+    const result = await saveProject({ scene, images: [] }, decodeHeader);
+    expect(result.ok).toBe(false);
+    const expected = 'scene.routes[0].settings.line.colour: expected a colour written #rrggbb';
+    if (!result.ok) expect(result.refusal.message).toContain(expected);
   });
 
   it('refuses a project whose project.json would pass 15 MB, for its bytes alone', async () => {

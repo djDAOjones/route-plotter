@@ -91,6 +91,25 @@ export function reverseLine(routeId: string, lineId: string): Command {
   };
 }
 
+/**
+ * Lines hidden or shown as one step (CORE-13.8): the line's menu names one, the stop panel's switch every line of a
+ * way out; a line already so is left as it is, and a line the route does not hold refuses the whole.
+ */
+export function setLinesHidden(routeId: string, lineIds: readonly string[], hidden: boolean): Command {
+  return {
+    label: hidden ? 'Hide line' : 'Show line',
+    apply: (current) =>
+      onRoute(current, routeId, (route) =>
+        keeping(
+          lineIds.reduce<Route | EditRefusal>(
+            (edited, lineId) => (graph.isRefusal(edited) ? edited : graph.setLineHidden(edited, lineId, hidden)),
+            route,
+          ),
+        ),
+      ),
+  };
+}
+
 /** The point the lead walks from. */
 export function setLeadStart(routeId: string, pointId: string): Command {
   return {

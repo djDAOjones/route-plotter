@@ -80,7 +80,8 @@ describe('the Line section', () => {
     const html = drawn({ thickness: 1 });
     expect(html).toContain(
       `id="line-width" class="setting-slider__input" type="range" min="${String(LINE.settings.thickness.min)}" ` +
-        `max="${String(LINE.settings.thickness.max)}" step="1" aria-valuetext="1 pixel" value="1"`,
+        `max="${String(LINE.settings.thickness.max)}" step="1" aria-valuetext="1 pixel" ` +
+        'aria-describedby="line-width-value" value="1"',
     );
     expect(html).toMatch(/<span class="setting-slider__end">1 pixel<\/span><input id="line-width"[^>]*\/><span class="setting-slider__end">40 pixels<\/span>/);
     expect(pixelsWords(3)).toBe('3 pixels');
@@ -117,9 +118,12 @@ describe('the Line section', () => {
       const html = drawn({ appearance: 'trail', trailLength: 0.2 });
       expect(html).toContain(
         `id="line-trail-length" class="setting-slider__input" type="range" min="${String(min * 100)}" ` +
-          `max="${String(max * 100)}" step="1" aria-valuetext="20% of the route" value="20"`,
+          `max="${String(max * 100)}" step="1" aria-valuetext="20% of the route" ` +
+          'aria-describedby="line-trail-length-value" value="20"',
       );
-      expect(html).toMatch(/<span class="setting-slider__end">4%<\/span><input id="line-trail-length"[^>]*\/><span class="setting-slider__end">400%<\/span>/);
+      const ends = '<span class="setting-slider__end">4%</span><input id="line-trail-length" [^>]*/>'
+        + '<span class="setting-slider__end">80%</span>';
+      expect(html).toMatch(new RegExp(ends));
       expect(trailWords(1)).toBe('100% of the route');
       expect(percentWords(0.04)).toBe('4%');
       for (let position = min * 100; position <= max * 100; position += 1) {

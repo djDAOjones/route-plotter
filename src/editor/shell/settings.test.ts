@@ -4,12 +4,12 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { RETIRED_WORDS } from '../../adapters/io/fixtures';
-import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
-import { createChoice, createColour, heldOf, heldWords } from '../kit/choices';
+import { HIDDEN_LINE, newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
+import { createChoice, createColour, createToggle, heldOf, heldWords } from '../kit/choices';
 import { createNumberField, createSlider, type Begun, type Setting } from '../kit/controls';
 import { addRoute, removeRoute, setPointSetting, setRouteSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
-import { routeSetting, sceneSetting, stopSetting, WORDS } from './settings';
+import { lineShownSetting, routeSetting, sceneSetting, stopSetting, WORDS } from './settings';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -465,5 +465,83 @@ describe('the stop fitter: "as route", several stops, "reset to route" (CORE-12 
     const back = snapshot();
     expect(back).not.toBe(gone);
     expect([back, heldWords(back)]).toEqual([{ value: undefined, mixed: true }, 'Mixed']);
+  });
+});
+
+describe('whether lines show, one switch over them (CORE-13.8, D308)', () => {
+  /** A store on one route of three stops a → b → c, and its two lines' ids. */
+  function threeStops() {
+    const nextId = counter('lines');
+    const [a, b, c] = [0.2, 0.5, 0.8].map((x) => newPoint(nextId, { x, y: 0.5, kind: 'stop' }));
+    if (a === undefined || b === undefined || c === undefined) throw new Error('three stops');
+    const lines = [newLine(nextId, a.id, b.id), newLine(nextId, b.id, c.id)];
+    const route = { ...newRoute(nextId), points: [a, b, c], lines, leadStart: a.id };
+    const project: Project = { scene: { ...newScene(nextId), routes: [route] }, images: [] };
+    const store = createStore({ project, nextId: counter('new') });
+    return { store, route: route.id, lineIds: lines.map((line) => line.id) };
+  }
+  const colours = (store: Store) => store.getState().project.scene.routes[0]?.lines.map((line) => line.colour);
+
+  it('on while every line shows; a press hides them all as one step, "Hide line"; one Undo shows them again', () => {
+    const { store, route, lineIds } = threeStops();
+    const shown = lineShownSetting(store, route, lineIds);
+    expect([shown.read(), shown.mixed?.()]).toEqual([true, false]);
+    expect(createToggle(shown).set(false)).toEqual({ ok: true, changed: true });
+    expect(colours(store)).toEqual([HIDDEN_LINE, HIDDEN_LINE]);
+    expect([shown.read(), shown.mixed?.(), store.getState().undo]).toEqual([false, false, 'Hide line']);
+    expect(createToggle(shown).set(true)).toEqual({ ok: true, changed: true });
+    expect([colours(store), store.getState().undo]).toEqual([[null, null], 'Show line']);
+    store.undo();
+    store.undo();
+    expect(colours(store)).toEqual([null, null]);
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('lines that differ read as none, "Mixed"; a press shows them all, "Show line"', () => {
+    const { store, route, lineIds } = threeStops();
+    const shown = lineShownSetting(store, route, lineIds);
+    expect(createToggle(lineShownSetting(store, route, lineIds.slice(1))).set(false).ok).toBe(true);
+    expect(store.getState().gesture).toBeNull();
+    const held = heldOf(shown)();
+    expect([held, heldWords(held)]).toEqual([{ value: undefined, mixed: true }, 'Mixed']);
+    expect(createToggle(shown).set(true)).toEqual({ ok: true, changed: true });
+    expect([colours(store), store.getState().undo, shown.read()]).toEqual([[null, null], 'Show line', true]);
+  });
+
+  // Codex round 1 of CORE-19: each read walked the route's lines once for each line of the way, so a way of 5,000
+  // lines took 1.4 to 2.1 s a read, at every store notification, playback's among them. Now the route's lines are
+  // looked through once for each route the store holds, and a read of the same route asks nothing more.
+  it('a way of 5,000 lines reads in a moment, many times over while the route is unchanged', () => {
+    const nextId = counter('long');
+    const points = Array.from({ length: 5001 }, (_, i) =>
+      newPoint(nextId, { x: i / 5001, y: 0.5, kind: i === 0 || i === 5000 ? 'stop' : 'bend' }),
+    );
+    const lines = points.slice(1).map((point, i) => newLine(nextId, points[i]?.id ?? '', point.id));
+    const route = { ...newRoute(nextId), points, lines, leadStart: points[0]?.id ?? '' };
+    const project: Project = { scene: { ...newScene(nextId), routes: [route] }, images: [] };
+    const store = createStore({ project, nextId: counter('new') });
+    const shown = lineShownSetting(store, route.id, lines.map((line) => line.id));
+    const timed = (read: () => void): number => {
+      const start = performance.now();
+      read();
+      return performance.now() - start;
+    };
+    const many = timed(() => {
+      for (let i = 0; i < 100; i += 1) expect([shown.read(), shown.mixed?.()]).toEqual([true, false]);
+    });
+    expect(createToggle(lineShownSetting(store, route.id, [lines[2500]?.id ?? ''])).set(false).ok).toBe(true);
+    const changed = timed(() => expect([shown.read(), shown.mixed?.()]).toEqual([undefined, true]));
+    // Generous bounds, so a busy machine passes: the quadratic walk took over a second for each read alone.
+    expect([many < 500, changed < 500]).toEqual([true, true]);
+  });
+
+  it('a line or route gone reads as none, not mixed, and a press changes nothing, in the shell’s words', () => {
+    const { store, route, lineIds } = threeStops();
+    const lineGone = lineShownSetting(store, route, [...lineIds, 'nothing']);
+    for (const gone of [lineGone, lineShownSetting(store, 'nothing', lineIds), lineShownSetting(store, route, [])]) {
+      const none = [undefined, false, { ok: false, why: WORDS.missing }];
+      expect([gone.read(), gone.mixed?.(), gone.begin()]).toEqual(none);
+    }
+    expect(store.getState().undo).toBeNull();
   });
 });

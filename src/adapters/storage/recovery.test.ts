@@ -112,6 +112,29 @@ describe('recovery', () => {
     expect(await store.keys(STORES.sessions)).toEqual([]);
   });
 
+  it('restores a session with Trail length 400% and Tint 100% either way, at 80% and 60% (CORE-19)', async () => {
+    const { store, tab } = await browser();
+    const isHolder = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+    const at = (value: unknown, keys: readonly string[]): Record<string, unknown> => {
+      const found = keys.reduce<unknown>((now, key) => (isHolder(now) ? now[key] : undefined), value);
+      if (!isHolder(found)) throw new Error(`nothing at ${keys.join('.')}`);
+      return found;
+    };
+    for (const [saved, limit] of [[-100, -60], [100, 60]] as const) {
+      const bytes = await crafted((written) => {
+        at(written, ['routes', '0', 'settings', 'line']).trailLength = 4;
+        at(written, ['settings', 'background']).tint = saved;
+      });
+      const json = await (await JSZip.loadAsync(bytes)).file('project.json')?.async('uint8array');
+      const id = `older ${String(saved)}`;
+      await store.put(STORES.sessions, id, { savedAt: 3, json, pictures: [] });
+      const restored = await tab().restore(id);
+      if (!restored.ok) throw new Error(restored.message);
+      expect(restored.project.scene.routes[0]?.settings.line.trailLength, id).toBe(0.8);
+      expect(restored.project.scene.settings.background.tint).toBe(limit);
+    }
+  });
+
   it('keeps and offers a record that cannot be read at all, never deleting it', async () => {
     const { store, tab } = await browser();
     await store.put(STORES.sessions, 'broken', { savedAt: 'yesterday', bytes: 'not bytes' });
