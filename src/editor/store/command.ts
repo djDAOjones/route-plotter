@@ -8,7 +8,7 @@ import type { Project } from '../../adapters/io/format';
 import type { EditRefusal } from '../../core/model/commands/graph';
 import type { OrderRefusal } from '../../core/model/commands/order';
 import type { Checked } from '../../core/schema/check';
-import { newRoute, type IdSource, type Route, type Scene } from '../../core/model/scene';
+import { checkScene, newRoute, type IdSource, type Route, type Scene } from '../../core/model/scene';
 import type { Selection } from './selection';
 
 /** What a command reads and gives: the project and the selection. */
@@ -42,6 +42,7 @@ export interface Command {
 type SceneSettings = Scene['settings'];
 type RouteSettings = Route['settings'];
 type Point = Route['points'][number];
+type Picture = Project['images'][number];
 
 /** `record` with `key` set to `value`, every other key kept in its place. */
 function withKey<T extends object, K extends keyof T>(record: T, key: K, value: T[K]): T {
@@ -195,4 +196,38 @@ export function clearPointSetting<K extends StopOwnKey>(routeId: string, pointId
  */
 export function setStopPauses(routeId: string, pointIds: readonly string[], pauseMs: number): Command {
   return changeStops(stopsLabel(pointIds), routeId, pointIds, 'pauseMs', pauseMs);
+}
+
+/**
+ * CORE-20: the pictures a project keeps when a new background is chosen: all but the old background (the first), and
+ * that one too while the scene still names it (a head's or a stop's own picture). Whether it is named is asked of the
+ * scene's own declarations, `checkScene` without its id, so no list of the fields that name a picture is kept here
+ * beside theirs. The chooser admits the new picture beside these (src/editor/shell/pictureLogic.ts): one rule for both.
+ */
+export function picturesKept(project: Project): readonly Picture[] {
+  const [background, ...rest] = project.images;
+  if (background === undefined) return rest;
+  const named = !checkScene(project.scene, rest.map((image) => image.id)).ok;
+  return named ? project.images : rest;
+}
+
+/**
+ * CORE-20, Choose image: `image` first in the project's pictures, so it is the background (`backgroundOf`), with a new
+ * id; the old background kept only as `picturesKept` says; and Show image turned on in the same step, as v3 showed a
+ * picture chosen while hidden (UI-08), so one Undo takes back both. The routes are untouched: their places are
+ * fractions of the picture, so they stand where they were on the new one. Admission (types, sizes, totals, decoding)
+ * is io's, run by the chooser before this is dispatched; the store's check still holds every reference.
+ */
+export function choosePicture(image: Omit<Picture, 'id'>): Command {
+  return {
+    label: 'Choose image',
+    apply: (current, { nextId }) => {
+      const { project } = current;
+      const settings = project.scene.settings;
+      const background = withKey(settings.background, 'showImage', true);
+      const scene = { ...project.scene, settings: withKey(settings, 'background', background) };
+      const chosen = { id: nextId(), type: image.type, bytes: image.bytes };
+      return { project: { scene, images: [chosen, ...picturesKept(project)] }, selection: current.selection };
+    },
+  };
 }
