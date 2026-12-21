@@ -18,7 +18,9 @@ function fixed(value: boolean | undefined, mixed = false): Setting<boolean> {
 }
 const watched = (ways: readonly LineWay[]) => ({ read: () => ways, subscribe: () => () => undefined });
 const drawn = (ways: readonly LineWay[] | null) =>
-  renderToStaticMarkup(createElement(LineStopSection, { lines: ways === null ? null : watched(ways) }));
+  renderToStaticMarkup(
+    createElement(LineStopSection, { lines: ways === null ? null : watched(ways), orElse: 'stop-pause' }),
+  );
 
 describe('the line’s stop section', () => {
   it('draws nothing unless exactly one stop is chosen, nor for a stop with no way out', () => {
@@ -37,6 +39,8 @@ describe('the line’s stop section', () => {
     expect(html).toContain('Line to Stop 2');
     expect(html).toContain('Line to Bend 4');
     expect(html.split(LINE_SHOWN_HELP)).toHaveLength(3);
+    // Each in the kit's hand-back (HandsBack.tsx), so an Undo that takes a focused switch away hands focus on.
+    expect(html.split('<div class="stop-panel__control">')).toHaveLength(3);
   });
 
   it('a way whose lines differ says "Mixed"', () => {

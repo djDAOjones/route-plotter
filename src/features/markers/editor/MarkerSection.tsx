@@ -23,11 +23,11 @@
 // - A marker size outside 4 to 16 pixels is refused in the design's words before the store is asked, never clamped.
 // - As Marker picture, Marker turns or Marker angle goes while it has focus, focus goes to the choice that took it
 //   away.
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { MARKER_SETTINGS } from '../../../core/config/settings';
 import { FOLLOW, NOT_AVAILABLE, type Swatch } from '../../../editor/kit/choices';
 import type { Begun, Setting } from '../../../editor/kit/controls';
-import { handFocusOn } from '../../../editor/kit/handFocus';
+import { HandsBack } from '../../../editor/kit/HandsBack';
 import { SettingChoice } from '../../../editor/kit/SettingChoice';
 import { SettingColour } from '../../../editor/kit/SettingColour';
 import { SettingField } from '../../../editor/kit/SettingField';
@@ -195,35 +195,6 @@ function useHeld<V>(setting: { read(): V; subscribe(listener: () => void): () =>
 /** One control and its Reset to route, read as one. */
 function Owned({ children }: { readonly children: ReactNode }) {
   return <div className="stop-panel__control">{children}</div>;
-}
-
-/**
- * Controls shown only while another allows it; as they go, focus held in them is handed to the control `to`, or, when
- * that has gone with them, to `orElse` (Marker angle goes with Marker turns as the marker stops being a picture).
- */
-function HandsBack({
-  to,
-  orElse,
-  children,
-}: {
-  readonly to: string;
-  readonly orElse?: string;
-  readonly children: ReactNode;
-}) {
-  const around = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const held = around.current;
-    return () => {
-      handFocusOn(held, to);
-      // Looked at after `to`'s look, and only if focus is still on the page's body, so `to` found is never overridden.
-      if (orElse !== undefined) handFocusOn(held, orElse);
-    };
-  }, [to, orElse]);
-  return (
-    <div ref={around} className="stop-panel__control">
-      {children}
-    </div>
-  );
 }
 
 const STYLE_ID = 'stop-marker-style';
