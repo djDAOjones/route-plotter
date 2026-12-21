@@ -2175,12 +2175,12 @@ const sceneStated = (fixed, indent, route = null, stop = route ? [EVERY_STOP, ev
 // CORE-20: the shell's page as Choose image's states show it, read from the shell's own snapshot: with `pictured`, the
 // line of help gone; with `refused` (a file's name), Choose image's alert under the line of help, before Show image:
 // its icon named "Error", its title "Could not use <name>" and io's words, and its Close.
-function chooseImageSnapshot({ pictured = false, refused = null } = {}) {
+// Gate mend 308 (4.1.2): with `shown` false, the switch "Show image" turned off, as each state's interaction leaves it.
+function chooseImageSnapshot({ pictured = false, refused = null, shown = true } = {}) {
   const scene = sceneColumn(false, { none: true }, [], pictured);
-  if (refused) {
-    const at = scene.indexOf('      - switch "Show image" [checked]');
-    scene.splice(at, 0, '      - alert:', '        - img "Error"', `        - text: Could not use ${refused} ${NOT_AN_IMAGE}`, '        - button "Close"');
-  }
+  const at = scene.indexOf('      - switch "Show image" [checked]');
+  if (!shown) scene[at] = '      - switch "Show image"';
+  if (refused) scene.splice(at, 0, '      - alert:', '        - img "Error"', `        - text: Could not use ${refused} ${NOT_AN_IMAGE}`, '        - button "Close"');
   return [
     '- banner "Route Plotter":',
     '  - heading "Route Plotter" [level=1]',
@@ -2203,6 +2203,11 @@ function chooseImageSnapshot({ pictured = false, refused = null } = {}) {
     '  - status',
   ].join('\n');
 }
+// Gate mend 308 (4.1.2): Choose image's states' one interaction, the switch "Show image" turned off by a click.
+const turnShowImageOff = async ({ page }) => {
+  await page.locator('#background-show-image').click();
+  await page.locator('#background-show-image[aria-checked="false"]').waitFor({ timeout: 5000 });
+};
 const POINT_MENU_OPEN = [
   // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
   '- main:',
@@ -4373,8 +4378,10 @@ const PROJECT = {
       setup: async ({ page }) => { await settled({ page }); await chooseImage(page, TEXT_AS_PNG); await alerts(page).waitFor(); await page.mouse.click(1, 1); },
       snapshot: chooseImageSnapshot({ refused: TEXT_AS_PNG.name }),
       dialogs: [],
-      // Nothing here draws motion: the notice stands until it is closed.
-      interactions: [],
+      // Nothing here draws motion: the notice stands until it is closed. 4.1.2 (gate mend 308): the state's two
+      // stateful controls, the switch "Show image" and the choice "Scene length", reviewed after the switch is turned
+      // off by a click: the switch reads off, the refusal and the line of help stay, nothing else changes.
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ refused: TEXT_AS_PNG.name, shown: false }) }],
       keeps: {
         content: [`${CHOOSE_NOTICE} .cds--inline-notification__title`, `${CHOOSE_NOTICE} .cds--inline-notification__subtitle`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
@@ -4402,7 +4409,8 @@ const PROJECT = {
       },
       snapshot: chooseImageSnapshot({ pictured: true }),
       dialogs: [],
-      interactions: [],
+      // 4.1.2 (gate mend 308): as choose-image-refused's, the picture chosen: the switch reads off, nothing else changes.
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ pictured: true, shown: false }) }],
       keeps: {
         content: ['h1', PREVIEW, ...panelContent(false)],
         cues: [PANEL_WORD],
@@ -9941,16 +9949,19 @@ const PROJECT = {
       // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
       // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
       // planted fault (no hand-over as the field goes) turns it red alone.
-      // The scene panel's ten targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // The scene panel's eleven targets are measured here too (hand-over 266's finding 1; the owner's answer to
       // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
       // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
       // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
-      // the journey that opens a project with a fixed length, so all ten are there: the switch "Show image", the
-      // sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start"
-      // and "Hold at end", the fields "Width" and "Height" and the slider "Frames a second". With that project
-      // open, at the run's own window and at 320 px wide, each brought into view: the panel's sections hold those
-      // ten targets and no other, each one's own box is 44 px or more both ways, and a press at its centre lands on
-      // it. A planted fault (the kit's field at Carbon's default size, 40 px) turns it red alone.
+      // the journey that opens a project with a fixed length, so all eleven are there: the file button "Choose image"
+      // (CORE-20), the switch "Show image", the sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed
+      // length", the sliders "Hold at start" and "Hold at end", the fields "Width" and "Height" and the slider "Frames
+      // a second". With that project open, at the run's own window and at 320 px wide, each brought into view: the
+      // panel's sections hold those eleven targets and no other, each one's own box is 44 px or more both ways, and a
+      // press at its centre lands on it. An element with the `hidden` attribute (Choose image's file input, the kit's
+      // FileButton's) is out of the layout, the tab order and the accessibility tree, so it is no target; a known
+      // target that went hidden would still turn the whole list's comparison red. A planted fault (the kit's field at
+      // Carbon's default size, 40 px) turns it red alone.
       name: 'fixed-length-hand-over',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -9961,10 +9972,10 @@ const PROJECT = {
         const LENGTH = '#clock-length';
         const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's ten targets, the Fixed
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's eleven targets, the Fixed
         // length field among them, measured before the hand-over is walked.
-        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
-        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        const ELEVEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        const TARGET = 'a[href], button, input:not([type=hidden]):not([hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
         const window0 = page.viewportSize();
         const read = [];
         for (const wide of [window0.width, 320]) {
@@ -9977,7 +9988,7 @@ const PROJECT = {
             return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
           }), TARGET);
           const where = `at ${wide} px wide`;
-          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(ELEVEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the eleven this journey knows, in reading order`);
           for (const t of met) {
             if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
             if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
@@ -10010,7 +10021,7 @@ const PROJECT = {
           const next = await at();
           if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's eleven targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
       },
     },
     {
@@ -10051,7 +10062,7 @@ const PROJECT = {
         const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         const fields = PANEL.filter((s) => s.kind === 'field');
-        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
         // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
         // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
@@ -10193,7 +10204,7 @@ const PROJECT = {
         const OTHER = { name: 'the other project', file: { ...zipped, name: 'other.zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) }, values: { 'clock-fixed-length': '3000', 'export-width': '1280', 'export-height': '720' } };
         for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
         if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
         const heard = await hear(page);
         const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
