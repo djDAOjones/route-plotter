@@ -156,6 +156,21 @@ describe('autosave (CORE-09 stage 2, DEF-66)', () => {
     expect(puts).toHaveLength(0);
   });
 
+  it('hears the store’s save (CORE-07 stage 2): the mark clears, stays set for an edit made during the save, and the write goes on', async () => {
+    const { store, autosave, hand, puts } = await editor();
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+    const pressed = store.getState().project;
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 8_000));
+    expect(store.saved(pressed)).toBe(true);
+    expect(autosave.read().changed).toBe(true);
+    expect(store.saved(store.getState().project)).toBe(true);
+    expect(autosave.read().changed).toBe(false);
+    expect(hand.waiting()).toBe(1);
+    hand.advance(AUTOSAVE_DELAY);
+    await autosave.stop();
+    expect(puts).toHaveLength(1);
+  });
+
   it('a write the browser’s storage refuses is said in words, the mark stays, and the next write that lands clears the words', async () => {
     const { store, autosave, hand, state, landed } = await editor({ failing: true });
     store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 6_000));

@@ -49,6 +49,16 @@
 // baseline is then none (null), so `changed()` stays true until a project is opened from a file: a restore is not a
 // step, so there is nothing to undo, and Undo after a later step gives back the restored project, still changed. Those
 // that heed hear the Open with `changed`, so autosave's mark follows. A refused Open changes nothing, the flag included.
+//
+// CORE-07 stage 2 (Save project; the owner's "Yes, after Choose picture (Recommended)", 2026-12-17): `saved(project)`
+// makes the project a save pressed on, read from `getState()` at the press, the baseline once its file is made. So
+// `changed()` reads false until the next step; an edit made while the file was being made stays changed (the file
+// holds the project at the press); Undo past the save reads changed, and Redo back to it unchanged, by identity as
+// before. A restored project, once saved, is no longer restored: the baseline is no longer none. A project the store
+// no longer holds in reach (not the one held, the open gesture's start, nor any step's, so an Open has replaced it) is
+// never made the baseline: `saved` gives false and changes nothing. A save is not a change: no subscriber is told,
+// no step made, Redo kept. Those that heed hear it, with whether the project held still differs from the one saved,
+// so autosave's mark follows.
 import type { Project } from '../../adapters/io/format';
 import { checkScene, type IdSource } from '../../core/model/scene';
 import { AT_START, FASTEST, SLOWEST, type Playback, type PlaybackHolder } from '../../player/transport/transport';
@@ -119,7 +129,15 @@ export interface Store extends PlaybackHolder {
    * an Open as changed, until the next Open.
    */
   changed(): boolean;
-  /** Calls `listener` after each step made, undone or redone, and each project opened; gives back the call that stops it. */
+  /**
+   * `project`, read from `getState()` when a save was pressed, is now in a file: it becomes the baseline (the header's
+   * CORE-07 paragraph). False, and nothing changed, when the store no longer holds it in reach (an Open replaced it).
+   */
+  saved(project: Project): boolean;
+  /**
+   * Calls `listener` after each step made, undone or redone, each project opened and each save marked; gives back the
+   * call that stops it.
+   */
   heed(listener: (heard: Heard) => void): () => void;
 }
 
@@ -135,10 +153,13 @@ export interface Stepped {
 }
 
 /**
- * What `heed` hears: a step, as `stepped` hears it, or a project opened (the project the store now holds, and whether
- * it was opened as changed).
+ * What `heed` hears: a step, as `stepped` hears it, a project opened (the project the store now holds, and whether
+ * it was opened as changed), or a project saved to file (whether the project held still differs from it).
  */
-type Heard = Stepped | { readonly kind: 'open'; readonly project: Project; readonly changed: boolean };
+type Heard =
+  | Stepped
+  | { readonly kind: 'open'; readonly project: Project; readonly changed: boolean }
+  | { readonly kind: 'saved'; readonly changed: boolean };
 
 /** How `open` holds a project: `changed`, one no file holds (a restored session), so `changed()` reads true. */
 interface OpenAs {
@@ -395,6 +416,15 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
       return { ok: true, changed: true };
     },
     changed: () => (opened?.before.project ?? current.project) !== baseline,
+    saved: (project) => {
+      const steps = [...undoSteps, ...redoSteps];
+      const inReach = project === current.project || project === opened?.before.project
+        || steps.some((step) => step.before.project === project || step.after.project === project);
+      if (!inReach) return false;
+      baseline = project;
+      tellHeeders({ kind: 'saved', changed: (opened?.before.project ?? current.project) !== baseline });
+      return true;
+    },
     heed: (call) => {
       const heeder = { call };
       heeders.add(heeder);
