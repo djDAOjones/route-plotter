@@ -38,9 +38,12 @@
 // after Open's notice and before the preview in reading and Tab order: autosave's problem (AutosaveNotice), then the
 // offer of saved sessions (RecoveryOffer), whose focus goes to "Open project" once the last offer has gone. The
 // changed mark is still drawn nowhere.
+// CORE-08 stage 3: Export video (ExportVideo) in the `exportPanel` slot after the scene panel's Video export section:
+// its Format choice, "Export video", and while it runs its progress and Cancel, drawn from the session's one exporter.
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
+import { ExportVideo } from './export/ExportVideo';
 import { Lists } from './lists/Lists';
 import { RoutePanel } from './panels/RoutePanel';
 import { StopPanel } from './panels/StopPanel';
@@ -157,7 +160,17 @@ export function App() {
           />
         </>
       }
-      exportPanel={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="exportPanel" announce={pageSession().announce} />}
+      exportPanel={
+        <>
+          <ScenePanel
+            store={pageSession().store}
+            sections={EDITOR_SECTIONS.scene}
+            slot="exportPanel"
+            announce={pageSession().announce}
+          />
+          <ExportVideo exporter={pageSession().exporter} />
+        </>
+      }
       help={
         <Button
           id="help"

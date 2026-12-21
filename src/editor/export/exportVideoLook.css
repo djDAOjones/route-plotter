@@ -1,0 +1,10 @@
+/* CORE-08 stage 3: Export video's look on Carbon's tokens. The controls stand in a column, spaced as the sections'
+   controls are; each format's label is a 44 px target (the profile's AAA, 2.5.5), as the lists' rows are. */
+.export-video { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-05, 1rem); }
+.export-video .cds--radio-button__label { min-block-size: 44px; align-items: center; }
+.export-video__running {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-03, 0.5rem);
+  align-self: stretch;
+}
+.export-video__running .cds--progress-bar { inline-size: 100%; }
+.export-video__line { margin: 0; color: var(--cds-text-primary); }

@@ -15,7 +15,7 @@ import type { LoadPicture, Picture } from '../shell/previewLogic';
 import { setSceneSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import {
-  EXPORT_WORDS, runExport, type ExportAnswer, type ExportParts, type ExportRequest, type Rounding,
+  EXPORT_WORDS, ExportRefusal, runExport, type ExportAnswer, type ExportParts, type ExportRequest, type Rounding,
 } from './exportJob';
 
 function counter(prefix: string): IdSource {
@@ -137,7 +137,7 @@ function harness({ store = storeOf(), load, between, catalogue }: Options = {}) 
   const canvases: TestCanvas[] = [];
   const encoders: FakeEncoder[] = [];
   const frameSizes: Size[] = [];
-  const probes: { width: number; height: number; frameRate: number }[] = [];
+  const probes: { width: number; height: number; frameRate: number; signal?: AbortSignal }[] = [];
   const muxer = {
     add: vi.fn(() => Promise.resolve()),
     finalize: vi.fn(() => Promise.resolve(new Uint8Array([7, 7]))),
@@ -246,6 +246,11 @@ describe('the export job (CORE-08 stage 2)', () => {
   });
 
   it('4. a picture that cannot be loaded answers failed in words; no canvas, encoder or muxer is made', async () => {
+    // Nielsen 9: the words say what happened and what to do (CORE-08 stage 3).
+    expect(EXPORT_WORDS.pictureFailed).toBe(
+      'The background picture could not be decoded, so the video was not started. Open the project again and export ' +
+        'once more.',
+    );
     const ways: LoadPicture[] = [
       () => Promise.resolve(null),
       () => Promise.reject(new Error('undecodable')),
@@ -255,6 +260,7 @@ describe('the export job (CORE-08 stage 2)', () => {
       const job = harness({ load });
       const answer = await job.run();
       expect(errorOf(answer)).toBe(EXPORT_WORDS.pictureFailed);
+      expect(answer.kind === 'failed' && answer.error instanceof ExportRefusal).toBe(true);
       expect(job.canvases).toHaveLength(0);
       expect(job.loadMuxer).not.toHaveBeenCalled();
       expect(job.encoders).toHaveLength(0);
@@ -324,6 +330,30 @@ describe('the export job (CORE-08 stage 2)', () => {
       if (settled) { expect(ended).toMatchObject({ kind: 'done' }); break; }
       expect(ended, `Cancel after ${String(at)} turns`).toEqual({ kind: 'cancelled' });
     }
+  });
+
+  it('7. CORE-08 stage 3: Cancel as the loop cancels its muxer after an encoder error keeps the failure', async () => {
+    const broke = new DOMException('the encoder broke');
+    const cleaning = held<undefined>();
+    const stop = new AbortController();
+    let encoders: FakeEncoder[] = [];
+    const job = harness({ between: (i) => { if (i === 3) encoders[0]?.init.error(broke); } });
+    encoders = job.encoders;
+    job.muxer.cancel.mockImplementation(() => cleaning.work);
+    const answer = job.run({ signal: stop.signal });
+    await turns();
+    expect(job.muxer.cancel).toHaveBeenCalledOnce();
+    stop.abort();
+    cleaning.end(undefined);
+    expect(await answer).toEqual({ kind: 'failed', error: broke });
+    expect(job.canvases.map((c) => c.released)).toEqual([1]);
+  });
+
+  it('7. CORE-08 stage 3: the probe is handed the job’s signal, so it can stop trying settings', async () => {
+    const stop = new AbortController();
+    const job = harness();
+    await job.run({ signal: stop.signal });
+    expect(job.probes.map((asked) => asked.signal)).toEqual([stop.signal]);
   });
 
   it('5. INTAKE.17: Show image off keeps every place; only the background’s own drawing goes', async () => {

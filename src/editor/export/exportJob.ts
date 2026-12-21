@@ -2,7 +2,7 @@
 // project once, works out the video's size and length, loads the background's picture, and hands every frame to stage
 // 1's loop (src/adapters/video/encode.ts), which encodes and muxes it. The page's parts are handed in (the probe, the
 // picture's loader, a canvas the video's size and the loop's parts for that canvas), so Node proves the job with the
-// real composer on the recorder and stand-ins for the rest; the page's own parts are stage 3's.
+// real composer on the recorder and stand-ins for the rest; the page's own parts are stage 3's (pageParts.ts).
 //
 // Its claim:
 // 1. DEF-58: the store is read once, at the start (`getState().project`), and never again: the scene, the background
@@ -33,8 +33,12 @@
 //    each frame that has any; the video goes on, as the preview does.
 // 7. Every ending lets go, a throw anywhere included: the picture is closed exactly once and the canvas released once;
 //    the loop closes its encoder and cancels its muxer itself. The job never rejects: every ending is an answer, and
-//    the loop's cancelled and failed answers are passed through as they are.
-// 8. It does not claim to withstand code written to break it.
+//    the loop's cancelled and failed answers are passed through as they are: a Cancel that comes after the loop has
+//    failed (while it cancels its muxer, say) leaves the failure standing, and only a finished video gives way to it
+//    (CORE-08 stage 3's mend of a limit Codex reproduced on stage 2).
+// 8. The job's own refusals (nothing to play, a probe that found no encoder, a picture that failed) are an
+//    `ExportRefusal`, whose message is words for the author with what to do; any other error is not.
+// 9. It does not claim to withstand code written to break it.
 import { sizeOf } from '../../adapters/io/images';
 import type { DrawContext } from '../../adapters/render/context';
 import type { Probe, VideoFormat } from '../../adapters/video/codecs';
@@ -49,7 +53,9 @@ import type { Store } from '../store/store';
 
 /** What the author is told when the job refuses, and when it rounds the size. */
 export const EXPORT_WORDS = {
-  pictureFailed: 'The background picture could not be decoded, so the video was not started.',
+  pictureFailed:
+    'The background picture could not be decoded, so the video was not started. Open the project again and ' +
+    'export once more.',
   nothingToPlay: 'The scene is 0 seconds long, so there is no video to make. Add a route, a hold or a fixed length.',
   rounded: (from: Size, to: Size) =>
     `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, ` +
@@ -63,6 +69,11 @@ export interface Rounding {
   readonly words: string;
 }
 
+/** A refusal in the job's own words (claim point 8): its message says what happened and what to do. */
+export class ExportRefusal extends Error {
+  override readonly name = 'ExportRefusal';
+}
+
 /** The canvas the frames are drawn on, the video's size: its context, a blank surface for the mask, and its release. */
 export interface ExportCanvas {
   readonly context: DrawContext;
@@ -73,8 +84,13 @@ export interface ExportCanvas {
 
 /** What the job needs from the page, handed in so Node can prove it. */
 export interface ExportParts<C extends ExportCanvas, F extends FrameLike> {
-  /** The codec's settings for the format at the video's size and rate (the page's is `probeCodec`). */
-  readonly probe: (asked: { format: VideoFormat; width: number; height: number; frameRate: number }) => Promise<Probe>;
+  /**
+   * The codec's settings for the format at the video's size and rate (the page's is `probeCodec`), handed the job's
+   * signal, so a probe stops trying settings once Cancel comes.
+   */
+  readonly probe: (asked: {
+    format: VideoFormat; width: number; height: number; frameRate: number; signal?: AbortSignal;
+  }) => Promise<Probe>;
   readonly loadPicture: LoadPicture;
   readonly makeCanvas: (size: Size) => C;
   /** Stage 1's parts, reading their frames from `canvas`. */
@@ -156,7 +172,7 @@ function waitFor<T>(start: () => Promise<T>, signal: AbortSignal | undefined, la
 
 const failed = (words: string, cause?: unknown): ExportAnswer => ({
   kind: 'failed',
-  error: cause === undefined ? new Error(words) : new Error(words, { cause }),
+  error: cause === undefined ? new ExportRefusal(words) : new ExportRefusal(words, { cause }),
 });
 
 /** Makes one video of the scene the store holds now (the claim's points 1 to 7). Never rejects. */
@@ -187,7 +203,8 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
     if (!Number.isFinite(lengthMs) || lengthMs <= 0) return failed(EXPORT_WORDS.nothingToPlay);
     const { frameRate } = scene.settings.export;
 
-    const probed = await waitFor(() => parts.probe({ format, ...size, frameRate }), signal, () => undefined);
+    const asking = { format, ...size, frameRate, ...(signal === undefined ? {} : { signal }) };
+    const probed = await waitFor(() => parts.probe(asking), signal, () => undefined);
     if (probed.kind !== 'given') return probed;
     if (signal?.aborted) return { kind: 'cancelled' };
     const probe = probed.value;
@@ -215,8 +232,9 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
     };
     const plan = framePlan({ frameRate, lengthMs });
     const encoded = await encodeVideo({ format, plan, probe, draw, onProgress, signal }, parts.encodeParts(canvas));
-    // A Cancel in the turn the encoder's answer is read wins over a finished video (Codex, CORE-08 stage 2 round 1).
-    if (signal?.aborted) return { kind: 'cancelled' };
+    // A Cancel in the turn the encoder's answer is read wins over a finished video (Codex, CORE-08 stage 2 round 1),
+    // and over nothing else: a failure stands, though Cancel came while the loop cancelled its muxer (point 7).
+    if (encoded.kind === 'done' && signal?.aborted) return { kind: 'cancelled' };
     return encoded.kind === 'done' ? { ...encoded, size, rounded } : encoded;
   } catch (error) {
     return { kind: 'failed', error };

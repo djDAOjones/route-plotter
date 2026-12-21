@@ -33,9 +33,16 @@
 //   store, and the store's `stepped` hook says each step's words (../canvas/words.ts `stepWords`: an edit's line, "Undo",
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
 //   all's line goes the same way (keydown.ts). The point's menu says nothing yet (D268: its own chat names its words).
+// - CORE-08 stage 3: the exporter (src/editor/export/exporterLogic.ts), made once beside the opener: on the session's
+//   own store, the queue's `announce` and `withdraw`, the same `canPlay` as Play's (one rule), the export job on the
+//   page's parts (src/editor/export/pageParts.ts), the page's download and clock. A frame's reports go to the page's
+//   `reportError`, gathered into one error once the export ends, as the preview's do; nothing is shown for them.
 import { newScene } from '../../core/model/scene';
 import { createTransport, type FrameSource } from '../../player/transport/transport';
 import { stepWords } from '../canvas/words';
+import { runExport } from '../export/exportJob';
+import { createExporter, type Exporter } from '../export/exporterLogic';
+import { download, pageExportParts } from '../export/pageParts';
 import { createAnnouncementQueue, type Announce, type Priority } from '../kit/announce';
 import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
@@ -64,6 +71,8 @@ export interface PageSession {
   readonly preview: { readonly inputs: FrameInputs; readonly drawer: Drawer };
   /** The page's one status area's writer, for a line no step says: select all's (D268). */
   readonly announce: Announce;
+  /** Export video's exporter: one export at a time, of the store's scene (CORE-08 stage 3). */
+  readonly exporter: Exporter;
 }
 
 /** The live region the page draws now, or null before it is drawn and after it is gone. */
@@ -96,7 +105,7 @@ const frames: FrameSource<number> = {
 
 function make(): PageSession {
   const nextId = () => crypto.randomUUID();
-  const { announce } = createAnnouncementQueue(regionNow, (callback, ms) => setTimeout(callback, ms));
+  const { announce, withdraw } = createAnnouncementQueue(regionNow, (callback, ms) => setTimeout(callback, ms));
   const store = createStore({
     project: { scene: newScene(nextId), images: [] },
     nextId,
@@ -145,7 +154,21 @@ function make(): PageSession {
     },
   });
   const preview = Object.freeze({ inputs, drawer });
-  return Object.freeze({ store, transport, canPlay, timeline, singleKeys: holdForVisit(true), opener, preview, announce });
+  const exporter = createExporter({
+    store,
+    announce,
+    withdraw,
+    canPlay,
+    run: (request) => runExport(request, pageExportParts),
+    download,
+    now: () => new Date(),
+    report: (error) => {
+      reportError(error);
+    },
+  });
+  return Object.freeze({
+    store, transport, canPlay, timeline, singleKeys: holdForVisit(true), opener, preview, announce, exporter,
+  });
 }
 
 let made: PageSession | null = null;

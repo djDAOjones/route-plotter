@@ -50,6 +50,24 @@ describe('the codec probe (v3 _testWebCodecsConfig, VideoExporter.js:321), locke
       .toEqual({ ok: false, format: 'gif', reason: unknownFormat('gif') });
   });
 
+  it('CORE-08 stage 3: once its signal is aborted it tries no further setting and answers cancelled', async () => {
+    const stop = new AbortController();
+    const asked: string[] = [];
+    const cancelOnFirst: IsSupported = (config) => {
+      asked.push(config.codec);
+      stop.abort();
+      return Promise.resolve({ supported: false, config });
+    };
+    const probe = await probeCodec({ format: 'webm', ...size, signal: stop.signal }, cancelOnFirst);
+    expect(probe).toEqual({ ok: false, format: 'webm', reason: VIDEO_WORDS.cancelled });
+    expect(asked).toHaveLength(1);
+
+    const never = vi.fn(all);
+    expect(await probeCodec({ format: 'mp4', ...size, signal: stop.signal }, never))
+      .toEqual({ ok: false, format: 'mp4', reason: VIDEO_WORDS.cancelled });
+    expect(never).not.toHaveBeenCalled();
+  });
+
   it("asks the browser's own VideoEncoder when none is handed in", async () => {
     const isConfigSupported = vi.fn(all);
     vi.stubGlobal('VideoEncoder', { isConfigSupported });
