@@ -56,7 +56,7 @@ function at(json: Json, path: readonly (string | number)[]): Json {
 
 async function zipOf(json: unknown): Promise<Uint8Array> {
   const zip = new JSZip();
-  zip.file('project.json', JSON.stringify(json));
+  zip.file('project.json', new TextEncoder().encode(JSON.stringify(json)));
   return zip.generateAsync({ type: 'uint8array' });
 }
 
@@ -96,7 +96,8 @@ describe('a file from an earlier preview', () => {
       const saved = await saveProject(first, decodeHeader);
       if (!saved.ok) throw new Error(saved.refusal.message);
       const zip = await JSZip.loadAsync(saved.bytes);
-      const json = parsed(await zip.file('project.json')?.async('string'));
+      const bytes = await zip.file('project.json')?.async('uint8array');
+      const json = parsed(bytes && new TextDecoder().decode(bytes));
       expect(json.version, file).toBe(FORMAT_VERSION);
       expect(json, file).toEqual(golden());
       expect(await opened(json), file).toEqual(first);
