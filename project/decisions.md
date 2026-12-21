@@ -60,7 +60,10 @@ section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
 store's bound, a policy of one place. Each is tested, smaller than what it
 hides, named for what it does; none takes a flag. Digest rules applied: house
 conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
-characters for code, 80 for Markdown.
+characters for code, 80 for Markdown. Written with it, the eight limits Codex
+gpt-6-astra named when it approved CORE-19 in round 2 (`ffc9255`; the lane's
+CODEX-CORE-19-round-2-limits.md) are wishes CORE-19.2 to CORE-19.9, one line
+each; CORE-20.1 and .2 shortened under 80 characters, as the seventh asks.
 **Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
 still names it — undo: keep every old picture
 **Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
