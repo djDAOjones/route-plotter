@@ -57,3 +57,7 @@ they change once this lands?
   raised once for CORE-13 and its later stages added fields without a raise,
   so a file of this very version may lack fields; each fixture opens equal to
   today's golden.
+- 2026-12-21 — project.property.test.ts held CORE-13 stages 4 and 5's rule
+  that a file lacking a field added within format 2 is refused; the owner's
+  card reverses it, so that test now proves such a file opens at the
+  defaults. The planted faults are in the lane's PROBE-306.
