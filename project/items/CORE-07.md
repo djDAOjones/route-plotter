@@ -17,7 +17,7 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 ## Stages
 
 - [x] Stage 1: the outline's model: v3's keys and the rows, nothing on the page
-- [ ] Stage 2: Save project
+- [x] Stage 2: Save project
 - [ ] Stage 3: the canvas works on the chosen route
 - [ ] Stage 4: the outline on the page: read and choose
 - [ ] Stage 5: add, move and delete from the outline
@@ -28,10 +28,10 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-21
 
-Next step: stage 2, Save project (the lane's `PLAN-LEAD-core-07-stages.md`), in
-a worktree cut from main.
+Next step: stage 3, the canvas works on the chosen route (the lane's
+`PLAN-LEAD-core-07-stages.md`), in a worktree cut from main once stage 2 lands.
 
 Open question: None.
 
@@ -66,3 +66,12 @@ Open question: None.
   named `PLAN-LEAD-core-07-stages.md`, which lies in the lane, outside the
   repository; and the landing message's Standards line left the rule on a
   purpose comment for every export unstated, though each export has one.
+- 2026-12-21 — Stage 2 put Save project on the page, beside Open, by button
+  and Cmd or Ctrl+S: each save downloads a new file named to the second
+  (CORE-07.A5), and Open after a save asks nothing. Proven in Node with a real
+  store and io's own Save and Open, and on the page by the accessibility
+  journeys `save-by-keyboard` and `save-then-open-asks-nothing` in Chromium,
+  where Playwright catches the download. Not shown yet by a real person's
+  browser: where the file lands, and Safari's and Firefox's handling of the
+  link. Criterion 2's save is reached from the header, not yet from the outline
+  (stage 4 on).

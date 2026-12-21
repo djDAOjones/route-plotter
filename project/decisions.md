@@ -25,6 +25,48 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
+**Decision:** "Save project" stands after Open in the header with the preview's
+notice beside it; a press or Cmd or Ctrl+S saves the store's project through
+io's `saveProject` to a new download named
+`route-project-YYYY-MM-DD-HHMMSS.zip`, marks the store saved and says v3's
+"Project saved"; because the owner answered "Yes, after Choose picture
+(Recommended)" to "each save downloads a new dated file, as in v3".
+**Rationale:** The owner's answer by card at 20:41 UTC on 17 Dec 2026 (lane
+`JOE-ANSWERS-2026-12-17-2041-next-four.md`), word for word above; the rest is
+the lead's reading. Built in two parts by sub-chats 305 and 305b. The store's
+`saved(project)` makes the project read at the press the baseline, so
+`changed()` reads false until the next step, an edit made during the save stays
+changed, and Open after a save asks nothing; a project an Open has replaced is
+never marked. The saver (`src/editor/shell/saveLogic.ts`) makes one save at a
+time, holds a refusal for an alert (never the queue) in io's words, and says
+v3's "Project file saved; newer changes remain unsaved." when the store still
+differs; v3 said nothing when an Open had replaced the project, and v4 says
+that second line. The chord is taken everywhere as Open's (D207), so the
+browser's Save Page never opens over the editor, and in a dialog runs nothing.
+Words that said v4 had no Save now name it: Open's question, autosave's
+`notKept` and the Restore refused over unkept changes. Tests seen red first
+under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
+repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
+`src/editor/store/store.ts`, `src/editor/shell/` (saver, Save, download,
+session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
+`src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
+noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
+save heard leaves a held route press standing, with its test; and the shared
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. Assumption, undone by
+a later commit: CORE-07.A5, the file is named to the second in local time, v3's
+UTC date-only `route-project-YYYY-MM-DD.zip` with the time added, so each save
+is a new dated file — undo: v3's name. The abstraction plan's §16.1, for the
+new abstraction: `createSaver` is one concept, a project into one new file; it
+changes for one reason, how a save is made and told; its contract is its
+header's claim; its consumers are Save's button, Cmd or Ctrl+S and the notice.
+Its download, decoder and clock are handed in (side-effect isolation), which
+lets Node test every ending; it is smaller than what it hides, takes no flag
+and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
+clicked once.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
 **Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
 on opening without asking (CORE-19.A5), Show line brings a stretch back in the
