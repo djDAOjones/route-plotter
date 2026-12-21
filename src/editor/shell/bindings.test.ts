@@ -21,7 +21,7 @@ type StoreAction = Extract<ActionIn<'General'>, keyof Store>;
  * type check here.
  */
 type PageOnly = Exclude<ActionIn<'General'>, keyof Store>;
-type PageActions = 'help' | 'openProject' | 'escape';
+type PageActions = 'help' | 'openProject' | 'saveProject' | 'escape';
 const pageAlone: [PageOnly] extends [PageActions] ? ([PageActions] extends [PageOnly] ? true : never) : never = true;
 
 /**
@@ -44,16 +44,17 @@ describe('the key table and the functions the shell binds it to', () => {
     for (const action of playback) expect(typeof bound.get(action), action).toBe('function');
   });
 
-  it('every other action but Help, Open project and Escape is the store’s function of the same name: Undo and Redo', () => {
+  it('every other action but Help, Open project, Save project and Escape is the store’s function of the same name: Undo and Redo', () => {
     let n = 0;
     const project: Project = { scene: newScene(() => `id-${String((n += 1))}`), images: [] };
     const store = createStore({ project, nextId: () => `new-${String((n += 1))}` });
     const others = KEYS.filter(({ group }) => group === 'General').map(({ action }) => action);
     const answered: readonly StoreAction[] = ['undo', 'redo'];
     expect(pageAlone).toBe(true);
-    expect(others).toEqual(['openProject', ...answered, 'help', 'escape']);
+    expect(others).toEqual(['openProject', 'saveProject', ...answered, 'help', 'escape']);
     expect('help' in store).toBe(false);
     expect('openProject' in store).toBe(false);
+    expect('saveProject' in store).toBe(false);
     expect('escape' in store).toBe(false);
     for (const action of answered) expect(typeof store[action], action).toBe('function');
     const editing = KEYS.filter(({ group }) => group === 'Editing').map(({ action }) => action);

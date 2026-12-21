@@ -148,6 +148,9 @@ export function App() {
         () => {
           document.getElementById('open-project')?.click();
         },
+        () => {
+          void pageSession().saver.save();
+        },
       ),
     [],
   );

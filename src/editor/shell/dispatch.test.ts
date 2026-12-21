@@ -27,7 +27,11 @@ const CHORDS = Array.from({ length: 16 }, (_, bits) => ({
 /** The command key held as `mac` has it, and Shift as asked. */
 const command = (mac: boolean, shiftKey = false) => ({ metaKey: mac, ctrlKey: !mac, shiftKey });
 
+/** The chords taken everywhere (point 2): Open project's and Save project's. */
+const EVERYWHERE: readonly string[] = ['openProject', 'saveProject'];
+
 /** Each entry's every key, pressed as the entry asks on `mac`. */
+
 function tablePresses(mac: boolean): { readonly action: string; readonly press: KeyPress }[] {
   return KEYS.flatMap(({ action, keys, modifiers }) =>
     keys.map((key) => ({
@@ -94,6 +98,9 @@ function rig({ escapeDoes = true, editDoes = true } = {}) {
   const openProject = () => {
     ran.push('openProject');
   };
+  const saveProject = () => {
+    ran.push('saveProject');
+  };
   // The page's Escape (keydown.ts): true when it cancelled a drag or cleared the selection.
   const escape = () => {
     ran.push('escape');
@@ -113,7 +120,7 @@ function rig({ escapeDoes = true, editDoes = true } = {}) {
     ends.push(ran.length);
   };
   const key = (pressed: KeyPress, { mac = true, place = OPEN, singleKeys = true } = {}) =>
-    dispatchKey({ press: pressed, mac, place, singleKeys, store: bound, transport, openHelp, openProject, escape, edit, endNudge });
+    dispatchKey({ press: pressed, mac, place, singleKeys, store: bound, transport, openHelp, openProject, saveProject, escape, edit, endNudge });
   return { store, said, ran, outcomes, key, keysHanded, ends };
 }
 
@@ -143,14 +150,14 @@ describe('the shell’s key dispatch', () => {
     expect(said).toEqual([]);
   });
 
-  it('point 2: in a typing field no key and no chord is taken, and nothing runs, Open project’s chord apart', () => {
+  it('point 2: in a typing field no key and no chord is taken, and nothing runs, Open and Save project’s chords apart', () => {
     const { ran, said, key } = rig();
     for (const { keys } of KEYS) {
       for (const name of keys) {
         for (const held of CHORDS) {
           for (const mac of PLATFORMS) {
             const pressed = press(name, held);
-            if (actionFor(pressed, mac) === 'openProject') continue;
+            if (EVERYWHERE.includes(actionFor(pressed, mac) ?? '')) continue;
             expect(key(pressed, { mac, place: { ...OPEN, typing: true } })).toBe(false);
           }
         }
@@ -160,13 +167,13 @@ describe('the shell’s key dispatch', () => {
     expect(said).toEqual([]);
   });
 
-  it('point 2: while a dialog is open nothing behind it runs, wherever focus is; only Open project’s chord is taken', () => {
+  it('point 2: while a dialog is open nothing behind it runs, wherever focus is; only Open and Save project’s chords are taken', () => {
     const { ran, said, key } = rig();
     const kinds: readonly FocusKind[] = ['button', 'link', 'menuitem', 'slider', 'other'];
     for (const focus of kinds) {
       for (const mac of PLATFORMS) {
         for (const { action, press: pressed } of tablePresses(mac)) {
-          expect(key(pressed, { mac, place: { typing: false, dialogOpen: true, focus } }), action).toBe(action === 'openProject');
+          expect(key(pressed, { mac, place: { typing: false, dialogOpen: true, focus } }), action).toBe(EVERYWHERE.includes(action));
         }
       }
     }
@@ -587,6 +594,55 @@ describe('Open project’s chord (D207)', () => {
       expect(key(chord(mac), { mac, singleKeys: false })).toBe(true);
       expect(key(chord(mac, { repeat: true }), { mac })).toBe(true);
       expect(ran).toEqual(['openProject']);
+    }
+  });
+});
+
+describe('Save project’s chord (CORE-07 stage 2): as Open’s, so the browser’s Save Page never opens over the editor', () => {
+  const kinds: readonly FocusKind[] = ['button', 'link', 'menuitem', 'slider', 'other'];
+  const chord = (mac: boolean, held: Partial<Omit<KeyPress, 'key'>> = {}) => press('s', { ...command(mac), ...held });
+
+  it('saves from every kind of place, a typing field included, and is taken', () => {
+    for (const mac of PLATFORMS) {
+      for (const focus of kinds) {
+        for (const typing of [false, true]) {
+          const { ran, said, key } = rig();
+          expect(key(chord(mac), { mac, place: { typing, dialogOpen: false, focus } })).toBe(true);
+          expect(ran).toEqual(['saveProject']);
+          expect(said).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('while a dialog is open it is taken and runs nothing', () => {
+    for (const mac of PLATFORMS) {
+      for (const focus of kinds) {
+        const { ran, key } = rig();
+        expect(key(chord(mac), { mac, place: { typing: true, dialogOpen: true, focus } })).toBe(true);
+        expect(ran).toEqual([]);
+      }
+    }
+  });
+
+  it('the other machine’s chord, Shift or Alt held, a press already taken, or S alone: no match, not taken', () => {
+    for (const mac of PLATFORMS) {
+      const { ran, key } = rig();
+      const misses = [
+        press('s', command(!mac)), chord(mac, { shiftKey: true }), chord(mac, { altKey: true }),
+        chord(mac, { defaultPrevented: true }), press('s'),
+      ];
+      for (const pressed of misses) expect(key(pressed, { mac }), JSON.stringify(pressed)).toBe(false);
+      expect(ran).toEqual([]);
+    }
+  });
+
+  it('works with single-key shortcuts off, and a held chord saves once', () => {
+    for (const mac of PLATFORMS) {
+      const { ran, key } = rig();
+      expect(key(chord(mac), { mac, singleKeys: false })).toBe(true);
+      expect(key(chord(mac, { repeat: true }), { mac })).toBe(true);
+      expect(ran).toEqual(['saveProject']);
     }
   });
 });

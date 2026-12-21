@@ -95,13 +95,14 @@ function placeOf(target: EventTarget | null): PressPlace {
 }
 
 /**
- * Listens for the editor's keys on `document`, `openHelp` being what `?` calls and `openProject` what Cmd or Ctrl+O
- * calls; gives back the call that stops listening (React's effect cleanup).
+ * Listens for the editor's keys on `document`, `openHelp` being what `?` calls, `openProject` what Cmd or Ctrl+O
+ * calls and `saveProject` what Cmd or Ctrl+S calls; gives back the call that stops listening (React's effect cleanup).
  */
 export function listenForKeys(
   { store, transport, singleKeys, announce }: PageSession,
   openHelp: () => void,
   openProject: () => void,
+  saveProject: () => void,
 ): () => void {
   const onKeyDown = (event: KeyboardEvent): void => {
     // An input method composing owns the key (STACK-06): nothing of the editor's runs.
@@ -117,7 +118,7 @@ export function listenForKeys(
     }
     const escape = () => cancelDrag() || cancelMove() || escapeClears(event, place, dragOpen(), store);
     const edit: KeyDispatch['edit'] = (action, repeat, key) => editKey(action, repeat, store, dragOpen() || moveWaiting(), key, undefined, announce);
-    const taken = dispatchKey({ press: event, mac: MAC, place, singleKeys: singleKeys.read(), store, transport, openHelp, openProject, escape, edit, endNudge });
+    const taken = dispatchKey({ press: event, mac: MAC, place, singleKeys: singleKeys.read(), store, transport, openHelp, openProject, saveProject, escape, edit, endNudge });
     if (taken) event.preventDefault();
   };
   const onElse = (): void => {

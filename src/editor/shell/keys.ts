@@ -93,6 +93,7 @@ export const KEYS = Object.freeze([
   entry('stepBack', [','], 'Step back one frame', 'Playback', [], true),
   entry('stepForward', ['.'], 'Step forward one frame', 'Playback', [], true),
   entry('openProject', ['o'], 'Open project', 'General', ['command']),
+  entry('saveProject', ['s'], 'Save project', 'General', ['command']),
   entry('undo', ['z'], 'Undo', 'General', ['command'], true),
   entry('redo', ['z'], 'Redo', 'General', ['command', 'shift'], true),
   entry('help', ['?'], 'Open help', 'General'),
