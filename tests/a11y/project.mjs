@@ -710,15 +710,17 @@ const SAVE_KEY = process.platform === 'darwin' ? 'Meta+s' : 'Control+s';
 const SAVED = 'Project saved';
 const SAVE_NAME = /^route-project-\d{4}-\d{2}-\d{2}-\d{6}\.zip$/;
 // CORE-07 stage 2, Codex round 1's blocker 1: the browser's Save window (showSaveFilePicker, src/editor/shell/
-// picker.ts) taken off the page, so a save downloads as in Safari and Firefox and the download journeys run as before
-// (Chromium's own window would wait on a person). picker.ts reads it at each save, so it is set once the page is open.
-const noSaveWindow = (page) => page.evaluate(() => { window.showSaveFilePicker = undefined; });
+// picker.ts) taken off every page before the app loads (PROJECT.pageInit, run on each page of every test's context),
+// so a save downloads as in Safari and Firefox and every journey that saves runs as before: headless Chromium has a
+// real window, which never answers there, so a save would never finish and the unsaved mark would stay. A journey that
+// tries the window sets its own stand-in once the page is open (save-window-cancel-keeps-warning); picker.ts reads it
+// at each press.
+const NO_SAVE_WINDOW = () => { window.showSaveFilePicker = undefined; };
 // Runs `act` (a press of the chord, or of the button) and gives the download it started within `ms`, or null: its
 // suggested name, its bytes, and whether a keydown of S came out cancelled (a listener on the window, after the
 // editor's on `document`, reads it, as pressOpenKey's does; a chord not cancelled would also reach the browser's own
 // Save page).
 const saveDownload = async (page, act, ms = 6000) => {
-  await noSaveWindow(page);
   await page.evaluate(() => { window.__sTaken = null; if (!window.__sWatched) { window.__sWatched = true; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 's') window.__sTaken = e.defaultPrevented; }); } });
   const waiting = page.waitForEvent('download', { timeout: ms }).then((d) => d, () => null);
   await act();
@@ -3593,6 +3595,9 @@ const PROJECT = {
   lint: ['src/**/*.{jsx,tsx}'],
   // The house target size for SUP03, in CSS px.
   houseTarget: 44,
+  // Scripts every page of each test's context runs before the app's own, at every load (helpers.ts adds them to the
+  // context): the browser's Save window taken off (NO_SAVE_WINDOW), so saves download.
+  pageInit: [NO_SAVE_WINDOW],
   // Each UI state: a name, a path, optional setup with real input, a reviewed ARIA snapshot (a row is credited only
   // when the snapshot lists, with names and states, every node of the roles it speaks to), dialogs, the interactions
   // whose motion the reduced-motion check samples (an empty list declares that none triggers motion), each with the
@@ -5005,9 +5010,6 @@ const PROJECT = {
         page.on('download', () => { downloads += 1; });
         for (let i = 0; i < count; i++) {
           await open('shell');
-          // CORE-07 stage 2, blocker 1: Chromium has a Save window, which would wait on a person; taken off at each
-          // page, so "Save project" downloads as it does in Safari and Firefox (noSaveWindow).
-          await noSaveWindow(page);
           choosers = 0;
           downloads = 0;
           const control = page.locator(CONTROLS).filter({ visible: true }).nth(i);
@@ -7158,7 +7160,6 @@ const PROJECT = {
         const refusal = () => alerts(page).filter({ hasText: 'Could not save the project' });
         const shows = () => refusal().first().waitFor({ timeout: 6000 }).then(() => true, () => false);
         const close = () => refusal().first().getByRole('button', { name: 'Close' });
-        await noSaveWindow(page);
         await page.evaluate(() => { window.__keptAddress = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('not taken here'); }; });
         await page.locator(SAVE).click();
         if (!(await shows())) wrong.push('with the browser refusing the file, a press on "Save project" showed no alert');
