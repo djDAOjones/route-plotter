@@ -18,7 +18,7 @@
 //    kind (`reason: 'unsafe'`) in io's own words (`WORDS.savedUnsafe`), so there is one rule for what an author reads,
 //    followed by what to do next (`SAVE_WORDS.again`; Codex round 1, the house's rule that an error message says what
 //    happened and what to do next, UI-STANDARDS.md). A download that threw marks nothing.
-// 5. A file io made is handed to `download(bytes, name)` once, its name `saveName(now())` (CORE-07.A5:
+// 5. A file io made is handed to `download(bytes, name)` once, its name `saveName(now())` read at the ask (CORE-07.A5:
 //    `route-project-YYYY-MM-DD-HHMMSS.zip` in local time, v3's `route-project-YYYY-MM-DD.zip` with the time added,
 //    so each save is a new dated file). Then `store.saved(project)` marks the project of point 2 as in a file.
 // 6. Then, once, through `announce`: v3's "Project saved" when the store now reads unchanged; v3's "Project file
@@ -29,6 +29,15 @@
 // 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
 //    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
 // 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
+// 9. Codex round 1's blocker 1, the owner's "Save window in Chrome, Edge (Recommended)" (2026-12-22, changing his
+//    17 Dec answer there): where `askPlace` gives a place (Chrome and Edge on a computer, picker.ts), it is asked
+//    first, at the press, with the file's name `saveName(now())`, before the file is made. Cancel there (an
+//    `AbortError`) makes and marks nothing, keeps the unsaved mark and says "Save cancelled"; any other rejection is a
+//    refusal (point 4's kind, `NO_WINDOW`). A place given, the file made is written to it, never downloaded, and only
+//    once that write resolves (the browser's `close()`, so the file is on disk) is the store marked and point 6 said;
+//    a write that rejected marks nothing and is a refusal (`NOT_WRITTEN`). Where `askPlace` gives null, or is not
+//    handed in, points 5 and 6 as before: the download (a named limit, CORE-07.4, since a download tells the page
+//    nothing of a Cancel or a failure).
 import { saveProject as ioSaveProject, type Saved } from '../../adapters/io/save';
 import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
@@ -54,12 +63,24 @@ export const SAVE_WORDS = Object.freeze({
   error: 'Error',
   /** What to do next, after io's words, when a throw stopped a save (point 4). */
   again: 'Your work is still in the editor: press Save project to try again.',
+  /** Said when Cancel is chosen in the browser's Save window (point 9), as Open's "Open cancelled". */
+  cancelled: 'Save cancelled',
+  /** The kind of file the browser's Save window offers (picker.ts). */
+  fileKind: 'Route Plotter project',
 });
 
 /** Why a throw stopped a save, in `WORDS.savedUnsafe`'s sentence. */
 const BROKE = 'something went wrong while its file was being made';
 /** Why a download that threw stopped a save. */
 const NOT_TAKEN = 'the browser did not take the file';
+/** Why a Save window that failed, but not by Cancel, stopped a save (point 9). */
+const NO_WINDOW = 'the browser could not open its Save window';
+/** Why a write to the place chosen that failed stopped a save (point 9). */
+const NOT_WRITTEN = 'the file could not be written where you chose';
+
+/** Whether a rejection is the browser's Cancel in its Save window: a DOMException named AbortError. */
+const isCancel = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && (error as { readonly name?: unknown }).name === 'AbortError';
 
 const two = (value: number) => String(value).padStart(2, '0');
 
@@ -81,7 +102,15 @@ type SaveResult =
   | { readonly kind: 'saved' }
   | { readonly kind: 'refused'; readonly refusal: Refusal }
   /** A save was under way, so this one did nothing (point 1). */
-  | { readonly kind: 'busy' };
+  | { readonly kind: 'busy' }
+  /** Cancel was chosen in the browser's Save window, so nothing was made or marked (point 9). */
+  | { readonly kind: 'cancelled' };
+
+/** A place the person chose in the browser's Save window: writing there resolves once the file is on disk. */
+export interface Place {
+  /** Writes the file's bytes to the place and closes it; rejects if either fails. */
+  write(bytes: Uint8Array): Promise<void>;
+}
 
 /** Save project's one saver for the page: what a press or Cmd or Ctrl+S asks, and what the page draws from. */
 export interface Saver {
@@ -107,6 +136,11 @@ export interface SaverOptions {
   readonly download: (bytes: Uint8Array, name: string) => void;
   /** The clock a file's name is read from. */
   readonly now: () => Date;
+  /**
+   * Asks the person where to save a file of this name, in the browser's Save window (picker.ts): rejects with an
+   * `AbortError` on Cancel; null where the browser has none, so the file is downloaded (point 9). A test's stand-in.
+   */
+  readonly askPlace?: (name: string) => Promise<Place> | null;
   /** io's Save; handed in only by a test that stands in for it. */
   readonly saveProject?: (project: Project, decode: Decode) => Promise<Saved>;
 }
@@ -115,7 +149,7 @@ const AT_REST: SaverState = Object.freeze({ saving: false, refusal: null });
 
 /** The page's one saver (the claim's points 1 to 8). */
 export function createSaver(options: SaverOptions): Saver {
-  const { store, announce, decode, download, now, saveProject = ioSaveProject } = options;
+  const { store, announce, decode, download, now, askPlace, saveProject = ioSaveProject } = options;
   let state = AT_REST;
   const listeners = new Set<() => void>();
 
@@ -153,7 +187,27 @@ export function createSaver(options: SaverOptions): Saver {
     async save() {
       if (state.saving) return { kind: 'busy' };
       const { project } = store.getState();
+      const name = saveName(now());
+      let asking: Promise<Place> | null = null;
+      let askFailed = false;
+      try {
+        asking = askPlace?.(name) ?? null;
+      } catch {
+        askFailed = true;
+      }
       write({ saving: true, refusal: null });
+      if (askFailed) return refuse(unsafe(NO_WINDOW));
+      let place: Place | null = null;
+      if (asking !== null) {
+        try {
+          place = await asking;
+        } catch (error) {
+          if (!isCancel(error)) return refuse(unsafe(NO_WINDOW));
+          write(AT_REST);
+          say(SAVE_WORDS.cancelled, false);
+          return { kind: 'cancelled' };
+        }
+      }
       let made: Saved;
       try {
         made = await saveProject(project, decode);
@@ -161,10 +215,18 @@ export function createSaver(options: SaverOptions): Saver {
         return refuse(unsafe(BROKE));
       }
       if (!made.ok) return refuse(made.refusal);
-      try {
-        download(made.bytes, saveName(now()));
-      } catch {
-        return refuse(unsafe(NOT_TAKEN));
+      if (place === null) {
+        try {
+          download(made.bytes, name);
+        } catch {
+          return refuse(unsafe(NOT_TAKEN));
+        }
+      } else {
+        try {
+          await place.write(made.bytes);
+        } catch {
+          return refuse(unsafe(NOT_WRITTEN));
+        }
       }
       const marked = store.saved(project);
       write(AT_REST);

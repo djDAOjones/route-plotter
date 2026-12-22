@@ -12,7 +12,7 @@ import { newScene, type IdSource } from '../../core/model/scene';
 import { setSceneSetting } from '../store/command';
 import { createStore } from '../store/store';
 import { createOpener } from './openLogic';
-import { createSaver, saveName, SAVE_WORDS, type SaverOptions } from './saveLogic';
+import { createSaver, saveName, SAVE_WORDS, type Place, type SaverOptions } from './saveLogic';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -61,7 +61,7 @@ function byHand() {
 /** A saver on `store` whose downloads and words are recorded. */
 function saverOf(
   store: ReturnType<typeof changedStore>,
-  options: Partial<Pick<SaverOptions, 'saveProject' | 'download' | 'announce'>> = {},
+  options: Partial<Pick<SaverOptions, 'saveProject' | 'download' | 'announce' | 'askPlace'>> = {},
 ) {
   const files: { readonly bytes: Uint8Array; readonly name: string }[] = [];
   const said: string[] = [];
@@ -72,6 +72,7 @@ function saverOf(
     announce: options.announce ?? ((words) => said.push(words)),
     download: options.download ?? ((bytes, name) => files.push({ bytes, name })),
     ...(options.saveProject ? { saveProject: options.saveProject } : {}),
+    ...(options.askPlace ? { askPlace: options.askPlace } : {}),
   });
   return { saver, files, said };
 }
@@ -298,5 +299,185 @@ describe('CORE-07 stage 2: Save project', () => {
     };
     expect(await opener.openFile(file)).toEqual({ kind: 'cancelled' });
     expect(asked).toEqual(['walk.zip']);
+  });
+});
+
+/** A stand-in for the browser's Save window: records each name asked and each file written to the place it gives. */
+function saveWindow(answer: (name: string) => Promise<Place> | null = () => Promise.resolve(writing().place)) {
+  const asked: string[] = [];
+  const askPlace = (name: string) => {
+    asked.push(name);
+    return answer(name);
+  };
+  return { askPlace, asked };
+}
+
+/** A place that records the bytes written to it; `byHand` keeps the write pending until `settle()`. */
+function writing(byHand = false) {
+  const written: Uint8Array[] = [];
+  let reached: () => void = () => undefined;
+  let release: () => void = () => undefined;
+  /** Settles once `write` is called. */
+  const called = new Promise<void>((resolve) => {
+    reached = resolve;
+  });
+  const place: Place = {
+    write: (bytes) => {
+      reached();
+      return new Promise<void>((resolve) => {
+        release = () => {
+          written.push(bytes);
+          resolve();
+        };
+        if (!byHand) release();
+      });
+    },
+  };
+  return {
+    place,
+    written,
+    called,
+    settle: () => {
+      release();
+    },
+  };
+}
+
+/** The browser's Cancel in its Save window. */
+const cancel = () => Promise.reject(new DOMException('The user aborted a request.', 'AbortError'));
+
+describe('CORE-07 stage 2, blocker 1: the Save window in Chrome and Edge (point 9)', () => {
+  it('the words: "Save cancelled", as Open’s "Open cancelled"; the kind of file offered', () => {
+    expect(SAVE_WORDS.cancelled).toBe('Save cancelled');
+    expect(SAVE_WORDS.fileKind).toBe('Route Plotter project');
+  });
+
+  it('saved: the place asked first with the dated name, the file written there, not downloaded, then marked', async () => {
+    const store = changedStore();
+    const held = store.getState().project;
+    const order: string[] = [];
+    const target = writing();
+    const window = saveWindow((name) => {
+      order.push(`asked ${name}`);
+      return Promise.resolve(target.place);
+    });
+    const { saver, files, said } = saverOf(store, {
+      askPlace: window.askPlace,
+      saveProject: (project, given) => {
+        order.push('made');
+        return saveProject(project, given);
+      },
+    });
+    expect(await saver.save()).toEqual({ kind: 'saved' });
+    expect(order).toEqual(['asked route-project-2026-12-21-090507.zip', 'made']);
+    expect(files).toEqual([]);
+    expect(target.written).toHaveLength(1);
+    const opened = await openProject(first(target.written.map((bytes) => ({ bytes }))), decode);
+    expect(opened.ok && opened.project.scene).toEqual(held.scene);
+    expect(store.changed()).toBe(false);
+    expect(said).toEqual([SAVE_WORDS.saved]);
+    expect(saver.read()).toEqual({ saving: false, refusal: null });
+  });
+
+  it('the project is marked and the save said only once the write (the browser’s close) resolves', async () => {
+    const store = changedStore();
+    const target = writing(true);
+    const { saver, said } = saverOf(store, { askPlace: saveWindow(() => Promise.resolve(target.place)).askPlace });
+    const running = saver.save();
+    await target.called;
+    expect(saver.read().saving).toBe(true);
+    expect(store.changed()).toBe(true);
+    expect(said).toEqual([]);
+    expect(await Promise.race([running.then(() => 'settled'), Promise.resolve('waiting')])).toBe('waiting');
+    target.settle();
+    expect(await running).toEqual({ kind: 'saved' });
+    expect(store.changed()).toBe(false);
+    expect(said).toEqual([SAVE_WORDS.saved]);
+  });
+
+  it('Cancel: nothing made, downloaded or marked; the warning kept; "Save cancelled" said; no refusal', async () => {
+    const store = changedStore();
+    const made: Project[] = [];
+    const { saver, files, said } = saverOf(store, {
+      askPlace: saveWindow(cancel).askPlace,
+      saveProject: (project, given) => {
+        made.push(project);
+        return saveProject(project, given);
+      },
+    });
+    expect(await saver.save()).toEqual({ kind: 'cancelled' });
+    expect(made).toEqual([]);
+    expect(files).toEqual([]);
+    expect(store.changed()).toBe(true);
+    expect(said).toEqual([SAVE_WORDS.cancelled]);
+    expect(saver.read()).toEqual({ saving: false, refusal: null });
+  });
+
+  it('a failed write or close: io’s refusal with the next action, nothing marked or said, no download', async () => {
+    const store = changedStore();
+    const broken: Place = { write: () => Promise.reject(new DOMException('The disk is full.', 'QuotaExceededError')) };
+    const { saver, files, said } = saverOf(store, { askPlace: saveWindow(() => Promise.resolve(broken)).askPlace });
+    const result = await saver.save();
+    const refusal: Refusal = {
+      reason: 'unsafe',
+      message: `${IO_WORDS.savedUnsafe('the file could not be written where you chose')} ${SAVE_WORDS.again}`,
+    };
+    expect(result).toEqual({ kind: 'refused', refusal });
+    expect(saver.read()).toEqual({ saving: false, refusal });
+    expect(files).toEqual([]);
+    expect(store.changed()).toBe(true);
+    expect(said).toEqual([]);
+  });
+
+  it('a Save window that fails but not by Cancel, at once or later: a refusal, nothing made or marked', async () => {
+    const refusal: Refusal = {
+      reason: 'unsafe',
+      message: `${IO_WORDS.savedUnsafe('the browser could not open its Save window')} ${SAVE_WORDS.again}`,
+    };
+    const answers = [
+      () => Promise.reject(new DOMException('Must be handling a user gesture.', 'SecurityError')),
+      () => {
+        throw new TypeError('not here');
+      },
+    ];
+    for (const answer of answers) {
+      const store = changedStore();
+      const { saver, files, said } = saverOf(store, { askPlace: saveWindow(answer).askPlace });
+      expect(await saver.save()).toEqual({ kind: 'refused', refusal });
+      expect(files).toEqual([]);
+      expect(store.changed()).toBe(true);
+      expect(said).toEqual([]);
+    }
+  });
+
+  it('no Save window (Safari, Firefox, phones): the download as before, a dated file, "Project saved"', async () => {
+    const store = changedStore();
+    const window = saveWindow(() => null);
+    const { saver, files, said } = saverOf(store, { askPlace: window.askPlace });
+    expect(await saver.save()).toEqual({ kind: 'saved' });
+    expect(window.asked).toEqual(['route-project-2026-12-21-090507.zip']);
+    expect(files.map(({ name }) => name)).toEqual(['route-project-2026-12-21-090507.zip']);
+    expect(store.changed()).toBe(false);
+    expect(said).toEqual([SAVE_WORDS.saved]);
+  });
+
+  it('point 1 holds while the Save window is open: a second press does nothing and asks no second window', async () => {
+    const store = changedStore();
+    let answer: (place: Place) => void = () => undefined;
+    const window = saveWindow(
+      () =>
+        new Promise<Place>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const target = writing();
+    const { saver, said } = saverOf(store, { askPlace: window.askPlace });
+    const running = saver.save();
+    expect(await saver.save()).toEqual({ kind: 'busy' });
+    expect(window.asked).toHaveLength(1);
+    answer(target.place);
+    expect(await running).toEqual({ kind: 'saved' });
+    expect(target.written).toHaveLength(1);
+    expect(said).toEqual([SAVE_WORDS.saved]);
   });
 });

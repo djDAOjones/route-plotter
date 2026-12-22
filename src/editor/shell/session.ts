@@ -48,6 +48,7 @@ import { decode } from './decode';
 import { download } from './download';
 import { holdForVisit, type Held } from './held';
 import { createOpener, type Opener } from './openLogic';
+import { askPlace } from './picker';
 import { createPictureChooser, type PictureChooser } from './pictureLogic';
 import { createReplaceAsker, type ReplaceAsker } from './ReplaceQuestion';
 import { createSaver, type Saver } from './saveLogic';
@@ -139,7 +140,7 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
-  const saver = createSaver({ store, announce, decode, download, now: () => new Date() });
+  const saver = createSaver({ store, announce, decode, download, askPlace, now: () => new Date() });
   const picture = createPictureChooser({ store, decode });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });

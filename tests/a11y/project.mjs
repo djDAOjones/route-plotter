@@ -709,11 +709,16 @@ const SAVE = '#save-project';
 const SAVE_KEY = process.platform === 'darwin' ? 'Meta+s' : 'Control+s';
 const SAVED = 'Project saved';
 const SAVE_NAME = /^route-project-\d{4}-\d{2}-\d{2}-\d{6}\.zip$/;
+// CORE-07 stage 2, Codex round 1's blocker 1: the browser's Save window (showSaveFilePicker, src/editor/shell/
+// picker.ts) taken off the page, so a save downloads as in Safari and Firefox and the download journeys run as before
+// (Chromium's own window would wait on a person). picker.ts reads it at each save, so it is set once the page is open.
+const noSaveWindow = (page) => page.evaluate(() => { window.showSaveFilePicker = undefined; });
 // Runs `act` (a press of the chord, or of the button) and gives the download it started within `ms`, or null: its
 // suggested name, its bytes, and whether a keydown of S came out cancelled (a listener on the window, after the
 // editor's on `document`, reads it, as pressOpenKey's does; a chord not cancelled would also reach the browser's own
 // Save page).
 const saveDownload = async (page, act, ms = 6000) => {
+  await noSaveWindow(page);
   await page.evaluate(() => { window.__sTaken = null; if (!window.__sWatched) { window.__sWatched = true; addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 's') window.__sTaken = e.defaultPrevented; }); } });
   const waiting = page.waitForEvent('download', { timeout: ms }).then((d) => d, () => null);
   await act();
@@ -5000,6 +5005,9 @@ const PROJECT = {
         page.on('download', () => { downloads += 1; });
         for (let i = 0; i < count; i++) {
           await open('shell');
+          // CORE-07 stage 2, blocker 1: Chromium has a Save window, which would wait on a person; taken off at each
+          // page, so "Save project" downloads as it does in Safari and Firefox (noSaveWindow).
+          await noSaveWindow(page);
           choosers = 0;
           downloads = 0;
           const control = page.locator(CONTROLS).filter({ visible: true }).nth(i);
@@ -7150,6 +7158,7 @@ const PROJECT = {
         const refusal = () => alerts(page).filter({ hasText: 'Could not save the project' });
         const shows = () => refusal().first().waitFor({ timeout: 6000 }).then(() => true, () => false);
         const close = () => refusal().first().getByRole('button', { name: 'Close' });
+        await noSaveWindow(page);
         await page.evaluate(() => { window.__keptAddress = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('not taken here'); }; });
         await page.locator(SAVE).click();
         if (!(await shows())) wrong.push('with the browser refusing the file, a press on "Save project" showed no alert');
@@ -7170,6 +7179,82 @@ const PROJECT = {
         const { name } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
         if (!name) wrong.push('with the browser taking files again the chord downloaded nothing');
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with the browser refusing the file, Save showed "Could not save the project" with a next action; Cmd/Ctrl+S on its Close handed focus to "Save project" as the alert went and came again; Close by Enter put focus on "Save project"; then the chord saved ${name}`);
+      },
+    },
+    {
+      // CORE-07 stage 2, Codex round 1's blocker 1, the owner's "Save window in Chrome, Edge (Recommended)" (22 Dec):
+      // where the browser has a Save window (showSaveFilePicker, picker.ts), a save asks it first. A stand-in on the
+      // page, as Chromium's own would wait on a person. In pen-drawn (two points drawn, so not saved): "Save project"
+      // pressed and Cancel chosen in the window (the stand-in rejects with an AbortError): the window asked once with
+      // route-project-YYYY-MM-DD-HHMMSS.zip filled in, "Save cancelled" said once in the status region and nothing
+      // else, no file downloaded, no alert, focus kept on the button, and the warning kept: Open then asks "Replace
+      // your route?", and Escape keeps the route. Then Cmd or Ctrl+S, the window giving a place: the file is written
+      // there (a project.json in it), nothing downloaded, "Project saved" said, and Open asks nothing.
+      name: 'save-window-cancel-keeps-warning',
+      method: 'j-forms',
+      rows: ['4.1.3', '3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        await catchChoosers(page);
+        const status = [], wrong = [];
+        const question = page.getByRole('dialog', { name: 'Replace your route?' });
+        const CANCELLED = 'Save cancelled';
+        await page.evaluate(() => {
+          window.__asked = [];
+          window.__written = null;
+          window.__cancelNext = true;
+          window.showSaveFilePicker = async (options) => {
+            window.__asked.push(options?.suggestedName ?? null);
+            if (window.__cancelNext) throw new DOMException('The user aborted a request.', 'AbortError');
+            return { createWritable: async () => {
+              const parts = [];
+              return {
+                write: async (data) => { parts.push(data); },
+                close: async () => { window.__written = Array.from(new Uint8Array(await new Blob(parts).arrayBuffer())); },
+                abort: async () => undefined,
+              };
+            } };
+          };
+        });
+        const heard = await hear(page);
+        const cancelled = page.waitForEvent('download', { timeout: 1500 }).then((d) => d, () => null);
+        await page.locator(SAVE).click();
+        const says = await page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, CANCELLED], { timeout: 6000 }).then(() => true, () => false);
+        if (!says) status.push(`after Cancel in the Save window the status region never said "${CANCELLED}"`);
+        if (await cancelled) status.push('Cancel in the Save window still downloaded a file');
+        if (await alerts(page).count()) status.push(`an alert showed after Cancel: "${await alerts(page).first().innerText()}"`);
+        if (!(await focusOn(page, SAVE))) status.push('Cancel moved focus off "Save project"');
+        await quiet(page);
+        const said = await heard();
+        if (JSON.stringify(said) !== JSON.stringify([CANCELLED])) status.push(`the status region said ${JSON.stringify(said)}, not "${CANCELLED}" once and nothing else`);
+        const asked = await page.evaluate(() => window.__asked);
+        if (asked.length !== 1 || !SAVE_NAME.test(asked[0] ?? '')) status.push(`the press asked the Save window ${JSON.stringify(asked)}, not once with route-project-YYYY-MM-DD-HHMMSS.zip`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `Cancel in the Save window (asked once with ${asked[0]}): "${CANCELLED}" said once in the status region and nothing else, no download, no alert, focus kept on "Save project"`);
+        if (!(await choose(page, await projectFile()))) wrong.push('after Cancel a press on "Open project" opened no file chooser');
+        else if (!(await question.waitFor({ state: 'visible', timeout: 6000 }).then(() => true, () => false))) wrong.push('after Cancel in the Save window Open asked no "Replace your route?": the warning was not kept');
+        else {
+          await page.keyboard.press('Escape');
+          await quiet(page);
+          if (await question.count()) wrong.push('Escape left the question open');
+        }
+        await page.evaluate(() => { window.__cancelNext = false; });
+        await page.locator(SAVE).focus();
+        const written = page.waitForEvent('download', { timeout: 1500 }).then((d) => d, () => null);
+        await page.keyboard.press(SAVE_KEY);
+        if (!(await saysSaved(page))) wrong.push(`with a place given in the Save window the status region never said "${SAVED}"`);
+        if (await written) wrong.push('with a place given in the Save window a file was downloaded too');
+        const bytes = await page.evaluate(() => window.__written);
+        if (!bytes || !(await savedProjectJson(Buffer.from(bytes)))) wrong.push('the place given in the Save window was written no project.json');
+        const second = (await page.evaluate(() => window.__asked))[1];
+        if (!SAVE_NAME.test(second ?? '')) wrong.push(`the chord asked the Save window with ${JSON.stringify(second)}, not route-project-YYYY-MM-DD-HHMMSS.zip`);
+        await quiet(page);
+        if (!(await choose(page, await projectFile()))) wrong.push('after the save a press on "Open project" opened no file chooser');
+        else {
+          if (!(await saysOpened(page))) wrong.push(`after the save Open never said "${OPENED}"`);
+          if (await question.count()) wrong.push('Open just after a save to the Save window asked "Replace your route?"');
+        }
+        await quiet(page);
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : `after Cancel in the Save window the warning stood: Open asked "Replace your route?" and Escape kept the route; then Cmd/Ctrl+S with a place given wrote the project there (${second}), downloaded nothing, said "${SAVED}", and Open asked nothing`);
       },
     },
     // CORE-20: Choose image's journeys (src/features/background/editor/BackgroundSection.tsx, src/editor/shell/

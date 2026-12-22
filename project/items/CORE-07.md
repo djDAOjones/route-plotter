@@ -75,3 +75,15 @@ Open question: None.
   browser: where the file lands, and Safari's and Firefox's handling of the
   link. Criterion 2's save is reached from the header, not yet from the outline
   (stage 4 on).
+- 2026-12-22 — Codex round 1's blocker 1 (a cancelled or failed download still
+  marked the project saved) is mended in Chrome and Edge on a computer and named
+  a limit elsewhere, on the owner's "Save window in Chrome, Edge
+  (Recommended)", which changes his 17 Dec answer there: each save asks for the
+  place in the browser's Save window first, marks the project saved only once
+  the file is written and closed, and on Cancel says "Save cancelled" and keeps
+  the warning (`picker.ts`, `saveLogic.ts` point 9). In Safari, Firefox and on
+  phones the download stands, flaw included: a link download tells the page
+  nothing of a Cancel or a failure; wish CORE-07.4. Proven in Node with a
+  stand-in Save window and on the page by `save-window-cancel-keeps-warning`,
+  also with a stand-in; not yet with a real person's Save window in Chrome or
+  Edge.

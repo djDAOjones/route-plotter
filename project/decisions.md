@@ -25,6 +25,59 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-07 — Stage 2, blocker 1: a Save window in Chrome and Edge, the download elsewhere a named limit
+**Decision:** Where the browser has a Save window (Chrome and Edge on a
+computer) each save asks for the place first and marks the project saved only
+once the file is written; Cancel says "Save cancelled" and keeps the warning;
+elsewhere the download stands, flaw included; because the owner answered "Save
+window in Chrome, Edge (Recommended)", which changes his 17 Dec answer there.
+**Rationale:** The owner's answer by card at about 10:13 UTC on 22 Dec 2026
+(lane `JOE-ANSWERS-2026-12-22-1013-save-277-core-21.md`), word for word: "Save
+window in Chrome, Edge (Recommended)". The card said: "Every save there opens a
+Save window with the dated name filled in; Cancel says "Save cancelled" and
+keeps the warning. Safari and Firefox stay as now, flaw included. About a stage
+of work. Changes your 17 Dec answer that each save simply downloads a new dated
+file." So this changes his 17 Dec answer ("a new dated file at each save", the
+entry of 2026-12-21 above) for Chrome and Edge on a computer; elsewhere that
+answer stands, with its flaw. Not chosen: "Always keep the warning", "Only
+change the words". It mends Codex round 1's blocker 1 ("A cancelled or failed
+download still marks the project saved") where the browser can tell, and names
+it a limit where it cannot (`HANDOVER-315-save.md`, phase A: a link download
+tells the page nothing afterwards, in any browser), with wish CORE-07.4 for a
+later answer there. Built by builder 317: `src/editor/shell/picker.ts`, the
+page's half, finds `showSaveFilePicker` at each press and asks it at once with
+the dated name, inside the press's user activation; the saver
+(`saveLogic.ts` point 9) is handed it as `askPlace`, makes the file only once
+a place is given, writes it there instead of downloading it, and marks the
+store and says "Project saved" only once the write and the browser's `close()`
+resolve. Cancel (an `AbortError`) makes and marks nothing and says "Save
+cancelled" (`SAVE_WORDS.cancelled`), as Open's "Open cancelled"; a failed
+write or close is a refusal in io's words with the next action, as a failed
+download is. The button and Cmd or Ctrl+S take the same path, the draft of
+Codex round 1's blocker 2 entered first. The dated name is now read at the
+press, before the file is made, on both paths. No new dependency; Save's own
+files only. Tests: Node with a stand-in Save window (saved, marked only after
+the write, Cancel, a failed write, a failed window, no window, one save at a
+time), each seen red with its part of point 9 taken out; on the page the
+download journeys run with the window taken off, and the journey
+save-window-cancel-keeps-warning, with a stand-in window, shows "Save
+cancelled" with the warning kept and a save to the place given. Digest rules
+applied: house conventions (120 characters for code, 80 for Markdown); JSDoc on
+`Place`, `askPlace` and the new members; Nielsen 1 ("Save cancelled" said), 3
+(Cancel leaves everything as it was) and 9 (a failed write names the next
+action).
+**Assumption:** CORE-07.A6 — a Save window that fails other than by Cancel
+(not allowed, or no window after all) is a refusal with the next action, never
+a fall back to the download — undo: a later commit downloads instead
+**Assumption:** CORE-07.A7 — "Saving project…" shows from the press while the
+Save window is open, since one save at a time holds from the press — undo: a
+later commit shows the busy line only once a place is given
+**Assumption:** CORE-07.A8 — the Save window offers one kind, "Route Plotter
+project" (.zip), and opens where the browser chooses (no start folder) — undo:
+a later commit names a start folder or more kinds
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-22 — CORE-07 — The owner accepts CORE-07.A1 to A5 by number, unread
 **Decision:** CORE-07.A1 to A5 are recorded as reviewed, because the owner
 answered "Accept all 21" to the 21 assumptions written inline and never put to
@@ -1652,10 +1705,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** A line break next to a lone CR is written CRLF, so none merges on reading; focus not in the lists once a focus move is over sets the anchor aside; while the rename field shows a problem, each change asks the whole check again.
 **Rationale:** Codex (gpt-6.2-sol), round 4 of 9 (37cdb67, tree e591d4b), read-only, three findings, the first and third from round 3's own fixes, fixed in `src/editor/lists/` with unit tests and journeys: (1) `restoreBreaks` gave a break typed beside a kept LF the label's lone CR, and CR then LF read back as one break, so a blank line was lost (Codex's case: `A\rB\nC` edited to `A\nX\n\nC` saved `A\rX\r\nC`); an LF written after a CR is now CRLF, and a result that would not read back as the draft is the draft (lists.test.ts, that case and `A\rB` with a blank line); (2) the anchor was set aside only by a focusin or a press outside the lists, so focus going to nothing (a blur) kept it; a document focusout now looks, once the move is over, at where focus is, and anywhere but the lists sets the anchor aside, while the window losing focus leaves the active element and so the anchor (points-select-by-keys, a row blurred, then Select all, WCAG 2.1.1); (3) after a project-size refusal any edit within the length limit cleared the error, and New line could cure an overlong draft and leave the old error and aria-invalid; `renameCheck` (listLogic.ts: the endings put back, the length, then Save's room) is asked on Enter and at each change, typed or New line, while a problem shows (lists.test.ts near 15 MB: a shorter draft still too large keeps it, one that fits clears it; stop-rename-new-line, a refused 100,001 characters replaced by New line, 3.3.1). Each failed with its fix taken out: with breaks written as found, the line-endings test lost the blank line; with no focusout watch, Shift+Up from Stop 2 after the blur and Select all left Stop 1 alone; with the problem kept through a change, New line left aria-invalid on a draft of one line break. Digest rules applied: WCAG 2.1.1, 3.3.1, 3.3.3; carbon (TextArea invalid).
 **Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 3 of the count begun again: the anchor set aside however focus leaves, a New line button, a label's own line endings
-**Deferred:** none
-
-## 2026-12-08 — CORE-12 — Stage 1, round 3 of the count begun again: the anchor set aside however focus leaves, a New line button, a label's own line endings
-**Decision:** Focus or a press anywhere outside the lists sets the points list's anchor aside, by whatever path it left them; a 48 px "New line" button beside the rename field puts a line break at its caret; a label saved from the field keeps its own line endings where the edit left them.
-**Rationale:** Codex (gpt-6.2-sol), round 3 of 9 (0faf98e, tree 76b4c85), read-only, three findings, the second and third from round 2's text area, fixed in `src/editor/lists/` with unit tests and journeys: (1) the anchor was set aside only by the points listbox's blur, so focus leaving the lists from the rename field or the route list kept it, and Select all on the preview, making the same selection object, let Shift+Up from Stop 2 drop Stop 1; a document-wide focusin and pointerdown outside `.rp-lists` now sets it aside (points-select-by-keys, a step through the rename field, WCAG 2.1.1); (2) a line break needed Shift+Enter, which an on-screen keyboard's Return cannot give; "New line", a ghost 48 px button after "Cancel rename", inserts one at the caret and gives focus back to the field just after it, and the field's help names it (stop-rename-new-line, 2.5.2, by the pointer adapter, its press held adding nothing); (3) a text area gives every ending back as LF, so a label read with CRLF or a lone CR was rewritten by any save; `restoreBreaks` (listLogic.ts) keeps the label's endings, in order, in the runs the draft shares with its start and end, and gives a break typed in the edited middle the label's first ending, and a label of LF endings only is saved as typed (lists.test.ts: CRLF and CR kept, mixed endings each in place, a break typed anew, and through the store an unchanged label is no step). Each failed with its fix taken out: with the listbox's blur back in place of the document's watch, Shift+Up from Stop 2 after leaving by the field and Select all left Stop 1 alone; with no button, the journey found no "New line"; with the draft saved as typed, the unit test's CRLF came back as LF. Digest rules applied: WCAG 2.1.1, 2.5.2, 2.5.5; carbon (Button, TextArea).
-**Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 2 of the count begun again: the anchor set aside off the lists, a rename field of lines, the tab stop with focus, a focused drag that shows
 **Deferred:** none
