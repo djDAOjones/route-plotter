@@ -135,6 +135,14 @@ export function actionFor(press: KeyPress, mac: boolean): ActionId | null {
   return KEYS.find((candidate) => matches(candidate, press, mac))?.action ?? null;
 }
 
+/**
+ * Whether a press inside an open context menu is the editor's all the same: Save project's chord alone (CORE-07, Codex
+ * round 2's limit), so it saves there too and the browser's own Save Page never opens. The menu keeps every other key.
+ */
+export function passesMenu(press: KeyPress, mac: boolean): boolean {
+  return actionFor(press, mac) === 'saveProject';
+}
+
 const SHOWN: Readonly<Record<string, string>> = {
   ' ': 'Space',
   ArrowLeft: 'Left arrow',

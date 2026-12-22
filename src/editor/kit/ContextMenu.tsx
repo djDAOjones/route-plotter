@@ -19,6 +19,10 @@
 //    focus where the menu was opened from; a press outside then moves focus as that press would.
 // 5. While it is open, the browser's own menu is refused on it and on its opener (a keyboard ContextMenu key may fire
 //    one there after the key opened this one).
+// 6. CORE-07, Codex round 2's limit: a key the page names as its own even here (`passes`: Save project's chord) closes
+//    the menu, focus back to `opener`, and is then left to travel on to the editor's listener on `document`, which runs
+//    it and cancels its default (`keptInMenu`). Without it the chord was stopped here uncancelled: Save did not run and
+//    the browser's own Save Page could open. Every other key is stopped as point 3 says.
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import './menuLook.css';
@@ -52,6 +56,23 @@ export function menuStep(key: string, index: number, count: number): MenuStep {
   return { kind: 'keep' };
 }
 
+/**
+ * Whether a keydown inside the menu is the menu's own: then it is stopped there (point 3). One the page `passes` is
+ * not: the menu is closed and the event left as it is, for the editor's listener to take (point 6).
+ */
+export function keptInMenu<E extends Pick<Event, 'stopPropagation'>>(
+  event: E,
+  passes: ((event: E) => boolean) | undefined,
+  close: () => void,
+): boolean {
+  if (passes?.(event) === true) {
+    close();
+    return false;
+  }
+  event.stopPropagation();
+  return true;
+}
+
 /** How far in from the window's edges the menu stays (point 1). */
 export const MENU_PAD = 8;
 
@@ -79,10 +100,13 @@ export interface ContextMenuProps<I extends ContextMenuItem> {
   readonly onChoose: (item: I) => void;
   /** The menu asks to close. */
   readonly onClose: () => void;
+  /** Whether a key pressed in the menu is the page's even so (point 6); none is by default. One function, kept. */
+  readonly passes?: (event: KeyboardEvent) => boolean;
 }
 
 /** The menu's list itself, drawn where it is put (the portal is `ContextMenu`'s). */
-export function MenuList<I extends ContextMenuItem>({ label, items, at, opener, onChoose, onClose }: ContextMenuProps<I>) {
+export function MenuList<I extends ContextMenuItem>(props: ContextMenuProps<I>) {
+  const { label, items, at, opener, onChoose, onClose, passes } = props;
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -114,7 +138,7 @@ export function MenuList<I extends ContextMenuItem>({ label, items, at, opener, 
       onClose();
     };
     const onKey = (event: KeyboardEvent) => {
-      event.stopPropagation();
+      if (!keptInMenu(event, passes, close)) return;
       const all = buttons();
       const index = all.findIndex((each) => each === document.activeElement);
       const step = menuStep(event.key, index, all.length);
@@ -157,7 +181,7 @@ export function MenuList<I extends ContextMenuItem>({ label, items, at, opener, 
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', close);
     };
-  }, [items, opener, onChoose, onClose]);
+  }, [items, opener, onChoose, onClose, passes]);
 
   return (
     <div ref={list} role="menu" aria-label={label} className="kit-menu" style={{ left: at.x, top: at.y }}>

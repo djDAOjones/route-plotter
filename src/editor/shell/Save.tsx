@@ -6,7 +6,7 @@
 // to prove, tests/a11y/project.mjs):
 // 1. `SaveButton` draws one Carbon button `id="save-project"`, named by its word, "Save project" (v3's), the same kind
 //    as Open's, never disabled (a press while a save is under way does nothing: the saver's point 1). A press asks
-//    the saver for one save.
+//    for one save, which App hands it with the chord's own check: none while a field shows a refused text.
 // 2. Beside it, `SAVE_NOTICE` (io's words.ts: "Shown wherever the editor offers Save", PLAN-7, D82), as text, and the
 //    button is described by it (`aria-describedby`), so it is read with the button as well as seen beside it.
 // 3. `SaveNotice` draws nothing at all at rest. While a save is under way, one line, Carbon's `InlineLoading`,
@@ -43,14 +43,14 @@ export interface SaveProps {
 }
 
 /** "Save project": a button that saves the project to a new file, with the preview's notice beside it. */
-export function SaveButton({ saver }: SaveProps) {
+export function SaveButton({ saver }: { readonly saver: { readonly save: () => void } }) {
   return (
     <>
       <Button
         id={SAVE_ID}
         aria-describedby={NOTICE_ID}
         onClick={() => {
-          void saver.save();
+          saver.save();
         }}
       >
         {SAVE_WORDS.button}
