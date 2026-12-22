@@ -120,3 +120,10 @@ Open question: None.
   `save-stopped-by-refused-text`, `save-stopped-after-leaving-field`,
   `save-stopped-by-refused-rename`, `save-stopped-behind-corrected-rename` and
   `save-from-open-menu`.
+- 2026-12-22 — Codex gpt-6-astra's named limits on stage 3 (`0d28d06`): three
+  stood in wish CORE-07.6; the stage's decision entry is corrected on
+  `toggleTap`; the other four are wishes CORE-07.16 to .19, criterion 4's paths
+  among them. The owner reviewed CORE-07.A13 to A16 by card, by 18:51 UTC: "Save
+  nothing until fixed (Recommended)" and "Accept both (Recommended)" (the
+  decision on Save's limits). What the reviews of that change left is wish
+  CORE-07.20.
