@@ -1,0 +1,42 @@
+/* CORE-07 stage 4: the outline's look on Carbon's tokens, the lists' own (../lists/listLook.css) for a tree's rows: a
+   44 px target each, its arrow 44 px too; focus is a ring inside the row; a chosen row keeps a mark beyond colour (its
+   edge). Nothing moves: the arrow turns at once. */
+.rp-outline { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); }
+/* Rows stand 1 px apart, as the lists' do, so a focused row is never partly under the next (2.4.12). */
+.rp-outline-tree { display: flex; flex-direction: column; gap: 1px; }
+.rp-outline-row {
+  display: flex; align-items: stretch; min-height: 44px; border-left: 4px solid transparent; cursor: pointer;
+  color: var(--cds-text-primary); background: var(--cds-layer-01); user-select: none;
+}
+.rp-outline-row[aria-level='2'] { padding-inline-start: var(--cds-spacing-05, 1rem); }
+.rp-outline-row[aria-level='3'] { padding-inline-start: calc(var(--cds-spacing-05, 1rem) + 44px); }
+.rp-outline-row:hover { background: var(--cds-layer-hover-01); }
+.rp-outline-row[aria-selected='true'] {
+  background: var(--cds-layer-selected-01);
+  border-left-color: var(--cds-border-interactive);
+}
+/* 2.4.13: drawn inside the row, 3 px wide, so no neighbour paints over it; !important as the theme's own ring is. */
+.rp-outline .rp-outline-row:focus-visible {
+  outline: 3px solid var(--cds-focus) !important;
+  outline-offset: -3px !important;
+}
+.rp-outline-arrow { display: flex; flex: none; inline-size: 44px; align-items: center; justify-content: center; }
+.rp-outline-arrow svg { fill: currentColor; }
+/* 1.4.10: a name and its words wrap anywhere, so a long label stays inside the column at 320 px. */
+.rp-outline-words {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--cds-spacing-03, 0.5rem); min-width: 0; line-height: 1.375;
+  padding: var(--cds-spacing-02, 0.25rem) var(--cds-spacing-04, 0.75rem) var(--cds-spacing-02, 0.25rem) 0;
+}
+.rp-outline-name, .rp-outline-detail { min-width: 0; overflow-wrap: anywhere; }
+.rp-outline-row[aria-level='3'] .rp-outline-words { padding-inline-start: var(--cds-spacing-03, 0.5rem); }
+.rp-outline-detail { color: var(--cds-text-secondary); }
+.rp-outline-help {
+  color: var(--cds-text-secondary);
+  font-size: var(--cds-helper-text-01-font-size, 0.75rem);
+  margin: 0;
+}
+.rp-outline-more { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
+@media (forced-colors: active) {
+  .rp-outline-row[aria-selected='true'] { border-left-color: Highlight; }
+  .rp-outline .rp-outline-row:focus-visible { outline-color: Highlight !important; }
+}

@@ -42,6 +42,8 @@ export interface OutlineRow {
   readonly selected: boolean;
   readonly routeId: string | null;
   readonly pointId: string | null;
+  /** How many routes the scene has, or points a route has; null for a point. */
+  readonly holds: number | null;
   /** A point's place; null for the scene and a route. */
   readonly place: OutlinePlace | null;
   /** A stop's pause in milliseconds; null for a bend (its pause is not used), the scene and a route. */
@@ -53,11 +55,16 @@ const shown = (fraction: number): number => Math.round(fraction * 100 * 100) / 1
 
 const routeKeyOf = (route: Pick<Route, 'id'>) => outlineKey('route', route.id);
 
-function pointRows(route: Route, selection: Selection): OutlineRow[] {
+/** Each route's point rows, none selected, kept while the store keeps the route object, which a change to it replaces
+ *  (as the points list keeps its travel order): a key pressed or a choice made on 10,000 points walks no route again. */
+const pointRowsOf = new WeakMap<Route, readonly OutlineRow[]>();
+
+function plainRows(route: Route): readonly OutlineRow[] {
+  const known = pointRowsOf.get(route);
+  if (known !== undefined) return known;
   const byId = new Map(route.points.map((point) => [point.id, point]));
   const order = travelOrder(route);
-  const picked = new Set(selection.route === route.id ? selection.points : []);
-  return order.flatMap((id, index) => {
+  const rows = order.flatMap((id, index) => {
     const point = byId.get(id);
     if (point === undefined) return [];
     const row: OutlineRow = {
@@ -69,14 +76,24 @@ function pointRows(route: Route, selection: Selection): OutlineRow[] {
       posInSet: index + 1,
       setSize: order.length,
       open: null,
-      selected: picked.has(point.id),
+      selected: false,
       routeId: route.id,
       pointId: point.id,
+      holds: null,
       place: { x: point.x, y: point.y, xShown: shown(point.x), yShown: shown(point.y) },
       pauseMs: point.kind === 'stop' ? point.pauseMs : null,
     };
     return [row];
   });
+  pointRowsOf.set(route, rows);
+  return rows;
+}
+
+function pointRows(route: Route, selection: Selection): readonly OutlineRow[] {
+  const rows = plainRows(route);
+  if (selection.route !== route.id || selection.points.length === 0) return rows;
+  const picked = new Set(selection.points);
+  return rows.map((row) => (row.pointId !== null && picked.has(row.pointId) ? { ...row, selected: true } : row));
 }
 
 /** The rows shown of `project` with `selection`, each row open whose key `open` holds. Nothing given changes. */
@@ -96,6 +113,7 @@ export function outlineRows(project: Project, selection: Selection, open: Readon
       selected: false,
       routeId: null,
       pointId: null,
+      holds: routes.length,
       place: null,
       pauseMs: null,
     },
@@ -116,10 +134,11 @@ export function outlineRows(project: Project, selection: Selection, open: Readon
       selected: selection.route === route.id,
       routeId: route.id,
       pointId: null,
+      holds: route.points.length,
       place: null,
       pauseMs: null,
     });
-    if (routeOpen) rows.push(...pointRows(route, selection));
+    if (routeOpen) for (const row of pointRows(route, selection)) rows.push(row);
   });
   return rows;
 }

@@ -67,7 +67,7 @@ const TYPING = 'textarea, select, [role="textbox"], [role="searchbox"], [role="c
 /** Each kind of control by the elements and roles it covers, the nearest first in this order. */
 const KINDS: readonly (readonly [string, FocusKind])[] = [
   ['[role="slider"], input[type="range"]', 'slider'],
-  ['[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"]', 'menuitem'],
+  ['[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="treeitem"]', 'menuitem'],
   ['a[href], [role="link"]', 'link'],
   [
     'button, summary, input[type="button"], input[type="submit"], input[type="reset"], input[type="checkbox"], ' +

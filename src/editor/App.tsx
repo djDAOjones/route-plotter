@@ -42,10 +42,12 @@
 // after Open's notice and before the preview in reading and Tab order: autosave's problem (AutosaveNotice), then the
 // offer of saved sessions (RecoveryOffer), whose focus goes to "Open project" once the last offer has gone. The
 // changed mark is still drawn nowhere.
+// CORE-07 stage 4: the outline (Outline) in the frame's `outline` slot, above the lists: one closed row at rest.
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { Lists } from './lists/Lists';
+import { Outline } from './outline/Outline';
 import { RoutePanel } from './panels/RoutePanel';
 import { StopPanel } from './panels/StopPanel';
 import { ScenePanel } from './panels/ScenePanel';
@@ -170,6 +172,7 @@ export function App() {
           <RecoveryOffer offer={offer} fallback={openProject} />
         </>
       }
+      outline={<Outline store={pageSession().store} subscribe={toldOfChange} />}
       pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
       panels={
         <>

@@ -1,0 +1,106 @@
+// CORE-07 stage 4: what the outline on the page decides, apart from the page, so it is proved in Node: which row takes
+// Tab, which rows are drawn, what a key does on a row, and a row's words after its name. Outline.tsx draws it.
+import type { OutlineRow } from './outlineRows';
+
+/** The most rows drawn at once (CORE-07.A19): a route may hold 10,000 points, each a focusable row. */
+export const ROW_LIMIT = 200;
+
+/** The buttons under a tree of more rows than are drawn. */
+export const EARLIER = 'Show earlier rows';
+/** As EARLIER, the other way. */
+export const LATER = 'Show later rows';
+/** The line under the tree while the scene's row is open: the pointer's way and the keyboard's. */
+export const OUTLINE_HELP = 'The arrow on a row opens and closes it, as the Right and Left arrow keys do.';
+
+/**
+ * The place in `rows` of the outline's one tab stop: the row `key` last had focus on, held by its key, so it stands
+ * through an Undo, a rename and a move. With that row gone or hidden, its route's row; with no route's row shown, or no
+ * key yet, the scene's. A point's key holds its route's id as its second part (outlineKeys.ts), so the route is known
+ * even once the point is gone.
+ */
+export function tabStop(rows: readonly OutlineRow[], key: string | null): number {
+  if (key === null) return 0;
+  const at = rows.findIndex((row) => row.key === key);
+  if (at >= 0) return at;
+  const route = `route:${key.split(':')[1] ?? ''}`;
+  return Math.max(0, rows.findIndex((row) => row.key === route));
+}
+
+/** The run of rows drawn, from `start` up to but not including `end`. */
+export interface Drawn {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** The rows drawn of `count` with the tab stop at `at`: the run of ROW_LIMIT that holds it, so the row that takes Tab is
+ *  always on the page and there is no second thing to keep. */
+export function drawnRows(count: number, at: number): Drawn {
+  const start = Math.floor(at / ROW_LIMIT) * ROW_LIMIT;
+  return { start, end: Math.min(count, start + ROW_LIMIT) };
+}
+
+const inWords = (n: number) => n.toLocaleString('en-GB');
+
+/** The line beside the two buttons: which rows are drawn, and why a button is off, which it describes. */
+export function drawnWords({ start, end }: Drawn, count: number): string {
+  const rows = `Showing rows ${inWords(start + 1)} to ${inWords(end)} of ${inWords(count)}.`;
+  if (start === 0) return `${rows} There are no earlier rows.`;
+  return end === count ? `${rows} There are no later rows.` : rows;
+}
+
+/** A row's words after its name: how many points a route has; a point's place on the picture from its top left corner,
+ *  and a stop's pause, in seconds as the Pause setting has it. The scene says only that it has no routes, so a row that
+ *  cannot be opened says why. */
+export function rowWords(row: OutlineRow): string | null {
+  if (row.kind === 'scene') return row.holds === 0 ? 'no routes' : null;
+  if (row.kind === 'route') return row.holds === 1 ? '1 point' : `${String(row.holds ?? 0)} points`;
+  const place = row.place === null ? '' : `${String(row.place.xShown)}% across, ${String(row.place.yShown)}% down`;
+  if (row.pauseMs === null) return place;
+  const seconds = row.pauseMs / 1000;
+  const pause = seconds === 0 ? 'no pause' : `pause ${String(seconds)} second${seconds === 1 ? '' : 's'}`;
+  return `${place}, ${pause}`;
+}
+
+/** A key as the outline reads it: its name and whether any modifier is held. */
+export interface OutlinePress {
+  readonly key: string;
+  readonly modified: boolean;
+}
+
+/** What a key does on a row: focus another, open or close this one, act on it (Space, Enter), nothing though the key is
+ *  the outline's (`keep`), or null for a key that is not. */
+export type OutlineAct =
+  | { readonly act: 'focus'; readonly to: number }
+  | { readonly act: 'open'; readonly open: boolean }
+  | { readonly act: 'enter' }
+  | { readonly act: 'keep' }
+  | null;
+
+/** The outline's answer to `press` on the row at `at` of `rows`: the tree pattern's keys, each without a modifier. */
+export function outlineKeyAct(press: OutlinePress, rows: readonly OutlineRow[], at: number): OutlineAct {
+  const row = rows[at];
+  if (press.modified || row === undefined) return null;
+  switch (press.key) {
+    case 'ArrowUp':
+      return { act: 'focus', to: Math.max(0, at - 1) };
+    case 'ArrowDown':
+      return { act: 'focus', to: Math.min(rows.length - 1, at + 1) };
+    case 'Home':
+      return { act: 'focus', to: 0 };
+    case 'End':
+      return { act: 'focus', to: rows.length - 1 };
+    case 'ArrowRight':
+      if (row.open === false) return { act: 'open', open: true };
+      return row.open === true ? { act: 'focus', to: at + 1 } : { act: 'keep' };
+    case 'ArrowLeft': {
+      if (row.open === true) return { act: 'open', open: false };
+      const parent = rows.findIndex((each) => each.key === row.parent);
+      return parent >= 0 ? { act: 'focus', to: parent } : { act: 'keep' };
+    }
+    case ' ':
+    case 'Enter':
+      return { act: 'enter' };
+    default:
+      return null;
+  }
+}
