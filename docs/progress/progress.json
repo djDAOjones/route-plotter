@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-21T05:08:39Z",
- "commit": "ffc9255",
+ "asOf": "2026-12-22T01:58:05Z",
+ "commit": "9c4484f",
  "summary": {
-  "v4Items": 52,
+  "v4Items": 53,
   "v4Done": 34,
-  "v4InProgress": 3,
+  "v4InProgress": 4,
   "v4SignOff": 3,
   "v4ToDo": 12,
   "shipped": 105,
-  "open": 22
+  "open": 23
  },
  "phases": [
   {
@@ -1382,6 +1382,48 @@
      "stages": null
     },
     {
+     "id": "CORE-20",
+     "name": "Choose image: start from your own map",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-21",
+     "criteria": {
+      "met": 6,
+      "total": 7,
+      "shown": [
+       {
+        "text": "A command puts the chosen picture first in the project's pictures, replacing the old background, as one undo step; a picture another field still names (a head's or a marker's own) is kept; routes keep their places as fractions of the picture; chosen while Show image is off, it is shown in the same step. `d530f46`, command.test.ts \"choosing the background picture (CORE-20)\", 5 tests.",
+        "met": true
+       },
+       {
+        "text": "The control sits in the Background section above Show image, by keyboard and pointer alike; it says \"Loading <name>…\" while it works, \"Image chosen\" when done, and refuses in one alert in io's words whose Close puts focus back on the button; a later choice or an opened project supersedes one under way. `985fe30`, pictureLogic.test.ts (12); `ee2fcf3`, BackgroundSection.test.ts (11); `d39bb83`, journeys choose-image-said-once, choose-image-refusal-said and choose-image-close-returns-focus, states choose-image-chosen and choose-image-refused.",
+        "met": true
+       },
+       {
+        "text": "An empty project says, under the button, \"No image yet: choose one to draw your route on it.\"; the canvas is unchanged. `ee2fcf3`, BackgroundSection.test.ts; `d39bb83`, journey choose-image-at-rest.",
+        "met": true
+       },
+       {
+        "text": "Autosave and recovery keep a chosen picture, and Undo goes back to none: a restored session opens with the chosen picture as its background, and after Undo with none, no picture left in storage. `0db9e7d`, pictureRecovery.test.ts (3); `d39bb83`, journey choose-image-undo-to-none. A picture that would leave a project Save and autosave refuse (a 129th picture, or project.json past 15 MB) is refused in words, nothing changed (Codex round 1, finding 1): pictureLogic.test.ts, 2 tests.",
+        "met": true
+       },
+       {
+        "text": "Undo's memory is bounded: unbounded, 150 steps each holding a distinct 16 MB picture could keep 2.4 GB; the pictures only the undo history holds are now kept within 80 MB (twice a project's 40 MB total), the oldest steps dropped past it. `c5dd344`, pictureHistory.test.ts (3). The bound holds through Undo and Redo too, the steps farthest from the project held dropped first (Codex round 1, finding 2): pictureHistory.test.ts, 2 more.",
+        "met": true
+       },
+       {
+        "text": "Accessibility states and journeys for all of it, in `tests/a11y/project.mjs` and `project/a11y/coverage.json`. `d39bb83`: two states, six journeys, the shell's sequences and the scene panel's snapshot brought up to date; narrowed runs 46 and 55 passed, 0 failed. A long file name with no spaces wraps at 320 px in the busy line and the refusal (Codex round 1, finding 3): state choose-image-refused with a 60-character name, and a third state, choose-image-loading-long-name.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     },
+     "stages": null
+    },
+    {
      "id": "CORE-07",
      "name": "The scene outline",
      "status": "In progress",
@@ -2343,6 +2385,11 @@
   {
    "date": "2026-12-21",
    "open": 22,
+   "shipped": 105
+  },
+  {
+   "date": "2026-12-22",
+   "open": 23,
    "shipped": 105
   }
  ]
