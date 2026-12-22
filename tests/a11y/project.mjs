@@ -2231,6 +2231,9 @@ function chooseImageSnapshot({ pictured = false, refused = null, shown = true, l
     '- banner "Route Plotter":',
     '  - heading "Route Plotter" [level=1]',
     '  - button "Open project"',
+    // CORE-07 stage 2 (merged with CORE-20): Save's button and the preview's notice, as the shell's snapshot has them.
+    '  - button "Save project"',
+    `  - paragraph: ${SAVE_NOTICE}`,
     '  - button "Help"',
     '- main:',
     ...pointsColumn('Route 1 (0 points)'),
@@ -4992,9 +4995,13 @@ const PROJECT = {
         // "Open project" acts by opening the browser's file chooser: each one opened is counted (stage 6).
         let choosers = 0;
         page.on('filechooser', () => { choosers += 1; });
+        // CORE-07 stage 2: "Save project" acts by downloading a new file: each download is counted.
+        let downloads = 0;
+        page.on('download', () => { downloads += 1; });
         for (let i = 0; i < count; i++) {
           await open('shell');
           choosers = 0;
+          downloads = 0;
           const control = page.locator(CONTROLS).filter({ visible: true }).nth(i);
           const name = await named(control);
           const href = await control.getAttribute('href');
@@ -5006,6 +5013,9 @@ const PROJECT = {
           const offMove = await control.evaluate((e, [u, d]) => (e.matches(u) || e.matches(d)) && e.disabled, [MOVE_UP, MOVE_DOWN]);
           // CORE-20: "Choose image" opens the browser's file chooser as "Open project" does, so it is walked as Open is.
           const isOpen = await control.evaluate((e, s) => e.matches(s), `${OPEN}, ${CHOOSE_IMAGE}`);
+          // CORE-07 stage 2 (2.5.2): "Save project" saves on the release: nothing downloaded or said on the down or by a
+          // press moved off, one file and "Project saved" on a whole press.
+          const isSave = await control.evaluate((e, s) => e.matches(s), SAVE);
           const isPreview = await control.evaluate((e, s) => e.matches(s), PREVIEW);
           if (await control.evaluate((e, s) => e.matches(s), TIMELINE)) {
             const bad = [];
@@ -5130,7 +5140,7 @@ const PROJECT = {
           // here each is noted as met, by its id.
           const panelId = await control.evaluate((e, ids) => (ids.includes(e.id) ? e.id : ''), PANEL_AT_REST);
           if (panelId) { metPanel.add(panelId); continue; }
-          if (!href && !isHelp && !skip && !offPlay && !offMove && !isOpen) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
+          if (!href && !isHelp && !skip && !offPlay && !offMove && !isOpen && !isSave) { problems.push(`${name} is neither a link nor "Help": write its pointer journey (what its up-event does, and how a press is abandoned)`); continue; }
           const box = await control.boundingBox();
           const x = box.x + box.width / 2, y = box.y + box.height / 2;
           // A point well clear of every control, to move the press off to before release.
@@ -5144,7 +5154,7 @@ const PROJECT = {
           }, CONTROLS);
           if (!off) { problems.push(`${name}: no clear point beside it to move a press off to`); continue; }
           const start = page.url();
-          const acted = async () => page.url() !== start || (await helpDialog(page).isVisible()) || (await said(page)) !== '' || choosers > 0;
+          const acted = async () => page.url() !== start || (await helpDialog(page).isVisible()) || (await said(page)) !== '' || choosers > 0 || downloads > 0;
           await pointer.down(x, y);
           await page.waitForTimeout(250);
           if (await acted()) { problems.push(`${name} acted on the down-event`); continue; }
@@ -5158,6 +5168,12 @@ const PROJECT = {
             await page.waitForTimeout(400);
             if (choosers !== 1) problems.push(`${name}: a whole press opened ${choosers} file chooser(s), not one`);
             else done.push(`${name} (the file chooser on the release)`);
+            continue;
+          }
+          if (isSave) {
+            if (!(await saysSaved(page))) problems.push(`${name}: a whole press said ${JSON.stringify(await said(page))}, not ${JSON.stringify(SAVED)}`);
+            else if (downloads !== 1) problems.push(`${name}: a whole press downloaded ${downloads} file(s), not one`);
+            else done.push(`${name} (one file downloaded and "${SAVED}" said on the release)`);
             continue;
           }
           if (offPlay || offMove) {
