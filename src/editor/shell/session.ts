@@ -29,6 +29,8 @@
 //   decoder (loadPicture.ts) and never closed, as the session lives as long as the page; and the drawer, on the
 //   session's own frame source. A paint that throws, a picture that cannot be loaded and a frame's reports when they
 //   change go to the page's `reportError`; nothing is shown on the page for them (a later item's).
+// - CORE-07 stage 2: the saver (saveLogic.ts), made once beside the opener from the same store, `announce` and decoder,
+//   with the browser's download (download.ts) and clock: Save's button and notice are drawn from it.
 // - CORE-06 (brief 134, ruling CU; D263, the owner's "Yes, every edit", in D268's words): the queue is made before the
 //   store, and the store's `stepped` hook says each step's words (../canvas/words.ts `stepWords`: an edit's line, "Undo",
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
@@ -43,10 +45,13 @@ import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
 import { createEditorTransport, hasSomethingToPlay, WORDS, type EditorTransport } from '../transport/transport';
 import { decode } from './decode';
+import { download } from './download';
 import { holdForVisit, type Held } from './held';
 import { createOpener, type Opener } from './openLogic';
+import { askPlace } from './picker';
 import { createPictureChooser, type PictureChooser } from './pictureLogic';
 import { createReplaceAsker, type ReplaceAsker } from './ReplaceQuestion';
+import { createSaver, type Saver } from './saveLogic';
 import { loadPicture } from './loadPicture';
 import { createDrawer, createFrameInputs, createPictures, type Drawer, type FrameInputs } from './previewLogic';
 import { createLengthReader, createTimeline, type Timeline } from './timelineLogic';
@@ -64,6 +69,8 @@ export interface PageSession {
   readonly picture: PictureChooser;
   /** Open's opener: a project file's bytes into the store (stage 6). */
   readonly opener: Opener & { readonly question: ReplaceAsker };
+  /** Save's saver: the store's project to a new dated file (CORE-07 stage 2). */
+  readonly saver: Saver;
   /** What the preview's canvas needs: the one inputs (its size, and the scene whose export gives its shape) and the one
    *  drawer (brief 84). */
   readonly preview: { readonly inputs: FrameInputs; readonly drawer: Drawer };
@@ -133,6 +140,7 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
+  const saver = createSaver({ store, announce, decode, download, askPlace, now: () => new Date() });
   const picture = createPictureChooser({ store, decode });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });
@@ -152,7 +160,7 @@ function make(): PageSession {
   });
   const preview = Object.freeze({ inputs, drawer });
   const singleKeys = holdForVisit(true);
-  return Object.freeze({ store, transport, canPlay, timeline, singleKeys, opener, picture, preview, announce });
+  return Object.freeze({ store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce });
 }
 
 let made: PageSession | null = null;
