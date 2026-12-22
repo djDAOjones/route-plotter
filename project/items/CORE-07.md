@@ -30,8 +30,7 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-22
 
-Next step: stage 3b, the journeys on the page for the chosen route, then stage
-4, the outline on the page.
+Next step: stage 4, the outline on the page: read and choose.
 
 Open question: None.
 
@@ -71,4 +70,6 @@ Open question: None.
   pen, Delete, Duplicate, Select all and the nudge act on the route the
   selection is on, and a click on another route's point chooses that route;
   with none chosen they act on the first route, as before. Unit tests in
-  `src/editor/canvas/dom.test.ts`; the journeys on the page wait for stage 3b.
+  `src/editor/canvas/dom.test.ts`; three journeys on the page (stage 3b) in
+  `tests/a11y/project.mjs`: the pen on Route 2, the pen with none chosen, and
+  the Editing keys on Route 2.

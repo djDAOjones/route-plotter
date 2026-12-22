@@ -41,12 +41,17 @@ the canvas works on, and the four places that took the scene's first route
 read it; `chooseTap` is asked before the pen for a plain tap. Unit tests in
 dom.test.ts (the describe "the chosen route", 9, and three earlier tests
 changed where the old behaviour was pinned), each seen red with its part taken
-out (the lane's PROBE-321/red-checks.txt). The journeys on the page (a drawing
-on Route 2 leaving Route 1 unchanged, one with nothing chosen, and the Editing
-keys on Route 2) move to stage 3b: sub-chat 321 passed the brief's ~150k line
-before writing them. Paths beyond the brief's: `project/decisions-2026-12.md`
-and `project/archive-index.md`, where `tools/archive.mjs` moved the log's oldest
-entry to keep 45 live, as the owner asked at each landing.
+out (the lane's PROBE-321/red-checks.txt). The journeys on the page are three,
+in `tests/a11y/project.mjs` (stage 3b, sub-chat 323, on the same branch):
+`pen-on-the-chosen-route` draws on Route 2 and leaves Route 1 unchanged, then
+chooses Route 1 by its point; `pen-with-no-route-chosen` draws on Route 1 with
+none chosen; `edit-keys-on-the-chosen-route` does Select all, the nudge,
+Duplicate and Delete on Route 2; each seen red under planted faults, five in all
+(the lane's PROBE-323). `project/a11y/coverage.json` is unchanged: they prove
+rows 2.5.2 and 2.1.1, already required there, and add no feature. Paths beyond
+the brief's: `project/decisions-2026-12.md` and `project/archive-index.md`,
+where `tools/archive.mjs` moved the log's oldest entry to keep 45 live, as the
+owner asked at each landing.
 **Assumption:** CORE-07.A9 — a click on another route's point selects that point
 alone, so the pen stands on it and the next click on the picture joins from it —
 undo: choose the route with no point selected

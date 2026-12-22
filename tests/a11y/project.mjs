@@ -764,6 +764,27 @@ const openTwoRoutes = async (page) => {
   const file = { name: 'two-routes.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) };
   return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
 };
+// CORE-07 stage 3b: that project's places on the canvas, as fractions of the preview's box (no picture: squareX), read
+// where the box stands now. Route 1's stops stand at (0.25, 0.5) and (0.75, 0.5); Route 2's one stop lies on Route 1's
+// first, so Route 2 is chosen by its rows, never by a press there.
+const twoRoutesPlace = async (page, [x, y]) => [squareX(await boxOf(page), x), y];
+const twoRoutesPoint = async (page, place) => {
+  await page.locator(PREVIEW).scrollIntoViewIfNeeded();
+  const [fx, fy] = await twoRoutesPlace(page, place), box = await page.locator(PREVIEW).boundingBox();
+  return { x: box.x + box.width * fx, y: box.y + box.height * fy };
+};
+// Both lists once they read `routes` and `points` (rows as routeRows and pointRows give them; no points where the page
+// shows no points list, as with no route chosen): null then, else, after two seconds, what they read instead, in words.
+const listsCome = async (page, routes, points) => {
+  const want = JSON.stringify([routes, points]), end = Date.now() + 2000;
+  let read = '';
+  do {
+    read = JSON.stringify([await routeRows(page), (await page.locator(POINTS_LIST).count()) ? await pointRows(page) : []]);
+    if (read === want) return null;
+    await twoFrames(page);
+  } while (Date.now() < end);
+  return `the lists read ${read}, not ${want}`;
+};
 // Codex round 4, finding 2: the golden with no route, so the route list shows its empty state and "Add route" (a
 // new page always starts with one route). Opened as openTwoRoutes opens its project: true once said and quiet again.
 const openNoRoutes = async (page) => {
@@ -7694,6 +7715,169 @@ const PROJECT = {
           if ((await hash()) !== lower) wrong.push('a second Undo did not draw the canvas as after Shift+ArrowDown');
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `in pen-drawn, with focus moved to the preview box by Tab (${tabs} presses), End, Escape and Cmd+A, keys alone: ArrowRight three times moves both points' rings 1.5% of the picture right; one Undo draws the whole canvas as before them; Shift+ArrowDown moves the rings 2% lower; after a wait past 400 ms, ArrowLeft and one Undo draw the canvas as after Shift+ArrowDown; ArrowRight, a pointer press on the page's ${spot?.tag} at (${spot?.x}, ${spot?.y}) and ArrowRight, inside 400 ms, then one Undo draws the canvas as after one ArrowRight, and a second Undo as before it`);
+      },
+    },
+    {
+      // 2.5.2 (CORE-07 stage 3b): the pen draws on the chosen route, and a press on another route's point chooses that
+      // route, each on the up-event. The journeys' project with a second route (Route 1 of two stops, Route 2 of one);
+      // Route 2 chosen by a press on its row, then its stop by a press on its row, so the pen stands on it. (1) A press
+      // held on empty picture adds nothing; let go, it adds a stop to Route 2, joined to the one before by a line drawn
+      // between them; Route 1 keeps its two points and its line. (2) A press held on Route 1's second stop chooses
+      // nothing; let go, Route 1 is chosen with that stop alone, no point is added anywhere and nothing is said. (3) The
+      // next press on empty picture adds to Route 1, not Route 2. (4) One Undo takes that point away, a second Route 2's:
+      // the choice between them was no step.
+      name: 'pen-on-the-chosen-route',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.5.2', false, 'the journeys\' project with a second route was not opened'); return; }
+        const wrong = [];
+        const lists = async (what, routes, points) => {
+          const off = await listsCome(page, routes, points);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const press = async (at) => { await pointer.down(at.x, at.y); await pointer.up(); };
+        const atEnd = async () => { await press(await centreOf(page.getByRole('button', { name: 'Skip to end' }))); await twoFrames(page); };
+        const inked = async (place) => orange(await strokeAt(page, ...(await twoRoutesPlace(page, place))), 40);
+        const [between, ownLine] = [[0.375, 0.35], [0.6, 0.5]];
+        const one = 'Route 1 (2 points)', two = 'Route 2 (2 points)';
+        await press(await centreOf(page.locator(ROUTE_OPTION).nth(1)));
+        await press(await centreOf(page.locator(POINT_OPTION).first()));
+        await lists('Route 2 and its stop pressed in the lists', [one, 'Route 2 (1 point) [selected]'], ['Stop 1 [selected]']);
+        await atEnd();
+        if (await inked(between)) wrong.push('a line read where Route 2\'s was not yet drawn');
+        // (1) The pen on Route 2.
+        const empty = await twoRoutesPoint(page, [0.5, 0.2]);
+        await pointer.down(empty.x, empty.y);
+        await page.waitForTimeout(250);
+        await lists('a press held on empty picture', [one, 'Route 2 (1 point) [selected]'], ['Stop 1 [selected]']);
+        await pointer.up();
+        if (!(await comesToWords(page, POINT_ADDED))) wrong.push(`the press let go did not say "${POINT_ADDED}"`);
+        await lists('the press let go', [one, `${two} [selected]`], ['Stop 1', 'Stop 2 [selected]']);
+        await atEnd();
+        if (!(await inked(between))) wrong.push('no line read between Route 2\'s stop and the point added');
+        if (!(await inked(ownLine))) wrong.push('Route 1\'s own line was not drawn after a point was added to Route 2');
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the point was added');
+        // (2) Route 1 chosen by its point.
+        const other = await twoRoutesPoint(page, [0.75, 0.5]);
+        await pointer.down(other.x, other.y);
+        await page.waitForTimeout(250);
+        await lists('a press held on Route 1\'s second stop', [one, `${two} [selected]`], ['Stop 1', 'Stop 2 [selected]']);
+        await pointer.up();
+        await lists('that press let go', [`${one} [selected]`, two], ['Stop 1', 'Stop 2 [selected]']);
+        if (!(await saysNothing(page))) wrong.push(`the choice of Route 1 by its point said ${JSON.stringify(await said(page))}`);
+        // (3) The pen on Route 1.
+        await press(await twoRoutesPoint(page, [0.75, 0.8]));
+        await lists('the next press on empty picture', ['Route 1 (3 points) [selected]', two], ['Stop 1', 'Stop 2', 'Stop 3 [selected]']);
+        // (4) Two steps, not three.
+        await undoOnce(page);
+        await lists('one Undo', [`${one} [selected]`, two], ['Stop 1', 'Stop 2 [selected]']);
+        await undoOnce(page);
+        await lists('a second Undo', [one, 'Route 2 (1 point) [selected]'], ['Stop 1 [selected]']);
+        record('2.5.2', !wrong.length, wrong.join('; ') || 'with Route 2 chosen, a press on empty picture adds nothing '
+          + 'while held and, let go, adds a stop to Route 2, joined to its first, Route 1 keeping its two points and '
+          + 'its line; a press on Route 1\'s second stop chooses nothing while held and, let go, chooses Route 1 with '
+          + 'that stop alone, adding and saying nothing; the next press on empty picture adds to Route 1; one Undo '
+          + 'takes that point away and a second Route 2\'s, the choice being no step');
+      },
+    },
+    {
+      // 2.5.2 (CORE-07 stage 3b): with no route chosen the pen draws on the first route, as it did before routes were
+      // chosen. The same project as it opens, no row chosen and the points list empty: a press held on empty picture
+      // adds nothing; let go, it adds a stop to Route 1, which is then chosen with that stop alone, and Route 2 keeps its
+      // one point. One Undo takes it away.
+      name: 'pen-with-no-route-chosen',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.5.2', false, 'the journeys\' project with a second route was not opened'); return; }
+        const wrong = [];
+        const lists = async (what, routes, points) => {
+          const off = await listsCome(page, routes, points);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        await lists('opened', TWO_ROUTES, []);
+        const at = await twoRoutesPoint(page, [0.5, 0.8]);
+        await pointer.down(at.x, at.y);
+        await page.waitForTimeout(250);
+        await lists('a press held on empty picture', TWO_ROUTES, []);
+        await pointer.up();
+        if (!(await comesToWords(page, POINT_ADDED))) wrong.push(`the press let go did not say "${POINT_ADDED}"`);
+        await lists('the press let go', ['Route 1 (3 points) [selected]', TWO_ROUTES[1]], ['Stop 1', 'Stop 2', 'Stop 3 [selected]']);
+        if (!(await undoOnce(page))) wrong.push('Undo was not said');
+        const back = (await routeRows(page)).map((row) => row.replace(' [selected]', ''));
+        if (JSON.stringify(back) !== JSON.stringify(TWO_ROUTES)) wrong.push(`one Undo left the routes ${JSON.stringify(back)}, not ${JSON.stringify(TWO_ROUTES)}`);
+        record('2.5.2', !wrong.length, wrong.join('; ') || 'with two routes and none chosen, a press on empty picture '
+          + 'adds nothing while held and, let go, adds a stop to Route 1, which is then chosen; Route 2 keeps its one '
+          + 'point; one Undo takes the stop away');
+      },
+    },
+    {
+      // 2.1.1 (CORE-07 stage 3b): the Editing keys act on the chosen route, by the keyboard alone. The same project;
+      // Route 2 chosen by Enter on its row, Tab to the preview box, End. (1) Cmd/Ctrl+A picks Route 2's one stop, not
+      // Route 1's two. (2) Shift+ArrowDown five times moves it 10% of the picture down: its ring reads there, over 100
+      // pixels (nudge-keys' RINGED), and Route 1's markers are still drawn at both its places; one Undo takes the ring
+      // back. (3) Cmd/Ctrl+D copies it: Route 2 has two points, the copy the selection. (4) Cmd/Ctrl+A picks both, and
+      // Delete leaves Route 2 with none; one Undo gives both back. Route 1 reads two points throughout. (5) Escape
+      // leaves no route chosen, and Cmd/Ctrl+A then picks the first route's points, as before.
+      name: 'edit-keys-on-the-chosen-route',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) { record('2.1.1', false, 'the journeys\' project with a second route was not opened'); return; }
+        const wrong = [];
+        const lists = async (what, routes, points) => {
+          const off = await listsCome(page, routes, points);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const press = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(250); await twoFrames(page); };
+        const one = 'Route 1 (2 points)';
+        const [first, second, lower] = [await twoRoutesPlace(page, [0.25, 0.5]), await twoRoutesPlace(page, [0.75, 0.5]), await twoRoutesPlace(page, [0.25, 0.6])];
+        await routeByKey(page, 1);
+        let tabs = 0;
+        while (!(await focusOn(page, PREVIEW)) && tabs < 12) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) wrong.push('twelve presses of Tab did not reach the preview box');
+        await press('End');
+        await lists('Route 2 chosen by Enter', [one, 'Route 2 (1 point) [selected]'], ['Stop 1']);
+        // (1) Select all.
+        await press(`${COMMAND}+a`);
+        await lists('Select all', [one, 'Route 2 (1 point) [selected]'], ['Stop 1 [selected]']);
+        const [picked, unpicked] = await ringsAt(page, [first, second]);
+        if (picked <= 100 || unpicked >= 10) wrong.push(`after Select all the rings read ${picked} pixels at Route 2's stop and ${unpicked} at Route 1's second, not over 100 and under 10`);
+        // (2) The nudge.
+        for (let n = 0; n < 5; n += 1) await page.keyboard.press('Shift+ArrowDown');
+        await press('Shift');
+        const [there, left] = await ringsAt(page, [lower, first]);
+        const kept = { first: await markBeyond(page, first, second), second: await markBeyond(page, second, first) };
+        if (there <= 100 || left >= 10 || !kept.first || !kept.second) wrong.push(`after Shift+ArrowDown five times the ring read ${there} pixels 10% lower and ${left} where it was, not over 100 and under 10, with Route 1's markers ${kept.first ? '' : 'not '}at its first place and ${kept.second ? '' : 'not '}at its second`);
+        await press(UNDO);
+        const [back] = await ringsAt(page, [first]);
+        if (back <= 100) wrong.push(`after one Undo the ring read ${back} pixels where Route 2's stop was, not over 100`);
+        // (3) Duplicate.
+        await press(`${COMMAND}+d`);
+        await lists('Duplicate', [one, 'Route 2 (2 points) [selected]'], ['Stop 1', 'Stop 2 [selected]']);
+        // (4) Select all, then Delete.
+        await press(`${COMMAND}+a`);
+        await lists('Select all again', [one, 'Route 2 (2 points) [selected]'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        await press('Delete');
+        await lists('Delete', [one, 'Route 2 (0 points) [selected]'], []);
+        await press(UNDO);
+        await lists('one Undo after Delete', [one, 'Route 2 (2 points) [selected]'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        // (5) No route chosen.
+        await press('Escape');
+        await lists('Escape', [one, 'Route 2 (2 points)'], []);
+        await press(`${COMMAND}+a`);
+        await lists('Select all with no route chosen', [`${one} [selected]`, 'Route 2 (2 points)'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        if (!(await focusOn(page, PREVIEW))) wrong.push('focus was not on the preview box at the end');
+        record('2.1.1', !wrong.length, wrong.join('; ') || `with Route 2 chosen by Enter on its row and focus moved to `
+          + `the preview box by Tab (${tabs} presses), keys alone: Select all picks Route 2's stop and none of Route 1's; `
+          + `Shift+ArrowDown five times moves it 10% of the picture down, Route 1's markers staying, and one Undo takes `
+          + `it back; Duplicate gives Route 2 a second point; Select all and Delete leave it none and one Undo gives `
+          + `both back; Route 1 has its two points throughout; after Escape, with no route chosen, Select all picks `
+          + `Route 1's; focus stays on the box`);
       },
     },
     {
