@@ -18,6 +18,9 @@
 //
 // Sub-chat 267 (CORE-09.A7): a project opened as changed (a restore: store.ts) sets the mark instead of clearing it, and
 // still drops the write not yet made and schedules none: the restored session's record holds that project already.
+//
+// CORE-07 stage 2: the store's save is heard as its Open is, so the mark is the store's `changed()` after the save: a
+// save made while an edit came in leaves it set. `saved()` stays for a caller with no store to hear.
 import { openDatabase } from '../../adapters/storage/indexeddb';
 import { createRecovery, type Recovery } from '../../adapters/storage/recovery';
 import type { Decode } from '../../adapters/io/images';
@@ -28,7 +31,9 @@ import type { Store } from '../store/store';
 export const AUTOSAVE_DELAY = 1000;
 
 export const AUTOSAVE_WORDS = {
-  notKept: (why: string) => `Changes in this tab are not being kept in the browser: ${why}`,
+  /** CORE-07 stage 2: names Save project, the one way left to keep the work. */
+  notKept: (why: string) =>
+    `Changes in this tab are not being kept in the browser: ${why} To keep your work, use Save project.`,
   storageClosed: 'The browser would not open its storage for this page.',
   failed: (why: string) => `Your last change could not be kept in the browser: ${why} It will be tried again at your next change.`,
   writeRefused: 'The browser’s storage refused to keep it.',
@@ -145,6 +150,12 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
 
   const unheed = store.heed((heard) => {
     if (stopped) return;
+    // CORE-07 stage 2: a save to file sets the mark as the store reads it after the save: clear, or still set when
+    // an edit came while the file was being made. A write in hand or timed goes on: the tab's session still keeps it.
+    if (heard.kind === 'saved') {
+      change({ changed: heard.changed });
+      return;
+    }
     if (heard.kind === 'open') {
       cancel();
       pending = null;

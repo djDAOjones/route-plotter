@@ -322,6 +322,9 @@ describe('the route list', () => {
     still.gesture.cancel();
     expect(lost).toBe(0);
     expect(pressStands(found ?? store.getState().project, store.getState().project)).toBe(true);
+    // CORE-07 stage 2: a save to file (Cmd or Ctrl+S mid-drag) changes no project, so it keeps the press.
+    expect(store.saved(store.getState().project)).toBe(true);
+    expect(lost).toBe(0);
     // A stop renamed then undone: the routes keep their order, and the press is lost at the rename.
     expect(store.dispatch(renameStop(ids[0], points[1], 'Market')).ok).toBe(true);
     expect(lost).toBe(1);

@@ -42,6 +42,18 @@ async function crafted(change: (scene: object) => void): Promise<Uint8Array> {
 
 const stored = (store: Store, id: string) => store.get(STORES.sessions, id);
 
+/** A session an earlier preview kept (CORE-21), and the same project as this preview saves it. */
+const OLDER_V1 = import.meta.glob<string>('../io/older/v1-f4b7bad.project.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const GOLDEN = import.meta.glob<string>('../../editor/shell/goldens/two-stops.project.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 describe('recovery', () => {
   it('writes a tab’s session, and once that tab lets it go another restores the same scene', async () => {
     const { tab } = await browser();
@@ -133,6 +145,18 @@ describe('recovery', () => {
       expect(restored.project.scene.routes[0]?.settings.line.trailLength, id).toBe(0.8);
       expect(restored.project.scene.settings.background.tint).toBe(limit);
     }
+  });
+
+  it('restores a session an earlier preview kept, each field it lacks at its default (CORE-21)', async () => {
+    const { store, tab } = await browser();
+    const older = new TextEncoder().encode(OLDER_V1['../io/older/v1-f4b7bad.project.json']);
+    const golden: unknown = JSON.parse(GOLDEN['../../editor/shell/goldens/two-stops.project.json'] ?? 'null');
+    const scene = typeof golden === 'object' && golden !== null && 'scene' in golden ? golden.scene : undefined;
+    await store.put(STORES.sessions, 'version 1', { savedAt: 4, json: older, pictures: [] });
+    expect(await tab().offers()).toEqual([{ kind: 'restorable', id: 'version 1', savedAt: 4 }]);
+    const restored = await tab().restore('version 1');
+    if (!restored.ok) throw new Error(restored.message);
+    expect(restored.project).toEqual({ scene, images: [] });
   });
 
   it('keeps and offers a record that cannot be read at all, never deleting it', async () => {

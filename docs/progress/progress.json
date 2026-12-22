@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-22T01:58:05Z",
- "commit": "9c4484f",
+ "asOf": "2026-12-22T16:49:20Z",
+ "commit": "be4b0b0",
  "summary": {
-  "v4Items": 53,
+  "v4Items": 54,
   "v4Done": 34,
-  "v4InProgress": 4,
+  "v4InProgress": 6,
   "v4SignOff": 3,
-  "v4ToDo": 12,
+  "v4ToDo": 11,
   "shipped": 105,
-  "open": 23
+  "open": 24
  },
  "phases": [
   {
@@ -1424,6 +1424,48 @@
      "stages": null
     },
     {
+     "id": "CORE-21",
+     "name": "Older files open, anything missing at its default",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-21",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "A v4 file of any version from 1 to this preview's opens; each scene field it lacks, at any depth (a route's, a stop's, a line's, a group of settings), takes the default its declaration holds, with no second list of fields.",
+        "met": false
+       },
+       {
+        "text": "A value the file holds outside its range is refused as before; an id or a reference it lacks, which has no default, is refused as before; so is a file lacking its format's mark (`app`, `format`, `version`).",
+        "met": false
+       },
+       {
+        "text": "A file of a newer version than this preview's is refused whole, in words that say a newer preview of Route Plotter v4 made it.",
+        "met": false
+       },
+       {
+        "text": "A session an earlier preview kept in the browser restores the same way.",
+        "met": false
+       },
+       {
+        "text": "A file opened, saved and opened again is the same project, saved in this preview's version; a file that, filled, Save would refuse is refused by Open, so any file opened can be saved.",
+        "met": false
+       },
+       {
+        "text": "v3 files go to v3's message as before (Q14).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 0
+      }
+     },
+     "stages": null
+    },
+    {
      "id": "CORE-07",
      "name": "The scene outline",
      "status": "In progress",
@@ -1452,7 +1494,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 7,
       "list": [
        {
@@ -1461,7 +1503,7 @@
        },
        {
         "text": "Stage 2: Save project",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the canvas works on the chosen route",
@@ -1552,7 +1594,7 @@
     {
      "id": "CORE-10",
      "name": "HTML export and the exported player",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1577,7 +1619,40 @@
        "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 1,
+      "total": 7,
+      "list": [
+       {
+        "text": "Stage 1: the real player draws and plays a scene, nothing on the page yet",
+        "built": true
+       },
+       {
+        "text": "Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test",
+        "built": false
+       },
+       {
+        "text": "Stage 2: the page's controls, keys and words",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the page builder",
+        "built": false
+       },
+       {
+        "text": "Stage 4: Export HTML in the editor",
+        "built": false
+       },
+       {
+        "text": "Stage 5: the exported page in a real browser, its access and its sizing",
+        "built": false
+       },
+       {
+        "text": "Stage 6: the close: editor, video and page agree, held lines, records",
+        "built": false
+       }
+      ]
+     }
     }
    ]
   },
@@ -2389,7 +2464,7 @@
   },
   {
    "date": "2026-12-22",
-   "open": 23,
+   "open": 24,
    "shipped": 105
   }
  ]

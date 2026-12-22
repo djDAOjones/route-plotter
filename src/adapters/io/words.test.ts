@@ -18,7 +18,7 @@ const MESSAGES: Readonly<Record<keyof typeof WORDS, string>> = {
   openedUnreadable: WORDS.openedUnreadable,
   openedTooLarge: WORDS.openedTooLarge('image 1 is over 16 MB'),
   openedV3: WORDS.openedV3,
-  openedOtherPreview: WORDS.openedOtherPreview('2', 1),
+  openedNewerPreview: WORDS.openedNewerPreview('3', 2),
   openedUnknown: WORDS.openedUnknown({ features: ['crowd'], fields: ['scene.extra'], files: ['notes.txt'] }),
   openedInvalid: WORDS.openedInvalid([problem]),
   chosenNotAnImage: WORDS.chosenNotAnImage,
