@@ -45,9 +45,10 @@ said; and two videos finished within one second share a name, so the second's
 end merged into the first's and "Starting..." came last. One rule mends all
 five: every such message takes back its own words still waiting, then joins the
 end of the queue. That needs the refusals in the same queue, as
-`UI-STANDARDS.md` asks of important status changes and as autosave's notice
-already is (`recovery/Notice.tsx`, point 4). `exporterHeard.test.ts` walks
-247,584 cases: every sequence of up to four steps with none, one or four edits
+`UI-STANDARDS.md` asks of important status changes. Autosave's notice also has
+no role and is said by the queue (`recovery/Notice.tsx`, point 4), but as
+assertive (`recovery/noticeLogic.ts`), ahead of what waits; so an export's
+refusal is the one said politely. `exporterHeard.test.ts` walks 247,584 cases: every sequence of up to four steps with none, one or four edits
 after each, and of five and six with the same edits after each, over four paces,
 with the region quiet or a message showing. It finds no fault; the last news is
 heard within 16 s of its happening, 14 s for one export alone, and an older
