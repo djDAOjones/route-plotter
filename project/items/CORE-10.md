@@ -17,7 +17,7 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 ## Stages
 
 - [x] Stage 1: the real player draws and plays a scene, nothing on the page yet
-- [ ] Stage 1b: the player's frames are the playing preview's, held by a test
+- [ ] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
 - [ ] Stage 2: the page's controls, keys and words
 - [ ] Stage 3: the page builder
 - [ ] Stage 4: Export HTML in the editor
@@ -46,3 +46,4 @@ Open question: None.
 - 2026-11-19 — PLAN-7 opens Phase 7 and adds the criterion on the pull request's `## What to try` section, accessibility coverage and the published page, from what Phase 6 taught: every app merge now publishes (PUB-01), the publishing step copies the section to the live `version.json`, and v4's gate runs the accessibility run at AAA (STACK-03). Each new screen or control is declared in `tests/a11y/project.mjs` (its state, snapshot, interactions and kept functions; a journey that meets something it cannot check is extended in the same pull request) and each feature it adds or rules out is recorded in `project/a11y/coverage.json`, never the catalogue.
 - 2026-12-22 — Stage 1 built, started ahead of CORE-08's close on the owner's word (its decision). The parity test the stage plan listed is stage 1b's: the builder's context passed the line its brief set for moving it. Until then the player's frames are held equal to the composer's own at the same moment and size, not to the editor's preview. No test reaches `src/exported/player.ts`, the half that touches a page: its picture, its box's changes of size and its failure part are unproved until stage 5 opens an exported page.
 - 2026-12-22 — The owner's answers for the later stages, 01:16 UTC, option A each time: a sentence about sharing always in view beside the button (stage 4); a "Page title" box beside the button, starting as "Route animation" and not saved, for the smaller build (stage 4); and, for someone who cannot see the map, the counts and the labels of the stops that show one, in order (stage 2, which records that this overrides v3's rule in `v3/src/player/playerAccessibility.js` that no label is given).
+- 2026-12-22 — Stage 1b also takes the review's one mend to stage 1 (wish CORE-10.2's first part): freeze the scene `checkPage` returns (`src/exported/frame.ts`) all the way down, since `routeTimeline` (`src/core/timing/timeline.ts`) keeps only frozen routes; and test it in `src/exported/frame.test.ts` by counting `routeShape`, as `src/player/composeOnce.test.ts` does: after the first frame, playing on builds none.

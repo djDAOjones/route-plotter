@@ -52,6 +52,17 @@ missed. The parity test with the playing preview is a stage 1b, as the brief
 said it should be once the builder's context passed its line. The
 editor's seed and canvas size are written a second time for the player, each
 pair held equal by a test, until wish CORE-10.1 moves them.
+The owner reviewed A1 to A5 by card on 22 Dec 2026, put at about 13:51 UTC and
+answered by 15:05 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1505-core-10-a1-a5.md), word for word: to A3, "Dots for
+now (Recommended)", the card saying "HTML export goes ahead, and a listed wish
+(CORE-13.4) fixes the preview, video and page together later, with no date set.
+This departs from the v4 plan, which said the page would load these pictures."
+(not chosen: "Pictures from the start"); to A1, A2, A4 and A5, "Accept all four
+(Recommended)", each described on the card, which said "All stay as planned and
+are recorded as reviewed by you. A2 and A5 differ from v3." (not chosen: "Step
+through them", "Hold HTML export"). So A3's departure from the plan's §14 stands
+on his word.
 **Assumption:** CORE-10.A1 — criterion 4's paths are widened by name to
 Vitest's list and the build's check in `vite.config.mjs`, `tests/bundle/` and
 the records, as D327 did for CORE-09 — undo: restore the criterion and move the
@@ -67,6 +78,7 @@ undo: play once started
 single-letter shortcut needs an off switch (WCAG 2.1.4); Space, Home, End and
 the arrows stay — undo: add the key with its switch in stage 2
 **Supersedes:** none
+**Reviewed:** CORE-10.A1, CORE-10.A2, CORE-10.A3, CORE-10.A4, CORE-10.A5
 **Deferred:** CORE-10
 
 ## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
