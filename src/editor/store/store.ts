@@ -50,6 +50,7 @@
 // step, so there is nothing to undo, and Undo after a later step gives back the restored project, still changed. Those
 // that heed hear the Open with `changed`, so autosave's mark follows. A refused Open changes nothing, the flag included.
 import type { Project } from '../../adapters/io/format';
+import { IMAGE_LIMITS } from '../../adapters/io/limits';
 import { checkScene, type IdSource } from '../../core/model/scene';
 import { AT_START, FASTEST, SLOWEST, type Playback, type PlaybackHolder } from '../../player/transport/transport';
 import type { Command, Current, Refusal } from './command';
@@ -59,6 +60,19 @@ import { NOTHING_SELECTED, repairSelection, type Selection } from './selection';
 
 /** v3's depth (UndoService.js:20): the oldest step goes when a new one would make more. */
 export const MAX_STEPS = 150;
+
+/**
+ * CORE-20 (CORE-20.A2): the most bytes of pictures the undo history may hold that the project held now does not. A
+ * step keeps the project it found and the one it left, pictures and all (own.ts shares a picture already taken, so
+ * one picture held by many steps costs once); with Choose image each step can bring its own picture of up to 16 MB,
+ * and 150 such steps would keep 2.4 GB alive in a tab. So when a step is kept, the oldest steps go while the pictures
+ * only the history holds come to more than this: twice what one project's pictures may come to in all (io's limit),
+ * so the last two steps that changed the pictures can always be undone, whatever the gate admitted. The bound holds
+ * through Undo and Redo too: whenever steps move, those farthest from the project held go first (`withinPictures`).
+ * A step with no picture of its own costs nothing, so editing never shortens the history; only pictures chosen over
+ * and over do.
+ */
+export const HISTORY_PICTURE_BYTES = 2 * IMAGE_LIMITS.totalBytes;
 
 /**
  * `changed`: for `dispatch` and `commit`, whether an undo step was made; for `cancel`, whether it put back a project or
@@ -152,6 +166,8 @@ export interface StoreOptions {
   readonly report?: (error: unknown) => void;
   /** Called once for each step made, undone or redone, after the subscribers (the header's CORE-06 paragraph). */
   readonly stepped?: (step: Stepped) => void;
+  /** CORE-20: the undo history's bound on pictures the project does not hold, `HISTORY_PICTURE_BYTES` or a test's. */
+  readonly historyPictureBytes?: number;
 }
 
 interface Step {
@@ -166,6 +182,55 @@ interface Opened {
 }
 
 const refused = (refusal: Refusal): Outcome => ({ ok: false, refusal });
+
+/** The undo and redo stacks, each oldest first: Undo takes the last of `undo`, Redo the last of `redo`. */
+interface History {
+  readonly undo: readonly Step[];
+  readonly redo: readonly Step[];
+}
+
+/** The `count` steps of a stack nearest the project held: its last ones. */
+const nearest = (steps: readonly Step[], count: number): readonly Step[] =>
+  steps.slice(Math.max(0, steps.length - count));
+
+/**
+ * CORE-20: the history's steps nearest `project` whose pictures stay within `bound` bytes, counting only the pictures
+ * `project` does not hold, each once (by its bytes, which the store shares between the steps holding one). Read
+ * outward from the project, one undo step and then one redo step at each distance, so the steps farthest from it, on
+ * either side, go first; once the bound is passed, every step at that distance or past it goes, as a commit drops its
+ * oldest. Run whenever steps move (a step kept, an Undo, a Redo), since the project held decides which pictures only
+ * the history holds (Codex round 1, finding 2: six 16 MB pictures chosen, then all undone, held 96 MB for Redo). The
+ * nearest step either way holds at most one project's pictures besides the project's own, within half the bound, so
+ * the last step either way is always kept. The cost is one look at each step's pictures; a list of pictures met already
+ * is passed over whole, as most steps share the list they found.
+ */
+function withinPictures(history: History, project: Project, bound: number): History {
+  const held = new Set(project.images.map((image) => image.bytes));
+  const counted = new Set<Uint8Array>();
+  const seen = new Set<Project['images']>();
+  let bytes = 0;
+  const count = (step: Step): void => {
+    for (const images of [step.after.project.images, step.before.project.images]) {
+      if (seen.has(images)) continue;
+      seen.add(images);
+      for (const { bytes: picture } of images) {
+        if (held.has(picture) || counted.has(picture)) continue;
+        counted.add(picture);
+        bytes += picture.byteLength;
+      }
+    }
+  };
+  const { undo, redo } = history;
+  for (let distance = 1; distance <= Math.max(undo.length, redo.length); distance += 1) {
+    const back = undo[undo.length - distance];
+    if (back !== undefined) count(back);
+    if (bytes > bound) return { undo: nearest(undo, distance - 1), redo: nearest(redo, distance - 1) };
+    const ahead = redo[redo.length - distance];
+    if (ahead !== undefined) count(ahead);
+    if (bytes > bound) return { undo: nearest(undo, distance), redo: nearest(redo, distance - 1) };
+  }
+  return history;
+}
 
 /** What a command receives and a step records: frozen, its project and selection the store's own already. */
 const currentOf = (project: Project, selection: Selection): Current => Object.freeze({ project, selection });
@@ -196,7 +261,9 @@ function problemsOf(project: Project): Refusal | null {
 }
 
 /** Throws a TypeError on a project that is not plain data (own.ts), a RangeError on one its declarations refuse. */
-export function createStore({ project, nextId, report = rethrowLater, stepped }: StoreOptions): Store {
+export function createStore({
+  project, nextId, report = rethrowLater, stepped, historyPictureBytes = HISTORY_PICTURE_BYTES,
+}: StoreOptions): Store {
   const held = own(project);
   const invalid = problemsOf(held);
   if (invalid !== null) throw new RangeError('The editor’s store was given a project its declarations refuse.');
@@ -286,7 +353,8 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
     const made = !sameValue(gesture.before.project, current.project);
     const step: Step = { label: gesture.label, before: gesture.before, after: current };
     if (made) {
-      undoSteps = [...undoSteps, step].slice(-MAX_STEPS);
+      const kept = { undo: [...undoSteps, step].slice(-MAX_STEPS), redo: [] };
+      undoSteps = withinPictures(kept, current.project, historyPictureBytes).undo;
       redoSteps = [];
     } else {
       current = currentOf(gesture.before.project, current.selection);
@@ -331,8 +399,9 @@ export function createStore({ project, nextId, report = rethrowLater, stepped }:
     current = step[toward];
     const rest = from.slice(0, -1);
     const added = [...to, step];
-    if (toward === 'before') [undoSteps, redoSteps] = [rest, added];
-    else [redoSteps, undoSteps] = [rest, added];
+    const moved = toward === 'before' ? { undo: rest, redo: added } : { undo: added, redo: rest };
+    // Recounted against the project now held (finding 2): the pictures only the history holds have changed.
+    ({ undo: undoSteps, redo: redoSteps } = withinPictures(moved, current.project, historyPictureBytes));
     publish();
     tell({ label: step.label, before: found, after: current, kind: toward === 'before' ? 'undo' : 'redo' });
     return { ok: true, changed: true };

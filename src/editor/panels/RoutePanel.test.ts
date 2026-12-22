@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { EDITOR_SECTIONS } from '../../features/catalogue.editor';
 import { editOfOne } from '../kit/controls';
+import { createPictureChooser } from '../shell/pictureLogic';
 import { createStore, type Store } from '../store/store';
 import {
   contentsOf,
@@ -139,10 +140,12 @@ describe('the route panel’s frame', () => {
   it('gives no id that the scene panel’s sections give, on one page', () => {
     const store = storeOf();
     select(store, 'route-1');
+    // CORE-20: the session's chooser, as the page hands it, so Choose image's id is among the scene's.
+    const chooser = createPictureChooser({ store, decode: () => Promise.resolve(null) });
     const page = [
       drawn(store),
-      renderToStaticMarkup(createElement(ScenePanel, { store, sections: EDITOR_SECTIONS.scene, slot: 'panels' })),
-      renderToStaticMarkup(createElement(ScenePanel, { store, sections: EDITOR_SECTIONS.scene, slot: 'exportPanel' })),
+      ...(['panels', 'exportPanel'] as const).map((slot) =>
+        renderToStaticMarkup(createElement(ScenePanel, { store, sections: EDITOR_SECTIONS.scene, slot, chooser }))),
     ].join('');
     const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map((found) => found[1]);
     expect(ids.length).toBeGreaterThan(20);

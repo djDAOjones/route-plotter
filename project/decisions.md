@@ -25,6 +25,167 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
+**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
+each item's last commit archives the log's oldest entries down to 45; because he
+answered by card "Accept all three (Recommended)" and "Yes, at each landing
+(Recommended)".
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 2"
+at 19:45 and 19:46 UTC on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1946-core-19-20-assumptions.md), word for word: to
+CORE-19.A18, A19 and A20, "Accept all three (Recommended)"; to how to review
+CORE-20.A1 to A24, "Step through here now (Recommended)", the card saying the
+less obvious ones come by card and the rest are accepted on the recommendation;
+to the control's name (CORE-20.A7), "Choose image (Recommended)"; to CORE-20.A4
+and A18, "Accept, I'll look in preview 51 (Recommended)"; to CORE-20.A6,
+"Accept, keep the wish (Recommended)"; to CORE-20.A2 and A14, "Accept 80 MB
+(Recommended)"; so the other 18 are accepted on the recommendation. To the log
+over 45 entries, "Yes, at each landing (Recommended)", the card saying each
+item's last commit moves the oldest entries to the archive word for word so main
+stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
+verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
+To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
+"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
+UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
+CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
+CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
+CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
+CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
+CORE-20.A27
+
+## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
+**Decision:** CORE-20 is built on its branch: "Choose image", first in the
+Background section, makes a PNG, JPEG or WebP the project's background as one
+undo step through io's one gate, turning Show image on with it, autosaved and
+recovered as any step; and the pictures only the undo history holds are bounded
+at 80 MB; because the owner answered "Yes, right after CORE-19 (Recommended)".
+**Rationale:** The owner's answer by card in "Questions walkthrough", 20:41 UTC
+on 17 Dec 2026, to a card that said "A small job adding a "Choose picture"
+control.", word for word: "Yes, right after CORE-19 (Recommended)". Everything
+past that is sub-chat 304's reading, built as assumptions. Six commits, each
+test seen red first (the lane's STATUS-304-core-20.md, plants in
+PROBE-304/plants/): `d530f46` the command `choosePicture` (command.test.ts, 5);
+`c5dd344` the history's bound (pictureHistory.test.ts, 3); `985fe30` the
+chooser, `src/editor/shell/pictureLogic.ts`, modelled on Open's
+(pictureLogic.test.ts, 12), and io's words `chosen…`; `ee2fcf3` the control
+(BackgroundSection.test.ts, 11); `0db9e7d` autosave and recovery with a chosen
+picture and Undo to none (pictureRecovery.test.ts, 3); `d39bb83` two states and
+six journeys, and the one-line mend the journeys found (the refusal's Close ring
+2.31:1 on the dark notice: frameLook.css now names `.open-notice`). Undo's
+cost: unbounded, 150 steps each holding a distinct 16 MB picture could keep
+2.4 GB in the tab; now at most 80 MB beyond the project's own 40 MB, the oldest
+steps dropped past it. No change to the saved format: the background stays the
+project's first picture (wish CORE-05.1). v3 set the export size to the
+picture's; v4's is a scene setting (D202), left alone (wish CORE-20.2, for
+CORE-08); dropping a picture on the canvas is wish CORE-20.1. The abstraction
+plan's §16.1: `createPictureChooser` is one concept, a file made the background
+once admitted; it changes for one reason, how a picture is taken; its contract
+is its header's claim; its consumers are the Background section and its tests.
+It stands on side-effect isolation (the decoder handed in, so Node tests every
+ending) and mirrors `createOpener`'s latest-ask-wins rather than sharing it, as
+the two settle different things (a project, a step). `PictureControl` is the
+section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
+store's bound, a policy of one place. Each is tested, smaller than what it
+hides, named for what it does; none takes a flag. Digest rules applied: house
+conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
+characters for code, 80 for Markdown. Written with it, the eight limits Codex
+gpt-6-astra named when it approved CORE-19 in round 2 (`ffc9255`; the lane's
+CODEX-CORE-19-round-2-limits.md) are wishes CORE-19.2 to CORE-19.9, one line
+each; CORE-20.1 and .2 shortened under 80 characters, as the seventh asks. Gate
+mend 308: the check's three red journeys (2.4.3, 3.3.1) counted Choose image's
+file input, the kit's FileButton's, which carries `hidden`; their selectors now
+skip `[hidden]`, and fixed-length-hand-over's known targets gain
+"background-choose-image" first, ten to eleven. This is no weakening: a `hidden`
+element is outside the layout, the tab order and the accessibility tree, so it
+is neither a target nor a field, and a known control that went hidden would
+still turn the whole-list comparison red. Choose image's two states now review
+4.1.2's states after Show image is turned off by a click.
+Codex round 1 (gpt-6-astra) sent it back with three blocking findings, each
+mended by sub-chat 310 with a test seen red first. (1) Choosing a picture could
+leave a project Save and autosave refuse: 128 pictures and one more, or
+project.json eight bytes under 15 MB. Save's measure of project.json is now one
+function, io's `writtenFile` (written.ts), which `saveProject` uses and
+`choosePicture` runs on the project it makes, its new id included; past it the
+store refuses the step, `unsaveable`, said in io's words (`chosenUnsaveable`).
+(2) The 80 MB bound held only at a commit: six 16 MB pictures chosen, then all
+undone, kept 96 MB for Redo. `withinPictures` now runs whenever steps move, a
+step kept, an Undo or a Redo, reading outward from the project held, one undo
+step and one redo step at each distance, dropping every step from the distance
+that passes the bound; the nearest either way is always kept. (3) A file name
+with no spaces overflowed Choose image's busy line and refusal title at 320 px:
+frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
+`file-notice`, beside `.frame__notice`; the state choose-image-refused takes a
+60-character name and a third state, choose-image-loading-long-name, holds the
+busy line. Of its named limits, an Open that ends a refusal while its Close held
+focus now leaves focus on the button (journey choose-image-close-returns-focus),
+and the long lines are wrapped; the baseline's pictures outside the bound and
+the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4. Check r3
+(mend 312): the busy line's spinner track, Carbon's #e0e0e0 at 1.3:1 on the
+panel, is not drawn (frameLook.css, `.file-notice .cds--loading__background`),
+as the offer's in CORE-09 stage 3, so the moving stroke alone meets 1.4.11.
+**Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
+still names it — undo: keep every old picture
+**Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
+project's total, 80 MB — undo: another bound, or none
+**Assumption:** CORE-20.A3 — the chooser is modelled on Open's: the latest ask
+wins and an opened project supersedes it — undo: queue choices
+**Assumption:** CORE-20.A4 — the control is a file button above Show image, its
+refusal an alert whose Close returns focus — undo: move or restyle it
+**Assumption:** CORE-20.A5 — an empty project shows one line of help under the
+button; the canvas is unchanged — undo: invite on the canvas too
+**Assumption:** CORE-20.A6 — the export size does not follow the picture —
+undo: wish CORE-20.2
+**Assumption:** CORE-20.A7 — the word is "Choose image", the owner's card said
+"Choose picture" — undo: "picture" throughout
+**Assumption:** CORE-20.A8 — whether the old background is named is asked of
+the scene's own check; a kept one goes second — undo: list reference fields
+**Assumption:** CORE-20.A9 — "Image chosen" is the step's own words, said once
+by the session; Undo says "Undo" — undo: the chooser says its own
+**Assumption:** CORE-20.A10 — refusals are io's `chosen…` words, each ending
+"Choose … Nothing was changed." — undo: other words
+**Assumption:** CORE-20.A11 — an Open or a restore puts the chooser at rest at
+once, a held refusal cleared — undo: keep the refusal shown
+**Assumption:** CORE-20.A12 — if what the project keeps changes while the gate
+works, the pictures are admitted again — undo: refuse the choice
+**Assumption:** CORE-20.A13 — a step the store refuses (a gesture under way) is
+said in the chooser's own words — undo: wait for the gesture
+**Assumption:** CORE-20.A14 — the bound counts a picture by its bytes' identity,
+only those the project does not hold — undo: count every step's
+**Assumption:** CORE-20.A15 — the refusal carries Open's notice class, so the
+forced-colours and focus rules draw it — undo: its own class
+**Assumption:** CORE-20.A16 — the section is handed the chooser as a second
+argument to `draw`, every scene panel given one — undo: put it in `Fitted`
+**Assumption:** CORE-20.A17 — `FileButton` takes an optional `describedBy` —
+undo: wrap it instead
+**Assumption:** CORE-20.A18 — the button is Carbon's primary kind, as Open's;
+its look in the panel unseen by the owner — undo: a quieter kind
+**Assumption:** CORE-20.A19 — each choice decodes the kept pictures again beside
+the new one — undo: remember sizes admitted
+**Assumption:** CORE-20.A20 — the control at rest is proved by the shell's
+state and one journey, not a state of its own — undo: add a state
+**Assumption:** CORE-20.A21 — only the not-an-image refusal runs on the page;
+size and damage refusals stay in Node — undo: a journey each
+**Assumption:** CORE-20.A22 — Undo to none is claimed under 3.3.6 and Show
+image turned on under 3.2.2 — undo: other rows
+**Assumption:** CORE-20.A23 — the busy line is checked by its words; Carbon's
+spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
+**Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
+its words still say nine — undo: reword it
+**Assumption:** CORE-20.A25 — a picture that would make the project unsaveable
+is refused with "Choose an image once the project holds fewer images or routes."
+— undo: reword `chosenUnsaveable`
+**Assumption:** CORE-20.A26 — through Undo and Redo the bound drops the steps
+farthest from the project held, one undo and one redo step at each distance —
+undo: favour one side in `withinPictures`
+**Assumption:** CORE-20.A27 — an Open ending a refusal whose Close held focus
+puts focus on "Choose image" — undo: drop `Refusal`'s layout effect
+**Supersedes:** none
+**Deferred:** CORE-20
+
 ## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
 **Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
 on opening without asking (CORE-19.A5), Show line brings a stretch back in the
@@ -1425,16 +1586,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** A rename is measured against Save's limits whenever its label grows as text or as written in project.json, escapes included, in one function the field calls (`renameRoom`).
 **Rationale:** Codex (gpt-6.2-sol), round 1 of 9 after the owner removed the landing record (27ff10c, tree a02a20d; the count is nine, his grant of two of 7 Dec still read from the notice record), read-only, one finding: the field measured a rename only when the label's raw bytes grew, but JSON escapes grow project.json at the same raw bytes (a quote is one byte of text and two written, \"), so a project near Save's 15 MB could be renamed past it unmeasured. `renameRoom` (listLogic.ts) now measures when either grows; a label within both cannot take the project past Save's limits and is not measured. Its unit test builds a project within 50,000 bytes of 15 MB, its texts far inside 12 MB, Stop 1 holding 100,000 A's: Save takes it; renaming Stop 1 to 100,000 quotes is refused with "its routes and settings would need more than 15 MB", and Save refuses that project; 100,000 B's is not measured. With the raw-bytes measure put back the test fails. The nine reports of the first count are kept in the lane, CORE-12-land-rounds-1-9, as this count writes its own over them.
 **Supersedes:** 2026-12-07 — CORE-12 — Stage 1's ninth review: the count begun again on the owner's word; focus kept from a button turned off, an anchor only the list's, keys left to composition, a rename Save can write
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — Stage 1's ninth review: the count begun again on the owner's word; focus kept from a button turned off, an anchor only the list's, keys left to composition, a rename Save can write
-**Decision:** The owner removes CORE-12's landing record, so the second check's count of stage 1 begins again, rather than a park; the drive fixes round 9's four findings and lands through the landing tool as before.
-**Rationale:** Codex (gpt-6.2-sol), round 9 of 9 on stage 1 (0479f26, tree 4f82362), read-only, four findings; the tool then stopped (exit 4): "9 rounds of the second check have ended without an approval of CORE-12: park it with a [!] line and its question for the owner, who grants further checks in his answer or removes the record (git push origin :refs/pm-skills/land/CORE-12) to begin the count again". Asked by question card in the drive chat, the owner chose "Reset the count (Recommended)" (lane: JOE-ANSWERS-2026-12-07-core-12-reset-count.md; questions.md): no parking or answer notice, which the tool could not land, the notice record's rounds spent by the park. The removal is his to run, destructive Git; the drive lands only once origin no longer holds the record. Rounds 1 to 9 stay in these entries and in their reports, kept in the lane (CORE-12-land-rounds-1-9). Fixed in `src/editor/lists/`, with unit tests and journeys: (1) Escape on "Move route up" cleared the selection, turning the focused button off, and focus fell to the page; the lists' keeper now treats an element turned off under focus as lost, and puts focus on a route's row (move-button-escape-focus, WCAG 2.4.3); (2) the same points picked again elsewhere (the preview) took up the list's old Shift anchor, its ids matching; the anchor now keeps the store's selection object it left and stands only while the store holds that very object, which it keeps while the selection's value is unchanged (lists.test.ts, the case b then c in the list, then b and c on the preview, Shift to a from c); (3) the rows' own keys took Enter, Space and the arrows while an input method composed; both rows stand down as the shell's dispatcher does, on isComposing or key code 229 (list-keys-compose, WCAG 2.1.1; the app opinion); (4) a rename could take a project past what Save writes (12 MB of texts in all); a label longer in bytes than the one it replaces, and within the length limit, is first measured as Save measures the file it writes (`saveRoom`: project.json's bytes and Open's tree limits, each picture by id and type only), and refused in its field with "That label would make the project too large to save: …" (lists.test.ts, at save.test.ts's own boundary: 62 labels of 50,000 emoji save, and a 63rd by rename is refused by both). Each new journey failed with its fix taken out: Escape left focus on the page; a composing Enter chose Route 1 and was prevented. The anchor's test failed with the old comparison of ids. Digest rules applied: WCAG 2.4.3, 2.1.1; app-opinion (keys stand down in composition).
-**Supersedes:** 2026-12-07 — CORE-12 — Stage 1 after an extra check: no press through a dialog, a Shift run from any selection, a draft never lost, focus kept, the lists still while playing
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — Stage 1 after an extra check: no press through a dialog, a Shift run from any selection, a draft never lost, focus kept, the lists still while playing
-**Decision:** Before round 9, the drive ran one extra read-only Codex check of stage 1, outside the landing tool's count, asking for every finding, and fixes what it found; the drive's extra checks run on gpt-6.2-sol, which found more.
-**Rationale:** The owner, about 15:10 UTC, 7 Dec 2026, in an outside chat: "ask codex for every finding, not just the top few"; then in the drive chat: "make it astra not sol", then "actually, try both and use sol in future if it works better, otherwise astra" (lane: JOE-ANSWERS-2026-12-07-1510-codex-every-finding.md, JOE-ANSWERS-2026-12-07-codex-model.md). The landing tool's brief, its own and a floor file, is unchanged; the extra check sent that brief with "List every finding you can find, not only the most serious few" through `codex exec` read-only, `< /dev/null`, on bfd7de7 (tree 9b2cd70), once on each model. gpt-6.2-sol found eight, gpt-6-astra five; sol's took in astra's but one (astra's first), so sol is kept. Fixed in `src/editor/lists/`, with unit tests and journeys: (1) a still press released over Help, opened by its key, chose the route behind it; a still press now chooses only where its own row is under the pointer, as a drag already drops only where the list is (route-press-under-help, WCAG 2.5.2); (2) a Shift run with no anchor of the list's own (a stop chosen on the preview, a Ctrl or Command choice, a reopened project) ran from the selection's last point and kept the rest, so it only grew; where no anchor fits the opening, route and selection, the selection's last point becomes the anchor, the rest kept beside the run, so Shift the other way shrinks it (points-select-by-keys; lists.test.ts, astra's two cases included); (3) F2 on another stop replaced an unsaved rename; it now keeps the draft, returns to its field and says "Finish renaming Stop N first: Enter saves it; Escape or Cancel rename leaves it as it was", and a 48 px "Cancel rename" button closes the field where no Escape key is (stop-rename, WCAG 2.1.1, 2.5.5); (4) an Undo of Add point or Add route, focus on the row it made, left focus on the page; when the focused row or field goes, focus goes to Add point or Add route, a frame on, after the lists' own focus moves, since acting at once let a Tab land between the two in CI's Linux run at 4b3749a and Add point's own move then pulled focus back (add-point-focus, add-route-focus, WCAG 2.4.3); (5) the drawing-order words now say a route is drawn first, under the rest, in each layer, since the composer draws layer by layer; (6) P09's record said Escape abandons a route press, which CORE-12.A5 ruled out; it now says a release outside the list does; (7) lines over 120 characters wrapped, and ListsProps and Press have doc comments; astra's first: (8) the points list read the whole store, redrawn every playback frame, and found each point's mark by a search of the selection; it reads only the project and the selection, with a set. Sol's sixth, that the record named CI only at 48a2d67 and 11 warnings: the close's Verify gives 12 warnings in a clean checkout (11 with dist/player built) and leaves CI to the head that lands. Each new journey step failed on a build of the lists at bfd7de7 with the new journeys: the Shift run read both stops chosen; F2 on Stop 2 left its field empty and announced "Stop renamed"; no "Cancel rename" was met; after each Undo focus was on the page; the still press chose Route 2 behind Help. Digest rules applied: WCAG 2.5.2, 2.4.3, 2.5.5, 2.1.1; house conventions (line length, doc comments).
-**Supersedes:** 2026-12-07 — CORE-12 — Stage 1's eighth review: no drop through a dialog, a Shift run from a fixed anchor, F2 again keeps the draft
 **Deferred:** none
