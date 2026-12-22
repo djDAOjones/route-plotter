@@ -9159,7 +9159,7 @@ const PROJECT = {
       // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is. A click while a
       // press is held choosing its route turns it red only with that unswallowed click too, which guards it now
       // (planted again, GATE-08.1).
-      name: 'route-order-by-pointer (1 of 2: the moves, and other pointers)',
+      name: 'route-order-by-pointer-1-of-2-moves-and-other-pointers',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
       run: async ({ page, open, record, pointer }) => {
@@ -9342,7 +9342,7 @@ const PROJECT = {
       // pointer spending a click owed on its own row. Round 6's other three, a cancel owing a click, an owed click
       // spent on any row and a keydown not forgetting it, turn it red only with that last one too, since round 7 lets
       // no such click be owed (planted again, GATE-08.1).
-      name: 'route-order-by-pointer (2 of 2: presses given up, and owed clicks)',
+      name: 'route-order-by-pointer-2-of-2-given-up-and-owed-clicks',
       method: 'j-pointer',
       rows: ['2.5.2'],
       run: async ({ page, open, record, pointer }) => {
