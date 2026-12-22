@@ -25,6 +25,56 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — GATE-08 — The two slowest browser tests are split in two
+**Decision:** "orientation: pen-drawn" is two tests, portrait and landscape, and
+"journey: route-order-by-pointer" is two journeys, each part on a page of its
+own, with every step and check kept and the 60 s limit, no retry and the number
+at once as they were, because one of them passed the owner's mark of 57 s.
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 6), word for word: "When
+one passes 57 s (Recommended)"; the card said that past 57 s the two are split
+before the next landing, and no work until then. On main both ran about 54 s; on
+CORE-07's stage 4, not yet landed, route-order-by-pointer took 57.2 s on 22 Dec
+(the lane's PROBE-329). Measured, each orientation is half of the first, 27 s of
+it opening the slow state six times; the second is spread along its twelve
+steps. So the first asks for its orientations apart (`orientationsApart` on the
+state, read in `tests/a11y/adaptation.spec.ts`), and the second keeps steps (1)
+to (4) and (6) to (8) in one journey and (5) and (9) to (12) in the other. On
+the split branch, off main at `6726009`, each part passed alone three times:
+portrait 27.0 to 27.2 s, landscape 26.9 s, the first journey 27.5 to 27.7 s, the
+second 31.0 to 31.2 s. In a whole accessibility run (525 passed in 13.6 minutes,
+where main had 523), with other worktrees' browser runs beside it, they took
+26.5, 26.5, 26.9 and 30.4 s; the slowest test is now "forced colours:
+stop-panel-label-more", 48.9 s in that run, 42.2 s on main. Proof that nothing
+was dropped: the journey's code before holds 55 checks, and the two after hold
+every one, with one set-up check more (the lane's PROBE-331/checks.txt); and
+planted faults, each alone, in one run against the test as it was and its parts
+(PROBE-331/plants/RESULTS.txt). Of the eighteen faults the journey's header
+lists, fourteen turned the whole red and each turned one part red; four turn
+neither red now, a later guard covering each, and with that guard out too all
+four do. Of twelve planted against the orientation test (content, cue, each kept
+function, in one orientation or both), eleven turned the whole red, and a part;
+the line left undrawn turned neither, as the guide draws over it, and with the
+guide gone too turned all three (wish GATE-08.2: the check of the drawn line
+reads the guide as the line). Where the whole ended within its limit the
+failures' words were the same, but for the page's height in one. Row 2.5.7 is
+claimed by the first journey alone, which holds the drag and both buttons; a
+set-up check that fails in the second fails row 2.5.2 there, where it failed
+both rows before. `project/a11y/coverage.json` counts no tests and is unchanged.
+Wish GATE-08.1 — retired — paid by this entry. Digest rules applied: house
+conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A2 — the owner's mark counts as passed when a branch not
+yet landed passes it, so the split lands before that branch — undo: revert this
+entry's change to `tests/a11y/`
+**Assumption:** GATE-08.A3 — only the two tests he named are split; the next
+slowest (41 to 49 s in the whole run) stay whole — undo: `orientationsApart:
+true` on a state whose orientation test is slow
+**Assumption:** GATE-08.A4 — step (5), Escape during a drag, stands in the
+second journey, so that in an engine with no synthesised touch each journey
+still does something — undo: move it back after step (4)
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
 **Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
 chosen route, the one the selection is on, and a plain click on another route's
@@ -1879,10 +1929,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** The rename's draft holds LF endings only from the moment the field opens, as the text area does, so New line's caret offsets are its own; on save, lines the edit did not touch keep their own endings, matched line by line; the drawing of a label's breaks is wish CORE-12.5.
 **Rationale:** Codex (gpt-6-astra at max effort, the rules file's Second model line since REFRESH-512), round 5 of 9 (5bd41a6, tree a196945), read-only, one blocking finding and three named limits, fixed or recorded with unit tests and a journey: (1) the draft kept the label's own endings while the text area showed LF, so New line's offsets, the text area's, fell in the wrong place: after "Gate" in `North\r\nGate` it saved `North\r\nGat\ne`, and before "B" in `A\rB` its break merged with the CR; the field now opens on `flatBreaks(label)` and the check for an unsaved draft compares the same, and `restoreBreaks` puts the endings back on save (lists.test.ts, both cases; stop-rename-new-line, a project opened with those two labels, the row's name and the field opened again read after each, 2.5.2). Its named limits: (a) edits at both ends rewrote the endings of the lines between; in the edited middle the lines the draft keeps from the label, its longest common run of lines, keep the ending after each, a break typed anew the label's first, and past a million line pairs none are matched (lists.test.ts, edits at both ends of mixed endings); (b) the labels feature draws a break inside one wrapped line (`src/features/labels/draw/labels.ts` wraps at spaces only), outside stage 1's paths: wish CORE-12.5; (c) the gate's budget, the standing wish CORE-12.1. Each failed with its fix taken out: with the draft opened on the label as stored, the journey saved "North\r\nGat\ne" and "A\r\nB", Codex's two cases; with no line match, the test of edits at both ends lost the middle's endings. Digest rules applied: WCAG 2.5.2; house conventions (wish lines for what lies outside the paths).
 **Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 4 of the count begun again: no line break merged, the anchor set aside when focus goes to nothing, a rename's problem always the draft's own
-**Deferred:** none
-
-## 2026-12-08 — REFRESH-513 — The project takes pm-skills 5.1.3 by the refresh route: two files replaced, and the Claude settings as its generator writes them
-**Decision:** The project runs pm-skills 5.1.3, build f8b926e (the tag v5.1.3 of canon), from 5.1.2 (e379b2e), by the release's refresh route: the stamp and `tools/harness.mjs` replaced, nothing under project/ written; and both Claude settings files are as that generator writes them, which adds rules and removes none. Because the owner ordered every project upgraded on 2026-12-08, and had said the settings are taken at canon's next patch.
-**Rationale:** The owner's words, typed in canon's chat on 2026-12-08: "when done, upgrade all projects", "done" being the release of 5.1.3, cut that day. The work was done from canon's chat in a fresh clone, by pull request; the merge is the owner's, or this project's own chat's on his word, since it changes an installed tool and the harness settings. The route: 5.1.3's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a full clone of canon at the tag v5.1.3 outside the repository. Replaced, each byte-equal to the source: `tools/VERSION`, `tools/harness.mjs`; every other installed tool and verb, `AGENTS.md` and `CLAUDE.md` were byte-equal to the source already. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): the accessibility pack's four tools, each still byte-equal to the pack's `a11y/tools/` at v5.1.3. 5.1.3 changes one thing, what the generator writes for Claude Code: a package manager's add asks first where it was denied, no rule names `gh pr merge`, destructive Git stays denied and an edit to the rulebook asks. The settings: his answer recorded under REFRESH-512, "Take the regenerated settings at that upgrade, not now". They were written by `node tools/harness.mjs --force` after the print was read against the files as they stood, which were never regenerated under 5.1.0 to 5.1.2, so 5.1.3's Upgrade action 2, the deleting of twelve earlier denials, asks nothing here. In `.claude/settings.json` and `.claude/settings.intake.json` alike no rule is removed and the sandbox block is unchanged. Twelve denials are added to each: a forced or deleting push, a hard reset, git clean and a forced branch deletion. An ask list is added: in sessions twelve edit rules (the contract, the profile, the rules file, the brief, tools, verbs, harness files, these settings, Codex's files, Git hooks and CI workflows) and eleven package managers' adds; in intake the eleven adds alone. No rule names `gh pr merge` or denies `gh`, the Network line being listed hosts with github.com among them, so each `gh` call goes through the permission flow. The allow rule for the landing's second step and the three sandbox exemptions stand as they were; the intake file gains the start-notice hook the sessions file had. Not added: the Codex profiles and the post-commit hook file the generator writes under a harness folder, which this project has never kept. What it means for a run with nobody at the keyboard: an ask waits for the owner, so a drive that would edit a tool, a verb, the profile, the rules file or the brief, or add a package, stops there until he answers, as the floor intends. `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. The gate sorts a settings file as "other" and asks for every lane; from canon's chat the record lane alone was run, and v4's lanes are left to the pull request's `test-and-build`. 5.1.2 says to take a refresh between two landings, with no landing waiting on a second check: the merge is timed by the owner against the drive chat's work (pull request 222). REFRESH-510.1 — retired — the regenerated settings are taken by this entry; the Next review and the Landing checks line it also named were done under REFRESH-512 and TRIAL-01.
-**Supersedes:** 2026-12-08 — REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh route: seven files replaced, the record kept
 **Deferred:** none

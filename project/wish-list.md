@@ -173,7 +173,6 @@
 - CORE-12.65 — Rename draft untested at breakpoint — (from: CORE-12, 2026-12-17)
 - GATE-07.2 — Item files name missing paths — (from: GATE-07, 2026-12-17)
 - GATE-07.3 — Always, app digest over length — (from: GATE-07, 2026-12-17)
-- GATE-08.1 — Split the two slowest browser tests — (from: GATE-08, 2026-12-17)
 - CORE-19.1 — Ask first before lowering much — (from: CORE-19, 2026-12-18)
 - CORE-20.1 — Drop a picture on canvas, as in v3 — (from: CORE-20, 2026-12-21)
 - CORE-20.2 — CORE-08: export size from picture? — (from: CORE-20, 2026-12-21)
@@ -199,3 +198,4 @@
 - CORE-07.6 — Stage 3, left by its review, to settle before the outline's "Add route" lets people make a second route: Escape, or Cmd/Ctrl+click on the only selected point, lets go of the chosen route as well as its points, so the next click, or Select all then Delete, acts on Route 1 even with focus on Route 2's row (the owner has ruled that stage 5's design settles Escape); where stops of two routes lie at exactly the same place, a click takes the earlier route's stop even when the later route is chosen; and "All N points selected" does not say which route — (from: CORE-07, 2026-12-22)
 - CORE-10.1 — The editor's seed, and its canvas size for a box (`SEED` and `canvasSize`, `src/editor/shell/previewLogic.ts`), are written again in `src/exported/frame.ts` and `src/player/size.ts`, since the player may not reach the editor; tests hold each pair equal; move both into `src/player/` for the editor to read there — (from: CORE-10, 2026-12-22)
 - CORE-10.2 — Left by the review of the exported player's first stage: before Export HTML ships, freeze the checked scene in `checkPage` (`src/exported/frame.ts`), or a route of about 1,000 stops or more rebuilds its timeline every frame and may play jerkily; the page builder gives the canvas a light backing that survives forced colours, and its box a least height; labels set not to show are still in the page's data; a background that cannot be read is told only to the console; the default line is under 3:1 on a page narrower than about 520 px, as the owner chose (FINDING-272) — (from: CORE-10, 2026-12-22)
+- GATE-08.2 — Drawn-line check reads the guide — (from: GATE-08, 2026-12-22)
