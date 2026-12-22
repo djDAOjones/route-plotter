@@ -10,7 +10,7 @@ import { NOTHING_SELECTED } from '../store/selection';
 import type { Store } from '../store/store';
 import { deletePoints, duplicatePoints, movePoints } from './commands';
 import { silent, zoomNow, type Say } from './live';
-import { holdOnPicture } from './pen';
+import { holdOnPicture, workedRoute } from './pen';
 import { allSelected } from './words';
 
 /** Where an Escape was pressed, as keydown.ts reads it. */
@@ -42,10 +42,13 @@ export type EditAction = 'deleteSelection' | 'duplicate' | 'selectAll' | 'nudge'
 /** What the Editing keys read and change of the store. */
 type EditStore = Pick<Store, 'getState' | 'dispatch' | 'begin' | 'select'>;
 
-/** The scene's first route and the points of it selected now (none when another route, or nothing, is selected). */
+/**
+ * The route the canvas works on (./pen.ts `workedRoute`: the chosen route, else the scene's first) and the points of
+ * it selected now (none when nothing is selected).
+ */
 function selectedOnRoute(store: EditStore) {
-  const { project, selection } = store.getState();
-  const route = project.scene.routes[0];
+  const { selection } = store.getState();
+  const route = workedRoute(store.getState());
   const points = route !== undefined && selection.route === route.id ? selection.points : [];
   return { route, points };
 }
@@ -91,7 +94,7 @@ export function duplicateSelected(store: EditStore, drag: boolean, repeat = fals
  * When the press changes the selection, `say` is handed its one line (./words.ts `allSelected`); a repeat says nothing.
  */
 export function selectAll(store: EditStore, drag: boolean, repeat = false, say: Say = silent): boolean {
-  const route = store.getState().project.scene.routes[0];
+  const route = workedRoute(store.getState());
   if (drag || route === undefined || route.points.length === 0) return false;
   if (repeat) return true;
   const done = store.select({ route: route.id, points: route.points.map((point) => point.id) });

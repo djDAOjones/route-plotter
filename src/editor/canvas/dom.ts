@@ -8,8 +8,11 @@
 //    catalogue carries no size), so a point is taken as 30 px across at scale 1 (D241, the owner's "Keep 30").
 //    `inCssPixels` divides it all by the pixel ratio (the canvas's width over its CSS width), so the
 //    hit test and the pointer meet in the pointer's CSS pixels, never device pixels.
-// 2. `penTap`: what a tap means for the pen (ruling 7). The pen draws on the scene's first route (the owner's Q11, one
-//    route) and stands on that route's single selected point, or on none (D235). A tap on nothing places a stop there
+// 2. `penTap`: what a tap means for the pen (ruling 7). The pen draws on the chosen route, the one the selection is on
+//    (`workedRoute`; CORE-07 stage 3, the owner's "The chosen route (Recommended)"), and with none chosen on the scene's
+//    first route, as it did when a scene held one (the owner's Q11); it stands on that route's single selected point,
+//    or on none (D235). A plain tap on another route's point chooses that route, that point alone selected, never a
+//    step (`chooseTap`, which the binding asks first). A tap on nothing places a stop there
 //    (a point's default kind),
 //    joined from the pen if it stands on one; a tap on a point of that route joins it from the pen (two points already
 //    joined are not joined again), or selects it when the pen stands on nothing. A tap on the "+" of that route's line
@@ -18,18 +21,18 @@
 //    only where the "+" is drawn (point 4d of ../shell/previewLogic.ts: a hovered line of the selected route): while that route
 //    is the selected route, whatever points of it are selected, or none (brief 121, ruling AE, narrowing ruling Z's
 //    "whatever the pen stood on"); with nothing selected or another route selected, a tap on the "+"'s place means
-//    nothing. A tap on a line off its "+" (D254 asks the owner), or on another route's point or line, means nothing yet.
+//    nothing. A tap on a line off its "+" (D254 asks the owner), or on another route's line, means nothing yet.
 //    A tap's place beyond the picture is held to its edge (D237: the clamp is the page's). The "+" adds its bend at
 //    the line's middle exactly, wherever that lies, as a duplicate's copy is never pulled in (D278, provisional:
 //    INTAKE.19, a point added beside points off the picture stays beside them).
 //    A tap with a modifier held is never the pen's. `toggleTap` (brief 122, ruling AH; v3's Cmd/Ctrl+click,
-//    InteractionHandler.js:668-672): a tap on a point of the first route with the platform's command key held (Cmd on a
+//    InteractionHandler.js:668-672): a tap on a point of any route with the platform's command key held (Cmd on a
 //    Mac, Ctrl elsewhere) and no Alt and no Shift changes the selection, never a step, never the project. That route
 //    selected, the point in the selection: taken out, the others' order kept, and with none left nothing is selected (as
 //    Escape leaves it); that route selected, the point not in it: added at the end; nothing selected, or another route:
-//    that point alone. It says nothing aloud: it is not a step, and D268 (D263's answer) words steps and select all only.
+//    that point alone, its route chosen (CORE-07 stage 3). It says nothing aloud: it is not a step, and D268 (D263's answer) words steps and select all only.
 //    Every other tap with a modifier held means nothing:
-//    the command key on nothing, on a line or its "+", or on another route's point; any tap with Alt or Shift held (D257
+//    the command key on nothing, on a line or its "+"; any tap with Alt or Shift held (D257
 //    asks the owner whether v3's Shift+click delete comes back; Alt is G's branch); Ctrl on a Mac. A press with a
 //    modifier held never drags (pointer.ts, `pressed`), so a selection made this way is dragged by a plain press.
 // 3. `bindCanvas`: one `bindPointer` (gesture.ts) on one canvas. Each DOM pointer event is reduced to the machine's
@@ -64,7 +67,7 @@
 // 7. The Editing keys (brief 123, ruling AO; v3's Delete or Backspace, Cmd or Ctrl+D and Cmd or Ctrl+A): `editKey` is
 //    what keydown.ts hands the dispatch, each action a function of the store and whether a drag is open, true exactly
 //    when there was something to act on (the key is then taken), and never while a drag is open. "The route" is the
-//    scene's first route, as the pen's. `deleteSelected`: the selection on that route holds a point, and they are
+//    pen's (`workedRoute`, point 2): the chosen route, else the scene's first, so the nudge (point 8) moves it too. `deleteSelected`: the selection on that route holds a point, and they are
 //    deleted as one step (a point between one line in and one line out closes up; the store keeps the route
 //    selected and drops the deleted points). `duplicateSelected`: the selection on that route holds a point, and they
 //    are copied in one gesture labelled Duplicate, one step: the copies stand 2% right and down and become the
@@ -152,14 +155,14 @@ import { hitTest } from './hit';
 import { hoverOf, type HoverHolder } from './hover';
 import { live, tellMove, type Say } from './live';
 import { menuSelection, type MoveRequest } from './menu';
-import { holdOnPicture, penTap, toggleTap } from './pen';
+import { chooseTap, holdOnPicture, penTap, toggleTap } from './pen';
 import type { Modifiers, Pixel, PointerInput } from './pointer';
 import { MOVE_WORDS, moveAsked } from './words';
 
 export { deleteSelected, duplicateSelected, editKey, endNudge, escapeClears, NUDGE, NUDGE_FURTHER, NUDGE_QUIET_MS, selectAll } from './editKeys';
 export { inCssPixels, MARKER_HALF, recordGeometry, type Geometry } from './geometry';
 export { cancelDrag, cancelMove, dragOpen, isMenuKey, moveWaiting, openMenuByKey, startMove, watchMove, zoomNow, type Say } from './live';
-export { holdOnPicture, penTap, toggleTap } from './pen';
+export { chooseTap, holdOnPicture, penTap, toggleTap, workedRoute } from './pen';
 
 /** What `bindCanvas` reads of a pointer event: a real PointerEvent on the page, a plain object in Node. */
 export type PointerFields = Pick<PointerEvent, 'pointerId' | 'isPrimary' | 'button' | 'clientX' | 'clientY' | 'altKey' | 'shiftKey' | 'metaKey' | 'ctrlKey'> &
@@ -258,7 +261,12 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
     store,
     bounds: () => inCss()?.bounds ?? { x: 0, y: 0, width: 1, height: 1, scale: 1 },
     onTap: (tap) => {
-      if (!held) return penTap(store.getState(), tap);
+      if (!held) {
+        const chosen = chooseTap(store.getState(), tap);
+        if (chosen === null) return penTap(store.getState(), tap);
+        store.select(chosen);
+        return null;
+      }
       const picked = toggleTap(store.getState(), tap);
       if (picked !== null) store.select(picked);
       return null;

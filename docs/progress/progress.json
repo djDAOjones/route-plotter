@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-22T15:20:44Z",
- "commit": "087fd19",
+ "asOf": "2026-12-22T18:23:22Z",
+ "commit": "0d28d06",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
-  "v4InProgress": 5,
+  "v4InProgress": 6,
   "v4SignOff": 3,
-  "v4ToDo": 12,
+  "v4ToDo": 11,
   "shipped": 105,
   "open": 24
  },
@@ -1494,7 +1494,7 @@
       }
      },
      "stages": {
-      "built": 2,
+      "built": 3,
       "total": 7,
       "list": [
        {
@@ -1507,14 +1507,14 @@
        },
        {
         "text": "Stage 3: the canvas works on the chosen route",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 4: the outline on the page: read and choose",
         "built": false
        },
        {
-        "text": "Stage 5: add, move and delete from the outline",
+        "text": "Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route",
         "built": false
        },
        {
@@ -1594,7 +1594,7 @@
     {
      "id": "CORE-10",
      "name": "HTML export and the exported player",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1619,7 +1619,40 @@
        "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 1,
+      "total": 7,
+      "list": [
+       {
+        "text": "Stage 1: the real player draws and plays a scene, nothing on the page yet",
+        "built": true
+       },
+       {
+        "text": "Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test",
+        "built": false
+       },
+       {
+        "text": "Stage 2: the page's controls, keys and words",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the page builder",
+        "built": false
+       },
+       {
+        "text": "Stage 4: Export HTML in the editor",
+        "built": false
+       },
+       {
+        "text": "Stage 5: the exported page in a real browser, its access and its sizing",
+        "built": false
+       },
+       {
+        "text": "Stage 6: the close: editor, video and page agree, held lines, records",
+        "built": false
+       }
+      ]
+     }
     }
    ]
   },
