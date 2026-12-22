@@ -3,12 +3,11 @@
 // `npm run build`. It reads the BUILT player, never source text (TST-11): global and property names such as `fetch`,
 // `sendBeacon` or `src` survive minifying, so a pattern for each route named below (the kinds in NETWORK) is looked
 // for in the built code. Two builds are read:
-// - dist/player/player.js, the file `npm run build` wrote and Joe ships. Until CORE-10 wires it, it holds only the
-//   core's scaffold.
+// - dist/player/player.js, the file `npm run build` wrote and Joe ships: since CORE-10 stage 1, the real player.
 // - the whole player closure built as one player now: every source file the closure rule in scripts/measures.mjs
 //   admits (`closureFindings`, the closure test's own rule, not a list kept here), re-exported from one entry, so the
-//   renderer's kit, the player's composer, the catalogue and the features' model and draw code are judged today, not
-//   only once CORE-10 imports them.
+//   renderer's kit, the player's composer, the catalogue and the features' model and draw code are judged today, whether
+//   or not the real player imports them.
 // Planted entries in fixtures/network/ make one kind of request each; each must give exactly its own finding.
 // Pictures: the closure loads none. It draws what it is handed, already decoded (`CanvasImageSource`,
 // src/player/compose.ts:22, :28 and :51), so nothing is allowed: no data: or blob: URL, no element, no Image.
@@ -135,9 +134,7 @@ describe('the exported player holds none of the named network routes, on its bui
     assert.ok(files.some((path) => path.includes(join('src', 'adapters', 'render'))), "the renderer's kit is in the closure");
     const entry = join(scratch, 'closure.mjs');
     writeFileSync(entry, files.map((path, i) => `export * as m${i} from ${JSON.stringify(path)};`).join('\n'));
-    // The build's own check is left out: it refuses this build for a reason that is not the network (its export-statement
-    // pattern, vite.config.mjs:29, matches the words "a video export" in a description string).
-    const { code, moduleIds } = await buildPlayer({ entry, check: false });
+    const { code, moduleIds } = await buildPlayer({ entry });
     t.diagnostic(`${files.length} closure files, ${code.length} bytes built`);
     assert.deepEqual(files.filter((path) => !moduleIds.includes(path)).map((path) => relative(ROOT, path)), [], 'every closure file is held');
     assert.deepEqual(closureFindings(moduleIds.filter((id) => id !== entry), ROOT), []);

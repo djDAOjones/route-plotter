@@ -25,6 +25,50 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-10 — Stage 1, the exported page's real player, is built ahead of CORE-08's close, on the owner's word; criterion 4's paths widened by name
+**Decision:** CORE-10's stage 1 is built beside the landing queue, before
+CORE-08 has merged, because it needs nothing from Export video: the exported
+player checks its scene, draws it through the one composer, plays it on the one
+transport and fits its canvas to its box, with nothing on the page yet.
+**Rationale:** The item's Now line said "Start once CORE-08 has merged"; D326
+set the same kind of line aside for CORE-09. Asked in an outside chat "Shall I
+ask lead 4 to start HTML export's stage 1 alongside the current queue?", the
+owner answered, word for word: "if it sounds a fine approach to you, given
+earluer discussions". Asked then "Shall I start drive 15 and sub-chat 313
+now?", he answered: "great. carry on as you see fit with my full permission".
+Stage 1 only: not stages 2 or 3, not a merge, not a release.
+`src/exported/frame.ts` is the player without its page, tested in Node;
+`src/exported/player.ts` finds the page's parts and hands them over, and no test
+reaches it until stage 5. `src/exported/parts.ts` names every part's id, the
+controls' included, so stages 2 and 3 can be built side by side; the page starts
+the player by `RoutePlotterPlayer.start()`. The page's data gives the background's
+size even when the picture is left out, since the scene is measured by it.
+The build refused the real player for the words "a video export is made" in a
+description (wish STACK-09.2, paid off here and struck): its pattern for an
+import or export statement is replaced by Node's own parser, which compiles the
+script as the plain script the page holds and never runs it. Every statement the
+pattern refused is still refused, with `import"x"` and `import.meta`, which it
+missed. The parity test with the playing preview is a stage 1b, as the brief
+said it should be once the builder's context passed its line. The
+editor's seed and canvas size are written a second time for the player, each
+pair held equal by a test, until wish CORE-10.1 moves them.
+**Assumption:** CORE-10.A1 — criterion 4's paths are widened by name to
+Vitest's list and the build's check in `vite.config.mjs`, `tests/bundle/` and
+the records, as D327 did for CORE-09 — undo: restore the criterion and move the
+changes to an item of their own
+**Assumption:** CORE-10.A2 — a scene with no picture can be exported, where v3
+refused, since v4's preview plays without one — undo: refuse it in stage 4
+**Assumption:** CORE-10.A3 — the project's own pictures and the drone stay dots
+on the page, as in the preview and the video, until wish CORE-13.4 mends all
+three, a departure from the plan's §14 — undo: hand the page's pictures in
+**Assumption:** CORE-10.A4 — the page never starts by itself, as v3's did not —
+undo: play once started
+**Assumption:** CORE-10.A5 — v3's K key is dropped on the page, since a
+single-letter shortcut needs an off switch (WCAG 2.1.4); Space, Home, End and
+the arrows stay — undo: add the key with its switch in stage 2
+**Supersedes:** none
+**Deferred:** CORE-10
+
 ## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
 **Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
 each item's last commit archives the log's oldest entries down to 45; because he

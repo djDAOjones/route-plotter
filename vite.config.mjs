@@ -15,6 +15,7 @@
 //   plants a React and a Carbon import to show the check fails on them.
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
+import { Script } from 'node:vm';
 
 /** The packages the exported player may hold: none until a decision lists one (§8, rule 6). */
 export const PLAYER_PACKAGES = [];
@@ -22,12 +23,29 @@ export const PLAYER_PACKAGES = [];
 const PACKAGE = /[\\/]node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/;
 
 // What a self-contained script never does once built: load code at run time, by `import()` (one the bundler cannot
-// resolve, such as `import(/* @vite-ignore */ url)`, stays in the output) or by `require()`, or keep a module statement.
+// resolve, such as `import(/* @vite-ignore */ url)`, stays in the output) or by `require()`.
 const LOADS = [
   [/\bimport\s*\(/, 'calls import()'],
   [/\brequire\s*\(/, 'calls require()'],
-  [/(^|[;}\s])(import|export)\s*[{*\w]/m, 'keeps an import or export statement'],
 ];
+
+/**
+ * Why `code` is not a plain script, or null when it is. The page inlines the player in a plain script element, where a
+ * module statement (an import or export statement, `import.meta`) is a syntax error, so Node's own parser is asked: it
+ * compiles the code as that kind of script and never runs it. CORE-10 stage 1: a pattern for the words stood here, and
+ * refused the real player for a description that says "a video export is made" (STACK-09.2).
+ * @param {string} code
+ * @returns {string | null}
+ */
+export function notAPlainScript(code) {
+  try {
+    new Script(code);
+    return null;
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error);
+    return /\b(?:import|export)\b/.test(said) ? `keeps an import or export statement (${said})` : `does not compile as a plain script (${said})`;
+  }
+}
 
 /**
  * Why a player bundle is not one self-contained script free of React and Carbon; empty when it is.
@@ -45,6 +63,8 @@ export function playerFindings(bundle) {
     }
     for (const id of [...(file.imports ?? []), ...(file.dynamicImports ?? [])]) findings.push(`${file.fileName} imports ${id}`);
     for (const [pattern, words] of LOADS) if (pattern.test(file.code ?? '')) findings.push(`${file.fileName} ${words}`);
+    const refused = notAPlainScript(file.code ?? '');
+    if (refused !== null) findings.push(`${file.fileName} ${refused}`);
     for (const id of file.moduleIds ?? []) {
       const name = PACKAGE.exec(id)?.[1]?.replaceAll('\\', '/');
       if (name !== undefined && !PLAYER_PACKAGES.includes(name)) findings.push(`${file.fileName} holds the package ${name} (${id})`);
@@ -99,6 +119,8 @@ const editor = {
     // with no jsdom; what needs a page is proved by the accessibility run. Without them its tests would never run.
     // CORE-09 (D327): v4's browser storage runs here too, in Node, its database and locks handed in as stand-ins; without
     // it its tests would never run and knip would call it unused.
+    // CORE-10 stage 1: the exported player runs here too, in Node, less the one file that touches its page (player.ts);
+    // without it its tests would never run.
     include: [
       'src/core/**/*.test.ts',
       'src/adapters/io/**/*.test.ts',
@@ -108,6 +130,7 @@ const editor = {
       'src/player/**/*.test.ts',
       'src/features/**/*.test.ts',
       'src/editor/**/*.test.ts',
+      'src/exported/**/*.test.ts',
     ],
     exclude: ['v3/**', 'node_modules/**', 'dist/**'],
     environment: 'node',
