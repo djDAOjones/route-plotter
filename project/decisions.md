@@ -52,16 +52,25 @@ refused text. So each field that shows a refusal is held while it shows it
 `enterDraft` asks those too and puts focus in one that still refuses, and the
 button asks as the chord does (`askToSave`, `dispatch.ts`). A field corrected,
 given up by Escape or no longer drawn is let go, so nothing out of sight stops a
-save; a rename typed but not refused is still left out (wish CORE-07.2); Open
-is unchanged. Wish CORE-07.7, which had named the button, is paid off by this
-and struck. Tests, each seen red: `saveDraft.test.ts` (the button, the chord
-elsewhere, a rename) and `menuSave.test.ts` (the menu) with `enterDraft` asking
-the focused field alone; the journeys `save-stopped-after-leaving-field` and
+save; a rename typed and never refused is still left out (wish CORE-07.2); Open
+is unchanged. The review of that found the stop's own words leading a rename
+back to the fault: its error clears as the label is shortened, so it was let go,
+and the next save wrote the old label and said "Project saved". So a rename once
+refused is held until it is entered or closed (`OpenRename`, `listLogic.ts`),
+and a save tries it as it tries a number field, by the commit Enter runs
+(`enterRename`): taken, it is one Undo step before the file is made, and the
+rename closes; refused again, the save stops. Tests, each seen red:
+`saveDraft.test.ts` (corrected; past the limit again; never refused; its stop
+gone) and the journey `save-stopped-by-refused-rename`, the label corrected.
+Wish CORE-07.7, which had named the button, is paid off by this and struck.
+Tests, each seen red: `saveDraft.test.ts` (the button, the chord elsewhere, a
+rename) and `menuSave.test.ts` (the menu) with `enterDraft` asking the focused
+field alone; the journeys `save-stopped-after-leaving-field` and
 `save-stopped-by-refused-rename` with that, with each view's hold out, and with
-the button not asking. The plan's §16.1, for `holdRefused`: one
-concept, a field showing a refused text; one reason to change, what stops a
-save; its users are the number field and the rename, its one reader
-`enterDraft`; tested without the page.
+the button not asking. The plan's §16.1, for `holdRefused`: one concept, a field
+showing a refused text; one reason to change, what stops a save; its users are
+the number field and the rename, its one reader `enterDraft`; tested without the
+page.
 The second, word for word: "ContextMenu.tsx:116 stops Cmd/Ctrl+S before the
 dispatcher without cancelling its default: Save does not run from an open
 context menu, and browser Save Page remains available." The kit's menu now takes
@@ -101,10 +110,12 @@ save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
 menu, no item chosen and focus back on the preview, then saves; it does not wait
 for the menu to be closed by hand — undo: a later commit leaves `passes` off the
 preview's menu
-**Assumption:** CORE-07.A16 — a save first tries each refused text again, so one
-that would be taken by now is entered and saved; with more than one still
-refused, focus goes to the one refused first, or stays in one that has it —
-undo: a later commit has `enterDraft` ask no refused field again
+**Assumption:** CORE-07.A16 — a save first tries each refused text again, a
+number field's or a stop's rename, the rename as it now reads if corrected since
+and not entered, so one that would be taken by now is entered, as Enter would,
+and saved; with more than one still refused, focus goes to the one refused
+first, or stays in one that has it — undo: a later commit has `enterDraft` ask
+no refused field again
 **Supersedes:** none
 **Deferred:** CORE-07
 

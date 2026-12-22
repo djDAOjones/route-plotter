@@ -8,13 +8,20 @@
 // Codex round 2's limit on SettingField.tsx: a text the field refuses stops the save: no file, no "Project saved",
 // the refusal kept as at Enter, and SAVE_WORDS.stopped said each time. The review of that limit: nor is one made by
 // the button, or by the chord from anywhere else, while any field still shows a refused text; focus goes to that field.
+// The review of that mend: a stop's rename once refused, then corrected and not entered, is entered by the save, as a
+// number field's text is, so "Project saved" is never said over the old label.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Decode } from '../../adapters/io/images';
 import { openProject } from '../../adapters/io/open';
+import { LIMITS } from '../../core/config/limits';
 import { newScene, type IdSource } from '../../core/model/scene';
 import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
 import { createNumberField } from '../kit/controls';
+import { addPoint } from '../canvas/commands';
+import { renameStop } from '../lists/commands';
+import { enterRename, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
+import { addRoute } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import { askToSave, dispatchKey, type PressPlace } from './dispatch';
 import type { KeyPress } from './keys';
@@ -160,6 +167,51 @@ async function widthIn(bytes: Uint8Array | undefined): Promise<number | undefine
   if (!opened.ok) throw new Error(opened.refusal.message);
   return fittedOf(createStore({ project: opened.project, nextId: counter('o') })).export.width.read();
 }
+
+/** The page with a rename open on its one stop, "Gate"; once refused it is held, as its view holds it (Lists.tsx). */
+function renaming() {
+  const parts = page();
+  const { store, letGo } = parts;
+  letGo();
+  store.dispatch(addRoute());
+  const route = store.getState().project.scene.routes[0]?.id ?? '';
+  store.dispatch(addPoint(route, { x: 0.5, y: 0.5, kind: 'stop' }));
+  const label = () => store.getState().project.scene.routes[0]?.points[0]?.label;
+  const point = store.getState().project.scene.routes[0]?.points[0]?.id ?? '';
+  store.dispatch(renameStop(route, point, 'Gate'));
+  const focused = { now: 'rename' };
+  let rename: OpenRename | null = null;
+  let clear = () => undefined as void;
+  const show = (next: OpenRename | null) => {
+    if (next?.refused !== rename?.refused) {
+      clear();
+      clear = next?.refused === true ? holdRefused({ enter, input: onPage('rename', focused) }) : () => undefined;
+      release = clear;
+    }
+    rename = next;
+  };
+  const enter = (): boolean => {
+    if (rename === null) return true;
+    const entered = enterRename(store, rename);
+    show(entered.ok ? null : entered.rename);
+    return entered.ok;
+  };
+  const type = (draft: string) => {
+    if (rename !== null) show(retypeRename(store.getState().project, rename, draft));
+  };
+  show({ on: { opening: 0, route, point }, draft: 'Gate', problem: null, refused: false });
+  return { ...parts, label, focused, enter, type, close: () => { show(null); }, open: () => rename };
+}
+
+/** The label of the first stop a saved file holds, read back through io's own Open. */
+async function labelIn(bytes: Uint8Array | undefined): Promise<string | undefined> {
+  if (bytes === undefined) throw new Error('no file was downloaded');
+  const opened = await openProject(bytes, decode);
+  if (!opened.ok) throw new Error(opened.refusal.message);
+  return opened.project.scene.routes[0]?.points[0]?.label;
+}
+
+const TOO_LONG = 'x'.repeat(LIMITS.textLength + 1);
 
 let release: () => void = () => undefined;
 afterEach(() => {
@@ -360,5 +412,75 @@ describe('CORE-07: no save, by any way of saving, while a field shows a refused 
       input: () => null,
     });
     expect(enterDraft()).toBe(true);
+  });
+});
+
+describe('CORE-07: a rename once refused is entered by the next save, or stops it', () => {
+  it('refused, shortened, "Save project": the file holds the new label, one Undo step, "Project saved"', async () => {
+    const { store, files, said, focused, button, label, enter, type, open } = renaming();
+    type(TOO_LONG);
+    expect(enter()).toBe(false);
+    await button();
+    expect(files).toEqual([]);
+    expect(focused.now).toBe('rename');
+    type('Market');
+    expect(open()?.problem).toBeNull();
+    focused.now = 'save-project';
+    await button();
+    expect(await labelIn(files[0])).toBe('Market');
+    expect(said).toEqual([SAVE_WORDS.stopped, SAVE_WORDS.saved]);
+    expect(label()).toBe('Market');
+    expect(open()).toBeNull();
+    expect(focused.now).toBe('save-project');
+    store.undo();
+    expect(label()).toBe('Gate');
+  });
+
+  it('refused, shortened, then past the limit again, Cmd+S in it: refused again, no file, the stop said', async () => {
+    const { files, said, focused, press, label, enter, type, open } = renaming();
+    type(TOO_LONG);
+    enter();
+    type('Market');
+    type(TOO_LONG);
+    expect(open()?.problem).toBeNull();
+    focused.now = 'elsewhere';
+    await press('s', undefined, ELSEWHERE);
+    expect(files).toEqual([]);
+    expect(said).toEqual([SAVE_WORDS.stopped]);
+    expect(focused.now).toBe('rename');
+    expect(open()?.problem).toContain('That label is too long');
+    expect(label()).toBe('Gate');
+    type('Quay');
+    await press('s');
+    expect(await labelIn(files[0])).toBe('Quay');
+    expect(said.at(-1)).toBe(SAVE_WORDS.saved);
+  });
+
+  it('typed and never refused: the save leaves it out, the rename still open', async () => {
+    const { files, said, button, label, type, open } = renaming();
+    type('Market');
+    await button();
+    expect(await labelIn(files[0])).toBe('Gate');
+    expect(said).toEqual([SAVE_WORDS.saved]);
+    expect(label()).toBe('Gate');
+    expect(open()?.draft).toBe('Market');
+  });
+
+  it('no dead end: refused and then closed, or its stop gone, it stops no save', async () => {
+    const closed = renaming();
+    closed.type(TOO_LONG);
+    closed.enter();
+    closed.close();
+    await closed.button();
+    expect(await labelIn(closed.files[0])).toBe('Gate');
+
+    const gone = renaming();
+    gone.type(TOO_LONG);
+    gone.enter();
+    gone.store.undo();
+    gone.store.undo();
+    expect(gone.label()).toBeUndefined();
+    await gone.button();
+    expect(gone.files).toHaveLength(1);
   });
 });

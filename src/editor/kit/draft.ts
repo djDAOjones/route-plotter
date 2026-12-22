@@ -17,9 +17,11 @@
 // 4. A field that shows a refused text stops the command too, focused or not (the review of that limit): leaving a
 //    field empties the slot and keeps the refusal, so "Save project" pressed, or the chord pressed elsewhere, said
 //    "Project saved" over it. Each such field is held while it shows its refusal (`holdRefused`) and let go once the
-//    text is corrected, given up or no longer drawn, so nothing out of sight ever stops a save. After the slot,
-//    `enterDraft` asks each to enter its text again (what refused it may have passed); while any still refuses, focus
-//    goes to the one refused first, or stays in one that has it, and the answer is false.
+//    text is corrected, given up or no longer drawn, so nothing out of sight ever stops a save. A stop's rename is not
+//    entered by leaving it, as a number field is, so it is held until it is entered or closed, its text corrected or
+//    not: let go at the correction, it left the old label in the file and "Project saved" said. After the slot,
+//    `enterDraft` asks each to enter its text again (it may be corrected, or what refused it may have passed); while
+//    any still refuses, focus goes to the one refused first, or stays in one that has it, and the answer is false.
 // No React and no browser global, only a field's own focus: the views hold it (SettingField.tsx, and the stop's rename
 // in lists/Lists.tsx), Save's chord and button ask it (`askToSave`, dispatch.ts), and Node proves it through the real
 // field, store, saver and opener (src/editor/shell/saveDraft.test.ts).
@@ -27,7 +29,7 @@
 /** The focused field's entry of its typed text, or null while no number field has focus. */
 let holder: (() => boolean) | null = null;
 
-/** A field that shows a text it refused (point 4). */
+/** A field held for a text it refused (point 4). */
 interface RefusedField {
   /** Enters its text again, as Enter does; false while the field still refuses it. */
   readonly enter: () => boolean;
@@ -35,7 +37,7 @@ interface RefusedField {
   readonly input: () => { focus(): void; matches(selector: string): boolean } | null;
 }
 
-/** Every field that shows a refused text now, the one refused first at the head. */
+/** Every field held for a refused text now, the one refused first at the head. */
 const refusedFields = new Set<RefusedField>();
 
 /**
@@ -50,8 +52,8 @@ export function holdDraft(enter: () => boolean): () => void {
 }
 
 /**
- * Holds `field` as one that shows a refused text, so no save is made over it (point 4). Gives back the call that lets
- * it go, made as its refusal clears or it leaves the page.
+ * Holds `field` as one that refused its text, so no save is made over it (point 4). Gives back the call that lets it
+ * go, made as its refusal clears (a rename: as it is entered or closed) or it leaves the page.
  */
 export function holdRefused(field: RefusedField): () => void {
   refusedFields.add(field);
@@ -70,7 +72,7 @@ function took(enter: () => boolean): boolean {
 }
 
 /**
- * Enters the focused field's typed text, if a field holds the slot, then asks again each field that shows a refused
+ * Enters the focused field's typed text, if a field holds the slot, then asks again each field held for a refused
  * text; false while any refuses, so the command that asked must not go on, and focus is then in a refusing field.
  * Never throws (points 2 to 4).
  */

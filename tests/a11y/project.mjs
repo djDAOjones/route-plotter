@@ -6389,9 +6389,12 @@ const PROJECT = {
       // CORE-07, the same review: a refused rename stops a save, and a refused text that has gone stops none. In
       // pen-drawn, Stop 1's rename given 100,001 characters and refused at Enter: Cmd or Ctrl+S inside it, then "Save
       // project" by the pointer, each say SAVE_WORDS.stopped, download nothing and leave focus in the rename, still
-      // marked invalid (2.4.3). "Cancel rename" pressed, the button saves. Then "abc" left in Stop 1's Pause, refused, and
-      // Stop 2 chosen, which takes that field away: the button saves again, focus kept on it. Red with the rename not
-      // held as refused (Lists.tsx).
+      // marked invalid (2.4.3). The label corrected as those words ask and not entered, the next save enters it: "Market"
+      // and "Save project", focus kept on the button; then, refused once more, "Quay" and the chord in the rename, focus
+      // on the stop's row as at Enter. Each says "Stop renamed" then "Project saved", its file holding the new label, and
+      // the rename closes. Refused again and "Cancel rename" pressed, the button saves. Then "abc" left in Stop 1's Pause,
+      // refused, and Stop 2 chosen, which takes that field away: the button saves again, focus kept on it. Red with the
+      // rename not held as refused (Lists.tsx), and with it let go as its error clears.
       name: 'save-stopped-by-refused-rename',
       method: 'j-order',
       rows: ['2.4.3'],
@@ -6406,12 +6409,15 @@ const PROJECT = {
           if (!(await focusOn(page, SAVE))) wrong.push(`${how}, the save moved focus off "Save project"`);
           await quiet(page);
         };
-        await rows.nth(0).focus();
-        await page.keyboard.press('F2');
-        await page.locator(RENAME).fill('x'.repeat(100_001));
-        await page.keyboard.press('Enter');
-        if (!(await comesToWords(page, TOO_LONG))) wrong.push('the label of 100,001 characters was not refused');
-        await quiet(page);
+        const refuse = async () => {
+          await rows.nth(0).focus();
+          await page.keyboard.press('F2');
+          await page.locator(RENAME).fill('x'.repeat(100_001));
+          await page.keyboard.press('Enter');
+          if (!(await comesToWords(page, TOO_LONG))) wrong.push('the label of 100,001 characters was not refused');
+          await quiet(page);
+        };
+        await refuse();
         for (const [how, act] of [['the chord in the rename', () => page.keyboard.press(SAVE_KEY)], ['"Save project"', () => page.locator(SAVE).click()]]) {
           await act();
           if (!(await comesToWords(page, SAVE_STOPPED))) wrong.push(`after ${how} the status region never said "${SAVE_STOPPED}"`);
@@ -6420,6 +6426,25 @@ const PROJECT = {
           await quiet(page);
         }
         if (files.length) wrong.push(`${files.length} file(s) downloaded over the refused rename`);
+        const heard = await hear(page);
+        const corrected = async (label, how, act, at, where) => {
+          await page.locator(RENAME).fill(label);
+          if ((await renameError(page)).invalid) wrong.push(`"${label}" typed over the refused label left it marked invalid`);
+          const before = (await heard()).length;
+          const { buffer } = await saveDownload(page, act);
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`)) wrong.push(`"${label}" typed over the refused label, then ${how}: ${json ? `the file held no label "${label}"` : 'no file'}`);
+          await saysSaved(page);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVED])) wrong.push(`with "${label}", ${how} said ${JSON.stringify(told)}`);
+          if (await page.locator(RENAME).count()) wrong.push(`with "${label}", ${how} left the rename open`);
+          if (!(await at())) wrong.push(`with "${label}", ${how} left focus off ${where}`);
+        };
+        await corrected('Market', '"Save project"', () => page.locator(SAVE).click(), () => focusOn(page, SAVE), '"Save project"');
+        await refuse();
+        await corrected('Quay', 'the chord in the rename', () => page.keyboard.press(SAVE_KEY), () => rows.nth(0).evaluate((e) => e === document.activeElement), "the stop's row");
+        await refuse();
         await page.locator('#stop-rename-cancel').click();
         await saves('with the rename cancelled');
         await rows.nth(0).click();
@@ -6430,7 +6455,7 @@ const PROJECT = {
         if ((await fieldReads(page, 'stop-pause'))?.invalid) wrong.push('Stop 2 chosen left the refused Pause on the page');
         await quiet(page);
         await saves('with the refused Pause gone');
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a rename refused: Cmd/Ctrl+S in it and "Save project" each said "${SAVE_STOPPED}", downloaded nothing and left focus in it; cancelled, "Save project" saved; a Pause refused and then taken away by choosing Stop 2 stopped no save`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a rename refused: Cmd/Ctrl+S in it and "Save project" each said "${SAVE_STOPPED}", downloaded nothing and left focus in it; corrected and not entered, the next save entered it, by either, the file holding the new label; cancelled, "Save project" saved; a Pause refused and then taken away by choosing Stop 2 stopped no save`);
       },
     },
     {

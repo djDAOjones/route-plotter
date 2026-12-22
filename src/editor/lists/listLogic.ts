@@ -11,8 +11,9 @@
 import { FORMAT_VERSION, type Project } from '../../adapters/io/format';
 import { treeProblem } from '../../adapters/io/json';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
+import { LIMITS } from '../../core/config/limits';
 import type { Branch, OrderRefusal, Span } from '../../core/model/commands/order';
-import { withStopLabel } from './commands';
+import { renameStop, withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
 
@@ -433,6 +434,49 @@ export function renameStands(
 ): boolean {
   if (on === null || route === undefined || on.opening !== opening || on.route !== route.id) return false;
   return route.points.some((point) => point.id === on.point && point.kind === 'stop');
+}
+
+/** The open rename: its stop, the text typed, the error shown under the field (null while none is), and whether it has
+ *  been refused since it opened. `refused` stays true while the text is corrected, so a save can enter the correction
+ *  (CORE-07.A16): the error clears as the text is typed right, before anything is entered. */
+export interface OpenRename {
+  readonly on: RenameOn;
+  readonly draft: string;
+  readonly problem: string | null;
+  readonly refused: boolean;
+}
+
+/** The stop `on` names in `project`, or undefined once it is gone. */
+const stopOf = (project: Project, on: RenameOn) =>
+  project.scene.routes.find((each) => each.id === on.route)?.points.find((each) => each.id === on.point);
+
+/** `rename` with its text now `draft`. Round 4 of the count begun again, finding 3: while the field shows a problem,
+ *  each change asks again, so the problem shown is always the draft's own (a shorter draft may still be too large to
+ *  save; New line may cure one). */
+export function retypeRename(project: Project, rename: OpenRename, draft: string): OpenRename {
+  const point = stopOf(project, rename.on);
+  const problem =
+    rename.problem === null || point === undefined
+      ? null
+      : renameCheck(project, rename.on.route, point, draft, LIMITS.textLength).problem;
+  return { ...rename, draft, problem };
+}
+
+/** Enters `rename`'s text as its stop's label, in one undo step, as Enter does and as a save does for one refused
+ *  before: whether the label changed, or the rename as refused, with why. Round 3 of the count begun again, finding
+ *  3: the label's own line endings are put back where the edit left them (restoreBreaks). Round 9, finding 4: a label
+ *  past the length limit, or one that would take the project past what Save writes, is refused here, rather than
+ *  leaving a project Save refuses (renameCheck). A stop gone has nothing to enter, so it stops nothing. */
+export function enterRename(
+  store: Pick<Store, 'getState' | 'dispatch'>,
+  rename: OpenRename,
+): { readonly ok: true; readonly changed: boolean } | { readonly ok: false; readonly rename: OpenRename } {
+  const { project } = store.getState();
+  const point = stopOf(project, rename.on);
+  if (point === undefined) return { ok: true, changed: false };
+  const { label, problem } = renameCheck(project, rename.on.route, point, rename.draft, LIMITS.textLength);
+  const outcome = problem === null ? store.dispatch(renameStop(rename.on.route, point.id, label)) : null;
+  return outcome?.ok === true ? outcome : { ok: false, rename: { ...rename, problem, refused: true } };
 }
 
 /** Where a Shift run starts: the point last chosen without Shift on route `route`, and the points selected beside it
