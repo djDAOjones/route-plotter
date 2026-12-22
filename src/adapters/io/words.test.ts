@@ -1,6 +1,6 @@
 // CORE-03: every message Save and Open show an author holds to the glossary, using none of the retired words (the
 // plan's §10). STACK-04's M6 scans only the interface's .tsx files, so io's words are held here; every refusal the
-// other tests make is held to it as well (preflight.test.ts, open.test.ts).
+// other tests make is held to it as well (preflight.test.ts, open.test.ts). CORE-20: Choose image's refusals too.
 import { describe, expect, it } from 'vitest';
 import { RETIRED_WORDS } from './fixtures';
 import { SAVE_NOTICE, WORDS } from './words';
@@ -21,7 +21,20 @@ const MESSAGES: Readonly<Record<keyof typeof WORDS, string>> = {
   openedNewerPreview: WORDS.openedNewerPreview('3', 2),
   openedUnknown: WORDS.openedUnknown({ features: ['crowd'], fields: ['scene.extra'], files: ['notes.txt'] }),
   openedInvalid: WORDS.openedInvalid([problem]),
+  chosenNotAnImage: WORDS.chosenNotAnImage,
+  chosenUnreadable: WORDS.chosenUnreadable,
+  chosenTooLarge: WORDS.chosenTooLarge('an image holds at most 16 MB'),
+  chosenProjectTooLarge: WORDS.chosenProjectTooLarge('its images come to more than 40 MB'),
+  chosenInvalid: WORDS.chosenInvalid([problem]),
+  chosenUnsaveable: WORDS.chosenUnsaveable('its routes and settings need 16 MB, and a file holds at most 15 MB'),
 };
+
+/** What each kind of message ends by saying did not happen (CORE-20: a picture refused changes nothing). */
+const NOTHING: readonly (readonly [string, RegExp])[] = [
+  ['saved', /Nothing was saved\.$/],
+  ['opened', /Nothing was opened\.$/],
+  ['chosen', /Nothing was changed\.$/],
+];
 
 describe('the words Save and Open show an author', () => {
   it('use none of the retired words, in any message or the Save notice', () => {
@@ -30,13 +43,21 @@ describe('the words Save and Open show an author', () => {
 
   it('end by saying that nothing changed', () => {
     for (const [name, message] of Object.entries(MESSAGES)) {
-      expect(message, name).toMatch(name.startsWith('saved') ? /Nothing was saved\.$/ : /Nothing was opened\.$/);
+      const ending = NOTHING.find(([kind]) => name.startsWith(kind));
+      expect(ending, name).toBeDefined();
+      expect(message, name).toMatch(ending?.[1] ?? /^$/);
     }
   });
 
   it('say, when they refuse to open, what to choose instead, just before saying nothing was opened (STACK-08, 3.3.3)', () => {
     for (const [name, message] of Object.entries(MESSAGES)) {
       if (name.startsWith('opened')) expect(message, name).toMatch(/ (Choose|Open it in) [^.]+(\.[^ .][^.]*)*\. Nothing was opened\.$/);
+    }
+  });
+
+  it('say, when they refuse a picture, what to choose instead, just before saying nothing changed (CORE-20)', () => {
+    for (const [name, message] of Object.entries(MESSAGES)) {
+      if (name.startsWith('chosen')) expect(message, name).toMatch(/ Choose [^.]+\. Nothing was changed\.$/);
     }
   });
 

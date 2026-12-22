@@ -7,6 +7,7 @@ import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/sc
 import { LIMITS } from '../../core/config/limits';
 import {
   addRoute,
+  choosePicture,
   clearPointSetting,
   movePoint,
   removeRoute,
@@ -230,5 +231,83 @@ describe('a stop field set or cleared on the selected stops (CORE-12 stage 2, D3
       refusal: { why: 'missing', what: 'a selected stop' },
     });
     expect(store.getState()).toBe(before);
+  });
+});
+
+// CORE-20: Choose image puts the chosen picture first in the project's pictures, where the background is read from
+// (`backgroundOf`), as one undo step that also turns Show image on (v3's UI-08: chosen while hidden, it is shown).
+describe('choosing the background picture (CORE-20)', () => {
+  const OLD = { id: 'old', type: 'image/png' as const, bytes: new Uint8Array([1, 2]) };
+  const CHOSEN = { type: 'image/jpeg' as const, bytes: new Uint8Array([3, 4, 5]) };
+  const hidden = (project: Project): Project => {
+    const settings = project.scene.settings;
+    const background = { ...settings.background, showImage: false };
+    return { ...project, scene: { ...project.scene, settings: { ...settings, background } } };
+  };
+  const withHead = (project: Project, picture: string): Project => {
+    const routes = project.scene.routes.map((route) => {
+      const lead = { ...route.settings.lead, headStyle: 'custom' as const, headPicture: picture };
+      return { ...route, settings: { ...route.settings, lead } };
+    });
+    return { ...project, scene: { ...project.scene, routes } };
+  };
+  const withStopPicture = (project: Project, picture: string): Project => {
+    const routes = project.scene.routes.map((route) => ({
+      ...route,
+      points: route.points.map((point) => ({ ...point, markerStyle: 'custom' as const, markerPicture: picture })),
+    }));
+    return { ...project, scene: { ...project.scene, routes } };
+  };
+
+  it('is one undo step that puts the picture first, with a new id, and Undo goes back to no picture', () => {
+    const { project } = oneStop();
+    const store = storeOf(project);
+    const first = store.getState().project;
+    expect(store.dispatch(choosePicture(CHOSEN))).toEqual({ ok: true, changed: true });
+    const { images } = store.getState().project;
+    expect(images).toHaveLength(1);
+    expect(images[0]).toMatchObject({ id: 'new-1', type: 'image/jpeg' });
+    expect([...(images[0]?.bytes ?? [])]).toEqual([3, 4, 5]);
+    expect(store.getState().undo).toBe('Choose image');
+    expect(store.undo()).toEqual({ ok: true, changed: true });
+    expect(store.getState().project).toBe(first);
+    expect(store.getState().project.images).toEqual([]);
+    expect(store.undo()).toEqual({ ok: false, refusal: { why: 'nothing-to-undo' } });
+  });
+
+  it('turns Show image on in the same step, and Undo turns it off again with the old picture back', () => {
+    const { project } = oneStop();
+    const store = storeOf(hidden({ ...project, images: [OLD] }));
+    store.dispatch(choosePicture(CHOSEN));
+    expect(store.getState().project.scene.settings.background.showImage).toBe(true);
+    store.undo();
+    expect(store.getState().project.scene.settings.background.showImage).toBe(false);
+    expect(store.getState().project.images.map((image) => image.id)).toEqual(['old']);
+  });
+
+  it('replaces the old background when nothing else names it', () => {
+    const { project } = oneStop();
+    const store = storeOf({ ...project, images: [OLD] });
+    store.dispatch(choosePicture(CHOSEN));
+    expect(store.getState().project.images.map((image) => image.id)).toEqual(['new-1']);
+  });
+
+  it('keeps the old picture, second, while a head or a stop’s marker still names it', () => {
+    for (const naming of [withHead, withStopPicture]) {
+      const { project } = oneStop();
+      const store = storeOf(naming({ ...project, images: [OLD] }, 'old'));
+      expect(store.dispatch(choosePicture(CHOSEN))).toEqual({ ok: true, changed: true });
+      expect(store.getState().project.images.map((image) => image.id)).toEqual(['new-1', 'old']);
+    }
+  });
+
+  it('keeps every other picture, in its order, and leaves the routes as they were', () => {
+    const { project } = oneStop();
+    const other = { id: 'other', type: 'image/webp' as const, bytes: new Uint8Array([9]) };
+    const store = storeOf({ ...project, images: [OLD, other] });
+    const routes = store.getState().project.scene.routes;
+    store.dispatch(choosePicture(CHOSEN));
+    expect(store.getState().project.images.map((image) => image.id)).toEqual(['new-1', 'other']);
+    expect(store.getState().project.scene.routes).toBe(routes);
   });
 });

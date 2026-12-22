@@ -2,6 +2,8 @@
 // and the shell shows a refusal's `message` as it stands (Nielsen: errors say what happened and what next). Plain
 // English, for an author; none of the retired words (STACK-04's M6; words.test.ts holds every message to it). Each
 // refusal to open says what to choose instead before "Nothing was opened." (STACK-08, WCAG 3.3.3; D280).
+// CORE-20: Choose image's refusals live here too, beside the gate whose findings they say (images.ts): each says what
+// to choose instead before "Nothing was changed.", as a refusal to open does before its own ending.
 import type { Checked } from '../../core/schema/check';
 
 /** Shown wherever the editor offers Save, until v4.0 is declared (PLAN-7, D82). */
@@ -76,6 +78,22 @@ export const WORDS = {
   openedInvalid: (problems: readonly Problem[]) =>
     `This project could not be opened, because some of it is outside what Route Plotter allows (${listed(problems)}). ` +
     'Choose a project saved by Route Plotter v4 and not changed since. Nothing was opened.',
+  chosenNotAnImage:
+    'This file is not a PNG, JPEG or WebP image. Choose an image saved as one of those. Nothing was changed.',
+  chosenUnreadable:
+    'This file could not be read: it may have been moved, or the browser may no longer have access to it. Choose it ' +
+    'again from where it is now. Nothing was changed.',
+  chosenTooLarge: (what: string) =>
+    `This image is too large to use: ${what}. Choose a smaller image. Nothing was changed.`,
+  chosenProjectTooLarge: (what: string) =>
+    `With this image the project would be too large: ${what}. Choose a smaller image. Nothing was changed.`,
+  /** CORE-20, Codex round 1: a picture that would leave the project one Save refuses (written.ts), in Save's terms. */
+  chosenUnsaveable: (what: string | readonly Problem[]) =>
+    `With this image the project could not be saved: ${typeof what === 'string' ? what : listed(what)}. ` +
+    'Choose an image once the project holds fewer images or routes. Nothing was changed.',
+  chosenInvalid: (problems: readonly Problem[]) =>
+    `This image cannot be used, because some of it is outside what Route Plotter allows (${listed(problems)}). ` +
+    'Choose another image. Nothing was changed.',
 };
 
 /**

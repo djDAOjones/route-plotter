@@ -6,10 +6,13 @@
 // CORE-12, stage 3 (the owner's answer to FINDING-270's second point, "Announce it, as stage 1 does (Recommended)"):
 // the panel is handed the page's announcer, as the lists are (App.tsx), and hands it to every number field in its
 // sections (the kit's `FieldAnnouncer`), so a refusal is said in the shell's one status region. No section is told.
+// CORE-20: the panel is handed the session's picture chooser too, and hands each section it with whether the project
+// holds a picture (sections.ts, `PictureControl`): Background's Choose image draws from them, never from the store.
+import { useMemo } from 'react';
 import type { Announce } from '../kit/announce';
 import { FieldAnnouncer } from '../kit/SettingField';
 import type { Store } from '../store/store';
-import { fittedOf, type SceneSection } from './sections';
+import { fittedOf, picturedOf, type PictureControl, type SceneSection } from './sections';
 import './panelLook.css';
 
 /** What the scene panel is handed: the store it edits, the sections and slot it draws, the status region's voice. */
@@ -21,11 +24,14 @@ export interface ScenePanelProps {
   readonly slot: SceneSection['slot'];
   /** The announcer that speaks into the shell's one status region; a number field says its refusals through it. */
   readonly announce?: Announce;
+  /** The session's picture chooser, for Choose image (CORE-20). */
+  readonly chooser: PictureControl['chooser'];
 }
 
 /** The scene's sections for one slot of the frame. */
-export function ScenePanel({ store, sections, slot, announce }: ScenePanelProps) {
+export function ScenePanel({ store, sections, slot, announce, chooser }: ScenePanelProps) {
   const fitted = fittedOf(store);
+  const picture = useMemo((): PictureControl => ({ chooser, pictured: picturedOf(store) }), [chooser, store]);
   return (
     <FieldAnnouncer value={announce}>
       {sections
@@ -35,7 +41,7 @@ export function ScenePanel({ store, sections, slot, announce }: ScenePanelProps)
             <h3 id={`${id}-heading`} className="panel__heading">
               {title}
             </h3>
-            <div className="panel__controls">{draw(fitted)}</div>
+            <div className="panel__controls">{draw(fitted, picture)}</div>
           </section>
         ))}
     </FieldAnnouncer>

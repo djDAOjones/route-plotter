@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-18T04:33:29Z",
- "commit": "5d8e7e3",
+ "asOf": "2026-12-22T01:58:05Z",
+ "commit": "9c4484f",
  "summary": {
-  "v4Items": 52,
+  "v4Items": 53,
   "v4Done": 34,
-  "v4InProgress": 2,
-  "v4SignOff": 4,
+  "v4InProgress": 4,
+  "v4SignOff": 3,
   "v4ToDo": 12,
   "shipped": 105,
-  "open": 22
+  "open": 23
  },
  "phases": [
   {
@@ -1338,40 +1338,82 @@
     {
      "id": "CORE-19",
      "name": "The six untrue controls and the sliders' number",
-     "status": "Needs sign-off",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-17",
      "criteria": {
-      "met": 0,
+      "met": 7,
       "total": 8,
       "shown": [
        {
-        "text": "Marker turns and Marker angle are offered only where the drawing uses them (wish CORE-12.43).",
-        "met": false
+        "text": "Marker turns and Marker angle are offered only where the drawing uses them (wish CORE-12.43). `46667fc`, MarkerSection.test.ts \"Marker turns only while the marker is your own picture\"; since Codex's round 1, nowhere while the preview draws a picture marker as a dot (CORE-19.A18): `2d881fb`, MarkerSection.test.ts \"no Marker turns or angle while the preview draws no marker picture\" and markersModule.test.ts \"as the preview asks, with no pictures handed in, a picture stop draws the same whatever its turn\".",
+        "met": true
        },
        {
-        "text": "Marker turns and Marker angle on a stop say \"As route\" and offer Reset to route only if the route has such a setting (wish CORE-12.44).",
-        "met": false
+        "text": "Marker turns and Marker angle on a stop say \"As route\" and offer Reset to route only if the route has such a setting (wish CORE-12.44). The route has none: `d8d2e9f`, stopSections.test.ts \"Marker turns and Marker angle show their real value: Fixed and 0° when empty\".",
+        "met": true
        },
        {
-        "text": "Trail length's range or words say what is drawn past 80% of the way walked (wish CORE-12.25).",
-        "met": false
+        "text": "Trail length's range or words say what is drawn past 80% of the way walked (wish CORE-12.25). The range ends at 80%: `cd534ab`, LineSection.test.ts (end \"80%\") and open.test.ts \"the check alone ... refuses Trail length 81%\"; saved values lowered, `bcfdd94`, open.test.ts and recovery.test.ts.",
+        "met": true
        },
        {
-        "text": "Tint's range or words say what is drawn past 60% (wish CORE-12.10).",
-        "met": false
+        "text": "Tint's range or words say what is drawn past 60% (wish CORE-12.10). The range ends at 60% either way: `e0186ba`, BackgroundSection.test.ts (\"60% darker\") and open.test.ts (Tint 61% refused, 100% lowered to 60%).",
+        "met": true
        },
        {
-        "text": "Head colour and Marker colour are true of what is drawn for picture heads and markers (wishes CORE-12.26, CORE-12.42).",
-        "met": false
+        "text": "Head colour and Marker colour are true of what is drawn for picture heads and markers (wishes CORE-12.26, CORE-12.42). No caller hands pictures in (`src/player/compose.ts` :234, `src/editor/shell/previewLogic.ts` :34-35), so a picture head is a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and a picture marker a dot in Marker colour (`src/features/markers/draw/markers.ts` :53, :94-99); no change, the wishes carried to CORE-13.4.",
+        "met": true
        },
        {
-        "text": "Every setting slider shows the value it holds, tied to it by `aria-describedby` (UI-06 B-06, wish CORE-12.8).",
-        "met": false
+        "text": "Every setting slider shows the value it holds, tied to it by `aria-describedby` (UI-06 B-06, wish CORE-12.8). `9027f3d`, settingControls.test.ts \"a slider's readout > is shown after the label, outside it, and describes the slider\".",
+        "met": true
        },
        {
-        "text": "An author can give one stretch of a route's line v3's \"None\" colour, which hides it; it is drawn, saved and opened so (D308, wish CORE-13.8).",
-        "met": false
+        "text": "An author can give one stretch of a route's line v3's \"None\" colour, which hides it; it is drawn, saved and opened so (D308, wish CORE-13.8). `a3ab76f`, save.test.ts \"a hidden line saves as `none`\" and leadModule.test.ts \"no head along a hidden line\"; `55cd770`, menu.test.ts \"Hide line hides that line alone\"; `df4488e`, LineStopSection.test.ts; a long \"Line to …\" wraps at 320 CSS px, `6d321b5`, the a11y state stop-panel-line-long.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "CORE-20",
+     "name": "Choose image: start from your own map",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-21",
+     "criteria": {
+      "met": 6,
+      "total": 7,
+      "shown": [
+       {
+        "text": "A command puts the chosen picture first in the project's pictures, replacing the old background, as one undo step; a picture another field still names (a head's or a marker's own) is kept; routes keep their places as fractions of the picture; chosen while Show image is off, it is shown in the same step. `d530f46`, command.test.ts \"choosing the background picture (CORE-20)\", 5 tests.",
+        "met": true
+       },
+       {
+        "text": "The control sits in the Background section above Show image, by keyboard and pointer alike; it says \"Loading <name>…\" while it works, \"Image chosen\" when done, and refuses in one alert in io's words whose Close puts focus back on the button; a later choice or an opened project supersedes one under way. `985fe30`, pictureLogic.test.ts (12); `ee2fcf3`, BackgroundSection.test.ts (11); `d39bb83`, journeys choose-image-said-once, choose-image-refusal-said and choose-image-close-returns-focus, states choose-image-chosen and choose-image-refused.",
+        "met": true
+       },
+       {
+        "text": "An empty project says, under the button, \"No image yet: choose one to draw your route on it.\"; the canvas is unchanged. `ee2fcf3`, BackgroundSection.test.ts; `d39bb83`, journey choose-image-at-rest.",
+        "met": true
+       },
+       {
+        "text": "Autosave and recovery keep a chosen picture, and Undo goes back to none: a restored session opens with the chosen picture as its background, and after Undo with none, no picture left in storage. `0db9e7d`, pictureRecovery.test.ts (3); `d39bb83`, journey choose-image-undo-to-none. A picture that would leave a project Save and autosave refuse (a 129th picture, or project.json past 15 MB) is refused in words, nothing changed (Codex round 1, finding 1): pictureLogic.test.ts, 2 tests.",
+        "met": true
+       },
+       {
+        "text": "Undo's memory is bounded: unbounded, 150 steps each holding a distinct 16 MB picture could keep 2.4 GB; the pictures only the undo history holds are now kept within 80 MB (twice a project's 40 MB total), the oldest steps dropped past it. `c5dd344`, pictureHistory.test.ts (3). The bound holds through Undo and Redo too, the steps farthest from the project held dropped first (Codex round 1, finding 2): pictureHistory.test.ts, 2 more.",
+        "met": true
+       },
+       {
+        "text": "Accessibility states and journeys for all of it, in `tests/a11y/project.mjs` and `project/a11y/coverage.json`. `d39bb83`: two states, six journeys, the shell's sequences and the scene panel's snapshot brought up to date; narrowed runs 46 and 55 passed, 0 failed. A long file name with no spaces wraps at 320 px in the busy line and the refusal (Codex round 1, finding 3): state choose-image-refused with a 60-character name, and a third state, choose-image-loading-long-name.",
+        "met": true
        }
       ],
       "process": {
@@ -2338,6 +2380,16 @@
   {
    "date": "2026-12-18",
    "open": 22,
+   "shipped": 105
+  },
+  {
+   "date": "2026-12-21",
+   "open": 22,
+   "shipped": 105
+  },
+  {
+   "date": "2026-12-22",
+   "open": 23,
    "shipped": 105
   }
  ]
