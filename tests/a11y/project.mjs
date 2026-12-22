@@ -177,6 +177,16 @@ const renameError = (page) => page.locator(RENAME).evaluate((e) => ({
   invalid: e.getAttribute('aria-invalid') === 'true',
   shown: `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((n) => n && n.getBoundingClientRect().height > 0).map((n) => (n.textContent ?? '').trim()),
 }));
+// Stop 1's rename opened by F2, given 100,001 characters and refused at Enter; true once its refusal has been said.
+const refuseRename = async (page) => {
+  await page.locator(POINT_OPTION).first().focus();
+  await page.keyboard.press('F2');
+  await page.locator(RENAME).fill('x'.repeat(100_001));
+  await page.keyboard.press('Enter');
+  const told = await comesToWords(page, TOO_LONG);
+  await quiet(page);
+  return told;
+};
 // Codex round 2, finding 2 (1.4.10): Stop 1 given a label of 600 characters with no space (the model takes up to
 // 100,000), by F2 and Enter; true when its words wrap inside its row, the row stands inside the points list, the list
 // inside the window, and the page has no sideways scroll.
@@ -741,6 +751,8 @@ const savedProjectJson = async (buffer) => {
   const zip = await JSZip.loadAsync(buffer);
   return (await zip.file('project.json')?.async('string')) ?? null;
 };
+// Said when a refused text stopped a save (SAVE_WORDS.stopped, saveLogic.ts).
+const SAVE_STOPPED = 'Project not saved. Correct the value in the field, then save again.';
 const saysSaved = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, SAVED], { timeout: 6000 }).then(() => true, () => false);
 const PAUSED = 'Animation paused';
 const LENGTH_MS = 6000;
@@ -3291,6 +3303,21 @@ async function noSavedSessions(page) {
   });
   if (left !== 0) throw new Error(`${left} saved session(s) were left in the browser's storage after both stores were cleared`);
 }
+// The scene panel's keep (panelKept) in a state whose other keeps read the page as a first visit has it. The walk's
+// changes are steps, and autosave writes the session once a second passes with no step: on a slow machine one gap in the
+// walk is that long, and every open after it is then offered that session. The found message holds the status region 2 s,
+// so the skips' words waited behind it, unread, and the visually hidden region with words in it read as "div clips its
+// content" (main's Verify, 22 Dec 2026). So the page is opened again after the walk, whether or not it passed, and what
+// the walk left is cleared. The states whose own setup makes steps and waits for a quiet status region (pen-drawn,
+// choose-image-chosen) call panelKept itself.
+async function panelKeptAlone(page, ids) {
+  try {
+    return await panelKept(page, ids);
+  } finally {
+    await page.reload();
+    await noSavedSessions(page);
+  }
+}
 // CORE-09 stage 3: the offer's region as the page reads it with `rows` of the two shown (0 the restorable, 1 the kept), at `indent`;
 // with `busy`, the answer in hand on the restorable row: its busy line (Carbon's InlineLoading, its spinner an image
 // named "loading") and every button of the offer read as off (aria-disabled).
@@ -3838,7 +3865,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
@@ -3942,7 +3969,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           // DEF-102: Open's refusal's ink: words 7:1, icon and left edge 3:1, Close's cross and ring 3:1 on the box; with colours
           // forced the same in a light and a dark scheme, and its outline (openNoticeInk). Before the notice is closed below.
           { name: "Open's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page) },
@@ -4647,7 +4674,7 @@ const PROJECT = {
         content: [`${CHOOSE_NOTICE} .cds--inline-notification__title`, `${CHOOSE_NOTICE} .cds--inline-notification__subtitle`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
         functions: [
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           // Its ink as Open's refusal's (DEF-102, the class open-notice): words 7:1, icon and left edge 3:1, Close's cross
           // and ring 3:1 on the box, Close met by Tab from "Choose image"; forced, in a light and a dark scheme, the same
           // and its outline (openNoticeInk). Before the notice is closed below.
@@ -4680,7 +4707,7 @@ const PROJECT = {
         content: [`${CHOOSE_BUSY} .cds--inline-loading__text`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
         functions: [
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
         ],
       },
     },
@@ -6680,6 +6707,297 @@ const PROJECT = {
           if (!(await backOnHelp(page))) wrong.push('Escape did not close Help with focus back on "Help"');
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Save project by the keyboard alone: ${done.join('; ')}; each named route-project-YYYY-MM-DD-HHMMSS.zip with a project.json in it, "${SAVED}" said, focus kept, the chord cancelled; with Help open the chord taken and nothing saved`);
+      },
+    },
+    {
+      // CORE-07, Codex round 2's limit: Save's chord in an open context menu. In pen-drawn, focus put on the preview, a
+      // right-click on the first point opens "Point actions", focus on its first item; Cmd or Ctrl+S: the key cancelled,
+      // so the browser's own Save page never opens, the menu gone, focus on the preview, one file downloaded with a
+      // project.json in it, and "Project saved" said. Opened again, Delete stays the menu's: it stays open and the route
+      // is as saved (a second save writes the same project.json). The `passes` left off Preview.tsx's menu turns it red.
+      name: 'save-from-open-menu',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const menu = page.getByRole('menu', { name: 'Point actions' });
+        const openMenu = async () => {
+          const box = await page.locator(CANVAS).boundingBox();
+          await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1], { button: 'right' });
+          const shown = await menu.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
+          if (!shown || !(await focusOn(page, '[role=menuitem]'))) wrong.push(`a right-click on the first point ${shown ? 'left focus outside the menu' : 'opened no menu'}`);
+        };
+        const saves = async (how) => {
+          const { name, buffer, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!SAVE_NAME.test(name ?? '') || !json) wrong.push(`${how} downloaded ${name === null ? 'no file' : `"${name}"`}${json ? '' : ' with no project.json in it'}`);
+          if (taken !== true) wrong.push(`${how}: the key came out ${taken === false ? 'not cancelled' : 'unseen'}, so the browser's own Save page could run`);
+          if (await menu.count()) wrong.push(`${how} left the menu open`);
+          if (!(await focusOn(page, PREVIEW))) wrong.push(`${how} did not put focus back on the preview`);
+          if (!(await saysSaved(page))) wrong.push(`after ${how} the status region never said "${SAVED}"`);
+          await quiet(page);
+          return json;
+        };
+        await openMenu();
+        const first = await saves('the chord in the open menu');
+        await openMenu();
+        await page.keyboard.press('Delete');
+        if (!(await menu.count())) wrong.push('Delete in the menu closed it');
+        const second = await saves('the chord in the menu opened again');
+        if (first !== second) wrong.push('Delete in the menu reached the editor: the second file differs from the first');
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Cmd/Ctrl+S in the open menu "Point actions": the chord cancelled, the menu closed with focus on the preview, one file downloaded and "${SAVED}" said, twice over; Delete there stayed the menu's`);
+      },
+    },
+    {
+      // CORE-07, Codex round 2's limit: a text the focused number field refuses stops the chord's save. In pen-drawn,
+      // 9999999 typed over the Width and not entered, then Cmd or Ctrl+S: the key taken, no file downloaded, the field
+      // marked aria-invalid with its words under it, the text and focus kept (3.3.1); the status region says those very
+      // words, then SAVE_WORDS.stopped (saveLogic.ts), and never "Project saved"; pressed again, the stop is said again
+      // and still no file (4.1.3). 800 typed over it and the chord pressed: one file, holding width 800, and "Project
+      // saved". The field's answer planted away (SettingField.tsx's hold giving back true) turns
+      // 4.1.3 red: a file came.
+      name: 'save-stopped-by-refused-text',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const STOPPED = 'Project not saved. Correct the value in the field, then save again.';
+        const field = [], status = [];
+        const saysStopped = () => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, STOPPED], { timeout: 6000 }).then(() => true, () => false);
+        const heard = await hear(page);
+        await page.locator('#export-width').focus();
+        await typeOver(page, 'export-width', '9999999');
+        const first = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+        if (first.name) status.push(`with 9999999 typed the chord downloaded "${first.name}"`);
+        if (first.taken !== true) status.push('with 9999999 typed the chord was not taken, so the browser\'s own Save page could run');
+        const at = await fieldReads(page, 'export-width');
+        if (!at?.invalid || !at.error || !at.under) field.push(`the refused Width read ${JSON.stringify(at)}, not marked invalid with its words under it`);
+        if (at?.value !== '9999999' || !at.focus) field.push(`the refused Width read "${at?.value}", focus ${at?.focus ? '' : 'not '}in it, not the text typed with focus kept`);
+        if (!(await saysStopped())) status.push(`the status region never said "${STOPPED}"`);
+        await quiet(page);
+        const second = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+        if (second.name) status.push(`pressed again the chord downloaded "${second.name}"`);
+        await quiet(page);
+        const said = await heard();
+        const want = [at?.error, STOPPED, STOPPED];
+        if (JSON.stringify(said) !== JSON.stringify(want)) status.push(`the status region said ${JSON.stringify(said)}, not ${JSON.stringify(want)}`);
+        await typeOver(page, 'export-width', '800');
+        const mended = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+        const json = mended.buffer ? await savedProjectJson(mended.buffer) : null;
+        if (!json || !/"export":\{[^}]*"width":800\b/.test(json)) status.push('800 typed over the refused text and saved by the chord: no file holding width 800');
+        if (!(await saysSaved(page))) status.push(`after 800 the status region never said "${SAVED}"`);
+        const after = await fieldReads(page, 'export-width');
+        if (after?.invalid || after?.value !== '800') field.push(`after 800 was saved the Width read ${JSON.stringify(after)}`);
+        await quiet(page);
+        record('3.3.1', !field.length, field.length ? field.join('; ') : `9999999 typed in Width, then Cmd/Ctrl+S: the field marked invalid, "${at.error}" under it, the text and focus kept; 800 cleared it`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `the status region said "${at.error}", then "${STOPPED}", and the stop again at a second press; nothing downloaded, the chord taken; with 800 typed the chord saved width 800 and said "${SAVED}"`);
+      },
+    },
+    {
+      // CORE-07, the review of that limit: a refused text stops every way of saving, not the chord in its field alone.
+      // In pen-drawn, 9999999 typed over the Width and the field left: "Save project" pressed by the pointer (the press
+      // itself leaves the field), then by Enter after Tab from "Open project"; Cmd or Ctrl+S after a click on the page's
+      // heading, then in the open menu "Point actions", which closes. Each time focus goes to the Width, marked
+      // aria-invalid and described by its words, the text kept (3.3.1), and SAVE_WORDS.stopped is said once, the field's
+      // own words once in all and "Project saved" never, no file downloaded (4.1.3). 800 typed over it: "Save project"
+      // downloads one file, holding width 800. Red with `enterDraft` (kit/draft.ts) asking the focused field alone, and
+      // with the button's save (App.tsx) not asking.
+      name: 'save-stopped-after-leaving-field',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const field = [], status = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const menu = page.getByRole('menu', { name: 'Point actions' });
+        const heard = await hear(page);
+        await typeOver(page, 'export-width', '9999999');
+        const ways = [
+          ['"Save project" by the pointer', () => page.locator(SAVE).click()],
+          ['Enter on "Save project"', async () => {
+            await page.locator(OPEN).focus();
+            await page.keyboard.press('Tab');
+            if (!(await focusOn(page, SAVE))) status.push('Tab from "Open project" did not reach "Save project"');
+            await page.keyboard.press('Enter');
+          }],
+          ['the chord after a click elsewhere', async () => {
+            await page.locator('h1').first().click();
+            if (await focusOn(page, '#export-width')) field.push('a click on the heading left focus in the Width');
+            await page.keyboard.press(SAVE_KEY);
+          }],
+          ['the chord in the open menu', async () => {
+            await page.locator(CANVAS).scrollIntoViewIfNeeded(); // the page has scrolled to the Width
+            await twoFrames(page);
+            const box = await page.locator(CANVAS).boundingBox();
+            await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1], { button: 'right' });
+            if (!(await menu.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) status.push('a right-click on the first point opened no menu');
+            await page.keyboard.press(SAVE_KEY);
+          }],
+        ];
+        let words = '';
+        for (const [how, act] of ways) {
+          await act();
+          if (!(await comesToWords(page, SAVE_STOPPED))) status.push(`after ${how} the status region never said "${SAVE_STOPPED}"`);
+          const at = await fieldReads(page, 'export-width');
+          words ||= at?.error ?? '';
+          if (!at?.focus) field.push(`after ${how} focus was not in the Width`);
+          if (at?.value !== '9999999' || !at.invalid || !at.error || !at.under || at.describedBy !== at.tied) field.push(`after ${how} the Width read ${JSON.stringify(at)}, not the refused text marked invalid and described by its words`);
+          if (await menu.count()) field.push(`after ${how} the menu was open`);
+          if (!(await quiet(page))) status.push(`after ${how} the status region did not come back to empty`);
+        }
+        const told = await heard();
+        const want = [words, ...ways.map(() => SAVE_STOPPED)];
+        if (JSON.stringify(told) !== JSON.stringify(want)) status.push(`the status region said ${JSON.stringify(told)}, not ${JSON.stringify(want)}`);
+        if (files.length) status.push(`${files.length} file(s) downloaded over the refused text`);
+        await typeOver(page, 'export-width', '800');
+        const mended = await saveDownload(page, () => page.locator(SAVE).click());
+        const json = mended.buffer ? await savedProjectJson(mended.buffer) : null;
+        if (!json || !/"export":\{[^}]*"width":800\b/.test(json)) status.push('800 typed over the refused text and "Save project" pressed: no file holding width 800');
+        if (!(await saysSaved(page))) status.push(`after 800 the status region never said "${SAVED}"`);
+        await quiet(page);
+        const how = ways.map(([way]) => way).join(', ');
+        record('3.3.1', !field.length, field.length ? field.join('; ') : `9999999 left refused in Width; after each of ${how}, focus was in the Width, marked invalid and described by "${words}", the text kept`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `"${SAVE_STOPPED}" said once after each of ${how}, the field's own words once in all, no file downloaded; with 800 typed "Save project" saved width 800 and said "${SAVED}"`);
+      },
+    },
+    {
+      // CORE-07, the same review: a refused rename stops a save, and a refused text that has gone stops none. In
+      // pen-drawn, Stop 1's rename given 100,001 characters and refused at Enter: Cmd or Ctrl+S inside it, then "Save
+      // project" by the pointer, each say SAVE_WORDS.stopped, download nothing and leave focus in the rename, still
+      // marked invalid (2.4.3). The label corrected as those words ask and not entered, the next save enters it: "Market"
+      // and "Save project", focus kept on the button; then, refused once more, "Quay" and the chord in the rename, focus
+      // on the stop's row as at Enter. Each says "Stop renamed" then "Project saved", its file holding the new label, and
+      // the rename closes. Refused again and "Cancel rename" pressed, the button saves. Then "abc" left in Stop 1's Pause,
+      // refused, and Stop 2 chosen, which takes that field away: the button saves again, focus kept on it. Red with the
+      // rename not held as refused (Lists.tsx), and with it let go as its error clears.
+      name: 'save-stopped-by-refused-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const rows = page.locator(POINT_OPTION);
+        const saves = async (how) => {
+          const { name } = await saveDownload(page, () => page.locator(SAVE).click());
+          if (!name || !(await saysSaved(page))) wrong.push(`${how}, "Save project" downloaded ${name ? `"${name}" unsaid` : 'no file'}`);
+          if (!(await focusOn(page, SAVE))) wrong.push(`${how}, the save moved focus off "Save project"`);
+          await quiet(page);
+        };
+        const refuse = async () => {
+          if (!(await refuseRename(page))) wrong.push('the label of 100,001 characters was not refused');
+        };
+        await refuse();
+        for (const [how, act] of [['the chord in the rename', () => page.keyboard.press(SAVE_KEY)], ['"Save project"', () => page.locator(SAVE).click()]]) {
+          await act();
+          if (!(await comesToWords(page, SAVE_STOPPED))) wrong.push(`after ${how} the status region never said "${SAVE_STOPPED}"`);
+          if (!(await focusOn(page, RENAME))) wrong.push(`after ${how} focus was not in the rename`);
+          else if (!(await renameError(page)).invalid) wrong.push(`after ${how} the rename was not marked invalid`);
+          await quiet(page);
+        }
+        if (files.length) wrong.push(`${files.length} file(s) downloaded over the refused rename`);
+        const heard = await hear(page);
+        const corrected = async (label, how, act, at, where) => {
+          await page.locator(RENAME).fill(label);
+          if ((await renameError(page)).invalid) wrong.push(`"${label}" typed over the refused label left it marked invalid`);
+          const before = (await heard()).length;
+          const { buffer } = await saveDownload(page, act);
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`)) wrong.push(`"${label}" typed over the refused label, then ${how}: ${json ? `the file held no label "${label}"` : 'no file'}`);
+          await saysSaved(page);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVED])) wrong.push(`with "${label}", ${how} said ${JSON.stringify(told)}`);
+          if (await page.locator(RENAME).count()) wrong.push(`with "${label}", ${how} left the rename open`);
+          if (!(await at())) wrong.push(`with "${label}", ${how} left focus off ${where}`);
+        };
+        await corrected('Market', '"Save project"', () => page.locator(SAVE).click(), () => focusOn(page, SAVE), '"Save project"');
+        await refuse();
+        await corrected('Quay', 'the chord in the rename', () => page.keyboard.press(SAVE_KEY), () => rows.nth(0).evaluate((e) => e === document.activeElement), "the stop's row");
+        await refuse();
+        await page.locator('#stop-rename-cancel').click();
+        await saves('with the rename cancelled');
+        await rows.nth(0).click();
+        await typeOver(page, 'stop-pause', 'abc');
+        await page.keyboard.press('Tab');
+        if (!(await fieldReads(page, 'stop-pause'))?.invalid) wrong.push('"abc" left in Pause was not refused');
+        await rows.nth(1).click();
+        if ((await fieldReads(page, 'stop-pause'))?.invalid) wrong.push('Stop 2 chosen left the refused Pause on the page');
+        await quiet(page);
+        await saves('with the refused Pause gone');
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a rename refused: Cmd/Ctrl+S in it and "Save project" each said "${SAVE_STOPPED}", downloaded nothing and left focus in it; corrected and not entered, the next save entered it, by either, the file holding the new label; cancelled, "Save project" saved; a Pause refused and then taken away by choosing Stop 2 stopped no save`);
+      },
+    },
+    {
+      // CORE-07, the review of that: a rename corrected and entered by a save that then stops at another refused field
+      // takes no focus from that field. In pen-drawn, Stop 1's rename refused and corrected each time: with "abc" left
+      // refused in Pause before it, Cmd or Ctrl+S in the rename; with 9999999 left refused in Width after it, the chord
+      // again; with both, "Save project". Each says "Stop renamed" then SAVE_WORDS.stopped, downloads nothing, closes
+      // the rename and leaves focus in the field refused first, there still once the page is quiet, where Backspace
+      // takes the text's last character and no stop. Red with the closing rename moving focus itself (Lists.tsx).
+      name: 'save-stopped-behind-corrected-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const rows = page.locator(POINT_OPTION);
+        const stops = await rows.count();
+        await rows.nth(0).click();
+        const heard = await hear(page);
+        const leave = async (id, text, refused) => {
+          await typeOver(page, id, text);
+          await page.keyboard.press('Tab');
+          if ((await fieldReads(page, id))?.invalid !== refused) wrong.push(`"${text}" left in ${id} was ${refused ? 'not ' : ''}refused`);
+          await quiet(page);
+        };
+        const refuse = async () => {
+          if (!(await refuseRename(page))) wrong.push('the label of 100,001 characters was not refused');
+        };
+        const stopsAt = async (how, label, act, id, left) => {
+          await page.locator(RENAME).fill(label);
+          const before = (await heard()).length;
+          await act();
+          await twoFrames(page);
+          await twoFrames(page);
+          if (!(await focusOn(page, `#${id}`))) wrong.push(`${how}: two frames after the save focus was not in ${id}`);
+          if (!(await comesToWords(page, SAVE_STOPPED))) wrong.push(`${how}: the status region never said "${SAVE_STOPPED}"`);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVE_STOPPED])) wrong.push(`${how}: the status region said ${JSON.stringify(told)}`);
+          if (await page.locator(RENAME).count()) wrong.push(`${how}: the rename was left open`);
+          if (!(await focusOn(page, `#${id}`))) wrong.push(`${how}: once quiet, focus was not in ${id}`);
+          await page.keyboard.press('Backspace');
+          await twoFrames(page);
+          const { value } = (await fieldReads(page, id)) ?? {};
+          if (value !== left) wrong.push(`${how}: Backspace left ${id} reading ${JSON.stringify(value)}, not "${left}"`);
+          if ((await rows.count()) !== stops) wrong.push(`${how}: Backspace left ${await rows.count()} points, not ${stops}`);
+        };
+        const chord = () => page.keyboard.press(SAVE_KEY);
+        // A step that goes wrong ends the walk: with its stop deleted, the next would wait for a field that is gone.
+        const steps = [
+          async () => {
+            await leave('stop-pause', 'abc', true);
+            await refuse();
+            await stopsAt('Pause refused first, the chord in the rename', 'Market', chord, 'stop-pause', 'ab');
+          },
+          async () => {
+            await leave('stop-pause', '1', false);
+            await refuse();
+            await leave('export-width', '9999999', true);
+            await stopsAt('the rename refused first, the chord in it', 'Quay', chord, 'export-width', '999999');
+          },
+          async () => {
+            await leave('stop-pause', 'abc', true);
+            await refuse();
+            await stopsAt('Width and Pause refused, "Save project"', 'Mill', () => page.locator(SAVE).click(), 'export-width', '99999');
+          },
+        ];
+        for (const step of steps) if (!wrong.length) await step();
+        if (files.length) wrong.push(`${files.length} file(s) downloaded over a refused text`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a refused rename corrected, then saved over another refused field by the chord in it or by "Save project": the rename entered and closed, "${SAVE_STOPPED}" said, focus in the field refused first and there still once quiet, Backspace there taking a character and no stop; so with one such field refused before the rename, one after, and two`);
       },
     },
     {

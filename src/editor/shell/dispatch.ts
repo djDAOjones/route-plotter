@@ -32,7 +32,12 @@
 //    Save project what it hands in to save. A refusal changes nothing (the store's and the transport's own rule) and
 //    still counts as taken: the key was the editor's. Before Save project runs, the page's `enterDraft` is
 //    called once (CORE-07 stage 2, Codex round 1's blocker 2): text typed in the focused number field is entered, as
-//    Enter would, so the file saved meets the value shown (kit/draft.ts). Open project calls it never: text typed and
+//    Enter would, so the file saved meets the value shown (kit/draft.ts). When the field refuses that text, Save
+//    project does not run (Codex round 2's limit: it wrote the value from before the typing and said "Project
+//    saved"): the field shows its refusal as at Enter, the page's `saveStopped` is called once instead, so the press
+//    is never met with silence, and the key is taken all the same. So too while any other field on the page shows a
+//    text it refused, wherever the chord is pressed; `enterDraft` then puts focus in it (kit/draft.ts, point 4). The
+//    button asks by the same function (`askToSave`). Open project calls it never: text typed and
 //    not entered is given up when another project is opened under the field, the owner's answer to FINDING-269,
 //    "Drop it on open (Recommended)", so Open asks only if the project was already unsaved.
 // 4. With single-key shortcuts off (D183, WCAG 2.2's 2.1.4), a key that is one printable character other than Space,
@@ -114,8 +119,13 @@ export interface KeyDispatch {
   readonly openProject: () => void;
   /** Saves the project to a new file: the session's saver, as "Save project" presses it, handed in by the page. */
   readonly saveProject: () => void;
-  /** Enters the focused number field's typed text (kit/draft.ts), before Save project reads the store; never Open. */
-  readonly enterDraft: () => void;
+  /**
+   * Enters the focused number field's typed text (kit/draft.ts), before Save project reads the store; never Open. False
+   * when it, or any field on the page, shows a text it refused: Save project then does not run.
+   */
+  readonly enterDraft: () => boolean;
+  /** Says that Save project was stopped by a text a field refused: the page's, handed in. */
+  readonly saveStopped: () => void;
   /**
    * Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or cleared the
    * selection.
@@ -145,6 +155,15 @@ const KEPT: Readonly<Record<FocusKind, readonly string[]>> = Object.freeze({
   other: [],
 });
 
+/**
+ * Save project's one way in, for its chord and its button: saves unless a field shows a text it refused, and then says
+ * so instead (point 3). At once, in the press itself, which the browser's Save window needs.
+ */
+export function askToSave(ask: Pick<KeyDispatch, 'enterDraft' | 'saveProject' | 'saveStopped'>): void {
+  if (ask.enterDraft()) ask.saveProject();
+  else ask.saveStopped();
+}
+
 /** Runs the action `press` means here, if any; true when one ran or a held repeat was passed over (point 5), and the listener then cancels the key. */
 export function dispatchKey(dispatch: KeyDispatch): boolean {
   const { press, mac, endNudge } = dispatch;
@@ -161,8 +180,8 @@ export function dispatchKey(dispatch: KeyDispatch): boolean {
 
 /** Points 1 to 7 for the action `press` means. */
 function run(dispatch: KeyDispatch, action: ActionId | null): boolean {
-  const { press, place, singleKeys, store, transport, openHelp, openProject, saveProject, enterDraft, escape, edit } =
-    dispatch;
+  const { press, place, singleKeys, store, transport, openHelp, openProject } = dispatch;
+  const { escape, edit } = dispatch;
   // Open and Save project's chords are the editor's everywhere (point 2): taken in a dialog, where they run nothing.
   const everywhere = action === 'openProject' || action === 'saveProject';
   if (place.dialogOpen) return everywhere;
@@ -178,10 +197,7 @@ function run(dispatch: KeyDispatch, action: ActionId | null): boolean {
   if (press.repeat && !entry.repeats) return true;
   if (entry.action === 'help') openHelp();
   else if (entry.action === 'openProject') openProject();
-  else if (entry.action === 'saveProject') {
-    enterDraft();
-    saveProject();
-  }
+  else if (entry.action === 'saveProject') askToSave(dispatch);
   else if (entry.group === 'Playback') transport[entry.action]();
   else store[entry.action]();
   return true;

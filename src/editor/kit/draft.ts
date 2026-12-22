@@ -10,30 +10,90 @@
 //    focus) and lets it go as focus leaves (the call `holdDraft` gives back). A later hold replaces an earlier one; an
 //    earlier field's let-go never clears a later field's hold.
 // 2. `enterDraft` calls the holder's own entry once, as Enter would: the text becomes the value held, or stays with
-//    its refusal shown and said, as at Enter. With no holder it does nothing. Focus is not touched.
-// 3. A throw from the holder's entry is dropped: the command that asked goes on with the store as it stands.
-// No DOM and no React: the field's view holds it (SettingField.tsx), the dispatch calls it (dispatch.ts), and Node
-// proves both through the real field, store, saver and opener (src/editor/shell/saveDraft.test.ts).
+//    its refusal shown and said, as at Enter. With no holder it enters nothing. Focus is not touched. It gives back
+//    whether the command may go on: false when the holder refused its text (Codex round 2's limit on
+//    SettingField.tsx), so Save never writes the value from before a text the field still shows as refused.
+// 3. A throw from a field's entry is dropped: the command that asked goes on with the store as it stands (true).
+// 4. A field that shows a refused text stops the command too, focused or not (the review of that limit): leaving a
+//    field empties the slot and keeps the refusal, so "Save project" pressed, or the chord pressed elsewhere, said
+//    "Project saved" over it. Each such field is held while it shows its refusal (`holdRefused`) and let go once the
+//    text is corrected, given up or no longer drawn, so nothing out of sight ever stops a save. A stop's rename is not
+//    entered by leaving it, as a number field is, so it is held until it is entered or closed, its text corrected or
+//    not: let go at the correction, it left the old label in the file and "Project saved" said. After the slot,
+//    `enterDraft` asks each to enter its text again (it may be corrected, or what refused it may have passed); while
+//    any still refuses, focus goes to the one refused first, or stays in one that has it, and the answer is false.
+// 5. Where focus goes is decided here alone, once every held field has been asked. A field that closes as it is
+//    entered (a rename) moves no focus itself: it gives back the move its closing asks for, made only when none
+//    refuses. Made by the field, it came a frame later and took focus out of the field that had stopped the save.
+// No React and no browser global, only a field's own focus: the views hold it (SettingField.tsx, and the stop's rename
+// in lists/Lists.tsx), Save's chord and button ask it (`askToSave`, dispatch.ts), and Node proves it through the real
+// field, store, saver and opener (src/editor/shell/saveDraft.test.ts).
 
 /** The focused field's entry of its typed text, or null while no number field has focus. */
-let holder: (() => void) | null = null;
+let holder: (() => boolean) | null = null;
+
+/** A field held for a text it refused (point 4). */
+interface RefusedField {
+  /** Enters its text again, as Enter does; false while the field still refuses it. Taken: true, or, from a field that
+   *  closes so with focus in it, the call that moves focus on (point 5). */
+  readonly enter: () => boolean | (() => void);
+  /** The field on the page, which takes the focus; null when it is not drawn. */
+  readonly input: () => { focus(): void; matches(selector: string): boolean } | null;
+}
+
+/** Every field held for a refused text now, the one refused first at the head. */
+const refusedFields = new Set<RefusedField>();
 
 /**
- * Holds the slot for the field just focused: `enter` enters its typed text, as Enter does. Gives back the call that
- * lets it go, which does nothing once another field holds it (point 1).
+ * Holds the slot for the field just focused: `enter` enters its typed text, as Enter does, and gives back false when
+ * the field refused it. Gives back the call that lets it go, which does nothing once another field holds it (point 1).
  */
-export function holdDraft(enter: () => void): () => void {
+export function holdDraft(enter: () => boolean): () => void {
   holder = enter;
   return () => {
     if (holder === enter) holder = null;
   };
 }
 
-/** Enters the focused field's typed text, if a field holds the slot; never throws, never moves focus (points 2, 3). */
-export function enterDraft(): void {
+/**
+ * Holds `field` as one that refused its text, so no save is made over it (point 4). Gives back the call that lets it
+ * go, made as its refusal clears (a rename: as it is entered or closed) or it leaves the page.
+ */
+export function holdRefused(field: RefusedField): () => void {
+  refusedFields.add(field);
+  return () => {
+    refusedFields.delete(field);
+  };
+}
+
+/** Whether `enter` took its text; a throw counts as taken, so the command goes on with the store as it is (point 3). */
+function took<Answer>(enter: () => Answer): Answer | true {
   try {
-    holder?.();
+    return enter();
   } catch {
-    // The command that asked goes on with the store as it stands (point 3).
+    return true;
   }
+}
+
+/**
+ * Enters the focused field's typed text, if a field holds the slot, then asks again each field held for a refused
+ * text; false while any refuses, so the command that asked must not go on, and focus is then in a refusing field.
+ * Never throws (points 2 to 5).
+ */
+export function enterDraft(): boolean {
+  if (holder !== null && !took(holder)) return false;
+  const refusing: RefusedField[] = [];
+  const moves: (() => void)[] = [];
+  for (const field of [...refusedFields]) {
+    const answer = took(field.enter);
+    if (answer === false) refusing.push(field);
+    else if (answer !== true) moves.push(answer);
+  }
+  const [first] = refusing;
+  if (first === undefined) {
+    for (const move of moves) took(move);
+    return true;
+  }
+  if (!refusing.some((field) => field.input()?.matches(':focus'))) first.input()?.focus();
+  return false;
 }
