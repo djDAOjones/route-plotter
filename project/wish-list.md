@@ -188,3 +188,7 @@
 - CORE-19.9 — Verify omits warnings' follow-ups — (from: CORE-19, 2026-12-21)
 - CORE-20.3 — Baseline's pictures outside Undo's bound — (from: CORE-20, 2026-12-21)
 - CORE-20.4 — Background, panels repeat Watched type — (from: CORE-20, 2026-12-21)
+- CORE-20.5 — Busy row shifts the controls below — (from: CORE-20, 2026-12-22)
+- CORE-20.6 — Undo bound's words overstate drop — (from: CORE-20, 2026-12-22)
+- CORE-20.7 — writtenFile lacks §16.1 assessment — (from: CORE-20, 2026-12-22)
+- CORE-20.8 — CORE-20 lines past 120 and 80 chars — (from: CORE-20, 2026-12-22)

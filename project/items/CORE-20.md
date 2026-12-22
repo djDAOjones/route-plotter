@@ -80,10 +80,10 @@ image (Recommended)".
 
 ## Now
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
-Next step: the drive sends it to Codex for round 2, after round 1's three
-blocking findings were mended (sub-chat 310).
+Next step: landed as `9c4484f` (#276), 22 Dec 2026; Codex round 2's named
+limits are wishes CORE-20.3 to CORE-20.8. The close waits for the lead.
 
 Open question: none. The naming is answered: "Choose image (Recommended)",
 21 Dec (CORE-20.A7).
@@ -132,3 +132,20 @@ Open question: none. The naming is answered: "Choose image (Recommended)",
   class, `file-notice`. Its cheap named limits are mended (an Open ending a
   refusal while its Close held focus now leaves focus on the button; long lines
   wrapped); the rest are wishes CORE-20.3 and CORE-20.4.
+- 2026-12-22 — Drive 14's check r3 found 1.4.11 unresolved in the new state
+  choose-image-loading-long-name: Carbon's spinner drew its track at 1.3:1;
+  mend 312 draws no track (`52032ba`), as the offer's busy line since
+  CORE-09. Check r4 green; Codex round 2 approved, floor no, with six named
+  limits, each a wish: the busy row, inserted and removed, shifts the
+  controls under it (CORE-20.5); when Redo's step breaks the bound, Undo's
+  step at that distance stays, so store.ts:230's comment and decisions.md's
+  "dropping every step from the distance that passes the bound" overstate
+  the drop, the code unchanged (CORE-20.6); io's shared `writtenFile` has
+  no §16.1 assessment of its own (CORE-20.7); tests/a11y/project.mjs lines
+  past 120 characters and decision, backlog and wish lines past 80
+  (CORE-20.8); the baseline's displaced picture outside the bound
+  (CORE-20.3); `Watched` repeated (CORE-20.4).
+- 2026-12-22 — The squash `9c4484f` carries mend 312's message alone, since
+  land.mjs takes the head commit's. CORE-20's own message, the one that
+  describes Choose image, is `bd70872`'s, the parent of 52032ba (#276's
+  head, kept as refs/pull/276/head); #276's body gives the same account.
