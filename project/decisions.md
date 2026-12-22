@@ -25,6 +25,62 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-10 — Stage 1, the exported page's real player, is built ahead of CORE-08's close, on the owner's word; criterion 4's paths widened by name
+**Decision:** CORE-10's stage 1 is built beside the landing queue, before
+CORE-08 has merged, because it needs nothing from Export video: the exported
+player checks its scene, draws it through the one composer, plays it on the one
+transport and fits its canvas to its box, with nothing on the page yet.
+**Rationale:** The item's Now line said "Start once CORE-08 has merged"; D326
+set the same kind of line aside for CORE-09. Asked in an outside chat "Shall I
+ask lead 4 to start HTML export's stage 1 alongside the current queue?", the
+owner answered, word for word: "if it sounds a fine approach to you, given
+earluer discussions". Asked then "Shall I start drive 15 and sub-chat 313
+now?", he answered: "great. carry on as you see fit with my full permission".
+Stage 1 only: not stages 2 or 3, not a merge, not a release.
+`src/exported/frame.ts` is the player without its page, tested in Node;
+`src/exported/player.ts` finds the page's parts and hands them over, and no test
+reaches it until stage 5. `src/exported/parts.ts` names every part's id, the
+controls' included, so stages 2 and 3 can be built side by side; the page starts
+the player by `RoutePlotterPlayer.start()`. The page's data gives the background's
+size even when the picture is left out, since the scene is measured by it.
+The build refused the real player for the words "a video export is made" in a
+description (wish STACK-09.2, paid off here and struck): its pattern for an
+import or export statement is replaced by Node's own parser, which compiles the
+script as the plain script the page holds and never runs it. Every statement the
+pattern refused is still refused, with `import"x"` and `import.meta`, which it
+missed. The parity test with the playing preview is a stage 1b, as the brief
+said it should be once the builder's context passed its line. The
+editor's seed and canvas size are written a second time for the player, each
+pair held equal by a test, until wish CORE-10.1 moves them.
+The owner reviewed A1 to A5 by card on 22 Dec 2026, put at about 13:51 UTC and
+answered by 15:05 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1505-core-10-a1-a5.md), word for word: to A3, "Dots for
+now (Recommended)", the card saying "HTML export goes ahead, and a listed wish
+(CORE-13.4) fixes the preview, video and page together later, with no date set.
+This departs from the v4 plan, which said the page would load these pictures."
+(not chosen: "Pictures from the start"); to A1, A2, A4 and A5, "Accept all four
+(Recommended)", each described on the card, which said "All stay as planned and
+are recorded as reviewed by you. A2 and A5 differ from v3." (not chosen: "Step
+through them", "Hold HTML export"). So A3's departure from the plan's §14 stands
+on his word.
+**Assumption:** CORE-10.A1 — criterion 4's paths are widened by name to
+Vitest's list and the build's check in `vite.config.mjs`, `tests/bundle/` and
+the records, as D327 did for CORE-09 — undo: restore the criterion and move the
+changes to an item of their own
+**Assumption:** CORE-10.A2 — a scene with no picture can be exported, where v3
+refused, since v4's preview plays without one — undo: refuse it in stage 4
+**Assumption:** CORE-10.A3 — the project's own pictures and the drone stay dots
+on the page, as in the preview and the video, until wish CORE-13.4 mends all
+three, a departure from the plan's §14 — undo: hand the page's pictures in
+**Assumption:** CORE-10.A4 — the page never starts by itself, as v3's did not —
+undo: play once started
+**Assumption:** CORE-10.A5 — v3's K key is dropped on the page, since a
+single-letter shortcut needs an off switch (WCAG 2.1.4); Space, Home, End and
+the arrows stay — undo: add the key with its switch in stage 2
+**Supersedes:** none
+**Reviewed:** CORE-10.A1, CORE-10.A2, CORE-10.A3, CORE-10.A4, CORE-10.A5
+**Deferred:** CORE-10
+
 ## 2026-12-22 — CORE-21 — The owner accepts CORE-21.A1 to A5 by number, unread
 **Decision:** CORE-21.A1 to A5 are recorded as reviewed, because the owner
 answered "Accept all 21" to the 21 assumptions written inline and never put to
@@ -1780,10 +1836,3 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Rationale:** The owner's words, typed in chat on 2026-12-08, in his corrections to that report: "Decisions archive: you have my word to run node tools/archive.mjs, after CORE-12's stage 1 lands." And: "Branch protection: one blocker is left, not two. Since 5.1.1, land.mjs setup requires only the profile's Landing checks names, and test-and-build reports on pull requests. Reword wish REFRESH-510.2 to the publishing step alone. main stays unprotected through the trial." Read the same day: `node tools/land.mjs setup`, without `--apply`, names `test-and-build` and `pm-skills/checked` as the required checks it would ask for, both reported on a pull request, and leaves protection out while a workflow pushes to `main`. The live entries numbered 95 at this entry; the rules file archives only on his word (2026-08-27), which this is, deferred to stage 1's landing so the archive does not cross CORE-12's open records. Wish REFRESH-510.2 reworded as he asked. His word in the same corrections on the model policy, for the record: "nothing for me to sign. I ruled in canon that the trial runs with no model policy (2026-12-05) and that canon's signed policy applies with no signature per project (2026-12-04)."
 **Supersedes:** none
 **Deferred:** none
-
-## 2026-12-08 — REFRESH-512 — Configured as canon asks: the second check pinned to Codex gpt-6-astra at max effort, the Next review held, the settings kept until canon's next patch
-**Decision:** On the owner's answers of 2026-12-08 the rules file names `- Second model: codex gpt-6-astra max`; Phase 9's open lines and AI-01 wait for his plan, Phase 8 does not; `.claude/settings.json` stays as it is until canon's next patch. Because he asked for pm-skills configured as canon describes, and chose each value.
-**Rationale:** The owner's words, typed in chat on 2026-12-08: "please update and confige pm-skill as per canon e.g. "5.1.2's optional effort word for Codex is not added" should be added. I have paused the "Backlog drive with pm-skills 5.1.0" chat so upgrade can conclude". His answers, by question card the same morning. Second model: "codex gpt-6-astra max". Settings: "Leave the settings as they are for this upgrade. I have asked canon to change what the generator writes, for its next patch: gh pr merge is no longer denied, adding a package asks first instead of being denied, destructive Git stays denied, and edits to the contract, profile, rules file, brief, tools, verbs, settings, hooks and CI workflows ask first. Take the regenerated settings at that upgrade, not now: a deny rule added today would stay in the file until removed by hand. Keep wish REFRESH-510.1 open and reword it to say so." Next review: "Phase 8 does not wait; Phase 9's open lines and AI-01 wait for my plan." Applied: the line in the rules file's Environment (5.1.2's form, `- Second model: codex <model> <effort>`), which the profile's Handoff line already names; checked before writing it, `codex exec -m gpt-6-astra -c model_reasoning_effort="max"` (codex-cli 0.173.0) ran and reported "reasoning effort: max", the value `tools/land.mjs` holds an answer to. Every counted round of CORE-12 so far ran gpt-6.2-sol at the machine's default effort; from this line a round on another model or effort fails before any verdict, with no round spent. `— plan: owner` on PRESET-01, EX-01, A11Y-03, REV-03, REV-05 and V40-01 (Phase 9) and on AI-01 (Medium term); none on FEAT-01 to FEAT-07 or CORE-11 (Phase 8). The session's reading, for the owner to confirm: TRIAL-01, under Next but not named in his answer, is left unmarked; it is blocked, so no drive opens it. Wish REFRESH-510.1 reworded as he asked; wish TRIAL-01.2, the Second model line, is met and removed. The settings `node tools/harness.mjs --print` writes were read the same day: against the file as it stands they only add (an ask list for those edits; denies for forced and deleting pushes, a hard reset, git clean, a forced branch deletion, `gh pr merge` and package adds), the sandbox lines for `gh` and Codex being there already.
-**Supersedes:** none
-**Deferred:** none
-**Next reviewed:** 2026-12-08
