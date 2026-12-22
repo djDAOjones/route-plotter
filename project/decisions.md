@@ -54,28 +54,82 @@ AAA by the pack, which failed Carbon's radios (2.1.1, 2.5.5, 1.4.11, 1.4.1,
 2.4.11, 2.4.12), as PROBE-282 found for the swatches. The abstraction plan's
 §16.1: `createExporter` is one concept, one export at a time over the job, with
 one consumer, the panel; it takes its parts as stage 2's job does, so Node
-tests every ending. Assumptions, each undone by a later commit, each
-recommended kept:
-CORE-08.A10, Format is a Select, as Scene length is — undo: ARIA radios on the
-kit's `radioKey` and `radioTabStop`; CORE-08.A11, Export video stays on while
-an export runs and a second press is refused in words ("A video export is
-already running.") — undo: disable it; CORE-08.A12, Escape cancels only with
-focus inside the export's controls, where v3 took Escape for the whole window
-— undo: a window listener; CORE-08.A13, a refusal is an alert notification and
-not said through the queue as well, so it is heard once, as Open's — undo: say
-it too; CORE-08.A14, a frame's reports are gathered and given to the page's
-`reportError` once, at the end — undo: one per frame; CORE-08.A15, frames are
-drawn on an OffscreenCanvas, and the file's object URL is let go 40 s after the
-click — undo: a page canvas, or let it go at once; CORE-08.A16, nothing to play
-is the Play button's rule (`hasSomethingToPlay`), which answers A8's weighing:
-a blank project is refused, as in v3 — undo: the job's 0-second rule alone;
-CORE-08.A17, progress is said in v3's words, "Exporting WebM 25%", not
-"Exporting video" — undo: change the words; CORE-08.A18, a disabled Format
-Select keeps the theme's strong lower border (3.3:1) where Carbon makes it
-transparent (1.10:1 under the pack's 1.4.11) — undo: exempt disabled controls
-in the pack's helpers, which WCAG allows.
+tests every ending. The owner's answers by card in the chat "Questions
+walkthrough 2", by 00:25 UTC on 22 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md`), word for word:
+to whether video export sets coverage's `media` feature present, "Keep it
+absent (Recommended)", which overrides STACK-08's note that an export people
+watch sets it; the note now says why an exported file does not count. To
+CORE-08.A10 to A13 and A16 to A18, this stage's visible choices, each put to
+him with its recommendation, "Accept all seven (Recommended)". To CORE-08.A1 to
+A9, A14 and A15, on a card that also held CORE-07.A1 to A5 and CORE-21.A1 to
+A5, "Accept all 21": the card told him they would be recorded as reviewed
+without his seeing them, so he accepted them by number, unread, and the
+recommended option, to step through them, was not taken. A1 to A9 were written
+inside the paragraphs of stage 1's and stage 2's entries, which the checker
+does not count and which are not edited; they are given their own lines here,
+word for word, so the review can name them. Lead 3 ruled A18 kept before the
+card.
+**Assumption:** CORE-08.A1 — (stage 1's entry, 2026-12-17) the loop answers
+`done`, `cancelled` or `failed` and never rejects, where v3 threw — undo: throw
+on failure
+**Assumption:** CORE-08.A2 — (stage 1's entry) mediabunny is reached through a
+one-line plain JavaScript loader typed narrowly beside it, as io types jszip,
+because its own types clash with v4's DOM library — undo: read mediabunny's
+types once v4's library takes them
+**Assumption:** CORE-08.A3 — (stage 1's entry) v3's two-second still start is
+not ported, since Hold at start does that job — undo: add a start buffer to the
+frame plan
+**Assumption:** CORE-08.A4 — (stage 1's entry) the loader is named
+`#mediabunny` through `package.json`'s `imports` and typed by an ambient
+`declare module`, the shape knip reads as a declaration (a module-shaped `.d.ts`
+beside the `.js` was reported unused; mediabunny's `exports` closes jszip's
+untyped-subpath shape) — undo: import `./mediabunny.js` and list its `.d.ts` in
+knip's ignore
+**Assumption:** CORE-08.A5 — (stage 2's entry, 2026-12-18) the job probes the
+encoder itself, as only it knows the rounded size — undo: take a ready `Probe`
+and refuse one of another size
+**Assumption:** CORE-08.A6 — (stage 2's entry) a module's reports go to a
+required `onReports` for each frame with any, and the export goes on — undo:
+collect them into the answer
+**Assumption:** CORE-08.A7 — (stage 2's entry) a picture whose header cannot be
+read is loaded and closed but the frame takes no image, as the preview does —
+undo: refuse in words
+**Assumption:** CORE-08.A8 — (stage 2's entry) only a length of 0 or less is
+refused as nothing to play, so an empty scene with Hold at end exports the
+background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
+export items) — undo: refuse a scene with no line, or leave it to stage 3's
+`hasSomethingToPlay`
+**Assumption:** CORE-08.A9 — (stage 2's entry) the composer's `catalogue` is an
+optional part, handed in only by the report test — undo: drop it for a real
+failing scene
+**Assumption:** CORE-08.A10 — Format is a Select, as Scene length is — undo:
+ARIA radios on the kit's `radioKey` and `radioTabStop`
+**Assumption:** CORE-08.A11 — Export video stays on while an export runs and a
+second press is refused in words ("A video export is already running.") —
+undo: disable it
+**Assumption:** CORE-08.A12 — Escape cancels only with focus inside the
+export's controls, where v3 took Escape for the whole window — undo: a window
+listener
+**Assumption:** CORE-08.A13 — a refusal is an alert notification and not said
+through the queue as well, so it is heard once, as Open's — undo: say it too
+**Assumption:** CORE-08.A14 — a frame's reports are gathered and given to the
+page's `reportError` once, at the end — undo: one per frame
+**Assumption:** CORE-08.A15 — frames are drawn on an OffscreenCanvas, and the
+file's object URL is let go 40 s after the click — undo: a page canvas, or let
+it go at once
+**Assumption:** CORE-08.A16 — nothing to play is the Play button's rule
+(`hasSomethingToPlay`), which answers A8's weighing: a blank project is
+refused, as in v3 — undo: the job's 0-second rule alone
+**Assumption:** CORE-08.A17 — progress is said in v3's words, "Exporting WebM
+25%", not "Exporting video" — undo: change the words
+**Assumption:** CORE-08.A18 — a disabled Format Select keeps the theme's strong
+lower border (3.3:1) where Carbon makes it transparent (1.10:1 under the pack's
+1.4.11) — undo: exempt disabled controls in the pack's helpers, which WCAG
+allows
 **Supersedes:** none
 **Deferred:** none
+**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18
 
 ## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
 **Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
