@@ -25,6 +25,62 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
+**Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
+chosen route, the one the selection is on, and a plain click on another route's
+point chooses that route with that point alone selected, never an undo step;
+with no route chosen they act on the scene's first route, as before; because
+the owner answered "The chosen route (Recommended)".
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 2), word for word: "The
+chosen route (Recommended)". The card said: "Clicking another route's point
+chooses that route; the pen, Delete, Duplicate, Select all and the nudge act on
+it." Built in `src/editor/canvas/` only: `workedRoute` (pen.ts) names the route
+the canvas works on, and the four places that took the scene's first route
+(`penTap`, `toggleTap`, the Editing keys' `selectedOnRoute` and `selectAll`)
+read it; `chooseTap` is asked before the pen for a plain tap. Unit tests in
+dom.test.ts (the describe "the chosen route", 9, and three earlier tests
+changed where the old behaviour was pinned), each seen red with its part taken
+out (the lane's PROBE-321/red-checks.txt). The journeys on the page are three,
+in `tests/a11y/project.mjs` (stage 3b, sub-chat 323, on the same branch):
+`pen-on-the-chosen-route` draws on Route 2 and leaves Route 1 unchanged, then
+chooses Route 1 by its point; `pen-with-no-route-chosen` draws on Route 1 with
+none chosen; `edit-keys-on-the-chosen-route` does Select all, the nudge,
+Duplicate and Delete on Route 2; each seen red under planted faults, five in all
+(the lane's PROBE-323). `project/a11y/coverage.json` is unchanged: they prove
+rows 2.5.2 and 2.1.1, already required there, and add no feature. Paths beyond
+the brief's: `project/decisions-2026-12.md` and `project/archive-index.md`,
+where `tools/archive.mjs` moved the log's oldest entry to keep 45 live, as the
+owner asked at each landing.
+The owner reviewed A9 to A12 by card on 22 Dec 2026, by 15:14 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1514-core-07-a9-a12-escape.md), word for word: "Accept
+all four (Recommended)", each described on the card, which said "All stay as
+built and are recorded as reviewed by you. They follow your 21 December answer,
+"The chosen route"." (not chosen: "Step through them", "Lines choose a route
+too"). On Escape letting go of the chosen route, so that the next edit goes to
+Route 1 and Select all then Delete empties it, until Undo, he answered by card
+at the same time, word for word: "In stage 5's design (Recommended)", the card
+saying "Left as it is for now, and settled before "Add route" lets anyone make a
+second route. Nothing is held up." (not chosen: "Fix it now"). So stage 5
+settles it before it adds "Add route"; wish CORE-07.6 holds it with the review's
+two others.
+**Assumption:** CORE-07.A9 — a click on another route's point selects that point
+alone, so the pen stands on it and the next click on the picture joins from it —
+undo: choose the route with no point selected
+**Assumption:** CORE-07.A10 — with no route chosen, a click on another route's
+point than the first's chooses that route too, as a click on the first route's
+point selects it — undo: with nothing chosen, only the first route's points
+answer a click
+**Assumption:** CORE-07.A11 — the command key with a click on another route's
+point chooses that route with that point alone, as a plain click does, where
+before it meant nothing — undo: the command key acts on the chosen route only
+**Assumption:** CORE-07.A12 — a click on another route's line, or its "+", still
+means nothing; only a point chooses — undo: a line chooses its route too
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-07.A9, CORE-07.A10, CORE-07.A11, CORE-07.A12
+**Deferred:** CORE-07
+
 ## 2026-12-22 — CORE-10 — Stage 1, the exported page's real player, is built ahead of CORE-08's close, on the owner's word; criterion 4's paths widened by name
 **Decision:** CORE-10's stage 1 is built beside the landing queue, before
 CORE-08 has merged, because it needs nothing from Export video: the exported
@@ -1829,10 +1885,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** The project runs pm-skills 5.1.3, build f8b926e (the tag v5.1.3 of canon), from 5.1.2 (e379b2e), by the release's refresh route: the stamp and `tools/harness.mjs` replaced, nothing under project/ written; and both Claude settings files are as that generator writes them, which adds rules and removes none. Because the owner ordered every project upgraded on 2026-12-08, and had said the settings are taken at canon's next patch.
 **Rationale:** The owner's words, typed in canon's chat on 2026-12-08: "when done, upgrade all projects", "done" being the release of 5.1.3, cut that day. The work was done from canon's chat in a fresh clone, by pull request; the merge is the owner's, or this project's own chat's on his word, since it changes an installed tool and the harness settings. The route: 5.1.3's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a full clone of canon at the tag v5.1.3 outside the repository. Replaced, each byte-equal to the source: `tools/VERSION`, `tools/harness.mjs`; every other installed tool and verb, `AGENTS.md` and `CLAUDE.md` were byte-equal to the source already. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): the accessibility pack's four tools, each still byte-equal to the pack's `a11y/tools/` at v5.1.3. 5.1.3 changes one thing, what the generator writes for Claude Code: a package manager's add asks first where it was denied, no rule names `gh pr merge`, destructive Git stays denied and an edit to the rulebook asks. The settings: his answer recorded under REFRESH-512, "Take the regenerated settings at that upgrade, not now". They were written by `node tools/harness.mjs --force` after the print was read against the files as they stood, which were never regenerated under 5.1.0 to 5.1.2, so 5.1.3's Upgrade action 2, the deleting of twelve earlier denials, asks nothing here. In `.claude/settings.json` and `.claude/settings.intake.json` alike no rule is removed and the sandbox block is unchanged. Twelve denials are added to each: a forced or deleting push, a hard reset, git clean and a forced branch deletion. An ask list is added: in sessions twelve edit rules (the contract, the profile, the rules file, the brief, tools, verbs, harness files, these settings, Codex's files, Git hooks and CI workflows) and eleven package managers' adds; in intake the eleven adds alone. No rule names `gh pr merge` or denies `gh`, the Network line being listed hosts with github.com among them, so each `gh` call goes through the permission flow. The allow rule for the landing's second step and the three sandbox exemptions stand as they were; the intake file gains the start-notice hook the sessions file had. Not added: the Codex profiles and the post-commit hook file the generator writes under a harness folder, which this project has never kept. What it means for a run with nobody at the keyboard: an ask waits for the owner, so a drive that would edit a tool, a verb, the profile, the rules file or the brief, or add a package, stops there until he answers, as the floor intends. `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. The gate sorts a settings file as "other" and asks for every lane; from canon's chat the record lane alone was run, and v4's lanes are left to the pull request's `test-and-build`. 5.1.2 says to take a refresh between two landings, with no landing waiting on a second check: the merge is timed by the owner against the drive chat's work (pull request 222). REFRESH-510.1 — retired — the regenerated settings are taken by this entry; the Next review and the Landing checks line it also named were done under REFRESH-512 and TRIAL-01.
 **Supersedes:** 2026-12-08 — REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh route: seven files replaced, the record kept
-**Deferred:** none
-
-## 2026-12-08 — REFRESH-512 — The owner's word to archive the decisions down to budget once CORE-12's stage 1 lands; main stays unprotected through the trial, the publishing step its one blocker
-**Decision:** Once CORE-12's stage 1 has landed, a session runs `node tools/archive.mjs` on the owner's word, moving the oldest live decisions to the archive down to the budget of 45; `main` stays unprotected through TRIAL-01, the publishing step the one blocker to protecting it. Because he gave both on 2026-12-08, correcting the session's report of the differences from canon.
-**Rationale:** The owner's words, typed in chat on 2026-12-08, in his corrections to that report: "Decisions archive: you have my word to run node tools/archive.mjs, after CORE-12's stage 1 lands." And: "Branch protection: one blocker is left, not two. Since 5.1.1, land.mjs setup requires only the profile's Landing checks names, and test-and-build reports on pull requests. Reword wish REFRESH-510.2 to the publishing step alone. main stays unprotected through the trial." Read the same day: `node tools/land.mjs setup`, without `--apply`, names `test-and-build` and `pm-skills/checked` as the required checks it would ask for, both reported on a pull request, and leaves protection out while a workflow pushes to `main`. The live entries numbered 95 at this entry; the rules file archives only on his word (2026-08-27), which this is, deferred to stage 1's landing so the archive does not cross CORE-12's open records. Wish REFRESH-510.2 reworded as he asked. His word in the same corrections on the model policy, for the record: "nothing for me to sign. I ruled in canon that the trial runs with no model policy (2026-12-05) and that canon's signed policy applies with no signature per project (2026-12-04)."
-**Supersedes:** none
 **Deferred:** none

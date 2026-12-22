@@ -310,3 +310,9 @@
 **Supersedes:** none
 **Deferred:** none
 **Next reviewed:** 2026-12-08
+
+## 2026-12-08 — REFRESH-512 — The owner's word to archive the decisions down to budget once CORE-12's stage 1 lands; main stays unprotected through the trial, the publishing step its one blocker
+**Decision:** Once CORE-12's stage 1 has landed, a session runs `node tools/archive.mjs` on the owner's word, moving the oldest live decisions to the archive down to the budget of 45; `main` stays unprotected through TRIAL-01, the publishing step the one blocker to protecting it. Because he gave both on 2026-12-08, correcting the session's report of the differences from canon.
+**Rationale:** The owner's words, typed in chat on 2026-12-08, in his corrections to that report: "Decisions archive: you have my word to run node tools/archive.mjs, after CORE-12's stage 1 lands." And: "Branch protection: one blocker is left, not two. Since 5.1.1, land.mjs setup requires only the profile's Landing checks names, and test-and-build reports on pull requests. Reword wish REFRESH-510.2 to the publishing step alone. main stays unprotected through the trial." Read the same day: `node tools/land.mjs setup`, without `--apply`, names `test-and-build` and `pm-skills/checked` as the required checks it would ask for, both reported on a pull request, and leaves protection out while a workflow pushes to `main`. The live entries numbered 95 at this entry; the rules file archives only on his word (2026-08-27), which this is, deferred to stage 1's landing so the archive does not cross CORE-12's open records. Wish REFRESH-510.2 reworded as he asked. His word in the same corrections on the model policy, for the record: "nothing for me to sign. I ruled in canon that the trial runs with no model policy (2026-12-05) and that canon's signed policy applies with no signature per project (2026-12-04)."
+**Supersedes:** none
+**Deferred:** none

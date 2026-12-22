@@ -11,7 +11,7 @@ import { composeTimeline } from '../../core/timing/timeline';
 import { NOTHING_SELECTED } from '../store/selection';
 import { movePoints, penStep } from './commands';
 import { createStore, type Store } from '../store/store';
-import { bindCanvas, cancelDrag, deleteSelected, dragOpen, duplicateSelected, editKey, endNudge, escapeClears, holdOnPicture, selectAll, inCssPixels, MARKER_HALF, NUDGE, NUDGE_FURTHER, NUDGE_QUIET_MS, penTap, recordGeometry, toggleTap, zoomNow, type CanvasElement, type Geometry, type PointerFields } from './dom';
+import { bindCanvas, cancelDrag, chooseTap, workedRoute, deleteSelected, dragOpen, duplicateSelected, editKey, endNudge, escapeClears, holdOnPicture, selectAll, inCssPixels, MARKER_HALF, NUDGE, NUDGE_FURTHER, NUDGE_QUIET_MS, penTap, recordGeometry, toggleTap, zoomNow, type CanvasElement, type Geometry, type PointerFields } from './dom';
 import { isMenuKey, openMenuByKey, type LineMenuOpen, type MenuOpen } from './dom';
 import { cancelMove, moveWaiting, startMove, watchMove } from './dom';
 import { MOVE_WORDS } from './words';
@@ -636,15 +636,22 @@ describe('the command key\'s toggle (point 2; brief 122, ruling AH)', () => {
     }
   });
 
-  it('means nothing on nothing, on a line, on its "+", or on another route\'s point', () => {
-    const { store, route, other, a } = scene();
+  it('means nothing on nothing, on a line or on its "+"', () => {
+    const { store, route, a } = scene();
     store.select({ route: route.id, points: [a] });
     const line = route.lines[0]?.id ?? '';
     const plus = { x: 0.4, y: 0.4 };
     expect(toggleTap(store.getState(), tap(null, plus, COMMAND))).toBeNull();
     expect(toggleTap(store.getState(), tap({ kind: 'line', route: route.id, id: line }, plus, COMMAND))).toBeNull();
     expect(toggleTap(store.getState(), tap({ kind: 'line', route: route.id, id: line, plus }, plus, COMMAND))).toBeNull();
-    expect(toggleTap(store.getState(), on(other.id, other.points[0]?.id ?? ''))).toBeNull();
+  });
+
+  // CORE-07 stage 3: the owner's "The chosen route (Recommended)": another route's point chooses that route.
+  it('on another route\'s point chooses that route, that point alone selected', () => {
+    const { store, route, other, a } = scene();
+    const lone = other.points[0]?.id ?? '';
+    store.select({ route: route.id, points: [a] });
+    expect(toggleTap(store.getState(), on(other.id, lone))).toEqual({ route: other.id, points: [lone] });
   });
 
   for (const mac of [true, false]) {
@@ -862,22 +869,20 @@ describe('the Editing keys (point 7; brief 123, ruling AO)', () => {
     expect(store.getState().undo).toBeNull();
   });
 
-  it('Select all from a selection on another route moves it to the first route', () => {
-    const { store, route, other, a, b, c } = scene();
-    store.select({ route: other.id, points: [other.points[0]?.id ?? ''] });
+  it('Select all with nothing selected selects every point of the first route', () => {
+    const { store, route, a, b, c } = scene();
+    store.select(NOTHING_SELECTED);
     expect(selectAll(store, false)).toBe(true);
     expect(store.getState().selection).toEqual({ route: route.id, points: [a, b, c] });
   });
 
-  it('with nothing selected, or only another route’s point, Delete and Duplicate are not taken and nothing changes', () => {
-    const { store, other } = scene();
-    for (const selection of [NOTHING_SELECTED, { route: other.id, points: [other.points[0]?.id ?? ''] }]) {
-      store.select(selection);
-      const before = store.getState();
-      expect(editKey('deleteSelection', false, store, false)).toBe(false);
-      expect(editKey('duplicate', false, store, false)).toBe(false);
-      expect(store.getState()).toBe(before);
-    }
+  it('with nothing selected, Delete and Duplicate are not taken and nothing changes', () => {
+    const { store } = scene();
+    store.select(NOTHING_SELECTED);
+    const before = store.getState();
+    expect(editKey('deleteSelection', false, store, false)).toBe(false);
+    expect(editKey('duplicate', false, store, false)).toBe(false);
+    expect(store.getState()).toBe(before);
   });
 
   it('the route selected with none of its points: Delete and Duplicate are not taken', () => {
@@ -1109,10 +1114,8 @@ describe('the nudge (point 8; brief 125, rulings AX and AY)', () => {
   });
 
   it('is not taken, and changes nothing, with nothing selected on the route, while a drag is open, or when the store refuses to begin', () => {
-    const { store, route, other, a } = scene();
+    const { store, route, a } = scene();
     const before = store.getState();
-    expect(nudge(store, 'ArrowRight')).toBe(false);
-    store.select({ route: other.id, points: [other.points[0]?.id ?? ''] });
     expect(nudge(store, 'ArrowRight')).toBe(false);
     store.select({ route: route.id, points: [] });
     expect(nudge(store, 'ArrowRight')).toBe(false);
@@ -1952,5 +1955,133 @@ describe('a press while playing pauses and does nothing else (point 11; brief 14
     expect(moveWaiting()).toBe(false);
     expect(pauses()).toBe(0);
     expect(store.playback().playing).toBe(true);
+  });
+});
+
+// CORE-07 stage 3: the canvas works on the chosen route (the owner's "The chosen route (Recommended)", 21 Dec: "Clicking
+// another route's point chooses that route; the pen, Delete, Duplicate, Select all and the nudge act on it"). In
+// scene(), Route 1 is a → b with c, and Route 2 ("other") one stop at (0.4, 0.8).
+describe('the chosen route', () => {
+  const loneOf = (other: Route): string => other.points[0]?.id ?? '';
+  /** Route 2 chosen, `points` of it selected. */
+  const onOther = (points: 'none' | 'lone') => {
+    const made = scene();
+    made.store.select({ route: made.other.id, points: points === 'none' ? [] : [loneOf(made.other)] });
+    return made;
+  };
+
+  it('is the route the selection is on; with none chosen, or one gone, the first; with no route, none', () => {
+    const { store, route, other } = scene();
+    store.select(NOTHING_SELECTED);
+    expect(workedRoute(store.getState())?.id).toBe(route.id);
+    store.select({ route: other.id, points: [] });
+    expect(workedRoute(store.getState())?.id).toBe(other.id);
+    expect(workedRoute({ ...store.getState(), selection: { route: 'gone', points: [] } })?.id).toBe(route.id);
+    const { project } = store.getState();
+    expect(workedRoute({ project: { ...project, scene: { ...project.scene, routes: [] } }, selection: NOTHING_SELECTED })).toBeUndefined();
+  });
+
+  it('the pen draws on Route 2 when it is chosen with no point, and Route 1 is unchanged', () => {
+    const { store, route } = onOther('none');
+    const command = penTap(store.getState(), tap(null, { x: 0.3, y: 0.3 }));
+    expect(command).not.toBeNull();
+    if (command) expect(store.dispatch(command).ok).toBe(true);
+    expect(routeOf(store, 0)).toEqual(route);
+    expect(routeOf(store, 1).points.map(({ x, y }) => [x, y])).toEqual([[0.4, 0.8], [0.3, 0.3]]);
+    expect(routeOf(store, 1).lines).toHaveLength(0);
+  });
+
+  it('the pen standing on Route 2\'s stop joins the next point from it, on Route 2', () => {
+    const { store, route, other } = onOther('lone');
+    const command = penTap(store.getState(), tap(null, { x: 0.3, y: 0.3 }));
+    if (command) store.dispatch(command);
+    const after = routeOf(store, 1);
+    expect(routeOf(store, 0)).toEqual(route);
+    expect(after.lines.map(({ from, to }) => [from, to])).toEqual([[loneOf(other), after.points[1]?.id]]);
+    expect(store.getState().selection).toEqual({ route: other.id, points: [after.points[1]?.id] });
+  });
+
+  it('with nothing chosen the pen draws on Route 1, as before', () => {
+    const { store, other } = scene();
+    store.select(NOTHING_SELECTED);
+    const command = penTap(store.getState(), tap(null, { x: 0.3, y: 0.3 }));
+    if (command) store.dispatch(command);
+    expect(routeOf(store, 0).points).toHaveLength(4);
+    expect(routeOf(store, 1)).toEqual(other);
+  });
+
+  it('a plain tap on another route\'s point chooses that route, that point alone; the pen makes nothing of it', () => {
+    const { store, route, other, a } = scene();
+    store.select({ route: route.id, points: [a] });
+    const onLone = tap({ kind: 'point', route: other.id, id: loneOf(other) });
+    expect(chooseTap(store.getState(), onLone)).toEqual({ route: other.id, points: [loneOf(other)] });
+    expect(penTap(store.getState(), onLone)).toBeNull();
+    store.select(NOTHING_SELECTED);
+    expect(chooseTap(store.getState(), onLone)).toEqual({ route: other.id, points: [loneOf(other)] });
+    store.select({ route: other.id, points: [] });
+    expect(chooseTap(store.getState(), tap({ kind: 'point', route: route.id, id: a }))).toEqual({ route: route.id, points: [a] });
+  });
+
+  it('chooses nothing on the worked route\'s point, on nothing, on another route\'s line, or with a modifier held', () => {
+    const { store, route, other, a } = scene();
+    store.select({ route: route.id, points: [] });
+    const line = route.lines[0]?.id ?? '';
+    expect(chooseTap(store.getState(), tap({ kind: 'point', route: route.id, id: a }))).toBeNull();
+    expect(chooseTap(store.getState(), tap(null))).toBeNull();
+    store.select({ route: other.id, points: [] });
+    expect(chooseTap(store.getState(), tap({ kind: 'line', route: route.id, id: line }))).toBeNull();
+    for (const held of [{ ...NONE, alt: true }, { ...NONE, shift: true }, { ...NONE, meta: true }]) {
+      expect(chooseTap(store.getState(), tap({ kind: 'point', route: route.id, id: a }, undefined, held))).toBeNull();
+    }
+  });
+
+  it('on the page, a tap on Route 2\'s stop chooses Route 2 with no step, and the next tap draws on it', () => {
+    const both = (store: Store): Geometry => ({
+      ...drawnOf(store),
+      routes: [0, 1].map((index) => {
+        const route = routeOf(store, index);
+        return { route, timeline: composeTimeline(route, 1000 / 800), markerHalf: 30 };
+      }),
+    });
+    const { canvas, store, unbind, route, other, a } = bound(both);
+    store.select({ route: route.id, points: [a] });
+    const tapAt = (x: number, y: number) => {
+      canvas.fire('pointerdown', client(x, y));
+      canvas.fire('pointerup', client(x, y));
+    };
+    tapAt(0.4, 0.8);
+    expect(store.getState().selection).toEqual({ route: other.id, points: [loneOf(other)] });
+    expect(store.getState().undo).toBeNull();
+    // Off Route 1's line a → b, which runs through (0.3, 0.3).
+    tapAt(0.7, 0.3);
+    expect(routeOf(store, 0)).toEqual(route);
+    expect(routeOf(store, 1).points).toHaveLength(2);
+    expect(routeOf(store, 1).lines).toHaveLength(1);
+    unbind();
+  });
+
+  it('Delete, Duplicate, Select all and the nudge act on Route 2 when it is chosen, and Route 1 is unchanged', () => {
+    const { store, route, other } = onOther('lone');
+    expect(editKey('duplicate', false, store, false)).toBe(true);
+    expect(routeOf(store, 1).points).toHaveLength(2);
+    expect(editKey('selectAll', false, store, false)).toBe(true);
+    expect(store.getState().selection).toEqual({ route: other.id, points: routeOf(store, 1).points.map((point) => point.id) });
+    const before = routeOf(store, 1).points.map(({ x }) => x);
+    expect(editKey('nudge', false, store, false, 'ArrowLeft', 1)).toBe(true);
+    expect(endNudge()).toBe(true);
+    expect(routeOf(store, 1).points.map(({ x }) => x)).toEqual(before.map((x) => x - NUDGE));
+    expect(editKey('deleteSelection', false, store, false)).toBe(true);
+    expect(routeOf(store, 1).points).toHaveLength(0);
+    expect(routeOf(store, 0)).toEqual(route);
+  });
+
+  it('Route 2 chosen with no point: Select all selects its points, Delete and Duplicate are not taken', () => {
+    const { store, other } = onOther('none');
+    const before = store.getState();
+    expect(editKey('deleteSelection', false, store, false)).toBe(false);
+    expect(editKey('duplicate', false, store, false)).toBe(false);
+    expect(store.getState()).toBe(before);
+    expect(selectAll(store, false)).toBe(true);
+    expect(store.getState().selection).toEqual({ route: other.id, points: [loneOf(other)] });
   });
 });
