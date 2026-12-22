@@ -13,7 +13,10 @@ const ROUTE = group({
     id: id({ maxLength: 8, description: 'id' }),
     start: reference({ list: 'points', description: 'start' }),
     points: list({ of: POINT, max: 9, description: 'points' }),
-    width: optional({ of: number({ default: 2, min: 1, max: 9, description: 'width', unit: 'pixels' }), description: 'w' }),
+    width: optional({
+      of: number({ default: 2, min: 1, max: 9, description: 'width', unit: 'pixels' }),
+      description: 'w',
+    }),
     look: group({ of: { shown: boolean({ default: true, description: 'shown' }) }, description: 'look' }),
   },
   description: 'route',
@@ -54,5 +57,26 @@ describe('filled', () => {
     const points = isRecord(route) && Array.isArray(route.points) ? route.points : [];
     expect(0 in points).toBe(false);
     expect(points[1]).toEqual({ id: 'p', size: 4, look: { shown: true } });
+  });
+
+  it('fills a frozen value like any other, and changes nothing given', () => {
+    const given = Object.freeze({ id: 'r', points: Object.freeze([Object.freeze({ id: 'p' })]) });
+    expect(filled(ROUTE, given)).toEqual({
+      id: 'r',
+      points: [{ id: 'p', size: 4, look: { shown: true } }],
+      width: null,
+      look: { shown: true },
+    });
+    expect(given).toEqual({ id: 'r', points: [{ id: 'p' }] });
+  });
+
+  it('leaves a list longer than its declaration allows as it is, its items unfilled, for the check to refuse', () => {
+    const points = Array.from({ length: ROUTE.of.points.max + 1 }, () => ({ id: 'p' }));
+    const route = filled(ROUTE, { points });
+    expect(isRecord(route) && route.points).toBe(points);
+    const most = filled(ROUTE, { points: points.slice(1) });
+    const held: unknown = isRecord(most) ? most.points : undefined;
+    const first: unknown = Array.isArray(held) ? held[0] : undefined;
+    expect(first).toEqual({ id: 'p', size: 4, look: { shown: true } });
   });
 });

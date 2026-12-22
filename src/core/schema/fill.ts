@@ -14,12 +14,21 @@ function dataOf(value: object, key: string): { readonly value: unknown } | null 
   return descriptor !== undefined && 'value' in descriptor ? { value: descriptor.value } : null;
 }
 
-/** A copy of `value`, a list a list, with the same prototype and own properties, made without running a getter. */
+/**
+ * A copy of `value`, a list a list, with the same prototype and own properties, made without running a getter. Each
+ * property is copied open to change (a list's `length` aside), so a frozen value is filled like any other.
+ */
 function copyOf(value: object): object {
   const copy: object = Array.isArray(value) ? [] : {};
   const prototype: unknown = Object.getPrototypeOf(value);
   if (prototype === null || typeof prototype === 'object') Object.setPrototypeOf(copy, prototype);
-  return Object.defineProperties(copy, Object.getOwnPropertyDescriptors(value));
+  const descriptors: PropertyDescriptorMap = Object.getOwnPropertyDescriptors(value);
+  for (const [key, descriptor] of Object.entries(descriptors)) {
+    if (Array.isArray(value) && key === 'length') continue;
+    descriptor.configurable = true;
+    if ('value' in descriptor) descriptor.writable = true;
+  }
+  return Object.defineProperties(copy, descriptors);
 }
 
 function put(target: object, key: string, value: unknown): void {
@@ -29,7 +38,9 @@ function put(target: object, key: string, value: unknown): void {
 function fillField(field: Field, value: unknown): unknown {
   if (field.kind === 'group') return fillFields(field.of, value);
   if (field.kind === 'optional') return value === null ? null : fillField(field.of, value);
-  if (field.kind !== 'list' || !isList(value)) return value;
+  // A list longer than its declaration allows is left as it is, for the check to refuse by its count, before any of its
+  // items is filled (Codex round 1: 1,000 empty routes grew from 3,012 to 698,246 bytes before the 32-route refusal).
+  if (field.kind !== 'list' || !isList(value) || value.length > field.max) return value;
   const copy = copyOf(value);
   for (let i = 0; i < value.length; i += 1) {
     const read = dataOf(value, String(i));

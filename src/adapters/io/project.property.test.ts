@@ -371,7 +371,8 @@ describe('the route’s own marker picture and line colour at Open (CORE-13 stag
     expect(JSON.stringify(opened)).toContain('scene.routes[0].settings.markers.picture');
   });
 
-  it('a file of the build before stage 7, its markers without colourFrom and picture, opens with each at its default (CORE-21)', async () => {
+  // CORE-21: an earlier file opens, each field it lacks at its default.
+  it('a file from before stage 7, its markers lacking colourFrom and picture, opens at the defaults', async () => {
     // Stages 4 and 5 did not raise the format for fields added within it, so a file saved before them lacks a field the
     // declaration holds. Stages 4 and 5 refused it; since CORE-21 (the owner's card of 17 Dec 2026, "Yes, once Save
     // exists (Recommended)") Open gives it the declared default instead.

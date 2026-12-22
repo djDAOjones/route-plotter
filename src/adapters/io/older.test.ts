@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeHeader } from './fixtures';
 import { FORMAT_VERSION } from './format';
 import type { Project } from './format';
+import { ARCHIVE_LIMITS } from './limits';
 import { current } from './older';
 import { openProject } from './open';
 import type { Opened } from './open';
@@ -26,7 +27,11 @@ const OLDER: readonly { readonly file: string; readonly from: string }[] = [
   { file: 'v2-2a99e28', from: '2a99e28, 2 Dec: CORE-13 stage 5, each stop’s label its own look' },
 ];
 
-const OLDER_TEXT = import.meta.glob<string>('./older/*.project.json', { query: '?raw', import: 'default', eager: true });
+const OLDER_TEXT = import.meta.glob<string>('./older/*.project.json', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 const GOLDEN = '../../editor/shell/goldens/two-stops.project.json';
 const GOLDEN_TEXT = import.meta.glob<string>('../../editor/shell/goldens/two-stops.project.json', {
   query: '?raw',
@@ -130,7 +135,8 @@ describe('a file from an earlier preview', () => {
     expect(await open(without(golden(), ['app']))).toMatchObject({ ok: false });
     expect(await open(without(golden(), ['version']))).toMatchObject({ ok: false, refusal: { reason: 'invalid' } });
     for (const version of [0, -1, 1.5]) {
-      expect(await open({ ...golden(), version }), String(version)).toMatchObject({ ok: false, refusal: { reason: 'invalid' } });
+      const refused = { ok: false, refusal: { reason: 'invalid' } };
+      expect(await open({ ...golden(), version }), String(version)).toMatchObject(refused);
     }
   });
 });
@@ -155,4 +161,76 @@ describe('a file from a newer preview', () => {
       });
     }
   });
+});
+
+describe('a file from an earlier preview near the file’s limit', () => {
+  /** Stops whose labels are backslashes, written two bytes each: past 15 MB in 80 stops, each label in its limit. */
+  const STOPS = 80;
+  const LABEL = 100_000;
+
+  /** CORE-13 stage 5's file (Codex round 1 used stage 6's Save) with STOPS stops, lined one to the next. */
+  function near(extra: number): Json {
+    const file = older('v2-2a99e28');
+    const route = at(file, ['scene', 'routes', 0]);
+    const [stop, line] = [firstOf(route, 'points'), firstOf(route, 'lines')];
+    const ids = Array.from({ length: STOPS }, (_, i) => (i < 2 ? `golden-${String(i + 1)}` : `near-${String(i)}`));
+    // Each label in turn takes what is left, two bytes a backslash; an odd byte left is one plain letter.
+    let left = extra;
+    route.points = ids.map((id) => {
+      const slashes = Math.min(LABEL, Math.floor(left / 2));
+      left -= slashes * 2;
+      const letter = slashes < LABEL && left > 0 ? 'a' : '';
+      left -= letter.length;
+      return { ...stop, id, label: '\\'.repeat(slashes) + letter };
+    });
+    if (left !== 0) throw new Error(`${String(left)} bytes found no label`);
+    route.lines = ids.slice(1).map((to, i) => ({ ...line, id: `near-line-${String(i)}`, from: ids[i], to }));
+    return file;
+  }
+
+  /** The first item of the list at `key` in `json`. */
+  function firstOf(json: Json, key: string): Json {
+    const items: unknown = json[key];
+    const first: unknown = Array.isArray(items) ? items[0] : undefined;
+    if (!isHolder(first)) throw new Error(`no ${key}`);
+    return first;
+  }
+
+  const bytesOf = (json: unknown) => new TextEncoder().encode(JSON.stringify(json)).byteLength;
+
+  /** The file's own bytes, and what filling it adds once this preview saves it (Save's file, written.ts). */
+  async function measured(): Promise<{ readonly empty: number; readonly added: number }> {
+    const empty = bytesOf(near(0));
+    const saved = await saveProject(await opened(near(0)), decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    const zip = await JSZip.loadAsync(saved.bytes);
+    const json = await zip.file('project.json')?.async('uint8array');
+    return { empty, added: (json?.byteLength ?? 0) - empty };
+  }
+
+  it('opens, saves and opens again the same, when filled it just reaches the limit', async () => {
+    const { empty, added } = await measured();
+    expect(added).toBeGreaterThan(0);
+    const file = near(ARCHIVE_LIMITS.projectJsonBytes - added - empty);
+    expect(bytesOf(file)).toBe(ARCHIVE_LIMITS.projectJsonBytes - added);
+    const first = await opened(file);
+    const saved = await saveProject(first, decodeHeader);
+    if (!saved.ok) throw new Error(saved.refusal.message);
+    expect(await openProject(saved.bytes, decodeHeader)).toEqual({ ok: true, project: first });
+  }, 60_000);
+
+  it('is refused in its own words when filled it would pass the limit, never opened unsaveable', async () => {
+    const { empty, added } = await measured();
+    const file = near(ARCHIVE_LIMITS.projectJsonBytes - added - empty + 1);
+    expect(bytesOf(file)).toBeLessThanOrEqual(ARCHIVE_LIMITS.projectJsonBytes);
+    expect(await open(file)).toEqual({
+      ok: false,
+      refusal: {
+        reason: 'too-large',
+        message:
+          'This file is too large to open: as this preview would save it, its routes and settings need 16 MB, and ' +
+          'a file holds at most 15 MB. Choose a smaller project. Nothing was opened.',
+      },
+    });
+  }, 60_000);
 });

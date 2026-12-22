@@ -42,7 +42,7 @@ Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-21.A1, CORE-21.A2, CORE-21.A3, CORE-21.A4, CORE-21.A5
 
-## 2026-12-21 — CORE-21 — Earlier previews' files open, anything missing at its default
+## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
 **Decision:** Open takes a v4 file of save format 1 up to this preview's,
 each scene field it lacks at its declared default, through the schema's own
 `filled`; anything else wrong is refused as before. A newer format is refused,
@@ -51,17 +51,31 @@ PLAN-7 and D82, under which a preview opened its own format only.
 The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
 list of fields; a value outside its range, a missing id or reference, and a
 file lacking its mark (`app`, `format`, `version`) are refused; the images
-are never filled.
+are never filled. A file Save would refuse once filled is refused by Open, in
+its too-large words, so a file opened can always be saved.
 **Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
 exists, later previews open older files and fill anything missing with its
 default": "Yes, once Save exists (Recommended)". Filling through the
 declarations keeps the check the one judge, so a field declared later is
 filled with no change to Open. Seven fixtures, the journeys' golden as Save
 wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
-open equal to today's golden, and open, save, open is stable. Abstraction plan
-§16.1 for `filled`: one caller now (older.ts), and the schema is its home since
-it walks declarations as `check` and `defaultsOf` do. Each test was seen red on
-the old Open; six planted faults are each caught (sub-chat 306's PROBE-306).
+open equal to today's golden, and open, save, open is stable. The abstraction
+plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
+field's default where a value lacks it, the one `defaultOf` gives a new entity;
+(2) one reason to change, what a declaration holds; (3) its contract is its doc
+comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
+nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
+tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
+cohesion with the schema, as fill.ts's header says; (8) duplication is not
+safer, as a second list would drift from the declarations; (9) one function
+over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
+test was seen red on the old Open; six planted faults are each caught
+(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
+under 15 MB opened and, filled, could not be saved; Open now measures the
+project as Save writes it (written.ts) and refuses past Save's limits. A file
+an app build wrote that this preview opened before needs no filling, so it is
+saved to the same bytes and opens as before. Filling also skips a list past its
+count, and copies a frozen value.
 Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
 below were written inline here until then and are restated, unchanged, one to
 a field.
@@ -80,7 +94,14 @@ open
 **Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
 `newer-preview`, read by io alone, so no page code changes — undo: keep the old
 name
-**Supersedes:** none
+**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
+by Open in its too-large words, saying as this preview would save it — undo:
+open it, and let Save say why it cannot save it
+Digest rules applied: Nielsen's error wording (each refusal says what happened,
+why and what to do), JSDoc on each export, house conventions (120 characters
+for code, 80 for Markdown).
+**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
+with what Phase 6 taught written into each item
 **Deferred:** none
 
 ## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
