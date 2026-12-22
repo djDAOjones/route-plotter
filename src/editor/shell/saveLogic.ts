@@ -17,7 +17,7 @@
 // 4. A throw from `saveProject` or from the download is caught and never escapes: it is held as a refusal of io's own
 //    kind (`reason: 'unsafe'`) in io's own words (`WORDS.savedUnsafe`), so there is one rule for what an author reads,
 //    followed by what to do next (`SAVE_WORDS.again`; Codex round 1, the house's rule that an error message says what
-//    happened and what to do next, UI-STANDARDS.md). A download that threw marks nothing.
+//    happened and what to do next). A download that threw marks nothing.
 // 5. A file io made is handed to `download(bytes, name)` once, its name `saveName(now())` read at the ask (CORE-07.A5:
 //    `route-project-YYYY-MM-DD-HHMMSS.zip` in local time, v3's `route-project-YYYY-MM-DD.zip` with the time added,
 //    so each save is a new dated file). Then `store.saved(project)` marks the project of point 2 as in a file.
