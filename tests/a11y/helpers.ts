@@ -66,7 +66,7 @@ export const test = base.extend<{ a11yBrowser: void }>({
 });
 export { expect };
 
-export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; cuesRoot?: string; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
+export type State = { name?: string; path: string; setAside?: { selector: string; reason: string; count: number; measure?: (a: { page: Page }) => Promise<{ mark: string; ratio: number }[]> }[]; setup?: (a: { page: Page }) => Promise<void>; snapshot?: string; snapshotRoot?: string; cuesRoot?: string; orientationsApart?: boolean; interactions?: { name: string; run: (a: { page: Page }) => Promise<void>; snapshot?: string }[]; keeps?: { content?: string[]; cues?: string[]; functions?: { name: string; run: (a: { page: Page }) => Promise<boolean> }[] } };
 export async function open(page: Page, state: State) {
   await page.goto(state.path);
   if (state.setup) await state.setup({ page });

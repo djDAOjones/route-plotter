@@ -3873,6 +3873,9 @@ const PROJECT = {
       // everything it looked at before the route panel was mounted, the page but the route panel's sections; those are
       // measured in the route-panel-* states, each opening a light state.
       cuesRoot: ROUTE_ELSEWHERE,
+      // GATE-08.1: the orientation test opens this slow state six times in each orientation, about 27 s each and near
+      // the 60 s a test has when both are in one, so portrait and landscape are each a test of their own.
+      orientationsApart: true,
       setup: async ({ page }) => {
         await settled({ page });
         if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
