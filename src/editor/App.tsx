@@ -14,6 +14,10 @@
 // goes to "Open project" (the notice is gone, and focus must not fall to the page's body), as Help returns focus to its
 // opener.
 // Cmd or Ctrl+O (D207) presses "Open project" itself, so the key and the button open the one chooser and cannot differ.
+// CORE-07 stage 2 (the owner's "Yes, after Choose picture (Recommended)", 2026-12-17): "Save project" (SaveButton)
+// after Open in the header, with the preview's notice (SAVE_NOTICE) beside it, and its notice (SaveNotice: the busy
+// line, or a refusal's alert) after Open's, both drawn from the session's one saver; the refusal's Close puts focus on
+// "Save project". Cmd or Ctrl+S saves through the same saver, as the button does.
 // Stage 6, the preview (brief 84): the canvas (Preview) in the frame's `preview` slot, on the session's one inputs and
 // drawer.
 // CORE-06 (D209, the owner's "Remove and enlarge"): the paragraph that stood above the preview ("Version 4 is being
@@ -55,6 +59,7 @@ import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
 import { listenForKeys, MAC } from './shell/keydown';
 import { OpenButton, OpenNotice, type OpenProps } from './shell/Open';
+import { SAVE_ID, SaveButton, SaveNotice, type SaveProps } from './shell/Save';
 import { PlayBar } from './shell/PlayBar';
 import { Preview } from './shell/Preview';
 import { holdRegion, pageSession } from './shell/session';
@@ -81,6 +86,18 @@ const noticeOpener: OpenProps['opener'] = {
   dismiss: () => {
     document.getElementById('open-project')?.focus();
     pageSession().opener.dismiss();
+  },
+};
+
+/** CORE-07 stage 2: the notice's saver: the session's, but Close also puts focus on "Save project" before the notice
+ *  goes, as Open's does on its own button. */
+const noticeSaver: SaveProps['saver'] = {
+  read: () => pageSession().saver.read(),
+  subscribe: (listener) => pageSession().saver.subscribe(listener),
+  save: () => pageSession().saver.save(),
+  dismiss: () => {
+    document.getElementById(SAVE_ID)?.focus();
+    pageSession().saver.dismiss();
   },
 };
 
@@ -131,15 +148,24 @@ export function App() {
         () => {
           document.getElementById('open-project')?.click();
         },
+        () => {
+          void pageSession().saver.save();
+        },
       ),
     [],
   );
   return (
     <Frame
-      open={<OpenButton opener={pageSession().opener} />}
+      open={
+        <>
+          <OpenButton opener={pageSession().opener} />
+          <SaveButton saver={pageSession().saver} />
+        </>
+      }
       notice={
         <>
           <OpenNotice opener={noticeOpener} />
+          <SaveNotice saver={noticeSaver} />
           <AutosaveNotice autosave={autosave} />
           <RecoveryOffer offer={offer} fallback={openProject} />
         </>

@@ -113,8 +113,10 @@ export const OPEN_WORDS = Object.freeze({
   error: 'Error',
   /** D276 (a): the question's title, before a chosen project replaces a changed route (the page's dialog, 145). */
   replaceTitle: 'Replace your route?',
-  /** D276 (a): the question's text, naming the file. */
-  replaceText: (name: string) => `Replace your route with ${name}? What you have drawn is not saved and will be lost.`,
+  /** D276 (a): the question's text, naming the file; since CORE-07 stage 2 it names the way to keep the route. */
+  replaceText: (name: string) =>
+    `Replace your route with ${name}? What you have drawn is not saved and will be lost. To keep it, choose Keep my ` +
+    'route, then Save project.',
   /** D276 (a): the button that replaces the route. */
   replace: 'Replace',
   /** D276 (a): the button that keeps it (focused first; Escape is the same, the page's). */

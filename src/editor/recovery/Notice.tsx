@@ -8,9 +8,8 @@
 // 2. With one it draws Carbon's `InlineNotification`, kind "error", as Open's refusal is (Open.tsx point 5): changes
 //    the user made are at risk, not a passing note. Its title says what happened, "Changes not kept in the browser";
 //    its text is the problem's own words exactly as autosave holds them. `failed(...)` says what next; `notKept(...)`
-//    does not, and stands for the page's life: v4 has no Save to file yet, the next step it should name once it exists
-//    (noticeLogic.ts point 4). Its icon is named "Error" (ours, as Open's), said before the title. All its words are
-//    `NOTICE_WORDS` (noticeLogic.ts).
+//    names Save project (CORE-07 stage 2) and stands for the page's life (noticeLogic.ts point 4). Its icon is named
+//    "Error" (ours, as Open's), said before the title. All its words are `NOTICE_WORDS` (noticeLogic.ts).
 // 3. It offers no close button (`hideCloseButton`). The problem stands until autosave clears it (a write that lands),
 //    and closing it would hide that the changes are still not kept, with nothing to bring it back; so there is no
 //    target of its own to size, and nothing in it takes focus.

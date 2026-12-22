@@ -32,9 +32,14 @@ describe('the kind of file', () => {
     expect(classify({ coordVersion: 9, format: 'v4' })).toBeNull();
   });
 
-  it('refuses an older and a newer v4 version alike, with the version found', () => {
-    for (const version of [0, FORMAT_VERSION + 1, 1.5]) {
-      expect(classify(file({ version }))).toMatchObject({ reason: 'other-preview', version: String(version) });
+  it('refuses a newer v4 version, with the version found, and sends an older one on (CORE-21)', () => {
+    for (const version of [FORMAT_VERSION + 1, FORMAT_VERSION + 9]) {
+      expect(classify(file({ version }))).toMatchObject({ reason: 'newer-preview', version: String(version) });
+    }
+    for (let version = 1; version <= FORMAT_VERSION; version += 1) expect(classify(file({ version }))).toBeNull();
+    for (const version of [0, -1, 1.5]) {
+      expect(classify(file({ version })), String(version)).toBeNull();
+      expect(judge(file({ version })).ok, String(version)).toBe(false);
     }
   });
 

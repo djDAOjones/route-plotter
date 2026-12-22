@@ -22,18 +22,23 @@
 //    undo of typed text stays the field's). A focused button, link or menu item keeps Space and Enter, and a menu item
 //    also the arrows, Home and End (ARIA's menus and list boxes move with them); a slider keeps the arrows, Home,
 //    End, Page Up and Page Down. Every other key still runs from those places, since a browser leaves focus on a
-//    button after a click (DEF-13). While a dialog is open, nothing behind it runs, `?` included. One entry apart,
-//    Open project (Cmd or Ctrl+O, D207): the chord is the editor's wherever it is pressed and is always taken, so the
-//    browser's own "Open File" never opens over the editor; it opens the chooser from anywhere, a typing field
-//    included (a chord types nothing), except while a dialog is open, where it is taken and runs nothing. A held
-//    chord's repeat runs nothing (point 5).
+//    button after a click (DEF-13). While a dialog is open, nothing behind it runs, `?` included. Two entries apart,
+//    Open project (Cmd or Ctrl+O, D207) and Save project (Cmd or Ctrl+S, CORE-07 stage 2): each chord is the editor's
+//    wherever it is pressed and is always taken, so the browser's own "Open File" and "Save Page" never open over the
+//    editor; each runs from anywhere, a typing field included (a chord types nothing), except while a dialog is open,
+//    where it is taken and runs nothing. A held chord's repeat runs nothing (point 5).
 // 3. A Playback action calls the editor's transport's function of the same name; Undo and Redo call the store's; Help
-//    (`?`) calls what the page hands in to open help, and Open project what it hands in to open the file chooser. A refusal changes nothing (the store's and the transport's own
-//    rule) and still counts as taken: the key was the editor's.
+//    (`?`) calls what the page hands in to open help, Open project what it hands in to open the file chooser, and
+//    Save project what it hands in to save. A refusal changes nothing (the store's and the transport's own rule) and
+//    still counts as taken: the key was the editor's. Before Save project runs, the page's `enterDraft` is
+//    called once (CORE-07 stage 2, Codex round 1's blocker 2): text typed in the focused number field is entered, as
+//    Enter would, so the file saved meets the value shown (kit/draft.ts). Open project calls it never: text typed and
+//    not entered is given up when another project is opened under the field, the owner's answer to FINDING-269,
+//    "Drop it on open (Recommended)", so Open asks only if the project was already unsaved.
 // 4. With single-key shortcuts off (D183, WCAG 2.2's 2.1.4), a key that is one printable character other than Space,
 //    matched by an entry that asks for no command key, is never taken: `j`, `k`, `l`, `,`, `.`, `<`, `>` and `?` do
 //    nothing (Help's own button, coming with its dialog, will not be held off), while Space, Home, End and the command
-//    chords (Open project, Undo, Redo) work. It is decided from the press and the
+//    chords (Open project, Save project, Undo, Redo) work. It is decided from the press and the
 //    entry it matched, not from a second list of keys.
 // 5. A held key (`repeat`, D189) runs its action once: a repeated press runs nothing but is still taken wherever its
 //    entry would have run (so a held Space does not scroll the page behind), except an entry marked `repeats`, Undo
@@ -101,13 +106,20 @@ export interface KeyDispatch {
   readonly place: PressPlace;
   /** Whether keys of one printable character are shortcuts (D183); the page holds them off until their switch. */
   readonly singleKeys: boolean;
-  readonly store: Pick<Store, Exclude<ActionIn<'General'>, 'help' | 'openProject' | 'escape'>>;
+  readonly store: Pick<Store, Exclude<ActionIn<'General'>, 'help' | 'openProject' | 'saveProject' | 'escape'>>;
   readonly transport: Pick<EditorTransport, ActionIn<'Playback'>>;
   /** Opens Help: the page's, handed in. */
   readonly openHelp: () => void;
   /** Opens the file chooser for a project: the Open button's own, handed in by the page. */
   readonly openProject: () => void;
-  /** Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or cleared the selection. */
+  /** Saves the project to a new file: the session's saver, as "Save project" presses it, handed in by the page. */
+  readonly saveProject: () => void;
+  /** Enters the focused number field's typed text (kit/draft.ts), before Save project reads the store; never Open. */
+  readonly enterDraft: () => void;
+  /**
+   * Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or cleared the
+   * selection.
+   */
   readonly escape: () => boolean;
   /**
    * The Editing entries' one path, the page's, handed in (brief 123, ruling AN): true when there was something to act
@@ -148,9 +160,11 @@ export function dispatchKey(dispatch: KeyDispatch): boolean {
 }
 
 /** Points 1 to 7 for the action `press` means. */
-function run({ press, place, singleKeys, store, transport, openHelp, openProject, escape, edit }: KeyDispatch, action: ActionId | null): boolean {
-  // Open project's chord is the editor's everywhere (point 2): taken in a dialog, where it runs nothing.
-  const everywhere = action === 'openProject';
+function run(dispatch: KeyDispatch, action: ActionId | null): boolean {
+  const { press, place, singleKeys, store, transport, openHelp, openProject, saveProject, enterDraft, escape, edit } =
+    dispatch;
+  // Open and Save project's chords are the editor's everywhere (point 2): taken in a dialog, where they run nothing.
+  const everywhere = action === 'openProject' || action === 'saveProject';
   if (place.dialogOpen) return everywhere;
   if (!everywhere && (place.typing || KEPT[place.focus].includes(press.key))) return false;
   const entry = KEYS.find((candidate) => candidate.action === action);
@@ -164,6 +178,10 @@ function run({ press, place, singleKeys, store, transport, openHelp, openProject
   if (press.repeat && !entry.repeats) return true;
   if (entry.action === 'help') openHelp();
   else if (entry.action === 'openProject') openProject();
+  else if (entry.action === 'saveProject') {
+    enterDraft();
+    saveProject();
+  }
   else if (entry.group === 'Playback') transport[entry.action]();
   else store[entry.action]();
   return true;

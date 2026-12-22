@@ -683,3 +683,95 @@ describe('an Open as changed: a restored project, which no file holds (CORE-09.A
     expect(heard).not.toHaveBeenCalled();
   });
 });
+
+describe('saved: a project saved to file becomes the baseline (CORE-07 stage 2)', () => {
+  it('a save marks the project saved; a step changes it; Undo past it reads changed; Redo back reads saved', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    const first = store.getState().project;
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    const pressed = store.getState().project;
+    expect(store.saved(pressed)).toBe(true);
+    expect(store.changed()).toBe(false);
+    store.dispatch(movePoint(route, a, { x: 0.5, y: 0.5 }));
+    expect(store.changed()).toBe(true);
+    store.undo();
+    expect(store.changed()).toBe(false);
+    store.undo();
+    expect(store.getState().project).toBe(first);
+    expect(store.changed()).toBe(true);
+    store.redo();
+    expect(store.changed()).toBe(false);
+  });
+
+  it('an edit made while the save is under way stays changed: the saved bytes are of the project at the press', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    const pressed = store.getState().project;
+    store.dispatch(movePoint(route, a, { x: 0.6, y: 0.6 }));
+    expect(store.saved(pressed)).toBe(true);
+    expect(store.changed()).toBe(true);
+    store.undo();
+    expect(store.changed()).toBe(false);
+  });
+
+  it('a gesture open at the save reads by what it found, as `changed` always has', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    const begun = store.begin('Move point');
+    if (!begun.ok) throw new Error('not begun');
+    begun.gesture.apply(movePoint(route, a, { x: 0.9, y: 0.9 }));
+    expect(store.saved(store.getState().project)).toBe(true);
+    // The press took what was drawn mid-gesture; the gesture had found the step before it.
+    expect(store.changed()).toBe(true);
+    begun.gesture.commit();
+    expect(store.changed()).toBe(false);
+  });
+
+  it('a project an Open has since replaced is never made the baseline: nothing changes and nothing is heard', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    const pressed = store.getState().project;
+    store.open(twoStops().project, { changed: true });
+    const heard = vi.fn();
+    store.heed(heard);
+    expect(store.saved(pressed)).toBe(false);
+    expect(store.changed()).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('a restored project, once saved, is no longer restored: it reads unchanged (CORE-09.A7)', () => {
+    const store = storeOf(twoStops().project);
+    store.open(twoStops().project, { changed: true });
+    expect(store.changed()).toBe(true);
+    expect(store.saved(store.getState().project)).toBe(true);
+    expect(store.changed()).toBe(false);
+  });
+
+  it('those that heed hear the save, with whether the project held still differs from what was saved', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    const heard: unknown[] = [];
+    store.heed((told) => heard.push(told.kind === 'saved' ? { kind: told.kind, changed: told.changed } : told.kind));
+    const pressed = store.getState().project;
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    store.saved(pressed);
+    store.saved(store.getState().project);
+    expect(heard).toEqual(['commit', { kind: 'saved', changed: true }, { kind: 'saved', changed: false }]);
+  });
+
+  it('a save tells no subscriber and makes no step: Undo and Redo are as they were', () => {
+    const { project, route, a } = twoStops();
+    const store = storeOf(project);
+    store.dispatch(movePoint(route, a, { x: 0.3, y: 0.4 }));
+    const before = store.getState();
+    const told = vi.fn();
+    store.subscribe(told);
+    store.saved(before.project);
+    expect(store.getState()).toBe(before);
+    expect(told).not.toHaveBeenCalled();
+  });
+});

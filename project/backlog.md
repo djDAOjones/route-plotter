@@ -59,6 +59,7 @@
 
 - [~] CORE-19 — The six untrue controls and the sliders' number — since 2026-12-17 — (from: CORE-12, 2026-12-17)
 - [~] CORE-20 — Choose image: start from your own map — since 2026-12-21 — (from: CORE-19, 2026-12-17)
+- [~] CORE-21 — Older files open, anything missing at its default — since 2026-12-21 — (from: PLAN-7, 2026-12-17)
 - [~] CORE-07 — The scene outline — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] CORE-08 — Video export: the core works end to end — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] CORE-10 — HTML export and the exported player — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
