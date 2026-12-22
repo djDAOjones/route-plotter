@@ -17,11 +17,16 @@
 //    25, 50 and 75 (v3's VIDEO_EXPORT.SPOKEN_PROGRESS), each at most once, a jump said at the highest mark passed, as
 //    v3's exporting.js did. Each is said under the export's own key, and what of it still waits is withdrawn (when a
 //    `withdraw` is handed in) before the ending is said, so no progress is read after the end.
-// 5. A size rounded down to even (the job's `onRounded`) is said, and its words are held with the running export and
-//    shown with its end.
+// 5. A size rounded down to even (the job's `onRounded`) is said, marked essential, and its words are held with the
+//    running export and shown with its end. The author did not ask for the change, and edits said straight after it
+//    would push a routine message out of the queue unheard (WCAG 4.1.3). It is said under a key of its own, so a
+//    refusal takes back a notice still waiting: with no video made, "The video is..." heard after the refusal's alert
+//    would be untrue. A copy another export's notice merged into stays (announce.ts).
 // 6. `cancel()` aborts the export running (and does nothing otherwise); its answer `cancelled` is said
-//    ("Video export cancelled", v3's) and held. A job's failure stands though Cancel came after it (exportJob.ts,
-//    point 7).
+//    ("Video export cancelled", v3's), marked essential for point 5's reason, and held. A job's failure stands though
+//    Cancel came after it (exportJob.ts, point 7). An earlier "cancelled" still waiting is withdrawn first: the queue
+//    would merge this one into it, ahead of this export's "Starting...", which would then be the last thing heard with
+//    nothing running. So one export's messages are heard in the order they happened: start, size, progress, end.
 // 7. `done`: the bytes are handed to `download` once, with the file's type and v3's name
 //    (`route-animation-<ISO time, : and . as ->`, its first 19 characters, then `.mp4` or `.webm`;
 //    v3/src/services/VideoExporter.js:526); the end is said with the name, marked essential, and held: the
@@ -153,6 +158,9 @@ function whatOf(error: unknown): string {
 const reportLine = ({ routeId, featureId, reason }: FrameReport): string =>
   `${featureId}${routeId === null ? '' : ` (route ${routeId})`}: ${reason}`;
 
+/** The key "Video export cancelled" is said under (point 6). */
+const CANCELLED = Symbol('an export’s cancel');
+
 const IDLE: ExportStatus = Object.freeze({ kind: 'idle' });
 
 /** Export video's rule over the job: one export at a time, its progress told, its ending held in words. */
@@ -186,6 +194,14 @@ export function createExporter({
     }
   };
 
+  const takeBack = (key: unknown): void => {
+    try {
+      withdraw?.(key);
+    } catch {
+      // dropped, as `announce`'s
+    }
+  };
+
   const refuse = (words: string): void => {
     hold({ status: Object.freeze({ kind: 'refused', words }) });
   };
@@ -203,6 +219,7 @@ export function createExporter({
     running = mine;
     const label = FORMAT_LABELS[asked];
     const key = Symbol('this export’s progress');
+    const sizeKey = Symbol('this export’s size notice');
     let spoken = 0;
     let rounded: string | null = null;
     const reports = new Set<string>();
@@ -236,7 +253,7 @@ export function createExporter({
           rounded = rounding.words;
           const status = state.status;
           hold({ status: runningAt(status.kind === 'running' ? status.percent : 0) });
-          say(rounding.words);
+          say(rounding.words, 'polite', { essential: true, key: sizeKey });
         },
         onReports: (_frameIndex, frameReports) => {
           for (const each of frameReports) reports.add(reportLine(each));
@@ -246,11 +263,7 @@ export function createExporter({
       answer = { kind: 'failed', error }; // the job never rejects; a stand-in might
     }
     running = null;
-    try {
-      withdraw?.(key);
-    } catch {
-      // dropped, as `announce`'s
-    }
+    takeBack(key);
     if (reports.size > 0) {
       try {
         report?.(new Error(`The video could not draw: ${[...reports].join('; ')}`));
@@ -261,11 +274,13 @@ export function createExporter({
 
     if (answer.kind === 'cancelled') {
       hold({ status: Object.freeze({ kind: 'cancelled', words: EXPORTER_WORDS.cancelled }) });
-      say(EXPORTER_WORDS.cancelled);
+      takeBack(CANCELLED);
+      say(EXPORTER_WORDS.cancelled, 'polite', { essential: true, key: CANCELLED });
       return;
     }
     if (answer.kind === 'failed') {
       const { error } = answer;
+      takeBack(sizeKey);
       refuse(error instanceof ExportRefusal ? error.message : EXPORTER_WORDS.failed(whatOf(error)));
       return;
     }
@@ -273,6 +288,7 @@ export function createExporter({
     try {
       download(answer.bytes, answer.mimeType, name);
     } catch (error) {
+      takeBack(sizeKey);
       refuse(EXPORTER_WORDS.notDownloaded(whatOf(error)));
       return;
     }

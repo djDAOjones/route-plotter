@@ -211,3 +211,21 @@ drawn and encoded at 1920 by 1080.
   imports the video's as `downloadVideo`, since Save's always makes a zip and
   would typecheck in its place; export-a-video, which reads the downloaded
   file's name and plays it, fails if they are swapped.
+- 2026-12-22 — Codex gpt-6-astra, round 1 on stage 3 (#282), revise, Floor: no:
+  "Cancellation and size-rounding notices can disappear unheard." Both are now
+  essential in the announcement queue, as the end is (the decision entry of this
+  date, CORE-08.A21); the unit tests use the real queue, and the journey
+  export-notices-past-edits edits straight after each. Of its 19 named limits,
+  nine are in wish CORE-08.2 already. The other ten, in wish CORE-08.3: Escape
+  "bypasses the composing-key and already-prevented-event guards used by the
+  shell"; "cancellation coinciding with rejection of the final candidate returns
+  “no encoder”"; "seeking resolves successfully on timeout, so frame comparisons
+  can use stale frames"; "comparing two exports establishes repeatability, but
+  does not establish correct animation"; "no completed Chrome MP4 playback result
+  is recorded"; the `announce.ts` change, comments only, "falls outside criterion
+  5’s permitted source paths" (this mend changes that comment again); "the
+  abstraction justification does not answer all eleven questions required by
+  §16.1"; `ExportVideoProps` "lacks its own purpose doc comment despite the
+  recorded “every export” claim"; "new lines exceed the adopted code and Markdown
+  length limits"; "the new “page’s one download” statement overlooks Save
+  project’s download fallback".

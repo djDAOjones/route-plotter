@@ -48,6 +48,32 @@ const done = (mimeType = 'video/mp4'): Extract<ExportAnswer, { kind: 'done' }> =
   kind: 'done', bytes: new Uint8Array([1, 2, 3]), mimeType, frames: 3, size: { width: 2, height: 2 }, rounded: null,
 });
 
+const FROM = { width: 1921, height: 1081 };
+const TO = { width: 1920, height: 1080 };
+/** A size rounded down, as the job tells it. */
+const ROUNDING = { from: FROM, to: TO, words: EXPORT_WORDS.rounded(FROM, TO) };
+
+/** The page's own queue (announce.ts) over a region that keeps what it shows, its holds let go by hand. */
+function realQueue() {
+  const heard: string[] = [];
+  const region = {
+    setAttribute: () => undefined,
+    get textContent() { return heard.at(-1) ?? ''; },
+    set textContent(text: string | null) { if (text) heard.push(text); },
+  };
+  const holds: (() => void)[] = [];
+  const queue = createAnnouncementQueue(region, (callback) => holds.push(callback));
+  /** Four edits said at once: one more than the routine messages the queue lets wait. */
+  const edit = () => {
+    const edits = ['Point added', 'Point moved', 'Label shown', 'Line hidden'];
+    expect(edits.length).toBeGreaterThan(MAX_WAITING);
+    for (const words of edits) queue.announce(words);
+  };
+  const drain = () => { while (holds.length > 0) holds.shift()?.(); };
+  const times = (words: string) => heard.filter((each) => each === words).length;
+  return { queue, heard, edit, drain, times };
+}
+
 /** Lets the exporter read the job's answer. */
 const settle = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
 
@@ -171,23 +197,99 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
   });
 
   it('7. the end is heard on the real queue, however many edits are said straight after it (4.1.3)', async () => {
-    const heard: string[] = [];
-    const region = {
-      setAttribute: () => undefined,
-      get textContent() { return heard.at(-1) ?? ''; },
-      set textContent(text: string | null) { if (text) heard.push(text); },
-    };
-    const holds: (() => void)[] = [];
-    const queue = createAnnouncementQueue(region, (callback) => holds.push(callback));
+    const { queue, heard, edit, drain } = realQueue();
     const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
     const started = exporter.start('mp4');
     job.last().end(done());
     await started; // the start still holds the region, so the end waits its turn
-    const edits = ['Point added', 'Point moved', 'Label shown', 'Line hidden'];
-    expect(edits.length).toBeGreaterThan(MAX_WAITING);
-    for (const words of edits) queue.announce(words);
-    while (holds.length > 0) holds.shift()?.();
+    edit();
+    drain();
     expect(heard).toContain('Video export complete: route-animation-2026-12-21T14-05-09.mp4 downloaded.');
+  });
+
+  it('5. the size notice is heard once on the real queue, another message showing and edits after it', async () => {
+    const { queue, heard, edit, drain, times } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    queue.announce('Route moved'); // it holds the region, so all that follows waits
+    const started = exporter.start('mp4');
+    job.last().request.onRounded?.(ROUNDING);
+    edit();
+    drain();
+    expect(times(ROUNDING.words)).toBe(1);
+    job.last().end({ ...done(), rounded: ROUNDING });
+    await started;
+    drain();
+    expect(times(ROUNDING.words)).toBe(1);
+    expect(heard.at(-1)).toMatch(/^Video export complete: /);
+  });
+
+  it('6. the cancel is heard once on the real queue, another message showing and edits after it', async () => {
+    const { queue, edit, drain, times } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    queue.announce('Route moved');
+    const started = exporter.start('mp4');
+    exporter.cancel();
+    job.last().end({ kind: 'cancelled' });
+    await started;
+    edit();
+    drain();
+    expect(times(EXPORTER_WORDS.cancelled)).toBe(1);
+  });
+
+  it('5 to 7. the size notice and the ending, both waiting, are heard in that order, once each', async () => {
+    const endings: [ExportAnswer, RegExp][] = [
+      [{ kind: 'cancelled' }, /^Video export cancelled$/],
+      [{ ...done(), rounded: ROUNDING }, /^Video export complete: /],
+    ];
+    for (const [answer, words] of endings) {
+      const { queue, heard, edit, drain, times } = realQueue();
+      const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+      queue.announce('Route moved');
+      const started = exporter.start('mp4');
+      job.last().request.onRounded?.(ROUNDING);
+      job.last().request.onProgress?.(25);
+      job.last().end(answer);
+      await started;
+      edit();
+      drain();
+      expect(times(ROUNDING.words)).toBe(1);
+      const ends = heard.filter((each) => words.test(each));
+      expect(ends).toHaveLength(1);
+      expect(heard.indexOf(ROUNDING.words)).toBeLessThan(heard.indexOf(ends[0] ?? ''));
+      expect(heard).not.toContain('Exporting MP4 25%');
+    }
+  });
+
+  it('6. a second cancel while the first’s words wait is said once, after the second start', async () => {
+    const { queue, heard, drain, times } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    queue.announce('Route moved');
+    for (const format of ['mp4', 'webm'] as const) {
+      const started = exporter.start(format);
+      job.last().end({ kind: 'cancelled' });
+      await started;
+    }
+    drain();
+    expect(times(EXPORTER_WORDS.cancelled)).toBe(1);
+    expect(heard.at(-1)).toBe(EXPORTER_WORDS.cancelled); // never “Starting…” last, with nothing running
+  });
+
+  it('8. a refusal takes back its own size notice still waiting, never one a finished video shares', async () => {
+    const refused: ExportAnswer = { kind: 'failed', error: new ExportRefusal(VIDEO_WORDS.noEncoder('MP4')) };
+    for (const finishedFirst of [false, true]) {
+      const { queue, drain, times } = realQueue();
+      const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+      queue.announce('Route moved');
+      for (const answer of finishedFirst ? [{ ...done(), rounded: ROUNDING }, refused] : [refused]) {
+        const started = exporter.start('mp4');
+        job.last().request.onRounded?.(ROUNDING);
+        job.last().end(answer);
+        await started;
+      }
+      drain();
+      expect(exporter.read().status.kind).toBe('refused');
+      expect(times(ROUNDING.words)).toBe(finishedFirst ? 1 : 0);
+    }
   });
 
   it('7. a download that throws is a refusal in words, with a way out', async () => {

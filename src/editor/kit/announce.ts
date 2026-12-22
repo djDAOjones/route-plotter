@@ -28,10 +28,10 @@
 // - At most `MAX_WAITING` routine messages wait. Beyond that the oldest gives way, so a burst of toggles falls no
 //   further behind; messages the author must hear do not count.
 // - So what waits is bounded however long input goes on: at most `MAX_WAITING` routine messages, one of each text the
-//   author must hear (the editor's are fixed texts, but for a video export's end, which names its file) and one of
-//   each tip (`whenIdle`, below). Once input stops, the region clears within one hold for the message showing, one
-//   for each message waiting and one for each tip waiting. Not bounded: how long a polite message waits while
-//   assertive ones keep coming.
+//   author must hear (the editor's are fixed texts, but for a video export's size notice and its end, which name the
+//   size and the file) and one of each tip (`whenIdle`, below). Once input stops, the region clears within one hold
+//   for the message showing, one for each message waiting and one for each tip waiting. Not bounded: how long a polite
+//   message waits while assertive ones keep coming.
 // - A message marked `whenIdle` (a tip: help, not status) waits until nothing else shows or waits, and is written
 //   then: it never cuts in, never displaces a message and does not count towards the cap, and every message announced
 //   while it waits goes ahead of it.

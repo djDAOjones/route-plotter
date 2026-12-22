@@ -3652,6 +3652,7 @@ const EXPORT_SAYS = {
   progress: (format, percent) => `Exporting ${format} ${percent}%`,
   done: (name) => `Video export complete: ${name} downloaded.`,
   cancelled: 'Video export cancelled',
+  rounded: (from, to) => `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, which the encoder needs.`,
 };
 // The file's name, v3's: route-animation-, the ISO time to the second with : as -, then the format's extension.
 const EXPORT_NAME = /^route-animation-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.webm$/;
@@ -13640,6 +13641,55 @@ const PROJECT = {
         if (downloads.length) keys.push(`${downloads.length} download(s) started, though every export was cancelled`);
         record('2.1.1', !keys.length, keys.length ? keys.join('; ') : `by the keyboard alone: WebM selected on "Format"; an export started by Enter on "Export video" and cancelled by Escape on "Cancel" (Escape in the Width field stopping nothing), a second started by Space and cancelled by Space on "Cancel", each saying "${EXPORT_SAYS.cancelled}" and showing it under the button; a third started by Enter after them; no download started`);
         record('2.4.3', !focus.length, focus.length ? focus.join('; ') : 'Tab from "Format" meets "Export video"; as each export starts focus goes to "Cancel", and as each is cancelled it comes back to "Export video", never to the page');
+      },
+    },
+    {
+      // 4.1.3 (CORE-08 stage 3, Codex round 1's blocker): an export's size notice and its "Video export cancelled" are
+      // heard although the author goes on editing. The status region holds each message 2 s and lets three routine ones
+      // wait, the oldest giving way (announce.ts), so a routine notice followed at once by four more is never heard. In
+      // the shell, the golden opened with its clock a fixed twenty minutes (LONG_MS), so the export runs until it is
+      // cancelled; Width typed over as an odd ODD.width, one undo step, so the size is rounded; WebM selected. Home, which
+      // says "Skipped to start", then at once a press on "Export video", and with "Cancel" shown Undo, Redo, Undo and
+      // Redo, each said: the size notice is said all the same, and is the line shown while the export runs. As it is
+      // said "Cancel" is pressed and the same four follow: "Video export cancelled" is said all the same. Each of the two
+      // is said once, the size first, and no alert shows. The unit tests of exporterLogic.ts hold the exact queue; this
+      // holds the page's.
+      name: 'export-notices-past-edits',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await open('shell');
+        if (!(await openForExport(page, { fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
+        const ODD = { width: EXPORT_SIZE.width + 1, height: EXPORT_SIZE.height };
+        const size = EXPORT_SAYS.rounded(ODD, EXPORT_SIZE);
+        await typeOver(page, 'export-width', String(ODD.width));
+        await page.keyboard.press('Enter');
+        if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM"');
+        const heard = await hear(page);
+        const edits = async () => { for (const chord of [UNDO, REDO, UNDO, REDO]) await page.keyboard.press(chord); };
+        await page.locator(EXPORT_VIDEO).focus();
+        await page.keyboard.press('Home');
+        await page.keyboard.press('Enter');
+        if (!(await exportRunning(page))) { record('4.1.3', false, 'no progress and "Cancel" showed after Enter on "Export video"'); return; }
+        await edits();
+        if (!(await heardAt(heard, size))) wrong.push(`the status region never said ${JSON.stringify(size)}`);
+        const line = await page.locator('.export-video__line').textContent({ timeout: 1000 }).catch(() => null);
+        if (line !== size) wrong.push(`the line shown while the export runs reads ${JSON.stringify(line)}, not the size notice`);
+        await page.locator(EXPORT_CANCEL).click();
+        if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
+        await edits();
+        if (!(await heardAt(heard, EXPORT_SAYS.cancelled))) wrong.push(`the status region never said "${EXPORT_SAYS.cancelled}"`);
+        await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 12000 }).catch(() => wrong.push('the status region was never quiet again'));
+        const texts = await heard();
+        for (const words of [size, EXPORT_SAYS.cancelled]) {
+          const times = texts.filter((t) => t === words).length;
+          if (times > 1) wrong.push(`${JSON.stringify(words)} was said ${times} times, not once`);
+        }
+        if (texts.includes(EXPORT_SAYS.cancelled) && texts.indexOf(size) > texts.indexOf(EXPORT_SAYS.cancelled)) wrong.push('the cancel was said before the size');
+        if (!texts.includes('Undo') || !texts.includes('Redo')) wrong.push(`the edits were not said: ${JSON.stringify(texts)}`);
+        if (await exportAlert(page).count()) wrong.push('an alert showed');
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `with "Skipped to start" showing and Undo, Redo, Undo and Redo straight after each, ${JSON.stringify(size)} and then "${EXPORT_SAYS.cancelled}" were each said once; the status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
       },
     },
     {

@@ -25,6 +25,38 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-08 — Stage 3, Codex round 1: a cancel and a rounded size are always heard
+**Decision:** "Video export cancelled" and the notice that a video's size was
+rounded are marked essential in the announcement queue, as the export's end is,
+because Codex showed both could be pushed out unheard by edits (WCAG 4.1.3, an
+AA failure, which blocks).
+**Rationale:** Codex gpt-6-astra, round 1 on stage 3 (#282), revise, Floor: no:
+"Cancellation and size-rounding notices can disappear unheard", and of the wish
+that held them, "Listing these in CORE-08.2 defers them; it does not grant an
+exception." The queue keeps every essential message and says it in turn, 2 s
+each, so none starves another. Three rules keep the mend from adding a fault:
+what waits of one export is heard in the order it happened, start, size,
+progress, end; a second cancel while the first's words still wait is said once,
+after the second start, since merged into the first it would leave "Starting..."
+the last thing heard with nothing running; and a refusal takes its own size
+notice back (CORE-08.A21). The exporter's other messages were weighed. The end
+and "A video export is already running." are essential already; a refusal is the
+page's alert. The start and 25, 50 and 75% stay routine: they confirm the
+author's own press or are overtaken by the next mark and the end, which is
+always heard, and focus goes to Cancel as an export starts. Tests, each red with
+its part of the mend taken out: the real exporter on the real queue
+(`exporterLogic.test.ts`), and the journey export-notices-past-edits, Undo and
+Redo pressed twice after each notice. CORE-08.2 no longer lists the two; the
+limits Codex named that no record held are CORE-08.3. Digest rules applied: the
+app opinion's Level ("an AA failure blocks"); Nielsen 1; house conventions.
+**Assumption:** CORE-08.A21 — a size notice still waiting when its export is
+refused is taken back, not said: "The video is 1920 by 1080" after the alert
+"Video not exported" would tell of a video that was not made; one already
+showing, or shared with a finished export, stays — undo: drop the two
+`takeBack(sizeKey)` calls in `exporterLogic.ts`
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
 **Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
 chosen route, the one the selection is on, and a plain click on another route's
