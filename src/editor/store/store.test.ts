@@ -685,7 +685,7 @@ describe('an Open as changed: a restored project, which no file holds (CORE-09.A
 });
 
 describe('saved: a project saved to file becomes the baseline (CORE-07 stage 2)', () => {
-  it('a save marks the project saved; the next step changes it; Undo past the save reads changed; Redo back reads saved', () => {
+  it('a save marks the project saved; a step changes it; Undo past it reads changed; Redo back reads saved', () => {
     const { project, route, a } = twoStops();
     const store = storeOf(project);
     const first = store.getState().project;

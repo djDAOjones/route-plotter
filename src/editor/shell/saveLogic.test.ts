@@ -59,7 +59,10 @@ function byHand() {
 }
 
 /** A saver on `store` whose downloads and words are recorded. */
-function saverOf(store: ReturnType<typeof changedStore>, options: Partial<Pick<SaverOptions, 'saveProject' | 'download' | 'announce'>> = {}) {
+function saverOf(
+  store: ReturnType<typeof changedStore>,
+  options: Partial<Pick<SaverOptions, 'saveProject' | 'download' | 'announce'>> = {},
+) {
   const files: { readonly bytes: Uint8Array; readonly name: string }[] = [];
   const said: string[] = [];
   const saver = createSaver({
@@ -106,7 +109,10 @@ describe('CORE-07 stage 2: Save project', () => {
     const { saver, files } = saverOf(store);
     await saver.save();
     await saver.save();
-    expect(files.map(({ name }) => name)).toEqual(['route-project-2026-12-21-090507.zip', 'route-project-2026-12-21-090508.zip']);
+    expect(files.map(({ name }) => name)).toEqual([
+      'route-project-2026-12-21-090507.zip',
+      'route-project-2026-12-21-090508.zip',
+    ]);
     for (const { bytes } of files) expect((await openProject(bytes, decode)).ok).toBe(true);
   });
 
@@ -129,7 +135,7 @@ describe('CORE-07 stage 2: Save project', () => {
     expect(saver.read().saving).toBe(false);
   });
 
-  it('points 2 and 6: an edit made during the save is not in the file and stays changed; v3’s second line is said', async () => {
+  it('points 2, 6: an edit during the save is not in the file, stays changed; v3’s second line is said', async () => {
     const store = changedStore();
     const hand = byHand();
     const { saver, files, said } = saverOf(store, { saveProject: hand.stand });
@@ -145,6 +151,27 @@ describe('CORE-07 stage 2: Save project', () => {
     expect(said).toEqual([SAVE_WORDS.savedNewer]);
   });
 
+  it('point 6: the second line is essential, so routine messages cannot push it out; the first is not', async () => {
+    const heard: { readonly words: string; readonly essential: boolean }[] = [];
+    const store = changedStore();
+    const hand = byHand();
+    const { saver } = saverOf(store, {
+      saveProject: hand.stand,
+      announce: (words, _priority, options) => heard.push({ words, essential: options?.essential === true }),
+    });
+    const saving = saver.save();
+    expect(store.dispatch(setSceneSetting('clock', 'holdAtStartMs', 900)).ok).toBe(true);
+    hand.settle();
+    await saving;
+    const again = saver.save();
+    hand.settle();
+    await again;
+    expect(heard).toEqual([
+      { words: SAVE_WORDS.savedNewer, essential: true },
+      { words: SAVE_WORDS.saved, essential: false },
+    ]);
+  });
+
   it('point 6: an Open that replaced the project during the save marks nothing and says the second line', async () => {
     const store = changedStore();
     const hand = byHand();
@@ -156,7 +183,7 @@ describe('CORE-07 stage 2: Save project', () => {
     expect(said).toEqual([SAVE_WORDS.savedNewer]);
   });
 
-  it('point 3: a refusal changes nothing, is held and not said; a new save clears it at once; Close clears it', async () => {
+  it('point 3: a refusal changes nothing, is held, not said; a new save clears it; Close clears it', async () => {
     const store = changedStore();
     const refusal: Refusal = { reason: 'too-large', message: IO_WORDS.savedTooLarge('too much') };
     let refuse = true;
@@ -185,7 +212,10 @@ describe('CORE-07 stage 2: Save project', () => {
     const broken = saverOf(store, { saveProject: () => Promise.reject(new Error('broke')) });
     expect(await broken.saver.save()).toEqual({
       kind: 'refused',
-      refusal: { reason: 'unsafe', message: IO_WORDS.savedUnsafe('something went wrong while its file was being made') },
+      refusal: {
+        reason: 'unsafe',
+        message: `${IO_WORDS.savedUnsafe('something went wrong while its file was being made')} ${SAVE_WORDS.again}`,
+      },
     });
     const refused = saverOf(store, {
       download: () => {
@@ -194,7 +224,10 @@ describe('CORE-07 stage 2: Save project', () => {
     });
     expect(await refused.saver.save()).toEqual({
       kind: 'refused',
-      refusal: { reason: 'unsafe', message: IO_WORDS.savedUnsafe('the browser did not take the file') },
+      refusal: {
+        reason: 'unsafe',
+        message: `${IO_WORDS.savedUnsafe('the browser did not take the file')} ${SAVE_WORDS.again}`,
+      },
     });
     expect(store.changed()).toBe(true);
     expect([...broken.said, ...refused.said]).toEqual([]);
@@ -233,7 +266,11 @@ describe('CORE-07 stage 2: Save project', () => {
         return Promise.resolve(false);
       },
     });
-    const file = { name: 'walk.zip', size: first(files).byteLength, arrayBuffer: () => Promise.resolve(first(files).slice().buffer) };
+    const file = {
+      name: 'walk.zip',
+      size: first(files).byteLength,
+      arrayBuffer: () => Promise.resolve(first(files).slice().buffer),
+    };
     expect(await opener.openFile(file)).toEqual({ kind: 'opened' });
     expect(asked).toEqual([]);
   });
@@ -254,7 +291,11 @@ describe('CORE-07 stage 2: Save project', () => {
         return Promise.resolve(false);
       },
     });
-    const file = { name: 'walk.zip', size: first(files).byteLength, arrayBuffer: () => Promise.resolve(first(files).slice().buffer) };
+    const file = {
+      name: 'walk.zip',
+      size: first(files).byteLength,
+      arrayBuffer: () => Promise.resolve(first(files).slice().buffer),
+    };
     expect(await opener.openFile(file)).toEqual({ kind: 'cancelled' });
     expect(asked).toEqual(['walk.zip']);
   });

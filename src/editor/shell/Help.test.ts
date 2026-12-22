@@ -43,8 +43,8 @@ describe('Help, as it draws', () => {
     // The Editing keys (brief 123, ruling AM) are none of one printable character without a command key: the switch leaves them on.
     expect(singleKeysShown(false)).toEqual(['K', 'J', 'L', '<', '>', ',', '.', '?']);
     expect(switchHelp(true)).toBe(
-      'Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, ' +
-        'Redo, Duplicate and Select all keep working.',
+      'Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, ' +
+        'Open project, Save project, Undo, Redo, Duplicate and Select all keep working.',
     );
   });
 

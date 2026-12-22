@@ -119,9 +119,28 @@ function rig({ escapeDoes = true, editDoes = true } = {}) {
   const endNudge = () => {
     ends.push(ran.length);
   };
+  // The page's `enterDraft` (kit/draft.ts): each call records how many actions had run before it.
+  const drafts: number[] = [];
+  const enterDraft = () => {
+    drafts.push(ran.length);
+  };
   const key = (pressed: KeyPress, { mac = true, place = OPEN, singleKeys = true } = {}) =>
-    dispatchKey({ press: pressed, mac, place, singleKeys, store: bound, transport, openHelp, openProject, saveProject, escape, edit, endNudge });
-  return { store, said, ran, outcomes, key, keysHanded, ends };
+    dispatchKey({
+      press: pressed,
+      mac,
+      place,
+      singleKeys,
+      store: bound,
+      transport,
+      openHelp,
+      openProject,
+      saveProject,
+      enterDraft,
+      escape,
+      edit,
+      endNudge,
+    });
+  return { store, said, ran, outcomes, key, keysHanded, ends, drafts };
 }
 
 describe('the shell’s key dispatch', () => {
@@ -150,7 +169,7 @@ describe('the shell’s key dispatch', () => {
     expect(said).toEqual([]);
   });
 
-  it('point 2: in a typing field no key and no chord is taken, and nothing runs, Open and Save project’s chords apart', () => {
+  it('point 2: in a typing field no key and no chord is taken, nothing runs, Open and Save’s chords apart', () => {
     const { ran, said, key } = rig();
     for (const { keys } of KEYS) {
       for (const name of keys) {
@@ -167,13 +186,14 @@ describe('the shell’s key dispatch', () => {
     expect(said).toEqual([]);
   });
 
-  it('point 2: while a dialog is open nothing behind it runs, wherever focus is; only Open and Save project’s chords are taken', () => {
+  it('point 2: with a dialog open nothing behind it runs, wherever focus is; Open and Save’s chords are taken', () => {
     const { ran, said, key } = rig();
     const kinds: readonly FocusKind[] = ['button', 'link', 'menuitem', 'slider', 'other'];
     for (const focus of kinds) {
       for (const mac of PLATFORMS) {
         for (const { action, press: pressed } of tablePresses(mac)) {
-          expect(key(pressed, { mac, place: { typing: false, dialogOpen: true, focus } }), action).toBe(EVERYWHERE.includes(action));
+          const place = { typing: false, dialogOpen: true, focus };
+          expect(key(pressed, { mac, place }), action).toBe(EVERYWHERE.includes(action));
         }
       }
     }
@@ -598,7 +618,7 @@ describe('Open project’s chord (D207)', () => {
   });
 });
 
-describe('Save project’s chord (CORE-07 stage 2): as Open’s, so the browser’s Save Page never opens over the editor', () => {
+describe('Save project’s chord (CORE-07 stage 2): as Open’s, so the browser’s Save Page never opens over it', () => {
   const kinds: readonly FocusKind[] = ['button', 'link', 'menuitem', 'slider', 'other'];
   const chord = (mac: boolean, held: Partial<Omit<KeyPress, 'key'>> = {}) => press('s', { ...command(mac), ...held });
 
@@ -643,6 +663,39 @@ describe('Save project’s chord (CORE-07 stage 2): as Open’s, so the browser�
       expect(key(chord(mac), { mac, singleKeys: false })).toBe(true);
       expect(key(chord(mac, { repeat: true }), { mac })).toBe(true);
       expect(ran).toEqual(['saveProject']);
+    }
+  });
+});
+
+describe('typed text is entered before Open or Save project reads the store (CORE-07 stage 2, Codex round 1)', () => {
+  const kinds: readonly FocusKind[] = ['button', 'link', 'menuitem', 'slider', 'other'];
+
+  it('point 3: each chord enters the focused field’s text once, just before it runs, wherever it is pressed', () => {
+    for (const mac of PLATFORMS) {
+      for (const letter of ['o', 's']) {
+        for (const focus of kinds) {
+          for (const typing of [false, true]) {
+            const { ran, drafts, key } = rig();
+            expect(key(press(letter, command(mac)), { mac, place: { typing, dialogOpen: false, focus } })).toBe(true);
+            expect(ran).toEqual([letter === 'o' ? 'openProject' : 'saveProject']);
+            expect(drafts).toEqual([0]);
+          }
+        }
+      }
+    }
+  });
+
+  it('nothing is entered in a dialog, at a held chord’s repeat, or by any other key of the table', () => {
+    for (const mac of PLATFORMS) {
+      const { drafts, key } = rig();
+      for (const letter of ['o', 's']) {
+        key(press(letter, command(mac)), { mac, place: { typing: true, dialogOpen: true, focus: 'other' } });
+        key(press(letter, { ...command(mac), repeat: true }), { mac });
+      }
+      for (const { action, press: pressed } of tablePresses(mac)) {
+        if (!EVERYWHERE.includes(action)) key(pressed, { mac });
+      }
+      expect(drafts).toEqual([]);
     }
   });
 });

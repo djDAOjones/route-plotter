@@ -15,14 +15,17 @@
 //    (`read().refusal`, with a telling), as the opener holds Open's: how it is shown and spoken is the page's (an
 //    alert, never the queue as well). A new save asked for clears it at once; `dismiss()` clears it at rest.
 // 4. A throw from `saveProject` or from the download is caught and never escapes: it is held as a refusal of io's own
-//    kind (`reason: 'unsafe'`) in io's own words (`WORDS.savedUnsafe`), so there is one rule for what an author reads.
-//    A download that threw marks nothing.
+//    kind (`reason: 'unsafe'`) in io's own words (`WORDS.savedUnsafe`), so there is one rule for what an author reads,
+//    followed by what to do next (`SAVE_WORDS.again`; Codex round 1, the house's rule that an error message says what
+//    happened and what to do next, UI-STANDARDS.md). A download that threw marks nothing.
 // 5. A file io made is handed to `download(bytes, name)` once, its name `saveName(now())` (CORE-07.A5:
 //    `route-project-YYYY-MM-DD-HHMMSS.zip` in local time, v3's `route-project-YYYY-MM-DD.zip` with the time added,
 //    so each save is a new dated file). Then `store.saved(project)` marks the project of point 2 as in a file.
 // 6. Then, once, through `announce`: v3's "Project saved" when the store now reads unchanged; v3's "Project file
 //    saved; newer changes remain unsaved." when it does not (an edit came during the save, or an Open replaced the
-//    project, which v3 left unsaid: a press of Save is never met with silence). A throw from `announce` is dropped.
+//    project, which v3 left unsaid: a press of Save is never met with silence). The second is marked essential (Codex
+//    round 1), so routine messages after it never push it out of the queue unheard; the first stays routine. A throw
+//    from `announce` is dropped.
 // 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
 //    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
 // 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
@@ -49,6 +52,8 @@ export const SAVE_WORDS = Object.freeze({
   close: 'Close',
   /** The refusal's icon's name. */
   error: 'Error',
+  /** What to do next, after io's words, when a throw stopped a save (point 4). */
+  again: 'Your work is still in the editor: press Save project to try again.',
 });
 
 /** Why a throw stopped a save, in `WORDS.savedUnsafe`'s sentence. */
@@ -78,18 +83,23 @@ type SaveResult =
   /** A save was under way, so this one did nothing (point 1). */
   | { readonly kind: 'busy' };
 
+/** Save project's one saver for the page: what a press or Cmd or Ctrl+S asks, and what the page draws from. */
 export interface Saver {
   /** Saves the project the store holds to a new file; never rejects. */
   save(): Promise<SaveResult>;
   /** Clears a refusal held; does nothing while a save is under way or at rest. */
   dismiss(): void;
+  /** What the page draws: whether a save is under way and the refusal held. */
   read(): SaverState;
   /** Calls `listener` when the state changes; gives back the call that stops it. */
   subscribe(listener: () => void): () => void;
 }
 
+/** What `createSaver` is handed: the store, the queue, the decoder, the download and the clock, so Node proves it. */
 export interface SaverOptions {
+  /** The page's store: read at the ask, marked once the file is handed over. */
   readonly store: Pick<Store, 'getState' | 'saved' | 'changed'>;
+  /** The shell's one status queue, through which a save is said (point 6). */
   readonly announce: Announce;
   /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
   readonly decode: Decode;
@@ -104,7 +114,8 @@ export interface SaverOptions {
 const AT_REST: SaverState = Object.freeze({ saving: false, refusal: null });
 
 /** The page's one saver (the claim's points 1 to 8). */
-export function createSaver({ store, announce, decode, download, now, saveProject = ioSaveProject }: SaverOptions): Saver {
+export function createSaver(options: SaverOptions): Saver {
+  const { store, announce, decode, download, now, saveProject = ioSaveProject } = options;
   let state = AT_REST;
   const listeners = new Set<() => void>();
 
@@ -120,9 +131,9 @@ export function createSaver({ store, announce, decode, download, now, saveProjec
     }
   };
 
-  const say = (words: string) => {
+  const say = (words: string, essential: boolean) => {
     try {
-      announce(words);
+      announce(words, 'polite', { essential });
     } catch {
       // The file is made and the store marked whatever the queue does (point 6).
     }
@@ -133,7 +144,10 @@ export function createSaver({ store, announce, decode, download, now, saveProjec
     return { kind: 'refused', refusal };
   };
 
-  const unsafe = (why: string): Refusal => ({ reason: 'unsafe', message: IO_WORDS.savedUnsafe(why) });
+  const unsafe = (why: string): Refusal => ({
+    reason: 'unsafe',
+    message: `${IO_WORDS.savedUnsafe(why)} ${SAVE_WORDS.again}`,
+  });
 
   return {
     async save() {
@@ -154,7 +168,8 @@ export function createSaver({ store, announce, decode, download, now, saveProjec
       }
       const marked = store.saved(project);
       write(AT_REST);
-      say(marked && !store.changed() ? SAVE_WORDS.saved : SAVE_WORDS.savedNewer);
+      if (marked && !store.changed()) say(SAVE_WORDS.saved, false);
+      else say(SAVE_WORDS.savedNewer, true);
       return { kind: 'saved' };
     },
     dismiss() {

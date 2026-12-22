@@ -44,7 +44,7 @@ describe('the key table and the functions the shell binds it to', () => {
     for (const action of playback) expect(typeof bound.get(action), action).toBe('function');
   });
 
-  it('every other action but Help, Open project, Save project and Escape is the store’s function of the same name: Undo and Redo', () => {
+  it('every action but Help, Open, Save and Escape is the store’s function of its name: Undo and Redo', () => {
     let n = 0;
     const project: Project = { scene: newScene(() => `id-${String((n += 1))}`), images: [] };
     const store = createStore({ project, nextId: () => `new-${String((n += 1))}` });

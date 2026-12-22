@@ -86,7 +86,8 @@ export const OFFER_WORDS = Object.freeze({
   discardCancelled: 'Discard cancelled',
   /** CORE-07 stage 2: names Save project as the next step, after why. */
   unkept: (why: string) =>
-    `Not restored: that would replace changes here that the browser has not kept. ${why} Save project first, then Restore.`,
+    'Not restored: that would replace changes here that the browser has not kept. ' +
+    `${why} Save project first, then Restore.`,
   /** A Restore while another change is held (point 4): the store's own words for a held edit, never a synonym. */
   held: WORDS.gestureOpen,
   openedMeanwhile: 'This saved session was not restored: a project was opened while it was being restored. It is kept.',

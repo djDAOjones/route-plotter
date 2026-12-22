@@ -165,7 +165,7 @@ describe('autosave (CORE-09 stage 2, DEF-66)', () => {
     expect(puts).toHaveLength(0);
   });
 
-  it('hears the store’s save (CORE-07 stage 2): the mark clears, stays set for an edit made during the save, and the write goes on', async () => {
+  it('hears a save (CORE-07 stage 2): the mark clears, stays for an edit during it, the write goes on', async () => {
     const { store, autosave, hand, puts } = await editor();
     store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
     const pressed = store.getState().project;

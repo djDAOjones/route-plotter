@@ -48,6 +48,11 @@
 .file-notice .cds--loading__background {
   stroke: none;
 }
+/* CORE-07 stage 2, Codex round 1: Save's refusal sits in a wrapper that hands focus back as it goes (Save.tsx point 6);
+   the wrapper is drawn as its contents alone, so the notice lays out as Carbon's alert did without it. */
+.save-refusal {
+  display: contents;
+}
 /* CORE-06 (D209): at rest the notice's slot holds nothing (OpenNotice draws no element), and then takes no row and no
    gap of the grid, so the preview below has that height too. */
 .frame__notice:empty {

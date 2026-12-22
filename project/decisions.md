@@ -65,7 +65,9 @@ Words that said v4 had no Save now name it: Open's question, autosave's
 `notKept` and the Restore refused over unkept changes. Tests seen red first
 under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
 repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
-`src/editor/store/store.ts`, `src/editor/shell/` (saver, Save, download,
+`src/editor/store/store.ts` and its `store.test.ts`, `src/editor/kit/`
+(Codex's round 1: `draft.ts` and SettingField, so a chord pressed in a number
+field enters its typed text first), `src/editor/shell/` (saver, Save, download,
 session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
 `src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
 noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
@@ -81,7 +83,16 @@ button, Cmd or Ctrl+S and the notice.
 Its download, decoder and clock are handed in (side-effect isolation), which
 lets Node test every ending; it is smaller than what it hides, takes no flag
 and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
-clicked once.
+clicked once. Digest rules applied: house conventions (120 characters for
+code, 80 for Markdown, single quotes); JSDoc (a purpose comment on every
+export, `SaveProps`, `Saver` and `SaverOptions` included since Codex's round
+1); Carbon (Button, InlineLoading and InlineNotification as Open's, a refusal
+an alert with one Close); Nielsen 1 (the busy line and "Project saved"), 3
+(Close, one save at a time) and 9 (a failure's words end with what to do
+next, since round 1). Codex's round 1 (revise) found a chord in a number field
+saved the value from before the typing; it now enters the typed text first.
+Its other blocker, a cancelled or failed download still marking the project
+saved, waits on the owner's answer (the lane's `HANDOVER-315-save.md`).
 **Assumption:** CORE-07.A1 — the scene's row in the outline is called "Scene"
 — undo: a later commit renames it
 **Assumption:** CORE-07.A2 — a point's key holds its route's id and its own,

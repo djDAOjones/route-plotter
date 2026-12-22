@@ -1,0 +1,176 @@
+// CORE-07 stage 2, Codex round 1's blocker 2: Save project's and Open project's chords, pressed inside a number field
+// with text typed and not entered, enter that text first (kit/draft.ts, dispatch.ts point 3). On the real field
+// (controls.ts), the real store, the real saver and opener and io's own Save and Open: the field holds the draft slot
+// as its view does at focus (SettingField.tsx), and the chord goes through the real dispatch. What focus does on the
+// page is tests/a11y/project.mjs's.
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Decode } from '../../adapters/io/images';
+import { openProject } from '../../adapters/io/open';
+import { newScene, type IdSource } from '../../core/model/scene';
+import { enterDraft, holdDraft } from '../kit/draft';
+import { createNumberField } from '../kit/controls';
+import { fittedOf } from '../panels/sections';
+import { createStore, type Store } from '../store/store';
+import { dispatchKey, type PressPlace } from './dispatch';
+import type { KeyPress } from './keys';
+import { createOpener } from './openLogic';
+import { createSaver, SAVE_WORDS } from './saveLogic';
+
+function counter(prefix: string): IdSource {
+  let n = 0;
+  return () => `${prefix}-${String((n += 1))}`;
+}
+
+/** No image is decoded here: the project holds none. */
+const decode: Decode = () => Promise.reject(new Error('no image here'));
+
+/** Focus in a text field: where Codex's probe pressed the chord. */
+const IN_FIELD: PressPlace = { typing: true, dialogOpen: false, focus: 'other' };
+const chord = (letter: string): KeyPress => ({
+  key: letter,
+  metaKey: true,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  defaultPrevented: false,
+  repeat: false,
+  isComposing: false,
+});
+
+/** The page's parts over one real store: the Width field, the saver, the opener, and the chord through the dispatch. */
+function page() {
+  const store: Store = createStore({ project: { scene: newScene(counter('s')), images: [] }, nextId: counter('n') });
+  const width = fittedOf(store).export.width;
+  const field = createNumberField(width);
+  const files: Uint8Array[] = [];
+  const said: string[] = [];
+  const asked: string[] = [];
+  const saver = createSaver({
+    store,
+    decode,
+    now: () => new Date(2026, 11, 22, 10, 0, 0),
+    announce: (words) => said.push(words),
+    download: (bytes) => files.push(bytes),
+  });
+  const opener = createOpener({
+    store,
+    announce: () => undefined,
+    player: { seek: () => undefined, length: () => 0 },
+    decode,
+    confirmReplace: (name) => {
+      asked.push(name);
+      return Promise.resolve(false);
+    },
+  });
+  let running: Promise<unknown> = Promise.resolve();
+  // No Playback key is pressed here: each would fail the test.
+  const never = () => {
+    throw new Error('no Playback key is pressed here');
+  };
+  const transport = {
+    playPause: never,
+    reverse: never,
+    forward: never,
+    skipToStart: never,
+    skipToEnd: never,
+    stepBack: never,
+    stepForward: never,
+  };
+  /** Presses Cmd+`letter` inside the field; resolves once what it started has settled. */
+  const press = (letter: 'o' | 's', open: () => Promise<unknown> = () => Promise.resolve()) => {
+    const taken = dispatchKey({
+      press: chord(letter),
+      mac: true,
+      place: IN_FIELD,
+      singleKeys: true,
+      store,
+      transport,
+      openHelp: () => undefined,
+      openProject: () => {
+        running = open();
+      },
+      saveProject: () => {
+        running = saver.save();
+      },
+      enterDraft,
+      escape: () => false,
+      edit: () => false,
+      endNudge: () => undefined,
+    });
+    expect(taken).toBe(true);
+    return running;
+  };
+  // The field has focus: it holds the slot as its view does (SettingField.tsx's `onFocus`).
+  const letGo = holdDraft(() => {
+    field.commit();
+  });
+  return { store, width, field, files, said, asked, opener, press, letGo };
+}
+
+/** The Width a saved file holds, read back through io's own Open as the opened page's field reads it. */
+async function widthIn(bytes: Uint8Array | undefined): Promise<number | undefined> {
+  if (bytes === undefined) throw new Error('no file was downloaded');
+  const opened = await openProject(bytes, decode);
+  if (!opened.ok) throw new Error(opened.refusal.message);
+  return fittedOf(createStore({ project: opened.project, nextId: counter('o') })).export.width.read();
+}
+
+let release: () => void = () => undefined;
+afterEach(() => {
+  release();
+});
+
+describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save or Open reads the store', () => {
+  it('Width 800 typed over 1920, Cmd+S pressed in the field: the file holds 800 and the field shows it', async () => {
+    const { width, field, files, said, press, letGo } = page();
+    release = letGo;
+    expect(width.read()).toBe(1920);
+    field.type('800');
+    await press('s');
+    expect(await widthIn(files[0])).toBe(800);
+    expect(width.read()).toBe(800);
+    expect(field.shown()).toEqual({ text: '800', typing: false, problem: null });
+    expect(said).toEqual([SAVE_WORDS.saved]);
+  });
+
+  it('Width 640 typed after that save, Cmd+O pressed in the field: Open asks before replacing; 640 stays', async () => {
+    const { store, width, field, files, asked, opener, press, letGo } = page();
+    release = letGo;
+    field.type('800');
+    await press('s');
+    const [saved] = files;
+    if (saved === undefined) throw new Error('no file was downloaded');
+    field.type('640');
+    const file = { name: 'walk.zip', size: saved.byteLength, arrayBuffer: () => Promise.resolve(saved.slice().buffer) };
+    expect(await press('o', () => opener.openFile(file))).toEqual({ kind: 'cancelled' });
+    expect(asked).toEqual(['walk.zip']);
+    expect(width.read()).toBe(640);
+    expect(store.changed()).toBe(true);
+  });
+
+  it('a field let go holds nothing: the chord saves the store as it stands and its text stays typed', async () => {
+    const { field, files, press, letGo } = page();
+    letGo();
+    field.type('800');
+    await press('s');
+    expect(await widthIn(files[0])).toBe(1920);
+    expect(field.shown().typing).toBe(true);
+  });
+
+  it('a later field’s hold is not cleared by an earlier one’s let-go; a throw from the holder is dropped', () => {
+    const entered: string[] = [];
+    const first = holdDraft(() => entered.push('first'));
+    const second = holdDraft(() => entered.push('second'));
+    first();
+    enterDraft();
+    second();
+    enterDraft();
+    expect(entered).toEqual(['second']);
+    release = holdDraft(() => {
+      throw new Error('a broken field');
+    });
+    expect(() => {
+      enterDraft();
+    }).not.toThrow();
+  });
+});

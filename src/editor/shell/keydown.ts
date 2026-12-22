@@ -46,9 +46,13 @@
 // composition (Enter choosing the characters) with `isComposing` false and that code, the browsers' mark of a key the
 // input method is handling. The pointer and focus listeners are unchanged.
 //
+// CORE-07 stage 2, Codex round 1's blocker 2: the dispatch is handed the kit's `enterDraft` (kit/draft.ts), so Open
+// and Save project's chords, pressed in a number field, enter its typed text before the store is read; focus stays.
+//
 // Single-key shortcuts (D183, WCAG 2.2's 2.1.4) are read at each key from the session's switch, on to begin with and
 // held for the visit; Help shows and sets it.
 import { cancelDrag, cancelMove, dragOpen, editKey, endNudge, escapeClears, isMenuKey, moveWaiting, openMenuByKey } from '../canvas/dom';
+import { enterDraft } from '../kit/draft';
 import { dispatchKey, type FocusKind, type KeyDispatch, type PressPlace } from './dispatch';
 import type { PageSession } from './session';
 
@@ -118,7 +122,21 @@ export function listenForKeys(
     }
     const escape = () => cancelDrag() || cancelMove() || escapeClears(event, place, dragOpen(), store);
     const edit: KeyDispatch['edit'] = (action, repeat, key) => editKey(action, repeat, store, dragOpen() || moveWaiting(), key, undefined, announce);
-    const taken = dispatchKey({ press: event, mac: MAC, place, singleKeys: singleKeys.read(), store, transport, openHelp, openProject, saveProject, escape, edit, endNudge });
+    const taken = dispatchKey({
+      press: event,
+      mac: MAC,
+      place,
+      singleKeys: singleKeys.read(),
+      store,
+      transport,
+      openHelp,
+      openProject,
+      saveProject,
+      enterDraft,
+      escape,
+      edit,
+      endNudge,
+    });
     if (taken) event.preventDefault();
   };
   const onElse = (): void => {

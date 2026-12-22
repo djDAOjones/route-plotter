@@ -6162,7 +6162,8 @@ const PROJECT = {
       // focus on the timeline, an ordinary control, and again in a text field (the scene panel's Width, its value
       // untouched), as Open's chord is taken everywhere: each downloads one file named
       // route-project-YYYY-MM-DD-HHMMSS.zip holding a project.json, the key cancelled (the browser's own Save page never
-      // runs), "Project saved" said, focus kept where it was. From "Open project" one Tab reaches "Save project", and
+      // runs), "Project saved" said, focus kept where it was; 800 typed over the Width and not entered, the chord enters
+      // it first, so the file holds 800 (Codex round 1's blocker 2). From "Open project" one Tab reaches "Save project", and
       // Enter, then Space, on it each download one such file, focus kept on it. With Help open the chord is taken and
       // saves nothing (dispatch.ts: a dialog takes it and it runs nothing), and Escape closes Help as ever.
       name: 'save-by-keyboard',
@@ -6190,6 +6191,17 @@ const PROJECT = {
         await width.focus();
         await saves('Cmd/Ctrl+S in the Width field', () => page.keyboard.press(SAVE_KEY), '#export-width', true);
         if ((await width.inputValue()) !== before) wrong.push(`the chord in the Width field changed its value from ${before} to ${await width.inputValue()}`);
+        // Codex round 1's blocker 2: 800 typed over the Width and not entered; the chord, focus still in the field,
+        // enters it first (kit/draft.ts), so the file holds 800 and the field shows it, focus kept there.
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
+        await page.keyboard.type('800');
+        const typed = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+        const typedJson = typed.buffer ? await savedProjectJson(typed.buffer) : null;
+        if (!typedJson || !/"export":\{[^}]*"width":800\b/.test(typedJson)) wrong.push(`800 typed in the Width field and saved by the chord: the file's export reads ${/"export":\{[^}]*\}/.exec(typedJson ?? '')?.[0] ?? 'nothing'}, not width 800`);
+        if (!(await saysSaved(page))) wrong.push(`after the chord with 800 typed the status region never said "${SAVED}"`);
+        if (!(await focusOn(page, '#export-width')) || (await width.inputValue()) !== '800') wrong.push(`after the chord with 800 typed focus was on ${await where()} and the field read ${await width.inputValue()}`);
+        await quiet(page);
+        if (typed.name) done.push(`800 typed in Width, then Cmd/Ctrl+S: ${typed.name} holding width 800`);
         await page.locator(OPEN).focus();
         await page.keyboard.press('Tab');
         if (!(await focusOn(page, SAVE))) wrong.push(`Tab from "Open project" put focus on ${await where()}, not "Save project"`);
@@ -7119,6 +7131,45 @@ const PROJECT = {
         await page.keyboard.press('Tab');
         if (!(await focusOn(page, HELP))) wrong.push('Tab from "Save project" did not go on to "Help"');
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Close removed the alert and put focus on "Open project"; Tab went on to "Save project", then "Help"');
+      },
+    },
+    {
+      // 2.4.3 (CORE-07 stage 2, Codex round 1): Save's refusal, reached on the page by a browser that will not take the
+      // file (URL.createObjectURL throws, so download.ts throws and the saver holds its refusal, saveLogic.ts point 4):
+      // an alert titled "Could not save the project" whose words end with what to do next. Cmd or Ctrl+S pressed with
+      // focus on its Close saves again: the alert goes and focus is handed to "Save project" (Save.tsx point 6), not
+      // left on the page's body; the second refusal's Close, by Enter, puts focus on "Save project" too. With the
+      // browser taking files again, the chord saves.
+      name: 'save-refused-hands-focus-back',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const where = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
+        const refusal = () => alerts(page).filter({ hasText: 'Could not save the project' });
+        const shows = () => refusal().first().waitFor({ timeout: 6000 }).then(() => true, () => false);
+        const close = () => refusal().first().getByRole('button', { name: 'Close' });
+        await page.evaluate(() => { window.__keptAddress = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('not taken here'); }; });
+        await page.locator(SAVE).click();
+        if (!(await shows())) wrong.push('with the browser refusing the file, a press on "Save project" showed no alert');
+        else {
+          const words = await refusal().first().innerText();
+          if (!words.includes('press Save project to try again')) wrong.push(`the refusal's words say no next action: ${JSON.stringify(words)}`);
+          await close().focus();
+          await page.keyboard.press(SAVE_KEY);
+          await page.waitForFunction(() => !document.querySelector('[role="alert"] .cds--inline-notification__close-button:focus'), null, { timeout: 3000 }).catch(() => undefined);
+          if (!(await shows())) wrong.push('Cmd/Ctrl+S on the refusal\'s Close showed no alert again');
+          if (!(await focusOn(page, SAVE))) wrong.push(`Cmd/Ctrl+S on the refusal's Close left focus on ${await where()}, not "Save project"`);
+          await close().focus();
+          await page.keyboard.press('Enter');
+          if (await refusal().count()) wrong.push('Enter on the second refusal\'s Close left the alert');
+          if (!(await focusOn(page, SAVE))) wrong.push(`Close by Enter put focus on ${await where()}, not "Save project"`);
+        }
+        await page.evaluate(() => { URL.createObjectURL = window.__keptAddress; });
+        const { name } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+        if (!name) wrong.push('with the browser taking files again the chord downloaded nothing');
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with the browser refusing the file, Save showed "Could not save the project" with a next action; Cmd/Ctrl+S on its Close handed focus to "Save project" as the alert went and came again; Close by Enter put focus on "Save project"; then the chord saved ${name}`);
       },
     },
     // CORE-20: Choose image's journeys (src/features/background/editor/BackgroundSection.tsx, src/editor/shell/

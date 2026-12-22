@@ -169,8 +169,16 @@ describe('DEF-63: no shortcut takes a browser chord such as Ctrl or Cmd with L',
     }
   });
 
-  it('Open project’s, Save project’s, Undo’s, Redo’s, Duplicate’s, Select all’s and the further nudge’s chords are the only ones the table declares', () => {
-    expect(KEYS.filter(({ modifiers }) => modifiers.length > 0).map(({ action }) => action)).toEqual(['openProject', 'saveProject', 'undo', 'redo', 'duplicate', 'selectAll', 'nudgeFurther']);
+  it('Open’s, Save’s, Undo’s, Redo’s, Duplicate’s, Select all’s and the further nudge’s are its only chords', () => {
+    expect(KEYS.filter(({ modifiers }) => modifiers.length > 0).map(({ action }) => action)).toEqual([
+      'openProject',
+      'saveProject',
+      'undo',
+      'redo',
+      'duplicate',
+      'selectAll',
+      'nudgeFurther',
+    ]);
   });
 
   // D207: Cmd+O on a Mac, Ctrl+O elsewhere, either case of the letter; the other command key, Shift or Alt held, no match.
@@ -278,7 +286,12 @@ describe('the key table, as help reads it', () => {
       nudgeFurther: ['Shift+Left arrow', 'Shift+Right arrow', 'Shift+Up arrow', 'Shift+Down arrow'],
     });
     expect(keysOf(false)).toMatchObject({
-      openProject: ['Ctrl+O'], saveProject: ['Ctrl+S'], undo: ['Ctrl+Z'], redo: ['Ctrl+Shift+Z'], duplicate: ['Ctrl+D'], selectAll: ['Ctrl+A'],
+      openProject: ['Ctrl+O'],
+      saveProject: ['Ctrl+S'],
+      undo: ['Ctrl+Z'],
+      redo: ['Ctrl+Shift+Z'],
+      duplicate: ['Ctrl+D'],
+      selectAll: ['Ctrl+A'],
     });
   });
 

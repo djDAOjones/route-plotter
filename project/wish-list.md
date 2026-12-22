@@ -188,3 +188,6 @@
 - CORE-19.9 — Verify omits warnings' follow-ups — (from: CORE-19, 2026-12-21)
 - CORE-20.3 — Baseline's pictures outside Undo's bound — (from: CORE-20, 2026-12-21)
 - CORE-20.4 — Background, panels repeat Watched type — (from: CORE-20, 2026-12-21)
+- CORE-07.1 — Save's busy line and io's size refusal, walked on the page — (from: CORE-07, 2026-12-22)
+- CORE-07.2 — Save's chord leaves an open rename's text out — (from: CORE-07, 2026-12-22)
+- CORE-07.3 — Checker budgets past, no follow-up: rules.md Always, app-opinion digest — (from: CORE-07, 2026-12-22)

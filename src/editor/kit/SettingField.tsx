@@ -26,9 +26,23 @@
 // settingFieldLook.css): the stop shows the route's value, which the words "As route" in its line say (WCAG 1.4.1).
 // Codex round 1 of stage 5a: Reset to route gives up the field's typed text and its refusal (controls.ts, point 2),
 // and the field is drawn again at it.
+// CORE-07 stage 2, Codex round 1's blocker 2: while it has focus the field holds the kit's draft slot (draft.ts), so
+// Save project's and Open project's chords, pressed inside it, enter its typed text first, as Enter would, and focus
+// stays where it is; leaving the field, or the field going, lets the slot go.
 import { TextInput } from '@carbon/react';
-import { createContext, useCallback, useContext, useMemo, useReducer, useSyncExternalStore, type KeyboardEvent } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from 'react';
 import type { Announce } from './announce';
+import { holdDraft } from './draft';
 import './settingFieldLook.css';
 import { fieldRefusal, MIXED } from './choices';
 import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
@@ -106,6 +120,24 @@ interface ViewProps extends FieldProps {
 /** Draws `field` on Carbon's `TextInput` and passes on what the user does; drawn again after each of those. */
 export function NumberFieldView({ id, labelText, field, format, help, asRoute = false }: ViewProps) {
   const [, drawAgain] = useReducer((n: number) => n + 1, 0);
+  // The draft slot's hold while focused (draft.ts): taken at focus, let go at blur or as the view goes; a new field
+  // drawn while focused takes the hold over, so the field entered is the one shown.
+  const held = useRef<(() => void) | null>(null);
+  const hold = useCallback(() => {
+    held.current?.();
+    held.current = holdDraft(() => {
+      field.commit();
+      drawAgain();
+    });
+  }, [field]);
+  const letGo = useCallback(() => {
+    held.current?.();
+    held.current = null;
+  }, []);
+  useEffect(() => letGo, [letGo]);
+  useEffect(() => {
+    if (held.current !== null) hold();
+  }, [hold]);
   const shown = field.shown(format);
   // Carbon's error `<div>`, under the field while it is refused (its id is Carbon's, `<id>-error-msg`); at rest, the
   // field's line (Carbon's helper, `<id>-helper-text`). Carbon draws one or the other under the field, never both, so
@@ -147,7 +179,9 @@ export function NumberFieldView({ id, labelText, field, format, help, asRoute = 
         field.type(event.target.value);
         drawAgain();
       }}
+      onFocus={hold}
       onBlur={() => {
+        letGo();
         field.commit();
         drawAgain();
       }}

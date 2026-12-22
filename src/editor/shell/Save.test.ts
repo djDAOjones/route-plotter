@@ -15,7 +15,8 @@ const holding = (state: ReturnType<Saver['read']>) => ({
   dismiss: () => undefined,
 });
 
-const notice = (state: ReturnType<Saver['read']>) => renderToStaticMarkup(createElement(SaveNotice, { saver: holding(state) }));
+const notice = (state: ReturnType<Saver['read']>) =>
+  renderToStaticMarkup(createElement(SaveNotice, { saver: holding(state) }));
 
 describe('CORE-07 stage 2: Save on the page', () => {
   it('point 1 and 2: one button, "Save project", described by the preview’s notice shown beside it', () => {
