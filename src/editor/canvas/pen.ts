@@ -4,6 +4,7 @@
 // `holdOnPicture`, which a drag, "Move", Duplicate and the nudge share. ./dom.ts still exports everything exported
 // here.
 import type { Start } from '../../core/model/commands/editing';
+import type { Route } from '../../core/model/scene';
 import type { Command } from '../store/command';
 import { NOTHING_SELECTED, type Selection } from '../store/selection';
 import type { Store } from '../store/store';
@@ -12,9 +13,33 @@ import type { Tap } from './gesture';
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
+type Now = Pick<ReturnType<Store['getState']>, 'project' | 'selection'>;
+
+/**
+ * The route the canvas works on (point 2, CORE-07 stage 3): the chosen route, the one the selection is on; with none
+ * chosen, or one the project no longer holds, the scene's first, as before; undefined with no route.
+ */
+export function workedRoute({ project, selection }: Now): Route | undefined {
+  const { routes } = project.scene;
+  return routes.find((each) => each.id === selection.route) ?? routes[0];
+}
+
+/**
+ * A plain tap on a point of a route other than the worked one (point 2, CORE-07 stage 3): that route chosen, with that
+ * point alone selected, so the pen then stands on it; never a step. Null for any other tap.
+ */
+export function chooseTap(now: Now, tap: Tap): Selection | null {
+  const route = workedRoute(now);
+  const { alt, shift, meta } = tap.modifiers;
+  const { under } = tap;
+  if (route === undefined || alt || shift || meta || under?.kind !== 'point' || under.route === route.id) return null;
+  return { route: under.route, points: [under.id] };
+}
+
 /** The pen's command for `tap` on the store as it is now (point 2), or null for none. */
-export function penTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Command | null {
-  const route = project.scene.routes[0];
+export function penTap(now: Now, tap: Tap): Command | null {
+  const { selection } = now;
+  const route = workedRoute(now);
   if (route === undefined) return null;
   const { alt, shift, meta } = tap.modifiers;
   if (alt || shift || meta) return null;
@@ -29,15 +54,16 @@ export function penTap({ project, selection }: Pick<ReturnType<Store['getState']
 }
 
 /** The selection a tap with the platform's command key held leaves (point 2), or null where it means nothing. */
-export function toggleTap({ project, selection }: Pick<ReturnType<Store['getState']>, 'project' | 'selection'>, tap: Tap): Selection | null {
-  const route = project.scene.routes[0];
+export function toggleTap({ selection }: Now, tap: Tap): Selection | null {
   const { alt, shift, meta } = tap.modifiers;
   const { under } = tap;
-  if (route === undefined || !meta || alt || shift || under?.kind !== 'point' || under.route !== route.id) return null;
-  if (selection.route !== route.id) return { route: route.id, points: [under.id] };
-  if (!selection.points.includes(under.id)) return { route: route.id, points: [...selection.points, under.id] };
+  if (!meta || alt || shift || under?.kind !== 'point') return null;
+  // CORE-07 stage 3: any route's point, its route chosen; on another route than the chosen one, that point alone.
+  const route = under.route;
+  if (selection.route !== route) return { route, points: [under.id] };
+  if (!selection.points.includes(under.id)) return { route, points: [...selection.points, under.id] };
   const points = selection.points.filter((id) => id !== under.id);
-  return points.length === 0 ? NOTHING_SELECTED : { route: route.id, points };
+  return points.length === 0 ? NOTHING_SELECTED : { route, points };
 }
 
 /**

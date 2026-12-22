@@ -1060,7 +1060,10 @@ describe('D276 (a), brief 144: the opener asks before a chosen project replaces 
 
   it('the words, for the page', () => {
     expect(OPEN_WORDS.replaceTitle).toBe('Replace your route?');
-    expect(OPEN_WORDS.replaceText('walk.zip')).toBe('Replace your route with walk.zip? What you have drawn is not saved and will be lost.');
+    expect(OPEN_WORDS.replaceText('walk.zip')).toBe(
+      'Replace your route with walk.zip? What you have drawn is not saved and will be lost. ' +
+        'To keep it, choose Keep my route, then Save project.',
+    );
     expect(OPEN_WORDS.replace).toBe('Replace');
     expect(OPEN_WORDS.keep).toBe('Keep my route');
     expect(OPEN_WORDS.cancelled).toBe('Open cancelled');

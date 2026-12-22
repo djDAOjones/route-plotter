@@ -29,28 +29,38 @@
 //   decoder (loadPicture.ts) and never closed, as the session lives as long as the page; and the drawer, on the
 //   session's own frame source. A paint that throws, a picture that cannot be loaded and a frame's reports when they
 //   change go to the page's `reportError`; nothing is shown on the page for them (a later item's).
+// - CORE-07 stage 2: the saver (saveLogic.ts), made once beside the opener from the same store, `announce` and decoder,
+//   with the browser's download (download.ts) and clock: Save's button and notice are drawn from it.
 // - CORE-06 (brief 134, ruling CU; D263, the owner's "Yes, every edit", in D268's words): the queue is made before the
 //   store, and the store's `stepped` hook says each step's words (../canvas/words.ts `stepWords`: an edit's line, "Undo",
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
 //   all's line goes the same way (keydown.ts). The point's menu says nothing yet (D268: its own chat names its words).
 // - CORE-08 stage 3: the exporter (src/editor/export/exporterLogic.ts), made once beside the opener: on the session's
 //   own store, the queue's `announce` and `withdraw`, the same `canPlay` as Play's (one rule), the export job on the
-//   page's parts (src/editor/export/pageParts.ts), the page's download and clock. A frame's reports go to the page's
+//   page's parts (src/editor/export/pageParts.ts), the video's own download and the clock. That download is imported
+//   as `downloadVideo`, apart from Save's `download` (./download.ts), which takes other arguments and always makes a
+//   zip: handed the video it would still typecheck, and save it under the wrong name. A frame's reports go to the page's
 //   `reportError`, gathered into one error once the export ends, as the preview's do; nothing is shown for them.
+// - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
+//   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
 import { newScene } from '../../core/model/scene';
 import { createTransport, type FrameSource } from '../../player/transport/transport';
 import { stepWords } from '../canvas/words';
 import { runExport } from '../export/exportJob';
 import { createExporter, type Exporter } from '../export/exporterLogic';
-import { download, pageExportParts } from '../export/pageParts';
+import { download as downloadVideo, pageExportParts } from '../export/pageParts';
 import { createAnnouncementQueue, type Announce, type Priority } from '../kit/announce';
 import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
 import { createEditorTransport, hasSomethingToPlay, WORDS, type EditorTransport } from '../transport/transport';
 import { decode } from './decode';
+import { download } from './download';
 import { holdForVisit, type Held } from './held';
 import { createOpener, type Opener } from './openLogic';
+import { askPlace } from './picker';
+import { createPictureChooser, type PictureChooser } from './pictureLogic';
 import { createReplaceAsker, type ReplaceAsker } from './ReplaceQuestion';
+import { createSaver, type Saver } from './saveLogic';
 import { loadPicture } from './loadPicture';
 import { createDrawer, createFrameInputs, createPictures, type Drawer, type FrameInputs } from './previewLogic';
 import { createLengthReader, createTimeline, type Timeline } from './timelineLogic';
@@ -64,8 +74,12 @@ export interface PageSession {
   readonly timeline: Timeline;
   /** Whether single-key shortcuts are on (D183). */
   readonly singleKeys: Held<boolean>;
+  /** Choose image's chooser: a picture file into the store as the background (CORE-20). */
+  readonly picture: PictureChooser;
   /** Open's opener: a project file's bytes into the store (stage 6). */
   readonly opener: Opener & { readonly question: ReplaceAsker };
+  /** Save's saver: the store's project to a new dated file (CORE-07 stage 2). */
+  readonly saver: Saver;
   /** What the preview's canvas needs: the one inputs (its size, and the scene whose export gives its shape) and the one
    *  drawer (brief 84). */
   readonly preview: { readonly inputs: FrameInputs; readonly drawer: Drawer };
@@ -137,6 +151,8 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
+  const saver = createSaver({ store, announce, decode, download, askPlace, now: () => new Date() });
+  const picture = createPictureChooser({ store, decode });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });
   const drawer = createDrawer({
@@ -160,14 +176,15 @@ function make(): PageSession {
     withdraw,
     canPlay,
     run: (request) => runExport(request, pageExportParts),
-    download,
+    download: downloadVideo,
     now: () => new Date(),
     report: (error) => {
       reportError(error);
     },
   });
+  const singleKeys = holdForVisit(true);
   return Object.freeze({
-    store, transport, canPlay, timeline, singleKeys: holdForVisit(true), opener, preview, announce, exporter,
+    store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce, exporter,
   });
 }
 

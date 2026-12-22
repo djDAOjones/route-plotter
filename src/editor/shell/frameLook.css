@@ -21,11 +21,37 @@
   flex-wrap: wrap;
   gap: 1rem;
 }
-/* Open's notice: first in main, across every column (stage 6). A file name with no spaces breaks anywhere, so a
-   long one wraps inside the page at 320 px rather than scrolling it sideways (1.4.10, brief 80). */
+/* CORE-07 stage 2: the preview's notice beside "Save project" (SAVE_NOTICE), in Carbon's helper size and secondary
+   text (#525252 on the header's #fbfbfb, 7.5:1), centred on the buttons' line and wrapping within its own width. */
+.save-notice {
+  margin: 0;
+  max-inline-size: 24rem;
+  align-self: center;
+  color: var(--cds-text-secondary, #525252);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+/* Open's notice: first in main, across every column (stage 6). */
 .frame__notice {
   grid-column: 1 / -1;
+}
+/* A file name with no spaces breaks anywhere, so a long one wraps inside the page at 320 px rather than scrolling it
+   sideways (1.4.10, brief 80): in Open's notice, and in Choose image's busy line and refusal, `file-notice` (CORE-20,
+   Codex round 1). */
+.frame__notice, .file-notice {
   overflow-wrap: anywhere;
+}
+/* CORE-20 (check r3): Choose image's busy line, Carbon's InlineLoading, draws its spinner's track in layer-accent,
+   #e0e0e0, 1.3:1 on the panel, under its moving stroke. The track is not drawn: the moving stroke alone, at 3:1 or more
+   against what it turns on, is the spinner (1.4.11), measured by choose-image-loading-long-name's contrast check. As
+   the offer's busy line (offerLook.css, CORE-09 stage 3), where a darker track left the stroke under 3:1 against it. */
+.file-notice .cds--loading__background {
+  stroke: none;
+}
+/* CORE-07 stage 2, Codex round 1: Save's refusal sits in a wrapper that hands focus back as it goes (Save.tsx point 6);
+   the wrapper is drawn as its contents alone, so the notice lays out as Carbon's alert did without it. */
+.save-refusal {
+  display: contents;
 }
 /* CORE-06 (D209): at rest the notice's slot holds nothing (OpenNotice draws no element), and then takes no row and no
    gap of the grid, so the preview below has that height too. */
@@ -35,7 +61,8 @@
 /* The notice's Close keeps the theme's ring (3 px, at 2.4.13), drawn inside the button in Carbon's focus colour for an
    inverse surface: the notice is dark (#393939), where the theme's #0f62fe outside the button is 2.3:1 on its left and
    bottom (351 of the 368 px a 2 px perimeter asks, brief 81); --cds-focus-inverse (#fff) on #393939 is 11.7:1. */
-.frame__notice .cds--inline-notification__close-button:focus-visible {
+.frame__notice .cds--inline-notification__close-button:focus-visible,
+.open-notice .cds--inline-notification__close-button:focus-visible {
   outline-color: var(--cds-focus-inverse) !important;
   outline-offset: -3px !important;
 }

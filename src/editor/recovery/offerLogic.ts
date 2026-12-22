@@ -21,10 +21,10 @@
 //    2026-12-10; Codex round 1). A gesture already open refuses the Restore, in the same words, and nothing is done.
 //    Then it runs inside `autosave.still`: the tab's changes are written first into the session it still has, and no
 //    write is made while the session changes hands. If those changes could not be kept, nothing is restored and the
-//    words say why (v4 has no save to file yet: they would be lost). Then `recovery.restore`; the hold is let go and
-//    `take(project)` called at once, in one turn, so nothing comes between (`takeInto` holds it as changed:
-//    CORE-09.A7). A hold an Open ended meanwhile (an Open closes any gesture) restores nothing: the session is given
-//    back, as in point 6, and the row stays with words.
+//    words say why, then name Save project first (CORE-07 stage 2: they would be lost). Then `recovery.restore`; the
+//    hold is let go and `take(project)` called at once, in one turn, so nothing comes between (`takeInto` holds it as
+//    changed: CORE-09.A7). A hold an Open ended meanwhile (an Open closes any gesture) restores nothing: the session
+//    is given back, as in point 6, and the row stays with words.
 //    Restored, the row goes, `restored()` counts one more and "Saved session restored" is said. The session the tab
 //    had before is let go by recovery, still saved, so it is offered at the next listing.
 // 5. A restore recovery refuses changes nothing: a session another tab has taken meanwhile, or one no longer there,
@@ -84,7 +84,10 @@ export const OFFER_WORDS = Object.freeze({
     `${savedSession(when)}: it will be deleted from this browser and cannot be brought back.`,
   cancel: 'Cancel',
   discardCancelled: 'Discard cancelled',
-  unkept: (why: string) => `Not restored: that would replace changes here that the browser has not kept. ${why}`,
+  /** CORE-07 stage 2: names Save project as the next step, after why. */
+  unkept: (why: string) =>
+    'Not restored: that would replace changes here that the browser has not kept. ' +
+    `${why} Save project first, then Restore.`,
   /** A Restore while another change is held (point 4): the store's own words for a held edit, never a synonym. */
   held: WORDS.gestureOpen,
   openedMeanwhile: 'This saved session was not restored: a project was opened while it was being restored. It is kept.',

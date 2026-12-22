@@ -169,8 +169,16 @@ describe('DEF-63: no shortcut takes a browser chord such as Ctrl or Cmd with L',
     }
   });
 
-  it('Open project’s, Undo’s, Redo’s, Duplicate’s, Select all’s and the further nudge’s chords are the only ones the table declares', () => {
-    expect(KEYS.filter(({ modifiers }) => modifiers.length > 0).map(({ action }) => action)).toEqual(['openProject', 'undo', 'redo', 'duplicate', 'selectAll', 'nudgeFurther']);
+  it('Open’s, Save’s, Undo’s, Redo’s, Duplicate’s, Select all’s and the further nudge’s are its only chords', () => {
+    expect(KEYS.filter(({ modifiers }) => modifiers.length > 0).map(({ action }) => action)).toEqual([
+      'openProject',
+      'saveProject',
+      'undo',
+      'redo',
+      'duplicate',
+      'selectAll',
+      'nudgeFurther',
+    ]);
   });
 
   // D207: Cmd+O on a Mac, Ctrl+O elsewhere, either case of the letter; the other command key, Shift or Alt held, no match.
@@ -185,6 +193,22 @@ describe('DEF-63: no shortcut takes a browser chord such as Ctrl or Cmd with L',
       expect(actionFor(press('o'), mac)).toBeNull();
       expect(helpRows(mac).find(({ action }) => action === 'openProject')).toEqual({
         action: 'openProject', group: 'General', keys: [mac ? 'Cmd+O' : 'Ctrl+O'], words: 'Open project',
+      });
+    }
+  });
+
+  // CORE-07 stage 2: Cmd+S on a Mac, Ctrl+S elsewhere, as Open's chord.
+  it('Save project is Cmd+S on a Mac and Ctrl+S elsewhere, and nothing else', () => {
+    for (const mac of PLATFORMS) {
+      const [own, other] = mac ? ['metaKey', 'ctrlKey'] : ['ctrlKey', 'metaKey'];
+      for (const letter of ['s', 'S']) expect(actionFor(press(letter, { [own]: true }), mac)).toBe('saveProject');
+      expect(actionFor(press('s', { [other]: true }), mac)).toBeNull();
+      expect(actionFor(press('s', { metaKey: true, ctrlKey: true }), mac)).toBeNull();
+      expect(actionFor(press('s', { [own]: true, shiftKey: true }), mac)).toBeNull();
+      expect(actionFor(press('s', { [own]: true, altKey: true }), mac)).toBeNull();
+      expect(actionFor(press('s'), mac)).toBeNull();
+      expect(helpRows(mac).find(({ action }) => action === 'saveProject')).toEqual({
+        action: 'saveProject', group: 'General', keys: [mac ? 'Cmd+S' : 'Ctrl+S'], words: 'Save project',
       });
     }
   });
@@ -250,6 +274,7 @@ describe('the key table, as help reads it', () => {
       stepBack: [','],
       stepForward: ['.'],
       openProject: ['Cmd+O'],
+      saveProject: ['Cmd+S'],
       undo: ['Cmd+Z'],
       redo: ['Cmd+Shift+Z'],
       help: ['?'],
@@ -261,7 +286,12 @@ describe('the key table, as help reads it', () => {
       nudgeFurther: ['Shift+Left arrow', 'Shift+Right arrow', 'Shift+Up arrow', 'Shift+Down arrow'],
     });
     expect(keysOf(false)).toMatchObject({
-      openProject: ['Ctrl+O'], undo: ['Ctrl+Z'], redo: ['Ctrl+Shift+Z'], duplicate: ['Ctrl+D'], selectAll: ['Ctrl+A'],
+      openProject: ['Ctrl+O'],
+      saveProject: ['Ctrl+S'],
+      undo: ['Ctrl+Z'],
+      redo: ['Ctrl+Shift+Z'],
+      duplicate: ['Ctrl+D'],
+      selectAll: ['Ctrl+A'],
     });
   });
 

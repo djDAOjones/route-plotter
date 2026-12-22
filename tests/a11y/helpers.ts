@@ -50,6 +50,12 @@ export const verdict = (problems: string[], ok: string) => problems.length ? { s
 // as blocked, never failed or passed. A browser or page that closed under a test is annotated as a crash, which the
 // report reads as an error, never a failure or a pass.
 export const test = base.extend<{ a11yBrowser: void }>({
+  // The project's own page setup (tests/a11y/project.mjs `pageInit`): scripts added to the test's context, so each of
+  // its pages, those a test opens itself included, runs them before the app's own scripts at every load.
+  context: async ({ context }, use) => {
+    for (const script of project.pageInit ?? []) await context.addInitScript(script);
+    await use(context);
+  },
   a11yBrowser: [async ({}, use, testInfo) => {
     const missing = process.env.A11Y_BROWSER_MISSING;
     if (missing) { testInfo.annotations.push({ type: 'a11y-blocked', description: missing }); testInfo.skip(true, missing); }

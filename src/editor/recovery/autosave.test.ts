@@ -78,6 +78,15 @@ async function editor({ failing = false, id = 'tab-a' } = {}) {
   return { store, autosave, hand, puts, state, locks, otherTab, landed, database, id };
 }
 
+describe('CORE-07 stage 2: autosave’s words name Save project as the way to keep work', () => {
+  it('notKept says what happened, why, and then Save project', () => {
+    expect(AUTOSAVE_WORDS.notKept('The browser would not open its storage for this page.')).toBe(
+      'Changes in this tab are not being kept in the browser: The browser would not open its storage for this page. ' +
+        'To keep your work, use Save project.',
+    );
+  });
+});
+
 describe('autosave (CORE-09 stage 2, DEF-66)', () => {
   it('a command that changes nothing, a selection, and a gesture that ends as it began or is cancelled schedule no write', async () => {
     const { store, autosave, hand, puts } = await editor();
@@ -154,6 +163,21 @@ describe('autosave (CORE-09 stage 2, DEF-66)', () => {
     expect(hand.waiting()).toBe(0);
     await autosave.stop();
     expect(puts).toHaveLength(0);
+  });
+
+  it('hears a save (CORE-07 stage 2): the mark clears, stays for an edit during it, the write goes on', async () => {
+    const { store, autosave, hand, puts } = await editor();
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 7_000));
+    const pressed = store.getState().project;
+    store.dispatch(setSceneSetting('clock', 'holdAtEndMs', 8_000));
+    expect(store.saved(pressed)).toBe(true);
+    expect(autosave.read().changed).toBe(true);
+    expect(store.saved(store.getState().project)).toBe(true);
+    expect(autosave.read().changed).toBe(false);
+    expect(hand.waiting()).toBe(1);
+    hand.advance(AUTOSAVE_DELAY);
+    await autosave.stop();
+    expect(puts).toHaveLength(1);
   });
 
   it('a write the browser’s storage refuses is said in words, the mark stays, and the next write that lands clears the words', async () => {

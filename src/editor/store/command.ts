@@ -5,10 +5,11 @@
 // `nextId` (CORE-01's hand-over). A command changes only what it names, keeping every other value and key order as it
 // was, so the project after a set of edits never depends on their order (DEF-10's lesson).
 import type { Project } from '../../adapters/io/format';
+import { writtenFile, type FileProblem } from '../../adapters/io/written';
 import type { EditRefusal } from '../../core/model/commands/graph';
 import type { OrderRefusal } from '../../core/model/commands/order';
 import type { Checked } from '../../core/schema/check';
-import { newRoute, type IdSource, type Route, type Scene } from '../../core/model/scene';
+import { checkScene, newRoute, type IdSource, type Route, type Scene } from '../../core/model/scene';
 import type { Selection } from './selection';
 
 /** What a command reads and gives: the project and the selection. */
@@ -27,7 +28,9 @@ export type Refusal =
   /** A drawing edit the route could not take (CORE-06): the core's own refusal, naming what it refused. */
   | { readonly why: 'refused-edit'; readonly refusal: EditRefusal }
   /** A point the points list could not move along its route (CORE-12 stage 6): the core's own refusal, naming why. */
-  | { readonly why: 'refused-order'; readonly refusal: OrderRefusal };
+  | { readonly why: 'refused-order'; readonly refusal: OrderRefusal }
+  /** A picture chosen that would leave a project Save refuses (CORE-20, Codex round 1): Save's own finding, said. */
+  | { readonly why: 'unsaveable'; readonly problem: FileProblem };
 
 interface CommandContext {
   readonly nextId: IdSource;
@@ -42,6 +45,7 @@ export interface Command {
 type SceneSettings = Scene['settings'];
 type RouteSettings = Route['settings'];
 type Point = Route['points'][number];
+type Picture = Project['images'][number];
 
 /** `record` with `key` set to `value`, every other key kept in its place. */
 function withKey<T extends object, K extends keyof T>(record: T, key: K, value: T[K]): T {
@@ -195,4 +199,44 @@ export function clearPointSetting<K extends StopOwnKey>(routeId: string, pointId
  */
 export function setStopPauses(routeId: string, pointIds: readonly string[], pauseMs: number): Command {
   return changeStops(stopsLabel(pointIds), routeId, pointIds, 'pauseMs', pauseMs);
+}
+
+/**
+ * CORE-20: the pictures a project keeps when a new background is chosen: all but the old background (the first), and
+ * that one too while the scene still names it (a head's or a stop's own picture). Whether it is named is asked of the
+ * scene's own declarations, `checkScene` without its id, so no list of the fields that name a picture is kept here
+ * beside theirs. The chooser admits the new picture beside these (src/editor/shell/pictureLogic.ts): one rule for both.
+ */
+export function picturesKept(project: Project): readonly Picture[] {
+  const [background, ...rest] = project.images;
+  if (background === undefined) return rest;
+  const named = !checkScene(project.scene, rest.map((image) => image.id)).ok;
+  return named ? project.images : rest;
+}
+
+/**
+ * CORE-20, Choose image: `image` first in the project's pictures, so it is the background (`backgroundOf`), with a new
+ * id; the old background kept only as `picturesKept` says; and Show image turned on in the same step, as v3 showed a
+ * picture chosen while hidden (UI-08), so one Undo takes back both. The routes are untouched: their places are
+ * fractions of the picture, so they stand where they were on the new one. Admission (types, sizes, totals, decoding)
+ * is io's, run by the chooser before this is dispatched; the store's check still holds every reference. A project Save
+ * would refuse with the picture (written.ts: its pictures' count, project.json's bytes, Open's limits) is refused
+ * here, `unsaveable`, so choosing never leaves one that Save and autosave cannot keep.
+ */
+export function choosePicture(image: Omit<Picture, 'id'>): Command {
+  return {
+    label: 'Choose image',
+    apply: (current, { nextId }) => {
+      const { project } = current;
+      const settings = project.scene.settings;
+      const background = withKey(settings.background, 'showImage', true);
+      const scene = { ...project.scene, settings: withKey(settings, 'background', background) };
+      const chosen = { id: nextId(), type: image.type, bytes: image.bytes };
+      const next = { scene, images: [chosen, ...picturesKept(project)] };
+      // Codex round 1, finding 1: measured as Save measures it, its new id included, so a saveable project stays so.
+      const written = writtenFile(next);
+      if (!written.ok) return { why: 'unsaveable', problem: written.problem };
+      return { project: next, selection: current.selection };
+    },
+  };
 }

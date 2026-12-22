@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-21T05:08:39Z",
- "commit": "ffc9255",
+ "asOf": "2026-12-22T18:23:22Z",
+ "commit": "0d28d06",
  "summary": {
-  "v4Items": 52,
+  "v4Items": 54,
   "v4Done": 34,
-  "v4InProgress": 3,
+  "v4InProgress": 6,
   "v4SignOff": 3,
-  "v4ToDo": 12,
+  "v4ToDo": 11,
   "shipped": 105,
-  "open": 22
+  "open": 24
  },
  "phases": [
   {
@@ -1382,6 +1382,90 @@
      "stages": null
     },
     {
+     "id": "CORE-20",
+     "name": "Choose image: start from your own map",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-21",
+     "criteria": {
+      "met": 6,
+      "total": 7,
+      "shown": [
+       {
+        "text": "A command puts the chosen picture first in the project's pictures, replacing the old background, as one undo step; a picture another field still names (a head's or a marker's own) is kept; routes keep their places as fractions of the picture; chosen while Show image is off, it is shown in the same step. `d530f46`, command.test.ts \"choosing the background picture (CORE-20)\", 5 tests.",
+        "met": true
+       },
+       {
+        "text": "The control sits in the Background section above Show image, by keyboard and pointer alike; it says \"Loading <name>…\" while it works, \"Image chosen\" when done, and refuses in one alert in io's words whose Close puts focus back on the button; a later choice or an opened project supersedes one under way. `985fe30`, pictureLogic.test.ts (12); `ee2fcf3`, BackgroundSection.test.ts (11); `d39bb83`, journeys choose-image-said-once, choose-image-refusal-said and choose-image-close-returns-focus, states choose-image-chosen and choose-image-refused.",
+        "met": true
+       },
+       {
+        "text": "An empty project says, under the button, \"No image yet: choose one to draw your route on it.\"; the canvas is unchanged. `ee2fcf3`, BackgroundSection.test.ts; `d39bb83`, journey choose-image-at-rest.",
+        "met": true
+       },
+       {
+        "text": "Autosave and recovery keep a chosen picture, and Undo goes back to none: a restored session opens with the chosen picture as its background, and after Undo with none, no picture left in storage. `0db9e7d`, pictureRecovery.test.ts (3); `d39bb83`, journey choose-image-undo-to-none. A picture that would leave a project Save and autosave refuse (a 129th picture, or project.json past 15 MB) is refused in words, nothing changed (Codex round 1, finding 1): pictureLogic.test.ts, 2 tests.",
+        "met": true
+       },
+       {
+        "text": "Undo's memory is bounded: unbounded, 150 steps each holding a distinct 16 MB picture could keep 2.4 GB; the pictures only the undo history holds are now kept within 80 MB (twice a project's 40 MB total), the oldest steps dropped past it. `c5dd344`, pictureHistory.test.ts (3). The bound holds through Undo and Redo too, the steps farthest from the project held dropped first (Codex round 1, finding 2): pictureHistory.test.ts, 2 more.",
+        "met": true
+       },
+       {
+        "text": "Accessibility states and journeys for all of it, in `tests/a11y/project.mjs` and `project/a11y/coverage.json`. `d39bb83`: two states, six journeys, the shell's sequences and the scene panel's snapshot brought up to date; narrowed runs 46 and 55 passed, 0 failed. A long file name with no spaces wraps at 320 px in the busy line and the refusal (Codex round 1, finding 3): state choose-image-refused with a 60-character name, and a third state, choose-image-loading-long-name.",
+        "met": true
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 1
+      }
+     },
+     "stages": null
+    },
+    {
+     "id": "CORE-21",
+     "name": "Older files open, anything missing at its default",
+     "status": "In progress",
+     "done": null,
+     "since": "2026-12-21",
+     "criteria": {
+      "met": 0,
+      "total": 6,
+      "shown": [
+       {
+        "text": "A v4 file of any version from 1 to this preview's opens; each scene field it lacks, at any depth (a route's, a stop's, a line's, a group of settings), takes the default its declaration holds, with no second list of fields.",
+        "met": false
+       },
+       {
+        "text": "A value the file holds outside its range is refused as before; an id or a reference it lacks, which has no default, is refused as before; so is a file lacking its format's mark (`app`, `format`, `version`).",
+        "met": false
+       },
+       {
+        "text": "A file of a newer version than this preview's is refused whole, in words that say a newer preview of Route Plotter v4 made it.",
+        "met": false
+       },
+       {
+        "text": "A session an earlier preview kept in the browser restores the same way.",
+        "met": false
+       },
+       {
+        "text": "A file opened, saved and opened again is the same project, saved in this preview's version; a file that, filled, Save would refuse is refused by Open, so any file opened can be saved.",
+        "met": false
+       },
+       {
+        "text": "v3 files go to v3's message as before (Q14).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 0
+      }
+     },
+     "stages": null
+    },
+    {
      "id": "CORE-07",
      "name": "The scene outline",
      "status": "In progress",
@@ -1410,7 +1494,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 3,
       "total": 7,
       "list": [
        {
@@ -1419,18 +1503,18 @@
        },
        {
         "text": "Stage 2: Save project",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the canvas works on the chosen route",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 4: the outline on the page: read and choose",
         "built": false
        },
        {
-        "text": "Stage 5: add, move and delete from the outline",
+        "text": "Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route",
         "built": false
        },
        {
@@ -1510,7 +1594,7 @@
     {
      "id": "CORE-10",
      "name": "HTML export and the exported player",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1535,7 +1619,40 @@
        "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 1,
+      "total": 7,
+      "list": [
+       {
+        "text": "Stage 1: the real player draws and plays a scene, nothing on the page yet",
+        "built": true
+       },
+       {
+        "text": "Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test",
+        "built": false
+       },
+       {
+        "text": "Stage 2: the page's controls, keys and words",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the page builder",
+        "built": false
+       },
+       {
+        "text": "Stage 4: Export HTML in the editor",
+        "built": false
+       },
+       {
+        "text": "Stage 5: the exported page in a real browser, its access and its sizing",
+        "built": false
+       },
+       {
+        "text": "Stage 6: the close: editor, video and page agree, held lines, records",
+        "built": false
+       }
+      ]
+     }
     }
    ]
   },
@@ -2343,6 +2460,11 @@
   {
    "date": "2026-12-21",
    "open": 22,
+   "shipped": 105
+  },
+  {
+   "date": "2026-12-22",
+   "open": 24,
    "shipped": 105
   }
  ]

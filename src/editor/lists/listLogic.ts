@@ -114,8 +114,9 @@ export function watchPress(
   const quit = store.subscribe(() => {
     check(false);
   });
-  const deaf = store.heed(() => {
-    check(true);
+  // A save to file (CORE-07 stage 2) changes no project, so it leaves a press standing.
+  const deaf = store.heed((heard) => {
+    if (heard.kind !== 'saved') check(true);
   });
   return () => {
     quit();

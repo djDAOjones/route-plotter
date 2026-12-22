@@ -25,6 +25,212 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
+**Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
+chosen route, the one the selection is on, and a plain click on another route's
+point chooses that route with that point alone selected, never an undo step;
+with no route chosen they act on the scene's first route, as before; because
+the owner answered "The chosen route (Recommended)".
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 2), word for word: "The
+chosen route (Recommended)". The card said: "Clicking another route's point
+chooses that route; the pen, Delete, Duplicate, Select all and the nudge act on
+it." Built in `src/editor/canvas/` only: `workedRoute` (pen.ts) names the route
+the canvas works on, and the four places that took the scene's first route
+(`penTap`, `toggleTap`, the Editing keys' `selectedOnRoute` and `selectAll`)
+read it; `chooseTap` is asked before the pen for a plain tap. Unit tests in
+dom.test.ts (the describe "the chosen route", 9, and three earlier tests
+changed where the old behaviour was pinned), each seen red with its part taken
+out (the lane's PROBE-321/red-checks.txt). The journeys on the page are three,
+in `tests/a11y/project.mjs` (stage 3b, sub-chat 323, on the same branch):
+`pen-on-the-chosen-route` draws on Route 2 and leaves Route 1 unchanged, then
+chooses Route 1 by its point; `pen-with-no-route-chosen` draws on Route 1 with
+none chosen; `edit-keys-on-the-chosen-route` does Select all, the nudge,
+Duplicate and Delete on Route 2; each seen red under planted faults, five in all
+(the lane's PROBE-323). `project/a11y/coverage.json` is unchanged: they prove
+rows 2.5.2 and 2.1.1, already required there, and add no feature. Paths beyond
+the brief's: `project/decisions-2026-12.md` and `project/archive-index.md`,
+where `tools/archive.mjs` moved the log's oldest entry to keep 45 live, as the
+owner asked at each landing.
+The owner reviewed A9 to A12 by card on 22 Dec 2026, by 15:14 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1514-core-07-a9-a12-escape.md), word for word: "Accept
+all four (Recommended)", each described on the card, which said "All stay as
+built and are recorded as reviewed by you. They follow your 21 December answer,
+"The chosen route"." (not chosen: "Step through them", "Lines choose a route
+too"). On Escape letting go of the chosen route, so that the next edit goes to
+Route 1 and Select all then Delete empties it, until Undo, he answered by card
+at the same time, word for word: "In stage 5's design (Recommended)", the card
+saying "Left as it is for now, and settled before "Add route" lets anyone make a
+second route. Nothing is held up." (not chosen: "Fix it now"). So stage 5
+settles it before it adds "Add route"; wish CORE-07.6 holds it with the review's
+two others.
+**Assumption:** CORE-07.A9 — a click on another route's point selects that point
+alone, so the pen stands on it and the next click on the picture joins from it —
+undo: choose the route with no point selected
+**Assumption:** CORE-07.A10 — with no route chosen, a click on another route's
+point than the first's chooses that route too, as a click on the first route's
+point selects it — undo: with nothing chosen, only the first route's points
+answer a click
+**Assumption:** CORE-07.A11 — the command key with a click on another route's
+point chooses that route with that point alone, as a plain click does, where
+before it meant nothing — undo: the command key acts on the chosen route only
+**Assumption:** CORE-07.A12 — a click on another route's line, or its "+", still
+means nothing; only a point chooses — undo: a line chooses its route too
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-07.A9, CORE-07.A10, CORE-07.A11, CORE-07.A12
+**Deferred:** CORE-07
+
+## 2026-12-22 — CORE-10 — Stage 1, the exported page's real player, is built ahead of CORE-08's close, on the owner's word; criterion 4's paths widened by name
+**Decision:** CORE-10's stage 1 is built beside the landing queue, before
+CORE-08 has merged, because it needs nothing from Export video: the exported
+player checks its scene, draws it through the one composer, plays it on the one
+transport and fits its canvas to its box, with nothing on the page yet.
+**Rationale:** The item's Now line said "Start once CORE-08 has merged"; D326
+set the same kind of line aside for CORE-09. Asked in an outside chat "Shall I
+ask lead 4 to start HTML export's stage 1 alongside the current queue?", the
+owner answered, word for word: "if it sounds a fine approach to you, given
+earluer discussions". Asked then "Shall I start drive 15 and sub-chat 313
+now?", he answered: "great. carry on as you see fit with my full permission".
+Stage 1 only: not stages 2 or 3, not a merge, not a release.
+`src/exported/frame.ts` is the player without its page, tested in Node;
+`src/exported/player.ts` finds the page's parts and hands them over, and no test
+reaches it until stage 5. `src/exported/parts.ts` names every part's id, the
+controls' included, so stages 2 and 3 can be built side by side; the page starts
+the player by `RoutePlotterPlayer.start()`. The page's data gives the background's
+size even when the picture is left out, since the scene is measured by it.
+The build refused the real player for the words "a video export is made" in a
+description (wish STACK-09.2, paid off here and struck): its pattern for an
+import or export statement is replaced by Node's own parser, which compiles the
+script as the plain script the page holds and never runs it. Every statement the
+pattern refused is still refused, with `import"x"` and `import.meta`, which it
+missed. The parity test with the playing preview is a stage 1b, as the brief
+said it should be once the builder's context passed its line. The
+editor's seed and canvas size are written a second time for the player, each
+pair held equal by a test, until wish CORE-10.1 moves them.
+The owner reviewed A1 to A5 by card on 22 Dec 2026, put at about 13:51 UTC and
+answered by 15:05 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1505-core-10-a1-a5.md), word for word: to A3, "Dots for
+now (Recommended)", the card saying "HTML export goes ahead, and a listed wish
+(CORE-13.4) fixes the preview, video and page together later, with no date set.
+This departs from the v4 plan, which said the page would load these pictures."
+(not chosen: "Pictures from the start"); to A1, A2, A4 and A5, "Accept all four
+(Recommended)", each described on the card, which said "All stay as planned and
+are recorded as reviewed by you. A2 and A5 differ from v3." (not chosen: "Step
+through them", "Hold HTML export"). So A3's departure from the plan's §14 stands
+on his word.
+**Assumption:** CORE-10.A1 — criterion 4's paths are widened by name to
+Vitest's list and the build's check in `vite.config.mjs`, `tests/bundle/` and
+the records, as D327 did for CORE-09 — undo: restore the criterion and move the
+changes to an item of their own
+**Assumption:** CORE-10.A2 — a scene with no picture can be exported, where v3
+refused, since v4's preview plays without one — undo: refuse it in stage 4
+**Assumption:** CORE-10.A3 — the project's own pictures and the drone stay dots
+on the page, as in the preview and the video, until wish CORE-13.4 mends all
+three, a departure from the plan's §14 — undo: hand the page's pictures in
+**Assumption:** CORE-10.A4 — the page never starts by itself, as v3's did not —
+undo: play once started
+**Assumption:** CORE-10.A5 — v3's K key is dropped on the page, since a
+single-letter shortcut needs an off switch (WCAG 2.1.4); Space, Home, End and
+the arrows stay — undo: add the key with its switch in stage 2
+**Supersedes:** none
+**Reviewed:** CORE-10.A1, CORE-10.A2, CORE-10.A3, CORE-10.A4, CORE-10.A5
+**Deferred:** CORE-10
+
+## 2026-12-22 — CORE-21 — The owner accepts CORE-21.A1 to A5 by number, unread
+**Decision:** CORE-21.A1 to A5 are recorded as reviewed, because the owner
+answered "Accept all 21" to the 21 assumptions written inline and never put to
+him, CORE-21.A1 to A5 among them; he accepted them by number without reading
+them.
+**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
+by 00:25 UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
+"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
+A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
+without his seeing them; the recommended option had been to step through them.
+So the record says he accepted these five, not that he read them; each stays
+open to his later word. The other sixteen are recorded with their own items.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-21.A1, CORE-21.A2, CORE-21.A3, CORE-21.A4, CORE-21.A5
+
+## 2026-12-22 — CORE-07 — Stage 2, blocker 1: a Save window in Chrome and Edge, the download elsewhere a named limit
+**Decision:** Where the browser has a Save window (Chrome and Edge on a
+computer) each save asks for the place first and marks the project saved only
+once the file is written; Cancel says "Save cancelled" and keeps the warning;
+elsewhere the download stands, flaw included; because the owner answered "Save
+window in Chrome, Edge (Recommended)", which changes his 17 Dec answer there.
+**Rationale:** The owner's answer by card at about 10:13 UTC on 22 Dec 2026
+(lane `JOE-ANSWERS-2026-12-22-1013-save-277-core-21.md`), word for word: "Save
+window in Chrome, Edge (Recommended)". The card said: "Every save there opens a
+Save window with the dated name filled in; Cancel says "Save cancelled" and
+keeps the warning. Safari and Firefox stay as now, flaw included. About a stage
+of work. Changes your 17 Dec answer that each save simply downloads a new dated
+file." So this changes his 17 Dec answer ("a new dated file at each save", the
+entry of 2026-12-21 above) for Chrome and Edge on a computer; elsewhere that
+answer stands, with its flaw. Not chosen: "Always keep the warning", "Only
+change the words". It mends Codex round 1's blocker 1 ("A cancelled or failed
+download still marks the project saved") where the browser can tell, and names
+it a limit where it cannot (`HANDOVER-315-save.md`, phase A: a link download
+tells the page nothing afterwards, in any browser), with wish CORE-07.4 for a
+later answer there. Built by builder 317: `src/editor/shell/picker.ts`, the
+page's half, finds `showSaveFilePicker` at each press and asks it at once with
+the dated name, inside the press's user activation; the saver
+(`saveLogic.ts` point 9) is handed it as `askPlace`, makes the file only once
+a place is given, writes it there instead of downloading it, and marks the
+store and says "Project saved" only once the write and the browser's `close()`
+resolve. Cancel (an `AbortError`) makes and marks nothing and says "Save
+cancelled" (`SAVE_WORDS.cancelled`), as Open's "Open cancelled"; a failed
+write or close is a refusal in io's words with the next action, as a failed
+download is. The button and Cmd or Ctrl+S take the same path, the draft of
+Codex round 1's blocker 2 entered first. That draft commit is Save's only:
+Cmd or Ctrl+O in a field gives the typed text up, as the owner answered on
+FINDING-269, "Drop it on open (Recommended)" (builder 318, check r3). The
+dated name is now read at the press, before the file is made, on both paths. No new dependency; Save's own
+files only. Tests: Node with a stand-in Save window (saved, marked only after
+the write, Cancel, a failed write, a failed window, no window, one save at a
+time), each seen red with its part of point 9 taken out; on the page the
+download journeys run with the window taken off, and the journey
+save-window-cancel-keeps-warning, with a stand-in window, shows "Save
+cancelled" with the warning kept and a save to the place given. Digest rules
+applied: house conventions (120 characters for code, 80 for Markdown); JSDoc on
+`Place`, `askPlace` and the new members; Nielsen 1 ("Save cancelled" said), 3
+(Cancel leaves everything as it was) and 9 (a failed write names the next
+action). The owner reviewed A6 to A8 by card on 22 Dec 2026 (by 12:47 UTC):
+A6, "Show an error (Recommended)", to a card that said "if something on a
+computer always blocks the window, trying again fails too, so you couldn't
+save in that browser" (not chosen: "Download instead"), a named limit, wish
+CORE-07.5; A7 and A8, "Accept both (Recommended)".
+**Assumption:** CORE-07.A6 — a Save window that fails other than by Cancel
+(not allowed, or no window after all) is a refusal with the next action, never
+a fall back to the download — undo: a later commit downloads instead
+**Assumption:** CORE-07.A7 — "Saving project…" shows from the press while the
+Save window is open, since one save at a time holds from the press — undo: a
+later commit shows the busy line only once a place is given
+**Assumption:** CORE-07.A8 — the Save window offers one kind, "Route Plotter
+project" (.zip), and opens where the browser chooses (no start folder) — undo:
+a later commit names a start folder or more kinds
+**Supersedes:** none
+**Reviewed:** CORE-07.A6, CORE-07.A7, CORE-07.A8
+**Deferred:** none
+
+## 2026-12-22 — CORE-07 — The owner accepts CORE-07.A1 to A5 by number, unread
+**Decision:** CORE-07.A1 to A5 are recorded as reviewed, because the owner
+answered "Accept all 21" to the 21 assumptions written inline and never put to
+him, CORE-07.A1 to A5 among them; he accepted them by number without reading
+them.
+**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
+by 00:25 UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
+"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
+A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
+without his seeing them; the recommended option had been to step through them.
+So the record says he accepted these five, not that he read them; each stays
+open to his later word. The other sixteen are recorded with their own items.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
+
 ## 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
 **Decision:** Export video goes on the page after the Video export section: a
 Format Select (MP4 or WebM), the Export video button, a progress bar and
@@ -69,7 +275,14 @@ recommended option, to step through them, was not taken. A1 to A9 were written
 inside the paragraphs of stage 1's and stage 2's entries, which the checker
 does not count and which are not edited; they are given their own lines here,
 word for word, so the review can name them. Lead 3 ruled A18 kept before the
-card.
+card. To CORE-08.A19 and A20, by card in the chat "Questions walkthrough 4" at
+15:34 UTC on 22 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-22-1534-core-08-a19-a20.md`), word for word: to A19, what
+lies behind the route in a video from a project with no picture, "White, as
+with Show image off (Recommended)", the card having told him that the editor's
+preview stays a very pale grey (#f4f4f4) while the video is pure white until
+stage 4 turns the preview white; to A20, how that white is drawn, "Accept as
+built (Recommended)".
 **Assumption:** CORE-08.A1 — (stage 1's entry, 2026-12-17) the loop answers
 `done`, `cancelled` or `failed` and never rejects, where v3 threw — undo: throw
 on failure
@@ -143,7 +356,303 @@ software canvas's video by a quarter and took two browser tests past 60 s —
 undo: drop the field and lay the white under each frame in `exportJob.ts`
 **Supersedes:** none
 **Deferred:** none
-**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18
+**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18, CORE-08.A19, CORE-08.A20
+
+## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
+**Decision:** Open takes a v4 file of save format 1 up to this preview's,
+each scene field it lacks at its declared default, through the schema's own
+`filled`; anything else wrong is refused as before. A newer format is refused,
+saying a newer preview made it. Recovery restores the same way. This amends
+PLAN-7 and D82, under which a preview opened its own format only.
+The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
+list of fields; a value outside its range, a missing id or reference, and a
+file lacking its mark (`app`, `format`, `version`) are refused; the images
+are never filled. A file Save would refuse once filled is refused by Open, in
+its too-large words, so a file opened can always be saved.
+**Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
+exists, later previews open older files and fill anything missing with its
+default": "Yes, once Save exists (Recommended)". Filling through the
+declarations keeps the check the one judge, so a field declared later is
+filled with no change to Open. Seven fixtures, the journeys' golden as Save
+wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
+open equal to today's golden, and open, save, open is stable. The abstraction
+plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
+field's default where a value lacks it, the one `defaultOf` gives a new entity;
+(2) one reason to change, what a declaration holds; (3) its contract is its doc
+comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
+nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
+tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
+cohesion with the schema, as fill.ts's header says; (8) duplication is not
+safer, as a second list would drift from the declarations; (9) one function
+over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
+test was seen red on the old Open; six planted faults are each caught
+(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
+under 15 MB opened and, filled, could not be saved; Open now measures the
+project as Save writes it (written.ts) and refuses past Save's limits. A file
+an app build wrote that this preview opened before needs no filling, so it is
+saved to the same bytes and opens as before. Filling also skips a list past its
+count, and copies a frozen value. The owner reviewed A6 by card at about 10:13
+UTC on 22 Dec 2026: "Refuse at Open (Recommended)", to a card that said "As
+built: the app says the file is too large and opens nothing, so anything that
+opens can be saved. That rare project couldn't be opened in this version.
+Nothing you can open today is lost." (not chosen: "Raise the limit a little"
+and "Save smaller files").
+Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
+below were written inline here until then and are restated, unchanged, one to
+a field.
+**Assumption:** CORE-21.A1 — every format from 1 to this one is filled, this
+one too, since version 2 was raised once for CORE-13 and its later stages added
+fields without a raise (the fixtures prove such files exist) — undo: fill only
+formats below this one
+**Assumption:** CORE-21.A2 — the mark (`app`, `format`, `version`) and the
+images are never filled; a file lacking one is refused — undo: fill them too
+**Assumption:** CORE-21.A3 — a format of 0, below 0 or fractional is left to
+the check (invalid), no longer "another preview" — undo: refuse it as another
+preview's again
+**Assumption:** CORE-21.A4 — a file opened from an earlier format is not
+counted as changed, and Save then writes this one — undo: mark it changed on
+open
+**Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
+`newer-preview`, read by io alone, so no page code changes — undo: keep the old
+name
+**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
+by Open in its too-large words, saying as this preview would save it — undo:
+open it, and let Save say why it cannot save it
+Digest rules applied: Nielsen's error wording (each refusal says what happened,
+why and what to do), JSDoc on each export, house conventions (120 characters
+for code, 80 for Markdown).
+**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
+with what Phase 6 taught written into each item
+**Reviewed:** CORE-21.A6
+**Deferred:** none
+
+## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
+**Decision:** "Save project" stands after Open in the header with the preview's
+notice beside it; a press or Cmd or Ctrl+S saves the store's project through
+io's `saveProject` to a new download named
+`route-project-YYYY-MM-DD-HHMMSS.zip`, marks the store saved and says v3's
+"Project saved"; because the owner answered "Yes, after Choose picture
+(Recommended)" to "each save downloads a new dated file, as in v3".
+**Rationale:** The owner's answer by card at 20:41 UTC on 17 Dec 2026 (lane
+`JOE-ANSWERS-2026-12-17-2041-next-four.md`), word for word above; the rest is
+the lead's reading. Built in two parts by sub-chats 305 and 305b. The store's
+`saved(project)` makes the project read at the press the baseline, so
+`changed()` reads false until the next step, an edit made during the save stays
+changed, and Open after a save asks nothing; a project an Open has replaced is
+never marked. The saver (`src/editor/shell/saveLogic.ts`) makes one save at a
+time, holds a refusal for an alert (never the queue) in io's words, and says
+v3's "Project file saved; newer changes remain unsaved." when the store still
+differs; v3 said nothing when an Open had replaced the project, and v4 says
+that second line. The chord is taken everywhere as Open's (D207), so the
+browser's Save Page never opens over the editor, and in a dialog runs nothing.
+Words that said v4 had no Save now name it: Open's question, autosave's
+`notKept` and the Restore refused over unkept changes. Tests seen red first
+under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
+repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
+`src/editor/store/store.ts` and its `store.test.ts`, `src/editor/kit/`
+(Codex's round 1: `draft.ts` and SettingField, so a chord pressed in a number
+field enters its typed text first), `src/editor/shell/` (saver, Save, download,
+session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
+`src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
+noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
+save heard leaves a held route press standing, with its test; and the shared
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. CORE-07.A1 to A4
+were written inline in stage 1's entry (2026-12-17, CORE-07, "Stage 1, the
+outline's model"), each "undone by a later commit", which the checker does not
+count; they stand below as fields with A5, Save's own, and are not changed.
+The abstraction plan's §16.1, for the new abstraction: `createSaver` is one
+concept, a project into one new file; it changes for one reason, how a save
+is made and told; its contract is its header's claim; its consumers are Save's
+button, Cmd or Ctrl+S and the notice.
+Its download, decoder and clock are handed in (side-effect isolation), which
+lets Node test every ending; it is smaller than what it hides, takes no flag
+and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
+clicked once. Digest rules applied: house conventions (120 characters for
+code, 80 for Markdown, single quotes); JSDoc (a purpose comment on every
+export, `SaveProps`, `Saver` and `SaverOptions` included since Codex's round
+1); Carbon (Button, InlineLoading and InlineNotification as Open's, a refusal
+an alert with one Close); Nielsen 1 (the busy line and "Project saved"), 3
+(Close, one save at a time) and 9 (a failure's words end with what to do
+next, since round 1). Codex's round 1 (revise) found a chord in a number field
+saved the value from before the typing; it now enters the typed text first.
+Its other blocker, a cancelled or failed download still marking the project
+saved, waits on the owner's answer (the lane's `HANDOVER-315-save.md`).
+**Assumption:** CORE-07.A1 — the scene's row in the outline is called "Scene"
+— undo: a later commit renames it
+**Assumption:** CORE-07.A2 — a point's key holds its route's id and its own,
+never its kind, label or place, so a stop made a bend, a rename or a move along
+its run keeps its row — undo: a later commit changes the key
+**Assumption:** CORE-07.A3 — a row a closed row hides hands focus to the
+nearest row shown above it, and a key the project no longer holds is dropped, as
+v3's was — undo: a later commit moves focus elsewhere
+**Assumption:** CORE-07.A4 — a route's row is selected when the route is
+chosen, as in the route list — undo: a later commit unlinks the two
+**Assumption:** CORE-07.A5 — the saved file is named to the second in local
+time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
+time added, so each save is a new dated file — undo: v3's name
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
+**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
+each item's last commit archives the log's oldest entries down to 45; because he
+answered by card "Accept all three (Recommended)" and "Yes, at each landing
+(Recommended)".
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 2"
+at 19:45 and 19:46 UTC on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1946-core-19-20-assumptions.md), word for word: to
+CORE-19.A18, A19 and A20, "Accept all three (Recommended)"; to how to review
+CORE-20.A1 to A24, "Step through here now (Recommended)", the card saying the
+less obvious ones come by card and the rest are accepted on the recommendation;
+to the control's name (CORE-20.A7), "Choose image (Recommended)"; to CORE-20.A4
+and A18, "Accept, I'll look in preview 51 (Recommended)"; to CORE-20.A6,
+"Accept, keep the wish (Recommended)"; to CORE-20.A2 and A14, "Accept 80 MB
+(Recommended)"; so the other 18 are accepted on the recommendation. To the log
+over 45 entries, "Yes, at each landing (Recommended)", the card saying each
+item's last commit moves the oldest entries to the archive word for word so main
+stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
+verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
+To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
+"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
+UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
+CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
+CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
+CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
+CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
+CORE-20.A27
+
+## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
+**Decision:** CORE-20 is built on its branch: "Choose image", first in the
+Background section, makes a PNG, JPEG or WebP the project's background as one
+undo step through io's one gate, turning Show image on with it, autosaved and
+recovered as any step; and the pictures only the undo history holds are bounded
+at 80 MB; because the owner answered "Yes, right after CORE-19 (Recommended)".
+**Rationale:** The owner's answer by card in "Questions walkthrough", 20:41 UTC
+on 17 Dec 2026, to a card that said "A small job adding a "Choose picture"
+control.", word for word: "Yes, right after CORE-19 (Recommended)". Everything
+past that is sub-chat 304's reading, built as assumptions. Six commits, each
+test seen red first (the lane's STATUS-304-core-20.md, plants in
+PROBE-304/plants/): `d530f46` the command `choosePicture` (command.test.ts, 5);
+`c5dd344` the history's bound (pictureHistory.test.ts, 3); `985fe30` the
+chooser, `src/editor/shell/pictureLogic.ts`, modelled on Open's
+(pictureLogic.test.ts, 12), and io's words `chosen…`; `ee2fcf3` the control
+(BackgroundSection.test.ts, 11); `0db9e7d` autosave and recovery with a chosen
+picture and Undo to none (pictureRecovery.test.ts, 3); `d39bb83` two states and
+six journeys, and the one-line mend the journeys found (the refusal's Close ring
+2.31:1 on the dark notice: frameLook.css now names `.open-notice`). Undo's
+cost: unbounded, 150 steps each holding a distinct 16 MB picture could keep
+2.4 GB in the tab; now at most 80 MB beyond the project's own 40 MB, the oldest
+steps dropped past it. No change to the saved format: the background stays the
+project's first picture (wish CORE-05.1). v3 set the export size to the
+picture's; v4's is a scene setting (D202), left alone (wish CORE-20.2, for
+CORE-08); dropping a picture on the canvas is wish CORE-20.1. The abstraction
+plan's §16.1: `createPictureChooser` is one concept, a file made the background
+once admitted; it changes for one reason, how a picture is taken; its contract
+is its header's claim; its consumers are the Background section and its tests.
+It stands on side-effect isolation (the decoder handed in, so Node tests every
+ending) and mirrors `createOpener`'s latest-ask-wins rather than sharing it, as
+the two settle different things (a project, a step). `PictureControl` is the
+section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
+store's bound, a policy of one place. Each is tested, smaller than what it
+hides, named for what it does; none takes a flag. Digest rules applied: house
+conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
+characters for code, 80 for Markdown. Written with it, the eight limits Codex
+gpt-6-astra named when it approved CORE-19 in round 2 (`ffc9255`; the lane's
+CODEX-CORE-19-round-2-limits.md) are wishes CORE-19.2 to CORE-19.9, one line
+each; CORE-20.1 and .2 shortened under 80 characters, as the seventh asks. Gate
+mend 308: the check's three red journeys (2.4.3, 3.3.1) counted Choose image's
+file input, the kit's FileButton's, which carries `hidden`; their selectors now
+skip `[hidden]`, and fixed-length-hand-over's known targets gain
+"background-choose-image" first, ten to eleven. This is no weakening: a `hidden`
+element is outside the layout, the tab order and the accessibility tree, so it
+is neither a target nor a field, and a known control that went hidden would
+still turn the whole-list comparison red. Choose image's two states now review
+4.1.2's states after Show image is turned off by a click.
+Codex round 1 (gpt-6-astra) sent it back with three blocking findings, each
+mended by sub-chat 310 with a test seen red first. (1) Choosing a picture could
+leave a project Save and autosave refuse: 128 pictures and one more, or
+project.json eight bytes under 15 MB. Save's measure of project.json is now one
+function, io's `writtenFile` (written.ts), which `saveProject` uses and
+`choosePicture` runs on the project it makes, its new id included; past it the
+store refuses the step, `unsaveable`, said in io's words (`chosenUnsaveable`).
+(2) The 80 MB bound held only at a commit: six 16 MB pictures chosen, then all
+undone, kept 96 MB for Redo. `withinPictures` now runs whenever steps move, a
+step kept, an Undo or a Redo, reading outward from the project held, one undo
+step and one redo step at each distance, dropping every step from the distance
+that passes the bound; the nearest either way is always kept. (3) A file name
+with no spaces overflowed Choose image's busy line and refusal title at 320 px:
+frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
+`file-notice`, beside `.frame__notice`; the state choose-image-refused takes a
+60-character name and a third state, choose-image-loading-long-name, holds the
+busy line. Of its named limits, an Open that ends a refusal while its Close held
+focus now leaves focus on the button (journey choose-image-close-returns-focus),
+and the long lines are wrapped; the baseline's pictures outside the bound and
+the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4. Check r3
+(mend 312): the busy line's spinner track, Carbon's #e0e0e0 at 1.3:1 on the
+panel, is not drawn (frameLook.css, `.file-notice .cds--loading__background`),
+as the offer's in CORE-09 stage 3, so the moving stroke alone meets 1.4.11.
+**Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
+still names it — undo: keep every old picture
+**Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
+project's total, 80 MB — undo: another bound, or none
+**Assumption:** CORE-20.A3 — the chooser is modelled on Open's: the latest ask
+wins and an opened project supersedes it — undo: queue choices
+**Assumption:** CORE-20.A4 — the control is a file button above Show image, its
+refusal an alert whose Close returns focus — undo: move or restyle it
+**Assumption:** CORE-20.A5 — an empty project shows one line of help under the
+button; the canvas is unchanged — undo: invite on the canvas too
+**Assumption:** CORE-20.A6 — the export size does not follow the picture —
+undo: wish CORE-20.2
+**Assumption:** CORE-20.A7 — the word is "Choose image", the owner's card said
+"Choose picture" — undo: "picture" throughout
+**Assumption:** CORE-20.A8 — whether the old background is named is asked of
+the scene's own check; a kept one goes second — undo: list reference fields
+**Assumption:** CORE-20.A9 — "Image chosen" is the step's own words, said once
+by the session; Undo says "Undo" — undo: the chooser says its own
+**Assumption:** CORE-20.A10 — refusals are io's `chosen…` words, each ending
+"Choose … Nothing was changed." — undo: other words
+**Assumption:** CORE-20.A11 — an Open or a restore puts the chooser at rest at
+once, a held refusal cleared — undo: keep the refusal shown
+**Assumption:** CORE-20.A12 — if what the project keeps changes while the gate
+works, the pictures are admitted again — undo: refuse the choice
+**Assumption:** CORE-20.A13 — a step the store refuses (a gesture under way) is
+said in the chooser's own words — undo: wait for the gesture
+**Assumption:** CORE-20.A14 — the bound counts a picture by its bytes' identity,
+only those the project does not hold — undo: count every step's
+**Assumption:** CORE-20.A15 — the refusal carries Open's notice class, so the
+forced-colours and focus rules draw it — undo: its own class
+**Assumption:** CORE-20.A16 — the section is handed the chooser as a second
+argument to `draw`, every scene panel given one — undo: put it in `Fitted`
+**Assumption:** CORE-20.A17 — `FileButton` takes an optional `describedBy` —
+undo: wrap it instead
+**Assumption:** CORE-20.A18 — the button is Carbon's primary kind, as Open's;
+its look in the panel unseen by the owner — undo: a quieter kind
+**Assumption:** CORE-20.A19 — each choice decodes the kept pictures again beside
+the new one — undo: remember sizes admitted
+**Assumption:** CORE-20.A20 — the control at rest is proved by the shell's
+state and one journey, not a state of its own — undo: add a state
+**Assumption:** CORE-20.A21 — only the not-an-image refusal runs on the page;
+size and damage refusals stay in Node — undo: a journey each
+**Assumption:** CORE-20.A22 — Undo to none is claimed under 3.3.6 and Show
+image turned on under 3.2.2 — undo: other rows
+**Assumption:** CORE-20.A23 — the busy line is checked by its words; Carbon's
+spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
+**Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
+its words still say nine — undo: reword it
+**Assumption:** CORE-20.A25 — a picture that would make the project unsaveable
+is refused with "Choose an image once the project holds fewer images or routes."
+— undo: reword `chosenUnsaveable`
+**Assumption:** CORE-20.A26 — through Undo and Redo the bound drops the steps
+farthest from the project held, one undo and one redo step at each distance —
+undo: favour one side in `withinPictures`
+**Assumption:** CORE-20.A27 — an Open ending a refusal whose Close held focus
+puts focus on "Choose image" — undo: drop `Refusal`'s layout effect
+**Supersedes:** none
+**Deferred:** CORE-20
 
 ## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
 **Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
@@ -1497,58 +2006,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** The rename's draft holds LF endings only from the moment the field opens, as the text area does, so New line's caret offsets are its own; on save, lines the edit did not touch keep their own endings, matched line by line; the drawing of a label's breaks is wish CORE-12.5.
 **Rationale:** Codex (gpt-6-astra at max effort, the rules file's Second model line since REFRESH-512), round 5 of 9 (5bd41a6, tree a196945), read-only, one blocking finding and three named limits, fixed or recorded with unit tests and a journey: (1) the draft kept the label's own endings while the text area showed LF, so New line's offsets, the text area's, fell in the wrong place: after "Gate" in `North\r\nGate` it saved `North\r\nGat\ne`, and before "B" in `A\rB` its break merged with the CR; the field now opens on `flatBreaks(label)` and the check for an unsaved draft compares the same, and `restoreBreaks` puts the endings back on save (lists.test.ts, both cases; stop-rename-new-line, a project opened with those two labels, the row's name and the field opened again read after each, 2.5.2). Its named limits: (a) edits at both ends rewrote the endings of the lines between; in the edited middle the lines the draft keeps from the label, its longest common run of lines, keep the ending after each, a break typed anew the label's first, and past a million line pairs none are matched (lists.test.ts, edits at both ends of mixed endings); (b) the labels feature draws a break inside one wrapped line (`src/features/labels/draw/labels.ts` wraps at spaces only), outside stage 1's paths: wish CORE-12.5; (c) the gate's budget, the standing wish CORE-12.1. Each failed with its fix taken out: with the draft opened on the label as stored, the journey saved "North\r\nGat\ne" and "A\r\nB", Codex's two cases; with no line match, the test of edits at both ends lost the middle's endings. Digest rules applied: WCAG 2.5.2; house conventions (wish lines for what lies outside the paths).
 **Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 4 of the count begun again: no line break merged, the anchor set aside when focus goes to nothing, a rename's problem always the draft's own
-**Deferred:** none
-
-## 2026-12-08 — REFRESH-513 — The project takes pm-skills 5.1.3 by the refresh route: two files replaced, and the Claude settings as its generator writes them
-**Decision:** The project runs pm-skills 5.1.3, build f8b926e (the tag v5.1.3 of canon), from 5.1.2 (e379b2e), by the release's refresh route: the stamp and `tools/harness.mjs` replaced, nothing under project/ written; and both Claude settings files are as that generator writes them, which adds rules and removes none. Because the owner ordered every project upgraded on 2026-12-08, and had said the settings are taken at canon's next patch.
-**Rationale:** The owner's words, typed in canon's chat on 2026-12-08: "when done, upgrade all projects", "done" being the release of 5.1.3, cut that day. The work was done from canon's chat in a fresh clone, by pull request; the merge is the owner's, or this project's own chat's on his word, since it changes an installed tool and the harness settings. The route: 5.1.3's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a full clone of canon at the tag v5.1.3 outside the repository. Replaced, each byte-equal to the source: `tools/VERSION`, `tools/harness.mjs`; every other installed tool and verb, `AGENTS.md` and `CLAUDE.md` were byte-equal to the source already. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): the accessibility pack's four tools, each still byte-equal to the pack's `a11y/tools/` at v5.1.3. 5.1.3 changes one thing, what the generator writes for Claude Code: a package manager's add asks first where it was denied, no rule names `gh pr merge`, destructive Git stays denied and an edit to the rulebook asks. The settings: his answer recorded under REFRESH-512, "Take the regenerated settings at that upgrade, not now". They were written by `node tools/harness.mjs --force` after the print was read against the files as they stood, which were never regenerated under 5.1.0 to 5.1.2, so 5.1.3's Upgrade action 2, the deleting of twelve earlier denials, asks nothing here. In `.claude/settings.json` and `.claude/settings.intake.json` alike no rule is removed and the sandbox block is unchanged. Twelve denials are added to each: a forced or deleting push, a hard reset, git clean and a forced branch deletion. An ask list is added: in sessions twelve edit rules (the contract, the profile, the rules file, the brief, tools, verbs, harness files, these settings, Codex's files, Git hooks and CI workflows) and eleven package managers' adds; in intake the eleven adds alone. No rule names `gh pr merge` or denies `gh`, the Network line being listed hosts with github.com among them, so each `gh` call goes through the permission flow. The allow rule for the landing's second step and the three sandbox exemptions stand as they were; the intake file gains the start-notice hook the sessions file had. Not added: the Codex profiles and the post-commit hook file the generator writes under a harness folder, which this project has never kept. What it means for a run with nobody at the keyboard: an ask waits for the owner, so a drive that would edit a tool, a verb, the profile, the rules file or the brief, or add a package, stops there until he answers, as the floor intends. `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. The gate sorts a settings file as "other" and asks for every lane; from canon's chat the record lane alone was run, and v4's lanes are left to the pull request's `test-and-build`. 5.1.2 says to take a refresh between two landings, with no landing waiting on a second check: the merge is timed by the owner against the drive chat's work (pull request 222). REFRESH-510.1 — retired — the regenerated settings are taken by this entry; the Next review and the Landing checks line it also named were done under REFRESH-512 and TRIAL-01.
-**Supersedes:** 2026-12-08 — REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh route: seven files replaced, the record kept
-**Deferred:** none
-
-## 2026-12-08 — REFRESH-512 — The owner's word to archive the decisions down to budget once CORE-12's stage 1 lands; main stays unprotected through the trial, the publishing step its one blocker
-**Decision:** Once CORE-12's stage 1 has landed, a session runs `node tools/archive.mjs` on the owner's word, moving the oldest live decisions to the archive down to the budget of 45; `main` stays unprotected through TRIAL-01, the publishing step the one blocker to protecting it. Because he gave both on 2026-12-08, correcting the session's report of the differences from canon.
-**Rationale:** The owner's words, typed in chat on 2026-12-08, in his corrections to that report: "Decisions archive: you have my word to run node tools/archive.mjs, after CORE-12's stage 1 lands." And: "Branch protection: one blocker is left, not two. Since 5.1.1, land.mjs setup requires only the profile's Landing checks names, and test-and-build reports on pull requests. Reword wish REFRESH-510.2 to the publishing step alone. main stays unprotected through the trial." Read the same day: `node tools/land.mjs setup`, without `--apply`, names `test-and-build` and `pm-skills/checked` as the required checks it would ask for, both reported on a pull request, and leaves protection out while a workflow pushes to `main`. The live entries numbered 95 at this entry; the rules file archives only on his word (2026-08-27), which this is, deferred to stage 1's landing so the archive does not cross CORE-12's open records. Wish REFRESH-510.2 reworded as he asked. His word in the same corrections on the model policy, for the record: "nothing for me to sign. I ruled in canon that the trial runs with no model policy (2026-12-05) and that canon's signed policy applies with no signature per project (2026-12-04)."
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-08 — REFRESH-512 — Configured as canon asks: the second check pinned to Codex gpt-6-astra at max effort, the Next review held, the settings kept until canon's next patch
-**Decision:** On the owner's answers of 2026-12-08 the rules file names `- Second model: codex gpt-6-astra max`; Phase 9's open lines and AI-01 wait for his plan, Phase 8 does not; `.claude/settings.json` stays as it is until canon's next patch. Because he asked for pm-skills configured as canon describes, and chose each value.
-**Rationale:** The owner's words, typed in chat on 2026-12-08: "please update and confige pm-skill as per canon e.g. "5.1.2's optional effort word for Codex is not added" should be added. I have paused the "Backlog drive with pm-skills 5.1.0" chat so upgrade can conclude". His answers, by question card the same morning. Second model: "codex gpt-6-astra max". Settings: "Leave the settings as they are for this upgrade. I have asked canon to change what the generator writes, for its next patch: gh pr merge is no longer denied, adding a package asks first instead of being denied, destructive Git stays denied, and edits to the contract, profile, rules file, brief, tools, verbs, settings, hooks and CI workflows ask first. Take the regenerated settings at that upgrade, not now: a deny rule added today would stay in the file until removed by hand. Keep wish REFRESH-510.1 open and reword it to say so." Next review: "Phase 8 does not wait; Phase 9's open lines and AI-01 wait for my plan." Applied: the line in the rules file's Environment (5.1.2's form, `- Second model: codex <model> <effort>`), which the profile's Handoff line already names; checked before writing it, `codex exec -m gpt-6-astra -c model_reasoning_effort="max"` (codex-cli 0.173.0) ran and reported "reasoning effort: max", the value `tools/land.mjs` holds an answer to. Every counted round of CORE-12 so far ran gpt-6.2-sol at the machine's default effort; from this line a round on another model or effort fails before any verdict, with no round spent. `— plan: owner` on PRESET-01, EX-01, A11Y-03, REV-03, REV-05 and V40-01 (Phase 9) and on AI-01 (Medium term); none on FEAT-01 to FEAT-07 or CORE-11 (Phase 8). The session's reading, for the owner to confirm: TRIAL-01, under Next but not named in his answer, is left unmarked; it is blocked, so no drive opens it. Wish REFRESH-510.1 reworded as he asked; wish TRIAL-01.2, the Second model line, is met and removed. The settings `node tools/harness.mjs --print` writes were read the same day: against the file as it stands they only add (an ask list for those edits; denies for forced and deleting pushes, a hard reset, git clean, a forced branch deletion, `gh pr merge` and package adds), the sandbox lines for `gh` and Codex being there already.
-**Supersedes:** none
-**Deferred:** none
-**Next reviewed:** 2026-12-08
-
-## 2026-12-08 — REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh route: seven files replaced, the record kept
-**Decision:** The project runs pm-skills 5.1.2, build e379b2e (the tag v5.1.2 of canon), from 5.1.0 (bf9cd61), by the release's refresh route: seven files replaced, the accessibility pack's four tools kept by decision, nothing under project/ written. Because the owner asked for the upgrade on 2026-12-08, and 5.1.2 mends the landing from this project's own CORE-12 rounds.
-**Rationale:** The owner's words, typed in chat on 2026-12-08: "upgrade pm-skills". The session's reading, for the owner to confirm: that is his word to read canon's source for the refresh and to take the release current on GitHub, 5.1.2 (tagged 04:02 UTC 2026-12-08), past 5.1.1 (2026-12-07). The route: 5.1.2's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a full clone of canon at the tag v5.1.2 outside the repository. Replaced, each byte-equal to the source: `tools/VERSION`, `tools/check.mjs`, `tools/drive.mjs`, `tools/land.mjs`, `tools/ledger.mjs`, `verbs/close.md`, `verbs/drive.md`. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): `tools/a11y-coverage.mjs`, `tools/a11y-report.mjs`, `tools/a11y-run.mjs`, `tools/a11y-sample.mjs`, each still byte-equal to the pack's `a11y/tools/` at v5.1.2 (wish REFRESH-503.1's hand comparison, done). `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. 5.1.1's Upgrade action 2 is met (the profile's `- Landing checks: test-and-build`, the owner's grant TRIAL-01); its action 3 asks nothing here (GitHub reports `main` unprotected; the one ruleset, REL-02, blocks force-pushes and deletion only, and requires no check). 5.1.2's action 2 applies to CORE-12: its parking notice (PR #231) spent its rounds under 5.1.0; from this refresh an answer's rounds count from its own event, and the stop names a `Further checks: <n>` line where it named the deletion of a ref. Not taken: 5.1.2's optional effort word on the `- Second model:` line, which the profile does not carry; the rules file is the owner's, and on 2026-12-08 he withdrew his request to alternate Codex's models ("disregard this request"). 5.1.2 says to take it between two landings with no landing waiting on a second check: this pull request's merge is the owner's, timed to the drive chat's landing of CORE-12 stage 1 (PR #222).
-**Supersedes:** 2026-12-05 — REFRESH-510 — The project takes pm-skills 5.1.0 by the refresh route: eight files replaced, three added, the control verb removed, the record kept
-
-## 2026-12-08 — CORE-12 — Stage 1, round 4 of the count begun again: no line break merged, the anchor set aside when focus goes to nothing, a rename's problem always the draft's own
-**Decision:** A line break next to a lone CR is written CRLF, so none merges on reading; focus not in the lists once a focus move is over sets the anchor aside; while the rename field shows a problem, each change asks the whole check again.
-**Rationale:** Codex (gpt-6.2-sol), round 4 of 9 (37cdb67, tree e591d4b), read-only, three findings, the first and third from round 3's own fixes, fixed in `src/editor/lists/` with unit tests and journeys: (1) `restoreBreaks` gave a break typed beside a kept LF the label's lone CR, and CR then LF read back as one break, so a blank line was lost (Codex's case: `A\rB\nC` edited to `A\nX\n\nC` saved `A\rX\r\nC`); an LF written after a CR is now CRLF, and a result that would not read back as the draft is the draft (lists.test.ts, that case and `A\rB` with a blank line); (2) the anchor was set aside only by a focusin or a press outside the lists, so focus going to nothing (a blur) kept it; a document focusout now looks, once the move is over, at where focus is, and anywhere but the lists sets the anchor aside, while the window losing focus leaves the active element and so the anchor (points-select-by-keys, a row blurred, then Select all, WCAG 2.1.1); (3) after a project-size refusal any edit within the length limit cleared the error, and New line could cure an overlong draft and leave the old error and aria-invalid; `renameCheck` (listLogic.ts: the endings put back, the length, then Save's room) is asked on Enter and at each change, typed or New line, while a problem shows (lists.test.ts near 15 MB: a shorter draft still too large keeps it, one that fits clears it; stop-rename-new-line, a refused 100,001 characters replaced by New line, 3.3.1). Each failed with its fix taken out: with breaks written as found, the line-endings test lost the blank line; with no focusout watch, Shift+Up from Stop 2 after the blur and Select all left Stop 1 alone; with the problem kept through a change, New line left aria-invalid on a draft of one line break. Digest rules applied: WCAG 2.1.1, 3.3.1, 3.3.3; carbon (TextArea invalid).
-**Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 3 of the count begun again: the anchor set aside however focus leaves, a New line button, a label's own line endings
-**Deferred:** none
-
-## 2026-12-08 — CORE-12 — Stage 1, round 3 of the count begun again: the anchor set aside however focus leaves, a New line button, a label's own line endings
-**Decision:** Focus or a press anywhere outside the lists sets the points list's anchor aside, by whatever path it left them; a 48 px "New line" button beside the rename field puts a line break at its caret; a label saved from the field keeps its own line endings where the edit left them.
-**Rationale:** Codex (gpt-6.2-sol), round 3 of 9 (0faf98e, tree 76b4c85), read-only, three findings, the second and third from round 2's text area, fixed in `src/editor/lists/` with unit tests and journeys: (1) the anchor was set aside only by the points listbox's blur, so focus leaving the lists from the rename field or the route list kept it, and Select all on the preview, making the same selection object, let Shift+Up from Stop 2 drop Stop 1; a document-wide focusin and pointerdown outside `.rp-lists` now sets it aside (points-select-by-keys, a step through the rename field, WCAG 2.1.1); (2) a line break needed Shift+Enter, which an on-screen keyboard's Return cannot give; "New line", a ghost 48 px button after "Cancel rename", inserts one at the caret and gives focus back to the field just after it, and the field's help names it (stop-rename-new-line, 2.5.2, by the pointer adapter, its press held adding nothing); (3) a text area gives every ending back as LF, so a label read with CRLF or a lone CR was rewritten by any save; `restoreBreaks` (listLogic.ts) keeps the label's endings, in order, in the runs the draft shares with its start and end, and gives a break typed in the edited middle the label's first ending, and a label of LF endings only is saved as typed (lists.test.ts: CRLF and CR kept, mixed endings each in place, a break typed anew, and through the store an unchanged label is no step). Each failed with its fix taken out: with the listbox's blur back in place of the document's watch, Shift+Up from Stop 2 after leaving by the field and Select all left Stop 1 alone; with no button, the journey found no "New line"; with the draft saved as typed, the unit test's CRLF came back as LF. Digest rules applied: WCAG 2.1.1, 2.5.2, 2.5.5; carbon (Button, TextArea).
-**Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 2 of the count begun again: the anchor set aside off the lists, a rename field of lines, the tab stop with focus, a focused drag that shows
-**Deferred:** none
-
-## 2026-12-08 — CORE-12 — Stage 1, round 2 of the count begun again: the anchor set aside off the lists, a rename field of lines, the tab stop with focus, a focused drag that shows
-**Decision:** The points list's anchor is set aside when focus leaves the lists for another part of the page; the rename field is a text area (Enter saves, Shift+Enter starts a line); a route row with focus is the route list's tab stop; a row dragged with its focus ring shown turns the ring double.
-**Rationale:** Codex (gpt-6.2-sol), round 2 of 9 (0e6d35e, tree 8592b6e), read-only, four findings, fixed in `src/editor/lists/` with journeys: (1) Select all on the preview, making the very selection the list left (the store keeps the same object for the same value), kept the list's old anchor, so Shift+Up from Stop 2 dropped it; focus going from the points list to an element outside the lists now sets the anchor aside, and a run starts at the selection's last point (points-select-by-keys, WCAG 2.1.1); (2) the scene allows a label's line breaks, and the one-line field dropped them from a label opened with them; the field is Carbon's TextArea, two rows, Enter saving, Shift+Enter a new line, Escape cancelling, its help saying so, its refusal's 7:1 red carried to the text area's wrapper (stop-rename-lines, 2.1.1; inputs-purpose-and-labels reads a textarea; lists.test.ts, renameKey); (3) after a route not chosen was dragged above the chosen one, focus on the moved row, Tab stopped on the chosen row, the list's only tabindex 0; while a row has focus it is the tab stop, and with focus outside the list the chosen row is, as the listbox pattern has it (route-tab-after-drag, 2.4.3); (4) the focus ring's !important outranked the drag's outline, so a focused row's drag showed nothing, in forced colours too; a dragged row with its ring shown has a 6 px double ring of the focus colour, two 2 px lines, which forced colours keep (route-drag-ring-on-focus, 2.5.7, in normal and forced colours). Each journey failed with its fix taken out: Shift+Up after Select all left Stop 1 alone; "North", Shift+Enter, "Gate" held "NorthGate" in a one-line field; Tab stopped on the chosen row; the dragged focused row kept a 3px solid ring in both modes. Digest rules applied: WCAG 2.1.1, 2.4.3, 2.4.13, 2.5.7; carbon (TextArea, invalid).
-**Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 1 of the count begun again: a rename measured as Save writes it, escapes included
-**Deferred:** none
-
-## 2026-12-08 — CORE-12 — Stage 1, round 1 of the count begun again: a rename measured as Save writes it, escapes included
-**Decision:** A rename is measured against Save's limits whenever its label grows as text or as written in project.json, escapes included, in one function the field calls (`renameRoom`).
-**Rationale:** Codex (gpt-6.2-sol), round 1 of 9 after the owner removed the landing record (27ff10c, tree a02a20d; the count is nine, his grant of two of 7 Dec still read from the notice record), read-only, one finding: the field measured a rename only when the label's raw bytes grew, but JSON escapes grow project.json at the same raw bytes (a quote is one byte of text and two written, \"), so a project near Save's 15 MB could be renamed past it unmeasured. `renameRoom` (listLogic.ts) now measures when either grows; a label within both cannot take the project past Save's limits and is not measured. Its unit test builds a project within 50,000 bytes of 15 MB, its texts far inside 12 MB, Stop 1 holding 100,000 A's: Save takes it; renaming Stop 1 to 100,000 quotes is refused with "its routes and settings would need more than 15 MB", and Save refuses that project; 100,000 B's is not measured. With the raw-bytes measure put back the test fails. The nine reports of the first count are kept in the lane, CORE-12-land-rounds-1-9, as this count writes its own over them.
-**Supersedes:** 2026-12-07 — CORE-12 — Stage 1's ninth review: the count begun again on the owner's word; focus kept from a button turned off, an anchor only the list's, keys left to composition, a rename Save can write
-**Deferred:** none
-
-## 2026-12-07 — CORE-12 — Stage 1's ninth review: the count begun again on the owner's word; focus kept from a button turned off, an anchor only the list's, keys left to composition, a rename Save can write
-**Decision:** The owner removes CORE-12's landing record, so the second check's count of stage 1 begins again, rather than a park; the drive fixes round 9's four findings and lands through the landing tool as before.
-**Rationale:** Codex (gpt-6.2-sol), round 9 of 9 on stage 1 (0479f26, tree 4f82362), read-only, four findings; the tool then stopped (exit 4): "9 rounds of the second check have ended without an approval of CORE-12: park it with a [!] line and its question for the owner, who grants further checks in his answer or removes the record (git push origin :refs/pm-skills/land/CORE-12) to begin the count again". Asked by question card in the drive chat, the owner chose "Reset the count (Recommended)" (lane: JOE-ANSWERS-2026-12-07-core-12-reset-count.md; questions.md): no parking or answer notice, which the tool could not land, the notice record's rounds spent by the park. The removal is his to run, destructive Git; the drive lands only once origin no longer holds the record. Rounds 1 to 9 stay in these entries and in their reports, kept in the lane (CORE-12-land-rounds-1-9). Fixed in `src/editor/lists/`, with unit tests and journeys: (1) Escape on "Move route up" cleared the selection, turning the focused button off, and focus fell to the page; the lists' keeper now treats an element turned off under focus as lost, and puts focus on a route's row (move-button-escape-focus, WCAG 2.4.3); (2) the same points picked again elsewhere (the preview) took up the list's old Shift anchor, its ids matching; the anchor now keeps the store's selection object it left and stands only while the store holds that very object, which it keeps while the selection's value is unchanged (lists.test.ts, the case b then c in the list, then b and c on the preview, Shift to a from c); (3) the rows' own keys took Enter, Space and the arrows while an input method composed; both rows stand down as the shell's dispatcher does, on isComposing or key code 229 (list-keys-compose, WCAG 2.1.1; the app opinion); (4) a rename could take a project past what Save writes (12 MB of texts in all); a label longer in bytes than the one it replaces, and within the length limit, is first measured as Save measures the file it writes (`saveRoom`: project.json's bytes and Open's tree limits, each picture by id and type only), and refused in its field with "That label would make the project too large to save: …" (lists.test.ts, at save.test.ts's own boundary: 62 labels of 50,000 emoji save, and a 63rd by rename is refused by both). Each new journey failed with its fix taken out: Escape left focus on the page; a composing Enter chose Route 1 and was prevented. The anchor's test failed with the old comparison of ids. Digest rules applied: WCAG 2.4.3, 2.1.1; app-opinion (keys stand down in composition).
-**Supersedes:** 2026-12-07 — CORE-12 — Stage 1 after an extra check: no press through a dialog, a Shift run from any selection, a draft never lost, focus kept, the lists still while playing
 **Deferred:** none

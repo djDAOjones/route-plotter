@@ -28,7 +28,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 - [x] Stage 1: the frame plan and the encoder, nothing on the page
 - [x] Stage 2: a frozen scene into frames, nothing on the page
 - [x] Stage 3: Export video on the page
-- [ ] Stage 4: aspect presets and what to include
+- [ ] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
 - [ ] Stage 5: Save project, if the owner places it here
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
 
@@ -36,7 +36,7 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 Next step: stage 4, aspect presets and what to include, with the held MP4 size
 offer (wish CORE-08.1), in a worktree cut from main.
@@ -201,3 +201,13 @@ drawn and encoded at 1920 by 1080.
   of the announcement queue (4.1.3): it is now marked essential. Each has a Node
   test, red without its mend, and export-a-video reads the first frame's corner.
   The review's smaller gaps are wish CORE-08.2.
+- 2026-12-22 — The owner reviewed CORE-08.A19 and A20 by card: "White, as with
+  Show image off (Recommended)" and "Accept as built (Recommended)". The preview
+  stays a very pale grey (#f4f4f4) where no picture is drawn until stage 4 turns
+  it white, with Show image off and for a project with no picture alike.
+- 2026-12-22 — Main merged in, with Choose image (CORE-20), Save project and the
+  chosen route (CORE-07), older files (CORE-21) and the exported page's player
+  (CORE-10). Save and Export video each keep their own download: `session.ts`
+  imports the video's as `downloadVideo`, since Save's always makes a zip and
+  would typecheck in its place; export-a-video, which reads the downloaded
+  file's name and plays it, fails if they are swapped.

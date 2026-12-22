@@ -17,10 +17,10 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 ## Stages
 
 - [x] Stage 1: the outline's model: v3's keys and the rows, nothing on the page
-- [ ] Stage 2: Save project
-- [ ] Stage 3: the canvas works on the chosen route
+- [x] Stage 2: Save project
+- [x] Stage 3: the canvas works on the chosen route
 - [ ] Stage 4: the outline on the page: read and choose
-- [ ] Stage 5: add, move and delete from the outline
+- [ ] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
 - [ ] Stage 6: a stop's settings and lines from the outline
 - [ ] Stage 7: the close: one keyboard journey to export, evidence, records
 
@@ -28,10 +28,9 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-22
 
-Next step: stage 2, Save project (the lane's `PLAN-LEAD-core-07-stages.md`), in
-a worktree cut from main.
+Next step: stage 4, the outline on the page: read and choose.
 
 Open question: None.
 
@@ -66,3 +65,45 @@ Open question: None.
   named `PLAN-LEAD-core-07-stages.md`, which lies in the lane, outside the
   repository; and the landing message's Standards line left the rule on a
   purpose comment for every export unstated, though each export has one.
+- 2026-12-21 — Stage 2 put Save project on the page, beside Open, by button
+  and Cmd or Ctrl+S: each save downloads a new file named to the second
+  (CORE-07.A5), and Open after a save asks nothing. Proven in Node with a real
+  store and io's own Save and Open, and on the page by the accessibility
+  journeys `save-by-keyboard` and `save-then-open-asks-nothing` in Chromium,
+  where Playwright catches the download. Not shown yet by a real person's
+  browser: where the file lands, and Safari's and Firefox's handling of the
+  link. Criterion 2's save is reached from the header, not yet from the outline
+  (stage 4 on).
+- 2026-12-22 — Codex round 1's blocker 1 (a cancelled or failed download still
+  marked the project saved) is mended in Chrome and Edge on a computer and named
+  a limit elsewhere, on the owner's "Save window in Chrome, Edge
+  (Recommended)", which changes his 17 Dec answer there: each save asks for the
+  place in the browser's Save window first, marks the project saved only once
+  the file is written and closed, and on Cancel says "Save cancelled" and keeps
+  the warning (`picker.ts`, `saveLogic.ts` point 9). In Safari, Firefox and on
+  phones the download stands, flaw included: a link download tells the page
+  nothing of a Cancel or a failure; wish CORE-07.4. Proven in Node with a
+  stand-in Save window and on the page by `save-window-cancel-keeps-warning`,
+  also with a stand-in; not yet with a real person's Save window in Chrome or
+  Edge.
+- 2026-12-22 — The draft commit of Codex round 1's blocker 2 is Save's only:
+  Cmd or Ctrl+S in a number field saves what it shows, while Cmd or Ctrl+O
+  gives the typed text up, as the owner answered on FINDING-269, "Drop it on
+  open (Recommended)" (`dispatch.ts` point 3, `saveDraft.test.ts`).
+- 2026-12-22 — Stage 3 built on its branch: the canvas works on the chosen
+  route, the owner's "The chosen route (Recommended)" (21 Dec, by card). The
+  pen, Delete, Duplicate, Select all and the nudge act on the route the
+  selection is on, and a click on another route's point chooses that route;
+  with none chosen they act on the first route, as before. Unit tests in
+  `src/editor/canvas/dom.test.ts`; three journeys on the page (stage 3b) in
+  `tests/a11y/project.mjs`: the pen on Route 2, the pen with none chosen, and
+  the Editing keys on Route 2.
+- 2026-12-22 — The owner's answer for stage 5, by card, by 15:14 UTC, on Escape
+  letting go of the chosen route as well as its points, word for word: "In stage
+  5's design (Recommended)". The card said: "Left as it is for now, and settled
+  before "Add route" lets anyone make a second route. Nothing is held up." So
+  stage 5 settles it in its design, before "Add route" shows once a route
+  exists. Today, after Escape on Route 2, the next click on the picture, or
+  Select all then Delete, acts on Route 1 (`src/editor/canvas/editKeys.ts` and
+  `src/editor/canvas/pen.ts`, `workedRoute`). Wish CORE-07.6 lists it with two
+  smaller points to settle by then.

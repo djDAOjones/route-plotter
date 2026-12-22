@@ -16,8 +16,8 @@
 // 4. Said through `announce` assertive and essential, as the offer says a failure (offerLogic.ts point 11): what
 //    recovery could not do is must-hear (announce.ts). The problem's own words are said. `failed(...)` says what next
 //    (it is tried again at the next change); `notKept(...)` (another tab holds the session, or the browser would not
-//    open its storage) names no next step, and that problem never clears for the page's life (autosave's `ready` is
-//    null). v4 has no Save to file yet: that is the next step those words should name once it exists.
+//    open its storage) names Save project as the next step (CORE-07 stage 2), and that problem never clears for the
+//    page's life (autosave's `ready` is null).
 // 5. A throw from `announce` is dropped, as the offer's are (offerLogic.ts point 10): the words are still held as said,
 //    so a broken queue is not asked again and again, and the first saying, made after subscribing, throws nothing out
 //    of `sayAutosaveProblems` to leave the subscription on.

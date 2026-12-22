@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { PLAYER_PACKAGES, playerConfig, playerFindings } from '../../vite.config.mjs';
+import { notAPlainScript, PLAYER_PACKAGES, playerConfig, playerFindings } from '../../vite.config.mjs';
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const DIST = join(ROOT, 'dist');
@@ -39,7 +39,7 @@ describe('the built exported player', () => {
     built();
     const code = readFileSync(join(PLAYER, 'player.js'), 'utf8');
     assert.match(code, /^var RoutePlotterPlayer=\(?function/);
-    assert.doesNotMatch(code, /(^|[;}\s])(import|export)\s*[{*\w]/m);
+    assert.equal(notAPlainScript(code), null);
     assert.doesNotMatch(code, /\bimport\s*\(/);
     assert.doesNotMatch(code, /\brequire\s*\(/);
   });
@@ -98,6 +98,24 @@ describe("the player's build check", () => {
     assert.match(findings('var P=require("x");')[0], /calls require\(\)/);
     assert.match(findings('import{a}from"./a.js";var P=a;')[0], /keeps an import or export statement/);
     assert.match(findings('var P=1;export{P};')[0], /keeps an import or export statement/);
+  });
+
+  // CORE-10 stage 1 (STACK-09.2): the check reads statements, not words, so every shape of statement is refused and a
+  // description that says "export" is not.
+  for (const code of ['import"./a.js";', 'import a from"./a.js";', 'import*as a from"./a.js";', 'export default 1;', 'export*from"./a.js";',
+    'export const a=1;', 'export function a(){}', 'export class A{}', 'var P=1;\nexport {P};', 'var P=`an export`;export{P};', 'var P=import.meta;']) {
+    test(`refuses the statement in ${JSON.stringify(code)}`, () => {
+      const findings = playerFindings({ a: chunk([], { code }) });
+      assert.equal(findings.length, 1);
+      assert.match(findings[0], /keeps an import or export statement/);
+    });
+  }
+
+  test('passes the words in a description, and refuses a script that does not compile', () => {
+    for (const code of ['var P={d:`How a video export is made.`,e:"while editing and in exports.",f:\'an import of\'};', 'var P=1;/* export {P} */', 'var P={export:1,import:2};P.export']) {
+      assert.deepEqual(playerFindings({ a: chunk([], { code }) }), [], code);
+    }
+    assert.match(playerFindings({ a: chunk([], { code: 'var P=(;' }) })[0], /does not compile as a plain script/);
   });
 
   const scratch = mkdtempSync(join(tmpdir(), 'route-plotter-player-'));
