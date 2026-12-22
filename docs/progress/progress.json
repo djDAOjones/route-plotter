@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-22T01:58:05Z",
- "commit": "9c4484f",
+ "asOf": "2026-12-22T13:36:50Z",
+ "commit": "bc6c6dd",
  "summary": {
   "v4Items": 53,
   "v4Done": 34,
@@ -1452,7 +1452,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 7,
       "list": [
        {
@@ -1461,7 +1461,7 @@
        },
        {
         "text": "Stage 2: Save project",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the canvas works on the chosen route",
