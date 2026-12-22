@@ -25,8 +25,8 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-21 — CORE-20 — The owner accepts the 27 assumptions open; the log archived to 45 at each landing
-**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A24, and
+## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
+**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
 each item's last commit archives the log's oldest entries down to 45; because he
 answered by card "Accept all three (Recommended)" and "Yes, at each landing
 (Recommended)".
@@ -44,13 +44,18 @@ over 45 entries, "Yes, at each landing (Recommended)", the card saying each
 item's last commit moves the oldest entries to the archive word for word so main
 stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
 verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
+To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
+"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
+UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
 CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
 CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
 CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
-CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24
+CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
+CORE-20.A27
 
 ## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
 **Decision:** CORE-20 is built on its branch: "Choose image", first in the
@@ -118,7 +123,10 @@ frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
 busy line. Of its named limits, an Open that ends a refusal while its Close held
 focus now leaves focus on the button (journey choose-image-close-returns-focus),
 and the long lines are wrapped; the baseline's pictures outside the bound and
-the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4.
+the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4. Check r3
+(mend 312): the busy line's spinner track, Carbon's #e0e0e0 at 1.3:1 on the
+panel, is not drawn (frameLook.css, `.file-notice .cds--loading__background`),
+as the offer's in CORE-09 stage 3, so the moving stroke alone meets 1.4.11.
 **Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
 still names it — undo: keep every old picture
 **Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a

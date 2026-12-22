@@ -31,6 +31,13 @@
 .frame__notice, .file-notice {
   overflow-wrap: anywhere;
 }
+/* CORE-20 (check r3): Choose image's busy line, Carbon's InlineLoading, draws its spinner's track in layer-accent,
+   #e0e0e0, 1.3:1 on the panel, under its moving stroke. The track is not drawn: the moving stroke alone, at 3:1 or more
+   against what it turns on, is the spinner (1.4.11), measured by choose-image-loading-long-name's contrast check. As
+   the offer's busy line (offerLook.css, CORE-09 stage 3), where a darker track left the stroke under 3:1 against it. */
+.file-notice .cds--loading__background {
+  stroke: none;
+}
 /* CORE-06 (D209): at rest the notice's slot holds nothing (OpenNotice draws no element), and then takes no row and no
    gap of the grid, so the preview below has that height too. */
 .frame__notice:empty {
