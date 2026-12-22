@@ -37,6 +37,9 @@
 }
 .rp-outline-more { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
 @media (forced-colors: active) {
+  /* The mode draws a transparent edge in CanvasText, which would tell a chosen row by its edge's colour alone; Canvas
+     leaves the row not chosen with no edge to be seen. */
+  .rp-outline-row { border-left-color: Canvas; }
   .rp-outline-row[aria-selected='true'] { border-left-color: Highlight; }
   .rp-outline .rp-outline-row:focus-visible { outline-color: Highlight !important; }
 }

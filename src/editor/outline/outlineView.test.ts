@@ -1,12 +1,13 @@
 // CORE-07 stage 4: what the outline on the page decides, proved in Node on rows of a real project: the tab stop held by
-// key, the rows drawn round it, each key on each kind of row, and the words after a name.
+// key, the rows drawn round it, each key on each kind of row, what choosing one selects, and the words after a name.
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { NOTHING_SELECTED } from '../store/selection';
+import { createStore } from '../store/store';
 import { outlineKey } from './outlineKeys';
 import { outlineRows, SCENE_KEY } from './outlineRows';
-import { drawnRows, drawnWords, outlineKeyAct, ROW_LIMIT, rowWords, tabStop } from './outlineView';
+import { choiceOf, drawnRows, drawnWords, outlineKeyAct, ROW_LIMIT, rowWords, tabStop } from './outlineView';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -18,12 +19,13 @@ function project(): Project {
   const ids = counter('n');
   const stop = { ...newPoint(ids, { x: 0.25, y: 0.5, kind: 'stop' }), id: 'S', label: 'Market', pauseMs: 1500 };
   const bend = { ...newPoint(ids, { x: 0.123456, y: 0, kind: 'bend' }), id: 'B' };
-  const first = { ...newRoute(ids), id: 'a:1', points: [stop, bend], lines: [] };
+  const first = { ...newRoute(ids), id: 'a:1', points: [stop, bend], leadStart: 'S' };
   return { scene: { ...newScene(ids), routes: [first, { ...newRoute(ids), id: 'b', points: [] }] }, images: [] };
 }
 const A = outlineKey('route', 'a:1');
 const B = outlineKey('route', 'b');
 const S = outlineKey('point', 'a:1', 'S');
+const PLAIN = { alt: false, shift: false, command: false };
 const rowsOf = (...open: string[]) => outlineRows(project(), NOTHING_SELECTED, new Set(open));
 
 describe('the tab stop', () => {
@@ -63,7 +65,7 @@ describe('the rows drawn', () => {
 
 describe('a key on a row', () => {
   const rows = rowsOf(SCENE_KEY, A);
-  const act = (key: string, at: number, on = rows) => outlineKeyAct({ key, modified: false }, on, at);
+  const act = (key: string, at: number, on = rows) => outlineKeyAct({ ...PLAIN, key }, on, at);
 
   it('Up and Down go to the next row and stop at the ends; Home and End go to them', () => {
     expect(act('ArrowDown', 1)).toEqual({ act: 'focus', to: 2 });
@@ -95,8 +97,63 @@ describe('a key on a row', () => {
     expect(act('Enter', 2)).toEqual({ act: 'enter' });
     for (const key of ['Escape', 'Tab', 'a', 'PageDown', '?']) expect(act(key, 1)).toBeNull();
     for (const key of ['ArrowDown', 'ArrowRight', ' ', 'Enter', 's']) {
-      expect(outlineKeyAct({ key, modified: true }, rows, 1)).toBeNull();
+      for (const held of ['alt', 'shift', 'command']) {
+        expect(outlineKeyAct({ ...PLAIN, key, [held]: true }, rows, 1)).toBeNull();
+      }
     }
+  });
+
+  it('Delete, Backspace and Cmd or Ctrl+D do nothing on any row, and are taken so nothing else acts on them', () => {
+    for (const at of [0, 1, 2]) {
+      for (const key of ['Delete', 'Backspace']) {
+        expect(act(key, at)).toEqual({ act: 'keep' });
+        // Shift with either deletes too, elsewhere on the page.
+        expect(outlineKeyAct({ ...PLAIN, key, shift: true }, rows, at)).toEqual({ act: 'keep' });
+      }
+      for (const key of ['d', 'D']) {
+        expect(outlineKeyAct({ ...PLAIN, key, command: true }, rows, at)).toEqual({ act: 'keep' });
+      }
+    }
+    expect(act('d', 1)).toBeNull();
+    expect(outlineKeyAct({ ...PLAIN, key: 'd', command: true, shift: true }, rows, 1)).toBeNull();
+  });
+});
+
+describe('choosing a row', () => {
+  const chosen = (store: ReturnType<typeof createStore>, key: string) => {
+    const { project: now, selection } = store.getState();
+    const row = outlineRows(now, selection, new Set([SCENE_KEY, A])).find((each) => each.key === key);
+    if (row === undefined) throw new Error(`no row ${key}`);
+    const next = choiceOf(selection, row);
+    if (next !== null) expect(store.select(next).ok).toBe(true);
+    return store.getState().selection;
+  };
+
+  it('chooses a route, or one point alone, in the store’s one selection, and never makes an undo step', () => {
+    const store = createStore({ project: project(), nextId: counter('new') });
+    const before = store.getState();
+    let steps = 0;
+    store.heed(() => {
+      steps += 1;
+    });
+    expect(chosen(store, A)).toEqual({ route: 'a:1', points: [] });
+    expect(chosen(store, S)).toEqual({ route: 'a:1', points: ['S'] });
+    expect(chosen(store, outlineKey('point', 'a:1', 'B'))).toEqual({ route: 'a:1', points: ['B'] });
+    expect(chosen(store, B)).toEqual({ route: 'b', points: [] });
+    expect(store.getState().project).toBe(before.project);
+    expect(steps).toBe(0);
+  });
+
+  it('keeps the points chosen on a route chosen again, and chooses nothing for the scene', () => {
+    const store = createStore({ project: project(), nextId: counter('new') });
+    store.select({ route: 'a:1', points: ['S', 'B'] });
+    expect(chosen(store, A)).toEqual({ route: 'a:1', points: ['S', 'B'] });
+    expect(chosen(store, SCENE_KEY)).toEqual({ route: 'a:1', points: ['S', 'B'] });
+  });
+
+  it('marks what was chosen elsewhere: the route’s row and each chosen point’s', () => {
+    const rows = outlineRows(project(), { route: 'a:1', points: ['S'] }, new Set([SCENE_KEY, A]));
+    expect(rows.map((row) => row.selected)).toEqual([false, true, true, false, false]);
   });
 });
 

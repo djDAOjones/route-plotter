@@ -19,6 +19,7 @@ import {
 import type { Store } from '../store/store';
 import { outlineRows, type OutlineRow } from './outlineRows';
 import {
+  choiceOf,
   drawnRows,
   drawnWords,
   EARLIER,
@@ -133,8 +134,16 @@ export function Outline({ store, subscribe }: OutlineProps) {
     else next.delete(key);
     setOpen(next);
   };
+  // Space, Enter or a click: the scene opens or closes; a route or a point is chosen in the store's one selection, which
+  // the lists and the preview read too, never an undo step. A closed route opens as well (CORE-07.A18).
   const enter = (row: OutlineRow) => {
-    if (row.kind === 'scene' && row.open !== null) setRowOpen(row.key, !row.open);
+    if (row.kind === 'scene') {
+      if (row.open !== null) setRowOpen(row.key, !row.open);
+      return;
+    }
+    const next = choiceOf(store.getState().selection, row);
+    if (next !== null) store.select(next);
+    if (row.open === false) setRowOpen(row.key, true);
   };
   return (
     <div className="rp-outline">
@@ -180,14 +189,15 @@ export function Outline({ store, subscribe }: OutlineProps) {
               onKeyDown={(event) => {
                 // An input method composing owns the key (STACK-06), as in the shell's dispatcher.
                 if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                const modified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-                const act = outlineKeyAct({ key: event.key, modified }, rows, index);
+                const { key, altKey: alt, shiftKey: shift } = event;
+                const act = outlineKeyAct({ key, alt, shift, command: event.ctrlKey || event.metaKey }, rows, index);
                 if (act === null) return;
                 event.preventDefault();
                 event.stopPropagation();
                 if (act.act === 'focus') focusRow(act.to);
                 else if (act.act === 'open') setRowOpen(row.key, act.open);
-                else if (act.act === 'enter') enter(row);
+                // A held key acts once, as the editor's own do.
+                else if (act.act === 'enter' && !event.repeat) enter(row);
               }}
             />
           );

@@ -1,5 +1,8 @@
 // CORE-07 stage 4: what the outline on the page decides, apart from the page, so it is proved in Node: which row takes
-// Tab, which rows are drawn, what a key does on a row, and a row's words after its name. Outline.tsx draws it.
+// Tab, which rows are drawn, what a key does on a row, what choosing one selects, and a row's words after its name.
+// Outline.tsx draws it.
+import { chooseRoute, clickSelect, type Press } from '../lists/listLogic';
+import type { Selection } from '../store/selection';
 import type { OutlineRow } from './outlineRows';
 
 /** The most rows drawn at once (CORE-07.A19): a route may hold 10,000 points, each a focusable row. */
@@ -10,7 +13,9 @@ export const EARLIER = 'Show earlier rows';
 /** As EARLIER, the other way. */
 export const LATER = 'Show later rows';
 /** The line under the tree while the scene's row is open: the pointer's way and the keyboard's. */
-export const OUTLINE_HELP = 'The arrow on a row opens and closes it, as the Right and Left arrow keys do.';
+export const OUTLINE_HELP =
+  'Click a route or a point, or press Space or Enter on it, to choose it. The arrow on a row opens and closes it, as ' +
+  'the Right and Left arrow keys do.';
 
 /**
  * The place in `rows` of the outline's one tab stop: the row `key` last had focus on, held by its key, so it stands
@@ -61,12 +66,6 @@ export function rowWords(row: OutlineRow): string | null {
   return `${place}, ${pause}`;
 }
 
-/** A key as the outline reads it: its name and whether any modifier is held. */
-export interface OutlinePress {
-  readonly key: string;
-  readonly modified: boolean;
-}
-
 /** What a key does on a row: focus another, open or close this one, act on it (Space, Enter), nothing though the key is
  *  the outline's (`keep`), or null for a key that is not. */
 export type OutlineAct =
@@ -76,10 +75,16 @@ export type OutlineAct =
   | { readonly act: 'keep' }
   | null;
 
-/** The outline's answer to `press` on the row at `at` of `rows`: the tree pattern's keys, each without a modifier. */
-export function outlineKeyAct(press: OutlinePress, rows: readonly OutlineRow[], at: number): OutlineAct {
+/** The outline's answer to `press` (its `command` either of Ctrl and Command) on the row at `at` of `rows`: the tree
+ *  pattern's keys, each without a modifier, and the three that would delete or duplicate the points chosen, which do
+ *  nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on a point not looked
+ *  at. */
+export function outlineKeyAct(press: Press, rows: readonly OutlineRow[], at: number): OutlineAct {
   const row = rows[at];
-  if (press.modified || row === undefined) return null;
+  if (row === undefined) return null;
+  if (press.key === 'Delete' || press.key === 'Backspace') return { act: 'keep' };
+  if (press.command && !press.alt && !press.shift && press.key.toLowerCase() === 'd') return { act: 'keep' };
+  if (press.alt || press.shift || press.command) return null;
   switch (press.key) {
     case 'ArrowUp':
       return { act: 'focus', to: Math.max(0, at - 1) };
@@ -103,4 +108,14 @@ export function outlineKeyAct(press: OutlinePress, rows: readonly OutlineRow[], 
     default:
       return null;
   }
+}
+
+/** The selection choosing `row` makes, by the lists' own choices, so a row chosen here is what its row there would
+ *  choose: a route with none of its points, or one point alone. Null for the scene, which is never chosen, and for the
+ *  route already chosen, whose chosen points stay. */
+export function choiceOf(selection: Selection, row: OutlineRow): Selection | null {
+  if (row.routeId === null) return null;
+  if (row.pointId === null) return chooseRoute(selection, row.routeId);
+  // The route's order matters to a run chosen with Shift alone, which the outline has not.
+  return clickSelect(selection, row.routeId, [], row.pointId, { shift: false, command: false });
 }
