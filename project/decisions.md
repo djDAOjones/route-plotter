@@ -25,6 +25,64 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — GATE-08 — The two slowest browser tests are split in two
+**Decision:** "orientation: pen-drawn" is two tests, portrait and landscape, and
+"journey: route-order-by-pointer" is two journeys, each part on a page of its
+own, with every step and check kept and the 60 s limit, no retry and the number
+at once as they were, because one of them passed the owner's mark of 57 s.
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 6), word for word: "When
+one passes 57 s (Recommended)"; the card said that past 57 s the two are split
+before the next landing, and no work until then. On main both ran about 54 s; on
+CORE-07's stage 4, not yet landed, route-order-by-pointer took 57.2 s on 22 Dec
+(the lane's PROBE-329). That reading came from a failing run, narrowed to two
+tests, on the branch core-07/stage-4: a step waited out words that never came.
+The read-only review of this split puts a passing run there at about 55 s, its
+estimate, so the mark was read cautiously (GATE-08.A2). Measured, each
+orientation is half of the first, 27 s of it opening the slow state six times;
+the second is spread along its twelve steps. So the first asks for its
+orientations apart (`orientationsApart` on the state, read in
+`tests/a11y/adaptation.spec.ts`), and the second keeps steps (1) to (4) and (6)
+to (8) in one journey and (5) and (9) to (12) in the other. On the split branch,
+off main at `6726009`, each part passed alone three times: portrait 27.0 to 27.2
+s, landscape 26.9 s, the first journey 27.5 to 27.7 s, the second 31.0 to 31.2
+s. In a whole accessibility run (525 passed in 13.6 minutes, where main had
+523), with other worktrees' browser runs beside it, they took 26.5, 26.5, 26.9
+and 30.4 s; the slowest test is now "forced colours: stop-panel-label-more",
+48.9 s in that run, 42.2 s on main. Proof that nothing was dropped: the
+journey's code before holds 55 checks, and the two after hold every one, with
+one set-up check more (the lane's PROBE-331/checks.txt); and planted faults,
+each alone, in one run against the test as it was and its parts
+(PROBE-331/plants/RESULTS.txt). Of the eighteen faults the journey's header
+lists, fourteen turned the whole red and each turned one part red; four turn
+neither red now, a later guard covering each, and with that guard out too all
+four do. Of twelve planted against the orientation test (content, cue, each kept
+function, in one orientation or both), eleven turned the whole red, and a part;
+the line left undrawn turned neither, as the guide draws over it, and with the
+guide gone too turned all three (wish GATE-08.2: the check of the drawn line
+reads the guide as the line). Where the whole ended within its limit the
+failures' words were the same, but for the page's height in one. Row 2.5.7 is
+claimed by the first journey alone, which holds the drag and both buttons; a
+set-up check that fails in the second fails row 2.5.2 there, where it failed
+both rows before. `project/a11y/coverage.json` counts no tests and is unchanged
+by this; its dated evidence for 2.5.7 keeps the journey's name before the split.
+Wish GATE-08.1 — retired — paid by this entry. Digest rules applied: house
+conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A2 — the owner's mark counts as passed when a branch not
+yet landed passes it, so the split lands before that branch; and it counts
+though the 57.2 s came from a failing, narrowed run on core-07/stage-4 that
+waited out a missing message, where the reviewer estimates a passing run at
+about 55 s, under the mark: a cautious reading — undo: revert this entry's
+change to `tests/a11y/`
+**Assumption:** GATE-08.A3 — only the two tests he named are split; the next
+slowest (41 to 49 s in the whole run) stay whole — undo: `orientationsApart:
+true` on a state whose orientation test is slow
+**Assumption:** GATE-08.A4 — step (5), Escape during a drag, stands in the
+second journey, so that in an engine with no synthesised touch each journey
+still does something — undo: move it back after step (4)
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-22 — CORE-07 — Codex round 1's limits on stage 3 named; what its entry said of `toggleTap` corrected
 **Decision:** Stage 3's entry said `toggleTap` reads `workedRoute`; it does not:
 it takes the route of the point under the tap; because Codex's review of stage 3
@@ -2002,10 +2060,4 @@ alone on 2026-12-09; the refactor review of 2026-12-08 saw it time out
 at 5 s in four of five worktrees with the load average at 30 to 67.
 Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Supersedes:** none
-**Deferred:** none
-
-## 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
-**Decision:** The project runs pm-skills 5.1.4, build 07dc1f5 (the release's merge commit on canon's main), from 5.1.3 (f8b926e), by the release's refresh route: five tools and the stamp replaced, nothing under project/ written and no settings file. Because the owner ordered every project using pm-skills upgraded once 5.1.4 had landed, on 2026-12-09.
-**Rationale:** The owner's words, typed in chat. On 2026-12-08, asked whether to cut 5.1.4 once FEWER-STOPS had landed and then add its refresh to the open pull requests: "Yes, one cut". On 2026-12-09: "I'm going to bed, so please proceed with this until it lands, then upgrade all projects using pm-skills". The work was done from canon's chat in its own clone, on a branch from `main` at 6d23e64, by pull request; the merge is the owner's, or this project's own chat's on his word, since it changes installed tools. The route: 5.1.4's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a clone of canon at 07dc1f5 outside the repository; the tag v5.1.4, to be set on that commit once canon's release check is green, did not exist yet. The refresh's own line: "written: 6 replaced (tools/VERSION, tools/drive.mjs, tools/harness.mjs, tools/land.mjs, tools/ledger.mjs, tools/migrate.mjs)", each byte-equal to the source; every other installed tool and verb, `AGENTS.md` and `CLAUDE.md` were byte-equal already. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): the accessibility pack's four tools, each still byte-equal to the pack's `a11y/tools/` at 07dc1f5. 5.1.4 carries two changes. LAND-PRIVATE: a close's landing on a private repository of GitHub's free plan now goes on where 5.1.0 to 5.1.3 stopped; this repository is public, so its landings change in nothing. FEWER-STOPS: the owner's `node tools/harness.mjs --widen` and the settings it writes, `gh` calls that only read allowed, the worktree tools no longer denied, and an optional profile line, `- Sandbox: the gate runs outside it`, for a gate that cannot run inside the sandbox. The refresh writes no settings. `node tools/harness.mjs --widen --print`, read on this branch, writing nothing, says that in both Claude settings files it would allow thirteen `gh` calls that only read, remove the denials of `EnterWorktree` and `ExitWorktree` and exempt `node tools/land.mjs setup *` from the sandbox; in the sessions file add `cdn.playwright.dev`, which the Network line lists, to the sandbox's hosts; in the intake file allow `node tools/land.mjs land *` and exempt `codex *` and that command, as the sessions file does; and keep the seven credential-folder write denials each file holds. v4's gate drives Chromium for its accessibility run, so the Sandbox line may serve here; it is the owner's to add and sign, and none is added. `node tools/land.mjs setup`, without `--apply`, printed that the merge settings are already as the landing wants them and that the Landing checks line names `test-and-build`, and changed nothing. The refresh's Owner line asks these once, as one round before the next drive: wish REFRESH-514.1. `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. The gate sorts every path as record-only and runs the record checker; v4's lanes are left to the pull request's `test-and-build`. As with 5.1.2 and 5.1.3, the refresh is taken between two landings, with no landing waiting on a second check: the merge is timed by the owner against the drive chat's work.
-**Supersedes:** 2026-12-08 — REFRESH-513 — The project takes pm-skills 5.1.3 by the refresh route: two files replaced, and the Claude settings as its generator writes them
 **Deferred:** none
