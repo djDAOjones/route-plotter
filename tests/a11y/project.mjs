@@ -3953,7 +3953,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the nineteen controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the twenty-one controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -3967,11 +3967,12 @@ const PROJECT = {
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
                 // CORE-07 stage 2: "Save project" joined the walk after "Open project", before Help, held to the same tests.
                 // CORE-20: "Choose image" first in the scene panel, before its nine, held to the same tests.
+                // CORE-08 stage 3: "Format" and "Export video" last, after the panel's nine, held to the same tests.
                 const seven = ['Open project', 'Save project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
                   'Skip to end', 'Timeline', 'Route 1 (0 points)', 'Choose image',
-                  ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
+                  ...PANEL.filter((c) => !c.fixed).map((c) => c.label), 'Format', 'Export video'];
                 const walked = [], problems = [], edges = [], ids = [];
-                for (let i = 0; i < 20; i++) {
+                for (let i = 0; i < 22; i++) {
                   await page.keyboard.press(key);
                   const at = await page.evaluate(() => {
                     const e = document.activeElement;
@@ -3997,7 +3998,7 @@ const PROJECT = {
                   if (at.edge) edges.push(`${name} ${at.edge}`);
                 }
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
-                const panelIds = ['background-choose-image', ...PANEL_AT_REST];
+                const panelIds = ['background-choose-image', ...PANEL_AT_REST, FORMAT.slice(1), EXPORT_VIDEO.slice(1)];
                 if (JSON.stringify(ids.slice(9)) !== JSON.stringify(panelIds)) throw new Error(`the panel's controls walked by id ${ids.slice(9).map((i) => `#${i}`).join(', ')}, not ${panelIds.map((i) => `#${i}`).join(', ')}`);
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
