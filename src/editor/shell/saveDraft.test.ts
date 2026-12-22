@@ -5,6 +5,8 @@
 // (controls.ts), the real store, the real saver and opener and io's own Save and Open: the field holds the draft slot
 // as its view does at focus (SettingField.tsx), and the chord goes through the real dispatch. What focus does on the
 // page is tests/a11y/project.mjs's.
+// Codex round 2's limit on SettingField.tsx: a text the field refuses stops the save: no file, no "Project saved",
+// the refusal kept as at Enter, and SAVE_WORDS.stopped said each time.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Decode } from '../../adapters/io/images';
 import { openProject } from '../../adapters/io/open';
@@ -43,9 +45,9 @@ const chord = (letter: string): KeyPress => ({
 function page() {
   const store: Store = createStore({ project: { scene: newScene(counter('s')), images: [] }, nextId: counter('n') });
   const width = fittedOf(store).export.width;
-  const field = createNumberField(width);
   const files: Uint8Array[] = [];
   const said: string[] = [];
+  const field = createNumberField(width, undefined, (why) => said.push(why));
   const asked: string[] = [];
   const saver = createSaver({
     store,
@@ -95,6 +97,7 @@ function page() {
         running = saver.save();
       },
       enterDraft,
+      saveStopped: () => said.push(SAVE_WORDS.stopped),
       escape: () => false,
       edit: () => false,
       endNudge: () => undefined,
@@ -103,9 +106,7 @@ function page() {
     return running;
   };
   // The field has focus: it holds the slot as its view does (SettingField.tsx's `onFocus`).
-  const letGo = holdDraft(() => {
-    field.commit();
-  });
+  const letGo = holdDraft(() => field.commit().ok);
   return { store, width, field, files, said, asked, opener, press, letGo };
 }
 
@@ -133,6 +134,31 @@ describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save read
     expect(width.read()).toBe(800);
     expect(field.shown()).toEqual({ text: '800', typing: false, problem: null });
     expect(said).toEqual([SAVE_WORDS.saved]);
+  });
+
+  it('Width 9999999 typed, Cmd+S twice in the field: no file, the refusal kept, the stop said', async () => {
+    const { store, width, field, files, said, press, letGo } = page();
+    release = letGo;
+    field.type('800');
+    field.commit();
+    field.type('9999999');
+    await press('s');
+    const { text, typing, problem } = field.shown();
+    expect({ text, typing }).toEqual({ text: '9999999', typing: true });
+    expect(problem).not.toBeNull();
+    expect(files).toEqual([]);
+    expect(width.read()).toBe(800);
+    expect(store.changed()).toBe(true);
+    expect(said).toEqual([problem, SAVE_WORDS.stopped]);
+    // Pressed again with the text as it was: the refusal is not said twice, but the save's stop is, never silence.
+    await press('s');
+    expect(files).toEqual([]);
+    expect(said).toEqual([problem, SAVE_WORDS.stopped, SAVE_WORDS.stopped]);
+    // Corrected in the field, the same chord saves it.
+    field.type('640');
+    await press('s');
+    expect(await widthIn(files[0])).toBe(640);
+    expect(said.at(-1)).toBe(SAVE_WORDS.saved);
   });
 
   it('Width 640 typed after that save, Cmd+O pressed in the field: nothing asked, the file opens, 640 dropped', async () => {
@@ -179,18 +205,16 @@ describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save read
 
   it('a later field’s hold is not cleared by an earlier one’s let-go; a throw from the holder is dropped', () => {
     const entered: string[] = [];
-    const first = holdDraft(() => entered.push('first'));
-    const second = holdDraft(() => entered.push('second'));
+    const first = holdDraft(() => entered.push('first') > 0);
+    const second = holdDraft(() => entered.push('second') > 0);
     first();
     enterDraft();
     second();
-    enterDraft();
+    expect(enterDraft()).toBe(true);
     expect(entered).toEqual(['second']);
     release = holdDraft(() => {
       throw new Error('a broken field');
     });
-    expect(() => {
-      enterDraft();
-    }).not.toThrow();
+    expect(enterDraft()).toBe(true);
   });
 });

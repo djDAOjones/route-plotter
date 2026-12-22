@@ -32,7 +32,10 @@
 //    Save project what it hands in to save. A refusal changes nothing (the store's and the transport's own rule) and
 //    still counts as taken: the key was the editor's. Before Save project runs, the page's `enterDraft` is
 //    called once (CORE-07 stage 2, Codex round 1's blocker 2): text typed in the focused number field is entered, as
-//    Enter would, so the file saved meets the value shown (kit/draft.ts). Open project calls it never: text typed and
+//    Enter would, so the file saved meets the value shown (kit/draft.ts). When the field refuses that text, Save
+//    project does not run (Codex round 2's limit: it wrote the value from before the typing and said "Project
+//    saved"): the field shows its refusal as at Enter, the page's `saveStopped` is called once instead, so the press
+//    is never met with silence, and the key is taken all the same. Open project calls it never: text typed and
 //    not entered is given up when another project is opened under the field, the owner's answer to FINDING-269,
 //    "Drop it on open (Recommended)", so Open asks only if the project was already unsaved.
 // 4. With single-key shortcuts off (D183, WCAG 2.2's 2.1.4), a key that is one printable character other than Space,
@@ -114,8 +117,13 @@ export interface KeyDispatch {
   readonly openProject: () => void;
   /** Saves the project to a new file: the session's saver, as "Save project" presses it, handed in by the page. */
   readonly saveProject: () => void;
-  /** Enters the focused number field's typed text (kit/draft.ts), before Save project reads the store; never Open. */
-  readonly enterDraft: () => void;
+  /**
+   * Enters the focused number field's typed text (kit/draft.ts), before Save project reads the store; never Open. False
+   * when the field refused it: Save project then does not run.
+   */
+  readonly enterDraft: () => boolean;
+  /** Says that Save project was stopped by a text the focused field refused: the page's, handed in. */
+  readonly saveStopped: () => void;
   /**
    * Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or cleared the
    * selection.
@@ -161,8 +169,9 @@ export function dispatchKey(dispatch: KeyDispatch): boolean {
 
 /** Points 1 to 7 for the action `press` means. */
 function run(dispatch: KeyDispatch, action: ActionId | null): boolean {
-  const { press, place, singleKeys, store, transport, openHelp, openProject, saveProject, enterDraft, escape, edit } =
+  const { press, place, singleKeys, store, transport, openHelp, openProject, saveProject, enterDraft, saveStopped } =
     dispatch;
+  const { escape, edit } = dispatch;
   // Open and Save project's chords are the editor's everywhere (point 2): taken in a dialog, where they run nothing.
   const everywhere = action === 'openProject' || action === 'saveProject';
   if (place.dialogOpen) return everywhere;
@@ -179,8 +188,8 @@ function run(dispatch: KeyDispatch, action: ActionId | null): boolean {
   if (entry.action === 'help') openHelp();
   else if (entry.action === 'openProject') openProject();
   else if (entry.action === 'saveProject') {
-    enterDraft();
-    saveProject();
+    if (enterDraft()) saveProject();
+    else saveStopped();
   }
   else if (entry.group === 'Playback') transport[entry.action]();
   else store[entry.action]();

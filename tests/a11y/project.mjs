@@ -6232,6 +6232,51 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07, Codex round 2's limit: a text the focused number field refuses stops the chord's save. In pen-drawn,
+      // 9999999 typed over the Width and not entered, then Cmd or Ctrl+S: the key taken, no file downloaded, the field
+      // marked aria-invalid with its words under it, the text and focus kept (3.3.1); the status region says those very
+      // words, then SAVE_WORDS.stopped (saveLogic.ts), and never "Project saved"; pressed again, the stop is said again
+      // and still no file (4.1.3). 800 typed over it and the chord pressed: one file, holding width 800, and "Project
+      // saved". The field's answer planted away (SettingField.tsx's hold giving back true) turns
+      // 4.1.3 red: a file came.
+      name: 'save-stopped-by-refused-text',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const STOPPED = 'Project not saved. Correct the value in the field, then save again.';
+        const field = [], status = [];
+        const saysStopped = () => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, STOPPED], { timeout: 6000 }).then(() => true, () => false);
+        const heard = await hear(page);
+        await page.locator('#export-width').focus();
+        await typeOver(page, 'export-width', '9999999');
+        const first = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+        if (first.name) status.push(`with 9999999 typed the chord downloaded "${first.name}"`);
+        if (first.taken !== true) status.push('with 9999999 typed the chord was not taken, so the browser\'s own Save page could run');
+        const at = await fieldReads(page, 'export-width');
+        if (!at?.invalid || !at.error || !at.under) field.push(`the refused Width read ${JSON.stringify(at)}, not marked invalid with its words under it`);
+        if (at?.value !== '9999999' || !at.focus) field.push(`the refused Width read "${at?.value}", focus ${at?.focus ? '' : 'not '}in it, not the text typed with focus kept`);
+        if (!(await saysStopped())) status.push(`the status region never said "${STOPPED}"`);
+        await quiet(page);
+        const second = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+        if (second.name) status.push(`pressed again the chord downloaded "${second.name}"`);
+        await quiet(page);
+        const said = await heard();
+        const want = [at?.error, STOPPED, STOPPED];
+        if (JSON.stringify(said) !== JSON.stringify(want)) status.push(`the status region said ${JSON.stringify(said)}, not ${JSON.stringify(want)}`);
+        await typeOver(page, 'export-width', '800');
+        const mended = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+        const json = mended.buffer ? await savedProjectJson(mended.buffer) : null;
+        if (!json || !/"export":\{[^}]*"width":800\b/.test(json)) status.push('800 typed over the refused text and saved by the chord: no file holding width 800');
+        if (!(await saysSaved(page))) status.push(`after 800 the status region never said "${SAVED}"`);
+        const after = await fieldReads(page, 'export-width');
+        if (after?.invalid || after?.value !== '800') field.push(`after 800 was saved the Width read ${JSON.stringify(after)}`);
+        await quiet(page);
+        record('3.3.1', !field.length, field.length ? field.join('; ') : `9999999 typed in Width, then Cmd/Ctrl+S: the field marked invalid, "${at.error}" under it, the text and focus kept; 800 cleared it`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `the status region said "${at.error}", then "${STOPPED}", and the stop again at a second press; nothing downloaded, the chord taken; with 800 typed the chord saved width 800 and said "${SAVED}"`);
+      },
+    },
+    {
       // CORE-07 stage 2, 4.1.3 and 3.3.6: a save is said, and a saved project opens with no needless question. In
       // pen-drawn, "Save project" pressed: one file downloaded, "Project saved" said once in the status region and
       // nothing else, no alert, focus kept on the button. That very file chosen with "Open project": no "Replace your

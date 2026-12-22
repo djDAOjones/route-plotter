@@ -25,6 +25,35 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a person meets are mended, the rest named as wishes
+**Decision:** A number field that refuses its typed text stops the save its
+chord asked for: nothing is written, the field shows its refusal as at Enter,
+and the page says the project was not saved; because Codex round 2 on Save
+showed the value from before the typing saved under the words "Project saved".
+**Rationale:** Codex gpt-6-astra approved Save (`bc6c6dd`) at round 2 and named
+twelve limits; the lead asked for the two a person meets to be mended and the
+others named. The first, word for word: "SettingField.tsx:129 ignores a draft
+commit's refusal: an in-memory check with Width `9999999` saved the previous
+`1920` and announced "Project saved", leaving the invalid draft displayed." The
+draft slot's entry (`src/editor/kit/draft.ts`) now gives back whether the field
+took its text, and the dispatch (`dispatch.ts` point 3) runs Save only then,
+else the page's `saveStopped`, one more status message. The key is taken either
+way. Only the focused field's text is asked: "Save project" pressed by pointer
+or reached by Tab leaves the field first, so it still saves the value held
+(wish CORE-07.7). Tests, each seen red with its part of the mend out:
+`dispatch.test.ts` (the save runs whatever the field answers),
+`saveDraft.test.ts` (9999999 in Width on the real field, store and saver) and
+the journey `save-stopped-by-refused-text` (the field's view answering true).
+**Assumption:** CORE-07.A13 — when the focused number field refuses the text
+typed in it, Cmd or Ctrl+S saves nothing at all, rather than saving the value
+the field held before — undo: a later commit has the dispatch save whatever
+`enterDraft` gives back
+**Assumption:** CORE-07.A14 — a save so stopped is said each time, after the
+field's own refusal: "Project not saved. Correct the value in the field, then
+save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
+**Supersedes:** none
+**Deferred:** CORE-07
+
 ## 2026-12-22 — CORE-10 — Stage 1, the exported page's real player, is built ahead of CORE-08's close, on the owner's word; criterion 4's paths widened by name
 **Decision:** CORE-10's stage 1 is built beside the landing queue, before
 CORE-08 has merged, because it needs nothing from Export video: the exported

@@ -42,7 +42,7 @@ function tablePresses(mac: boolean): { readonly action: string; readonly press: 
 }
 
 /** A real store on an empty project, the real editor's transport over a player's transport kept in it. */
-function rig({ escapeDoes = true, editDoes = true } = {}) {
+function rig({ escapeDoes = true, editDoes = true, draftEnters = true } = {}) {
   let n = 0;
   const project: Project = { scene: newScene(() => `id-${String((n += 1))}`), images: [] };
   const store = createStore({ project, nextId: () => `new-${String((n += 1))}` });
@@ -119,10 +119,15 @@ function rig({ escapeDoes = true, editDoes = true } = {}) {
   const endNudge = () => {
     ends.push(ran.length);
   };
-  // The page's `enterDraft` (kit/draft.ts): each call records how many actions had run before it.
+  // The page's `enterDraft` (kit/draft.ts): each call records how many actions had run before it, and answers whether
+  // the text was entered; `saveStopped` is what the page says when it was not.
   const drafts: number[] = [];
   const enterDraft = () => {
     drafts.push(ran.length);
+    return draftEnters;
+  };
+  const saveStopped = () => {
+    ran.push('saveStopped');
   };
   const key = (pressed: KeyPress, { mac = true, place = OPEN, singleKeys = true } = {}) =>
     dispatchKey({
@@ -136,6 +141,7 @@ function rig({ escapeDoes = true, editDoes = true } = {}) {
       openProject,
       saveProject,
       enterDraft,
+      saveStopped,
       escape,
       edit,
       endNudge,
@@ -680,6 +686,16 @@ describe('typed text is entered before Save project reads the store, never Open 
           expect(drafts).toEqual([0]);
         }
       }
+    }
+  });
+
+  it('point 3: a focused field that refuses its text stops the save, says so, and the chord is still taken', () => {
+    for (const mac of PLATFORMS) {
+      const { ran, drafts, key } = rig({ draftEnters: false });
+      const place: PressPlace = { typing: true, dialogOpen: false, focus: 'other' };
+      expect(key(press('s', command(mac)), { mac, place })).toBe(true);
+      expect(ran).toEqual(['saveStopped']);
+      expect(drafts).toEqual([0]);
     }
   });
 

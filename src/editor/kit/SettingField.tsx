@@ -29,7 +29,8 @@
 // CORE-07 stage 2, Codex round 1's blocker 2: while it has focus the field holds the kit's draft slot (draft.ts), so
 // Save project's chord, pressed inside it, enters its typed text first, as Enter would, and focus stays where it is;
 // Open project's chord does not (typed text is dropped on open, the owner's answer to FINDING-269); leaving the field,
-// or the field going, lets the slot go.
+// or the field going, lets the slot go. Codex round 2's limit: a text the field refuses is handed back as refused, so
+// the save stops there, the text and its refusal shown as at Enter.
 import { TextInput } from '@carbon/react';
 import {
   createContext,
@@ -127,8 +128,9 @@ export function NumberFieldView({ id, labelText, field, format, help, asRoute = 
   const hold = useCallback(() => {
     held.current?.();
     held.current = holdDraft(() => {
-      field.commit();
+      const { ok } = field.commit();
       drawAgain();
+      return ok;
     });
   }, [field]);
   const letGo = useCallback(() => {

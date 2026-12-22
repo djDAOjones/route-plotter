@@ -45,7 +45,10 @@ import { WORDS as IO_WORDS, type Refusal } from '../../adapters/io/words';
 import type { Announce } from '../kit/announce';
 import type { Store } from '../store/store';
 
-/** Every word of Save: the saver says `saved` or `savedNewer`; the rest are Save's control and notice's (Save.tsx). */
+/**
+ * Every word of Save: the saver says `saved`, `savedNewer` or `cancelled`; the page's keys say `stopped` (keydown.ts);
+ * the rest are Save's control and notice's (Save.tsx).
+ */
 export const SAVE_WORDS = Object.freeze({
   /** The button: v3's "Save project". */
   button: 'Save project',
@@ -65,6 +68,8 @@ export const SAVE_WORDS = Object.freeze({
   again: 'Your work is still in the editor: press Save project to try again.',
   /** Said when Cancel is chosen in the browser's Save window (point 9), as Open's "Open cancelled". */
   cancelled: 'Save cancelled',
+  /** Said, beside the field's own refusal, when a text it refused stopped the chord's save (dispatch.ts, point 3). */
+  stopped: 'Project not saved. Correct the value in the field, then save again.',
   /** The kind of file the browser's Save window offers (picker.ts). */
   fileKind: 'Route Plotter project',
 });

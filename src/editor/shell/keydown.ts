@@ -48,13 +48,15 @@
 //
 // CORE-07 stage 2, Codex round 1's blocker 2: the dispatch is handed the kit's `enterDraft` (kit/draft.ts), so Save
 // project's chord, pressed in a number field, enters its typed text before the store is read; focus stays. Open
-// project's chord does not: typed text is dropped on open (the owner's answer to FINDING-269).
+// project's chord does not: typed text is dropped on open (the owner's answer to FINDING-269). A text the field refuses
+// stops the save, said in the status region as essential, so the queue never drops it (Codex round 2's limit).
 //
 // Single-key shortcuts (D183, WCAG 2.2's 2.1.4) are read at each key from the session's switch, on to begin with and
 // held for the visit; Help shows and sets it.
 import { cancelDrag, cancelMove, dragOpen, editKey, endNudge, escapeClears, isMenuKey, moveWaiting, openMenuByKey } from '../canvas/dom';
 import { enterDraft } from '../kit/draft';
 import { dispatchKey, type FocusKind, type KeyDispatch, type PressPlace } from './dispatch';
+import { SAVE_WORDS } from './saveLogic';
 import type { PageSession } from './session';
 
 /** Whether this machine is a Mac: Undo is Cmd+Z here, and Help spells the chords so. */
@@ -134,6 +136,9 @@ export function listenForKeys(
       openProject,
       saveProject,
       enterDraft,
+      saveStopped: () => {
+        announce(SAVE_WORDS.stopped, 'polite', { essential: true });
+      },
       escape,
       edit,
       endNudge,
