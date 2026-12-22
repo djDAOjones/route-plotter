@@ -251,3 +251,20 @@ drawn and encoded at 1920 by 1080.
   heard after everything that came before it. Of the limits above, a repeated
   refusal is now said again (it left CORE-08.2), and the test line past 120
   characters is gone (it left CORE-08.3).
+- 2026-12-22 — Main merged in again, with Save stopped by a refused text
+  (CORE-07). Where the two meet, the last heard of Save could be false: mended
+  by one rule for both, now in the kit (`createTeller`, `announce.ts`; the
+  decision entry "the last result heard of each is the last that happened",
+  CORE-08.A24 to A26). Save's messages, and how each is told:
+
+  | Message | How it is told |
+  |---|---|
+  | "Project saved" | essential; takes back Save's older results |
+  | "Project file saved; newer changes remain unsaved." | the same |
+  | "Save cancelled" | the same |
+  | "Project not saved. Correct the value ..." | the same |
+  | "Could not save the project" and why | its alert, as before; takes them back |
+
+  `saveAndExportHeard.test.ts` walks the two together, and the journey
+  save-heard-past-an-export holds the page's. What other features tell through
+  the region is wish CORE-08.5.

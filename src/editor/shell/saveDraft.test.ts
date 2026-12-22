@@ -97,7 +97,7 @@ function page() {
       running = saver.save();
     },
     saveStopped: () => {
-      said.push(SAVE_WORDS.stopped);
+      saver.stopped();
     },
   };
   /** Presses "Save project", as App hands the button its save. */

@@ -42,21 +42,22 @@
 //    goes on meanwhile.
 // 10. Only the export running may change the state: anything its job tells after it has ended is dropped. The state is
 //    one frozen object until something changes; each listener is called in its own `try`, as the opener's are.
-// 11. So the last thing heard of exports never contradicts what the exporter is doing (WCAG 4.1.3). Each start, second
-//    press, cancel, end and refusal is told by `tell`: polite and essential, so edits said after it cannot push it out
-//    of the queue unheard, and after its own words still waiting are taken back, so it is heard in the place it
-//    happened. Left to the queue it would merge into them, ahead of what came between: "Starting..." last with nothing
-//    running, or "Video export cancelled" last with an export running. News told again before it was heard is
-//    therefore heard once, the later telling, and what waits stays short however fast the author presses. Once it
-//    is told, a message waits at most 2 s for the one showing and 2 s for each ahead of it: 14 s for one export's end
-//    with all it can have ahead (three edits, its start, its size and a second press), and 2 s more for an older
-//    ending in other words still unheard. exporterHeard.test.ts walks every way from each state to the next.
+// 11. So the last thing heard of exports never contradicts what the exporter is doing (WCAG 4.1.3). Each start,
+//    second press, cancel, end and refusal is told by the kit's `tell` (announce.ts, `createTeller`): polite and
+//    essential, so edits said after it cannot push it out of the queue unheard, and after its own words still
+//    waiting are taken back, so it is heard in the place it happened. Left to the queue it would merge into them,
+//    ahead of what came between: "Starting..." last with nothing running, or "Video export cancelled" last with an
+//    export running. News told again before it was heard is therefore heard once, the later telling, and what waits
+//    stays short however fast the author presses. Once it is told, a message waits at most 2 s for the one showing
+//    and 2 s for each ahead of it: 14 s for one export's end with all it can have ahead (three edits, its start, its
+//    size and a second press), and 2 s more for an older ending in other words still unheard, or for what Save last
+//    said. exporterHeard.test.ts walks every way from each state to the next.
 // 12. Held for stage 4: v3's dialog offering a smaller MP4 or a WebM when H.264 cannot take the size
 //    (v3/src/controllers/UIController.js:1100-1160, 720-760). An MP4 refused for its size is refused in the probe's
 //    own words (`VIDEO_WORDS.noEncoder`), which say to choose a smaller size or the other format.
 import type { VideoFormat } from '../../adapters/video/codecs';
 import type { FrameReport } from '../../player/compose';
-import type { Announce } from '../kit/announce';
+import { createTeller, type Announce } from '../kit/announce';
 import { ExportRefusal, type ExportAnswer, type ExportRequest } from './exportJob';
 
 /** The formats' names as the author reads them: v3's FORMAT_LABELS. */
@@ -201,27 +202,8 @@ export function createExporter({
     }
   };
 
-  const say: Announce = (...words) => {
-    try {
-      announce(...words);
-    } catch {
-      // dropped: the page's queue does not throw, and an export must not stop for its telling
-    }
-  };
-
-  const takeBack = (key: unknown): void => {
-    try {
-      withdraw?.(key);
-    } catch {
-      // dropped, as `announce`'s
-    }
-  };
-
-  /** Says what has happened to an export, in its place and never lost (point 11); its own words are its key. */
-  const tell = (words: string, key: unknown = words): void => {
-    takeBack(key);
-    say(words, 'polite', { essential: true, key });
-  };
+  // `tell` says what has happened to an export, in its place and never lost (point 11); its own words are its key.
+  const { say, takeBack, tell } = createTeller(announce, withdraw);
 
   const refuse = (words: string): void => {
     hold({ status: Object.freeze({ kind: 'refused', words }) });

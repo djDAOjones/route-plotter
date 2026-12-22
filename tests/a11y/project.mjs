@@ -14021,6 +14021,46 @@ const PROJECT = {
       },
     },
     {
+      // 4.1.3 (CORE-08 stage 3, where Save and Export video meet): with an export's messages waiting, the last thing heard
+      // of Save is what the last press of Save did. In the shell, the golden with a twenty-minute clock (LONG_MS), WebM
+      // selected, 9999999 refused in Height. Enter on "Export video" and Escape on "Cancel", so their messages wait; Cmd or
+      // Ctrl+S, stopped; 720 typed over it and the chord again, one file downloaded; 9999999 typed again and the chord,
+      // stopped, no file. The region then runs quiet: the last it said of the project's saving is SAVE_STOPPED, once, and
+      // "Project saved" is not said after it. shell/saveAndExportHeard.test.ts walks the exact queue; this holds the page's.
+      name: 'save-heard-past-an-export',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        const wrong = [];
+        await open('shell');
+        if (!(await openForExport(page, { fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
+        if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM"');
+        await typeOver(page, 'export-height', '9999999');
+        await page.keyboard.press('Enter');
+        if (!(await quiet(page))) wrong.push('the status region was not quiet after the refused Height');
+        const heard = await hear(page);
+        await page.locator(EXPORT_VIDEO).focus();
+        await page.keyboard.press('Enter');
+        if (!(await exportRunning(page))) { record('4.1.3', false, 'no "Cancel" showed after Enter on "Export video"'); return; }
+        await page.locator(EXPORT_CANCEL).press('Escape');
+        if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
+        const downloads = countDownloads(page);
+        await page.keyboard.press(SAVE_KEY);
+        await typeOver(page, 'export-height', '720');
+        const saved = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+        if (!saved.name) wrong.push('720 typed over the refused text and the chord pressed: no file');
+        await typeOver(page, 'export-height', '9999999');
+        await page.keyboard.press(SAVE_KEY);
+        await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 24000 }).catch(() => wrong.push('the status region was never quiet again'));
+        const texts = await heard();
+        const ofSave = texts.filter((t) => t === SAVED || t === SAVE_STOPPED);
+        if (ofSave.at(-1) !== SAVE_STOPPED) wrong.push(`the last save was stopped, but the last said of Save is ${JSON.stringify(ofSave.at(-1))}`);
+        if (downloads.length !== 1) wrong.push(`${downloads.length} file(s) downloaded, not the one save that was made`);
+        if (!texts.includes(EXPORT_SAYS.cancelled)) wrong.push('the cancelled export was never said');
+        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last save was stopped, and "${SAVE_STOPPED}" was the last said of Save; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
+      },
+    },
+    {
       // 3.3.1, 3.3.3 and 4.1.3 (CORE-08 stage 3): nothing to export is refused in words. In the shell (a new page's empty
       // route: Play is off), a press on "Export video" shows one notice inside Export video, its title "Video not
       // exported" and the exporter's words: what is wrong, "There is nothing to export yet." (3.3.1), and what to do,

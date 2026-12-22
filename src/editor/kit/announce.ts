@@ -39,6 +39,12 @@
 //   still waiting its turn out of the queue (a tip waiting for the region to be idle is not, as in v3): an export's
 //   progress, once that export has ended. The message showing has been written already, so it keeps its hold; one
 //   that another request merged into is that request's too, and is not withdrawn.
+// - The RESULT of what the author asked for (a save made or stopped, an export's start or end) is told by a feature's
+//   teller (`createTeller`, below), so the last heard of the feature is never at odds with what it last did (WCAG
+//   4.1.3): essential, so nothing pushes it out, and after what still waits under its key is taken back, so it joins
+//   the end of the queue and never merges into an older copy, ahead of what came between. A feature whose newer
+//   result makes the older ones untrue tells them all under one key (Save); one whose news is a story in order keys
+//   each by its words (Export video). Whatever only echoes an edit or a press stays routine.
 // - A blank or whitespace-only message has nothing to read and is ignored. Text is written as text, never parsed as
 //   markup.
 
@@ -151,6 +157,45 @@ export function createAnnouncementQueue(
       for (let index = waiting.length - 1; index >= 0; index -= 1) {
         if (waiting[index]?.key === key) waiting.splice(index, 1);
       }
+    },
+  };
+}
+
+/** One feature's voice in the queue: what it says never throws into the feature's own work. */
+interface Teller {
+  /** Announces as the queue's `announce` does. */
+  readonly say: Announce;
+  /** Takes back what still waits under `key`; what shows, or is another request's too, stays. */
+  readonly takeBack: (key: unknown) => void;
+  /** Tells a result: essential, last in the queue, what waits under `key` (its own words unless given) taken back. */
+  readonly tell: (words: string, key?: unknown) => void;
+}
+
+/**
+ * Makes a feature's teller over the page's one queue, so every feature tells its results by the one rule above. A throw
+ * from the queue is dropped: the page's never does, and the thing told of has happened whatever its telling does.
+ */
+export function createTeller(announce: Announce, withdraw?: (key: unknown) => void): Teller {
+  const say: Announce = (...words) => {
+    try {
+      announce(...words);
+    } catch {
+      // dropped, as above
+    }
+  };
+  const takeBack = (key: unknown): void => {
+    try {
+      withdraw?.(key);
+    } catch {
+      // dropped, as above
+    }
+  };
+  return {
+    say,
+    takeBack,
+    tell: (words, key = words) => {
+      takeBack(key);
+      say(words, 'polite', { essential: true, key });
     },
   };
 }

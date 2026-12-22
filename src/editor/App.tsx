@@ -63,7 +63,7 @@ import { decode } from './shell/decode';
 import { askToSave } from './shell/dispatch';
 import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
-import { listenForKeys, MAC, sayStopped } from './shell/keydown';
+import { listenForKeys, MAC } from './shell/keydown';
 import { OpenButton, OpenNotice, type OpenProps } from './shell/Open';
 import { SAVE_ID, SaveButton, SaveNotice, type SaveProps } from './shell/Save';
 import { PlayBar } from './shell/PlayBar';
@@ -116,7 +116,7 @@ const buttonSaver = {
         void pageSession().saver.save();
       },
       saveStopped: () => {
-        sayStopped(pageSession().announce);
+        pageSession().saver.stopped();
       },
     });
   },

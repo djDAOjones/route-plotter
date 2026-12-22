@@ -30,7 +30,8 @@
 //   session's own frame source. A paint that throws, a picture that cannot be loaded and a frame's reports when they
 //   change go to the page's `reportError`; nothing is shown on the page for them (a later item's).
 // - CORE-07 stage 2: the saver (saveLogic.ts), made once beside the opener from the same store, `announce` and decoder,
-//   with the browser's download (download.ts) and clock: Save's button and notice are drawn from it.
+//   with the queue's `withdraw`, the browser's download (download.ts) and clock: Save's button and notice are drawn
+//   from it.
 // - CORE-06 (brief 134, ruling CU; D263, the owner's "Yes, every edit", in D268's words): the queue is made before the
 //   store, and the store's `stepped` hook says each step's words (../canvas/words.ts `stepWords`: an edit's line, "Undo",
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
@@ -151,7 +152,7 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
-  const saver = createSaver({ store, announce, decode, download, askPlace, now: () => new Date() });
+  const saver = createSaver({ store, announce, withdraw, decode, download, askPlace, now: () => new Date() });
   const picture = createPictureChooser({ store, decode });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });

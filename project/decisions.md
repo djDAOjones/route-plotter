@@ -25,6 +25,67 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-08 — Stage 3, where Save and Export video meet: the last result heard of each is the last that happened
+**Decision:** Every message that tells the RESULT of what the author asked for
+is essential and belongs to its feature, and Save's results now follow the rule
+the export's do: a newer one takes back Save's older ones still unheard and
+joins the end of the queue; because with an export's messages waiting the last
+heard of Save could be "Project saved" when the last save was stopped (WCAG
+4.1.3, an AA failure, which blocks).
+**Rationale:** Merging main put Save's stop beside the export's messages, and two
+faults showed on the built page. Case 1: a save stopped, corrected and made,
+then one more press: "Project saved", routine, was pushed out, and "Project not
+saved" was the last heard. It is on main today (4.0.0-preview.56), with three
+quick messages after the save and no export, until this lands. Case 2: an export
+cancelled, a save stopped, one made, one stopped: the second stop merged into
+the first, still waiting, so "Project saved" was the last heard and the work was
+not saved. The rule is lead 5's ruling. It changes CORE-07's landed messages
+under CORE-08's change, because the fault is where the two meet; it changes only
+how they queue. When Save stops, where focus goes, the file, a refused rename
+tried again, the chord from an open menu and the visible page are as the owner
+reviewed them (CORE-07.A13 to A16).
+One implementation: the exporter's `tell` moves to the kit as `createTeller`
+(`src/editor/kit/announce.ts`), called by both. The export's news is a story,
+each message keyed by its own words, and is told as before; each of Save's makes
+the older untrue, so all share one key. The two the ruling names were not
+enough: "Project file saved; newer changes remain unsaved." merged in the same
+way, "Save cancelled" could be pushed out, and a refusal, said at once by its
+alert, could be followed by an older "Project saved". So all four are told under
+the key, and a refusal takes back what waits; its alert is unchanged. The stop
+is said by the saver (`stopped`, `saveLogic.ts` point 10) and no longer by
+`keydown.ts`, so all of Save's words are in one place.
+`saveAndExportHeard.test.ts` walks the real saver, exporter and queue, 341,352
+cases: every sequence of four of seven steps (Save stopped or made; an export
+started, refused, cancelled, finished or failed) with none, one or four routine
+messages after each, and of five, and of four with all of Save's endings, with
+the same after each. No fault, with one exception, counted (119): a save refused
+and then the same result again within 2 s of its words last being written, where
+the alert is the last heard; never "Project saved" when it was not (wish
+CORE-08.5). The last result reaches the region within 16 s. Red before the mend:
+both cases, both walks, and the journey save-heard-past-an-export. The export's
+walk is unchanged and green.
+The plan's §16.1, for `createTeller`: one concept, a feature's result told so
+that the last heard is true; one reason to change, how the queue keeps results;
+two consumers, Save and Export video; tested without the page. Digest rules
+applied: the app opinion's Level ("an AA failure blocks"); Nielsen 1; house
+conventions; JSDoc on each export.
+**Assumption:** CORE-08.A24 — the rule itself, lead 5's ruling: every result is
+essential and belongs to its feature, and the newest of Save's takes back the
+older still unheard, so someone who saves twice quickly hears the last result
+alone — undo: in `saveLogic.ts` say `saved` and `cancelled` as routine and give
+`tell` no key, which brings both cases back
+**Assumption:** CORE-08.A25 — Export video beside a text the page refused stays
+as built for now: it makes a video from the last accepted value, which the page
+does not show, and says "complete"; the other way, to refuse the export as Save
+refuses the save, is left for the owner (wish CORE-08.4) — undo: a later commit
+has "Export video" ask `enterDraft` first, as `askToSave` does
+**Assumption:** CORE-08.A26 — a save stopped while an older save is still being
+made is the last said: the older one still makes its file and marks it, but its
+"Project saved" is not said, since the last press saved nothing — undo: drop
+`stoppedSince` from `saveLogic.ts`, and "Project saved" follows the stop
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-22 — CORE-08 — Stage 3, the mend's review: every start, end and refusal of an export is heard, in order
 **Decision:** The exporter tells each start, second press, cancel, end and
 refusal through the announcement queue as essential, each in the place it
