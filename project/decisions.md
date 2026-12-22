@@ -48,16 +48,17 @@ end of the queue. That needs the refusals in the same queue, as
 `UI-STANDARDS.md` asks of important status changes. Autosave's notice also has
 no role and is said by the queue (`recovery/Notice.tsx`, point 4), but as
 assertive (`recovery/noticeLogic.ts`), ahead of what waits; so an export's
-refusal is the one said politely. `exporterHeard.test.ts` walks 247,584 cases: every sequence of up to four steps with none, one or four edits
-after each, and of five and six with the same edits after each, over four paces,
-with the region quiet or a message showing. It finds no fault; the last news is
-heard within 16 s of its happening, 14 s for one export alone, and an older
-ending in other words still unheard would add 2 s. The journey
-export-notices-past-edits now starts again straight after its cancel, and was
-red before the mend with both starts lost. Digest rules applied: the app
-opinion's Level ("an AA failure blocks"); Nielsen 1 and 9; house conventions.
-What the entry below decided is kept and widened: a cancel and a rounded size
-stay essential, and CORE-08.A21 stands as given there.
+refusal is the one notice said politely. `exporterHeard.test.ts` walks 247,584
+cases: every sequence of up to four steps with none, one or four edits after
+each, and of five and six with the same edits after each, over four paces, with
+the region quiet or a message showing. It finds no fault; the last news is heard
+within 16 s of its happening, 14 s for one export alone, and an older ending in
+other words still unheard would add 2 s. The journey export-notices-past-edits
+now starts again straight after its cancel, and was red before the mend with
+both starts lost. Digest rules applied: the app opinion's Level ("an AA failure
+blocks"); Nielsen 1 and 9; house conventions. What the entry below decided is
+kept and widened: a cancel and a rounded size stay essential, and CORE-08.A21
+stands as given there.
 **Assumption:** CORE-08.A22 — a refused export is said in its turn, politely, a
 few seconds late at most, and no longer at once as an alert; its notice looks
 the same and shows at once — undo: `role="alert"` on the notice in
