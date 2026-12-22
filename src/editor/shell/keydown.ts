@@ -50,7 +50,8 @@
 // CORE-07 stage 2, Codex round 1's blocker 2: the dispatch is handed the kit's `enterDraft` (kit/draft.ts), so Save
 // project's chord, pressed in a number field, enters its typed text before the store is read; focus stays. Open
 // project's chord does not: typed text is dropped on open (the owner's answer to FINDING-269). A text the field refuses
-// stops the save, said in the status region as essential, so the queue never drops it (Codex round 2's limit).
+// stops the save, said in the status region as essential, so the queue never drops it (Codex round 2's limit);
+// `sayStopped` says it, for the button too (App.tsx).
 //
 // Single-key shortcuts (D183, WCAG 2.2's 2.1.4) are read at each key from the session's switch, on to begin with and
 // held for the visit; Help shows and sets it.
@@ -102,6 +103,11 @@ function placeOf(target: EventTarget | null): PressPlace {
   return { typing, dialogOpen, focus };
 }
 
+/** Says that a save was stopped by a text a field on the page refused: the chord's words and the button's. */
+export function sayStopped(announce: PageSession['announce']): void {
+  announce(SAVE_WORDS.stopped, 'polite', { essential: true });
+}
+
 /**
  * Listens for the editor's keys on `document`, `openHelp` being what `?` calls, `openProject` what Cmd or Ctrl+O
  * calls and `saveProject` what Cmd or Ctrl+S calls; gives back the call that stops listening (React's effect cleanup).
@@ -138,7 +144,7 @@ export function listenForKeys(
       saveProject,
       enterDraft,
       saveStopped: () => {
-        announce(SAVE_WORDS.stopped, 'polite', { essential: true });
+        sayStopped(announce);
       },
       escape,
       edit,

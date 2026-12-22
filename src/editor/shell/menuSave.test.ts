@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { newScene } from '../../core/model/scene';
 import { keptInMenu } from '../kit/ContextMenu';
+import { enterDraft, holdRefused } from '../kit/draft';
 import { createStore } from '../store/store';
 import { dispatchKey, type PressPlace } from './dispatch';
 import { passesMenu, type KeyPress } from './keys';
@@ -54,7 +55,7 @@ function pressInMenu(mac: boolean, key: string, held: Partial<KeyPress> = {}) {
     openHelp: log('help'),
     openProject: log('open'),
     saveProject: log('saved'),
-    enterDraft: () => true,
+    enterDraft,
     saveStopped: log('save stopped'),
     escape: () => false,
     edit: () => false,
@@ -70,6 +71,18 @@ describe('CORE-07, Codex round 2: Save project’s chord in an open context menu
   it('closes the menu, then saves once, and the browser’s default is cancelled', () => {
     for (const mac of [true, false]) {
       expect(pressInMenu(mac, 's', command(mac))).toEqual({ ran: ['menu closed', 'saved'], cancelled: true });
+    }
+  });
+
+  it('a refused text left in a field: the menu closes, nothing is saved, the stop is said, focus in the field', () => {
+    for (const mac of [true, false]) {
+      let focused = 0;
+      const input = () => ({ focus: () => void (focused += 1), matches: () => false });
+      const clear = holdRefused({ enter: () => false, input });
+      const pressed = pressInMenu(mac, 's', command(mac));
+      clear();
+      expect(pressed).toEqual({ ran: ['menu closed', 'save stopped'], cancelled: true });
+      expect(focused).toBe(1);
     }
   });
 

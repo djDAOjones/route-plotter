@@ -26,9 +26,9 @@
      owner's word, as the rules file says. -->
 
 ## 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a person meets are mended, the rest named as wishes
-**Decision:** A number field that refuses its typed text stops the save its
-chord asked for: nothing is written, the field shows its refusal as at Enter,
-and the page says the project was not saved; and Cmd or Ctrl+S in an open
+**Decision:** While any field on the page shows a text it refused, no way of
+saving saves: nothing is written, focus goes to that field, its refusal still
+shown, and the page says the project was not saved; and Cmd or Ctrl+S in an open
 context menu closes it and saves; because Codex round 2 on Save showed the value
 from before the typing saved under the words "Project saved", and the chord lost
 in the menu.
@@ -40,12 +40,28 @@ commit's refusal: an in-memory check with Width `9999999` saved the previous
 draft slot's entry (`src/editor/kit/draft.ts`) now gives back whether the field
 took its text, and the dispatch (`dispatch.ts` point 3) runs Save only then,
 else the page's `saveStopped`, one more status message. The key is taken either
-way. Only the focused field's text is asked: "Save project" pressed by pointer
-or reached by Tab leaves the field first, so it still saves the value held
-(wish CORE-07.7). Tests, each seen red with its part of the mend out:
+way. Tests, each seen red with its part of the mend out:
 `dispatch.test.ts` (the save runs whatever the field answers),
 `saveDraft.test.ts` (9999999 in Width on the real field, store and saver) and
 the journey `save-stopped-by-refused-text` (the field's view answering true).
+The review of this mend found it one path wide: once focus had left the field,
+"Save project", the chord pressed elsewhere or in the preview's menu, and the
+chord over a refused rename, focused or not, still said "Project saved" over the
+refused text. So each field that shows a refusal is held while it shows it
+(`holdRefused`, `draft.ts` point 4: the number fields and the stop's rename),
+`enterDraft` asks those too and puts focus in one that still refuses, and the
+button asks as the chord does (`askToSave`, `dispatch.ts`). A field corrected,
+given up by Escape or no longer drawn is let go, so nothing out of sight stops a
+save; a rename typed but not refused is still left out (wish CORE-07.2); Open
+is unchanged. Wish CORE-07.7, which had named the button, is paid off by this
+and struck. Tests, each seen red: `saveDraft.test.ts` (the button, the chord
+elsewhere, a rename) and `menuSave.test.ts` (the menu) with `enterDraft` asking
+the focused field alone; the journeys `save-stopped-after-leaving-field` and
+`save-stopped-by-refused-rename` with that, with each view's hold out, and with
+the button not asking. The plan's §16.1, for `holdRefused`: one
+concept, a field showing a refused text; one reason to change, what stops a
+save; its users are the number field and the rename, its one reader
+`enterDraft`; tested without the page.
 The second, word for word: "ContextMenu.tsx:116 stops Cmd/Ctrl+S before the
 dispatcher without cancelling its default: Save does not run from an open
 context menu, and browser Save Page remains available." The kit's menu now takes
@@ -67,15 +83,17 @@ consumer is the preview's two menus, and the kit cannot read the key table
 itself, which is the shell's; tested without the page. Paths beyond the item's
 `src/editor/outline/**`, named as widened: `ContextMenu.tsx`, `SettingField.tsx`
 and `draft.ts` in `src/editor/kit/`; `dispatch.ts`, `keydown.ts`, `keys.ts`,
-`saveLogic.ts` and `Preview.tsx` in `src/editor/shell/`, with their tests;
+`saveLogic.ts`, `Save.tsx` and `Preview.tsx` in `src/editor/shell/`, with their
+tests; `src/editor/App.tsx` and `src/editor/lists/Lists.tsx`;
 `tests/a11y/project.mjs` and `project/a11y/coverage.json`. Digest rules applied:
 house conventions (120 characters for code, 80 for Markdown); JSDoc on each
 export; Nielsen 1 and 9 (a stopped save is said, with what to do); WCAG 2.1.1
-(the chord works from the menu), 3.3.1 and 4.1.3.
-**Assumption:** CORE-07.A13 — when the focused number field refuses the text
-typed in it, Cmd or Ctrl+S saves nothing at all, rather than saving the value
-the field held before — undo: a later commit has the dispatch save whatever
-`enterDraft` gives back
+(the chord works from the menu), 2.4.3, 3.3.1 and 4.1.3.
+**Assumption:** CORE-07.A13 — while any field on the page shows a text it
+refused, a number field's or a stop's rename, saving by any way ("Save project",
+or Cmd or Ctrl+S pressed anywhere) saves nothing at all, rather than saving the
+value held before, and focus moves to that field — undo: a later commit has
+`askToSave` save whatever `enterDraft` gives back
 **Assumption:** CORE-07.A14 — a save so stopped is said each time, after the
 field's own refusal: "Project not saved. Correct the value in the field, then
 save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
@@ -83,6 +101,10 @@ save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
 menu, no item chosen and focus back on the preview, then saves; it does not wait
 for the menu to be closed by hand — undo: a later commit leaves `passes` off the
 preview's menu
+**Assumption:** CORE-07.A16 — a save first tries each refused text again, so one
+that would be taken by now is entered and saved; with more than one still
+refused, focus goes to the one refused first, or stays in one that has it —
+undo: a later commit has `enterDraft` ask no refused field again
 **Supersedes:** none
 **Deferred:** CORE-07
 

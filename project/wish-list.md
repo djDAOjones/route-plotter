@@ -196,7 +196,6 @@
 - CORE-07.3 — Checker budgets past, no follow-up: rules.md Always, app-opinion digest — (from: CORE-07, 2026-12-22)
 - CORE-07.4 — Save in Safari and Firefox: a cancelled or failed download still marks the project saved — (from: CORE-07, 2026-12-22)
 - CORE-07.5 — A Save window the computer always blocks: every save in that browser refused, no download to fall back on — (from: CORE-07, 2026-12-22)
-- CORE-07.7 — "Save project" pressed by pointer, or reached by Tab, after a number field refused its text still saves the value held before and says "Project saved", the refused text left showing; only the chord pressed in the field stops — (from: CORE-07, 2026-12-22)
 - CORE-07.8 — Open project's chord, Cmd or Ctrl+O, pressed in an open context menu is stopped there uncancelled, as Save's was: Open does not run and the browser's own Open File may — (from: CORE-07, 2026-12-22)
 - CORE-07.9 — Codex round 2 on Save (`saveLogic.ts:217`): io's refusals pass through unchanged, and "size and validation refusals still lack the next action required by Nielsen 9" — (from: CORE-07, 2026-12-22)
 - CORE-07.10 — Codex round 2 on Save (`coverage.json:71`): the browser's own Save window is walked only with a stand-in, never the real one in Chrome or Edge; the rest of that limit, a long save and io's size refusal on the page, is CORE-07.1 — (from: CORE-07, 2026-12-22)

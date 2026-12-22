@@ -6,16 +6,17 @@
 // as its view does at focus (SettingField.tsx), and the chord goes through the real dispatch. What focus does on the
 // page is tests/a11y/project.mjs's.
 // Codex round 2's limit on SettingField.tsx: a text the field refuses stops the save: no file, no "Project saved",
-// the refusal kept as at Enter, and SAVE_WORDS.stopped said each time.
+// the refusal kept as at Enter, and SAVE_WORDS.stopped said each time. The review of that limit: nor is one made by
+// the button, or by the chord from anywhere else, while any field still shows a refused text; focus goes to that field.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Decode } from '../../adapters/io/images';
 import { openProject } from '../../adapters/io/open';
 import { newScene, type IdSource } from '../../core/model/scene';
-import { enterDraft, holdDraft } from '../kit/draft';
+import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
 import { createNumberField } from '../kit/controls';
 import { fittedOf } from '../panels/sections';
 import { createStore, type Store } from '../store/store';
-import { dispatchKey, type PressPlace } from './dispatch';
+import { askToSave, dispatchKey, type PressPlace } from './dispatch';
 import type { KeyPress } from './keys';
 import { createOpener } from './openLogic';
 import { createSaver, SAVE_WORDS } from './saveLogic';
@@ -30,6 +31,8 @@ const decode: Decode = () => Promise.reject(new Error('no image here'));
 
 /** Focus in a text field: where Codex's probe pressed the chord. */
 const IN_FIELD: PressPlace = { typing: true, dialogOpen: false, focus: 'other' };
+/** Focus on nothing that keeps a key: the preview, or the page after a click elsewhere. */
+const ELSEWHERE: PressPlace = { typing: false, dialogOpen: false, focus: 'other' };
 const chord = (letter: string): KeyPress => ({
   key: letter,
   metaKey: true,
@@ -80,12 +83,30 @@ function page() {
     stepBack: never,
     stepForward: never,
   };
-  /** Presses Cmd+`letter` inside the field; resolves once what it started has settled. */
-  const press = (letter: 'o' | 's', open: () => Promise<unknown> = () => Promise.resolve()) => {
+  const saving = {
+    enterDraft,
+    saveProject: () => {
+      running = saver.save();
+    },
+    saveStopped: () => {
+      said.push(SAVE_WORDS.stopped);
+    },
+  };
+  /** Presses "Save project", as App hands the button its save. */
+  const button = () => {
+    askToSave(saving);
+    return running;
+  };
+  /** Presses Cmd+`letter` inside the field, or at `place`; resolves once what it started has settled. */
+  const press = (
+    letter: 'o' | 's',
+    open: () => Promise<unknown> = () => Promise.resolve(),
+    place: PressPlace = IN_FIELD,
+  ) => {
     const taken = dispatchKey({
       press: chord(letter),
       mac: true,
-      place: IN_FIELD,
+      place,
       singleKeys: true,
       store,
       transport,
@@ -93,11 +114,7 @@ function page() {
       openProject: () => {
         running = open();
       },
-      saveProject: () => {
-        running = saver.save();
-      },
-      enterDraft,
-      saveStopped: () => said.push(SAVE_WORDS.stopped),
+      ...saving,
       escape: () => false,
       edit: () => false,
       endNudge: () => undefined,
@@ -107,7 +124,33 @@ function page() {
   };
   // The field has focus: it holds the slot as its view does (SettingField.tsx's `onFocus`).
   const letGo = holdDraft(() => field.commit().ok);
-  return { store, width, field, files, said, asked, opener, press, letGo };
+  return { store, width, field, files, said, asked, opener, press, button, letGo };
+}
+
+/** A field on a page of stand-ins, `focused` naming the one with focus, as draft.ts reads and focuses it. */
+function onPage(name: string, focused: { now: string }) {
+  return () => ({
+    focus: () => {
+      focused.now = name;
+    },
+    matches: () => focused.now === name,
+  });
+}
+
+/** The page with 9999999 typed in Width and left, as its view leaves it: refused, the slot let go, held as refused. */
+function leftRefused() {
+  const parts = page();
+  const { field, letGo } = parts;
+  const focused = { now: 'width' };
+  field.type('9999999');
+  letGo();
+  expect(field.commit().ok).toBe(false);
+  focused.now = 'elsewhere';
+  const clear = holdRefused({ enter: () => field.commit().ok, input: onPage('width', focused) });
+  release = clear;
+  const { problem } = field.shown();
+  expect(problem).not.toBeNull();
+  return { ...parts, focused, clear, problem };
 }
 
 /** The Width a saved file holds, read back through io's own Open as the opened page's field reads it. */
@@ -214,6 +257,107 @@ describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save read
     expect(entered).toEqual(['second']);
     release = holdDraft(() => {
       throw new Error('a broken field');
+    });
+    expect(enterDraft()).toBe(true);
+  });
+});
+
+describe('CORE-07: no save, by any way of saving, while a field shows a refused text', () => {
+  it('9999999 left in Width, "Save project" twice: no file, focus in Width, the stop said each time', async () => {
+    const { width, field, files, said, focused, problem, button } = leftRefused();
+    await button();
+    expect(files).toEqual([]);
+    expect(focused.now).toBe('width');
+    expect(said).toEqual([problem, SAVE_WORDS.stopped]);
+    expect(field.shown()).toEqual({ text: '9999999', typing: true, problem });
+    focused.now = 'elsewhere';
+    await button();
+    expect(files).toEqual([]);
+    expect(focused.now).toBe('width');
+    expect(said).toEqual([problem, SAVE_WORDS.stopped, SAVE_WORDS.stopped]);
+    expect(width.read()).toBe(1920);
+  });
+
+  it('9999999 left in Width, Cmd+S pressed elsewhere: no file, focus in Width, the stop said', async () => {
+    const { files, said, focused, problem, press } = leftRefused();
+    await press('s', undefined, ELSEWHERE);
+    expect(files).toEqual([]);
+    expect(focused.now).toBe('width');
+    expect(said).toEqual([problem, SAVE_WORDS.stopped]);
+  });
+
+  it('a refused rename: Cmd+S inside it and "Save project" make no file; closed, both save', async () => {
+    const { files, said, letGo, press, button } = page();
+    letGo();
+    const focused = { now: 'rename' };
+    const close = holdRefused({ enter: () => false, input: onPage('rename', focused) });
+    release = close;
+    await press('s');
+    expect(focused.now).toBe('rename');
+    focused.now = 'save-project';
+    await button();
+    expect(focused.now).toBe('rename');
+    expect(files).toEqual([]);
+    expect(said).toEqual([SAVE_WORDS.stopped, SAVE_WORDS.stopped]);
+    close();
+    await press('s', undefined, ELSEWHERE);
+    await button();
+    expect(files).toHaveLength(2);
+  });
+
+  it('no dead end: the text given up by Escape, taken by now, or its field gone, and the button saves', async () => {
+    const escaped = leftRefused();
+    escaped.field.escape();
+    await escaped.button();
+    expect(await widthIn(escaped.files[0])).toBe(1920);
+    escaped.clear();
+
+    const corrected = leftRefused();
+    corrected.field.type('640');
+    await corrected.button();
+    expect(await widthIn(corrected.files[0])).toBe(640);
+    corrected.clear();
+
+    const gone = leftRefused();
+    gone.clear();
+    await gone.button();
+    expect(await widthIn(gone.files[0])).toBe(1920);
+    expect(gone.focused.now).toBe('elsewhere');
+  });
+
+  it('Cmd+O over a refused text opens as before and drops it; the button then saves the project opened', async () => {
+    const { field, files, asked, opener, press, button, clear } = leftRefused();
+    clear();
+    await button();
+    const [saved] = files;
+    if (saved === undefined) throw new Error('no file was downloaded');
+    field.type('9999999');
+    expect(field.commit().ok).toBe(false);
+    release = holdRefused({ enter: () => field.commit().ok, input: () => null });
+    const file = { name: 'walk.zip', size: saved.byteLength, arrayBuffer: () => Promise.resolve(saved.slice().buffer) };
+    expect(await press('o', () => opener.openFile(file), ELSEWHERE)).toEqual({ kind: 'opened' });
+    expect(asked).toEqual([]);
+    expect(field.shown()).toEqual({ text: '1920', typing: false, problem: null });
+    await button();
+    expect(files).toHaveLength(2);
+  });
+
+  it('two refused fields: focus goes to the first refused, or stays in the one with it; a throw stops nothing', () => {
+    const focused = { now: 'elsewhere' };
+    const first = holdRefused({ enter: () => false, input: onPage('first', focused) });
+    const second = holdRefused({ enter: () => false, input: onPage('second', focused) });
+    expect(enterDraft()).toBe(false);
+    expect(focused.now).toBe('first');
+    focused.now = 'second';
+    expect(enterDraft()).toBe(false);
+    expect(focused.now).toBe('second');
+    first();
+    second();
+    release = holdRefused({
+      enter: () => {
+        throw new Error('a broken field');
+      },
+      input: () => null,
     });
     expect(enterDraft()).toBe(true);
   });

@@ -5,8 +5,9 @@
 // records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case
 // (B-15).
 import { Button, TextArea } from '@carbon/react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Announce } from '../kit/announce';
+import { holdRefused } from '../kit/draft';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
@@ -446,6 +447,13 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     field.current = input;
     input?.focus();
   }, []);
+  // CORE-07: while the rename field shows a refused label, focused or not, no save is made over it: Save's chord and
+  // button put focus back in it (kit/draft.ts, point 4). A label typed and not refused stops nothing.
+  const labelRefused = rename !== null && stands && rename.problem !== null;
+  useLayoutEffect(
+    () => (labelRefused ? holdRefused({ enter: () => false, input: () => field.current }) : undefined),
+    [labelRefused],
+  );
   // Where a Shift run starts (Codex round 8, finding 2): set by a choice without Shift, kept by one with it.
   const anchor = useRef<Anchor | null>(null);
   // Round 2 of the count begun again, finding 1, and round 3, finding 1: focus or a press anywhere outside the lists
