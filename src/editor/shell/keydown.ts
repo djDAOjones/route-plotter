@@ -29,7 +29,8 @@
 // dialog, ends a nudge burst and opens the point's menu on the last-selected point (dom.ts point 9, `openMenuByKey`);
 // the key is taken only when it opened. It has no entry in the key table (Help unchanged: D264 is the owner's). The menu
 // is the "menu" in the Escape order above: its own listener takes every key pressed inside it, Escape included, and
-// stops it there (kit/ContextMenu.tsx point 3), so this listener never hears a key meant for the menu.
+// stops it there (kit/ContextMenu.tsx point 3), so this listener never hears a key meant for the menu. Save project's
+// chord alone is let through (its point 6; keys.ts `passesMenu`): the menu closes, then the save runs from here.
 //
 // Brief 138 (rulings DB (4) and (5); D270): while "Move" from the point's menu waits for its click (dom.ts point 10),
 // Escape cancels it ("Move cancelled"), after an open drag and before the selection: `cancelDrag() || cancelMove() ||
@@ -48,13 +49,16 @@
 //
 // CORE-07 stage 2, Codex round 1's blocker 2: the dispatch is handed the kit's `enterDraft` (kit/draft.ts), so Save
 // project's chord, pressed in a number field, enters its typed text before the store is read; focus stays. Open
-// project's chord does not: typed text is dropped on open (the owner's answer to FINDING-269).
+// project's chord does not: typed text is dropped on open (the owner's answer to FINDING-269). A text the field refuses
+// stops the save, said in the status region as essential, so the queue never drops it (Codex round 2's limit);
+// `sayStopped` says it, for the button too (App.tsx).
 //
 // Single-key shortcuts (D183, WCAG 2.2's 2.1.4) are read at each key from the session's switch, on to begin with and
 // held for the visit; Help shows and sets it.
 import { cancelDrag, cancelMove, dragOpen, editKey, endNudge, escapeClears, isMenuKey, moveWaiting, openMenuByKey } from '../canvas/dom';
 import { enterDraft } from '../kit/draft';
 import { dispatchKey, type FocusKind, type KeyDispatch, type PressPlace } from './dispatch';
+import { SAVE_WORDS } from './saveLogic';
 import type { PageSession } from './session';
 
 /** Whether this machine is a Mac: Undo is Cmd+Z here, and Help spells the chords so. */
@@ -99,6 +103,11 @@ function placeOf(target: EventTarget | null): PressPlace {
   return { typing, dialogOpen, focus };
 }
 
+/** Says that a save was stopped by a text a field on the page refused: the chord's words and the button's. */
+export function sayStopped(announce: PageSession['announce']): void {
+  announce(SAVE_WORDS.stopped, 'polite', { essential: true });
+}
+
 /**
  * Listens for the editor's keys on `document`, `openHelp` being what `?` calls, `openProject` what Cmd or Ctrl+O
  * calls and `saveProject` what Cmd or Ctrl+S calls; gives back the call that stops listening (React's effect cleanup).
@@ -134,6 +143,9 @@ export function listenForKeys(
       openProject,
       saveProject,
       enterDraft,
+      saveStopped: () => {
+        sayStopped(announce);
+      },
       escape,
       edit,
       endNudge,

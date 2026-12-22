@@ -107,3 +107,23 @@ Open question: None.
   Select all then Delete, acts on Route 1 (`src/editor/canvas/editKeys.ts` and
   `src/editor/canvas/pen.ts`, `workedRoute`). Wish CORE-07.6 lists it with two
   smaller points to settle by then.
+- 2026-12-22 — Codex round 2 approved Save and named twelve limits. The two a
+  person meets are mended: while any field shows a text it refused, a number
+  field's or a stop's rename, no way of saving saves, focus goes to that field
+  and the page says "Project not saved. Correct the value in the field, then
+  save again." (CORE-07.A13, A14, A16); a rename once refused, then corrected
+  and not entered, is entered by the next save, and takes no focus from another
+  field that stops it; and the chord pressed in an open context menu closes it
+  and saves (CORE-07.A15). The other ten are wishes CORE-07.2, .4 and .5, which
+  stood, and CORE-07.9 to .15; CORE-07.8 is the second fault where its mend does
+  not reach, Open's chord. Proven in Node and by the journeys
+  `save-stopped-by-refused-text`, `save-stopped-after-leaving-field`,
+  `save-stopped-by-refused-rename`, `save-stopped-behind-corrected-rename` and
+  `save-from-open-menu`.
+- 2026-12-22 — Codex gpt-6-astra's named limits on stage 3 (`0d28d06`): three
+  stood in wish CORE-07.6; the stage's decision entry is corrected on
+  `toggleTap`; the other four are wishes CORE-07.16 to .19, criterion 4's paths
+  among them. The owner reviewed CORE-07.A13 to A16 by card, by 18:51 UTC: "Save
+  nothing until fixed (Recommended)" and "Accept both (Recommended)" (the
+  decision on Save's limits). What the reviews of that change left is wish
+  CORE-07.20.

@@ -70,8 +70,13 @@ import { cancelMove, startMove, watchMove, type LineMenuOpen, type MenuOpen, typ
 import { lineMenu, pointMenu, runItem, type Menu, type MenuItem } from '../canvas/menu';
 import { ContextMenu } from '../kit/ContextMenu';
 import type { Store } from '../store/store';
+import { MAC } from './keydown';
+import { passesMenu } from './keys';
 import { mountCanvas } from './mountCanvas';
 import { frameShape, type Drawer, type FrameInputs } from './previewLogic';
+
+/** Save project's chord, pressed in an open menu, is the editor's (kit/ContextMenu.tsx point 6). */
+const passes = (event: KeyboardEvent): boolean => passesMenu(event, MAC);
 
 export interface PreviewProps {
   /** The session's one drawer. */
@@ -253,7 +258,18 @@ export function Preview({ drawer, inputs, subscribe, store, announce, pause }: P
     <div ref={boxRef} className="preview" role="application" aria-label={PREVIEW_NAME} tabIndex={0} style={{ aspectRatio: aspect, width }}>
       <canvas ref={canvas} className="preview__canvas" style={moving ? { touchAction: 'none', cursor: 'crosshair' } : { touchAction: 'none' }} />
     </div>
-    {menu && <ContextMenu key={menu.serial} label={menu.label} items={menu.built.items} at={menu.at} opener={boxRef} onChoose={choose} onClose={close} />}
+    {menu && (
+      <ContextMenu
+        key={menu.serial}
+        label={menu.label}
+        items={menu.built.items}
+        at={menu.at}
+        opener={boxRef}
+        onChoose={choose}
+        onClose={close}
+        passes={passes}
+      />
+    )}
     </>
   );
 }

@@ -5,13 +5,13 @@
 // records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case
 // (B-15).
 import { Button, TextArea } from '@carbon/react';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Announce } from '../kit/announce';
+import { holdRefused } from '../kit/draft';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
-import { moveRoute, renameStop, reorderPoint } from './commands';
-import { LIMITS } from '../../core/config/limits';
+import { moveRoute, reorderPoint } from './commands';
 import { runSpan, travelOrder, type Span } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import {
@@ -25,7 +25,6 @@ import {
   clickSelect,
   dropSteps,
   heldSaid,
-  labelProblem,
   listChanged,
   moveOff,
   movedWords,
@@ -39,15 +38,16 @@ import {
   pointName,
   pointsChanged,
   pointTabStop,
+  enterRename,
   renameKey,
   renameStands,
+  retypeRename,
   routeKey,
   flatBreaks,
-  renameCheck,
   routeName,
   type Anchor,
   type Press,
-  type RenameOn,
+  type OpenRename,
 } from './listLogic';
 import { useRowPress } from './rowPress';
 import './listLook.css';
@@ -426,14 +426,10 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
       }),
     [store],
   );
-  // The open rename: its stop (RenameOn), the text typed, and (Codex round 3, finding 3) a refused label's error, shown
-  // under the field by Carbon's own invalid state (tied to it by aria-describedby, aria-invalid set) until the text is
-  // short enough again or the field closes. One value, so closing it drops the draft and the error with it.
-  const [rename, setRename] = useState<{
-    readonly on: RenameOn;
-    readonly draft: string;
-    readonly problem: string | null;
-  } | null>(null);
+  // The open rename (OpenRename): its stop, the text typed, and (Codex round 3, finding 3) a refused label's error,
+  // shown under the field by Carbon's own invalid state (tied to it by aria-describedby, aria-invalid set) until the
+  // text is short enough again or the field closes. One value, so closing it drops the draft and the error with it.
+  const [rename, setRename] = useState<OpenRename | null>(null);
   // Codex round 5, finding 1: a rename that no longer stands (another project opened, another route chosen, its stop
   // gone, by an Undo or a Redo too) is closed as the list is drawn (React's state adjusted while rendering), never
   // kept to come back with its old draft.
@@ -446,6 +442,52 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     field.current = input;
     input?.focus();
   }, []);
+  const focusRowNextFrame = (index: number) => {
+    requestAnimationFrame(() => {
+      focusRow(index);
+    });
+  };
+  const finishRename = (index: number) => {
+    setRename(null);
+    focusRowNextFrame(index);
+  };
+  // Enters the open rename, as Enter does; false when it is refused, the field kept with why. The refusal is said each
+  // time at Enter; at a save (`again`) only when it is not the one already shown, as a number field says its own.
+  const commitRename = (again: boolean): boolean => {
+    if (rename === null || !stands) return true;
+    const entered = enterRename(store, rename);
+    if (!entered.ok) {
+      const { problem } = entered.rename;
+      setRename(entered.rename);
+      if (!again || problem === null || problem !== rename.problem) announce(problem ?? refused('rename the stop'));
+      return false;
+    }
+    if (entered.changed) announce('Stop renamed');
+    return true;
+  };
+  // CORE-07: a rename once refused is held (kit/draft.ts, point 4) until it is entered or closed, its text corrected or
+  // not, so Save's chord and button enter it first, or stop with focus back in it. A label typed and never refused is
+  // not held. Entered so, the field closes: focus in it, or on its buttons, goes to the stop's row, as at Enter, unless
+  // another field still refuses its text and takes it (point 5, so the move is given back, not made here); focus
+  // elsewhere ("Save project") stays. The ref keeps one hold for the whole refusal, always entering the latest text.
+  const enterHeld = useRef<() => boolean | (() => void)>(() => true);
+  useLayoutEffect(() => {
+    enterHeld.current = () => {
+      if (!commitRename(true)) return false;
+      const inside = document.activeElement?.id.startsWith('stop-rename') === true;
+      setRename(null);
+      if (!inside || route === undefined || rename === null) return true;
+      const index = travelOrder(route).indexOf(rename.on.point);
+      return () => {
+        focusRowNextFrame(index);
+      };
+    };
+  });
+  const renameHeld = rename !== null && stands && rename.refused;
+  useLayoutEffect(
+    () => (renameHeld ? holdRefused({ enter: () => enterHeld.current(), input: () => field.current }) : undefined),
+    [renameHeld],
+  );
   // Where a Shift run starts (Codex round 8, finding 2): set by a choice without Shift, kept by one with it.
   const anchor = useRef<Anchor | null>(null);
   // Round 2 of the count begun again, finding 1, and round 3, finding 1: focus or a press anywhere outside the lists
@@ -504,7 +546,12 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     }
     // Round 5 of the count begun again, finding 1: the draft holds LF endings only, as the text area does, so a caret's
     // offsets are the draft's own; the label's own endings are put back on save (restoreBreaks).
-    setRename({ on: { opening, route: route.id, point: point.id }, draft: flatBreaks(point.label), problem: null });
+    setRename({
+      on: { opening, route: route.id, point: point.id },
+      draft: flatBreaks(point.label),
+      problem: null,
+      refused: false,
+    });
   };
   const choose = (id: string, press: Pick<Press, 'shift' | 'command'>) => {
     const held = anchorFor(anchor.current, state.selection, route.id, opening, press.shift);
@@ -539,19 +586,6 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   // One look-up a row, not a search of the selection each (astra's finding 1: 10,000 points chosen).
   const picked = new Set(state.selection.route === route.id ? state.selection.points : []);
   const renamed = stands && rename !== null ? ordered.findIndex((point) => point.id === rename.on.point) : -1;
-  // Round 4 of the count begun again, finding 3: while the field shows a problem, each change asks again, so the
-  // problem shown is always the draft's own (a shorter draft may still be too large to save; New line may cure one).
-  const recheck = (problem: string | null, draft: string) => {
-    const point = ordered[renamed];
-    if (problem === null || point === undefined) return null;
-    return renameCheck(store.getState().project, route.id, point, draft, LIMITS.textLength).problem;
-  };
-  const finishRename = (index: number) => {
-    setRename(null);
-    requestAnimationFrame(() => {
-      focusRow(index);
-    });
-  };
   // Stage 6: the one point chosen, how far it may move each way along its run, and whether the Move buttons are off
   // and why: with none or several chosen, or while a point's press is held, as the route list's are. The cold review's
   // finding 1: held only while its row still holds the pointer (`pressed`), never a press drawn last on a row since
@@ -669,41 +703,14 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
           invalidText={rename.problem ?? undefined}
           onChange={(event) => {
             const draft = event.target.value;
-            setRename((now) => (now === null ? now : { ...now, draft, problem: recheck(now.problem, draft) }));
+            setRename((now) => (now === null ? now : retypeRename(store.getState().project, now, draft)));
           }}
           onKeyDown={(event) => {
-            const point = ordered[renamed];
             const act = renameKey(event.key, event.nativeEvent.isComposing || event.keyCode === 229, event.shiftKey);
-            if (act === null || point === undefined) return;
+            if (act === null) return;
             event.preventDefault();
             event.stopPropagation();
-            if (act === 'save') {
-              // Round 3 of the count begun again, finding 3: the text area shows every line ending as LF; the label's
-              // own endings are put back where the edit left them (restoreBreaks).
-              // Round 9, finding 4: a label past the length limit (labelProblem), or one that would take the project
-              // past what Save writes (renameRoom), is refused here, with why, rather than leaving a project Save
-              // refuses (renameCheck).
-              const { label, problem } = renameCheck(
-                store.getState().project,
-                route.id,
-                point,
-                rename.draft,
-                LIMITS.textLength,
-              );
-              if (problem !== null) {
-                setRename({ ...rename, problem });
-                announce(problem);
-                return;
-              }
-              const outcome = store.dispatch(renameStop(route.id, point.id, label));
-              if (!outcome.ok) {
-                const words = labelProblem(label.length, LIMITS.textLength);
-                setRename({ ...rename, problem: words });
-                announce(words ?? refused('rename the stop'));
-                return;
-              }
-              if (outcome.changed) announce('Stop renamed');
-            }
+            if (act === 'save' && !commitRename(false)) return;
             finishRename(renamed);
           }}
         />
@@ -734,7 +741,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
             const start = at?.selectionStart ?? rename.draft.length;
             const end = at?.selectionEnd ?? start;
             const draft = `${rename.draft.slice(0, start)}\n${rename.draft.slice(end)}`;
-            setRename({ ...rename, draft, problem: recheck(rename.problem, draft) });
+            setRename(retypeRename(store.getState().project, rename, draft));
             requestAnimationFrame(() => {
               field.current?.focus();
               field.current?.setSelectionRange(start + 1, start + 1);

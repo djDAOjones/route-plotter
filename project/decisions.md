@@ -25,6 +25,141 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-07 — Codex round 1's limits on stage 3 named; what its entry said of `toggleTap` corrected
+**Decision:** Stage 3's entry said `toggleTap` reads `workedRoute`; it does not:
+it takes the route of the point under the tap; because Codex's review of stage 3
+found the entry wrong, and its other four limits not yet in the record are named
+as wishes CORE-07.16 to .19.
+**Rationale:** Codex gpt-6-astra approved stage 3 (`0d28d06`) at round 1 with no
+blocking finding and named eight limits. Three stood already in wish CORE-07.6.
+On this one, word for word: "The rationale incorrectly says `toggleTap` reads
+`workedRoute`; it uses the hit point's route directly." The code is as Codex
+says (`src/editor/canvas/pen.ts`): `workedRoute` is read by `chooseTap`,
+`penTap` and, in `editKeys.ts`, `selectedOnRoute` and `selectAll`. This entry
+supersedes stage 3's for that clause alone, the rest of it standing. The other
+four, each a wish line: criterion 4's paths (CORE-07.16), the abstraction plan's
+§16.1 for `workedRoute` (CORE-07.17), the landing message's Standards line
+(CORE-07.18) and long lines (CORE-07.19). No code changes for any of them.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen
+route
+**Deferred:** CORE-07
+
+## 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a person meets are mended, the rest named as wishes
+**Decision:** While any field on the page shows a text it refused, no way of
+saving saves: nothing is written, focus goes to that field, its refusal still
+shown, and the page says the project was not saved; and Cmd or Ctrl+S in an open
+context menu closes it and saves; because Codex round 2 on Save showed the value
+from before the typing saved under the words "Project saved", and the chord lost
+in the menu.
+**Rationale:** Codex gpt-6-astra approved Save (`bc6c6dd`) at round 2 and named
+twelve limits; the lead asked for the two a person meets to be mended and the
+others named. The first, word for word: "SettingField.tsx:129 ignores a draft
+commit's refusal: an in-memory check with Width `9999999` saved the previous
+`1920` and announced "Project saved", leaving the invalid draft displayed." The
+draft slot's entry (`src/editor/kit/draft.ts`) now gives back whether the field
+took its text, and the dispatch (`dispatch.ts` point 3) runs Save only then,
+else the page's `saveStopped`, one more status message. The key is taken either
+way. Tests, each seen red with its part of the mend out:
+`dispatch.test.ts` (the save runs whatever the field answers),
+`saveDraft.test.ts` (9999999 in Width on the real field, store and saver) and
+the journey `save-stopped-by-refused-text` (the field's view answering true).
+The review of this mend found it one path wide: once focus had left the field,
+"Save project", the chord pressed elsewhere or in the preview's menu, and the
+chord over a refused rename, focused or not, still said "Project saved" over the
+refused text. So each field that shows a refusal is held while it shows it
+(`holdRefused`, `draft.ts` point 4: the number fields and the stop's rename),
+`enterDraft` asks those too and puts focus in one that still refuses, and the
+button asks as the chord does (`askToSave`, `dispatch.ts`). A field corrected,
+given up by Escape or no longer drawn is let go, so nothing out of sight stops a
+save; a rename typed and never refused is still left out (wish CORE-07.2); Open
+is unchanged. The review of that found the stop's own words leading a rename
+back to the fault: its error clears as the label is shortened, so it was let go,
+and the next save wrote the old label and said "Project saved". So a rename once
+refused is held until it is entered or closed (`OpenRename`, `listLogic.ts`),
+and a save tries it as it tries a number field, by the commit Enter runs
+(`enterRename`): taken, it is one Undo step before the file is made, and the
+rename closes; refused again, the save stops. Tests, each seen red:
+`saveDraft.test.ts` (corrected; past the limit again; never refused; its stop
+gone) and the journey `save-stopped-by-refused-rename`, the label corrected. The
+review of that found the rename so closed taking focus to its stop's row a frame
+after the save had put it in another field still refused, where Backspace then
+deleted the stop. So `enterDraft` alone decides where focus goes, once every
+held field has been asked: the rename gives back its move, made only when none
+refuses (`draft.ts` point 5). Tests, each seen red: `saveDraft.test.ts` (the
+chord, the other field refused before the rename or after) and the journey
+`save-stopped-behind-corrected-rename`; the button, never at fault, is held too.
+Wish CORE-07.7, which had named the button, is paid off by this and struck.
+Tests, each seen red: `saveDraft.test.ts` (the button, the chord elsewhere, a
+rename) and `menuSave.test.ts` (the menu) with `enterDraft` asking the focused
+field alone; the journeys `save-stopped-after-leaving-field` and
+`save-stopped-by-refused-rename` with that, with each view's hold out, and with
+the button not asking. The plan's §16.1, for `holdRefused`: one concept, a field
+showing a refused text; one reason to change, what stops a save; its users are
+the number field and the rename, its one reader `enterDraft`; tested without the
+page.
+The second, word for word: "ContextMenu.tsx:116 stops Cmd/Ctrl+S before the
+dispatcher without cancelling its default: Save does not run from an open
+context menu, and browser Save Page remains available." The kit's menu now takes
+an optional `passes`: a key the page names as its own closes the menu, focus
+back to its opener, and travels on uncancelled to the editor's one listener,
+which runs it and cancels it (`keptInMenu`, `ContextMenu.tsx` point 6). The page
+names Save project's chord alone (`passesMenu`, `keys.ts`), so the menu keeps
+every other key; Open project's chord has the same fault there and was not in
+Codex's limit (wish CORE-07.8). Tests, each seen red with its part out:
+`menuSave.test.ts` (the pass taken out of `keptInMenu`) and the journey
+`save-from-open-menu` (`passes` left off the preview's menu).
+The other ten limits, each a wish line. Three stood already: a rename not
+entered is left out of a save (CORE-07.2), and two the owner accepted, the
+download in Safari and Firefox (CORE-07.4) and a Save window always blocked
+(CORE-07.5). Seven are new: CORE-07.9 to CORE-07.15.
+The plan's §16.1, for `keptInMenu` with `passes`: one concept, whether a key in
+the menu is the menu's; one reason to change, which keys the page keeps; its
+consumer is the preview's two menus, and the kit cannot read the key table
+itself, which is the shell's; tested without the page. Paths beyond the item's
+`src/editor/outline/**`, named as widened: `ContextMenu.tsx`, `SettingField.tsx`
+and `draft.ts` in `src/editor/kit/`; `dispatch.ts`, `keydown.ts`, `keys.ts`,
+`saveLogic.ts`, `Save.tsx` and `Preview.tsx` in `src/editor/shell/`, with their
+tests; `src/editor/App.tsx` and `src/editor/lists/Lists.tsx`;
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. Digest rules applied:
+house conventions (120 characters for code, 80 for Markdown); JSDoc on each
+export; Nielsen 1 and 9 (a stopped save is said, with what to do); WCAG 2.1.1
+(the chord works from the menu), 2.4.3, 3.3.1 and 4.1.3.
+The owner reviewed A13 to A16 by card on 22 Dec 2026, by 18:51 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1851-core-07-a13-a21.md). On A13 and A14, word for word:
+"Save nothing until fixed (Recommended)", the card saying "Stays as built, with
+those words. What you see on the page is always what is in the file. The catch:
+one bad value holds up saving everything else until you fix it or press Escape."
+(not chosen: "Save the last good value"). On A15 and A16, word for word: "Accept
+both (Recommended)", the card saying "Both stay as built, once A16's last repair
+has passed its tests and review." (not chosen: "Accept A15, drop A16";
+"Neither"); that repair, where focus goes, passed its review with no findings.
+What the four read-only reviews left is wish CORE-07.20.
+**Assumption:** CORE-07.A13 — while any field on the page shows a text it
+refused, a number field's or a stop's rename, saving by any way ("Save project",
+or Cmd or Ctrl+S pressed anywhere) saves nothing at all, rather than saving the
+value held before, and focus moves to that field — undo: a later commit has
+`askToSave` save whatever `enterDraft` gives back
+**Assumption:** CORE-07.A14 — a save so stopped is said each time, after the
+field's own refusal: "Project not saved. Correct the value in the field, then
+save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
+**Assumption:** CORE-07.A15 — Cmd or Ctrl+S in an open context menu closes the
+menu, no item chosen and focus back on the preview, then saves; it does not wait
+for the menu to be closed by hand — undo: a later commit leaves `passes` off the
+preview's menu
+**Assumption:** CORE-07.A16 — a save first tries each refused text again, a
+number field's or a stop's rename, the rename as it now reads if corrected since
+and not entered, so one that would be taken by now is entered, as Enter would,
+and saved; with more than one still refused, focus goes to the one refused
+first, or stays in one that has it — undo: a later commit has `enterDraft` stop
+at each refused field without asking it again, and holds a rename only while its
+error shows (`renameHeld`, `Lists.tsx`), or one corrected would stop every save
+until Enter or Cancel rename; a correction not entered is then left out of the
+file again, with "Project saved" said
+**Supersedes:** none
+**Reviewed:** CORE-07.A13, CORE-07.A14, CORE-07.A15, CORE-07.A16
+**Deferred:** CORE-07
+
 ## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
 **Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
 chosen route, the one the selection is on, and a plain click on another route's
@@ -1873,16 +2008,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** The project runs pm-skills 5.1.4, build 07dc1f5 (the release's merge commit on canon's main), from 5.1.3 (f8b926e), by the release's refresh route: five tools and the stamp replaced, nothing under project/ written and no settings file. Because the owner ordered every project using pm-skills upgraded once 5.1.4 had landed, on 2026-12-09.
 **Rationale:** The owner's words, typed in chat. On 2026-12-08, asked whether to cut 5.1.4 once FEWER-STOPS had landed and then add its refresh to the open pull requests: "Yes, one cut". On 2026-12-09: "I'm going to bed, so please proceed with this until it lands, then upgrade all projects using pm-skills". The work was done from canon's chat in its own clone, on a branch from `main` at 6d23e64, by pull request; the merge is the owner's, or this project's own chat's on his word, since it changes installed tools. The route: 5.1.4's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a clone of canon at 07dc1f5 outside the repository; the tag v5.1.4, to be set on that commit once canon's release check is green, did not exist yet. The refresh's own line: "written: 6 replaced (tools/VERSION, tools/drive.mjs, tools/harness.mjs, tools/land.mjs, tools/ledger.mjs, tools/migrate.mjs)", each byte-equal to the source; every other installed tool and verb, `AGENTS.md` and `CLAUDE.md` were byte-equal already. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): the accessibility pack's four tools, each still byte-equal to the pack's `a11y/tools/` at 07dc1f5. 5.1.4 carries two changes. LAND-PRIVATE: a close's landing on a private repository of GitHub's free plan now goes on where 5.1.0 to 5.1.3 stopped; this repository is public, so its landings change in nothing. FEWER-STOPS: the owner's `node tools/harness.mjs --widen` and the settings it writes, `gh` calls that only read allowed, the worktree tools no longer denied, and an optional profile line, `- Sandbox: the gate runs outside it`, for a gate that cannot run inside the sandbox. The refresh writes no settings. `node tools/harness.mjs --widen --print`, read on this branch, writing nothing, says that in both Claude settings files it would allow thirteen `gh` calls that only read, remove the denials of `EnterWorktree` and `ExitWorktree` and exempt `node tools/land.mjs setup *` from the sandbox; in the sessions file add `cdn.playwright.dev`, which the Network line lists, to the sandbox's hosts; in the intake file allow `node tools/land.mjs land *` and exempt `codex *` and that command, as the sessions file does; and keep the seven credential-folder write denials each file holds. v4's gate drives Chromium for its accessibility run, so the Sandbox line may serve here; it is the owner's to add and sign, and none is added. `node tools/land.mjs setup`, without `--apply`, printed that the merge settings are already as the landing wants them and that the Landing checks line names `test-and-build`, and changed nothing. The refresh's Owner line asks these once, as one round before the next drive: wish REFRESH-514.1. `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. The gate sorts every path as record-only and runs the record checker; v4's lanes are left to the pull request's `test-and-build`. As with 5.1.2 and 5.1.3, the refresh is taken between two landings, with no landing waiting on a second check: the merge is timed by the owner against the drive chat's work.
 **Supersedes:** 2026-12-08 — REFRESH-513 — The project takes pm-skills 5.1.3 by the refresh route: two files replaced, and the Claude settings as its generator writes them
-**Deferred:** none
-
-## 2026-12-08 — CORE-12 — Stage 1, round 5 of the count begun again: a draft of LF endings from its opening, the endings of untouched lines kept, a label's drawn breaks a wish
-**Decision:** The rename's draft holds LF endings only from the moment the field opens, as the text area does, so New line's caret offsets are its own; on save, lines the edit did not touch keep their own endings, matched line by line; the drawing of a label's breaks is wish CORE-12.5.
-**Rationale:** Codex (gpt-6-astra at max effort, the rules file's Second model line since REFRESH-512), round 5 of 9 (5bd41a6, tree a196945), read-only, one blocking finding and three named limits, fixed or recorded with unit tests and a journey: (1) the draft kept the label's own endings while the text area showed LF, so New line's offsets, the text area's, fell in the wrong place: after "Gate" in `North\r\nGate` it saved `North\r\nGat\ne`, and before "B" in `A\rB` its break merged with the CR; the field now opens on `flatBreaks(label)` and the check for an unsaved draft compares the same, and `restoreBreaks` puts the endings back on save (lists.test.ts, both cases; stop-rename-new-line, a project opened with those two labels, the row's name and the field opened again read after each, 2.5.2). Its named limits: (a) edits at both ends rewrote the endings of the lines between; in the edited middle the lines the draft keeps from the label, its longest common run of lines, keep the ending after each, a break typed anew the label's first, and past a million line pairs none are matched (lists.test.ts, edits at both ends of mixed endings); (b) the labels feature draws a break inside one wrapped line (`src/features/labels/draw/labels.ts` wraps at spaces only), outside stage 1's paths: wish CORE-12.5; (c) the gate's budget, the standing wish CORE-12.1. Each failed with its fix taken out: with the draft opened on the label as stored, the journey saved "North\r\nGat\ne" and "A\r\nB", Codex's two cases; with no line match, the test of edits at both ends lost the middle's endings. Digest rules applied: WCAG 2.5.2; house conventions (wish lines for what lies outside the paths).
-**Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 4 of the count begun again: no line break merged, the anchor set aside when focus goes to nothing, a rename's problem always the draft's own
-**Deferred:** none
-
-## 2026-12-08 — REFRESH-513 — The project takes pm-skills 5.1.3 by the refresh route: two files replaced, and the Claude settings as its generator writes them
-**Decision:** The project runs pm-skills 5.1.3, build f8b926e (the tag v5.1.3 of canon), from 5.1.2 (e379b2e), by the release's refresh route: the stamp and `tools/harness.mjs` replaced, nothing under project/ written; and both Claude settings files are as that generator writes them, which adds rules and removes none. Because the owner ordered every project upgraded on 2026-12-08, and had said the settings are taken at canon's next patch.
-**Rationale:** The owner's words, typed in canon's chat on 2026-12-08: "when done, upgrade all projects", "done" being the release of 5.1.3, cut that day. The work was done from canon's chat in a fresh clone, by pull request; the merge is the owner's, or this project's own chat's on his word, since it changes an installed tool and the harness settings. The route: 5.1.3's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a full clone of canon at the tag v5.1.3 outside the repository. Replaced, each byte-equal to the source: `tools/VERSION`, `tools/harness.mjs`; every other installed tool and verb, `AGENTS.md` and `CLAUDE.md` were byte-equal to the source already. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): the accessibility pack's four tools, each still byte-equal to the pack's `a11y/tools/` at v5.1.3. 5.1.3 changes one thing, what the generator writes for Claude Code: a package manager's add asks first where it was denied, no rule names `gh pr merge`, destructive Git stays denied and an edit to the rulebook asks. The settings: his answer recorded under REFRESH-512, "Take the regenerated settings at that upgrade, not now". They were written by `node tools/harness.mjs --force` after the print was read against the files as they stood, which were never regenerated under 5.1.0 to 5.1.2, so 5.1.3's Upgrade action 2, the deleting of twelve earlier denials, asks nothing here. In `.claude/settings.json` and `.claude/settings.intake.json` alike no rule is removed and the sandbox block is unchanged. Twelve denials are added to each: a forced or deleting push, a hard reset, git clean and a forced branch deletion. An ask list is added: in sessions twelve edit rules (the contract, the profile, the rules file, the brief, tools, verbs, harness files, these settings, Codex's files, Git hooks and CI workflows) and eleven package managers' adds; in intake the eleven adds alone. No rule names `gh pr merge` or denies `gh`, the Network line being listed hosts with github.com among them, so each `gh` call goes through the permission flow. The allow rule for the landing's second step and the three sandbox exemptions stand as they were; the intake file gains the start-notice hook the sessions file had. Not added: the Codex profiles and the post-commit hook file the generator writes under a harness folder, which this project has never kept. What it means for a run with nobody at the keyboard: an ask waits for the owner, so a drive that would edit a tool, a verb, the profile, the rules file or the brief, or add a package, stops there until he answers, as the floor intends. `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. The gate sorts a settings file as "other" and asks for every lane; from canon's chat the record lane alone was run, and v4's lanes are left to the pull request's `test-and-build`. 5.1.2 says to take a refresh between two landings, with no landing waiting on a second check: the merge is timed by the owner against the drive chat's work (pull request 222). REFRESH-510.1 — retired — the regenerated settings are taken by this entry; the Next review and the Landing checks line it also named were done under REFRESH-512 and TRIAL-01.
-**Supersedes:** 2026-12-08 — REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh route: seven files replaced, the record kept
 **Deferred:** none
