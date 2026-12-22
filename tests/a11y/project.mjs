@@ -3257,6 +3257,21 @@ async function noSavedSessions(page) {
   });
   if (left !== 0) throw new Error(`${left} saved session(s) were left in the browser's storage after both stores were cleared`);
 }
+// The scene panel's keep (panelKept) in a state whose other keeps read the page as a first visit has it. The walk's
+// changes are steps, and autosave writes the session once a second passes with no step: on a slow machine one gap in the
+// walk is that long, and every open after it is then offered that session. The found message holds the status region 2 s,
+// so the skips' words waited behind it, unread, and the visually hidden region with words in it read as "div clips its
+// content" (main's Verify, 22 Dec 2026). So the page is opened again after the walk, whether or not it passed, and what
+// the walk left is cleared. The states whose own setup makes steps and waits for a quiet status region (pen-drawn,
+// choose-image-chosen) call panelKept itself.
+async function panelKeptAlone(page, ids) {
+  try {
+    return await panelKept(page, ids);
+  } finally {
+    await page.reload();
+    await noSavedSessions(page);
+  }
+}
 // CORE-09 stage 3: the offer's region as the page reads it with `rows` of the two shown (0 the restorable, 1 the kept), at `indent`;
 // with `busy`, the answer in hand on the restorable row: its busy line (Carbon's InlineLoading, its spinner an image
 // named "loading") and every button of the offer read as off (aria-disabled).
@@ -3667,7 +3682,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
@@ -3771,7 +3786,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           // DEF-102: Open's refusal's ink: words 7:1, icon and left edge 3:1, Close's cross and ring 3:1 on the box; with colours
           // forced the same in a light and a dark scheme, and its outline (openNoticeInk). Before the notice is closed below.
           { name: "Open's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page) },
@@ -4475,7 +4490,7 @@ const PROJECT = {
         content: [`${CHOOSE_NOTICE} .cds--inline-notification__title`, `${CHOOSE_NOTICE} .cds--inline-notification__subtitle`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
         functions: [
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           // Its ink as Open's refusal's (DEF-102, the class open-notice): words 7:1, icon and left edge 3:1, Close's cross
           // and ring 3:1 on the box, Close met by Tab from "Choose image"; forced, in a light and a dark scheme, the same
           // and its outline (openNoticeInk). Before the notice is closed below.
@@ -4508,7 +4523,7 @@ const PROJECT = {
         content: [`${CHOOSE_BUSY} .cds--inline-loading__text`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
         functions: [
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
         ],
       },
     },
