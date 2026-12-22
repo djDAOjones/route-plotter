@@ -1,7 +1,8 @@
 // CORE-03: Open (the plan's §13 and §15). A file passes every stage in turn, or is refused at the first it fails, with
 // the words to show: the ZIP's own guard (preflight.ts); jszip's reading, which must name the same files the guard
 // counted; project.json, read within its limit, as strict UTF-8 plain data (json.ts); the kind of file and the
-// declaration's judgement (classify.ts); the ZIP's files against the declared images, so a file the project does not
+// declaration's judgement (classify.ts); the project as Save would write it, within Save's limits (written.ts, so a
+// file opened can be saved: CORE-21); the ZIP's files against the declared images, so a file the project does not
 // name is listed, never silently dropped (INTAKE.13); each image read within its limit, admitted and decoded by the
 // caller's decoder (images.ts).
 // Every object it returns is built here, after every stage passed: nothing it is given changes, and it keeps nothing
@@ -18,6 +19,7 @@ import { ARCHIVE_LIMITS, IMAGE_LIMITS } from './limits';
 import { newBudget, preflight, readEntry } from './preflight';
 import { REFUSAL, WORDS } from './words';
 import type { Problem, Refusal } from './words';
+import { writtenFile } from './written';
 
 export type Opened = { readonly ok: true; readonly project: Project } | { readonly ok: false; readonly refusal: Refusal };
 
@@ -48,6 +50,19 @@ async function stages(bytes: Uint8Array, decode: Decode): Promise<Opened> {
   if (kind !== null) return refused(kind);
   const judged = judge(parsed.value);
   if (!judged.ok) return refused(judged.refusal);
+  // CORE-21 (Codex round 1, finding 2): the project as Save would write it (written.ts) must be within Save's limits,
+  // so a file opened can always be saved and opened again. Filling an earlier preview's file adds its defaults, which
+  // can take a file just under the limit past it; it is refused here, not left open and unsaveable.
+  const resaved = writtenFile(judged.file);
+  if (!resaved.ok) {
+    const { problem } = resaved;
+    if (problem.reason === 'invalid') {
+      return refused({ reason: 'invalid', message: WORDS.openedInvalid(problem.problems), problems: problem.problems });
+    }
+    return problem.reason === 'too-large'
+      ? tooLarge(`as this preview would save it, ${problem.why}`)
+      : unsafe(`${problem.why} once this preview saves it`);
+  }
 
   const declared = judged.file.images.map(({ id, type }, index) => ({ id, type, name: imageEntryName(index, type), index }));
   const expected = new Set([PROJECT_FILE_NAME, ...declared.map(({ name }) => name)]);

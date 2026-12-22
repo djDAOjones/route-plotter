@@ -1,15 +1,18 @@
 // CORE-03: what a parsed project.json is, and whether the declaration accepts it (the plan's §13). First the kind of
 // file, before the ZIP's other files are weighed, since a v3 project holds files a v4 one never does: not an object is
 // not a project; no format mark and v3's own keys is a v3 project (v3/src/app/persistence.js:1495–1553), refused by
-// name (Q14: v3 files stay with v3); a v4 mark whose `version` the declaration does not accept is another preview's,
-// older or newer alike (PLAN-7). Then `check(PROJECT_FILE, …)`, the only judge of every field: a key no declaration
-// holds is listed as unknown, a feature (the plan's §9: saved under `features`, keyed by its id) by its id; any other
-// problem refuses the file as it is. Nothing here reads a field to judge it.
+// name (Q14: v3 files stay with v3); a v4 mark whose `version` is a whole number past this preview's is a newer
+// preview's, refused whole. An older one opens (CORE-21, amending PLAN-7 and D82 by the owner's card of 17 Dec 2026:
+// "Yes, once Save exists (Recommended)"): older.ts brings it to this version and gives every scene field it lacks its
+// declared default. Then `check(PROJECT_FILE, …)`, the only judge of every field: a key no declaration holds is listed
+// as unknown, a feature (the plan's §9: saved under `features`, keyed by its id) by its id; any other problem refuses
+// the file as it is. Nothing here reads a field to judge it.
 import { check } from '../../core/schema/check';
 import { ruleBrokenBy } from '../../core/schema/field';
 import { FORMAT_VERSION, PROJECT_FILE } from './format';
 import type { ProjectFile } from './format';
 import { lowered } from './lower';
+import { current, newerVersion } from './older';
 import { REFUSAL, WORDS } from './words';
 import type { Problem, Refusal } from './words';
 
@@ -25,7 +28,7 @@ const holder = (value: unknown): value is Readonly<Record<string, unknown>> => t
 
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> => holder(value) && !Array.isArray(value);
 
-/** The file's kind, when it is not a v4 project of this preview's format; null when the check should judge it. */
+/** The file's kind, when it is not a v4 project this preview opens; null when the check should judge it. */
 export function classify(value: unknown): Refusal | null {
   if (!isObject(value)) return REFUSAL.openedNotAProject();
   if (!has(value, 'app') && !has(value, 'format')) {
@@ -33,11 +36,11 @@ export function classify(value: unknown): Refusal | null {
       ? { reason: 'v3', message: WORDS.openedV3 }
       : REFUSAL.openedNotAProject();
   }
-  const { app, format, version } = PROJECT_FILE.of;
+  const { app, format } = PROJECT_FILE.of;
   const marked = ruleBrokenBy(app, value.app) === null && ruleBrokenBy(format, value.format) === null;
-  if (marked && typeof value.version === 'number' && ruleBrokenBy(version, value.version) !== null) {
+  if (marked && newerVersion(value.version)) {
     const found = String(value.version);
-    return { reason: 'other-preview', message: WORDS.openedOtherPreview(found, FORMAT_VERSION), version: found };
+    return { reason: 'newer-preview', message: WORDS.openedNewerPreview(found, FORMAT_VERSION), version: found };
   }
   return null;
 }
@@ -76,10 +79,11 @@ export type Judged = { readonly ok: true; readonly file: ProjectFile } | { reado
 
 /**
  * project.json judged by its declaration alone: its checked copy (declared fields only), or why it is refused. Two
- * values saved past a range since narrowed are lowered first (lower.ts, CORE-19); nothing else is changed.
+ * values saved past a range since narrowed are lowered first (lower.ts, CORE-19), and a file of an earlier version is
+ * brought to this one with each scene field it lacks at its default (older.ts, CORE-21); nothing else is changed.
  */
 export function judge(value: unknown): Judged {
-  const checked = check(PROJECT_FILE, lowered(value));
+  const checked = check(PROJECT_FILE, current(lowered(value)));
   if (checked.ok) return { ok: true, file: checked.value };
   const unknown = checked.problems.filter((problem) => problem.rule === 'unknown');
   if (unknown.length > 0) {

@@ -285,7 +285,8 @@ function isGiven(field: Field): boolean {
   return field.kind === 'id' || field.kind === 'reference';
 }
 
-function defaultOf(field: Exclude<Field, IdField | ReferenceField>): unknown {
+/** A field's own default, as a new entity takes it: a list empty, a group at its defaults, an optional field null. */
+export function defaultOf(field: Exclude<Field, IdField | ReferenceField>): unknown {
   switch (field.kind) {
     case 'optional':
       return null;

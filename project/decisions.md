@@ -25,6 +25,23 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-21 — The owner accepts CORE-21.A1 to A5 by number, unread
+**Decision:** CORE-21.A1 to A5 are recorded as reviewed, because the owner
+answered "Accept all 21" to the 21 assumptions written inline and never put to
+him, CORE-21.A1 to A5 among them; he accepted them by number without reading
+them.
+**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
+by 00:25 UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
+"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
+A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
+without his seeing them; the recommended option had been to step through them.
+So the record says he accepted these five, not that he read them; each stays
+open to his later word. The other sixteen are recorded with their own items.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-21.A1, CORE-21.A2, CORE-21.A3, CORE-21.A4, CORE-21.A5
+
 ## 2026-12-22 — CORE-07 — Stage 2, blocker 1: a Save window in Chrome and Edge, the download elsewhere a named limit
 **Decision:** Where the browser has a Save window (Chrome and Edge on a
 computer) each save asks for the place first and marks the project saved only
@@ -101,6 +118,74 @@ open to his later word. The other sixteen are recorded with their own items.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
+
+## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
+**Decision:** Open takes a v4 file of save format 1 up to this preview's,
+each scene field it lacks at its declared default, through the schema's own
+`filled`; anything else wrong is refused as before. A newer format is refused,
+saying a newer preview made it. Recovery restores the same way. This amends
+PLAN-7 and D82, under which a preview opened its own format only.
+The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
+list of fields; a value outside its range, a missing id or reference, and a
+file lacking its mark (`app`, `format`, `version`) are refused; the images
+are never filled. A file Save would refuse once filled is refused by Open, in
+its too-large words, so a file opened can always be saved.
+**Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
+exists, later previews open older files and fill anything missing with its
+default": "Yes, once Save exists (Recommended)". Filling through the
+declarations keeps the check the one judge, so a field declared later is
+filled with no change to Open. Seven fixtures, the journeys' golden as Save
+wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
+open equal to today's golden, and open, save, open is stable. The abstraction
+plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
+field's default where a value lacks it, the one `defaultOf` gives a new entity;
+(2) one reason to change, what a declaration holds; (3) its contract is its doc
+comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
+nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
+tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
+cohesion with the schema, as fill.ts's header says; (8) duplication is not
+safer, as a second list would drift from the declarations; (9) one function
+over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
+test was seen red on the old Open; six planted faults are each caught
+(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
+under 15 MB opened and, filled, could not be saved; Open now measures the
+project as Save writes it (written.ts) and refuses past Save's limits. A file
+an app build wrote that this preview opened before needs no filling, so it is
+saved to the same bytes and opens as before. Filling also skips a list past its
+count, and copies a frozen value. The owner reviewed A6 by card at about 10:13
+UTC on 22 Dec 2026: "Refuse at Open (Recommended)", to a card that said "As
+built: the app says the file is too large and opens nothing, so anything that
+opens can be saved. That rare project couldn't be opened in this version.
+Nothing you can open today is lost." (not chosen: "Raise the limit a little"
+and "Save smaller files").
+Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
+below were written inline here until then and are restated, unchanged, one to
+a field.
+**Assumption:** CORE-21.A1 — every format from 1 to this one is filled, this
+one too, since version 2 was raised once for CORE-13 and its later stages added
+fields without a raise (the fixtures prove such files exist) — undo: fill only
+formats below this one
+**Assumption:** CORE-21.A2 — the mark (`app`, `format`, `version`) and the
+images are never filled; a file lacking one is refused — undo: fill them too
+**Assumption:** CORE-21.A3 — a format of 0, below 0 or fractional is left to
+the check (invalid), no longer "another preview" — undo: refuse it as another
+preview's again
+**Assumption:** CORE-21.A4 — a file opened from an earlier format is not
+counted as changed, and Save then writes this one — undo: mark it changed on
+open
+**Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
+`newer-preview`, read by io alone, so no page code changes — undo: keep the old
+name
+**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
+by Open in its too-large words, saying as this preview would save it — undo:
+open it, and let Save say why it cannot save it
+Digest rules applied: Nielsen's error wording (each refusal says what happened,
+why and what to do), JSDoc on each export, house conventions (120 characters
+for code, 80 for Markdown).
+**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
+with what Phase 6 taught written into each item
+**Reviewed:** CORE-21.A6
+**Deferred:** none
 
 ## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
 **Decision:** "Save project" stands after Open in the header with the preview's
@@ -1702,14 +1787,3 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Supersedes:** none
 **Deferred:** none
 **Next reviewed:** 2026-12-08
-
-## 2026-12-08 — REFRESH-512 — The project takes pm-skills 5.1.2 by the refresh route: seven files replaced, the record kept
-**Decision:** The project runs pm-skills 5.1.2, build e379b2e (the tag v5.1.2 of canon), from 5.1.0 (bf9cd61), by the release's refresh route: seven files replaced, the accessibility pack's four tools kept by decision, nothing under project/ written. Because the owner asked for the upgrade on 2026-12-08, and 5.1.2 mends the landing from this project's own CORE-12 rounds.
-**Rationale:** The owner's words, typed in chat on 2026-12-08: "upgrade pm-skills". The session's reading, for the owner to confirm: that is his word to read canon's source for the refresh and to take the release current on GitHub, 5.1.2 (tagged 04:02 UTC 2026-12-08), past 5.1.1 (2026-12-07). The route: 5.1.2's Upgrade action 1 and the shipped README's "Refresh to a later 5.x", the source a full clone of canon at the tag v5.1.2 outside the repository. Replaced, each byte-equal to the source: `tools/VERSION`, `tools/check.mjs`, `tools/drive.mjs`, `tools/land.mjs`, `tools/ledger.mjs`, `verbs/close.md`, `verbs/drive.md`. Kept by their own Migration edit lines (REFRESH-503, REFRESH-504): `tools/a11y-coverage.mjs`, `tools/a11y-report.mjs`, `tools/a11y-run.mjs`, `tools/a11y-sample.mjs`, each still byte-equal to the pack's `a11y/tools/` at v5.1.2 (wish REFRESH-503.1's hand comparison, done). `node tools/check.mjs`: 0 failures, 12 warnings, as at the base. 5.1.1's Upgrade action 2 is met (the profile's `- Landing checks: test-and-build`, the owner's grant TRIAL-01); its action 3 asks nothing here (GitHub reports `main` unprotected; the one ruleset, REL-02, blocks force-pushes and deletion only, and requires no check). 5.1.2's action 2 applies to CORE-12: its parking notice (PR #231) spent its rounds under 5.1.0; from this refresh an answer's rounds count from its own event, and the stop names a `Further checks: <n>` line where it named the deletion of a ref. Not taken: 5.1.2's optional effort word on the `- Second model:` line, which the profile does not carry; the rules file is the owner's, and on 2026-12-08 he withdrew his request to alternate Codex's models ("disregard this request"). 5.1.2 says to take it between two landings with no landing waiting on a second check: this pull request's merge is the owner's, timed to the drive chat's landing of CORE-12 stage 1 (PR #222).
-**Supersedes:** 2026-12-05 — REFRESH-510 — The project takes pm-skills 5.1.0 by the refresh route: eight files replaced, three added, the control verb removed, the record kept
-
-## 2026-12-08 — CORE-12 — Stage 1, round 4 of the count begun again: no line break merged, the anchor set aside when focus goes to nothing, a rename's problem always the draft's own
-**Decision:** A line break next to a lone CR is written CRLF, so none merges on reading; focus not in the lists once a focus move is over sets the anchor aside; while the rename field shows a problem, each change asks the whole check again.
-**Rationale:** Codex (gpt-6.2-sol), round 4 of 9 (37cdb67, tree e591d4b), read-only, three findings, the first and third from round 3's own fixes, fixed in `src/editor/lists/` with unit tests and journeys: (1) `restoreBreaks` gave a break typed beside a kept LF the label's lone CR, and CR then LF read back as one break, so a blank line was lost (Codex's case: `A\rB\nC` edited to `A\nX\n\nC` saved `A\rX\r\nC`); an LF written after a CR is now CRLF, and a result that would not read back as the draft is the draft (lists.test.ts, that case and `A\rB` with a blank line); (2) the anchor was set aside only by a focusin or a press outside the lists, so focus going to nothing (a blur) kept it; a document focusout now looks, once the move is over, at where focus is, and anywhere but the lists sets the anchor aside, while the window losing focus leaves the active element and so the anchor (points-select-by-keys, a row blurred, then Select all, WCAG 2.1.1); (3) after a project-size refusal any edit within the length limit cleared the error, and New line could cure an overlong draft and leave the old error and aria-invalid; `renameCheck` (listLogic.ts: the endings put back, the length, then Save's room) is asked on Enter and at each change, typed or New line, while a problem shows (lists.test.ts near 15 MB: a shorter draft still too large keeps it, one that fits clears it; stop-rename-new-line, a refused 100,001 characters replaced by New line, 3.3.1). Each failed with its fix taken out: with breaks written as found, the line-endings test lost the blank line; with no focusout watch, Shift+Up from Stop 2 after the blur and Select all left Stop 1 alone; with the problem kept through a change, New line left aria-invalid on a draft of one line break. Digest rules applied: WCAG 2.1.1, 3.3.1, 3.3.3; carbon (TextArea invalid).
-**Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 3 of the count begun again: the anchor set aside however focus leaves, a New line button, a label's own line endings
-**Deferred:** none

@@ -16,7 +16,7 @@ export type Problem = Extract<Checked<unknown>, { ok: false }>['problems'][numbe
 /** Why a file was not saved or not opened, with the words to show. Nothing changed in either case. */
 export type Refusal =
   | { readonly reason: 'not-a-project' | 'unsafe' | 'too-large' | 'v3'; readonly message: string }
-  | { readonly reason: 'other-preview'; readonly message: string; readonly version: string }
+  | { readonly reason: 'newer-preview'; readonly message: string; readonly version: string }
   | {
       readonly reason: 'unknown';
       readonly message: string;
@@ -61,9 +61,9 @@ export const WORDS = {
   openedV3:
     'This project was saved by Route Plotter v3, which Route Plotter v4 does not open. Open it in Route Plotter v3. ' +
     'Nothing was opened.',
-  openedOtherPreview: (found: string, opens: number) =>
-    `This file was saved by another preview of Route Plotter v4 (save format ${found}); this preview opens save ` +
-    `format ${opens} only. Choose a project saved by this preview. Nothing was opened.`,
+  openedNewerPreview: (found: string, opens: number) =>
+    `This file was saved by a newer preview of Route Plotter v4 (save format ${found}); this preview opens save ` +
+    `formats 1 to ${opens}. Open it in a newer preview of Route Plotter v4. Nothing was opened.`,
   openedUnknown: (unknown: { features: readonly string[]; fields: readonly string[]; files: readonly string[] }) => {
     const parts = [
       unknown.features.length > 0 ? `features: ${some(unknown.features)}` : '',
