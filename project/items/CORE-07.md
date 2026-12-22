@@ -28,10 +28,10 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-22
 
-Next step: stage 2, Save project (the lane's `PLAN-LEAD-core-07-stages.md`), in
-a worktree cut from main.
+Next step: stage 3b, the journeys on the page for the chosen route, then stage
+4, the outline on the page.
 
 Open question: None.
 
@@ -66,3 +66,9 @@ Open question: None.
   named `PLAN-LEAD-core-07-stages.md`, which lies in the lane, outside the
   repository; and the landing message's Standards line left the rule on a
   purpose comment for every export unstated, though each export has one.
+- 2026-12-22 — Stage 3 built on its branch: the canvas works on the chosen
+  route, the owner's "The chosen route (Recommended)" (21 Dec, by card). The
+  pen, Delete, Duplicate, Select all and the nudge act on the route the
+  selection is on, and a click on another route's point chooses that route;
+  with none chosen they act on the first route, as before. Unit tests in
+  `src/editor/canvas/dom.test.ts`; the journeys on the page wait for stage 3b.

@@ -25,6 +25,43 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
+**Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
+chosen route, the one the selection is on, and a plain click on another route's
+point chooses that route with that point alone selected, never an undo step;
+with no route chosen they act on the scene's first route, as before; because
+the owner answered "The chosen route (Recommended)".
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 2), word for word: "The
+chosen route (Recommended)". The card said: "Clicking another route's point
+chooses that route; the pen, Delete, Duplicate, Select all and the nudge act on
+it." Built in `src/editor/canvas/` only: `workedRoute` (pen.ts) names the route
+the canvas works on, and the four places that took the scene's first route
+(`penTap`, `toggleTap`, the Editing keys' `selectedOnRoute` and `selectAll`)
+read it; `chooseTap` is asked before the pen for a plain tap. Unit tests in
+dom.test.ts (the describe "the chosen route", 9, and three earlier tests
+changed where the old behaviour was pinned), each seen red with its part taken
+out (the lane's PROBE-321/red-checks.txt). The journeys on the page (a drawing
+on Route 2 leaving Route 1 unchanged, one with nothing chosen, and the Editing
+keys on Route 2) move to stage 3b: sub-chat 321 passed the brief's ~150k line
+before writing them. Paths beyond the brief's: `project/decisions-2026-12.md`
+and `project/archive-index.md`, where `tools/archive.mjs` moved the log's oldest
+entry to keep 45 live, as the owner asked at each landing.
+**Assumption:** CORE-07.A9 — a click on another route's point selects that point
+alone, so the pen stands on it and the next click on the picture joins from it —
+undo: choose the route with no point selected
+**Assumption:** CORE-07.A10 — with no route chosen, a click on another route's
+point than the first's chooses that route too, as a click on the first route's
+point selects it — undo: with nothing chosen, only the first route's points
+answer a click
+**Assumption:** CORE-07.A11 — the command key with a click on another route's
+point chooses that route with that point alone, as a plain click does, where
+before it meant nothing — undo: the command key acts on the chosen route only
+**Assumption:** CORE-07.A12 — a click on another route's line, or its "+", still
+means nothing; only a point chooses — undo: a line chooses its route too
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+
 ## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
 **Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
 each item's last commit archives the log's oldest entries down to 45; because he
@@ -1580,10 +1617,4 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Decision:** The points list's anchor is set aside when focus leaves the lists for another part of the page; the rename field is a text area (Enter saves, Shift+Enter starts a line); a route row with focus is the route list's tab stop; a row dragged with its focus ring shown turns the ring double.
 **Rationale:** Codex (gpt-6.2-sol), round 2 of 9 (0e6d35e, tree 8592b6e), read-only, four findings, fixed in `src/editor/lists/` with journeys: (1) Select all on the preview, making the very selection the list left (the store keeps the same object for the same value), kept the list's old anchor, so Shift+Up from Stop 2 dropped it; focus going from the points list to an element outside the lists now sets the anchor aside, and a run starts at the selection's last point (points-select-by-keys, WCAG 2.1.1); (2) the scene allows a label's line breaks, and the one-line field dropped them from a label opened with them; the field is Carbon's TextArea, two rows, Enter saving, Shift+Enter a new line, Escape cancelling, its help saying so, its refusal's 7:1 red carried to the text area's wrapper (stop-rename-lines, 2.1.1; inputs-purpose-and-labels reads a textarea; lists.test.ts, renameKey); (3) after a route not chosen was dragged above the chosen one, focus on the moved row, Tab stopped on the chosen row, the list's only tabindex 0; while a row has focus it is the tab stop, and with focus outside the list the chosen row is, as the listbox pattern has it (route-tab-after-drag, 2.4.3); (4) the focus ring's !important outranked the drag's outline, so a focused row's drag showed nothing, in forced colours too; a dragged row with its ring shown has a 6 px double ring of the focus colour, two 2 px lines, which forced colours keep (route-drag-ring-on-focus, 2.5.7, in normal and forced colours). Each journey failed with its fix taken out: Shift+Up after Select all left Stop 1 alone; "North", Shift+Enter, "Gate" held "NorthGate" in a one-line field; Tab stopped on the chosen row; the dragged focused row kept a 3px solid ring in both modes. Digest rules applied: WCAG 2.1.1, 2.4.3, 2.4.13, 2.5.7; carbon (TextArea, invalid).
 **Supersedes:** 2026-12-08 — CORE-12 — Stage 1, round 1 of the count begun again: a rename measured as Save writes it, escapes included
-**Deferred:** none
-
-## 2026-12-08 — CORE-12 — Stage 1, round 1 of the count begun again: a rename measured as Save writes it, escapes included
-**Decision:** A rename is measured against Save's limits whenever its label grows as text or as written in project.json, escapes included, in one function the field calls (`renameRoom`).
-**Rationale:** Codex (gpt-6.2-sol), round 1 of 9 after the owner removed the landing record (27ff10c, tree a02a20d; the count is nine, his grant of two of 7 Dec still read from the notice record), read-only, one finding: the field measured a rename only when the label's raw bytes grew, but JSON escapes grow project.json at the same raw bytes (a quote is one byte of text and two written, \"), so a project near Save's 15 MB could be renamed past it unmeasured. `renameRoom` (listLogic.ts) now measures when either grows; a label within both cannot take the project past Save's limits and is not measured. Its unit test builds a project within 50,000 bytes of 15 MB, its texts far inside 12 MB, Stop 1 holding 100,000 A's: Save takes it; renaming Stop 1 to 100,000 quotes is refused with "its routes and settings would need more than 15 MB", and Save refuses that project; 100,000 B's is not measured. With the raw-bytes measure put back the test fails. The nine reports of the first count are kept in the lane, CORE-12-land-rounds-1-9, as this count writes its own over them.
-**Supersedes:** 2026-12-07 — CORE-12 — Stage 1's ninth review: the count begun again on the owner's word; focus kept from a button turned off, an anchor only the list's, keys left to composition, a rename Save can write
 **Deferred:** none
