@@ -91,3 +91,12 @@ Open question: None.
   Cmd or Ctrl+S in a number field saves what it shows, while Cmd or Ctrl+O
   gives the typed text up, as the owner answered on FINDING-269, "Drop it on
   open (Recommended)" (`dispatch.ts` point 3, `saveDraft.test.ts`).
+- 2026-12-22 — Codex round 2 approved Save and named twelve limits. The two a
+  person meets are mended: a text the focused number field refuses stops Cmd or
+  Ctrl+S, said as "Project not saved. Correct the value in the field, then save
+  again." (CORE-07.A13, A14), and the chord pressed in an open context menu
+  closes it and saves (CORE-07.A15). The other ten are wishes CORE-07.2, .4 and
+  .5, which stood, and CORE-07.9 to .15; CORE-07.7 and .8 are the same two
+  faults where these mends do not reach, the button and Open's chord. Proven in
+  Node and by the journeys `save-stopped-by-refused-text` and
+  `save-from-open-menu`.

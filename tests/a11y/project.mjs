@@ -6232,6 +6232,46 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07, Codex round 2's limit: Save's chord in an open context menu. In pen-drawn, focus put on the preview, a
+      // right-click on the first point opens "Point actions", focus on its first item; Cmd or Ctrl+S: the key cancelled,
+      // so the browser's own Save page never opens, the menu gone, focus on the preview, one file downloaded with a
+      // project.json in it, and "Project saved" said. Opened again, Delete stays the menu's: it stays open and the route
+      // is as saved (a second save writes the same project.json). The `passes` left off Preview.tsx's menu turns it red.
+      name: 'save-from-open-menu',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const menu = page.getByRole('menu', { name: 'Point actions' });
+        const openMenu = async () => {
+          const box = await page.locator(CANVAS).boundingBox();
+          await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1], { button: 'right' });
+          const shown = await menu.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
+          if (!shown || !(await focusOn(page, '[role=menuitem]'))) wrong.push(`a right-click on the first point ${shown ? 'left focus outside the menu' : 'opened no menu'}`);
+        };
+        const saves = async (how) => {
+          const { name, buffer, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!SAVE_NAME.test(name ?? '') || !json) wrong.push(`${how} downloaded ${name === null ? 'no file' : `"${name}"`}${json ? '' : ' with no project.json in it'}`);
+          if (taken !== true) wrong.push(`${how}: the key came out ${taken === false ? 'not cancelled' : 'unseen'}, so the browser's own Save page could run`);
+          if (await menu.count()) wrong.push(`${how} left the menu open`);
+          if (!(await focusOn(page, PREVIEW))) wrong.push(`${how} did not put focus back on the preview`);
+          if (!(await saysSaved(page))) wrong.push(`after ${how} the status region never said "${SAVED}"`);
+          await quiet(page);
+          return json;
+        };
+        await openMenu();
+        const first = await saves('the chord in the open menu');
+        await openMenu();
+        await page.keyboard.press('Delete');
+        if (!(await menu.count())) wrong.push('Delete in the menu closed it');
+        const second = await saves('the chord in the menu opened again');
+        if (first !== second) wrong.push('Delete in the menu reached the editor: the second file differs from the first');
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Cmd/Ctrl+S in the open menu "Point actions": the chord cancelled, the menu closed with focus on the preview, one file downloaded and "${SAVED}" said, twice over; Delete there stayed the menu's`);
+      },
+    },
+    {
       // CORE-07, Codex round 2's limit: a text the focused number field refuses stops the chord's save. In pen-drawn,
       // 9999999 typed over the Width and not entered, then Cmd or Ctrl+S: the key taken, no file downloaded, the field
       // marked aria-invalid with its words under it, the text and focus kept (3.3.1); the status region says those very

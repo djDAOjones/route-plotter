@@ -28,8 +28,10 @@
 ## 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a person meets are mended, the rest named as wishes
 **Decision:** A number field that refuses its typed text stops the save its
 chord asked for: nothing is written, the field shows its refusal as at Enter,
-and the page says the project was not saved; because Codex round 2 on Save
-showed the value from before the typing saved under the words "Project saved".
+and the page says the project was not saved; and Cmd or Ctrl+S in an open
+context menu closes it and saves; because Codex round 2 on Save showed the value
+from before the typing saved under the words "Project saved", and the chord lost
+in the menu.
 **Rationale:** Codex gpt-6-astra approved Save (`bc6c6dd`) at round 2 and named
 twelve limits; the lead asked for the two a person meets to be mended and the
 others named. The first, word for word: "SettingField.tsx:129 ignores a draft
@@ -44,6 +46,32 @@ or reached by Tab leaves the field first, so it still saves the value held
 `dispatch.test.ts` (the save runs whatever the field answers),
 `saveDraft.test.ts` (9999999 in Width on the real field, store and saver) and
 the journey `save-stopped-by-refused-text` (the field's view answering true).
+The second, word for word: "ContextMenu.tsx:116 stops Cmd/Ctrl+S before the
+dispatcher without cancelling its default: Save does not run from an open
+context menu, and browser Save Page remains available." The kit's menu now takes
+an optional `passes`: a key the page names as its own closes the menu, focus
+back to its opener, and travels on uncancelled to the editor's one listener,
+which runs it and cancels it (`keptInMenu`, `ContextMenu.tsx` point 6). The page
+names Save project's chord alone (`passesMenu`, `keys.ts`), so the menu keeps
+every other key; Open project's chord has the same fault there and was not in
+Codex's limit (wish CORE-07.8). Tests, each seen red with its part out:
+`menuSave.test.ts` (the pass taken out of `keptInMenu`) and the journey
+`save-from-open-menu` (`passes` left off the preview's menu).
+The other ten limits, each a wish line. Three stood already: a rename not
+entered is left out of a save (CORE-07.2), and two the owner accepted, the
+download in Safari and Firefox (CORE-07.4) and a Save window always blocked
+(CORE-07.5). Seven are new: CORE-07.9 to CORE-07.15.
+The plan's §16.1, for `keptInMenu` with `passes`: one concept, whether a key in
+the menu is the menu's; one reason to change, which keys the page keeps; its
+consumer is the preview's two menus, and the kit cannot read the key table
+itself, which is the shell's; tested without the page. Paths beyond the item's
+`src/editor/outline/**`, named as widened: `ContextMenu.tsx`, `SettingField.tsx`
+and `draft.ts` in `src/editor/kit/`; `dispatch.ts`, `keydown.ts`, `keys.ts`,
+`saveLogic.ts` and `Preview.tsx` in `src/editor/shell/`, with their tests;
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. Digest rules applied:
+house conventions (120 characters for code, 80 for Markdown); JSDoc on each
+export; Nielsen 1 and 9 (a stopped save is said, with what to do); WCAG 2.1.1
+(the chord works from the menu), 3.3.1 and 4.1.3.
 **Assumption:** CORE-07.A13 — when the focused number field refuses the text
 typed in it, Cmd or Ctrl+S saves nothing at all, rather than saving the value
 the field held before — undo: a later commit has the dispatch save whatever
@@ -51,6 +79,10 @@ the field held before — undo: a later commit has the dispatch save whatever
 **Assumption:** CORE-07.A14 — a save so stopped is said each time, after the
 field's own refusal: "Project not saved. Correct the value in the field, then
 save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
+**Assumption:** CORE-07.A15 — Cmd or Ctrl+S in an open context menu closes the
+menu, no item chosen and focus back on the preview, then saves; it does not wait
+for the menu to be closed by hand — undo: a later commit leaves `passes` off the
+preview's menu
 **Supersedes:** none
 **Deferred:** CORE-07
 

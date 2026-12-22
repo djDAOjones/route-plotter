@@ -29,7 +29,8 @@
 // dialog, ends a nudge burst and opens the point's menu on the last-selected point (dom.ts point 9, `openMenuByKey`);
 // the key is taken only when it opened. It has no entry in the key table (Help unchanged: D264 is the owner's). The menu
 // is the "menu" in the Escape order above: its own listener takes every key pressed inside it, Escape included, and
-// stops it there (kit/ContextMenu.tsx point 3), so this listener never hears a key meant for the menu.
+// stops it there (kit/ContextMenu.tsx point 3), so this listener never hears a key meant for the menu. Save project's
+// chord alone is let through (its point 6; keys.ts `passesMenu`): the menu closes, then the save runs from here.
 //
 // Brief 138 (rulings DB (4) and (5); D270): while "Move" from the point's menu waits for its click (dom.ts point 10),
 // Escape cancels it ("Move cancelled"), after an open drag and before the selection: `cancelDrag() || cancelMove() ||
