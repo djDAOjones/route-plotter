@@ -196,3 +196,4 @@
 - CORE-07.2 — Save's chord leaves an open rename's text out — (from: CORE-07, 2026-12-22)
 - CORE-07.3 — Checker budgets past, no follow-up: rules.md Always, app-opinion digest — (from: CORE-07, 2026-12-22)
 - CORE-07.4 — Save in Safari and Firefox: a cancelled or failed download still marks the project saved — (from: CORE-07, 2026-12-22)
+- CORE-07.5 — A Save window the computer always blocks: every save in that browser refused, no download to fall back on — (from: CORE-07, 2026-12-22)

@@ -67,7 +67,11 @@ cancelled" with the warning kept and a save to the place given. Digest rules
 applied: house conventions (120 characters for code, 80 for Markdown); JSDoc on
 `Place`, `askPlace` and the new members; Nielsen 1 ("Save cancelled" said), 3
 (Cancel leaves everything as it was) and 9 (a failed write names the next
-action).
+action). The owner reviewed A6 to A8 by card on 22 Dec 2026 (by 12:47 UTC):
+A6, "Show an error (Recommended)", to a card that said "if something on a
+computer always blocks the window, trying again fails too, so you couldn't
+save in that browser" (not chosen: "Download instead"), a named limit, wish
+CORE-07.5; A7 and A8, "Accept both (Recommended)".
 **Assumption:** CORE-07.A6 — a Save window that fails other than by Cancel
 (not allowed, or no window after all) is a refusal with the next action, never
 a fall back to the download — undo: a later commit downloads instead
@@ -78,6 +82,7 @@ later commit shows the busy line only once a place is given
 project" (.zip), and opens where the browser chooses (no start folder) — undo:
 a later commit names a start folder or more kinds
 **Supersedes:** none
+**Reviewed:** CORE-07.A6, CORE-07.A7, CORE-07.A8
 **Deferred:** none
 
 ## 2026-12-22 — CORE-07 — The owner accepts CORE-07.A1 to A5 by number, unread
