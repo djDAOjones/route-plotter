@@ -3524,8 +3524,8 @@ const heardAt = async (heard, words, ms = 10000) => {
 // The downloaded file's bytes, read from where Playwright keeps it.
 const downloadBytes = async (download) => process.getBuiltinModule('node:fs').readFileSync(await download.path());
 // The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the page):
-// whether it reached `loadeddata`, its duration (read by a seek to its end when the file gives none), its videoWidth
-// and videoHeight. With `compare` and two videos: each drawn at its first frame (0 s), its middle (half the shorter
+// whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its end when
+// the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its first frame (0 s), its middle (half the shorter
 // duration) and its last (half a frame before its end) onto a canvas its size, and the two compared pixel by pixel:
 // how many channel values differ, the largest difference, and the first video's pixel at the frame's centre.
 const VIDEOS_READ = async ([all, mime, compare, fps]) => {
@@ -3544,10 +3544,15 @@ const VIDEOS_READ = async ([all, mime, compare, fps]) => {
   });
   const seek = (v, t) => new Promise((resolve) => { const end = () => resolve(); v.addEventListener('seeked', end, { once: true }); setTimeout(end, 5000); v.currentTime = t; });
   const lengthOf = async (v) => { if (Number.isFinite(v.duration)) return v.duration; await seek(v, 1e7); const d = v.duration; await seek(v, 0); return d; };
+  const cornerOf = (v) => {
+    const g = new OffscreenCanvas(v.videoWidth, v.videoHeight).getContext('2d', { willReadFrequently: true });
+    g.drawImage(v, 0, 0);
+    return [...g.getImageData(0, 0, 1, 1).data];
+  };
   const loaded = [];
   for (const b of all) loaded.push(await load(b));
   const facts = [];
-  for (const { v, ok } of loaded) facts.push({ ok, duration: ok ? await lengthOf(v) : null, width: v.videoWidth, height: v.videoHeight, error: v.error ? `${v.error.code} ${v.error.message}` : '' });
+  for (const { v, ok } of loaded) facts.push({ ok, corner: ok ? cornerOf(v) : null, duration: ok ? await lengthOf(v) : null, width: v.videoWidth, height: v.videoHeight, error: v.error ? `${v.error.code} ${v.error.message}` : '' });
   const frames = [];
   if (compare && loaded.length === 2 && loaded.every((l) => l.ok)) {
     const d = Math.min(facts[0].duration, facts[1].duration);
@@ -12585,7 +12590,9 @@ const PROJECT = {
       // Playwright receives one download, its suggested name route-animation-YYYY-MM-DDTHH-MM-SS.webm and the name
       // said; its bytes, loaded into a <video> from a blob URL in the page (never put on the page), reach loadeddata,
       // last the scene's length within two frames and are EXPORT_SIZE, not the 320 wide the edit asked for: the job
-      // reads the store once, at its start (exportJob.ts point 1). It claims nothing for 2.4.3 (the runner refuses it
+      // reads the store once, at its start (exportJob.ts point 1). The golden has no picture, so its first frame's corner,
+      // where nothing is drawn, is white (`near`), not the black an encoder gives clear pixels (exportJob.ts point 5).
+      // It claims nothing for 2.4.3 (the runner refuses it
       // for a j-forms journey): focus is read as part of 4.1.3's result, and export-cancel claims it.
       name: 'export-a-video',
       method: 'j-forms',
@@ -12633,11 +12640,12 @@ const PROJECT = {
           else {
             if (!(Math.abs(length - EXPORT_HEARD_MS) <= 2000 / 25)) wrong.push(`the video lasts ${length.toFixed(0)} ms, not the scene's ${EXPORT_HEARD_MS} ms within two frames`);
             if (f.width !== EXPORT_SIZE.width || f.height !== EXPORT_SIZE.height) wrong.push(`the video is ${f.width} by ${f.height}, not the ${EXPORT_SIZE.width} by ${EXPORT_SIZE.height} it started with`);
+            if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
           }
         }
         await page.waitForTimeout(500);
         if (downloads.length !== 1) wrong.push(`${downloads.length} download(s), not one`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `WebM selected by the keyboard; a press on "Export video" moved focus to "Cancel" as the progress showed; ${edited}; the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, each once, in turn and nothing else; the line under the button read the same; focus came back to "Export video"; no alert; Playwright received one download, ${name}, which loaded in a <video>: ${video.duration.toFixed(3)} s (the scene ${(EXPORT_HEARD_MS / 1000).toFixed(3)} s), ${video.width} by ${video.height}, the size it started with`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `WebM selected by the keyboard; a press on "Export video" moved focus to "Cancel" as the progress showed; ${edited}; the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, each once, in turn and nothing else; the line under the button read the same; focus came back to "Export video"; no alert; Playwright received one download, ${name}, which loaded in a <video>: ${video.duration.toFixed(3)} s (the scene ${(EXPORT_HEARD_MS / 1000).toFixed(3)} s), ${video.width} by ${video.height}, the size it started with, its first frame's corner white, rgba(${video.corner.join(', ')})`);
       },
     },
     {

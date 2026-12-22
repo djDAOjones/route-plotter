@@ -187,3 +187,17 @@ drawn and encoded at 1920 by 1080.
   while the muxer is cleaned up no longer hides an encoder's failure;
   `probeCodec` stops trying candidates after Cancel; the picture's failure
   words give a way out.
+- 2026-12-22 — Mended after the review of stage 3, which found two blockers. A
+  scene with no picture exported on black, where the editor shows pale grey: the
+  job now asks the composer for white behind every frame (CORE-08.A19, A20; a
+  new optional `behind` in `compose.ts`, which the preview does not pass), so Show
+  image off is white in the video too; the preview's white stays stage 4's.
+  Laid under each finished frame, as the review drafted it, the white cost a
+  software canvas a quarter of its speed (about 175 to 133 frames a second at
+  1920 by 1080) and took two of export-running's browser tests past their 60 s;
+  laid first it costs about 5%, and it is laid under only where a mask would
+  cut it. An
+  export's end could go unsaid when edits said straight after it pushed it out
+  of the announcement queue (4.1.3): it is now marked essential. Each has a Node
+  test, red without its mend, and export-a-video reads the first frame's corner.
+  The review's smaller gaps are wish CORE-08.2.

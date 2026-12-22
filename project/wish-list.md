@@ -177,3 +177,4 @@
 - GATE-08.1 — Split the two slowest browser tests — (from: GATE-08, 2026-12-17)
 - CORE-19.1 — Ask first before lowering much — (from: CORE-19, 2026-12-18)
 - CORE-08.1 — MP4 too large: offer a smaller MP4 or WebM, as v3 — (from: CORE-08, 2026-12-21)
+- CORE-08.2 — Video export, small gaps: "downloaded" said after a cancelled or failed download; cancelled and rounded-size lines can go unsaid; a repeated refusal is silent; holding Enter on Export video can press Cancel; nothing says later edits are left out; picture failure omits "save first"; offline advice does not help; files past 4 GB fail late; the name uses UTC; no browser test for a refusal after starting, the finished state, the rounded line, a second press, or an alert under Help — (from: CORE-08, 2026-12-22)

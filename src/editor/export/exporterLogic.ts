@@ -24,8 +24,9 @@
 //    point 7).
 // 7. `done`: the bytes are handed to `download` once, with the file's type and v3's name
 //    (`route-animation-<ISO time, : and . as ->`, its first 19 characters, then `.mp4` or `.webm`;
-//    v3/src/services/VideoExporter.js:526); the end is said with the name, and held. A download that throws is a
-//    refusal in words.
+//    v3/src/services/VideoExporter.js:526); the end is said with the name, marked essential, and held: the
+//    author edits while a video is made, and edits said straight after the end would push a routine message out of the
+//    queue unheard (WCAG 4.1.3). A download that throws is a refusal in words.
 // 8. `failed`: a refusal in words, always with a way out (Nielsen 9): the job's own refusals (`ExportRefusal`: the
 //    probe's `VIDEO_WORDS`, the job's `EXPORT_WORDS`) are shown as they are, each already saying what to do; any other
 //    error is shown inside `EXPORTER_WORDS.failed`, which adds one. A refusal is not said through the queue: the page
@@ -277,7 +278,7 @@ export function createExporter({
     }
     const words = EXPORTER_WORDS.done(name);
     hold({ status: Object.freeze({ kind: 'done', name, words, rounded: answer.rounded?.words ?? null }) });
-    say(words);
+    say(words, 'polite', { essential: true });
   };
 
   return Object.freeze({

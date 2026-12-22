@@ -177,6 +177,13 @@ function harness({ store = storeOf(), load, between, catalogue }: Options = {}) 
   return { store, run, drawn, pictures, canvases, encoders, frameSizes, probes, muxer, loadMuxer, loads, reports };
 }
 
+/** Whether a frame's first mark after its clear is the white laid behind it (point 5). */
+const onWhite = (frame: readonly string[]): boolean => {
+  const marks = frame.filter((line) => line.includes(' | @ '));
+  return marks[0]?.startsWith('clearRect 0 0 1920 1080') === true
+    && marks[1] === 'fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff';
+};
+
 const errorOf = (answer: ExportAnswer): string =>
   answer.kind === 'failed' && answer.error instanceof Error ? answer.error.message : `not failed: ${answer.kind}`;
 
@@ -364,18 +371,33 @@ describe('the export job (CORE-08 stage 2)', () => {
     const hidden = harness({ store });
     expect(await hidden.run()).toMatchObject({ kind: 'done' });
     const picture = (line: string) => line.startsWith('drawImage image(200x100)');
-    const background = (line: string) => picture(line) || line.startsWith('fillRect 0 0 1920 1080');
-    expect(shown.drawn.every((frame) => frame.some(background))).toBe(true);
-    expect(hidden.drawn.some((frame) => frame.some(background))).toBe(false);
+    const fills = (frame: readonly string[]) => frame.filter((line) => line.startsWith('fillRect 0 0 1920 1080')).length;
+    // The white behind every frame (point 5) is one fill; the background's margin, a second, is its own drawing.
+    expect([...shown.drawn, ...hidden.drawn].every(onWhite)).toBe(true);
+    expect(shown.drawn.every((frame) => frame.some(picture) && fills(frame) === 2)).toBe(true);
+    expect(hidden.drawn.some((frame) => frame.some(picture) || fills(frame) !== 1)).toBe(false);
     /** A frame less the background module's drawing: its white margin (saved, unmoved, restored) and the picture. */
     const withoutBackground = (frame: readonly string[]) => {
-      const margin = frame.findIndex((line) => line.startsWith('fillRect 0 0 1920 1080'));
+      const margin = frame.map((line) => line.startsWith('fillRect 0 0 1920 1080')).lastIndexOf(true);
       expect(frame.slice(margin - 2, margin + 2).map((line) => line.split(' ')[0])).toEqual(
         ['save', 'resetTransform', 'fillRect', 'restore'],
       );
       return frame.filter((line, i) => (i < margin - 2 || i > margin + 1) && !picture(line));
     };
     expect(hidden.drawn).toEqual(shown.drawn.map(withoutBackground));
+  });
+
+  it('5. a frame no picture covers is white behind what is drawn, never the black a video gives clear pixels', async () => {
+    const bare = harness({ store: storeOf(upTheMiddle()) });
+    expect(await bare.run()).toMatchObject({ kind: 'done', frames: bare.drawn.length });
+    expect(bare.drawn.length).toBeGreaterThan(0);
+    const store = storeOf();
+    store.dispatch(setSceneSetting('background', 'showImage', false));
+    const hidden = harness({ store });
+    expect(await hidden.run()).toMatchObject({ kind: 'done', frames: 20 });
+    expect(hidden.drawn).toHaveLength(20);
+    for (const { drawn } of [bare, hidden]) expect(drawn.every(onWhite)).toBe(true);
+    expect(bare.canvases[0]?.context.state()).toMatchObject({ depth: 0, styles: {} }); // nothing left for the next frame
   });
 
   it('6. an odd size is rounded down to even: canvas, probe and frames are 1920 by 1080, and it is said', async () => {

@@ -28,7 +28,9 @@
 //    image (its size, and its picture), the canvas's surface; no overlays, no further zoom and pan, no pixel ratio and
 //    no other pictures, so an own picture and a drone head draw as dots, as in the preview (wish CORE-13.4). With Show
 //    image off the image's size is still given, so every place stays where it was (INTAKE.17); the background module
-//    draws nothing then. Since a draw is synchronous, nothing is drawn after the loop has answered.
+//    draws nothing then. Behind every frame lies BEHIND, white as the picture's margin is: a video holds no
+//    transparency, so an encoder gives a pixel nothing covered black, where a dark head all but vanishes. Since a draw
+//    is synchronous, nothing is drawn after the loop has answered.
 // 6. A frame's reports (a module that drew nothing, and why) are passed to `onReports` with the frame's index, for
 //    each frame that has any; the video goes on, as the preview does.
 // 7. Every ending lets go, a throw anywhere included: the picture is closed exactly once and the canvas released once;
@@ -61,6 +63,9 @@ export const EXPORT_WORDS = {
     `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, ` +
     'which the encoder needs.',
 } as const;
+
+/** What lies behind a frame where nothing is drawn: no picture, or Show image off (point 5). */
+const BEHIND = '#ffffff';
 
 /** A size rounded down to even sides: from what, to what, and the words that say so. */
 export interface Rounding {
@@ -226,7 +231,7 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
     canvas = parts.makeCanvas(size);
     const { context, surface } = canvas;
     const draw = (sample: FrameSample): void => {
-      const frame = { scene, sceneMs: sample.sceneMs, seed: SEED, size, image, surface };
+      const frame = { scene, sceneMs: sample.sceneMs, seed: SEED, size, image, surface, behind: BEHIND };
       const reports = compose(context, frame, parts.catalogue);
       if (reports.length > 0) onReports(sample.frameIndex, reports);
     };

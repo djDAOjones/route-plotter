@@ -2,7 +2,7 @@
 // (its progress, its rounding, its reports and its answer), a queue that records, and a download that records.
 import { describe, expect, it, vi } from 'vitest';
 import { VIDEO_WORDS } from '../../adapters/video/codecs';
-import type { Priority } from '../kit/announce';
+import { createAnnouncementQueue, MAX_WAITING, type Priority } from '../kit/announce';
 import { EXPORT_WORDS, ExportRefusal, type ExportAnswer, type ExportRequest } from './exportJob';
 import { createExporter, EXPORTER_WORDS, fileName, type ExporterOptions } from './exporterLogic';
 
@@ -168,6 +168,26 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
     expect(words().at(-1)).toBe(`Video export complete: ${name} downloaded.`);
     expect(fileName(AT, 'video/webm')).toBe('route-animation-2026-12-21T14-05-09.webm');
     expect(fileName(AT, 'video/webm')).toMatch(/^route-animation-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.webm$/);
+  });
+
+  it('7. the end is heard on the real queue, however many edits are said straight after it (4.1.3)', async () => {
+    const heard: string[] = [];
+    const region = {
+      setAttribute: () => undefined,
+      get textContent() { return heard.at(-1) ?? ''; },
+      set textContent(text: string | null) { if (text) heard.push(text); },
+    };
+    const holds: (() => void)[] = [];
+    const queue = createAnnouncementQueue(region, (callback) => holds.push(callback));
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    const started = exporter.start('mp4');
+    job.last().end(done());
+    await started; // the start still holds the region, so the end waits its turn
+    const edits = ['Point added', 'Point moved', 'Label shown', 'Line hidden'];
+    expect(edits.length).toBeGreaterThan(MAX_WAITING);
+    for (const words of edits) queue.announce(words);
+    while (holds.length > 0) holds.shift()?.();
+    expect(heard).toContain('Video export complete: route-animation-2026-12-21T14-05-09.mp4 downloaded.');
   });
 
   it('7. a download that throws is a refusal in words, with a way out', async () => {

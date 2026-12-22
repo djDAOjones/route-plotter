@@ -127,6 +127,20 @@ refused, as in v3 — undo: the job's 0-second rule alone
 lower border (3.3:1) where Carbon makes it transparent (1.10:1 under the pack's
 1.4.11) — undo: exempt disabled controls in the pack's helpers, which WCAG
 allows
+**Assumption:** CORE-08.A19 — a video's background is white wherever no picture
+is drawn, in a scene with no picture as with Show image off: a review found it
+black there, where the editor shows pale grey and the default head all but
+vanished. The owner was asked only what lies behind the route with Show image
+off, and chose "White (Recommended)", in preview and video (by card, 21 Dec
+2026, the lane's `JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md`); a scene
+with no picture is this reading of it, and the preview stays pale grey until
+stage 4 — undo: take `behind` out of `exportJob.ts`'s frame, or give it the
+editor's grey
+**Assumption:** CORE-08.A20 — that white is asked of the composer, by a new
+optional field of its frame request, `behind`, which names no asker and only the
+video passes; laid under each finished frame by the job alone, it slowed a
+software canvas's video by a quarter and took two browser tests past 60 s —
+undo: drop the field and lay the white under each frame in `exportJob.ts`
 **Supersedes:** none
 **Deferred:** none
 **Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18
