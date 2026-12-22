@@ -24,7 +24,7 @@ const draw = (exporter: ReturnType<typeof exporterOf>['exporter']) =>
   renderToStaticMarkup(createElement(ExportVideo, { exporter }));
 
 describe('ExportVideo, as it draws', () => {
-  it('at rest: the Format choice (MP4 chosen), “Export video”, no progress, no Cancel, no alert', () => {
+  it('at rest: the Format choice (MP4 chosen), “Export video”, no progress, no Cancel, no refusal', () => {
     const html = draw(exporterOf().exporter);
     // The Format choice is a native select at Carbon's large size, labelled "Format" (not radios: point 1).
     expect(html).toMatch(new RegExp(`<label for="export-format"[^>]*>${EXPORTER_WORDS.format}</label>`));
@@ -36,7 +36,7 @@ describe('ExportVideo, as it draws', () => {
     expect(html).not.toMatch(/type="radio"/);
     expect(html).toMatch(/<button[^>]*id="export-video"[^>]*>Export video<\/button>/);
     expect(html).not.toMatch(/<button[^>]*id="export-video"[^>]*disabled/);
-    expect(html).not.toMatch(/role="progressbar"|id="export-cancel"|role="alert"/);
+    expect(html).not.toMatch(/role="progressbar"|id="export-cancel"|export-video__notice|role="alert"/);
   });
 
   it('while running: the Format choice disabled, a progress bar labelled with the percent, and Cancel', () => {
@@ -53,20 +53,21 @@ describe('ExportVideo, as it draws', () => {
     expect(html).toMatch(/<button[^>]*id="export-video"[^>]*>Export video<\/button>/);
   });
 
-  it('refused: one alert, its title and the refusal’s words, one button “Close”; no progress', async () => {
+  it('refused: one notice, not a live region, its title and words, one button “Close”; no progress', async () => {
     const { exporter } = exporterOf(false);
     await exporter.start();
     const html = draw(exporter);
-    expect(html.match(/role="alert"/g)).toHaveLength(1);
-    // Drawn as Open's notice is (point 5): its own class, which exportVideoLook.css styles.
-    expect(html).toMatch(/class="[^"]*export-video__notice[^"]*"[^>]*role="alert"|role="alert"[^>]*class="[^"]*export-video__notice/);
+    // Drawn as Open's notice is (point 5), with its own class, which exportVideoLook.css styles.
+    expect(html.match(/class="[^"]*export-video__notice/g)).toHaveLength(1);
+    // The queue says it, in the order it happened: a live role here would say it again, and out of that order.
+    expect(html).not.toMatch(/role="(alert|status|log)"|aria-live/);
     expect(html).toContain(EXPORTER_WORDS.refusedTitle);
     expect(html).toContain(EXPORTER_WORDS.nothingToPlay);
     expect(html).toMatch(/<button[^>]*aria-label="Close"/);
     expect(html).not.toMatch(/role="progressbar"/);
   });
 
-  it('done: one line with the file’s name, not a live region; no alert', async () => {
+  it('done: one line with the file’s name, not a live region; no refusal', async () => {
     const { exporter, requests } = exporterOf();
     const started = exporter.start();
     requests[0]?.end({
@@ -79,6 +80,6 @@ describe('ExportVideo, as it draws', () => {
       '<p id="export-outcome" class="export-video__line">Video export complete: ' +
         'route-animation-2026-12-21T14-05-09.mp4 downloaded.</p>',
     );
-    expect(html).not.toMatch(/role="alert"|aria-live/);
+    expect(html).not.toMatch(/export-video__notice|role="alert"|aria-live/);
   });
 });

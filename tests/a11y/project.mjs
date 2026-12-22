@@ -2181,7 +2181,7 @@ function stopPanelState(name, what, setup, tree, ids, interaction, cues, more = 
 // region "Export" after its section "Video export": the select "Format" (its label's words, then its two options),
 // MP4 selected unless `format` says WebM, the select off while an export runs (`running`, the progress bar's label
 // then, a regular expression, since the percent moves); "Export video"; while running the label's words, the progress
-// bar named by them and "Cancel"; then `ending`, the lines of an ending shown (an alert, or the outcome).
+// bar named by them and "Cancel"; then `ending`, the lines of an ending shown (a refusal's notice, or the outcome).
 const exportVideoTree = ({ format = 'MP4', running = null, ending = [] } = {}) => [
   '- text: Format',
   `- combobox "Format"${running ? ' [disabled]' : ''}:`,
@@ -3635,19 +3635,23 @@ const V4_STORAGE_WATCH = () => {
 
 // CORE-08 stage 3: Export video (src/editor/export/ExportVideo.tsx), in the frame's Export region after the section
 // "Video export": the Format choice (a select: MP4, the default, or WebM), "Export video", while an export runs its progress and
-// "Cancel", and its ending, a refusal (an alert, "Video not exported", with Close) or one line (#export-outcome). Every
+// "Cancel", and its ending, a refusal (a notice, "Video not exported", with Close; the status region says it, so it is no
+// alert) or one line (#export-outcome). Every
 // word as exporterLogic.ts's EXPORTER_WORDS holds it.
 const EXPORT_VIDEO = '#export-video';
 const EXPORT_CANCEL = '#export-cancel';
 const EXPORT_OUTCOME = '#export-outcome';
 const FORMAT = '#export-format';
 const EXPORT_RUNNING = '.export-video__running';
+const EXPORT_NOTICE = '.export-video__notice';
 const EXPORT_SAYS = {
   nothing: 'There is nothing to export yet. Add at least two points to a route, or open a project, then export.',
   // Its two parts, checked apart, as Open's refusal's are: what is wrong (3.3.1) and what to do (3.3.3).
   nothingCause: 'There is nothing to export yet.',
   nothingChoice: 'Add at least two points to a route, or open a project, then export.',
   title: 'Video not exported',
+  // What the status region says of a refusal: its title, then its words (exporterLogic.ts point 8).
+  refused: (words) => `Video not exported. ${words}`,
   started: (format) => `Starting ${format} video export. Press Cancel to stop it.`,
   progress: (format, percent) => `Exporting ${format} ${percent}%`,
   done: (name) => `Video export complete: ${name} downloaded.`,
@@ -3702,8 +3706,8 @@ const pickFormat = async (page, value) => {
   return (await formatPicked(page, value)) && focusOn(page, FORMAT);
 };
 const pickWebm = (page) => pickFormat(page, 'webm');
-// The refusal's alert, inside Export video, and the downloads the page starts from now on (Playwright's own event).
-const exportAlert = (page) => page.locator(`.export-video ${ALERT}`);
+// The refusal's notice, inside Export video, and the downloads the page starts from now on (Playwright's own event).
+const exportRefusal = (page) => page.locator(EXPORT_NOTICE);
 const countDownloads = (page) => { const seen = []; page.on('download', (d) => seen.push(d)); return seen; };
 const exportRunning = (page, ms = 5000) => page.locator(EXPORT_CANCEL).waitFor({ state: 'visible', timeout: ms }).then(() => true, () => false);
 const outcomeIs = (page, words, ms = 8000) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [EXPORT_OUTCOME, words], { timeout: ms }).then(() => true, () => false);
@@ -5005,20 +5009,22 @@ const PROJECT = {
     },
     {
       // CORE-08 stage 3: nothing to export, refused. From the settled shell (a new page's empty route: Play off), a press
-      // on "Export video" shows the alert inside Export video; a press on the banner's blank corner then puts the Tab
-      // starting point at the document's start, as refused-long-name's does (the press leaves focus on "Export video").
+      // on "Export video" shows the refusal's notice inside Export video, and the status region is quiet again once it has
+      // said it; a press on the banner's blank corner then puts the Tab starting point at the document's start, as
+      // refused-long-name's does (the press leaves focus on "Export video").
       name: 'export-refused',
       path: '/',
       setAside: PREVIEW_ASIDE,
       setup: async ({ page }) => {
         await settled({ page });
         await page.locator(EXPORT_VIDEO).click();
-        await exportAlert(page).waitFor({ timeout: 5000 });
+        await exportRefusal(page).waitFor({ timeout: 5000 });
+        if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the refusal');
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.mouse.click(1, 1);
       },
       // Reviewed (CORE-08 stage 3), against the built page's own tree: the shell's lines, and after "Export video" the
-      // alert: its icon "Error", its title and the exporter's words as one text, and "Close".
+      // refusal's notice, no live region: its icon "Error", its title and the exporter's words as one text, and "Close".
       snapshot: [
         '- banner "Route Plotter":',
         '  - heading "Route Plotter" [level=1]',
@@ -5039,11 +5045,11 @@ const PROJECT = {
         '    - slider "Timeline"',
         '    - text: 0:02',
         `  - paragraph: ${NOTHING_TO_PLAY}`,
-        ...sceneColumn(false, { none: true }, [], false, { ending: ['- alert:', '  - img "Error"', `  - text: ${EXPORT_SAYS.title} ${EXPORT_SAYS.nothing}`, '  - button "Close"'] }),
+        ...sceneColumn(false, { none: true }, [], false, { ending: ['- img "Error"', `- text: ${EXPORT_SAYS.title} ${EXPORT_SAYS.nothing}`, '- button "Close"'] }),
         '  - status',
       ].join('\n'),
       dialogs: [],
-      // Nothing here moves. Selecting WebM is the one state change: its option reads as selected, the alert still shown.
+      // Nothing here moves. Selecting WebM is the one state change: its option reads as selected, the refusal still shown.
       interactions: [
         {
           name: 'select WebM by the keyboard',
@@ -5053,11 +5059,11 @@ const PROJECT = {
         },
       ],
       keeps: {
-        content: [`.export-video ${ALERT} .cds--inline-notification__title`, `.export-video ${ALERT} .cds--inline-notification__subtitle`, EXPORT_VIDEO, ...panelContent(false)],
+        content: [`${EXPORT_NOTICE} .cds--inline-notification__title`, `${EXPORT_NOTICE} .cds--inline-notification__subtitle`, EXPORT_VIDEO, ...panelContent(false)],
         functions: [
           { name: 'Close takes the refusal away and puts focus on "Export video"', run: async ({ page }) => {
-            await exportAlert(page).getByRole('button', { name: 'Close' }).click();
-            return (await exportAlert(page).count()) === 0 && focusOn(page, EXPORT_VIDEO);
+            await exportRefusal(page).getByRole('button', { name: 'Close' }).click();
+            return (await exportRefusal(page).count()) === 0 && focusOn(page, EXPORT_VIDEO);
           } },
         ],
       },
@@ -5547,7 +5553,7 @@ const PROJECT = {
               }
               return null;
             }, CONTROLS);
-            const reads = async () => { await twoFrames(page); return page.evaluate(([f, run]) => JSON.stringify([document.querySelector(f)?.value, document.querySelectorAll('.export-video [role=alert]').length, document.querySelectorAll(run).length]), [FORMAT, EXPORT_RUNNING]); };
+            const reads = async () => { await twoFrames(page); return page.evaluate(([f, run]) => JSON.stringify([document.querySelector(f)?.value, document.querySelectorAll('.export-video__notice').length, document.querySelectorAll(run).length]), [FORMAT, EXPORT_RUNNING]); };
             const before = await reads();
             if (!off) bad.push('no clear point beside it to move a press off to');
             else {
@@ -5563,7 +5569,7 @@ const PROJECT = {
               await page.waitForTimeout(400);
               if (exportId === 'export-format') await page.keyboard.press('Escape');
               const want = JSON.stringify(exportId === 'export-video' ? ['mp4', 1, 0] : ['mp4', 0, 0]);
-              if ((await reads()) !== want) bad.push(`a whole press read ${await reads()} (the format, alerts, exports running), not ${want}`);
+              if ((await reads()) !== want) bad.push(`a whole press read ${await reads()} (the format, refusals, exports running), not ${want}`);
             }
             if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
             else done.push(`${name} (${exportId === 'export-video' ? 'nothing to play: the refusal shown on the up, nothing started' : 'reached by the down, nothing changed by any press; its list the browser\'s own'})`);
@@ -13524,7 +13530,7 @@ const PROJECT = {
       // still shows after it (the edit was made during the run) and the field reads 320; focus is then put back on
       // "Cancel". The status region says, in turn and each once and nothing else, "Starting WebM video export. Press
       // Cancel to stop it.", "Exporting WebM 25%", 50% and 75%, then "Video export complete: <name> downloaded." (the
-      // edit says nothing); the line #export-outcome reads the same; focus is back on "Export video"; no alert shows.
+      // edit says nothing); the line #export-outcome reads the same; focus is back on "Export video"; no refusal shows.
       // Playwright receives one download, its suggested name route-animation-YYYY-MM-DDTHH-MM-SS.webm and the name
       // said; its bytes, loaded into a <video> from a blob URL in the page (never put on the page), reach loadeddata,
       // last the scene's length within two frames and are EXPORT_SIZE, not the 320 wide the edit asked for: the job
@@ -13568,7 +13574,7 @@ const PROJECT = {
         if (JSON.stringify(texts) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}, each once, in turn and nothing else`);
         if (!(await outcomeIs(page, doneWords))) wrong.push(`the line under "Export video" reads ${JSON.stringify(await page.locator(EXPORT_OUTCOME).textContent({ timeout: 1000 }).catch(() => null))}, not ${JSON.stringify(doneWords)}`);
         if (!(await focusOn(page, EXPORT_VIDEO))) wrong.push('focus was not back on "Export video" once the export ended');
-        if (await exportAlert(page).count()) wrong.push('an alert showed');
+        if (await exportRefusal(page).count()) wrong.push('a refusal showed');
         let video = null;
         if (got) {
           const { facts: [f] } = await videosRead(page, [await downloadBytes(got)]);
@@ -13583,7 +13589,7 @@ const PROJECT = {
         }
         await page.waitForTimeout(500);
         if (downloads.length !== 1) wrong.push(`${downloads.length} download(s), not one`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `WebM selected by the keyboard; a press on "Export video" moved focus to "Cancel" as the progress showed; ${edited}; the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, each once, in turn and nothing else; the line under the button read the same; focus came back to "Export video"; no alert; Playwright received one download, ${name}, which loaded in a <video>: ${video.duration.toFixed(3)} s (the scene ${(EXPORT_HEARD_MS / 1000).toFixed(3)} s), ${video.width} by ${video.height}, the size it started with, its first frame's corner white, rgba(${video.corner.join(', ')})`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `WebM selected by the keyboard; a press on "Export video" moved focus to "Cancel" as the progress showed; ${edited}; the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, each once, in turn and nothing else; the line under the button read the same; focus came back to "Export video"; no refusal; Playwright received one download, ${name}, which loaded in a <video>: ${video.duration.toFixed(3)} s (the scene ${(EXPORT_HEARD_MS / 1000).toFixed(3)} s), ${video.width} by ${video.height}, the size it started with, its first frame's corner white, rgba(${video.corner.join(', ')})`);
       },
     },
     {
@@ -13644,25 +13650,26 @@ const PROJECT = {
       },
     },
     {
-      // 4.1.3 (CORE-08 stage 3, Codex round 1's blocker): an export's size notice and its "Video export cancelled" are
-      // heard although the author goes on editing. The status region holds each message 2 s and lets three routine ones
-      // wait, the oldest giving way (announce.ts), so a routine notice followed at once by four more is never heard. In
-      // the shell, the golden opened with its clock a fixed twenty minutes (LONG_MS), so the export runs until it is
-      // cancelled; Width typed over as an odd ODD.width, one undo step, so the size is rounded; WebM selected. Home, which
-      // says "Skipped to start", then at once a press on "Export video", and with "Cancel" shown Undo, Redo, Undo and
-      // Redo, each said: the size notice is said all the same, and is the line shown while the export runs. As it is
-      // said "Cancel" is pressed and the same four follow: "Video export cancelled" is said all the same. Each of the two
-      // is said once, the size first, and no alert shows. The unit tests of exporterLogic.ts hold the exact queue; this
-      // holds the page's.
+      // 4.1.3 (CORE-08 stage 3, Codex round 1's blocker and the review of its mend): what an export tells is heard although
+      // the author goes on editing. The status region holds each message 2 s and lets three routine ones wait, the
+      // oldest giving way (announce.ts), so a routine notice followed at once by four more is never heard. In the shell,
+      // the golden opened at 1920 by 1080, its clock a fixed twenty minutes (LONG_MS), so an export runs until it is
+      // cancelled (a quarter of that size each way is half made in twenty seconds); Width typed over as an odd ODD.width, one undo step, so the size is rounded; WebM selected. Home, which says "Skipped to
+      // start", then at once Enter on "Export video", and with "Cancel" shown Undo, Redo, Undo and Redo, each said: the
+      // start and the size notice are said all the same, and the notice is the line shown while the export runs. As it is
+      // said "Cancel" is pressed, Enter on "Export video" starts another at once, and the same four follow: "Video export
+      // cancelled" is said, and after it the second start, so the last heard of exports is never a cancel while one runs.
+      // Of exports the region says the start, the size, the cancel, the start and the size, each once, in that order and,
+      // the progress apart, nothing else, and no refusal shows. exporterHeard.test.ts walks the exact queue; this holds the page's.
       name: 'export-notices-past-edits',
       method: 'j-forms',
       rows: ['4.1.3'],
       run: async ({ page, open, record }) => {
         const wrong = [];
         await open('shell');
-        if (!(await openForExport(page, { fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
-        const ODD = { width: EXPORT_SIZE.width + 1, height: EXPORT_SIZE.height };
-        const size = EXPORT_SAYS.rounded(ODD, EXPORT_SIZE);
+        const EVEN = { width: 1920, height: 1080 }, ODD = { width: 1921, height: 1080 };
+        if (!(await openForExport(page, { ...EVEN, fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
+        const size = EXPORT_SAYS.rounded(ODD, EVEN);
         await typeOver(page, 'export-width', String(ODD.width));
         await page.keyboard.press('Enter');
         if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM"');
@@ -13678,27 +13685,30 @@ const PROJECT = {
         if (line !== size) wrong.push(`the line shown while the export runs reads ${JSON.stringify(line)}, not the size notice`);
         await page.locator(EXPORT_CANCEL).click();
         if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
+        await page.locator(EXPORT_VIDEO).focus();
+        await page.keyboard.press('Enter');
+        if (!(await exportRunning(page))) wrong.push('Enter on "Export video" straight after the cancel started no export');
         await edits();
-        if (!(await heardAt(heard, EXPORT_SAYS.cancelled))) wrong.push(`the status region never said "${EXPORT_SAYS.cancelled}"`);
-        await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 12000 }).catch(() => wrong.push('the status region was never quiet again'));
+        await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
+        if (!(await page.locator(EXPORT_CANCEL).isVisible())) wrong.push('the second export had ended before the status region was quiet');
         const texts = await heard();
-        for (const words of [size, EXPORT_SAYS.cancelled]) {
-          const times = texts.filter((t) => t === words).length;
-          if (times > 1) wrong.push(`${JSON.stringify(words)} was said ${times} times, not once`);
-        }
-        if (texts.includes(EXPORT_SAYS.cancelled) && texts.indexOf(size) > texts.indexOf(EXPORT_SAYS.cancelled)) wrong.push('the cancel was said before the size');
+        const start = EXPORT_SAYS.started('WebM');
+        const want = [start, size, EXPORT_SAYS.cancelled, start, size];
+        const said = texts.filter((t) => want.includes(t) || (/export/i.test(t) && !t.startsWith('Exporting ')));
+        if (JSON.stringify(said) !== JSON.stringify(want)) wrong.push(`of exports the status region said ${JSON.stringify(said)}, not ${JSON.stringify(want)}`);
         if (!texts.includes('Undo') || !texts.includes('Redo')) wrong.push(`the edits were not said: ${JSON.stringify(texts)}`);
-        if (await exportAlert(page).count()) wrong.push('an alert showed');
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `with "Skipped to start" showing and Undo, Redo, Undo and Redo straight after each, ${JSON.stringify(size)} and then "${EXPORT_SAYS.cancelled}" were each said once; the status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
+        if (await exportRefusal(page).count()) wrong.push('a refusal showed');
+        await page.locator(EXPORT_CANCEL).click({ timeout: 2000 }).catch(() => undefined); // the second let go
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `with "Skipped to start" showing, and Undo, Redo, Undo and Redo straight after each start, the start, the size, the cancel, the second start and its size were each said once and in that order, the second export still running; the status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
       },
     },
     {
       // 3.3.1, 3.3.3 and 4.1.3 (CORE-08 stage 3): nothing to export is refused in words. In the shell (a new page's empty
-      // route: Play is off), a press on "Export video" shows one alert inside Export video, its title "Video not
+      // route: Play is off), a press on "Export video" shows one notice inside Export video, its title "Video not
       // exported" and the exporter's words: what is wrong, "There is nothing to export yet." (3.3.1), and what to do,
       // "Add at least two points to a route, or open a project, then export." (3.3.3). Nothing started: no progress
-      // and no "Cancel", nothing said in the status region (the alert is heard as an alert, not said twice), no download,
-      // Play still off, focus kept on "Export video" (4.1.3: the refusal is heard with no move of focus). Its "Close"
+      // and no "Cancel", no download; the status region says the title and the words once (the notice is no live region,
+      // so it is not said twice); Play still off, focus kept on "Export video" (4.1.3: the refusal is heard with no move of focus). Its "Close"
       // takes it away and puts focus on "Export video"; a press again refuses again.
       name: 'export-refused-nothing-to-play',
       method: 'j-forms',
@@ -13709,33 +13719,38 @@ const PROJECT = {
         const heard = await hear(page);
         const wrong = [];
         await page.locator(EXPORT_VIDEO).click();
-        await exportAlert(page).first().waitFor({ timeout: 5000 }).catch(() => undefined);
-        const count = await exportAlert(page).count();
-        const words = ((await exportAlert(page).first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
-        const title = ((await exportAlert(page).first().locator('.cds--inline-notification__title').textContent({ timeout: 2000 }).catch(() => '')) ?? '').trim();
-        if (count !== 1) wrong.push(`${count} alert(s) in Export video, not one`);
-        if (title !== EXPORT_SAYS.title) wrong.push(`the alert's title is ${JSON.stringify(title)}, not "${EXPORT_SAYS.title}"`);
-        if (!words.includes(EXPORT_SAYS.nothing)) wrong.push(`the alert does not hold the exporter's words whole: ${JSON.stringify(words)}`);
+        await exportRefusal(page).first().waitFor({ timeout: 5000 }).catch(() => undefined);
+        const count = await exportRefusal(page).count();
+        const words = ((await exportRefusal(page).first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
+        const title = ((await exportRefusal(page).first().locator('.cds--inline-notification__title').textContent({ timeout: 2000 }).catch(() => '')) ?? '').trim();
+        if (count !== 1) wrong.push(`${count} refusal notice(s) in Export video, not one`);
+        if (title !== EXPORT_SAYS.title) wrong.push(`the notice's title is ${JSON.stringify(title)}, not "${EXPORT_SAYS.title}"`);
+        if (!words.includes(EXPORT_SAYS.nothing)) wrong.push(`the notice does not hold the exporter's words whole: ${JSON.stringify(words)}`);
         const identified = [
-          title !== EXPORT_SAYS.title && `the alert's title is ${JSON.stringify(title)}`,
-          !words.includes(EXPORT_SAYS.nothingCause) && `the alert does not say what is wrong in text ("${EXPORT_SAYS.nothingCause}"): ${JSON.stringify(words)}`,
+          title !== EXPORT_SAYS.title && `the notice's title is ${JSON.stringify(title)}`,
+          !words.includes(EXPORT_SAYS.nothingCause) && `the notice does not say what is wrong in text ("${EXPORT_SAYS.nothingCause}"): ${JSON.stringify(words)}`,
         ].filter(Boolean);
-        record('3.3.1', !identified.length, identified.length ? identified.join('; ') : `the error identified and described in text: the alert's title "${EXPORT_SAYS.title}" and its words "${EXPORT_SAYS.nothingCause}"`);
+        record('3.3.1', !identified.length, identified.length ? identified.join('; ') : `the error identified and described in text: the notice's title "${EXPORT_SAYS.title}" and its words "${EXPORT_SAYS.nothingCause}"`);
         const suggested = words.includes(EXPORT_SAYS.nothingChoice);
-        record('3.3.3', suggested, suggested ? `the alert suggests the correction: "${EXPORT_SAYS.nothingChoice}"` : `the alert suggests no correction ("${EXPORT_SAYS.nothingChoice}" not in ${JSON.stringify(words)})`);
+        record('3.3.3', suggested, suggested ? `the notice suggests the correction: "${EXPORT_SAYS.nothingChoice}"` : `the notice suggests no correction ("${EXPORT_SAYS.nothingChoice}" not in ${JSON.stringify(words)})`);
         if (await page.locator(EXPORT_RUNNING).count()) wrong.push('a progress showed: an export started');
         if (!(await focusOn(page, EXPORT_VIDEO))) wrong.push('focus left "Export video"');
         if (!(await page.locator(PLAY).isDisabled())) wrong.push('Play was enabled');
+        const live = await exportRefusal(page).first().evaluate((e, sel) => e.matches(sel) || e.querySelector(sel) !== null, LIVE).catch(() => null);
+        if (live !== false) wrong.push('the notice is, or holds, a live region, so it would be said twice');
         await page.waitForTimeout(1000);
-        if ((await heard()).length) wrong.push(`the status region said ${JSON.stringify(await heard())}`);
-        await exportAlert(page).getByRole('button', { name: 'Close' }).click();
-        if (await exportAlert(page).count()) wrong.push('Close left the alert');
+        const told = [EXPORT_SAYS.refused(EXPORT_SAYS.nothing)];
+        if (JSON.stringify(await heard()) !== JSON.stringify(told)) wrong.push(`the status region said ${JSON.stringify(await heard())}, not ${JSON.stringify(told)}`);
+        await exportRefusal(page).getByRole('button', { name: 'Close' }).click();
+        if (await exportRefusal(page).count()) wrong.push('Close left the refusal');
         if (!(await focusOn(page, EXPORT_VIDEO))) wrong.push('Close did not put focus on "Export video"');
+        if (!(await quiet(page))) wrong.push('the status region was not quiet again after the refusal');
         await page.locator(EXPORT_VIDEO).click();
-        const again = await exportAlert(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
-        if (!again) wrong.push('a press again showed no alert');
+        const again = await exportRefusal(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false);
+        if (!again) wrong.push('a press again showed no refusal');
+        if (!(await heardAt(async () => (await heard()).slice(1), told[0], 3000))) wrong.push('a press again was refused but not said again');
         if (downloads.length) wrong.push(`${downloads.length} download(s) started`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `one alert inside Export video, "${EXPORT_SAYS.title}" and the exporter's words whole, heard with focus kept on "Export video"; nothing started, said, or downloaded, Play still off; Close took it away and put focus on "Export video"; a press again was refused again`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `one notice inside Export video, "${EXPORT_SAYS.title}" and the exporter's words whole, no live region, said once by the status region with focus kept on "Export video"; nothing started or downloaded, Play still off; Close took it away and put focus on "Export video"; a press again was refused and said again`);
       },
     },
     {

@@ -25,6 +25,50 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-08 — Stage 3, the mend's review: every start, end and refusal of an export is heard, in order
+**Decision:** The exporter tells each start, second press, cancel, end and
+refusal through the announcement queue as essential, each in the place it
+happened, and a refusal's notice is no longer an alert, because the last thing
+heard of exports must never contradict what the exporter is doing (WCAG 4.1.3,
+an AA failure, which blocks).
+**Rationale:** The review of the mend below found one blocker: after a cancel
+and a start straight after it, three edits pushed "Starting..." out unheard, so
+"Video export cancelled" was the last thing said while an export ran. The entry
+below kept the start routine as confirming the author's own press; that reason
+is withdrawn. The review's mend, the start essential under a key of its own, is
+taken, but a walk of the exporter's every step from every state, on the real
+exporter and queue, showed it does not close the class. Four faults were left:
+a refusal, an alert, was heard at once, so its own export's "Starting..." could
+follow it with nothing running; so could an older cancel or end; a start within
+2 s of a refused one merged into the "Starting..." still showing and was never
+said; and two videos finished within one second share a name, so the second's
+end merged into the first's and "Starting..." came last. One rule mends all
+five: every such message takes back its own words still waiting, then joins the
+end of the queue. That needs the refusals in the same queue, as
+`UI-STANDARDS.md` asks of important status changes and as autosave's notice
+already is (`recovery/Notice.tsx`, point 4). `exporterHeard.test.ts` walks
+247,584 cases: every sequence of up to four steps with none, one or four edits
+after each, and of five and six with the same edits after each, over four paces,
+with the region quiet or a message showing. It finds no fault; the last news is
+heard within 16 s of its happening, 14 s for one export alone, and an older
+ending in other words still unheard would add 2 s. The journey
+export-notices-past-edits now starts again straight after its cancel, and was
+red before the mend with both starts lost. Digest rules applied: the app
+opinion's Level ("an AA failure blocks"); Nielsen 1 and 9; house conventions.
+What the entry below decided is kept and widened: a cancel and a rounded size
+stay essential, and CORE-08.A21 stands as given there.
+**Assumption:** CORE-08.A22 — a refused export is said in its turn, politely, a
+few seconds late at most, and no longer at once as an alert; its notice looks
+the same and shows at once — undo: `role="alert"` on the notice in
+`ExportVideo.tsx` for `NO_ROLE`, and no `tell` in `refuse`, which brings the
+first three faults back
+**Assumption:** CORE-08.A23 — the same news told again before it was heard is
+said once, in the later place, so someone who starts and cancels quickly hears
+the last start and cancel, not every one — undo: drop `takeBack(key)` from
+`tell` and let the queue keep each, which makes the wait grow with every press
+**Supersedes:** 2026-12-22 — CORE-08 — Stage 3, Codex round 1: a cancel and a rounded size are always heard
+**Deferred:** none
+
 ## 2026-12-22 — CORE-08 — Stage 3, Codex round 1: a cancel and a rounded size are always heard
 **Decision:** "Video export cancelled" and the notice that a video's size was
 rounded are marked essential in the announcement queue, as the export's end is,

@@ -22,11 +22,13 @@
 //    clear the selection, keydown.ts). Unlike v3's, it is not a listener on the whole page in the capture phase, which
 //    would take Escape from a dialog, a menu or a drag while a video is made.
 // 5. A refusal: Carbon's InlineNotification (`export-video__notice`, drawn as Open's notice is: its Close's ring and
-//    its look with colours forced, exportVideoLook.css), kind "error", `role="alert"` (so it is heard: the exporter does not say
-//    it as well), its title "Video not exported", its words the exporter's as held, one close button "Close" that puts
-//    focus on "Export video" and puts the exporter at rest; Carbon's own closing is refused, so what shows is always
-//    the exporter's state. A done or cancelled ending is one line of text (`export-outcome`), with the rounding's
-//    words when the size was rounded; it is said through the queue, so the line is not a live region.
+//    its look with colours forced, exportVideoLook.css), kind "error", its title "Video not exported", its words the
+//    exporter's as held, one close button "Close" that puts focus on "Export video" and puts the exporter at rest;
+//    Carbon's own closing is refused, so what shows is always the exporter's state. A done or cancelled ending is one
+//    line of text (`export-outcome`), with the rounding's words when the size was rounded. Neither is a live region:
+//    the exporter says every ending through the queue, in the order it happened (its point 11), and an alert would be
+//    heard ahead of that order and say it twice. Carbon gives the notice a live role unless it is handed null
+//    (recovery/Notice.tsx point 4).
 // 6. Drawn from the exporter's state by `useSyncExternalStore`, with the same `read` for the server's render, so Node
 //    draws it; every word is in `EXPORTER_WORDS`.
 import { Button, InlineNotification, ProgressBar, Select, SelectItem } from '@carbon/react';
@@ -43,6 +45,9 @@ export interface ExportVideoProps {
   /** The page's one exporter, made by the session. */
   readonly exporter: Pick<Exporter, 'read' | 'subscribe' | 'choose' | 'start' | 'cancel' | 'dismiss'>;
 }
+
+/** No role at all (point 5): Carbon's default, "status", applies only to undefined, and React writes no null. */
+const NO_ROLE: { readonly [attribute: string]: null } = { role: null };
 
 const isFormat = (value: unknown): value is VideoFormat => value === 'mp4' || value === 'webm';
 
@@ -123,9 +128,9 @@ export function ExportVideo({ exporter }: ExportVideoProps) {
       ) : null}
       {status.kind === 'refused' ? (
         <InlineNotification
+          {...NO_ROLE}
           className="export-video__notice"
           kind="error"
-          role="alert"
           title={EXPORTER_WORDS.refusedTitle}
           subtitle={status.words}
           aria-label={EXPORTER_WORDS.close}

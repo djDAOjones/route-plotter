@@ -6,13 +6,15 @@
 //
 // Its claim (one exporter made once a session, `createExporter`):
 // 1. `start(format)` with nothing to play (`canPlay()` false: the one rule the Play button asks) starts nothing: the
-//    job is not called, and the state is a refusal in words that say what to do (`EXPORTER_WORDS.nothingToPlay`).
+//    job is not called, and the state is a refusal in words that say what to do (`EXPORTER_WORDS.nothingToPlay`), said
+//    as point 8's are.
 // 2. A start while an export runs starts nothing and changes nothing of the one running: v3's
 //    videoExportConcurrency (a double click, a second press). It is said, as v3 said it
-//    (`EXPORTER_WORDS.alreadyRunning`), marked essential, and the state stays the running export's.
+//    (`EXPORTER_WORDS.alreadyRunning`), and the state stays the running export's.
 // 3. Otherwise the job is run once, with its own AbortController, on the store handed in (the job reads it once, so
 //    the author goes on editing: nothing here is modal, and the store is never locked). The start is said
-//    (`EXPORTER_WORDS.started`) and the state is `running`, its percent 0.
+//    (`EXPORTER_WORDS.started`) and the state is `running`, its percent 0. A start still waiting to be said, of an
+//    export that has ended since, gives way to it, whichever its format.
 // 4. Progress: the state's percent is the job's last told; the line "Exporting <format> <mark>%" is said politely at
 //    25, 50 and 75 (v3's VIDEO_EXPORT.SPOKEN_PROGRESS), each at most once, a jump said at the highest mark passed, as
 //    v3's exporting.js did. Each is said under the export's own key, and what of it still waits is withdrawn (when a
@@ -20,28 +22,36 @@
 // 5. A size rounded down to even (the job's `onRounded`) is said, marked essential, and its words are held with the
 //    running export and shown with its end. The author did not ask for the change, and edits said straight after it
 //    would push a routine message out of the queue unheard (WCAG 4.1.3). It is said under a key of its own, so a
-//    refusal takes back a notice still waiting: with no video made, "The video is..." heard after the refusal's alert
-//    would be untrue. A copy another export's notice merged into stays (announce.ts).
+//    refusal takes back a notice still waiting: no video of that size was made. A copy another export's notice merged
+//    into stays (announce.ts).
 // 6. `cancel()` aborts the export running (and does nothing otherwise); its answer `cancelled` is said
-//    ("Video export cancelled", v3's), marked essential for point 5's reason, and held. A job's failure stands though
-//    Cancel came after it (exportJob.ts, point 7). An earlier "cancelled" still waiting is withdrawn first: the queue
-//    would merge this one into it, ahead of this export's "Starting...", which would then be the last thing heard with
-//    nothing running. So one export's messages are heard in the order they happened: start, size, progress, end.
+//    ("Video export cancelled", v3's), and held. A job's failure stands though Cancel came after it (exportJob.ts,
+//    point 7).
 // 7. `done`: the bytes are handed to `download` once, with the file's type and v3's name
 //    (`route-animation-<ISO time, : and . as ->`, its first 19 characters, then `.mp4` or `.webm`;
-//    v3/src/services/VideoExporter.js:526); the end is said with the name, marked essential, and held: the
-//    author edits while a video is made, and edits said straight after the end would push a routine message out of the
-//    queue unheard (WCAG 4.1.3). A download that throws is a refusal in words.
+//    v3/src/services/VideoExporter.js:526); the end is said with the name, and held. A download that throws is a
+//    refusal in words.
 // 8. `failed`: a refusal in words, always with a way out (Nielsen 9): the job's own refusals (`ExportRefusal`: the
 //    probe's `VIDEO_WORDS`, the job's `EXPORT_WORDS`) are shown as they are, each already saying what to do; any other
-//    error is shown inside `EXPORTER_WORDS.failed`, which adds one. A refusal is not said through the queue: the page
-//    shows it as an alert, which is heard (as Open's refusal is, Open.tsx point 6).
+//    error is shown inside `EXPORTER_WORDS.failed`, which adds one. A refusal is said through the queue, its title
+//    and its words (`EXPORTER_WORDS.refused`), and the page's notice of it is no live region (ExportVideo.tsx point 5).
+//    As an alert it was heard at once, ahead of what still waited: an older "Video export cancelled", or this export's
+//    own "Starting...", was then the last thing heard.
 // 9. A frame's reports (a module that drew nothing) are gathered, each different line once, and handed to `report`
 //    once the export ends, however it ends, as one error (the page's `reportError`, as the preview's are); the video
 //    goes on meanwhile.
 // 10. Only the export running may change the state: anything its job tells after it has ended is dropped. The state is
 //    one frozen object until something changes; each listener is called in its own `try`, as the opener's are.
-// 11. Held for stage 4: v3's dialog offering a smaller MP4 or a WebM when H.264 cannot take the size
+// 11. So the last thing heard of exports never contradicts what the exporter is doing (WCAG 4.1.3). Each start, second
+//    press, cancel, end and refusal is told by `tell`: polite and essential, so edits said after it cannot push it out
+//    of the queue unheard, and after its own words still waiting are taken back, so it is heard in the place it
+//    happened. Left to the queue it would merge into them, ahead of what came between: "Starting..." last with nothing
+//    running, or "Video export cancelled" last with an export running. News told again before it was heard is
+//    therefore heard once, the later telling, and what waits stays short however fast the author presses. Once it
+//    is told, a message waits at most 2 s for the one showing and 2 s for each ahead of it: 14 s for one export's end
+//    with all it can have ahead (three edits, its start, its size and a second press), and 2 s more for an older
+//    ending in other words still unheard. exporterHeard.test.ts walks every way from each state to the next.
+// 12. Held for stage 4: v3's dialog offering a smaller MP4 or a WebM when H.264 cannot take the size
 //    (v3/src/controllers/UIController.js:1100-1160, 720-760). An MP4 refused for its size is refused in the probe's
 //    own words (`VIDEO_WORDS.noEncoder`), which say to choose a smaller size or the other format.
 import type { VideoFormat } from '../../adapters/video/codecs';
@@ -55,6 +65,9 @@ export const FORMAT_LABELS: Readonly<Record<VideoFormat, string>> = Object.freez
 /** v3's VIDEO_EXPORT.SPOKEN_PROGRESS: the percents at which an export's progress is said. */
 const SPOKEN_PROGRESS = [25, 50, 75] as const;
 
+/** What a refusal's title says, and the first words said of it. */
+const REFUSED_TITLE = 'Video not exported';
+
 /** Every word of Export video: the exporter's and its control's (ExportVideo.tsx). */
 export const EXPORTER_WORDS = Object.freeze({
   /** The Format choice's legend. */
@@ -63,7 +76,7 @@ export const EXPORTER_WORDS = Object.freeze({
   button: 'Export video',
   /** The button that stops an export running. */
   cancel: 'Cancel',
-  /** Said, and the state's refusal, when there is nothing to play (point 1). */
+  /** The state's refusal when there is nothing to play (point 1). */
   nothingToPlay: 'There is nothing to export yet. Add at least two points to a route, or open a project, then export.',
   /** Said when a second export is asked for while one runs: v3's words (point 2). */
   alreadyRunning: 'A video export is already running.',
@@ -76,7 +89,9 @@ export const EXPORTER_WORDS = Object.freeze({
   /** Said and shown on Cancel: v3's words. */
   cancelled: 'Video export cancelled',
   /** A refusal's title. */
-  refusedTitle: 'Video not exported',
+  refusedTitle: REFUSED_TITLE,
+  /** Said when an export is refused or fails: the refusal's title and its words, as the page shows them (point 8). */
+  refused: (words: string) => `${REFUSED_TITLE}. ${words}`,
   /** The words for an error not the job's own (point 8): what it was, and a way out. */
   failed: (what: string) =>
     `The video could not be made (${what}). Export again; if it fails again, choose the other format or a ` +
@@ -105,7 +120,7 @@ interface ExporterState {
   readonly status: ExportStatus;
 }
 
-/** Export video's rule (the claim's points 1 to 10). */
+/** Export video's rule (the claim's points 1 to 11). */
 export interface Exporter {
   read(): ExporterState;
   /** Calls `listener` when the state changes; gives back the call that stops it. */
@@ -125,7 +140,7 @@ export interface ExporterOptions {
   /** The store the job reads once, at its start. */
   readonly store: ExportRequest['store'];
   readonly announce: Announce;
-  /** The queue's withdrawal of what still waits under a key (point 4); without it, nothing is withdrawn. */
+  /** The queue's withdrawal of what still waits under a key (points 4, 5 and 11); without it, nothing is withdrawn. */
   readonly withdraw?: (key: unknown) => void;
   /** Whether the scene has anything to play: the session's `canPlay`. */
   readonly canPlay: () => boolean;
@@ -158,8 +173,8 @@ function whatOf(error: unknown): string {
 const reportLine = ({ routeId, featureId, reason }: FrameReport): string =>
   `${featureId}${routeId === null ? '' : ` (route ${routeId})`}: ${reason}`;
 
-/** The key "Video export cancelled" is said under (point 6). */
-const CANCELLED = Symbol('an export’s cancel');
+/** The key every export's start is said under, whichever its format (point 3). */
+const STARTED = Symbol('an export’s start');
 
 const IDLE: ExportStatus = Object.freeze({ kind: 'idle' });
 
@@ -202,13 +217,20 @@ export function createExporter({
     }
   };
 
+  /** Says what has happened to an export, in its place and never lost (point 11); its own words are its key. */
+  const tell = (words: string, key: unknown = words): void => {
+    takeBack(key);
+    say(words, 'polite', { essential: true, key });
+  };
+
   const refuse = (words: string): void => {
     hold({ status: Object.freeze({ kind: 'refused', words }) });
+    tell(EXPORTER_WORDS.refused(words));
   };
 
   const start = async (asked: VideoFormat = state.format): Promise<void> => {
     if (running !== null) {
-      say(EXPORTER_WORDS.alreadyRunning, 'polite', { essential: true });
+      tell(EXPORTER_WORDS.alreadyRunning);
       return;
     }
     if (!canPlay()) {
@@ -228,7 +250,7 @@ export function createExporter({
       Object.freeze({ kind: 'running' as const, format: asked, percent, rounded });
 
     hold({ format: asked, status: runningAt(0) });
-    say(EXPORTER_WORDS.started(label));
+    tell(EXPORTER_WORDS.started(label), STARTED);
 
     const onProgress = (percent: number): void => {
       if (!current()) return;
@@ -274,8 +296,7 @@ export function createExporter({
 
     if (answer.kind === 'cancelled') {
       hold({ status: Object.freeze({ kind: 'cancelled', words: EXPORTER_WORDS.cancelled }) });
-      takeBack(CANCELLED);
-      say(EXPORTER_WORDS.cancelled, 'polite', { essential: true, key: CANCELLED });
+      tell(EXPORTER_WORDS.cancelled);
       return;
     }
     if (answer.kind === 'failed') {
@@ -294,7 +315,7 @@ export function createExporter({
     }
     const words = EXPORTER_WORDS.done(name);
     hold({ status: Object.freeze({ kind: 'done', name, words, rounded: answer.rounded?.words ?? null }) });
-    say(words, 'polite', { essential: true });
+    tell(words);
   };
 
   return Object.freeze({

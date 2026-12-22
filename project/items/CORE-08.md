@@ -229,3 +229,25 @@ drawn and encoded at 1920 by 1080.
   recorded “every export” claim"; "new lines exceed the adopted code and Markdown
   length limits"; "the new “page’s one download” statement overlooks Save
   project’s download fallback".
+- 2026-12-22 — The review of that mend found the export's start could still go
+  unheard after a cancel. Mended with its whole class (the decision entry
+  "every start, end and refusal of an export is heard, in order", CORE-08.A22
+  and A23). The exporter's states are at rest (nothing yet, done, cancelled,
+  refused) and running; at rest it starts or is refused with nothing to play;
+  running, it is cancelled, finishes, fails, cannot download, or is asked for
+  again and goes on. Every message, and how it is told:
+
+  | Message | How it is told |
+  |---|---|
+  | "Starting <format> video export. ..." | essential, in its place |
+  | "A video export is already running." | essential, in its place |
+  | The size was rounded | essential; taken back if its export is refused (A21) |
+  | "Exporting <format> 25%", 50, 75 | routine; withdrawn at the end |
+  | "Video export cancelled" | essential, in its place |
+  | "Video export complete: <name> downloaded." | essential, in its place |
+  | "Video not exported. <what and what next>" | essential, in its place; no alert |
+
+  "In its place": its own words still waiting are taken back first, so it is
+  heard after everything that came before it. Of the limits above, a repeated
+  refusal is now said again (it left CORE-08.2), and the test line past 120
+  characters is gone (it left CORE-08.3).

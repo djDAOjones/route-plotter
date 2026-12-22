@@ -1,5 +1,6 @@
-// CORE-08 stage 3: Export video's rule (exporterLogic.ts, points 1 to 10), on a stand-in job the test drives by hand
-// (its progress, its rounding, its reports and its answer), a queue that records, and a download that records.
+// CORE-08 stage 3: Export video's rule (exporterLogic.ts, points 1 to 11), on a stand-in job the test drives by hand
+// (its progress, its rounding, its reports and its answer), a queue that records, and a download that records. Point 11
+// is walked whole in exporterHeard.test.ts; the faults it closed are here one by one, on the real queue.
 import { describe, expect, it, vi } from 'vitest';
 import { VIDEO_WORDS } from '../../adapters/video/codecs';
 import { createAnnouncementQueue, MAX_WAITING, type Priority } from '../kit/announce';
@@ -101,7 +102,7 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
     expect(EXPORTER_WORDS.nothingToPlay).toBe(
       'There is nothing to export yet. Add at least two points to a route, or open a project, then export.',
     );
-    expect(words()).toEqual([]); // the page's alert says it
+    expect(words()).toEqual([`Video not exported. ${EXPORTER_WORDS.nothingToPlay}`]); // the page's notice is not live
   });
 
   it('2. a second start while one runs (a double click) starts nothing and is said; the first goes on', async () => {
@@ -149,7 +150,9 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
 
     job.last().end(done('video/webm'));
     await started;
-    expect(withdrawn).toEqual([progress[0]?.key]); // what still waits of it is withdrawn before the end is said
+    // What still waits of it is withdrawn before the end is said; the start and the end each take back their own words.
+    expect(withdrawn).toEqual([said[0]?.key, progress[0]?.key, said.at(-1)?.key]);
+    expect(said.at(-1)?.words).toMatch(/^Video export complete: /);
   });
 
   it('5. a rounded size is said, held while running and shown with the end', async () => {
@@ -274,6 +277,71 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
     expect(heard.at(-1)).toBe(EXPORTER_WORDS.cancelled); // never “Starting…” last, with nothing running
   });
 
+  it('11. a start straight after a cancel is heard, after the cancel, however many edits follow it', async () => {
+    const { queue, heard, edit, drain, times } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    const first = exporter.start('mp4');
+    drain();
+    queue.announce('Point moved'); // an edit's words show as Cancel is pressed
+    exporter.cancel();
+    job.last().end({ kind: 'cancelled' });
+    await first;
+    void exporter.start('mp4');
+    edit();
+    drain();
+    expect(exporter.read().status.kind).toBe('running');
+    expect(times(EXPORTER_WORDS.started('MP4'))).toBe(2);
+    expect(times(EXPORTER_WORDS.cancelled)).toBe(1);
+    const cancelled = heard.indexOf(EXPORTER_WORDS.cancelled);
+    expect(heard.lastIndexOf(EXPORTER_WORDS.started('MP4'))).toBeGreaterThan(cancelled);
+  });
+
+  it('11. a refusal is heard after its own start and an older cancel, never before them', async () => {
+    const { queue, heard, drain } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    queue.announce('Route moved');
+    const answers: ExportAnswer[] = [
+      { kind: 'cancelled' }, { kind: 'failed', error: new ExportRefusal(EXPORT_WORDS.pictureFailed) },
+    ];
+    for (const answer of answers) {
+      const started = exporter.start('mp4');
+      job.last().end(answer);
+      await started;
+    }
+    drain();
+    expect(heard).toEqual([
+      'Route moved', EXPORTER_WORDS.cancelled, EXPORTER_WORDS.started('MP4'),
+      `Video not exported. ${EXPORT_WORDS.pictureFailed}`,
+    ]);
+  });
+
+  it('11. a start in the same words while the last one’s still show is heard, after the refusal between', async () => {
+    const { queue, heard, drain } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    const refused = exporter.start('mp4');
+    job.last().end({ kind: 'failed', error: new ExportRefusal(VIDEO_WORDS.noEncoder('MP4')) });
+    await refused;
+    void exporter.start('mp4');
+    drain();
+    const start = EXPORTER_WORDS.started('MP4');
+    expect(heard).toEqual([start, `Video not exported. ${VIDEO_WORDS.noEncoder('MP4')}`, start]);
+  });
+
+  it('11. two videos finished within a second share a name; the second’s end is still the last heard', async () => {
+    const { queue, heard, drain, times } = realQueue();
+    const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+    queue.announce('Route moved');
+    for (const format of ['mp4', 'mp4'] as const) {
+      const started = exporter.start(format);
+      job.last().end(done());
+      await started;
+    }
+    drain();
+    const end = EXPORTER_WORDS.done(fileName(AT, 'video/mp4'));
+    expect(heard.at(-1)).toBe(end);
+    expect(times(end)).toBe(1);
+  });
+
   it('8. a refusal takes back its own size notice still waiting, never one a finished video shares', async () => {
     const refused: ExportAnswer = { kind: 'failed', error: new ExportRefusal(VIDEO_WORDS.noEncoder('MP4')) };
     for (const finishedFirst of [false, true]) {
@@ -312,7 +380,8 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
       job.last().end({ kind: 'failed', error: new ExportRefusal(words) });
       await started;
       expect(exporter.read().status).toEqual({ kind: 'refused', words });
-      expect(said.map((each) => each.words)).not.toContain(words); // shown as an alert, not said twice
+      const told = said.map((each) => each.words).filter((each) => each.includes(words));
+      expect(told).toEqual([`Video not exported. ${words}`]); // in the queue, in its turn, once
     }
     const { exporter, job } = exporterOf();
     const started = exporter.start('webm');
