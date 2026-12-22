@@ -30,9 +30,11 @@
 // 3. A Playback action calls the editor's transport's function of the same name; Undo and Redo call the store's; Help
 //    (`?`) calls what the page hands in to open help, Open project what it hands in to open the file chooser, and
 //    Save project what it hands in to save. A refusal changes nothing (the store's and the transport's own rule) and
-//    still counts as taken: the key was the editor's. Before Open project or Save project runs, the page's
-//    `enterDraft` is called once (CORE-07 stage 2, Codex round 1's blocker 2): text typed in the focused number field
-//    is entered, as Enter would, so the file saved, or Open's question, meets the value shown (kit/draft.ts).
+//    still counts as taken: the key was the editor's. Before Save project runs, the page's `enterDraft` is
+//    called once (CORE-07 stage 2, Codex round 1's blocker 2): text typed in the focused number field is entered, as
+//    Enter would, so the file saved meets the value shown (kit/draft.ts). Open project calls it never: text typed and
+//    not entered is given up when another project is opened under the field, the owner's answer to FINDING-269,
+//    "Drop it on open (Recommended)", so Open asks only if the project was already unsaved.
 // 4. With single-key shortcuts off (D183, WCAG 2.2's 2.1.4), a key that is one printable character other than Space,
 //    matched by an entry that asks for no command key, is never taken: `j`, `k`, `l`, `,`, `.`, `<`, `>` and `?` do
 //    nothing (Help's own button, coming with its dialog, will not be held off), while Space, Home, End and the command
@@ -112,7 +114,7 @@ export interface KeyDispatch {
   readonly openProject: () => void;
   /** Saves the project to a new file: the session's saver, as "Save project" presses it, handed in by the page. */
   readonly saveProject: () => void;
-  /** Enters the focused number field's typed text (kit/draft.ts), before Open or Save project reads the store. */
+  /** Enters the focused number field's typed text (kit/draft.ts), before Save project reads the store; never Open. */
   readonly enterDraft: () => void;
   /**
    * Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or cleared the
@@ -175,10 +177,10 @@ function run(dispatch: KeyDispatch, action: ActionId | null): boolean {
   if (entry.group === 'Editing') return edit(entry.action, press.repeat && !entry.repeats, press.key);
   if (press.repeat && !entry.repeats) return true;
   if (entry.action === 'help') openHelp();
-  else if (entry.action === 'openProject' || entry.action === 'saveProject') {
+  else if (entry.action === 'openProject') openProject();
+  else if (entry.action === 'saveProject') {
     enterDraft();
-    if (entry.action === 'openProject') openProject();
-    else saveProject();
+    saveProject();
   }
   else if (entry.group === 'Playback') transport[entry.action]();
   else store[entry.action]();

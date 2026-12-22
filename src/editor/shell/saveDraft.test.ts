@@ -1,5 +1,7 @@
-// CORE-07 stage 2, Codex round 1's blocker 2: Save project's and Open project's chords, pressed inside a number field
-// with text typed and not entered, enter that text first (kit/draft.ts, dispatch.ts point 3). On the real field
+// CORE-07 stage 2, Codex round 1's blocker 2: Save project's chord, pressed inside a number field with text typed and
+// not entered, enters that text first (kit/draft.ts, dispatch.ts point 3); Open project's chord does not, the owner's
+// answer to FINDING-269, "Drop it on open (Recommended)": the text is given up as the other project opens under the
+// field, and Open asks only if the project was already unsaved. On the real field
 // (controls.ts), the real store, the real saver and opener and io's own Save and Open: the field holds the draft slot
 // as its view does at focus (SettingField.tsx), and the chord goes through the real dispatch. What focus does on the
 // page is tests/a11y/project.mjs's.
@@ -120,7 +122,7 @@ afterEach(() => {
   release();
 });
 
-describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save or Open reads the store', () => {
+describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save reads the store, never before Open', () => {
   it('Width 800 typed over 1920, Cmd+S pressed in the field: the file holds 800 and the field shows it', async () => {
     const { width, field, files, said, press, letGo } = page();
     release = letGo;
@@ -133,7 +135,7 @@ describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save or O
     expect(said).toEqual([SAVE_WORDS.saved]);
   });
 
-  it('Width 640 typed after that save, Cmd+O pressed in the field: Open asks before replacing; 640 stays', async () => {
+  it('Width 640 typed after that save, Cmd+O pressed in the field: nothing asked, the file opens, 640 dropped', async () => {
     const { store, width, field, files, asked, opener, press, letGo } = page();
     release = letGo;
     field.type('800');
@@ -142,9 +144,27 @@ describe('CORE-07 stage 2, Codex round 1: typed text is entered before Save or O
     if (saved === undefined) throw new Error('no file was downloaded');
     field.type('640');
     const file = { name: 'walk.zip', size: saved.byteLength, arrayBuffer: () => Promise.resolve(saved.slice().buffer) };
+    expect(await press('o', () => opener.openFile(file))).toEqual({ kind: 'opened' });
+    expect(asked).toEqual([]);
+    expect(width.read()).toBe(800);
+    expect(field.shown()).toEqual({ text: '800', typing: false, problem: null });
+    expect(store.changed()).toBe(false);
+  });
+
+  it('Width 700 entered after that save, 640 typed, Cmd+O in the field: Open asks (already unsaved); 640 not entered', async () => {
+    const { store, width, field, files, asked, opener, press, letGo } = page();
+    release = letGo;
+    field.type('800');
+    await press('s');
+    const [saved] = files;
+    if (saved === undefined) throw new Error('no file was downloaded');
+    field.type('700');
+    field.commit();
+    field.type('640');
+    const file = { name: 'walk.zip', size: saved.byteLength, arrayBuffer: () => Promise.resolve(saved.slice().buffer) };
     expect(await press('o', () => opener.openFile(file))).toEqual({ kind: 'cancelled' });
     expect(asked).toEqual(['walk.zip']);
-    expect(width.read()).toBe(640);
+    expect(width.read()).toBe(700);
     expect(store.changed()).toBe(true);
   });
 

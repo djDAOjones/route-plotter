@@ -87,3 +87,7 @@ Open question: None.
   stand-in Save window and on the page by `save-window-cancel-keeps-warning`,
   also with a stand-in; not yet with a real person's Save window in Chrome or
   Edge.
+- 2026-12-22 — The draft commit of Codex round 1's blocker 2 is Save's only:
+  Cmd or Ctrl+S in a number field saves what it shows, while Cmd or Ctrl+O
+  gives the typed text up, as the owner answered on FINDING-269, "Drop it on
+  open (Recommended)" (`dispatch.ts` point 3, `saveDraft.test.ts`).

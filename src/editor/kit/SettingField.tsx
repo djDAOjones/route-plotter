@@ -27,8 +27,9 @@
 // Codex round 1 of stage 5a: Reset to route gives up the field's typed text and its refusal (controls.ts, point 2),
 // and the field is drawn again at it.
 // CORE-07 stage 2, Codex round 1's blocker 2: while it has focus the field holds the kit's draft slot (draft.ts), so
-// Save project's and Open project's chords, pressed inside it, enter its typed text first, as Enter would, and focus
-// stays where it is; leaving the field, or the field going, lets the slot go.
+// Save project's chord, pressed inside it, enters its typed text first, as Enter would, and focus stays where it is;
+// Open project's chord does not (typed text is dropped on open, the owner's answer to FINDING-269); leaving the field,
+// or the field going, lets the slot go.
 import { TextInput } from '@carbon/react';
 import {
   createContext,

@@ -54,8 +54,10 @@ resolve. Cancel (an `AbortError`) makes and marks nothing and says "Save
 cancelled" (`SAVE_WORDS.cancelled`), as Open's "Open cancelled"; a failed
 write or close is a refusal in io's words with the next action, as a failed
 download is. The button and Cmd or Ctrl+S take the same path, the draft of
-Codex round 1's blocker 2 entered first. The dated name is now read at the
-press, before the file is made, on both paths. No new dependency; Save's own
+Codex round 1's blocker 2 entered first. That draft commit is Save's only:
+Cmd or Ctrl+O in a field gives the typed text up, as the owner answered on
+FINDING-269, "Drop it on open (Recommended)" (builder 318, check r3). The
+dated name is now read at the press, before the file is made, on both paths. No new dependency; Save's own
 files only. Tests: Node with a stand-in Save window (saved, marked only after
 the write, Cancel, a failed write, a failed window, no window, one save at a
 time), each seen red with its part of point 9 taken out; on the page the

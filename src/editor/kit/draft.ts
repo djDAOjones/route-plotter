@@ -1,8 +1,9 @@
 // CORE-07 stage 2, Codex round 1's blocker 2: the text typed in the focused number field and not yet entered, entered
-// by a command that reads the store from inside the field (Save project's and Open project's chords, which run there
-// and move no focus), so the file saved, or the question before an Open, meets the value the person sees. A number
-// field enters its text on Enter or on leaving it (SettingField.tsx); a chord does neither, so without this slot Save
-// wrote the value from before the typing and said "Project saved".
+// by Save project's chord, which runs inside the field and moves no focus, so the file saved meets the value the
+// person sees. A number field enters its text on Enter or on leaving it (SettingField.tsx); a chord does neither, so
+// without this slot Save wrote the value from before the typing and said "Project saved". Open project's chord never
+// enters it: the owner's answer to FINDING-269, "Drop it on open (Recommended)", gives the typed text up when another
+// project is opened under the field.
 //
 // Its claim:
 // 1. One slot, since a document has one focused element: the field holds it while it has focus (`holdDraft`, from its
@@ -12,7 +13,7 @@
 //    its refusal shown and said, as at Enter. With no holder it does nothing. Focus is not touched.
 // 3. A throw from the holder's entry is dropped: the command that asked goes on with the store as it stands.
 // No DOM and no React: the field's view holds it (SettingField.tsx), the dispatch calls it (dispatch.ts), and Node
-// proves both through the real field, store and saver (src/editor/shell/saveDraft.test.ts).
+// proves both through the real field, store, saver and opener (src/editor/shell/saveDraft.test.ts).
 
 /** The focused field's entry of its typed text, or null while no number field has focus. */
 let holder: (() => void) | null = null;

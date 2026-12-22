@@ -46,8 +46,9 @@
 // composition (Enter choosing the characters) with `isComposing` false and that code, the browsers' mark of a key the
 // input method is handling. The pointer and focus listeners are unchanged.
 //
-// CORE-07 stage 2, Codex round 1's blocker 2: the dispatch is handed the kit's `enterDraft` (kit/draft.ts), so Open
-// and Save project's chords, pressed in a number field, enter its typed text before the store is read; focus stays.
+// CORE-07 stage 2, Codex round 1's blocker 2: the dispatch is handed the kit's `enterDraft` (kit/draft.ts), so Save
+// project's chord, pressed in a number field, enters its typed text before the store is read; focus stays. Open
+// project's chord does not: typed text is dropped on open (the owner's answer to FINDING-269).
 //
 // Single-key shortcuts (D183, WCAG 2.2's 2.1.4) are read at each key from the session's switch, on to begin with and
 // held for the visit; Help shows and sets it.

@@ -667,19 +667,32 @@ describe('Save project’s chord (CORE-07 stage 2): as Open’s, so the browser�
   });
 });
 
-describe('typed text is entered before Open or Save project reads the store (CORE-07 stage 2, Codex round 1)', () => {
+describe('typed text is entered before Save project reads the store, never Open (CORE-07 stage 2, Codex round 1)', () => {
   const kinds: readonly FocusKind[] = ['button', 'link', 'menuitem', 'slider', 'other'];
 
-  it('point 3: each chord enters the focused field’s text once, just before it runs, wherever it is pressed', () => {
+  it('point 3: Save’s chord enters the focused field’s text once, just before it runs, wherever it is pressed', () => {
     for (const mac of PLATFORMS) {
-      for (const letter of ['o', 's']) {
-        for (const focus of kinds) {
-          for (const typing of [false, true]) {
-            const { ran, drafts, key } = rig();
-            expect(key(press(letter, command(mac)), { mac, place: { typing, dialogOpen: false, focus } })).toBe(true);
-            expect(ran).toEqual([letter === 'o' ? 'openProject' : 'saveProject']);
-            expect(drafts).toEqual([0]);
-          }
+      for (const focus of kinds) {
+        for (const typing of [false, true]) {
+          const { ran, drafts, key } = rig();
+          expect(key(press('s', command(mac)), { mac, place: { typing, dialogOpen: false, focus } })).toBe(true);
+          expect(ran).toEqual(['saveProject']);
+          expect(drafts).toEqual([0]);
+        }
+      }
+    }
+  });
+
+  // The owner's answer to FINDING-269, "Drop it on open (Recommended)": text typed and not entered is given up when
+  // another project is opened under the field, so Open's chord runs without entering it, wherever it is pressed.
+  it('point 3: Open’s chord runs and enters nothing, wherever it is pressed', () => {
+    for (const mac of PLATFORMS) {
+      for (const focus of kinds) {
+        for (const typing of [false, true]) {
+          const { ran, drafts, key } = rig();
+          expect(key(press('o', command(mac)), { mac, place: { typing, dialogOpen: false, focus } })).toBe(true);
+          expect(ran).toEqual(['openProject']);
+          expect(drafts).toEqual([]);
         }
       }
     }
