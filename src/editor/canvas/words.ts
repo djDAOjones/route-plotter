@@ -87,6 +87,8 @@ export function editWords(label: string, before: Current, after: Current): strin
       return 'Line hidden';
     case 'Show line':
       return 'Line shown';
+    case 'Choose image':
+      return 'Image chosen';
     default:
       return null;
   }

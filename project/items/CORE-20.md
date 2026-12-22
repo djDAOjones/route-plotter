@@ -1,0 +1,134 @@
+# CORE-20 — Choose image: start from your own map
+
+## Intent
+
+Until now a picture arrived only inside a project opened from a file, so an
+author could not start from their own map. This item adds one control, "Choose
+image", in the Background section above Show image: the chosen picture becomes
+the project's background as one undo step, is autosaved and recovered like any
+other step, and is refused in words, changing nothing, when it cannot be used.
+It comes straight after CORE-19 on the owner's answer by card of 17 Dec 2026,
+20:41 UTC, in "Questions walkthrough", word for word: "Yes, right after CORE-19
+(Recommended)", to a card that said "A small job adding a "Choose picture"
+control."
+
+## Acceptance criteria
+
+- [x] A command puts the chosen picture first in the project's pictures,
+  replacing the old background, as one undo step; a picture another field still
+  names (a head's or a marker's own) is kept; routes keep their places as
+  fractions of the picture; chosen while Show image is off, it is shown in the
+  same step. `d530f46`, command.test.ts "choosing the background picture
+  (CORE-20)", 5 tests.
+- [x] The control sits in the Background section above Show image, by keyboard
+  and pointer alike; it says "Loading <name>…" while it works, "Image chosen"
+  when done, and refuses in one alert in io's words whose Close puts focus back
+  on the button; a later choice or an opened project supersedes one under way.
+  `985fe30`, pictureLogic.test.ts (12); `ee2fcf3`, BackgroundSection.test.ts
+  (11); `d39bb83`, journeys choose-image-said-once,
+  choose-image-refusal-said and choose-image-close-returns-focus, states
+  choose-image-chosen and choose-image-refused.
+- [x] An empty project says, under the button, "No image yet: choose one to
+  draw your route on it."; the canvas is unchanged. `ee2fcf3`,
+  BackgroundSection.test.ts; `d39bb83`, journey choose-image-at-rest.
+- [x] Autosave and recovery keep a chosen picture, and Undo goes back to none:
+  a restored session opens with the chosen picture as its background, and
+  after Undo with none, no picture left in storage. `0db9e7d`,
+  pictureRecovery.test.ts (3); `d39bb83`, journey choose-image-undo-to-none.
+  A picture that would leave a project Save and autosave refuse (a 129th
+  picture, or project.json past 15 MB) is refused in words, nothing changed
+  (Codex round 1, finding 1): pictureLogic.test.ts, 2 tests.
+- [x] Undo's memory is bounded: unbounded, 150 steps each holding a distinct
+  16 MB picture could keep 2.4 GB; the pictures only the undo history holds are
+  now kept within 80 MB (twice a project's 40 MB total), the oldest steps
+  dropped past it. `c5dd344`, pictureHistory.test.ts (3). The bound holds
+  through Undo and Redo too, the steps farthest from the project held dropped
+  first (Codex round 1, finding 2): pictureHistory.test.ts, 2 more.
+- [x] Accessibility states and journeys for all of it, in
+  `tests/a11y/project.mjs` and `project/a11y/coverage.json`. `d39bb83`: two
+  states, six journeys, the shell's sequences and the scene panel's snapshot
+  brought up to date; narrowed runs 46 and 55 passed, 0 failed. A long file
+  name with no spaces wraps at 320 px in the busy line and the refusal (Codex
+  round 1, finding 3): state choose-image-refused with a 60-character name,
+  and a third state, choose-image-loading-long-name.
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## What to try
+
+1. Start with no project open. In the right column, under Settings, the
+   Background section now starts with a button, "Choose image", and under it
+   "No image yet: choose one to draw your route on it." This is the first time
+   you can start from your own map.
+2. Press "Choose image" (or Tab to it and press Enter) and pick a PNG, JPEG or
+   WebP of your map. "Loading <its name>…" shows while it is read; then the
+   map fills the preview, the line of help goes, and a screen reader hears
+   "Image chosen". Click on the map to draw a route over it.
+3. Press Undo (Cmd+Z): the map goes and the help line comes back. Redo brings
+   it back. Choose a second map: your route stays where it was, as a share of
+   the picture's width and height.
+4. Turn Show image off, then choose a picture: Show image turns on with it, and
+   one Undo takes back both.
+5. Choose a file that is not a picture (rename a .txt to .png): one red notice
+   says it could not use it and why, and nothing changes; Close puts you back
+   on "Choose image".
+6. Reload the page and Restore the session it offers: your map comes back as
+   the background, with your route on it.
+
+The word "Choose image" is CORE-20.A7, which you accepted on 21 Dec: "Choose
+image (Recommended)".
+
+## Now
+
+Updated: 2026-12-21
+
+Next step: the drive sends it to Codex for round 2, after round 1's three
+blocking findings were mended (sub-chat 310).
+
+Open question: none. The naming is answered: "Choose image (Recommended)",
+21 Dec (CORE-20.A7).
+
+## Context and sources
+
+- the lane's BRIEF-304-core-20-choose-image.md and its revision of 21 Dec
+- v3/src/app/backgroundLoading.js (`loadBackgroundFile`, lines 129 to 180)
+- src/editor/store/command.ts (`choosePicture`, `picturesKept`)
+- src/editor/store/store.ts (`HISTORY_PICTURE_BYTES`, `withinPictures`)
+- src/editor/shell/pictureLogic.ts (`createPictureChooser`)
+- src/features/background/editor/BackgroundSection.tsx (the control)
+- src/adapters/io/images.ts (`admitImages`, the one gate)
+- project/items/CORE-19.md
+
+## Notes
+
+- 2026-12-21 — Built by sub-chat 304 in two parts (the lane's
+  STATUS-304-core-20.md): part A the code and Node tests, part B the recovery
+  test, the accessibility declarations and this record. Every test was seen red
+  first; plants in the lane's PROBE-304/plants/.
+- 2026-12-21 — Where v3's assertions went (the architecture plan's §15, rule
+  1): showImage.test.js "an image chosen while hidden is shown, and Undo hides
+  it again, keeping the new image" to command.test.ts "turns Show image on in
+  the same step" and the journey choose-image-turns-show-image-on;
+  recoveryImages.test.js "an uploaded background comes back on reload" to
+  pictureRecovery.test.ts; the per-image and total limits stay with
+  `admitImages` (io's tests) and pictureLogic.test.ts; the bundled and example
+  backgrounds, and custom markers and heads (CORE-12.14), are not this item's.
+- 2026-12-21 — v3 also set the export's size to the picture's natural size. In
+  v4 the export's width and height are scene settings (D202, `frameShape`), so
+  Choose image leaves them alone; wish CORE-20.2 asks CORE-08 whether to follow
+  the picture. Dragging a picture onto the canvas, which v3 had, is wish
+  CORE-20.1.
+- 2026-12-21 — The page's journeys found Choose image's refusal drawing its
+  Close ring at 2.31:1 on the dark notice: frameLook.css drew the inverse ring
+  for `.frame__notice` only; it now names `.open-notice` too (`d39bb83`).
+- 2026-12-21 — Codex round 1 sent it back with three blocking findings, each
+  mended by sub-chat 310 with a test seen red first: (1) choosing a picture
+  could leave a project Save refuses; `choosePicture` now measures the project
+  it makes with Save's own measure (io's new written.ts, which save.ts uses)
+  and refuses it, `unsaveable`, in io's words; (2) Undo kept all six 16 MB
+  pictures for Redo, 96 MB; the bound is now recounted whenever steps move,
+  the farthest dropped first; (3) a long file name overflowed Choose image's
+  busy line and refusal at 320 px; frameLook.css's wrap rule now names their
+  class, `file-notice`. Its cheap named limits are mended (an Open ending a
+  refusal while its Close held focus now leaves focus on the button; long lines
+  wrapped); the rest are wishes CORE-20.3 and CORE-20.4.

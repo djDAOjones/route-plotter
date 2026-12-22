@@ -18,6 +18,7 @@
 import type { ReactNode } from 'react';
 import type { Scene } from '../../core/model/scene';
 import type { Setting } from '../kit/controls';
+import type { PictureChooser } from '../shell/pictureLogic';
 import { sceneSetting } from '../shell/settings';
 import type { Store } from '../store/store';
 
@@ -35,6 +36,22 @@ export interface Fitted {
   readonly export: SettingsOf<'export'>;
 }
 
+/** Something read and watched, never edited. */
+interface Watched<T> {
+  read(): T;
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * CORE-20: what a section is handed for the project's picture, never the store: the session's chooser
+ * (pictureLogic.ts), which Choose image hands a file and whose state it draws, and whether the project holds a picture
+ * now, so an empty project can say what to do first.
+ */
+export interface PictureControl {
+  readonly chooser: Pick<PictureChooser, 'read' | 'subscribe' | 'chooseFile' | 'dismiss'>;
+  readonly pictured: Watched<boolean>;
+}
+
 /** One section of the scene panel, as the editor's catalogue lists it. */
 export interface SceneSection {
   /** Its id on the page: its heading's id is made from it. */
@@ -43,8 +60,8 @@ export interface SceneSection {
   readonly title: string;
   /** The frame's slot it stands in: the Settings region, or the Export region. */
   readonly slot: 'panels' | 'exportPanel';
-  /** Its controls, drawn from the settings it is handed. */
-  readonly draw: (fitted: Fitted) => ReactNode;
+  /** Its controls, drawn from the settings it is handed and, for the background's, the picture's control (CORE-20). */
+  readonly draw: (fitted: Fitted, picture: PictureControl) => ReactNode;
 }
 
 /** Each store's count of Opens, read by every setting `withOpening` makes over it. */
@@ -95,6 +112,23 @@ export function withOpening<V>(store: Store, setting: Setting<V>): Setting<V> {
       };
     },
   };
+}
+
+const PICTURED = new WeakMap<Store, Watched<boolean>>();
+
+/**
+ * CORE-20: whether `store`'s project holds a picture (its first is the background), one for the store's life, so the
+ * control watching it subscribes to the same one at every draw.
+ */
+export function picturedOf(store: Store): Watched<boolean> {
+  const found = PICTURED.get(store);
+  if (found !== undefined) return found;
+  const pictured: Watched<boolean> = {
+    read: () => store.getState().project.images.length > 0,
+    subscribe: (listener) => store.subscribe(listener),
+  };
+  PICTURED.set(store, pictured);
+  return pictured;
 }
 
 const FITTED = new WeakMap<Store, Fitted>();

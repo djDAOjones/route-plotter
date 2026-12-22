@@ -24,7 +24,7 @@
 // built here", with its link to GitHub) is gone, nothing in its place, and the preview takes the height left.
 // CORE-12, stage 3: the scene panel (ScenePanel) in the frame's `panels` and `exportPanel` slots, drawing the sections
 // the editor's catalogue lists for each (EDITOR_SECTIONS): Background and Timing under Settings, Video export under
-// Export.
+// Export. CORE-20: each is handed the session's picture chooser, which Background's Choose image draws from.
 // CORE-12, stage 3 (FINDING-270's second point, the owner's "Announce it, as stage 1 does (Recommended)"): each scene
 // panel is handed the session's announcer, as the lists are, so a number field's refusal is said in the status region.
 // CORE-12, stage 4: the route panel (RoutePanel) above the scene's, in the `panels` slot, drawing Line and Lead
@@ -180,10 +180,19 @@ export function App() {
             sections={EDITOR_SECTIONS.scene}
             slot="panels"
             announce={pageSession().announce}
+            chooser={pageSession().picture}
           />
         </>
       }
-      exportPanel={<ScenePanel store={pageSession().store} sections={EDITOR_SECTIONS.scene} slot="exportPanel" announce={pageSession().announce} />}
+      exportPanel={
+        <ScenePanel
+          store={pageSession().store}
+          sections={EDITOR_SECTIONS.scene}
+          slot="exportPanel"
+          announce={pageSession().announce}
+          chooser={pageSession().picture}
+        />
+      }
       help={
         <Button
           id="help"

@@ -74,6 +74,14 @@ function runPort(value) {
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // CORE-07 stage 2: Save's notice of the preview, beside its button in the banner (io's words.ts, SAVE_NOTICE, its words).
 const SAVE_NOTICE = 'This is a preview of Route Plotter v4. A file saved in this preview may not open in a later preview.';
+// CORE-20: Choose image (src/features/background/editor/BackgroundSection.tsx, CHOOSE_IMAGE_WORDS), first in the
+// Background section: its button, its line of help while the project has no picture, its refusal's title, and the
+// step's words said through the status region (src/editor/canvas/words.ts).
+const CHOOSE_IMAGE = '#background-choose-image';
+const CHOOSE_IMAGE_HELP = '#background-choose-image-help';
+const CHOOSE_IMAGE_EMPTY = 'No image yet: choose one to draw your route on it.';
+const IMAGE_CHOSEN = 'Image chosen';
+const NOT_AN_IMAGE = 'This file is not a PNG, JPEG or WebP image. Choose an image saved as one of those. Nothing was changed.';
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
 // CORE-12 stage 1 (brief 259, decided by orchestrator 103): READING and FOCUS are sequences, read in turn. Each runs top
@@ -88,7 +96,8 @@ const READING = [
   // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
   // CORE-12 stage 4: the route panel's line, with no route selected, between the region's heading and its first
   // section.
-  ['Settings', 'Choose a route to see its line and lead', 'Background', 'Show image',
+  // CORE-20: Choose image's line of help, while the project has no picture, under the button, before Show image.
+  ['Settings', 'Choose a route to see its line and lead', 'Background', CHOOSE_IMAGE_EMPTY, 'Show image',
     'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length',
     'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second'],
 ];
@@ -99,7 +108,8 @@ const FOCUS = [
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
   // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
   // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
-  ['switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"', 'slider "Frames a second": "25"'],
+  // CORE-20: "Choose image" first in the Background section.
+  ['button "Choose image"', 'switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"', 'slider "Frames a second": "25"'],
 ];
 // Where each item of the sequences stands: within its sequence below the one before; a sequence's first item below the
 // whole sequence before or to the right of it. The problems, each naming the two items.
@@ -1114,6 +1124,78 @@ const hear = async (page) => {
   return async () => (await page.evaluate(() => window.__heard)).filter(Boolean);
 };
 const saysOpened = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, OPENED], { timeout: 6000 }).then(() => true, () => false);
+// CORE-20: presses "Choose image" (a real click, or `key` with focus on it) and chooses `file` in the chooser it opens,
+// as `choose` does for "Open project"; false when no chooser opened.
+const chooseImage = async (page, file, key) => {
+  await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
+  const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+  if (key) { await page.locator(CHOOSE_IMAGE).focus(); await page.keyboard.press(key); } else await page.locator(CHOOSE_IMAGE).click();
+  const c = await chooser;
+  if (c && file) await c.setFiles(file);
+  return c !== null;
+};
+// The picture the journeys choose: a plain PNG of 200 by 100 in the plain picture's blue (BLUE), made by the page.
+const PICTURE_NAME = 'map.png';
+const pictureFile = async (page) => ({ name: PICTURE_NAME, mimeType: 'image/png', buffer: await plainPng(page, 200, 100, '#3366cc') });
+// A text file under a picture's name: Choose image judges a file by what it holds (io's typeOf), so it is no image.
+const TEXT_AS_PNG = { name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('Not an image.\n') };
+// Its two parts, checked apart, as Open's are: what is wrong (3.3.1) and what to choose instead (3.3.3).
+const NOT_AN_IMAGE_CAUSE = 'This file is not a PNG, JPEG or WebP image.';
+const NOT_AN_IMAGE_CHOICE = 'Choose an image saved as one of those.';
+// Choose image's refusal: Carbon's notice in the Background section.
+const CHOOSE_NOTICE = 'section[aria-labelledby="background-heading"] .cds--inline-notification';
+// Choose image's busy line: Carbon's InlineLoading in the Background section, and its words.
+const CHOOSE_BUSY = 'section[aria-labelledby="background-heading"] .cds--inline-loading';
+// Codex round 1 of CORE-20, finding 3 (1.4.10, reflow): file names of 60 characters with no spaces, as refused-long-
+// name's (LONG_NAME), for Choose image's refusal and its busy line: each must wrap inside the page at 320 px.
+const LONG_TEXT_AS_PNG = { ...TEXT_AS_PNG, name: `${'b'.repeat(56)}.png` };
+const LONG_PICTURE_NAME = `${'c'.repeat(56)}.png`;
+// Holds every decode of a Blob of `size` bytes, so a picture of that size chosen stays "Loading <name>…"; the pack's
+// own decodes (its contrast and pixel reads, of other sizes) go on. Run in the page, after it has loaded.
+const HOLD_DECODE = (size) => {
+  const real = window.createImageBitmap.bind(window);
+  window.createImageBitmap = (source, ...rest) => (source instanceof Blob && source.size === size ? new Promise(() => undefined) : real(source, ...rest));
+};
+// Whether the canvas comes to show (`shown`) or not the picture's blue at its centre within `ms`: the picture drawn as
+// the background, centred in the frame (compose.ts), or not drawn.
+const pictureDrawn = (page, shown, ms = 4000) => page.waitForFunction(([sel, rgb, want]) => {
+  const c = document.querySelector(sel);
+  if (!c || !c.width || !c.height) return false;
+  const [r, g, b, a] = c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data;
+  return (a > 200 && Math.abs(r - rgb[0]) <= 24 && Math.abs(g - rgb[1]) <= 24 && Math.abs(b - rgb[2]) <= 24) === want;
+}, [CANVAS, BLUE, shown], { timeout: ms }).then(() => true, () => false);
+// Choose image as the page has it now: the button's name and kind, its aria-describedby, the line of help (shown, its
+// words, under the button), the file input's hiding, the busy line, and the switch "Show image".
+const chooseImageReads = (page) => page.evaluate(([b, h, sw]) => {
+  const button = document.querySelector(b), help = document.querySelector(h), input = button?.nextElementSibling;
+  const hb = help?.getBoundingClientRect(), bb = button?.getBoundingClientRect();
+  return {
+    named: button?.textContent.trim() ?? null,
+    primary: !!button?.classList.contains('cds--btn--primary'),
+    describedBy: button?.getAttribute('aria-describedby') ?? null,
+    help: help ? { words: help.textContent.trim(), shown: hb.width > 0 && hb.height > 0 && getComputedStyle(help).visibility !== 'hidden', under: hb.top >= bb.bottom - 1 } : null,
+    input: input?.matches('input[type=file]') ? { hidden: input.hidden, tabIndex: input.tabIndex, accept: input.accept } : null,
+    busy: document.querySelectorAll('section[aria-labelledby="background-heading"] .cds--inline-loading').length,
+    showImage: document.querySelector(sw)?.getAttribute('aria-checked') ?? null,
+  };
+}, [CHOOSE_IMAGE, CHOOSE_IMAGE_HELP, '#background-show-image']);
+// Records, from now on, every busy line the Background section shows (Carbon's InlineLoading): its words and the
+// politeness of the live region it is in; the getter gives them, each once.
+const watchBusy = async (page) => {
+  await page.evaluate(() => {
+    window.__busy = [];
+    const look = () => {
+      for (const e of document.querySelectorAll('section[aria-labelledby="background-heading"] .cds--inline-loading')) {
+        // Its words, Carbon's text part (its spinner's svg carries a title of its own, as Open's busy line's does).
+        const words = (e.querySelector('.cds--inline-loading__text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+        const seen = `${words} (aria-live ${e.closest('[aria-live]')?.getAttribute('aria-live') ?? 'none'})`;
+        if (!window.__busy.includes(seen)) window.__busy.push(seen);
+      }
+    };
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  return () => page.evaluate(() => window.__busy);
+};
 // The timeline's position at each of `n` frames: [the frame's time, aria-valuenow].
 const sample = (page, n) => page.evaluate(([sel, count]) => new Promise((resolve) => {
   const s = [], el = document.querySelector(sel);
@@ -1785,20 +1867,21 @@ const stopFocusComes = async (page, want) => {
 // M5 on the page (DESIGN-289, section 2): with Stop 2 of a new route chosen, Tab from the route panel's first stop,
 // "Colour"'s picked swatch, meets the route panel's ten and the stop panel's five, in reading order, and no Reset (the
 // stop holds no own value): fifteen, then the scene's "Show image"; Shift+Tab from Show image comes back through the
-// stop panel's five. Throws naming what it met.
+// stop panel's five. Throws naming what it met. CORE-20: the scene's first control is now "Choose image", before Show
+// image, so the walk ends there and Shift+Tab comes back from it.
 const ROUTE_STOPS = ['line-colour', 'line-width', 'line-dash', 'line-appearance', 'lead-visible', 'lead-head',
   'lead-head-colour', 'lead-timing', 'lead-speed', 'lead-starts-at'];
 const fifteenByKeys = async (page) => {
   await page.locator('#line-colour [role=radio][aria-checked=true]').focus();
   const met = [await stopFocus(page)];
   for (let i = 0; i < 15; i++) { await page.keyboard.press('Tab'); met.push(await stopFocus(page)); }
-  const want = [...ROUTE_STOPS, ...STOP_IDS, 'background-show-image'];
+  const want = [...ROUTE_STOPS, ...STOP_IDS, 'background-choose-image'];
   if (met.join() !== want.join()) throw new Error(`Tab from Colour met ${met.join(', ')}: not the route panel's ten, `
-    + `then ${STOP_IDS.join(', ')}, then background-show-image (15 controls, no Reset)`);
+    + `then ${STOP_IDS.join(', ')}, then background-choose-image (15 controls, no Reset)`);
   const back = [];
   for (let i = 0; i < 5; i++) { await page.keyboard.press('Shift+Tab'); back.push(await stopFocus(page)); }
   if (back.join() !== [...STOP_IDS].reverse().join())
-    throw new Error(`Shift+Tab from Show image met ${back.join(', ')}: not the stop panel's five backwards`);
+    throw new Error(`Shift+Tab from Choose image met ${back.join(', ')}: not the stop panel's five backwards`);
   return (await page.locator(`${STOP_PANEL} [id$="-reset"]`).count()) === 0;
 };
 // CORE-12.A59 and A60 on the page (DESIGN-289, section 3): each first-view control of a new route's stop shows the
@@ -2072,13 +2155,16 @@ function stopPanelState(name, what, setup, tree, ids, interaction, cues, more = 
 // CORE-12 stage 4: `route`, routeTree's options for the route panel above the scene's sections (its line alone, with no
 // route selected, unless given). CORE-12 stage 5a: `stop`, stopTree's heading and tokens for the stop panel after the
 // route panel: its group alone while no route is selected, else "Every stop" unless given (a state with a stop chosen).
-const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? [] : [EVERY_STOP, everyStopTokens()]) => [
+// CORE-20: the button "Choose image" first in the Background section, its line of help under it unless `pictured`.
+const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? [] : [EVERY_STOP, everyStopTokens()], pictured = false) => [
   '  - region "Settings":',
   '    - heading "Settings" [level=2]',
   ...routeTree(route).map((l) => `    ${l}`),
   ...stopTree(...stop).map((l) => `    ${l}`),
   '    - region "Background":',
   '      - heading "Background" [level=3]',
+  '      - button "Choose image"',
+  ...(pictured ? [] : [`      - paragraph: ${JSON.stringify(CHOOSE_IMAGE_EMPTY)}`]),
   '      - switch "Show image" [checked]',
   '      - text: Show image',
   `      - paragraph: ${SHOW_IMAGE_HELP}`,
@@ -2131,6 +2217,43 @@ const sceneStated = (fixed, indent, route = null, stop = route ? [EVERY_STOP, ev
   '    - combobox "Scene length":',
   `      - option "${fixed ? 'Fixed length' : 'From content'}" [selected]`,
 ].map((l) => `${indent}${l}`);
+// CORE-20: the shell's page as Choose image's states show it, read from the shell's own snapshot: with `pictured`, the
+// line of help gone; with `refused` (a file's name), Choose image's alert under the line of help, before Show image:
+// its icon named "Error", its title "Could not use <name>" and io's words, and its Close.
+// Gate mend 308 (4.1.2): with `shown` false, the switch "Show image" turned off, as each state's interaction leaves it.
+function chooseImageSnapshot({ pictured = false, refused = null, shown = true, loading = null } = {}) {
+  const scene = sceneColumn(false, { none: true }, [], pictured);
+  const at = scene.indexOf('      - switch "Show image" [checked]');
+  if (!shown) scene[at] = '      - switch "Show image"';
+  if (refused) scene.splice(at, 0, '      - alert:', '        - img "Error"', `        - text: Could not use ${refused} ${NOT_AN_IMAGE}`, '        - button "Close"');
+  if (loading) scene.splice(at, 0, '      - img "loading"', `      - text: Loading ${loading}…`);
+  return [
+    '- banner "Route Plotter":',
+    '  - heading "Route Plotter" [level=1]',
+    '  - button "Open project"',
+    '  - button "Help"',
+    '- main:',
+    ...pointsColumn('Route 1 (0 points)'),
+    '  - region "Preview":',
+    '    - heading "Preview" [level=2]',
+    '    - application "Route animation preview"',
+    '  - group "Playback":',
+    '    - button "Skip to start"',
+    '    - button "Play" [disabled]',
+    '    - button "Skip to end"',
+    '    - text: Timeline 0:00',
+    '    - slider "Timeline"',
+    '    - text: 0:02',
+    `  - paragraph: ${NOTHING_TO_PLAY}`,
+    ...scene,
+    '  - status',
+  ].join('\n');
+}
+// Gate mend 308 (4.1.2): Choose image's states' one interaction, the switch "Show image" turned off by a click.
+const turnShowImageOff = async ({ page }) => {
+  await page.locator('#background-show-image').click();
+  await page.locator('#background-show-image[aria-checked="false"]').waitFor({ timeout: 5000 });
+};
 const POINT_MENU_OPEN = [
   // The menu's point is chosen with it: the routes list keeps its route, the points list moves to Stop 1.
   '- main:',
@@ -2775,7 +2898,7 @@ const typeOver = async (page, id, text) => {
 // not, at 3:1 against them over at least 6 px (stateCues' measure, helpers.ts). The words alone can meet the last
 // two: a track drawn alike in both states passes. Each fault begins with what it is about (the pack shows 80
 // characters of the first). Throws what it found.
-const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', '#background-show-image-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
+const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', CHOOSE_IMAGE, '#background-show-image-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
 const PANEL_WORD = '.rp-switch:has(#background-show-image) > .rp-switch__state';
 // In the page: every element's pointer events forced on (and inert lifted) while `fn` runs, then put back exactly.
 const POINTER_ON = (fn) => {
@@ -3284,16 +3407,16 @@ const NOTICE_INK = (n) => {
 // 5, finding 3; round 2 of 275's group 4: Carbon's own forced theme drew the words 1.49:1 in the dark one), the page's
 // media put back after, and its outline drawn too (a style, at least 1 px, at 3:1 against the page outside it).
 // Throws every shortfall, named by its scheme, when one falls short; else true.
-async function noticeInk(page) {
+async function noticeInk(page, notice = NOTICE) { // CORE-20: `notice`, Choose image's too
   const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
   const readings = [];
-  if (!forced) readings.push(['', await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+  if (!forced) readings.push(['', await page.locator(notice).evaluate(NOTICE_INK)]);
   else {
     const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
     try {
       for (const scheme of ['light', 'dark']) {
         await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
-        readings.push([` with colours forced (${scheme})`, await page.locator(NOTICE).evaluate(NOTICE_INK)]);
+        readings.push([` with colours forced (${scheme})`, await page.locator(notice).evaluate(NOTICE_INK)]);
       }
     } finally {
       await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
@@ -3340,30 +3463,32 @@ const OPEN_CLOSE_INK = (n) => {
 // dark scheme). With colours forced, each read in a light and then a dark system scheme, the page's media put back
 // after, and the Tab starting point put back at the document's start (as the state's setup leaves it). Throws every
 // shortfall, named by its scheme; else true.
-async function openNoticeInk(page) {
-  await noticeInk(page);
+// CORE-20: `notice`, `from` and `what` let Choose image's refusal be read the same way: its Close is met by Tab from
+// "Choose image".
+async function openNoticeInk(page, notice = NOTICE, from = HELP, what = "Open's refusal") {
+  await noticeInk(page, notice);
   const forced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
   const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
   const readings = [];
   try {
-    await page.locator(HELP).focus();
+    await page.locator(from).focus();
     await page.keyboard.press('Tab');
     // Carbon's ring comes in by a transition from transparent: read it once every transition has ended.
     await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
     for (const scheme of forced ? ['light', 'dark'] : [null]) {
       if (scheme) await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme });
-      readings.push([scheme ? `with colours forced (${scheme})` : '', await page.locator(NOTICE).evaluate(OPEN_CLOSE_INK)]);
+      readings.push([scheme ? `with colours forced (${scheme})` : '', await page.locator(notice).evaluate(OPEN_CLOSE_INK)]);
     }
   } finally {
     if (forced) await page.emulateMedia({ forcedColors: 'active', colorScheme: dark ? 'dark' : 'light' });
     await page.mouse.click(1, 1);
   }
   const wrong = readings.flatMap(([how, read]) => [
-    !read.focused && 'its Close not focused by Tab from Help, or not :focus-visible',
+    !read.focused && `its Close not focused by Tab from ${from}, or not :focus-visible`,
     read.cross < 3 && `its Close's cross at ${read.cross}:1 against its box (rgb(${read.crossInk}) on rgb(${read.box}))`,
     (read.ring.style === 'none' || read.ring.width < 2 || read.ring.box < 3) && `its Close's ring ${read.ring.style} ${read.ring.width} px at ${read.ring.box}:1 against its box (rgba(${read.ring.ink}) on rgb(${read.box}))`,
   ].filter(Boolean).map((w) => `${how ? `${how}, ` : ''}${w}`));
-  if (wrong.length) throw new Error(`Open's refusal: ${wrong.join('; ')}`);
+  if (wrong.length) throw new Error(`${what}: ${wrong.join('; ')}`);
   return true;
 }
 
@@ -3637,7 +3762,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the eighteen controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the nineteen controls at 320 px with the notice showing, none outside the window or covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -3650,8 +3775,9 @@ const PROJECT = {
                 // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
                 // CORE-07 stage 2: "Save project" joined the walk after "Open project", before Help, held to the same tests.
+                // CORE-20: "Choose image" first in the scene panel, before its nine, held to the same tests.
                 const seven = ['Open project', 'Save project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
-                  'Skip to end', 'Timeline', 'Route 1 (0 points)',
+                  'Skip to end', 'Timeline', 'Route 1 (0 points)', 'Choose image',
                   ...PANEL.filter((c) => !c.fixed).map((c) => c.label)];
                 const walked = [], problems = [], edges = [], ids = [];
                 for (let i = 0; i < 20; i++) {
@@ -3680,7 +3806,8 @@ const PROJECT = {
                   if (at.edge) edges.push(`${name} ${at.edge}`);
                 }
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
-                if (JSON.stringify(ids.slice(9)) !== JSON.stringify(PANEL_AT_REST)) throw new Error(`the panel's controls walked by id ${ids.slice(9).map((i) => `#${i}`).join(', ')}, not ${PANEL_AT_REST.map((i) => `#${i}`).join(', ')}`);
+                const panelIds = ['background-choose-image', ...PANEL_AT_REST];
+                if (JSON.stringify(ids.slice(9)) !== JSON.stringify(panelIds)) throw new Error(`the panel's controls walked by id ${ids.slice(9).map((i) => `#${i}`).join(', ')}, not ${panelIds.map((i) => `#${i}`).join(', ')}`);
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -4299,6 +4426,92 @@ const PROJECT = {
         ],
       },
     },
+    // CORE-20: Choose image's two states beyond the shell's (which shows the button at rest with its line of help). Each
+    // is the shell's page, its snapshot the shell's with the Background section as the state shows it, so the pack's
+    // checks reach what Choose image adds: axe, contrast, targets, text blocks, the focus walk, reflow at 320 px, the
+    // root font at 200 %, text spacing, forced colours, both orientations and reduced motion.
+    {
+      // choose-image-refused: a text file under a picture's name chosen, refused by one alert in io's words under the
+      // button, the line of help still there (the project still has no picture). A press on the banner's blank corner
+      // then puts the Tab starting point at the document's start, as refused-long-name's does. Codex round 1 of CORE-20,
+      // finding 3 (1.4.10, reflow): its name is 60 characters with no spaces (LONG_TEXT_AS_PNG), so its title wraps
+      // inside the page at 320 px, nothing cut and no sideways scroll (frameLook.css, `file-notice`), as Open's does.
+      name: 'choose-image-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => { await settled({ page }); await chooseImage(page, LONG_TEXT_AS_PNG); await alerts(page).waitFor(); await page.mouse.click(1, 1); },
+      snapshot: chooseImageSnapshot({ refused: LONG_TEXT_AS_PNG.name }),
+      dialogs: [],
+      // Nothing here draws motion: the notice stands until it is closed. 4.1.2 (gate mend 308): the state's two
+      // stateful controls, the switch "Show image" and the choice "Scene length", reviewed after the switch is turned
+      // off by a click: the switch reads off, the refusal and the line of help stay, nothing else changes.
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ refused: LONG_TEXT_AS_PNG.name, shown: false }) }],
+      keeps: {
+        content: [`${CHOOSE_NOTICE} .cds--inline-notification__title`, `${CHOOSE_NOTICE} .cds--inline-notification__subtitle`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          // Its ink as Open's refusal's (DEF-102, the class open-notice): words 7:1, icon and left edge 3:1, Close's cross
+          // and ring 3:1 on the box, Close met by Tab from "Choose image"; forced, in a light and a dark scheme, the same
+          // and its outline (openNoticeInk). Before the notice is closed below.
+          { name: "Choose image's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page, CHOOSE_NOTICE, CHOOSE_IMAGE, "Choose image's refusal") },
+          { name: 'close the notice', run: async ({ page }) => { await alerts(page).getByRole('button', { name: 'Close' }).click(); return (await alerts(page).count()) === 0 && focusOn(page, CHOOSE_IMAGE); } },
+        ],
+      },
+    },
+    {
+      // choose-image-loading-long-name (Codex round 1 of CORE-20, finding 3; 1.4.10, reflow): a plain picture chosen
+      // under a name of 60 characters with no spaces, its decode held (HOLD_DECODE), so the busy line "Loading <name>…"
+      // stands under the button for every check; it wraps inside the page at 320 px, nothing cut and no sideways scroll
+      // (frameLook.css, `file-notice`). A press on the banner's blank corner, as above.
+      name: 'choose-image-loading-long-name',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        const picture = { ...(await pictureFile(page)), name: LONG_PICTURE_NAME };
+        await page.evaluate(HOLD_DECODE, picture.buffer.length);
+        if (!(await chooseImage(page, picture))) throw new Error('"Choose image" opened no file chooser');
+        await page.locator(CHOOSE_BUSY).waitFor({ timeout: 5000 });
+        await page.mouse.click(1, 1);
+      },
+      snapshot: chooseImageSnapshot({ loading: LONG_PICTURE_NAME }),
+      dialogs: [],
+      // 4.1.2, as the other two states': the switch reads off, the busy line and the line of help stay.
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ loading: LONG_PICTURE_NAME, shown: false }) }],
+      keeps: {
+        content: [`${CHOOSE_BUSY} .cds--inline-loading__text`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+        ],
+      },
+    },
+    {
+      // choose-image-chosen: a plain picture chosen, drawn as the preview's background; the line of help gone, and
+      // "Image chosen" said and the status region quiet again. A press on the banner's blank corner, as above.
+      name: 'choose-image-chosen',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await chooseImage(page, await pictureFile(page)))) throw new Error('"Choose image" opened no file chooser');
+        if (!(await comesToWords(page, IMAGE_CHOSEN)) || !(await pictureDrawn(page, true)) || !(await quiet(page))) throw new Error('the picture was not said chosen and drawn, with the status region quiet after');
+        await page.mouse.click(1, 1);
+      },
+      snapshot: chooseImageSnapshot({ pictured: true }),
+      dialogs: [],
+      // 4.1.2 (gate mend 308): as choose-image-refused's, the picture chosen: the switch reads off, nothing else changes.
+      interactions: [{ name: 'turn "Show image" off by a click', run: turnShowImageOff, snapshot: chooseImageSnapshot({ pictured: true, shown: false }) }],
+      keeps: {
+        content: ['h1', PREVIEW, ...panelContent(false)],
+        cues: [PANEL_WORD],
+        functions: [
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: 'the picture still drawn', run: ({ page }) => pictureDrawn(page, true) },
+        ],
+      },
+    },
     // { name: 'home', path: '/', snapshot: '- main:\n  - heading "Home" [level=1]', dialogs: [{ name: 'help', opener: '#help' }],
     //   interactions: [{ name: 'open menu', run: async ({ page }) => page.getByRole('button', { name: 'Menu' }).click(), snapshot: '- button "Menu" [expanded]' }],
     //   keeps: { content: ['h1', '#total'], cues: ['#saved-icon'], functions: [{ name: 'save', run: async ({ page }) => { await page.getByRole('button', { name: 'Save' }).click(); return page.getByRole('status').isVisible(); } }] } },
@@ -4791,7 +5004,8 @@ const PROJECT = {
           // CORE-12 (Codex round 1, finding 1): the route list's move buttons, both off with the shell's one route; a whole
           // press on either does nothing. Pressed while on, they are route-order-by-pointer's.
           const offMove = await control.evaluate((e, [u, d]) => (e.matches(u) || e.matches(d)) && e.disabled, [MOVE_UP, MOVE_DOWN]);
-          const isOpen = await control.evaluate((e, s) => e.matches(s), OPEN);
+          // CORE-20: "Choose image" opens the browser's file chooser as "Open project" does, so it is walked as Open is.
+          const isOpen = await control.evaluate((e, s) => e.matches(s), `${OPEN}, ${CHOOSE_IMAGE}`);
           const isPreview = await control.evaluate((e, s) => e.matches(s), PREVIEW);
           if (await control.evaluate((e, s) => e.matches(s), TIMELINE)) {
             const bad = [];
@@ -6698,7 +6912,8 @@ const PROJECT = {
             autocomplete: e.getAttribute('autocomplete'), hidden: e.hidden, tabIndex: e.tabIndex,
             typed: e.isContentEditable || e.tagName === 'TEXTAREA' || ['textbox', 'searchbox', 'combobox'].includes(e.getAttribute('role') ?? '')
               || (e.tagName === 'INPUT' && !['file', 'hidden', 'checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'image', 'color'].includes(e.getAttribute('type') ?? 'text')),
-            opener: before && before.id === 'open-project' && before.getBoundingClientRect().height > 0 ? (before.textContent ?? '').trim() : '',
+            // CORE-20: "Choose image" opens the second file input, as "Open project" opens the first.
+            opener: before && ['open-project', 'background-choose-image'].includes(before.id) && before.getBoundingClientRect().height > 0 ? (before.textContent ?? '').trim() : '',
             labelledBy: label && label.getBoundingClientRect().height > 0 ? (label.textContent ?? '').trim() : '',
             // CORE-12 stage 3: the label is seen, more than one pixel each way and not hidden (Carbon's visually hidden
             // label is 1 px by 1 px, so its height alone says nothing); asked of the scene panel's fields.
@@ -6763,7 +6978,7 @@ const PROJECT = {
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
         const known = {
-          'input[type=file]': (f) => f.hidden && f.tabIndex === -1 && f.opener === 'Open project',
+          'input[type=file]': (f) => f.hidden && f.tabIndex === -1 && ['Open project', 'Choose image'].includes(f.opener),
           '#single-keys': (f) => f.role === 'switch' && switchName.startsWith('switch "Single-key shortcuts"') && switchShown === 1,
           '#timeline': (f) => (f.role === 'slider' || (f.tag === 'input' && f.type === 'range')) && f.labelledBy === 'Timeline', // CORE-16: the range input
           // CORE-12: each list named by its visible heading over it, tied by aria-labelledby; neither takes typed text.
@@ -6832,7 +7047,7 @@ const PROJECT = {
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
         record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open and with a project of fixed length opened (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file input, out of the tab order, opened by the visible button "Open project" beside it; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open)`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file inputs, out of the tab order, each opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open)`);
       },
     },
     {
@@ -6888,6 +7103,212 @@ const PROJECT = {
         await page.keyboard.press('Tab');
         if (!(await focusOn(page, HELP))) wrong.push('Tab from "Save project" did not go on to "Help"');
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Close removed the alert and put focus on "Open project"; Tab went on to "Save project", then "Help"');
+      },
+    },
+    // CORE-20: Choose image's journeys (src/features/background/editor/BackgroundSection.tsx, src/editor/shell/
+    // pictureLogic.ts), each from the shell, a new project with no picture; the picture chosen is a plain PNG of 200 by
+    // 100 in BLUE (pictureFile), drawn as the background centred in the frame, so the canvas's centre reads blue.
+    {
+      // 3.3.2 and 3.3.5: at rest, one button named by its visible word "Choose image", the house's primary kind as
+      // Open's, first in the Background section (before "Show image"); under it its line of help, shown and tied to it
+      // by aria-describedby, "No image yet: choose one to draw your route on it."; the file input under it hidden (out
+      // of the layout, the tab order and the tree), offering PNG, JPEG and WebP first.
+      name: 'choose-image-at-rest',
+      method: 'j-forms',
+      rows: ['3.3.2', '3.3.5'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const at = await chooseImageReads(page);
+        const buttons = await page.getByRole('button', { name: 'Choose image', exact: true }).count();
+        const first = await page.locator('section[aria-labelledby="background-heading"]').evaluate((s) => s.querySelector('button, input:not([type=file]), [role=switch], [role=slider]')?.id ?? null);
+        const label = [
+          buttons !== 1 && `${buttons} button(s) named exactly "Choose image", not one`,
+          at.named !== 'Choose image' && `the button's visible word is ${JSON.stringify(at.named)}`,
+          !at.primary && 'the button is not the primary kind, as "Open project" is',
+          first !== 'background-choose-image' && `the Background section's first control is #${first}, not "Choose image"`,
+          (!at.input || !at.input.hidden || at.input.tabIndex !== -1) && `the file input is not hidden out of the tab order: ${JSON.stringify(at.input)}`,
+          at.input?.accept !== '.png,.jpg,.jpeg,.webp' && `the file input offers ${JSON.stringify(at.input?.accept)}, not PNG, JPEG and WebP`,
+        ].filter(Boolean);
+        record('3.3.2', !label.length, label.length ? label.join('; ') : 'Choose image: one button named by its visible word "Choose image", the primary kind as "Open project", first in the Background section; the file input under it hidden, out of the tab order, offering .png, .jpg, .jpeg and .webp');
+        const help = [
+          (!at.help || !at.help.shown) && 'its line of help is not shown',
+          at.help && at.help.words !== CHOOSE_IMAGE_EMPTY && `its line of help reads ${JSON.stringify(at.help.words)}`,
+          at.help && !at.help.under && 'its line of help is not under it',
+          at.describedBy !== 'background-choose-image-help' && `the button's aria-describedby is ${JSON.stringify(at.describedBy)}, not its line of help`,
+        ].filter(Boolean);
+        const read = (await page.locator(CHOOSE_IMAGE).evaluate((e) => e.ariaDescription ?? null)) ?? await page.locator(CHOOSE_IMAGE_HELP).textContent();
+        record('3.3.5', !help.length, help.length ? help.join('; ') : `with no picture, "Choose image" has its line of help under it, shown and tied to it by aria-describedby: ${JSON.stringify(read)}`);
+      },
+    },
+    {
+      // 4.1.3: the picture chosen by Enter on "Choose image": the busy line "Loading map.png…" shown in a polite live
+      // region while it is read and judged, then the picture drawn on the canvas, "Image chosen" said once in the status
+      // region and nothing else, no alert, focus kept on the button, the line of help gone with the button's
+      // aria-describedby, and Show image on.
+      name: 'choose-image-said-once',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        if (!(await pictureDrawn(page, false, 1000))) wrong.push('the canvas showed the blue at its centre before a picture was chosen');
+        const file = await pictureFile(page);
+        const heard = await hear(page);
+        const busy = await watchBusy(page);
+        if (!(await chooseImage(page, file, 'Enter'))) wrong.push('Enter on "Choose image" opened no file chooser');
+        if (!(await comesToWords(page, IMAGE_CHOSEN))) wrong.push(`the status region did not say ${JSON.stringify(IMAGE_CHOSEN)}`);
+        if (!(await pictureDrawn(page, true))) wrong.push("the picture's blue was not drawn at the canvas's centre");
+        await quiet(page);
+        await page.waitForTimeout(500);
+        const said = await heard(), lines = await busy(), at = await chooseImageReads(page);
+        if (JSON.stringify(said) !== JSON.stringify([IMAGE_CHOSEN])) wrong.push(`the status region said ${JSON.stringify(said)}, not ${JSON.stringify(IMAGE_CHOSEN)} once`);
+        if (JSON.stringify(lines) !== JSON.stringify([`Loading ${PICTURE_NAME}… (aria-live polite)`])) wrong.push(`the busy lines shown were ${JSON.stringify(lines)}, not "Loading ${PICTURE_NAME}…" once in a polite live region`);
+        if (at.busy) wrong.push('the busy line stayed');
+        if (await alerts(page).count()) wrong.push('an alert showed');
+        if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push('focus left "Choose image"');
+        if (at.help || at.describedBy) wrong.push(`the line of help stayed (${JSON.stringify(at.help)}, aria-describedby ${JSON.stringify(at.describedBy)})`);
+        if (at.showImage !== 'true') wrong.push(`Show image reads aria-checked ${at.showImage}`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `Enter on "Choose image" and ${PICTURE_NAME} chosen: the busy line ${JSON.stringify(lines[0])} shown, then gone; the picture drawn at the canvas's centre; ${JSON.stringify(IMAGE_CHOSEN)} said once in the status region and nothing else; no alert; focus kept on "Choose image"; its line of help gone with its aria-describedby; Show image on`);
+      },
+    },
+    {
+      // 4.1.3, 3.3.1 and 3.3.3: a text file under a picture's name (notes.png) chosen: one alert, titled "Could not use
+      // notes.png", holding io's words whole; the status region silent; focus kept on "Choose image"; nothing changed
+      // (no picture drawn, the line of help still there, the canvas the same pixels); Close removes it, and the same
+      // file chosen again is refused again. 3.3.1: the title names the file and the first sentence says what is wrong;
+      // 3.3.3: the suggestion is checked on its own.
+      name: 'choose-image-refusal-said',
+      method: 'j-forms',
+      rows: ['4.1.3', '3.3.1', '3.3.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        await twoFrames(page);
+        const before = (await pixels(page)).hash;
+        const heard = await hear(page);
+        const wrong = [];
+        if (!(await chooseImage(page, TEXT_AS_PNG))) wrong.push('"Choose image" opened no file chooser');
+        await alerts(page).first().waitFor({ timeout: 5000 }).catch(() => undefined);
+        const count = await alerts(page).count();
+        const words = ((await alerts(page).first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
+        const title = ((await alerts(page).first().locator('.cds--inline-notification__title').textContent({ timeout: 2000 }).catch(() => '')) ?? '').trim();
+        const want = `Could not use ${TEXT_AS_PNG.name}`;
+        if (count !== 1) wrong.push(`${count} alert(s), not one`);
+        if (title !== want) wrong.push(`the alert's title is ${JSON.stringify(title)}, not "${want}"`);
+        if (!words.includes(NOT_AN_IMAGE)) wrong.push(`the alert does not hold io's words whole: ${JSON.stringify(words)}`);
+        const inSection = await page.locator(CHOOSE_NOTICE).count();
+        if (inSection !== 1) wrong.push(`${inSection} notice(s) in the Background section, not one`);
+        const identified = [
+          title !== want && `the alert's title is ${JSON.stringify(title)}: it does not name the file`,
+          !words.includes(NOT_AN_IMAGE_CAUSE) && `the alert does not say what is wrong in text ("${NOT_AN_IMAGE_CAUSE}"): ${JSON.stringify(words)}`,
+        ].filter(Boolean);
+        record('3.3.1', !identified.length, identified.length ? identified.join('; ') : `Choose image's error identified and described in text: the alert's title names the item, "${want}", and it says "${NOT_AN_IMAGE_CAUSE}"`);
+        const suggested = words.includes(NOT_AN_IMAGE_CHOICE);
+        record('3.3.3', suggested, suggested ? `Choose image's alert suggests the correction: "${NOT_AN_IMAGE_CHOICE}"` : `Choose image's alert suggests no correction ("${NOT_AN_IMAGE_CHOICE}" not in ${JSON.stringify(words)})`);
+        if (await neverSays(page, IMAGE_CHOSEN, 2500) === false || (await heard()).length) wrong.push(`the status region said ${JSON.stringify(await heard())}`);
+        if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push('focus left "Choose image"');
+        const at = await chooseImageReads(page);
+        if (!at.help?.shown || at.describedBy !== 'background-choose-image-help') wrong.push(`the line of help did not stay, tied to the button: ${JSON.stringify(at)}`);
+        if ((await pixels(page)).hash !== before) wrong.push('the canvas changed');
+        await alerts(page).getByRole('button', { name: 'Close' }).click();
+        if (await alerts(page).count()) wrong.push('Close left the alert');
+        if (!(await chooseImage(page, TEXT_AS_PNG)) || !(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('the same file chosen again showed no alert');
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `Choose image's refusal: one alert in the Background section, "${want}" and io's words whole; the status region silent; focus kept on "Choose image"; nothing changed (the canvas the same pixels, the line of help still tied to the button); Close removed it, and the same file chosen again was refused again`);
+      },
+    },
+    {
+      // 2.4.3: Choose image's refusal, by the keyboard: Tab from "Choose image" meets the alert's Close (the alert stands
+      // under the button, before "Show image"); Enter on Close removes the alert and puts focus on "Choose image", not
+      // on the page's body, and Tab from there goes on to "Show image". Codex round 1 of CORE-20's named limit: refused
+      // again and Close focused, Open project's chord opens the journeys' project, which ends the refusal too: focus
+      // goes to "Choose image", not to the page's body.
+      name: 'choose-image-close-returns-focus',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        await chooseImage(page, TEXT_AS_PNG, 'Enter');
+        if (!(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('no alert showed');
+        await page.keyboard.press('Tab');
+        const onClose = await page.evaluate((s) => !!document.activeElement?.closest(s) && document.activeElement.matches('button'), CHOOSE_NOTICE);
+        if (!onClose) wrong.push(`Tab from "Choose image" met ${await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName)}, not the alert's Close`);
+        await page.keyboard.press('Enter');
+        if (await alerts(page).count()) wrong.push('Enter on Close left the alert');
+        if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push(`focus went to ${await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing')}, not "Choose image"`);
+        await page.keyboard.press('Tab');
+        if (!(await focusOn(page, '#background-show-image'))) wrong.push('Tab from "Choose image" did not go on to "Show image"');
+        await chooseImage(page, TEXT_AS_PNG, 'Enter');
+        if (!(await alerts(page).first().waitFor({ timeout: 5000 }).then(() => true, () => false))) wrong.push('no alert showed the second time');
+        await page.keyboard.press('Tab');
+        if (!(await page.evaluate((s) => !!document.activeElement?.closest(s) && document.activeElement.matches('button'), CHOOSE_NOTICE))) wrong.push('Tab from "Choose image" did not meet the alert\'s Close the second time');
+        await holdInterception(page); // on, and held, before the waiter, so the press cannot race it (GATE-08)
+        const opening = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+        await page.keyboard.press(OPEN_KEY);
+        const opener = await opening;
+        if (!opener) wrong.push('Open project\'s chord, pressed on Close, opened no file chooser');
+        else {
+          await opener.setFiles(await projectFile());
+          if (!(await saysOpened(page))) wrong.push('the journeys\' project was not said opened');
+          if (await alerts(page).count()) wrong.push('the Open left the alert');
+          if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push(`the Open, Close focused, left focus on ${await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing')}, not "Choose image"`);
+        }
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Choose image\'s refusal: Tab from "Choose image" met the alert\'s Close; Enter on it removed the alert and put focus on "Choose image"; Tab went on to "Show image"; refused again, Close focused, Open project\'s chord opened a project, the alert went and focus went to "Choose image"');
+      },
+    },
+    {
+      // 3.3.6: choosing a picture is undone in one step: the picture chosen, then Undo's chord with focus on "Choose
+      // image": "Undo" said, the canvas the same pixels as before the choice (no picture drawn), the line of help back
+      // and tied to the button again, Show image still on, focus kept.
+      name: 'choose-image-undo-to-none',
+      method: 'j-forms',
+      rows: ['3.3.6'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        await twoFrames(page);
+        const before = (await pixels(page)).hash;
+        const wrong = [];
+        if (!(await chooseImage(page, await pictureFile(page), 'Enter')) || !(await comesToWords(page, IMAGE_CHOSEN)) || !(await pictureDrawn(page, true))) wrong.push('the picture was not chosen, said and drawn');
+        await quiet(page);
+        await page.keyboard.press(UNDO);
+        if (!(await comesToWords(page, 'Undo'))) wrong.push('Undo was not said');
+        if (!(await pictureDrawn(page, false))) wrong.push("after one Undo the picture's blue is still drawn");
+        await twoFrames(page);
+        if ((await pixels(page)).hash !== before) wrong.push('after one Undo the canvas is not as before the choice');
+        const at = await chooseImageReads(page);
+        if (!at.help?.shown || at.help.words !== CHOOSE_IMAGE_EMPTY || at.describedBy !== 'background-choose-image-help') wrong.push(`after one Undo the line of help is not back, tied to the button: ${JSON.stringify(at)}`);
+        if (at.showImage !== 'true') wrong.push(`after one Undo Show image reads aria-checked ${at.showImage}, not on as before`);
+        if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push('focus left "Choose image"');
+        record('3.3.6', !wrong.length, wrong.length ? wrong.join('; ') : 'a picture chosen by "Choose image" is taken back by one Undo: "Undo" said, the canvas as before the choice, the line of help back and tied to the button, Show image still on, focus kept');
+      },
+    },
+    {
+      // 3.2.2: with Show image turned off by Space, a picture chosen by Enter on "Choose image" turns it on in the same
+      // step: the switch reads on and the picture is drawn, on the same page, no new window, Help shut and focus kept on
+      // the button; one Undo takes back both (the switch off, no picture drawn).
+      name: 'choose-image-turns-show-image-on',
+      method: 'keyboard',
+      rows: ['3.2.2'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const url = page.url(), pages = page.context().pages().length;
+        await page.locator('#background-show-image').focus();
+        await page.keyboard.press('Space');
+        if ((await chooseImageReads(page)).showImage !== 'false') wrong.push('Space did not turn Show image off');
+        await quiet(page);
+        if (!(await chooseImage(page, await pictureFile(page), 'Enter')) || !(await comesToWords(page, IMAGE_CHOSEN))) wrong.push('the picture was not chosen and said');
+        if (!(await pictureDrawn(page, true))) wrong.push("the picture's blue was not drawn at the canvas's centre");
+        const on = await chooseImageReads(page);
+        if (on.showImage !== 'true') wrong.push(`choosing left Show image aria-checked ${on.showImage}, not on`);
+        if (page.url() !== url || page.context().pages().length !== pages || (await helpDialog(page).isVisible())) wrong.push('the page changed, a window opened or Help opened');
+        if (!(await focusOn(page, CHOOSE_IMAGE))) wrong.push('focus left "Choose image"');
+        await quiet(page);
+        await page.keyboard.press(UNDO);
+        if (!(await comesToWords(page, 'Undo'))) wrong.push('Undo was not said');
+        if (!(await pictureDrawn(page, false))) wrong.push("after one Undo the picture's blue is still drawn");
+        const back = await chooseImageReads(page);
+        if (back.showImage !== 'false') wrong.push(`after one Undo Show image reads aria-checked ${back.showImage}, not off as before the choice`);
+        record('3.2.2', !wrong.length, wrong.length ? wrong.join('; ') : 'with Show image turned off by Space, Enter on "Choose image" and a picture chosen turned it on in the same step and drew the picture, on the same page, no new window, Help shut, focus kept on "Choose image"; one Undo took back both, Show image off and no picture drawn');
       },
     },
     {
@@ -9756,16 +10177,19 @@ const PROJECT = {
       // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
       // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
       // planted fault (no hand-over as the field goes) turns it red alone.
-      // The scene panel's ten targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // The scene panel's eleven targets are measured here too (hand-over 266's finding 1; the owner's answer to
       // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
       // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
       // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
-      // the journey that opens a project with a fixed length, so all ten are there: the switch "Show image", the
-      // sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed length", the sliders "Hold at start"
-      // and "Hold at end", the fields "Width" and "Height" and the slider "Frames a second". With that project
-      // open, at the run's own window and at 320 px wide, each brought into view: the panel's sections hold those
-      // ten targets and no other, each one's own box is 44 px or more both ways, and a press at its centre lands on
-      // it. A planted fault (the kit's field at Carbon's default size, 40 px) turns it red alone.
+      // the journey that opens a project with a fixed length, so all eleven are there: the file button "Choose image"
+      // (CORE-20), the switch "Show image", the sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed
+      // length", the sliders "Hold at start" and "Hold at end", the fields "Width" and "Height" and the slider "Frames
+      // a second". With that project open, at the run's own window and at 320 px wide, each brought into view: the
+      // panel's sections hold those eleven targets and no other, each one's own box is 44 px or more both ways, and a
+      // press at its centre lands on it. An element with the `hidden` attribute (Choose image's file input, the kit's
+      // FileButton's) is out of the layout, the tab order and the accessibility tree, so it is no target; a known
+      // target that went hidden would still turn the whole list's comparison red. A planted fault (the kit's field at
+      // Carbon's default size, 40 px) turns it red alone.
       name: 'fixed-length-hand-over',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -9776,10 +10200,10 @@ const PROJECT = {
         const LENGTH = '#clock-length';
         const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's ten targets, the Fixed
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's eleven targets, the Fixed
         // length field among them, measured before the hand-over is walked.
-        const TEN = ['background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
-        const TARGET = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+        const ELEVEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        const TARGET = 'a[href], button, input:not([type=hidden]):not([hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
         const window0 = page.viewportSize();
         const read = [];
         for (const wide of [window0.width, 320]) {
@@ -9792,7 +10216,7 @@ const PROJECT = {
             return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
           }), TARGET);
           const where = `at ${wide} px wide`;
-          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(TEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the ten this journey knows, in reading order`);
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(ELEVEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the eleven this journey knows, in reading order`);
           for (const t of met) {
             if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
             if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
@@ -9825,7 +10249,7 @@ const PROJECT = {
           const next = await at();
           if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's ten targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's eleven targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
       },
     },
     {
@@ -9866,7 +10290,7 @@ const PROJECT = {
         const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         const fields = PANEL.filter((s) => s.kind === 'field');
-        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
         // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
         // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
@@ -10008,7 +10432,7 @@ const PROJECT = {
         const OTHER = { name: 'the other project', file: { ...zipped, name: 'other.zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) }, values: { 'clock-fixed-length': '3000', 'export-width': '1280', 'export-height': '720' } };
         for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
         if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
         const heard = await hear(page);
         const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');

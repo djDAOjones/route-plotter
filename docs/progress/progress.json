@@ -1,11 +1,11 @@
 {
- "asOf": "2026-12-18T04:33:29Z",
- "commit": "5d8e7e3",
+ "asOf": "2026-12-21T05:08:39Z",
+ "commit": "ffc9255",
  "summary": {
   "v4Items": 52,
   "v4Done": 34,
-  "v4InProgress": 2,
-  "v4SignOff": 4,
+  "v4InProgress": 3,
+  "v4SignOff": 3,
   "v4ToDo": 12,
   "shipped": 105,
   "open": 22
@@ -1338,40 +1338,40 @@
     {
      "id": "CORE-19",
      "name": "The six untrue controls and the sliders' number",
-     "status": "Needs sign-off",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-17",
      "criteria": {
-      "met": 0,
+      "met": 7,
       "total": 8,
       "shown": [
        {
-        "text": "Marker turns and Marker angle are offered only where the drawing uses them (wish CORE-12.43).",
-        "met": false
+        "text": "Marker turns and Marker angle are offered only where the drawing uses them (wish CORE-12.43). `46667fc`, MarkerSection.test.ts \"Marker turns only while the marker is your own picture\"; since Codex's round 1, nowhere while the preview draws a picture marker as a dot (CORE-19.A18): `2d881fb`, MarkerSection.test.ts \"no Marker turns or angle while the preview draws no marker picture\" and markersModule.test.ts \"as the preview asks, with no pictures handed in, a picture stop draws the same whatever its turn\".",
+        "met": true
        },
        {
-        "text": "Marker turns and Marker angle on a stop say \"As route\" and offer Reset to route only if the route has such a setting (wish CORE-12.44).",
-        "met": false
+        "text": "Marker turns and Marker angle on a stop say \"As route\" and offer Reset to route only if the route has such a setting (wish CORE-12.44). The route has none: `d8d2e9f`, stopSections.test.ts \"Marker turns and Marker angle show their real value: Fixed and 0° when empty\".",
+        "met": true
        },
        {
-        "text": "Trail length's range or words say what is drawn past 80% of the way walked (wish CORE-12.25).",
-        "met": false
+        "text": "Trail length's range or words say what is drawn past 80% of the way walked (wish CORE-12.25). The range ends at 80%: `cd534ab`, LineSection.test.ts (end \"80%\") and open.test.ts \"the check alone ... refuses Trail length 81%\"; saved values lowered, `bcfdd94`, open.test.ts and recovery.test.ts.",
+        "met": true
        },
        {
-        "text": "Tint's range or words say what is drawn past 60% (wish CORE-12.10).",
-        "met": false
+        "text": "Tint's range or words say what is drawn past 60% (wish CORE-12.10). The range ends at 60% either way: `e0186ba`, BackgroundSection.test.ts (\"60% darker\") and open.test.ts (Tint 61% refused, 100% lowered to 60%).",
+        "met": true
        },
        {
-        "text": "Head colour and Marker colour are true of what is drawn for picture heads and markers (wishes CORE-12.26, CORE-12.42).",
-        "met": false
+        "text": "Head colour and Marker colour are true of what is drawn for picture heads and markers (wishes CORE-12.26, CORE-12.42). No caller hands pictures in (`src/player/compose.ts` :234, `src/editor/shell/previewLogic.ts` :34-35), so a picture head is a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and a picture marker a dot in Marker colour (`src/features/markers/draw/markers.ts` :53, :94-99); no change, the wishes carried to CORE-13.4.",
+        "met": true
        },
        {
-        "text": "Every setting slider shows the value it holds, tied to it by `aria-describedby` (UI-06 B-06, wish CORE-12.8).",
-        "met": false
+        "text": "Every setting slider shows the value it holds, tied to it by `aria-describedby` (UI-06 B-06, wish CORE-12.8). `9027f3d`, settingControls.test.ts \"a slider's readout > is shown after the label, outside it, and describes the slider\".",
+        "met": true
        },
        {
-        "text": "An author can give one stretch of a route's line v3's \"None\" colour, which hides it; it is drawn, saved and opened so (D308, wish CORE-13.8).",
-        "met": false
+        "text": "An author can give one stretch of a route's line v3's \"None\" colour, which hides it; it is drawn, saved and opened so (D308, wish CORE-13.8). `a3ab76f`, save.test.ts \"a hidden line saves as `none`\" and leadModule.test.ts \"no head along a hidden line\"; `55cd770`, menu.test.ts \"Hide line hides that line alone\"; `df4488e`, LineStopSection.test.ts; a long \"Line to …\" wraps at 320 CSS px, `6d321b5`, the a11y state stop-panel-line-long.",
+        "met": true
        }
       ],
       "process": {
@@ -2337,6 +2337,11 @@
   },
   {
    "date": "2026-12-18",
+   "open": 22,
+   "shipped": 105
+  },
+  {
+   "date": "2026-12-21",
    "open": 22,
    "shipped": 105
   }

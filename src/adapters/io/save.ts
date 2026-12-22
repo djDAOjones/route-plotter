@@ -4,15 +4,14 @@
 // Its images pass the same admission Open applies, decoding included (images.ts), so Save never writes a file Open
 // would refuse; and what project.json holds passes Open's own limits on it (json.ts).
 import JSZip from 'jszip/dist/jszip.min.js';
-import { check } from '../../core/schema/check';
-import { FORMAT_VERSION, PROJECT_FILE, PROJECT_FILE_NAME, imageEntryName } from './format';
+import { PROJECT_FILE_NAME, imageEntryName } from './format';
 import type { Project } from './format';
 import { admitImages } from './images';
-import { treeProblem } from './json';
 import type { Decode } from './images';
 import { ARCHIVE_LIMITS } from './limits';
 import { WORDS } from './words';
 import type { Refusal } from './words';
+import { writtenFile, type FileProblem } from './written';
 
 export type Saved = { readonly ok: true; readonly bytes: Uint8Array } | { readonly ok: false; readonly refusal: Refusal };
 
@@ -20,6 +19,15 @@ export type Saved = { readonly ok: true; readonly bytes: Uint8Array } | { readon
 const SAVED_AT = new Date(Date.UTC(2026, 0, 1));
 
 const megabytes = (bytes: number) => `${Math.ceil(bytes / (1024 * 1024))} MB`;
+
+/** Why Save refuses project.json (written.ts), in Save's words. */
+function refusalOf(problem: FileProblem): Refusal {
+  if (problem.reason === 'invalid') {
+    return { reason: 'invalid', message: WORDS.savedInvalid(problem.problems), problems: problem.problems };
+  }
+  const { reason, why } = problem;
+  return { reason, message: reason === 'too-large' ? WORDS.savedTooLarge(why) : WORDS.savedUnsafe(why) };
+}
 
 /**
  * The project as a ZIP's bytes, or why it cannot be saved. Nothing it is given changes. `decode` decodes each image as
@@ -29,17 +37,10 @@ export async function saveProject(project: Project, decode: Decode): Promise<Sav
   // Save's own copy of the images, taken before anything waits: the bytes checked, decoded and written are one set,
   // whatever the caller's arrays do while the decoder runs. The scene is safe already: `check` copies it at once.
   const images = project.images.map(({ id, type, bytes }) => ({ id, type, bytes: new Uint8Array(bytes) }));
-  const file = {
-    app: 'route-plotter',
-    format: 'v4',
-    version: FORMAT_VERSION,
-    scene: project.scene,
-    images: images.map(({ id, type }) => ({ id, type })),
-  };
-  const checked = check(PROJECT_FILE, file);
-  if (!checked.ok) {
-    return { ok: false, refusal: { reason: 'invalid', message: WORDS.savedInvalid(checked.problems), problems: checked.problems } };
-  }
+  // project.json and Save's limits on it (written.ts): a project its declaration refuses is refused before any picture
+  // is decoded; one past the file's limits only once its pictures are admitted, so a picture's problem is said first.
+  const written = writtenFile({ scene: project.scene, images });
+  if (!written.ok && written.problem.reason === 'invalid') return { ok: false, refusal: refusalOf(written.problem) };
   const admitted = await admitImages(images, decode);
   if (!admitted.ok) {
     return {
@@ -49,21 +50,8 @@ export async function saveProject(project: Project, decode: Decode): Promise<Sav
         : { reason: 'invalid', message: WORDS.savedInvalid(admitted.problems), problems: admitted.problems },
     };
   }
-  const text = JSON.stringify(checked.value);
-  const json = new TextEncoder().encode(text);
-  if (json.byteLength > ARCHIVE_LIMITS.projectJsonBytes) {
-    const what = `its routes and settings need ${megabytes(json.byteLength)}, and a file holds at most ${megabytes(ARCHIVE_LIMITS.projectJsonBytes)}`;
-    return { ok: false, refusal: { reason: 'too-large', message: WORDS.savedTooLarge(what) } };
-  }
-  // Open's own limits on what project.json holds (json.ts), applied to what is written: how many values, how deep, how
-  // long each text and the texts in all. A scene the schema allows can fit project.json's bytes and still hold more
-  // than Open takes.
-  const written: unknown = JSON.parse(text);
-  const problem = treeProblem(written);
-  if (problem !== null) {
-    const message = problem.reason === 'too-large' ? WORDS.savedTooLarge(problem.why) : WORDS.savedUnsafe(problem.why);
-    return { ok: false, refusal: { reason: problem.reason, message } };
-  }
+  if (!written.ok) return { ok: false, refusal: refusalOf(written.problem) };
+  const { json } = written;
   const zip = new JSZip();
   zip.file(PROJECT_FILE_NAME, json, { binary: true, createFolders: false, date: SAVED_AT });
   images.forEach((image, index) => {
