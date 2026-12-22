@@ -9153,11 +9153,12 @@ const PROJECT = {
       // move nothing (finding 2).
       // GATE-08.1: the steps are two journeys, each on a page of its own, since one was near the 60 s a test has: this
       // one has (1) to (4) and (6) to (8), and the next (5) and (9) to (12), the numbers kept.
-      // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
-      // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
-      // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
-      // click left unswallowed (round 5); and (round 6) the buttons left on while a press is held; Alt with an arrow
-      // moving while one is.
+      // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on
+      // its press's down; any pointer's down taking the press over; the dragged row's count at the old opacity; the
+      // selected row out of forced colours (round 5); an ignored pointer's click left unswallowed (round 5); and
+      // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is. A click while a
+      // press is held choosing its route turns it red only with that unswallowed click too, which guards it now
+      // (planted again, GATE-08.1).
       name: 'route-order-by-pointer (1 of 2: the moves, and other pointers)',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -9337,9 +9338,10 @@ const PROJECT = {
       // (finding 2). Codex round 8's finding 1, Help over a held press, is route-press-under-help's.
       // Planted faults (kept outside the code) turn it red alone: the release outside the list after the shell's
       // Escape choosing the route; (round 6) a press kept across an Open; a press kept across an Undo; a press kept
-      // when its capture is lost; a cancel owing a click; an owed click spent on any row; a keydown not forgetting it;
-      // and (round 7) a press kept across an Undo that keeps the order; a click with no pointer spending a click owed
-      // on its own row.
+      // when its capture is lost; and (round 7) a press kept across an Undo that keeps the order; a click with no
+      // pointer spending a click owed on its own row. Round 6's other three, a cancel owing a click, an owed click
+      // spent on any row and a keydown not forgetting it, turn it red only with that last one too, since round 7 lets
+      // no such click be owed (planted again, GATE-08.1).
       name: 'route-order-by-pointer (2 of 2: presses given up, and owed clicks)',
       method: 'j-pointer',
       rows: ['2.5.2'],
