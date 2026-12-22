@@ -250,6 +250,26 @@ describe('the announcement queue', () => {
     expect(drain().heard).toEqual(['Exporting, 10 percent', 'Saved', 'A tip']);
   });
 
+  it('withdraws the one showing too when asked: the region is cleared, its hold goes on, the same words are said again', () => {
+    const { announce, withdraw, text, timers, written, drain } = rig();
+    const saving = {};
+    announce('Saved', 'polite', { key: saving });
+    withdraw({}, true);
+    expect(text()).toBe('Saved');
+    withdraw(saving, true);
+    expect(text()).toBe('');
+    expect(timers()).toBe(1);
+    announce('Saved', 'polite', { essential: true, key: saving });
+    expect(text()).toBe('');
+    expect(drain()).toEqual({ heard: ['Saved', 'Saved'], holds: 2 });
+    expect(written()).toEqual(['Saved', '', 'Saved', '']);
+    // One another request merged into is that request's too, showing as waiting.
+    announce('Saved', 'polite', { key: saving });
+    announce('Saved');
+    withdraw(saving, true);
+    expect(text()).toBe('Saved');
+  });
+
   it('does not withdraw one that another request merged into: it is that request’s too', () => {
     const { announce, withdraw, drain } = rig();
     const exporting = {};

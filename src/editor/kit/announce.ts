@@ -38,7 +38,10 @@
 // - A message announced under a `key` belongs to whoever holds the key, and `withdraw(key)` takes every such message
 //   still waiting its turn out of the queue (a tip waiting for the region to be idle is not, as in v3): an export's
 //   progress, once that export has ended. The message showing has been written already, so it keeps its hold; one
-//   that another request merged into is that request's too, and is not withdrawn.
+//   that another request merged into is that request's too, and is not withdrawn. Asked for the one showing too
+//   (`shown`), the queue also clears the region of it, the hold going on: for a result no longer true once an alert
+//   has said so (a save refused), since the same words, true again before the hold is up, would merge into the old
+//   copy and never be heard after the alert.
 // - The RESULT of what the author asked for (a save made or stopped, an export's start or end) is told by a feature's
 //   teller (`createTeller`, below), so the last heard of the feature is never at odds with what it last did (WCAG
 //   4.1.3): essential, so nothing pushes it out, and after what still waits under its key is taken back, so it joins
@@ -74,10 +77,13 @@ interface AnnounceOptions {
 /** Announces a message: at once if the region is idle, otherwise in turn; 'assertive' waits ahead of polite ones. */
 export type Announce = (message: string, priority?: Priority, options?: AnnounceOptions) => void;
 
+/** Takes back what still waits under `key`; with `shown`, clears the message showing too, if it is under `key`. */
+export type Withdraw = (key: unknown, shown?: boolean) => void;
+
 interface AnnouncementQueue {
   readonly announce: Announce;
-  /** Takes every message announced under `key` that still waits out of the queue; the one showing keeps its hold. */
-  readonly withdraw: (key: unknown) => void;
+  /** Takes every message announced under `key` that still waits out of the queue. */
+  readonly withdraw: Withdraw;
 }
 
 interface Entry {
@@ -152,8 +158,12 @@ export function createAnnouncementQueue(
       const oldest = routine[0];
       if (routine.length > MAX_WAITING && oldest) waiting.splice(waiting.indexOf(oldest), 1);
     },
-    withdraw: (key) => {
+    withdraw: (key, shown = false) => {
       if (key === undefined) return;
+      if (shown && showing?.key === key) {
+        showing = { ...showing, message: '', key: undefined };
+        region.textContent = '';
+      }
       for (let index = waiting.length - 1; index >= 0; index -= 1) {
         if (waiting[index]?.key === key) waiting.splice(index, 1);
       }
@@ -165,8 +175,8 @@ export function createAnnouncementQueue(
 interface Teller {
   /** Announces as the queue's `announce` does. */
   readonly say: Announce;
-  /** Takes back what still waits under `key`; what shows, or is another request's too, stays. */
-  readonly takeBack: (key: unknown) => void;
+  /** Takes back what still waits under `key`, and with `shown` what shows; what is another request's too stays. */
+  readonly takeBack: Withdraw;
   /** Tells a result: essential, last in the queue, what waits under `key` (its own words unless given) taken back. */
   readonly tell: (words: string, key?: unknown) => void;
 }
@@ -175,7 +185,7 @@ interface Teller {
  * Makes a feature's teller over the page's one queue, so every feature tells its results by the one rule above. A throw
  * from the queue is dropped: the page's never does, and the thing told of has happened whatever its telling does.
  */
-export function createTeller(announce: Announce, withdraw?: (key: unknown) => void): Teller {
+export function createTeller(announce: Announce, withdraw?: Withdraw): Teller {
   const say: Announce = (...words) => {
     try {
       announce(...words);
@@ -183,9 +193,9 @@ export function createTeller(announce: Announce, withdraw?: (key: unknown) => vo
       // dropped, as above
     }
   };
-  const takeBack = (key: unknown): void => {
+  const takeBack: Withdraw = (key, shown) => {
     try {
-      withdraw?.(key);
+      withdraw?.(key, shown);
     } catch {
       // dropped, as above
     }

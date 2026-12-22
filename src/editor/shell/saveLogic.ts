@@ -28,7 +28,8 @@
 //    said, these two, "Save cancelled" (point 9) and the stop (point 10), is told by the kit's `tell` (announce.ts,
 //    `createTeller`) under one key: essential, so no message after it pushes it out unheard, and every older result
 //    still waiting taken back, so a stop never merges into an older one ahead of "Project saved". A refusal, heard at
-//    once by its alert, takes them back too. saveAndExportHeard.test.ts walks them beside an export's.
+//    once by its alert, takes them back too, and clears the one showing, so the same result straight after it is
+//    heard again and the alert is not the last word. saveAndExportHeard.test.ts walks them beside an export's.
 // 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
 //    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
 // 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
@@ -49,7 +50,7 @@ import { saveProject as ioSaveProject, type Saved } from '../../adapters/io/save
 import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
 import { WORDS as IO_WORDS, type Refusal } from '../../adapters/io/words';
-import { createTeller, type Announce } from '../kit/announce';
+import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import type { Store } from '../store/store';
 
 /**
@@ -145,7 +146,7 @@ export interface SaverOptions {
   /** The shell's one status queue, through which a save is said (point 6). */
   readonly announce: Announce;
   /** The queue's withdrawal of what still waits under a key (point 6); without it, nothing is withdrawn. */
-  readonly withdraw?: (key: unknown) => void;
+  readonly withdraw?: Withdraw;
   /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
   readonly decode: Decode;
   /** Hands a file to the person: the browser's download (download.ts); a test's recorder in Node. */
@@ -193,7 +194,7 @@ export function createSaver(options: SaverOptions): Saver {
   };
 
   const refuse = (refusal: Refusal): SaveResult => {
-    if (!stoppedSince) takeBack(RESULT);
+    if (!stoppedSince) takeBack(RESULT, true);
     write({ saving: false, refusal });
     return { kind: 'refused', refusal };
   };

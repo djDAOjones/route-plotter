@@ -186,8 +186,8 @@ describe('CORE-07 stage 2: Save project', () => {
         calls.push(words);
         keys.add(options?.key);
       },
-      withdraw: (key) => {
-        calls.push('taken back');
+      withdraw: (key, shown) => {
+        calls.push(shown ? 'taken back, the one showing too' : 'taken back');
         keys.add(key);
       },
       download: () => { if (refused) throw new Error('blocked'); },
@@ -196,7 +196,7 @@ describe('CORE-07 stage 2: Save project', () => {
     await saver.save();
     refused = true;
     await saver.save();
-    expect(calls).toEqual(['taken back', SAVE_WORDS.stopped, 'taken back', SAVE_WORDS.saved, 'taken back']);
+    expect(calls).toEqual(['taken back', SAVE_WORDS.stopped, 'taken back', SAVE_WORDS.saved, 'taken back, the one showing too']);
     expect(keys.size).toBe(1);
     expect(keys.has(undefined)).toBe(false);
   });

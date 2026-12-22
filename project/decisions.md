@@ -25,6 +25,30 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-22 — CORE-08 — Stage 3: a save that works straight after one that failed is heard
+**Decision:** A refused save now also clears Save's older result from the status
+region while that is still showing, so the same result straight after it is said
+again, because a project saved, refused and saved again within 2 s ended on
+"Could not save the project" (WCAG 4.1.3, an AA failure, which blocks).
+**Rationale:** The accessibility review of the entry below ruled its one counted
+exception (119 cases) the same failure as its case 1: the project was saved, the
+success was never said, and the last word was that it was not. The queue does
+not write words over themselves, so "Project saved" merged into the copy still
+showing from before the refusal. The older result is out of date once the
+refusal's alert speaks, so `withdraw` takes a second argument that also clears
+the message showing if it is under the key, its 2 s going on, and `refuse` in
+`saveLogic.ts` alone uses it. The one case left as it was: a refusal that comes
+from an older save after a stop leaves the stop's words alone, since they are
+the later press's and must be read. The exception is gone from
+`saveAndExportHeard.test.ts`, which now asserts the rule bare: 341,352 cases, no
+fault, the bounds unchanged (119 faults before the mend, and the case by name).
+The export's own walk is unchanged and green. The fix is the reviewer's. This
+branch's entry below, not yet landed, has CORE-08.A24's undo put right, as the
+logic review asked; the rest of that entry stands. Digest rules applied: the app
+opinion's Level ("an AA failure blocks"); Nielsen 1; house conventions.
+**Supersedes:** 2026-12-22 — CORE-08 — Stage 3, where Save and Export video meet: the last result heard of each is the last that happened
+**Deferred:** none
+
 ## 2026-12-22 — CORE-08 — Stage 3, where Save and Export video meet: the last result heard of each is the last that happened
 **Decision:** Every message that tells the RESULT of what the author asked for
 is essential and belongs to its feature, and Save's results now follow the rule
@@ -73,7 +97,8 @@ conventions; JSDoc on each export.
 essential and belongs to its feature, and the newest of Save's takes back the
 older still unheard, so someone who saves twice quickly hears the last result
 alone — undo: in `saveLogic.ts` say `saved` and `cancelled` as routine and give
-`tell` no key, which brings both cases back
+`tell` no key, which brings case 1 back, not case 2: a stop would still take
+back its own words
 **Assumption:** CORE-08.A25 — Export video beside a text the page refused stays
 as built for now: it makes a video from the last accepted value, which the page
 does not show, and says "complete"; the other way, to refuse the export as Save

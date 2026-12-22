@@ -263,8 +263,13 @@ drawn and encoded at 1920 by 1080.
   | "Project file saved; newer changes remain unsaved." | the same |
   | "Save cancelled" | the same |
   | "Project not saved. Correct the value ..." | the same |
-  | "Could not save the project" and why | its alert, as before; takes them back |
+  | "Could not save the project" and why | its alert, as before; takes them back, the one showing too |
 
   `saveAndExportHeard.test.ts` walks the two together, and the journey
   save-heard-past-an-export holds the page's. What other features tell through
   the region is wish CORE-08.5.
+- 2026-12-22 — The reviews of that mend: its logic holds; one blocker, a save
+  that works within 2 s of an older one and a failed one between them was never
+  said. Mended (the decision "a save that works straight after one that failed
+  is heard"), and the walk has no exception left. The two defects on main the
+  reviews named are in wish CORE-08.5, for the owner to order.

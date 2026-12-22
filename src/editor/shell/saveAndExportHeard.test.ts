@@ -10,10 +10,7 @@
 //
 // After each sequence no more is pressed and the queue runs out. Then, for Save and for Export video apart:
 // (a) nothing is heard more often than it happened, and all of it in the order it happened.
-// (b) the last thing heard of it is the last thing that happened to it. One exception, counted: a save refused, by its
-//     alert, while the region still shows an older result (2 s), and then the same result again before that has gone:
-//     the queue does not write words over themselves, so the alert is the last heard. No such walk ends on "Project
-//     saved" when it was not; and the page says "Saving project…" as each save after the refusal starts (Save.tsx).
+// (b) the last thing heard of it is the last thing that happened to it.
 // (c) when the queue runs out between steps, each thing that happened was heard.
 // (d) the last of it was heard within the walk's bound of its happening.
 import { describe, expect, it } from 'vitest';
@@ -96,8 +93,9 @@ function page() {
     setAttribute: () => undefined,
     get textContent() { return shown; },
     set textContent(text: string | null) {
-      // The same words written over themselves are not read again: heard once, for the later of the two.
-      if (text === shown && written !== null) heard.splice(heard.lastIndexOf(written), 1);
+      // The same words written over themselves are not read again: heard once, for the later of the two. An empty region
+      // cleared again was never words.
+      if (text === shown && shown !== '' && written !== null) heard.splice(heard.lastIndexOf(written), 1);
       shown = text ?? '';
       written = { words: shown, at: clock };
       if (shown !== '') heard.push(written);
@@ -195,19 +193,12 @@ function page() {
 const OF_SAVE = new Set(Object.values(SAVE_TRUTH));
 const OF_NEITHER = new Set(['Skipped to start', 'Undo', 'Redo', ROUNDING.words, EXPORTER_WORDS.progress('MP4', 25)]);
 
-/** Whether the last news came again, after a refusal's alert, while the region still showed it: (b)'s one exception. */
-function shownStill(last: News, heard: readonly News[]): boolean {
-  const shown = heard.filter(({ words }) => words !== SAVE_WORDS.refused).at(-1);
-  return heard.at(-1)?.words === SAVE_WORDS.refused && shown?.words === last.words && shown.at > last.at - HOLD_MS;
-}
-
 /** What is wrong with what was heard of one feature, by the rules (a) to (c); and how long its last news waited (d). */
 function judge(happened: readonly News[], heard: readonly News[], pause: number) {
   const wrong: string[] = [];
   const last = happened.at(-1);
   const lastHeard = heard.at(-1);
-  const excepted = last !== undefined && shownStill(last, heard);
-  if (lastHeard?.words !== last?.words && !excepted) {
+  if (lastHeard?.words !== last?.words) {
     wrong.push(`b: last heard "${lastHeard?.words ?? 'nothing'}"; last happened "${last?.words ?? 'nothing'}"`);
   }
   // Each thing heard is put to the latest thing that happened it can be, from the last back, so in order.
@@ -220,14 +211,13 @@ function judge(happened: readonly News[], heard: readonly News[], pause: number)
   }
   const all = happened.length;
   if (pause === Infinity && told !== all) wrong.push(`c: ${String(told)} heard of ${String(all)}`);
-  return { wrong, excepted, waited: Math.max(0, (lastHeard?.at ?? 0) - (last?.at ?? 0)) };
+  return { wrong, waited: Math.max(0, (lastHeard?.at ?? 0) - (last?.at ?? 0)) };
 }
 
 /** Walks every sequence in every way: the faults, how many walks, and the longest wait of each feature's last news. */
 async function walkAll(all: readonly Step[][], routine: (length: number) => readonly (readonly number[])[]) {
   const faults: string[] = [];
   let walks = 0;
-  let excepted = 0;
   const longest = { save: 0, exports: 0 };
   for (const steps of all) {
     for (const counts of routine(steps.length)) {
@@ -251,13 +241,12 @@ async function walkAll(all: readonly Step[][], routine: (length: number) => read
           const which = steps.map((step, index) => `${step}+${String(counts[index])}`).join(' ');
           faults.push(`${which} ${JSON.stringify(way)}: ${[...ofSave.wrong, ...ofExports.wrong].join('; ')}`);
         }
-        if (ofSave.excepted) excepted += 1;
         longest.save = Math.max(longest.save, ofSave.waited);
         longest.exports = Math.max(longest.exports, ofExports.waited);
       }
     }
   }
-  return { faults: faults.slice(0, 20), found: faults.length, walks, excepted, longest };
+  return { faults: faults.slice(0, 20), found: faults.length, walks, longest };
 }
 
 describe('Save and Export video, as they are heard together (CORE-08 stage 3)', () => {
@@ -294,16 +283,31 @@ describe('Save and Export video, as they are heard together (CORE-08 stage 3)', 
     expect(heard.filter(({ words }) => OF_SAVE.has(words)).at(-1)?.words).toBe(SAVE_WORDS.stopped);
   });
 
+  it('saved, refused and saved again within 2 s: "Project saved" is the last of Save', async () => {
+    const { heard, pass, take } = page();
+    await take('saved');
+    pass(500);
+    await take('refused');
+    pass(1000);
+    await take('saved');
+    pass(Infinity);
+    expect(heard).toEqual([
+      { words: SAVE_WORDS.saved, at: 0 },
+      { words: SAVE_WORDS.refused, at: 500 },
+      { words: SAVE_WORDS.saved, at: HOLD_MS },
+    ]);
+  });
+
   it('every four steps, Save stopped or made, with none, one or four routine messages after each', async () => {
     const { faults, found, ...rest } = await walkAll(sequences(4, MAIN), everyWay);
     expect({ faults, found }).toEqual({ faults: [], found: 0 });
-    expect(rest).toEqual({ walks: 203472, excepted: 0, longest: { save: BOUND_MS, exports: BOUND_MS } });
+    expect(rest).toEqual({ walks: 203472, longest: { save: BOUND_MS, exports: BOUND_MS } });
   }, 60000);
 
   it('every five steps of those, and every four with all of Save’s endings, the same after each', async () => {
     const all = [...sequences(5, MAIN), ...sequences(4, ALL)];
     const { faults, found, ...rest } = await walkAll(all, sameAfterEach);
     expect({ faults, found }).toEqual({ faults: [], found: 0 });
-    expect(rest).toEqual({ walks: 137880, excepted: 119, longest: { save: 14000, exports: 14000 } });
+    expect(rest).toEqual({ walks: 137880, longest: { save: 14000, exports: 14000 } });
   }, 60000);
 });
