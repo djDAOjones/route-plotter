@@ -173,6 +173,16 @@ const renameError = (page) => page.locator(RENAME).evaluate((e) => ({
   invalid: e.getAttribute('aria-invalid') === 'true',
   shown: `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((n) => n && n.getBoundingClientRect().height > 0).map((n) => (n.textContent ?? '').trim()),
 }));
+// Stop 1's rename opened by F2, given 100,001 characters and refused at Enter; true once its refusal has been said.
+const refuseRename = async (page) => {
+  await page.locator(POINT_OPTION).first().focus();
+  await page.keyboard.press('F2');
+  await page.locator(RENAME).fill('x'.repeat(100_001));
+  await page.keyboard.press('Enter');
+  const told = await comesToWords(page, TOO_LONG);
+  await quiet(page);
+  return told;
+};
 // Codex round 2, finding 2 (1.4.10): Stop 1 given a label of 600 characters with no space (the model takes up to
 // 100,000), by F2 and Enter; true when its words wrap inside its row, the row stands inside the points list, the list
 // inside the window, and the page has no sideways scroll.
@@ -6410,12 +6420,7 @@ const PROJECT = {
           await quiet(page);
         };
         const refuse = async () => {
-          await rows.nth(0).focus();
-          await page.keyboard.press('F2');
-          await page.locator(RENAME).fill('x'.repeat(100_001));
-          await page.keyboard.press('Enter');
-          if (!(await comesToWords(page, TOO_LONG))) wrong.push('the label of 100,001 characters was not refused');
-          await quiet(page);
+          if (!(await refuseRename(page))) wrong.push('the label of 100,001 characters was not refused');
         };
         await refuse();
         for (const [how, act] of [['the chord in the rename', () => page.keyboard.press(SAVE_KEY)], ['"Save project"', () => page.locator(SAVE).click()]]) {
@@ -6456,6 +6461,77 @@ const PROJECT = {
         await quiet(page);
         await saves('with the refused Pause gone');
         record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a rename refused: Cmd/Ctrl+S in it and "Save project" each said "${SAVE_STOPPED}", downloaded nothing and left focus in it; corrected and not entered, the next save entered it, by either, the file holding the new label; cancelled, "Save project" saved; a Pause refused and then taken away by choosing Stop 2 stopped no save`);
+      },
+    },
+    {
+      // CORE-07, the review of that: a rename corrected and entered by a save that then stops at another refused field
+      // takes no focus from that field. In pen-drawn, Stop 1's rename refused and corrected each time: with "abc" left
+      // refused in Pause before it, Cmd or Ctrl+S in the rename; with 9999999 left refused in Width after it, the chord
+      // again; with both, "Save project". Each says "Stop renamed" then SAVE_WORDS.stopped, downloads nothing, closes
+      // the rename and leaves focus in the field refused first, there still once the page is quiet, where Backspace
+      // takes the text's last character and no stop. Red with the closing rename moving focus itself (Lists.tsx).
+      name: 'save-stopped-behind-corrected-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const rows = page.locator(POINT_OPTION);
+        const stops = await rows.count();
+        await rows.nth(0).click();
+        const heard = await hear(page);
+        const leave = async (id, text, refused) => {
+          await typeOver(page, id, text);
+          await page.keyboard.press('Tab');
+          if ((await fieldReads(page, id))?.invalid !== refused) wrong.push(`"${text}" left in ${id} was ${refused ? 'not ' : ''}refused`);
+          await quiet(page);
+        };
+        const refuse = async () => {
+          if (!(await refuseRename(page))) wrong.push('the label of 100,001 characters was not refused');
+        };
+        const stopsAt = async (how, label, act, id, left) => {
+          await page.locator(RENAME).fill(label);
+          const before = (await heard()).length;
+          await act();
+          await twoFrames(page);
+          await twoFrames(page);
+          if (!(await focusOn(page, `#${id}`))) wrong.push(`${how}: two frames after the save focus was not in ${id}`);
+          if (!(await comesToWords(page, SAVE_STOPPED))) wrong.push(`${how}: the status region never said "${SAVE_STOPPED}"`);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVE_STOPPED])) wrong.push(`${how}: the status region said ${JSON.stringify(told)}`);
+          if (await page.locator(RENAME).count()) wrong.push(`${how}: the rename was left open`);
+          if (!(await focusOn(page, `#${id}`))) wrong.push(`${how}: once quiet, focus was not in ${id}`);
+          await page.keyboard.press('Backspace');
+          await twoFrames(page);
+          const { value } = (await fieldReads(page, id)) ?? {};
+          if (value !== left) wrong.push(`${how}: Backspace left ${id} reading ${JSON.stringify(value)}, not "${left}"`);
+          if ((await rows.count()) !== stops) wrong.push(`${how}: Backspace left ${await rows.count()} points, not ${stops}`);
+        };
+        const chord = () => page.keyboard.press(SAVE_KEY);
+        // A step that goes wrong ends the walk: with its stop deleted, the next would wait for a field that is gone.
+        const steps = [
+          async () => {
+            await leave('stop-pause', 'abc', true);
+            await refuse();
+            await stopsAt('Pause refused first, the chord in the rename', 'Market', chord, 'stop-pause', 'ab');
+          },
+          async () => {
+            await leave('stop-pause', '1', false);
+            await refuse();
+            await leave('export-width', '9999999', true);
+            await stopsAt('the rename refused first, the chord in it', 'Quay', chord, 'export-width', '999999');
+          },
+          async () => {
+            await leave('stop-pause', 'abc', true);
+            await refuse();
+            await stopsAt('Width and Pause refused, "Save project"', 'Mill', () => page.locator(SAVE).click(), 'export-width', '99999');
+          },
+        ];
+        for (const step of steps) if (!wrong.length) await step();
+        if (files.length) wrong.push(`${files.length} file(s) downloaded over a refused text`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a refused rename corrected, then saved over another refused field by the chord in it or by "Save project": the rename entered and closed, "${SAVE_STOPPED}" said, focus in the field refused first and there still once quiet, Backspace there taking a character and no stop; so with one such field refused before the rename, one after, and two`);
       },
     },
     {

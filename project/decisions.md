@@ -61,7 +61,14 @@ and a save tries it as it tries a number field, by the commit Enter runs
 (`enterRename`): taken, it is one Undo step before the file is made, and the
 rename closes; refused again, the save stops. Tests, each seen red:
 `saveDraft.test.ts` (corrected; past the limit again; never refused; its stop
-gone) and the journey `save-stopped-by-refused-rename`, the label corrected.
+gone) and the journey `save-stopped-by-refused-rename`, the label corrected. The
+review of that found the rename so closed taking focus to its stop's row a frame
+after the save had put it in another field still refused, where Backspace then
+deleted the stop. So `enterDraft` alone decides where focus goes, once every
+held field has been asked: the rename gives back its move, made only when none
+refuses (`draft.ts` point 5). Tests, each seen red: `saveDraft.test.ts` (the
+chord, the other field refused before the rename or after) and the journey
+`save-stopped-behind-corrected-rename`; the button, never at fault, is held too.
 Wish CORE-07.7, which had named the button, is paid off by this and struck.
 Tests, each seen red: `saveDraft.test.ts` (the button, the chord elsewhere, a
 rename) and `menuSave.test.ts` (the menu) with `enterDraft` asking the focused
@@ -114,8 +121,11 @@ preview's menu
 number field's or a stop's rename, the rename as it now reads if corrected since
 and not entered, so one that would be taken by now is entered, as Enter would,
 and saved; with more than one still refused, focus goes to the one refused
-first, or stays in one that has it — undo: a later commit has `enterDraft` ask
-no refused field again
+first, or stays in one that has it — undo: a later commit has `enterDraft` stop
+at each refused field without asking it again, and holds a rename only while its
+error shows (`renameHeld`, `Lists.tsx`), or one corrected would stop every save
+until Enter or Cancel rename; a correction not entered is then left out of the
+file again, with "Project saved" said
 **Supersedes:** none
 **Deferred:** CORE-07
 

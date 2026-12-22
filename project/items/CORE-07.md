@@ -96,10 +96,11 @@ Open question: None.
   field's or a stop's rename, no way of saving saves, focus goes to that field
   and the page says "Project not saved. Correct the value in the field, then
   save again." (CORE-07.A13, A14, A16); a rename once refused, then corrected
-  and not entered, is entered by the next save; and the chord pressed in an open
-  context menu closes it and saves (CORE-07.A15). The other ten are wishes
-  CORE-07.2, .4 and .5, which stood, and CORE-07.9 to .15; CORE-07.8 is the
-  second fault where its mend does not reach, Open's chord. Proven in Node and by
-  the journeys
+  and not entered, is entered by the next save, and takes no focus from another
+  field that stops it; and the chord pressed in an open context menu closes it
+  and saves (CORE-07.A15). The other ten are wishes CORE-07.2, .4 and .5, which
+  stood, and CORE-07.9 to .15; CORE-07.8 is the second fault where its mend does
+  not reach, Open's chord. Proven in Node and by the journeys
   `save-stopped-by-refused-text`, `save-stopped-after-leaving-field`,
-  `save-stopped-by-refused-rename` and `save-from-open-menu`.
+  `save-stopped-by-refused-rename`, `save-stopped-behind-corrected-rename` and
+  `save-from-open-menu`.

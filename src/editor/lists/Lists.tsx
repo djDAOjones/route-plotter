@@ -442,11 +442,14 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     field.current = input;
     input?.focus();
   }, []);
-  const finishRename = (index: number) => {
-    setRename(null);
+  const focusRowNextFrame = (index: number) => {
     requestAnimationFrame(() => {
       focusRow(index);
     });
+  };
+  const finishRename = (index: number) => {
+    setRename(null);
+    focusRowNextFrame(index);
   };
   // Enters the open rename, as Enter does; false when it is refused, the field kept with why. The refusal is said each
   // time at Enter; at a save (`again`) only when it is not the one already shown, as a number field says its own.
@@ -464,16 +467,20 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   };
   // CORE-07: a rename once refused is held (kit/draft.ts, point 4) until it is entered or closed, its text corrected or
   // not, so Save's chord and button enter it first, or stop with focus back in it. A label typed and never refused is
-  // not held. Entered so, the field closes: focus in it, or on its buttons, goes to the stop's row, as at Enter; focus
+  // not held. Entered so, the field closes: focus in it, or on its buttons, goes to the stop's row, as at Enter, unless
+  // another field still refuses its text and takes it (point 5, so the move is given back, not made here); focus
   // elsewhere ("Save project") stays. The ref keeps one hold for the whole refusal, always entering the latest text.
-  const enterHeld = useRef<() => boolean>(() => true);
+  const enterHeld = useRef<() => boolean | (() => void)>(() => true);
   useLayoutEffect(() => {
     enterHeld.current = () => {
       if (!commitRename(true)) return false;
       const inside = document.activeElement?.id.startsWith('stop-rename') === true;
-      if (inside && route !== undefined && rename !== null) finishRename(travelOrder(route).indexOf(rename.on.point));
-      else setRename(null);
-      return true;
+      setRename(null);
+      if (!inside || route === undefined || rename === null) return true;
+      const index = travelOrder(route).indexOf(rename.on.point);
+      return () => {
+        focusRowNextFrame(index);
+      };
     };
   });
   const renameHeld = rename !== null && stands && rename.refused;

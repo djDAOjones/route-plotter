@@ -22,6 +22,9 @@
 //    not: let go at the correction, it left the old label in the file and "Project saved" said. After the slot,
 //    `enterDraft` asks each to enter its text again (it may be corrected, or what refused it may have passed); while
 //    any still refuses, focus goes to the one refused first, or stays in one that has it, and the answer is false.
+// 5. Where focus goes is decided here alone, once every held field has been asked. A field that closes as it is
+//    entered (a rename) moves no focus itself: it gives back the move its closing asks for, made only when none
+//    refuses. Made by the field, it came a frame later and took focus out of the field that had stopped the save.
 // No React and no browser global, only a field's own focus: the views hold it (SettingField.tsx, and the stop's rename
 // in lists/Lists.tsx), Save's chord and button ask it (`askToSave`, dispatch.ts), and Node proves it through the real
 // field, store, saver and opener (src/editor/shell/saveDraft.test.ts).
@@ -31,8 +34,9 @@ let holder: (() => boolean) | null = null;
 
 /** A field held for a text it refused (point 4). */
 interface RefusedField {
-  /** Enters its text again, as Enter does; false while the field still refuses it. */
-  readonly enter: () => boolean;
+  /** Enters its text again, as Enter does; false while the field still refuses it. Taken: true, or, from a field that
+   *  closes so with focus in it, the call that moves focus on (point 5). */
+  readonly enter: () => boolean | (() => void);
   /** The field on the page, which takes the focus; null when it is not drawn. */
   readonly input: () => { focus(): void; matches(selector: string): boolean } | null;
 }
@@ -63,7 +67,7 @@ export function holdRefused(field: RefusedField): () => void {
 }
 
 /** Whether `enter` took its text; a throw counts as taken, so the command goes on with the store as it is (point 3). */
-function took(enter: () => boolean): boolean {
+function took<Answer>(enter: () => Answer): Answer | true {
   try {
     return enter();
   } catch {
@@ -74,13 +78,22 @@ function took(enter: () => boolean): boolean {
 /**
  * Enters the focused field's typed text, if a field holds the slot, then asks again each field held for a refused
  * text; false while any refuses, so the command that asked must not go on, and focus is then in a refusing field.
- * Never throws (points 2 to 4).
+ * Never throws (points 2 to 5).
  */
 export function enterDraft(): boolean {
   if (holder !== null && !took(holder)) return false;
-  const refusing = [...refusedFields].filter((field) => !took(field.enter));
+  const refusing: RefusedField[] = [];
+  const moves: (() => void)[] = [];
+  for (const field of [...refusedFields]) {
+    const answer = took(field.enter);
+    if (answer === false) refusing.push(field);
+    else if (answer !== true) moves.push(answer);
+  }
   const [first] = refusing;
-  if (first === undefined) return true;
+  if (first === undefined) {
+    for (const move of moves) took(move);
+    return true;
+  }
   if (!refusing.some((field) => field.input()?.matches(':focus'))) first.input()?.focus();
   return false;
 }

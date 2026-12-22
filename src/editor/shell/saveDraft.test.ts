@@ -9,8 +9,9 @@
 // the refusal kept as at Enter, and SAVE_WORDS.stopped said each time. The review of that limit: nor is one made by
 // the button, or by the chord from anywhere else, while any field still shows a refused text; focus goes to that field.
 // The review of that mend: a stop's rename once refused, then corrected and not entered, is entered by the save, as a
-// number field's text is, so "Project saved" is never said over the old label.
-import { afterEach, describe, expect, it } from 'vitest';
+// number field's text is, so "Project saved" is never said over the old label. The review of that one: the rename so
+// closed took focus to its stop's row after the save had put it in another field still refused.
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
 import type { Decode } from '../../adapters/io/images';
 import { openProject } from '../../adapters/io/open';
 import { LIMITS } from '../../core/config/limits';
@@ -190,11 +191,12 @@ function renaming() {
     }
     rename = next;
   };
-  const enter = (): boolean => {
+  const enter = () => {
     if (rename === null) return true;
     const entered = enterRename(store, rename);
     show(entered.ok ? null : entered.rename);
-    return entered.ok;
+    if (!entered.ok) return false;
+    return focused.now !== 'rename' || (() => { focused.now = 'row'; });
   };
   const type = (draft: string) => {
     if (rename !== null) show(retypeRename(store.getState().project, rename, draft));
@@ -454,6 +456,34 @@ describe('CORE-07: a rename once refused is entered by the next save, or stops i
     await press('s');
     expect(await labelIn(files[0])).toBe('Quay');
     expect(said.at(-1)).toBe(SAVE_WORDS.saved);
+    expect(focused.now).toBe('row');
+  });
+
+  it.each([
+    ['Width refused first, Cmd+S in the rename', true, 'rename'],
+    ['the rename refused first, Cmd+S in it', false, 'rename'],
+    ['Width refused first, "Save project"', true, 'save-project'],
+    ['the rename refused first, "Save project"', false, 'save-project'],
+  ])('corrected, Width and Height still refused: %s: focus ends in Width', async (_how, widthFirst, from) => {
+    const { field, files, said, focused, press, button, label, enter, type, open } = renaming();
+    const refuseWidth = () => {
+      field.type('9999999');
+      expect(field.commit().ok).toBe(false);
+      onTestFinished(holdRefused({ enter: () => field.commit().ok, input: onPage('width', focused) }));
+      onTestFinished(holdRefused({ enter: () => false, input: onPage('height', focused) }));
+    };
+    if (widthFirst) refuseWidth();
+    type(TOO_LONG);
+    expect(enter()).toBe(false);
+    if (!widthFirst) refuseWidth();
+    type('Market');
+    focused.now = from;
+    await (from === 'rename' ? press('s') : button());
+    expect(files).toEqual([]);
+    expect(said.at(-1)).toBe(SAVE_WORDS.stopped);
+    expect(label()).toBe('Market');
+    expect(open()).toBeNull();
+    expect(focused.now).toBe('width');
   });
 
   it('typed and never refused: the save leaves it out, the rename still open', async () => {
