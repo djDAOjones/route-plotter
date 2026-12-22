@@ -24,7 +24,7 @@ clean (Recommended)".
 
 ## Now
 
-Updated: 2026-12-17
+Updated: 2026-12-22
 
 Next step: None.
 
@@ -108,3 +108,12 @@ Open question: None.
   settling, and a waiter alone races the enabling. It sits beside
   `catchChoosers` in `tests/a11y/project.mjs`, shares its pin to playwright-core
   1.56.1, and goes when Playwright awaits interception itself.
+- 2026-12-22 — The two slowest tests are split, wish GATE-08.1 paid, on the
+  owner's answer "When one passes 57 s (Recommended)": "orientation: pen-drawn"
+  into portrait and landscape, "journey: route-order-by-pointer" into two
+  journeys; no part runs over 32 s. The proof that no check was dropped is in
+  the decision.
+- 2026-12-22 — For the landing: the landing tool's own record of rounds for
+  GATE-08 still stands on origin from #272, three of its seven used, since the
+  lead merged that one outside the tool; a landing under this ID goes on from
+  round 4. Removing it is the owner's.

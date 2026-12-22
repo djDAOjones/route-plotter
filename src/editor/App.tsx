@@ -17,7 +17,8 @@
 // CORE-07 stage 2 (the owner's "Yes, after Choose picture (Recommended)", 2026-12-17): "Save project" (SaveButton)
 // after Open in the header, with the preview's notice (SAVE_NOTICE) beside it, and its notice (SaveNotice: the busy
 // line, or a refusal's alert) after Open's, both drawn from the session's one saver; the refusal's Close puts focus on
-// "Save project". Cmd or Ctrl+S saves through the same saver, as the button does.
+// "Save project". Cmd or Ctrl+S saves through the same saver, as the button does, and both ask first whether a field
+// on the page shows a text it refused (`askToSave`).
 // Stage 6, the preview (brief 84): the canvas (Preview) in the frame's `preview` slot, on the session's one inputs and
 // drawer.
 // CORE-06 (D209, the owner's "Remove and enlarge"): the paragraph that stood above the preview ("Version 4 is being
@@ -46,6 +47,7 @@
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
+import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
 import { Outline } from './outline/Outline';
 import { RoutePanel } from './panels/RoutePanel';
@@ -57,9 +59,10 @@ import { RecoveryOffer } from './recovery/Offer';
 import { takeInto } from './recovery/offerLogic';
 import { pageRecovery, seekThrough, startPageRecovery } from './recovery/pageRecovery';
 import { decode } from './shell/decode';
+import { askToSave } from './shell/dispatch';
 import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
-import { listenForKeys, MAC } from './shell/keydown';
+import { listenForKeys, MAC, sayStopped } from './shell/keydown';
 import { OpenButton, OpenNotice, type OpenProps } from './shell/Open';
 import { SAVE_ID, SaveButton, SaveNotice, type SaveProps } from './shell/Save';
 import { PlayBar } from './shell/PlayBar';
@@ -100,6 +103,21 @@ const noticeSaver: SaveProps['saver'] = {
   dismiss: () => {
     document.getElementById(SAVE_ID)?.focus();
     pageSession().saver.dismiss();
+  },
+};
+
+/** CORE-07: the button's save: the session's, asked for as the chord asks, so neither saves over a refused text. */
+const buttonSaver = {
+  save: () => {
+    askToSave({
+      enterDraft,
+      saveProject: () => {
+        void pageSession().saver.save();
+      },
+      saveStopped: () => {
+        sayStopped(pageSession().announce);
+      },
+    });
   },
 };
 
@@ -161,7 +179,7 @@ export function App() {
       open={
         <>
           <OpenButton opener={pageSession().opener} />
-          <SaveButton saver={pageSession().saver} />
+          <SaveButton saver={buttonSaver} />
         </>
       }
       notice={

@@ -29,13 +29,17 @@
 // CORE-07 stage 2, Codex round 1's blocker 2: while it has focus the field holds the kit's draft slot (draft.ts), so
 // Save project's chord, pressed inside it, enters its typed text first, as Enter would, and focus stays where it is;
 // Open project's chord does not (typed text is dropped on open, the owner's answer to FINDING-269); leaving the field,
-// or the field going, lets the slot go.
+// or the field going, lets the slot go. Codex round 2's limit: a text the field refuses is handed back as refused, so
+// the save stops there, the text and its refusal shown as at Enter. The review of that limit: while the field shows a
+// refusal, focused or not, it is held as refused (draft.ts, point 4), so no way of saving goes past it and focus comes
+// back to it; let go as the refusal clears or the field leaves the page.
 import { TextInput } from '@carbon/react';
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -43,7 +47,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type { Announce } from './announce';
-import { holdDraft } from './draft';
+import { holdDraft, holdRefused } from './draft';
 import './settingFieldLook.css';
 import { fieldRefusal, MIXED } from './choices';
 import { createNumberField, fieldKeyAct, type NumberField, type Setting } from './controls';
@@ -124,13 +128,15 @@ export function NumberFieldView({ id, labelText, field, format, help, asRoute = 
   // The draft slot's hold while focused (draft.ts): taken at focus, let go at blur or as the view goes; a new field
   // drawn while focused takes the hold over, so the field entered is the one shown.
   const held = useRef<(() => void) | null>(null);
+  const enter = useCallback(() => {
+    const { ok } = field.commit();
+    drawAgain();
+    return ok;
+  }, [field]);
   const hold = useCallback(() => {
     held.current?.();
-    held.current = holdDraft(() => {
-      field.commit();
-      drawAgain();
-    });
-  }, [field]);
+    held.current = holdDraft(enter);
+  }, [enter]);
   const letGo = useCallback(() => {
     held.current?.();
     held.current = null;
@@ -140,6 +146,13 @@ export function NumberFieldView({ id, labelText, field, format, help, asRoute = 
     if (held.current !== null) hold();
   }, [hold]);
   const shown = field.shown(format);
+  // Held as refused while its refusal shows (draft.ts, point 4), from the draw that shows it, before any later press.
+  const input = useRef<HTMLInputElement>(null);
+  const refused = shown.problem !== null;
+  useLayoutEffect(
+    () => (refused ? holdRefused({ enter, input: () => input.current }) : undefined),
+    [refused, enter],
+  );
   // Carbon's error `<div>`, under the field while it is refused (its id is Carbon's, `<id>-error-msg`); at rest, the
   // field's line (Carbon's helper, `<id>-helper-text`). Carbon draws one or the other under the field, never both, so
   // the input is described by the one drawn. With neither, nothing is set and Carbon's own rule stands.
@@ -165,6 +178,7 @@ export function NumberFieldView({ id, labelText, field, format, help, asRoute = 
   };
   return (
     <TextInput
+      ref={input}
       id={id}
       className={asRoute ? 'rp-number-field rp-as-route' : 'rp-number-field'}
       labelText={labelText}

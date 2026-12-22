@@ -173,6 +173,16 @@ const renameError = (page) => page.locator(RENAME).evaluate((e) => ({
   invalid: e.getAttribute('aria-invalid') === 'true',
   shown: `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((n) => n && n.getBoundingClientRect().height > 0).map((n) => (n.textContent ?? '').trim()),
 }));
+// Stop 1's rename opened by F2, given 100,001 characters and refused at Enter; true once its refusal has been said.
+const refuseRename = async (page) => {
+  await page.locator(POINT_OPTION).first().focus();
+  await page.keyboard.press('F2');
+  await page.locator(RENAME).fill('x'.repeat(100_001));
+  await page.keyboard.press('Enter');
+  const told = await comesToWords(page, TOO_LONG);
+  await quiet(page);
+  return told;
+};
 // Codex round 2, finding 2 (1.4.10): Stop 1 given a label of 600 characters with no space (the model takes up to
 // 100,000), by F2 and Enter; true when its words wrap inside its row, the row stands inside the points list, the list
 // inside the window, and the page has no sideways scroll.
@@ -737,6 +747,8 @@ const savedProjectJson = async (buffer) => {
   const zip = await JSZip.loadAsync(buffer);
   return (await zip.file('project.json')?.async('string')) ?? null;
 };
+// Said when a refused text stopped a save (SAVE_WORDS.stopped, saveLogic.ts).
+const SAVE_STOPPED = 'Project not saved. Correct the value in the field, then save again.';
 const saysSaved = (page) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, SAVED], { timeout: 6000 }).then(() => true, () => false);
 const PAUSED = 'Animation paused';
 const LENGTH_MS = 6000;
@@ -3266,6 +3278,21 @@ async function noSavedSessions(page) {
   });
   if (left !== 0) throw new Error(`${left} saved session(s) were left in the browser's storage after both stores were cleared`);
 }
+// The scene panel's keep (panelKept) in a state whose other keeps read the page as a first visit has it. The walk's
+// changes are steps, and autosave writes the session once a second passes with no step: on a slow machine one gap in the
+// walk is that long, and every open after it is then offered that session. The found message holds the status region 2 s,
+// so the skips' words waited behind it, unread, and the visually hidden region with words in it read as "div clips its
+// content" (main's Verify, 22 Dec 2026). So the page is opened again after the walk, whether or not it passed, and what
+// the walk left is cleared. The states whose own setup makes steps and waits for a quiet status region (pen-drawn,
+// choose-image-chosen) call panelKept itself.
+async function panelKeptAlone(page, ids) {
+  try {
+    return await panelKept(page, ids);
+  } finally {
+    await page.reload();
+    await noSavedSessions(page);
+  }
+}
 // CORE-09 stage 3: the offer's region as the page reads it with `rows` of the two shown (0 the restorable, 1 the kept), at `indent`;
 // with `busy`, the answer in hand on the restorable row: its busy line (Carbon's InlineLoading, its spinner an image
 // named "loading") and every button of the offer read as off (aria-disabled).
@@ -3676,7 +3703,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           { name: 'focus the preview', run: async ({ page }) => { await page.locator(PREVIEW).focus(); return focusOn(page, PREVIEW); } },
           // Help is closed again after, so the page is left as found (the forced-colours test counts stateful controls next).
           { name: 'open help', run: async ({ page }) => { await helpButton(page).click(); const shown = await helpDialog(page).isVisible(); await page.keyboard.press('Escape'); return shown && backOnHelp(page); } },
@@ -3780,7 +3807,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: the scene panel under this adaptation (panelKept): each control the state shows, by its id,
           // seen and worked by its keys, and the switch's two states told apart as drawn.
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           // DEF-102: Open's refusal's ink: words 7:1, icon and left edge 3:1, Close's cross and ring 3:1 on the box; with colours
           // forced the same in a light and a dark scheme, and its outline (openNoticeInk). Before the notice is closed below.
           { name: "Open's refusal: words at 7:1, icon, left edge, Close's cross and ring at 3:1; forced, in a light and a dark scheme, the same and its outline", run: ({ page }) => openNoticeInk(page) },
@@ -3873,6 +3900,9 @@ const PROJECT = {
       // everything it looked at before the route panel was mounted, the page but the route panel's sections; those are
       // measured in the route-panel-* states, each opening a light state.
       cuesRoot: ROUTE_ELSEWHERE,
+      // GATE-08.1: the orientation test opens this slow state six times in each orientation, about 27 s each and near
+      // the 60 s a test has when both are in one, so portrait and landscape are each a test of their own.
+      orientationsApart: true,
       setup: async ({ page }) => {
         await settled({ page });
         if (!(await sizeSettled(page))) throw new Error('the canvas was not its box times the ratio');
@@ -4484,7 +4514,7 @@ const PROJECT = {
         content: [`${CHOOSE_NOTICE} .cds--inline-notification__title`, `${CHOOSE_NOTICE} .cds--inline-notification__subtitle`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
         functions: [
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
           // Its ink as Open's refusal's (DEF-102, the class open-notice): words 7:1, icon and left edge 3:1, Close's cross
           // and ring 3:1 on the box, Close met by Tab from "Choose image"; forced, in a light and a dark scheme, the same
           // and its outline (openNoticeInk). Before the notice is closed below.
@@ -4517,7 +4547,7 @@ const PROJECT = {
         content: [`${CHOOSE_BUSY} .cds--inline-loading__text`, CHOOSE_IMAGE_HELP, ...panelContent(false)],
         cues: [PANEL_WORD],
         functions: [
-          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKept(page, PANEL_AT_REST) },
+          { name: "the scene panel: each control seen and worked by its keys, the switch's two states told apart as drawn", run: ({ page }) => panelKeptAlone(page, PANEL_AT_REST) },
         ],
       },
     },
@@ -6250,6 +6280,297 @@ const PROJECT = {
           if (!(await backOnHelp(page))) wrong.push('Escape did not close Help with focus back on "Help"');
         }
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Save project by the keyboard alone: ${done.join('; ')}; each named route-project-YYYY-MM-DD-HHMMSS.zip with a project.json in it, "${SAVED}" said, focus kept, the chord cancelled; with Help open the chord taken and nothing saved`);
+      },
+    },
+    {
+      // CORE-07, Codex round 2's limit: Save's chord in an open context menu. In pen-drawn, focus put on the preview, a
+      // right-click on the first point opens "Point actions", focus on its first item; Cmd or Ctrl+S: the key cancelled,
+      // so the browser's own Save page never opens, the menu gone, focus on the preview, one file downloaded with a
+      // project.json in it, and "Project saved" said. Opened again, Delete stays the menu's: it stays open and the route
+      // is as saved (a second save writes the same project.json). The `passes` left off Preview.tsx's menu turns it red.
+      name: 'save-from-open-menu',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const menu = page.getByRole('menu', { name: 'Point actions' });
+        const openMenu = async () => {
+          const box = await page.locator(CANVAS).boundingBox();
+          await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1], { button: 'right' });
+          const shown = await menu.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false);
+          if (!shown || !(await focusOn(page, '[role=menuitem]'))) wrong.push(`a right-click on the first point ${shown ? 'left focus outside the menu' : 'opened no menu'}`);
+        };
+        const saves = async (how) => {
+          const { name, buffer, taken } = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!SAVE_NAME.test(name ?? '') || !json) wrong.push(`${how} downloaded ${name === null ? 'no file' : `"${name}"`}${json ? '' : ' with no project.json in it'}`);
+          if (taken !== true) wrong.push(`${how}: the key came out ${taken === false ? 'not cancelled' : 'unseen'}, so the browser's own Save page could run`);
+          if (await menu.count()) wrong.push(`${how} left the menu open`);
+          if (!(await focusOn(page, PREVIEW))) wrong.push(`${how} did not put focus back on the preview`);
+          if (!(await saysSaved(page))) wrong.push(`after ${how} the status region never said "${SAVED}"`);
+          await quiet(page);
+          return json;
+        };
+        await openMenu();
+        const first = await saves('the chord in the open menu');
+        await openMenu();
+        await page.keyboard.press('Delete');
+        if (!(await menu.count())) wrong.push('Delete in the menu closed it');
+        const second = await saves('the chord in the menu opened again');
+        if (first !== second) wrong.push('Delete in the menu reached the editor: the second file differs from the first');
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `Cmd/Ctrl+S in the open menu "Point actions": the chord cancelled, the menu closed with focus on the preview, one file downloaded and "${SAVED}" said, twice over; Delete there stayed the menu's`);
+      },
+    },
+    {
+      // CORE-07, Codex round 2's limit: a text the focused number field refuses stops the chord's save. In pen-drawn,
+      // 9999999 typed over the Width and not entered, then Cmd or Ctrl+S: the key taken, no file downloaded, the field
+      // marked aria-invalid with its words under it, the text and focus kept (3.3.1); the status region says those very
+      // words, then SAVE_WORDS.stopped (saveLogic.ts), and never "Project saved"; pressed again, the stop is said again
+      // and still no file (4.1.3). 800 typed over it and the chord pressed: one file, holding width 800, and "Project
+      // saved". The field's answer planted away (SettingField.tsx's hold giving back true) turns
+      // 4.1.3 red: a file came.
+      name: 'save-stopped-by-refused-text',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const STOPPED = 'Project not saved. Correct the value in the field, then save again.';
+        const field = [], status = [];
+        const saysStopped = () => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [STATUS, STOPPED], { timeout: 6000 }).then(() => true, () => false);
+        const heard = await hear(page);
+        await page.locator('#export-width').focus();
+        await typeOver(page, 'export-width', '9999999');
+        const first = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+        if (first.name) status.push(`with 9999999 typed the chord downloaded "${first.name}"`);
+        if (first.taken !== true) status.push('with 9999999 typed the chord was not taken, so the browser\'s own Save page could run');
+        const at = await fieldReads(page, 'export-width');
+        if (!at?.invalid || !at.error || !at.under) field.push(`the refused Width read ${JSON.stringify(at)}, not marked invalid with its words under it`);
+        if (at?.value !== '9999999' || !at.focus) field.push(`the refused Width read "${at?.value}", focus ${at?.focus ? '' : 'not '}in it, not the text typed with focus kept`);
+        if (!(await saysStopped())) status.push(`the status region never said "${STOPPED}"`);
+        await quiet(page);
+        const second = await saveDownload(page, () => page.keyboard.press(SAVE_KEY), 1500);
+        if (second.name) status.push(`pressed again the chord downloaded "${second.name}"`);
+        await quiet(page);
+        const said = await heard();
+        const want = [at?.error, STOPPED, STOPPED];
+        if (JSON.stringify(said) !== JSON.stringify(want)) status.push(`the status region said ${JSON.stringify(said)}, not ${JSON.stringify(want)}`);
+        await typeOver(page, 'export-width', '800');
+        const mended = await saveDownload(page, () => page.keyboard.press(SAVE_KEY));
+        const json = mended.buffer ? await savedProjectJson(mended.buffer) : null;
+        if (!json || !/"export":\{[^}]*"width":800\b/.test(json)) status.push('800 typed over the refused text and saved by the chord: no file holding width 800');
+        if (!(await saysSaved(page))) status.push(`after 800 the status region never said "${SAVED}"`);
+        const after = await fieldReads(page, 'export-width');
+        if (after?.invalid || after?.value !== '800') field.push(`after 800 was saved the Width read ${JSON.stringify(after)}`);
+        await quiet(page);
+        record('3.3.1', !field.length, field.length ? field.join('; ') : `9999999 typed in Width, then Cmd/Ctrl+S: the field marked invalid, "${at.error}" under it, the text and focus kept; 800 cleared it`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `the status region said "${at.error}", then "${STOPPED}", and the stop again at a second press; nothing downloaded, the chord taken; with 800 typed the chord saved width 800 and said "${SAVED}"`);
+      },
+    },
+    {
+      // CORE-07, the review of that limit: a refused text stops every way of saving, not the chord in its field alone.
+      // In pen-drawn, 9999999 typed over the Width and the field left: "Save project" pressed by the pointer (the press
+      // itself leaves the field), then by Enter after Tab from "Open project"; Cmd or Ctrl+S after a click on the page's
+      // heading, then in the open menu "Point actions", which closes. Each time focus goes to the Width, marked
+      // aria-invalid and described by its words, the text kept (3.3.1), and SAVE_WORDS.stopped is said once, the field's
+      // own words once in all and "Project saved" never, no file downloaded (4.1.3). 800 typed over it: "Save project"
+      // downloads one file, holding width 800. Red with `enterDraft` (kit/draft.ts) asking the focused field alone, and
+      // with the button's save (App.tsx) not asking.
+      name: 'save-stopped-after-leaving-field',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const field = [], status = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const menu = page.getByRole('menu', { name: 'Point actions' });
+        const heard = await hear(page);
+        await typeOver(page, 'export-width', '9999999');
+        const ways = [
+          ['"Save project" by the pointer', () => page.locator(SAVE).click()],
+          ['Enter on "Save project"', async () => {
+            await page.locator(OPEN).focus();
+            await page.keyboard.press('Tab');
+            if (!(await focusOn(page, SAVE))) status.push('Tab from "Open project" did not reach "Save project"');
+            await page.keyboard.press('Enter');
+          }],
+          ['the chord after a click elsewhere', async () => {
+            await page.locator('h1').first().click();
+            if (await focusOn(page, '#export-width')) field.push('a click on the heading left focus in the Width');
+            await page.keyboard.press(SAVE_KEY);
+          }],
+          ['the chord in the open menu', async () => {
+            await page.locator(CANVAS).scrollIntoViewIfNeeded(); // the page has scrolled to the Width
+            await twoFrames(page);
+            const box = await page.locator(CANVAS).boundingBox();
+            await page.mouse.click(box.x + box.width * TAPS[0][0], box.y + box.height * TAPS[0][1], { button: 'right' });
+            if (!(await menu.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) status.push('a right-click on the first point opened no menu');
+            await page.keyboard.press(SAVE_KEY);
+          }],
+        ];
+        let words = '';
+        for (const [how, act] of ways) {
+          await act();
+          if (!(await comesToWords(page, SAVE_STOPPED))) status.push(`after ${how} the status region never said "${SAVE_STOPPED}"`);
+          const at = await fieldReads(page, 'export-width');
+          words ||= at?.error ?? '';
+          if (!at?.focus) field.push(`after ${how} focus was not in the Width`);
+          if (at?.value !== '9999999' || !at.invalid || !at.error || !at.under || at.describedBy !== at.tied) field.push(`after ${how} the Width read ${JSON.stringify(at)}, not the refused text marked invalid and described by its words`);
+          if (await menu.count()) field.push(`after ${how} the menu was open`);
+          if (!(await quiet(page))) status.push(`after ${how} the status region did not come back to empty`);
+        }
+        const told = await heard();
+        const want = [words, ...ways.map(() => SAVE_STOPPED)];
+        if (JSON.stringify(told) !== JSON.stringify(want)) status.push(`the status region said ${JSON.stringify(told)}, not ${JSON.stringify(want)}`);
+        if (files.length) status.push(`${files.length} file(s) downloaded over the refused text`);
+        await typeOver(page, 'export-width', '800');
+        const mended = await saveDownload(page, () => page.locator(SAVE).click());
+        const json = mended.buffer ? await savedProjectJson(mended.buffer) : null;
+        if (!json || !/"export":\{[^}]*"width":800\b/.test(json)) status.push('800 typed over the refused text and "Save project" pressed: no file holding width 800');
+        if (!(await saysSaved(page))) status.push(`after 800 the status region never said "${SAVED}"`);
+        await quiet(page);
+        const how = ways.map(([way]) => way).join(', ');
+        record('3.3.1', !field.length, field.length ? field.join('; ') : `9999999 left refused in Width; after each of ${how}, focus was in the Width, marked invalid and described by "${words}", the text kept`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `"${SAVE_STOPPED}" said once after each of ${how}, the field's own words once in all, no file downloaded; with 800 typed "Save project" saved width 800 and said "${SAVED}"`);
+      },
+    },
+    {
+      // CORE-07, the same review: a refused rename stops a save, and a refused text that has gone stops none. In
+      // pen-drawn, Stop 1's rename given 100,001 characters and refused at Enter: Cmd or Ctrl+S inside it, then "Save
+      // project" by the pointer, each say SAVE_WORDS.stopped, download nothing and leave focus in the rename, still
+      // marked invalid (2.4.3). The label corrected as those words ask and not entered, the next save enters it: "Market"
+      // and "Save project", focus kept on the button; then, refused once more, "Quay" and the chord in the rename, focus
+      // on the stop's row as at Enter. Each says "Stop renamed" then "Project saved", its file holding the new label, and
+      // the rename closes. Refused again and "Cancel rename" pressed, the button saves. Then "abc" left in Stop 1's Pause,
+      // refused, and Stop 2 chosen, which takes that field away: the button saves again, focus kept on it. Red with the
+      // rename not held as refused (Lists.tsx), and with it let go as its error clears.
+      name: 'save-stopped-by-refused-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const rows = page.locator(POINT_OPTION);
+        const saves = async (how) => {
+          const { name } = await saveDownload(page, () => page.locator(SAVE).click());
+          if (!name || !(await saysSaved(page))) wrong.push(`${how}, "Save project" downloaded ${name ? `"${name}" unsaid` : 'no file'}`);
+          if (!(await focusOn(page, SAVE))) wrong.push(`${how}, the save moved focus off "Save project"`);
+          await quiet(page);
+        };
+        const refuse = async () => {
+          if (!(await refuseRename(page))) wrong.push('the label of 100,001 characters was not refused');
+        };
+        await refuse();
+        for (const [how, act] of [['the chord in the rename', () => page.keyboard.press(SAVE_KEY)], ['"Save project"', () => page.locator(SAVE).click()]]) {
+          await act();
+          if (!(await comesToWords(page, SAVE_STOPPED))) wrong.push(`after ${how} the status region never said "${SAVE_STOPPED}"`);
+          if (!(await focusOn(page, RENAME))) wrong.push(`after ${how} focus was not in the rename`);
+          else if (!(await renameError(page)).invalid) wrong.push(`after ${how} the rename was not marked invalid`);
+          await quiet(page);
+        }
+        if (files.length) wrong.push(`${files.length} file(s) downloaded over the refused rename`);
+        const heard = await hear(page);
+        const corrected = async (label, how, act, at, where) => {
+          await page.locator(RENAME).fill(label);
+          if ((await renameError(page)).invalid) wrong.push(`"${label}" typed over the refused label left it marked invalid`);
+          const before = (await heard()).length;
+          const { buffer } = await saveDownload(page, act);
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`)) wrong.push(`"${label}" typed over the refused label, then ${how}: ${json ? `the file held no label "${label}"` : 'no file'}`);
+          await saysSaved(page);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVED])) wrong.push(`with "${label}", ${how} said ${JSON.stringify(told)}`);
+          if (await page.locator(RENAME).count()) wrong.push(`with "${label}", ${how} left the rename open`);
+          if (!(await at())) wrong.push(`with "${label}", ${how} left focus off ${where}`);
+        };
+        await corrected('Market', '"Save project"', () => page.locator(SAVE).click(), () => focusOn(page, SAVE), '"Save project"');
+        await refuse();
+        await corrected('Quay', 'the chord in the rename', () => page.keyboard.press(SAVE_KEY), () => rows.nth(0).evaluate((e) => e === document.activeElement), "the stop's row");
+        await refuse();
+        await page.locator('#stop-rename-cancel').click();
+        await saves('with the rename cancelled');
+        await rows.nth(0).click();
+        await typeOver(page, 'stop-pause', 'abc');
+        await page.keyboard.press('Tab');
+        if (!(await fieldReads(page, 'stop-pause'))?.invalid) wrong.push('"abc" left in Pause was not refused');
+        await rows.nth(1).click();
+        if ((await fieldReads(page, 'stop-pause'))?.invalid) wrong.push('Stop 2 chosen left the refused Pause on the page');
+        await quiet(page);
+        await saves('with the refused Pause gone');
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a rename refused: Cmd/Ctrl+S in it and "Save project" each said "${SAVE_STOPPED}", downloaded nothing and left focus in it; corrected and not entered, the next save entered it, by either, the file holding the new label; cancelled, "Save project" saved; a Pause refused and then taken away by choosing Stop 2 stopped no save`);
+      },
+    },
+    {
+      // CORE-07, the review of that: a rename corrected and entered by a save that then stops at another refused field
+      // takes no focus from that field. In pen-drawn, Stop 1's rename refused and corrected each time: with "abc" left
+      // refused in Pause before it, Cmd or Ctrl+S in the rename; with 9999999 left refused in Width after it, the chord
+      // again; with both, "Save project". Each says "Stop renamed" then SAVE_WORDS.stopped, downloads nothing, closes
+      // the rename and leaves focus in the field refused first, there still once the page is quiet, where Backspace
+      // takes the text's last character and no stop. Red with the closing rename moving focus itself (Lists.tsx).
+      name: 'save-stopped-behind-corrected-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [], files = [];
+        page.on('download', (d) => files.push(d.suggestedFilename()));
+        const rows = page.locator(POINT_OPTION);
+        const stops = await rows.count();
+        await rows.nth(0).click();
+        const heard = await hear(page);
+        const leave = async (id, text, refused) => {
+          await typeOver(page, id, text);
+          await page.keyboard.press('Tab');
+          if ((await fieldReads(page, id))?.invalid !== refused) wrong.push(`"${text}" left in ${id} was ${refused ? 'not ' : ''}refused`);
+          await quiet(page);
+        };
+        const refuse = async () => {
+          if (!(await refuseRename(page))) wrong.push('the label of 100,001 characters was not refused');
+        };
+        const stopsAt = async (how, label, act, id, left) => {
+          await page.locator(RENAME).fill(label);
+          const before = (await heard()).length;
+          await act();
+          await twoFrames(page);
+          await twoFrames(page);
+          if (!(await focusOn(page, `#${id}`))) wrong.push(`${how}: two frames after the save focus was not in ${id}`);
+          if (!(await comesToWords(page, SAVE_STOPPED))) wrong.push(`${how}: the status region never said "${SAVE_STOPPED}"`);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVE_STOPPED])) wrong.push(`${how}: the status region said ${JSON.stringify(told)}`);
+          if (await page.locator(RENAME).count()) wrong.push(`${how}: the rename was left open`);
+          if (!(await focusOn(page, `#${id}`))) wrong.push(`${how}: once quiet, focus was not in ${id}`);
+          await page.keyboard.press('Backspace');
+          await twoFrames(page);
+          const { value } = (await fieldReads(page, id)) ?? {};
+          if (value !== left) wrong.push(`${how}: Backspace left ${id} reading ${JSON.stringify(value)}, not "${left}"`);
+          if ((await rows.count()) !== stops) wrong.push(`${how}: Backspace left ${await rows.count()} points, not ${stops}`);
+        };
+        const chord = () => page.keyboard.press(SAVE_KEY);
+        // A step that goes wrong ends the walk: with its stop deleted, the next would wait for a field that is gone.
+        const steps = [
+          async () => {
+            await leave('stop-pause', 'abc', true);
+            await refuse();
+            await stopsAt('Pause refused first, the chord in the rename', 'Market', chord, 'stop-pause', 'ab');
+          },
+          async () => {
+            await leave('stop-pause', '1', false);
+            await refuse();
+            await leave('export-width', '9999999', true);
+            await stopsAt('the rename refused first, the chord in it', 'Quay', chord, 'export-width', '999999');
+          },
+          async () => {
+            await leave('stop-pause', 'abc', true);
+            await refuse();
+            await stopsAt('Width and Pause refused, "Save project"', 'Mill', () => page.locator(SAVE).click(), 'export-width', '99999');
+          },
+        ];
+        for (const step of steps) if (!wrong.length) await step();
+        if (files.length) wrong.push(`${files.length} file(s) downloaded over a refused text`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `a refused rename corrected, then saved over another refused field by the chord in it or by "Save project": the rename entered and closed, "${SAVE_STOPPED}" said, focus in the field refused first and there still once quiet, Backspace there taking a character and no stop; so with one such field refused before the rename, one after, and two`);
       },
     },
     {
@@ -9136,37 +9457,27 @@ const PROJECT = {
       // released does nothing, a whole press reads the drag's rows and says the drag's words, and focus, the button now
       // off, is on the moved route's row; one Undo puts it back. (3) A drag of Route 2 released outside the list says
       // NOT_MOVED and changes nothing. (4) Route 1 chosen, "Move route down" pressed reads MOVED_ROWS with Route 2 chosen
-      // and says MOVED_LAST; one Undo puts it back. (5) Codex round 2, finding 1, as round 5's finding 5 leaves it (the
-      // drag takes no Escape of its own, CORE-12.A5): with Route 1 chosen, Route 2's row pressed and dragged onto Route
-      // 1's, Escape pressed (the shell's: it clears the selection) and the press released outside the list reads
-      // TWO_ROUTES with none chosen and says NOT_MOVED: the release neither moves nor selects. Route 1 is chosen again
-      // by a press. (6) Codex round 3,
-      // finding 1, in Chromium by its own touch events (CDP), each finger its own pointerId: one finger drags Route 1's
-      // row, Route 1 chosen, onto Route 2's and holds it; a second presses the dragged row, is carried onto Route 2's and
-      // lifts; a third taps Route 2's row, not chosen, and a pen taps it too, as Chromium sends no click for a further
-      // finger's tap (Codex round 4, finding 4: a tap on the chosen route chose nothing anew, so proved nothing); after each, TWO_ROUTES with Route 1 chosen and nothing said; then the first, carried
-      // outside the list and lifted, says NOT_MOVED: the drag stayed the first finger's. (7) Codex round 5, finding 2, the
-      // order the pen's tap in (6) left out: a finger presses Route 1's row and holds it still, a pen presses Route 2's
-      // row, the finger lifts, and then the pen: TWO_ROUTES with Route 1 chosen; and again with the finger dragging Route
-      // 1 out of the list before it lifts (NOT_MOVED said): the pen, ignored from its down, chose nothing on its release.
-      // Codex round 6: (8) with a finger holding Route 1's drag, both move buttons off and described by HELD_WHY, a pen's
-      // tap on "Move route down" and Alt+Down move nothing (finding 2); (9) on a fresh page, a drag held across an Open of
-      // the same project, and one across an Undo, moves nothing when lifted over the list and says LIST_CHANGED (finding
-      // 1), and one whose capture is lost is given up; (10) a cancelled touch owes no click, an owed click is spent on its own row alone, and a keydown forgets it:
-      // rows activated with no pointer are chosen (finding 3). Codex round 7: (11) a drag held across an Undo that leaves
-      // the routes' order as it was (a stop renamed just before, then undone) moves nothing when lifted over the list and
-      // says LIST_CHANGED (finding 1); (12) a touch drag of Route 1 released on its own row, then Route 1's row activated
-      // with no pointer at once, is chosen (finding 2). Codex round 8's finding 1, Help over a held press, is
-      // route-press-under-help's.
-      // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on its
-      // press's down; any pointer's down taking the press over; a click while a press is held choosing its route; the
-      // dragged row's count at the old opacity; the selected row out of forced colours (round 5); an ignored pointer's
-      // click left unswallowed (round 5); the release outside the list after the shell's Escape choosing the route; and
-      // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is; a press kept across
-      // an Open; a press kept across an Undo; a press kept when its capture is lost; a cancel owing a click; an owed click
-      // spent on any row; a keydown not forgetting it; (round 7) a press kept across an Undo that keeps the order; a
-      // click with no pointer spending a click owed on its own row.
-      name: 'route-order-by-pointer',
+      // and says MOVED_LAST; one Undo puts it back. (6) Codex round 3, finding 1, in Chromium by its own touch events
+      // (CDP), each finger its own pointerId: one finger drags Route 1's row, Route 1 chosen, onto Route 2's and holds
+      // it; a second presses the dragged row, is carried onto Route 2's and lifts; a third taps Route 2's row, not
+      // chosen, and a pen taps it too, as Chromium sends no click for a further finger's tap (Codex round 4, finding
+      // 4: a tap on the chosen route chose nothing anew, so proved nothing); after each, TWO_ROUTES with Route 1
+      // chosen and nothing said; then the first, carried outside the list and lifted, says NOT_MOVED: the drag stayed
+      // the first finger's. (7) Codex round 5, finding 2, the order the pen's tap in (6) left out: a finger presses
+      // Route 1's row and holds it still, a pen presses Route 2's row, the finger lifts, and then the pen: TWO_ROUTES
+      // with Route 1 chosen; and again with the finger dragging Route 1 out of the list before it lifts (NOT_MOVED
+      // said): the pen, ignored from its down, chose nothing on its release. Codex round 6: (8) with a finger holding
+      // Route 1's drag, both move buttons off and described by HELD_WHY, a pen's tap on "Move route down" and Alt+Down
+      // move nothing (finding 2).
+      // GATE-08.1: the steps are two journeys, each on a page of its own, since one was near the 60 s a test has: this
+      // one has (1) to (4) and (6) to (8), and the next (5) and (9) to (12), the numbers kept.
+      // Planted faults (kept outside the code) turn it red alone: "Move route up" moving nothing; the button moving on
+      // its press's down; any pointer's down taking the press over; the dragged row's count at the old opacity; the
+      // selected row out of forced colours (round 5); an ignored pointer's click left unswallowed (round 5); and
+      // (round 6) the buttons left on while a press is held; Alt with an arrow moving while one is. A click while a
+      // press is held choosing its route turns it red only with that unswallowed click too, which guards it now
+      // (planted again, GATE-08.1).
+      name: 'route-order-by-pointer-1-of-2-moves-and-other-pointers',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
       run: async ({ page, open, record, pointer }) => {
@@ -9237,26 +9548,10 @@ const PROJECT = {
         await press(page.locator(MOVE_DOWN));
         if (!(await comesToWords(page, MOVED_LAST)) || !same(await routeRows(page), chosen(MOVED_ROWS, 1))) wrong.push(`with Route 1 chosen, "Move route down" read ${JSON.stringify(await routeRows(page))} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 1))} and "${MOVED_LAST}"`);
         if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`one Undo after "Move route down" read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
-        // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection. The
-        // drag takes no Escape of its own (round 5, finding 5): the shell's clears the selection, and the drag stays
-        // held until the release outside the list abandons it.
-        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
-        const route1 = await rows.nth(0).boundingBox();
-        await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
-        await page.keyboard.press('Escape');
-        await pointer.move(off.x, off.y);
-        await pointer.up();
-        const escapedSaid = await comesToWords(page, NOT_MOVED);
-        await page.waitForTimeout(400);
-        const escaped = await routeRows(page);
-        if (!same(escaped, TWO_ROUTES) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(TWO_ROUTES)} and "${NOT_MOVED}"`);
-        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the abandoned drag');
-        await press(rows.nth(0));
-        if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
         // (6) Codex round 3, finding 1: a second finger while the first holds a drag, by Chromium's own touch events.
         let fingers = 'not run: this engine has no synthesised touch here';
         if (page.context().browser()?.browserType().name() === 'chromium') {
-          if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the cancelled drag');
+          if (!(await quiet(page))) wrong.push('the status region did not come back to empty after Undo');
           const cdp = await page.context().newCDPSession(page);
           const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
           // Codex round 4, finding 4: the first finger drags Route 1, the chosen route, onto Route 2's lower half, so
@@ -9338,18 +9633,81 @@ const PROJECT = {
           const afterHeld = await moveButtons(page);
           if (!same(await routeRows(page), chosen(TWO_ROUTES, 0)) || !heldOut || afterHeld.down.off) cancel.push(`the finger that held Route 1's drag, lifted outside the list, read ${JSON.stringify(await routeRows(page))}, said ${JSON.stringify(await said(page))} and left "Move route down" ${afterHeld.down.off ? 'off' : 'on'}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}, "${NOT_MOVED}" and on`);
           await cdp.detach();
+          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing; while a finger held Route 1's drag both move buttons were off, described by "${HELD_WHY}", and a pen's tap on "Move route down" and Alt+Down moved nothing ("${HELD_SAID}" said), the finger lifted outside saying "${NOT_MOVED}"`;
+        }
+        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}" (while held, ${heldInk.read.join(', ')}; ${heldForced.read.join('; ')}; chosen and focused, ${chosenForced.read.join('; ')}); one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; ${fingers}`);
+      },
+    },
+    {
+      // 2.5.2: the rest of route-order-by-pointer's steps (GATE-08.1), on a page of its own, with the journeys'
+      // project and its second route opened (TWO_ROUTES): the presses given up, and the clicks they owe. (5) Codex
+      // round 2, finding 1, as round 5's finding 5 leaves it (the drag takes no Escape of its own, CORE-12.A5): with
+      // Route 1 chosen, Route 2's row pressed and dragged onto Route 1's, Escape pressed (the shell's: it clears the
+      // selection) and the press released outside the list reads TWO_ROUTES with none chosen and says NOT_MOVED: the
+      // release neither moves nor selects. Route 1 is chosen again by a press.
+      // Codex round 6, in Chromium by its own touch events (CDP): (9) on a fresh page, a drag held across an Open of
+      // the same project, and one across an Undo, moves nothing when lifted over the list and says LIST_CHANGED
+      // (finding 1), and one whose capture is lost is given up; (10) a cancelled touch owes no click, an owed click is
+      // spent on its own row alone, and a keydown forgets it: rows activated with no pointer are chosen (finding 3).
+      // Codex round 7: (11) a drag held across an Undo that leaves the routes' order as it was (a stop renamed just
+      // before, then undone) moves nothing when lifted over the list and says LIST_CHANGED (finding 1); (12) a touch
+      // drag of Route 1 released on its own row, then Route 1's row activated with no pointer at once, is chosen
+      // (finding 2). Codex round 8's finding 1, Help over a held press, is route-press-under-help's.
+      // Planted faults (kept outside the code) turn it red alone: the release outside the list after the shell's
+      // Escape choosing the route; (round 6) a press kept across an Open; a press kept across an Undo; a press kept
+      // when its capture is lost; and (round 7) a press kept across an Undo that keeps the order; a click with no
+      // pointer spending a click owed on its own row. Round 6's other three, a cancel owing a click, an owed click
+      // spent on any row and a keydown not forgetting it, turn it red only with that last one too, since round 7 lets
+      // no such click be owed (planted again, GATE-08.1).
+      name: 'route-order-by-pointer-2-of-2-given-up-and-owed-clicks',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        const wrong = [], cancel = [];
+        const press = async (locator) => { const c = await centreOf(locator); await pointer.down(c.x, c.y); await pointer.up(); };
+        const rows = page.locator(ROUTE_OPTION);
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const chosen = (names, at) => names.map((n, i) => (i === at ? `${n} [selected]` : n));
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          record('2.5.2', false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const from = await centreOf(rows.nth(1)), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
+        await press(rows.nth(0));
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row, before the drag of Route 2, read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+        // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection. The
+        // drag takes no Escape of its own (round 5, finding 5): the shell's clears the selection, and the drag stays
+        // held until the release outside the list abandons it.
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the project opened');
+        const route1 = await rows.nth(0).boundingBox();
+        await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
+        await page.keyboard.press('Escape');
+        await pointer.move(off.x, off.y);
+        await pointer.up();
+        const escapedSaid = await comesToWords(page, NOT_MOVED);
+        await page.waitForTimeout(400);
+        const escaped = await routeRows(page);
+        if (!same(escaped, TWO_ROUTES) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(TWO_ROUTES)} and "${NOT_MOVED}"`);
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the abandoned drag');
+        await press(rows.nth(0));
+        if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
+        let changed = 'not run: this engine has no synthesised touch here';
+        if (page.context().browser()?.browserType().name() === 'chromium') {
           // (9) Codex round 6, finding 1, on a fresh page: a finger drags Route 1 onto Route 2's lower half and holds it;
           // the same project is opened again (a copy: every id the same); the finger, lifted there over the list, moves
           // nothing and says LIST_CHANGED. Then Route 1 chosen and moved down by its button (MOVED_ROWS), a finger drags
           // the first row onto the second and holds it, one Undo puts TWO_ROUTES back, and the finger lifted over the list
           // moves nothing and says LIST_CHANGED.
-          // CORE-09 stage 3 (sub-chat 275, group 5): the moves above were steps, so autosave kept this load's session;
-          // offered on the next load, it moved the lists 192 px down, and (11)'s rename then scrolled Route 1's row out
-          // of the window above, so the finger pressed nothing. The fresh page here has no saved session (noSavedSessions).
+          // CORE-09 stage 3 (sub-chat 275, group 5): a step before this is kept by autosave as this load's session, as
+          // the moves of (1) to (4) were when all twelve were one journey; offered on the next load, it moved the lists
+          // 192 px down, and (11)'s rename then scrolled Route 1's row out of the window above, so the finger pressed
+          // nothing. The fresh page here has no saved session (noSavedSessions).
           await open('shell');
           await noSavedSessions(page);
           await open('shell');
-          let changed = 'not reached';
+          changed = 'not reached';
           if (!(await openTwoRoutes(page))) cancel.push('the journeys\' project was not opened for the held drag across an Open');
           else {
             const cdp2 = await page.context().newCDPSession(page);
@@ -9464,10 +9822,8 @@ const PROJECT = {
             await cdp2.detach();
             changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's; a drag held across an Undo of a stop's rename, the routes' order kept, lifted over the list moved nothing and said "${LIST_CHANGED}"; just after a touch drag of Route 1 lifted on its own row, Route 1's row activated with no pointer was chosen`;
           }
-          fingers = `with one finger holding Route 1's drag (Route 1 chosen) over Route 2, a second finger pressing the dragged row and lifting over Route 2, and a third and then a pen tapping Route 2's row, not chosen, each moved, chose and said nothing; the first, lifted outside the list, said "${NOT_MOVED}"; a pen pressed on Route 2's row while a finger held Route 1's press, still or dragged out of the list, and released after the finger lifted, chose nothing; while a finger held Route 1's drag both move buttons were off, described by "${HELD_WHY}", and a pen's tap on "Move route down" and Alt+Down moved nothing ("${HELD_SAID}" said), the finger lifted outside saying "${NOT_MOVED}"; ${changed}`;
         }
-        record('2.5.7', !wrong.length, wrong.length ? wrong.join('; ') : `the route list's drag has a single-pointer way with the same result: with Route 2 chosen of ${JSON.stringify(TWO_ROUTES)}, its row dragged onto Route 1's read ${JSON.stringify(dragged)} and said "${MOVED_FIRST}" (while held, ${heldInk.read.join(', ')}; ${heldForced.read.join('; ')}; chosen and focused, ${chosenForced.read.join('; ')}); one press on "Move route up" read the same and said the same, then focus was on the moved row; "Move route down" with Route 1 chosen read ${JSON.stringify(chosen(MOVED_ROWS, 1))}, saying "${MOVED_LAST}"; each one undo step; a button that is off is described by the visible reason ("${SELECT_TO_MOVE}", "${lastWhy}")`);
-        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `"Move route up" does nothing on the down-event or on a press moved off before release, and moves the route on the up-event; a route's drag released outside the list says "${NOT_MOVED}" and changes nothing; a drag of Route 2, not chosen, held through the shell's Escape (which cleared the selection) and released outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${fingers}`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `a drag of Route 2, not chosen, held through the shell's Escape (which cleared the selection) and released outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${changed}`);
       },
     },
     {
