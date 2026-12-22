@@ -52,6 +52,18 @@ rows 2.5.2 and 2.1.1, already required there, and add no feature. Paths beyond
 the brief's: `project/decisions-2026-12.md` and `project/archive-index.md`,
 where `tools/archive.mjs` moved the log's oldest entry to keep 45 live, as the
 owner asked at each landing.
+The owner reviewed A9 to A12 by card on 22 Dec 2026, by 15:14 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1514-core-07-a9-a12-escape.md), word for word: "Accept
+all four (Recommended)", each described on the card, which said "All stay as
+built and are recorded as reviewed by you. They follow your 21 December answer,
+"The chosen route"." (not chosen: "Step through them", "Lines choose a route
+too"). On Escape letting go of the chosen route, so that the next edit goes to
+Route 1 and Select all then Delete empties it, until Undo, he answered by card
+at the same time, word for word: "In stage 5's design (Recommended)", the card
+saying "Left as it is for now, and settled before "Add route" lets anyone make a
+second route. Nothing is held up." (not chosen: "Fix it now"). So stage 5
+settles it before it adds "Add route"; wish CORE-07.6 holds it with the review's
+two others.
 **Assumption:** CORE-07.A9 — a click on another route's point selects that point
 alone, so the pen stands on it and the next click on the picture joins from it —
 undo: choose the route with no point selected
@@ -66,6 +78,8 @@ before it meant nothing — undo: the command key acts on the chosen route only
 means nothing; only a point chooses — undo: a line chooses its route too
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
+**Reviewed:** CORE-07.A9, CORE-07.A10, CORE-07.A11, CORE-07.A12
+**Deferred:** CORE-07
 
 ## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
 **Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and

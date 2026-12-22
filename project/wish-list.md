@@ -192,3 +192,4 @@
 - CORE-20.6 — Undo bound's words overstate drop — (from: CORE-20, 2026-12-22)
 - CORE-20.7 — writtenFile lacks §16.1 assessment — (from: CORE-20, 2026-12-22)
 - CORE-20.8 — CORE-20 lines past 120 and 80 chars — (from: CORE-20, 2026-12-22)
+- CORE-07.6 — Stage 3, left by its review, to settle before the outline's "Add route" lets people make a second route: Escape, or Cmd/Ctrl+click on the only selected point, lets go of the chosen route as well as its points, so the next click, or Select all then Delete, acts on Route 1 even with focus on Route 2's row (the owner has ruled that stage 5's design settles Escape); where stops of two routes lie at exactly the same place, a click takes the earlier route's stop even when the later route is chosen; and "All N points selected" does not say which route — (from: CORE-07, 2026-12-22)
