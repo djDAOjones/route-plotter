@@ -163,7 +163,12 @@ differences from v3 (A7, A8, A9), and are recorded as reviewed by you. Each has
 a written way to undo it." The card described each in a sentence and said no
 real screen reader has been tried (not chosen: "Step through them"). The owner
 read them as they stood before the mends above, which change none of the five.
-A6 was not put to the owner, as its words were changing, so it is not reviewed.
+The owner reviewed A6 by a card of its own in the same chat, by 10:23 UTC on 23
+Dec 2026, as it reads below, word for word: "Accept as built (Recommended)"; the
+option said: "The summary follows what the page draws, labels beyond the edge
+included. Recorded as reviewed by you, with a written way to undo it." The card
+gave each clause of A6 in plain words (not chosen: "Leave out labels past the
+edge"; "Count everything").
 **Assumption:** CORE-10.A6 — a route with no points is neither counted nor
 numbered; v3's crowds, networks and areas are not counted, since v4 has none
 yet; and a stop counts as showing a label only if the page draws that label at
@@ -191,7 +196,8 @@ scene play, since only their own Play starts it — undo: open the page at the e
 **Assumption:** CORE-10.A11 — an arrow pressed at an end, which moves nothing,
 says nothing — undo: say where the page is
 **Supersedes:** none
-**Reviewed:** CORE-10.A7, CORE-10.A8, CORE-10.A9, CORE-10.A10, CORE-10.A11
+**Reviewed:** CORE-10.A6, CORE-10.A7, CORE-10.A8, CORE-10.A9, CORE-10.A10,
+CORE-10.A11
 **Deferred:** CORE-10
 
 ## 2026-12-23 — CORE-07 — In the Routes and Points lists a chosen row is told by its edge, not by its edge's colour, and with focus too

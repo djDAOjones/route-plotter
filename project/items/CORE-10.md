@@ -59,4 +59,4 @@ Open question: None.
   `src/exported/` is to hold the builder's own copies equal to both. For stage
   5: `player.ts`, real focus and keys, and what a screen reader says of a
   focused timeline while the scene plays. Left by its reviews: wishes CORE-10.4
-  to CORE-10.8. The owner has not reviewed CORE-10.A6.
+  to CORE-10.8.
