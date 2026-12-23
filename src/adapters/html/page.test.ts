@@ -76,11 +76,12 @@ describe('what the author wrote', () => {
   test('any run of such pieces is only text', () => {
     const typed = fc.array(fc.oneof(fc.constantFrom(...HOSTILE), fc.string({ unit: 'binary' })), { maxLength: 8 })
       .map((pieces) => pieces.join(''));
-    fc.assert(fc.property(typed, typed, (title, label) => {
+    fc.assert(fc.property(typed, typed, (pieces, label) => {
+      const title = `T${pieces}`; // with a letter to see, so that no run of controls alone counts as blank
       const html = htmlOf({ title, scene: sceneOf([label]) });
       expect(shapeOf(html)).toEqual(plain);
       expect(labelsOf(dataOf(html).scene)).toEqual([label]);
-      expect(tagsOf(html).find(({ name }) => name === 'h1')?.text).toBe(title.trim() || 'Route animation');
+      expect(tagsOf(html).find(({ name }) => name === 'h1')?.text).toBe(title.trim());
     }), { numRuns: 300, seed: 10 });
   });
 
@@ -95,6 +96,24 @@ describe('what the author wrote', () => {
     expect(titled(' \t\n').map(({ text }) => text)).toEqual(['Route animation', 'Route animation']);
     expect(titled('  Two  walks ').map(({ text }) => text)).toEqual(['Two  walks', 'Two  walks']);
   });
+
+  test.each([
+    ['a zero-width space', '\u200b'], ['a right-to-left mark', '\u200f'], ['a word joiner between spaces', ' \u2060 '],
+    ['a byte order mark', '\ufeff'], ['a soft hyphen', '\u00ad'], ['a Hangul filler', '\u3164'],
+    ['a braille pattern with no dots', '\u2800'], ['a control', '\u0007'], ['an annotation’s anchor', '\ufff9'],
+    ['all of them', '\u200b\u200f\u2060\ufeff\u00ad\u3164\u2800\u0007\ufff9 \ufe0f'],
+  ])('a title of only %s has nothing to see in it, so it is blank too', (_what, title) => {
+    const html = htmlOf({ title, language: 'cy' });
+    const shown = tagsOf(html).filter(({ name }) => name === 'title' || name === 'h1');
+    expect(shown.map(({ text, language }) => [text, language])).toEqual([
+      ['Route animation', 'en'], ['Route animation', 'en'],
+    ]);
+  });
+
+  test.each(['.', '\u200bA\u200b', '\u200fمسار', 'می\u200cروم', '👩\u200d🚀', '\ue000', '\u0301'])(
+    'a title with something to see in it is kept whole: %j', (title) => {
+      expect(tagsOf(htmlOf({ title })).find(({ name }) => name === 'h1')?.text).toBe(title);
+    });
 
   test('what it is given is not changed', () => {
     const given = content({ scene: sceneOf(['Start', 'End'], (route) => ({
@@ -314,6 +333,10 @@ describe('what is left out of a page made to be shared', () => {
       ...route, settings: { ...route.settings, markers: { ...route.settings.markers, picture: 'gone' } },
     }));
     expect(buildPage(content({ scene: named, pictures: ['other'] }))).toEqual({ ok: false, reason: 'scene' });
+    for (const misshapen of [{ routes: null }, { routes: [null] }, { settings: null }]) {
+      const page = buildPage(content({ scene: Object.assign({}, scene, misshapen) }));
+      expect(page).toEqual({ ok: false, reason: 'scene' });
+    }
   });
 
   test('so does one whose only fault is in a label the page would leave out', () => {

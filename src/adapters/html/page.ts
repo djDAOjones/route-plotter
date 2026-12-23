@@ -28,7 +28,7 @@ import { STYLES } from './styles';
 
 /** What a page is made from. */
 export interface PageContent {
-  /** The author's title; a blank one becomes "Route animation". */
+  /** The author's title; one with nothing to see in it becomes "Route animation". */
   readonly title: string;
   readonly scene: Scene;
   /** The background picture's own bytes, given even when it does not show, since the scene is measured by its size. */
@@ -60,6 +60,11 @@ const LANGUAGE = 'en';
 const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*)?$/i;
 
 const UNTITLED = 'Route animation';
+/**
+ * One character that can be seen. Not one: a space of any kind, a control, a character Unicode says to draw as nothing
+ * (a zero-width space, a right-to-left mark), an annotation's anchors, or the braille pattern with no dots.
+ */
+const SEEN = /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}\u2800\ufff9-\ufffb]/u;
 const CANVAS_NAME = 'Animated route map';
 const NO_SCRIPT = 'This page needs JavaScript to play the route. Open it in a browser with JavaScript turned on.';
 
@@ -103,7 +108,14 @@ function withoutHiddenLabels(route: Route): Route {
   return { ...route, points: route.points.map((point) => (shows(point) ? point : { ...point, label: '' })) };
 }
 
-/** Those of the project's pictures that the scene names. One in a field missed here fails the scene's check below. */
+/**
+ * The mark for the shape of a page's data: its keys and the kinds of what they hold. It is written into the
+ * page, and is what the editor looks for in a player's text; the player's own copy is in src/exported/frame.ts.
+ * It is given the next number whenever that shape changes (src/exported/page.test.ts holds the two together).
+ */
+export const PAGE_SHAPE = 'route-plotter-page:1;';
+
+/** Those of the project's pictures that the scene names. One in a field missed here fails the second check below. */
 function namedBy(scene: Scene, pictures: readonly string[]): string[] {
   const named = new Set(scene.routes.flatMap(({ points, settings }) =>
     [settings.lead.headPicture, settings.markers.picture, ...points.map((point) => point.markerPicture)]));
@@ -140,17 +152,19 @@ export function buildPage(content: PageContent): BuiltPage {
   if (BREAKS_SCRIPT.test(player)) return { ok: false, reason: 'player' };
   const size = background === null ? null : sizeRead(background);
   if (background !== null && size === null) return { ok: false, reason: 'background' };
-  const used = namedBy(given, pictures);
-  // Checked as given, before any label is left out, so that no fault in one is left out with it.
-  const checked = checkScene(given, used);
+  // Checked as given, before any label is left out, so that no fault in one is left out with it, and before anything in
+  // it is read, so that one of the wrong shape is refused, not thrown at; then again with only the pictures it names.
+  const checked = checkScene(given, pictures);
   if (!checked.ok) return { ok: false, reason: 'scene' };
+  const used = namedBy(checked.value, pictures);
+  if (!checkScene(checked.value, used).ok) return { ok: false, reason: 'scene' };
   const scene = { ...checked.value, routes: checked.value.routes.map(withoutHiddenLabels) };
 
-  const words = typed.trim() || UNTITLED;
+  const words = SEEN.test(typed) ? typed.trim() : UNTITLED;
   const title = escaped(words);
   const own = language === LANGUAGE || words === UNTITLED;
   const marked = own ? '' : ` lang="${language}"`;
-  const data = embedded({ scene, background: size, pictures: used, language });
+  const data = embedded({ shape: PAGE_SHAPE, scene, background: size, pictures: used, language });
   const canvasName = own ? `${CANVAS_NAME}: ${title}` : CANVAS_NAME;
   const picture = background === null || !scene.settings.background.showImage ? ''
     : `<img id="player-background" alt="" hidden src="${dataUrl(background.type, background.bytes)}">`;

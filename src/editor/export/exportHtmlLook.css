@@ -1,0 +1,35 @@
+/* CORE-10 stage 4: Export HTML's look, on Carbon's tokens. The section takes the space above it that the panel's
+   sections have between them (panelLook.css), which its rule for neighbours does not give, since Export video's
+   controls stand between. Its lines and its refusal are drawn by Export video's own rules (exportVideoLook.css). */
+.export-html { margin-block-start: 2rem; }
+.export-html__controls {
+  container-type: inline-size;
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-05, 1rem);
+}
+.export-html__controls > :is(.cds--form-item, .cds--text-input-wrapper) { flex: 0 0 auto; align-self: stretch; }
+/* 1.4.10, 1.4.4: the language chosen wraps in its box, which grows, where one line cuts it: at 320 px with text at 200%
+   even "English" was cut. Its arrow keeps to the edge, so that the words have the room. */
+.export-html .cds--select-input {
+  block-size: auto; min-block-size: 3rem; padding-block: 0.5rem; padding-inline: 0.5rem 1.75rem;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.export-html .cds--select__arrow { inset-inline-end: 0.5rem; }
+/* The refusal's wrapper hands focus back as the notice goes; the notice lays out as if it were not there. */
+.export-html__refusal { display: contents; }
+/* 1.4.10: a file's name is one long word with hyphens, and what a browser says went wrong may have none. */
+.export-html p, .export-html .cds--inline-notification__text-wrapper { overflow-wrap: anywhere; }
+/* 1.4.10, 1.4.4: Carbon keeps a notice at least 18rem wide, which with text at 200% is 576 px in a window of 320. */
+.export-html .cds--inline-notification { min-inline-size: 0; max-inline-size: 100%; }
+.export-html .cds--inline-notification .cds--inline-notification__details,
+.export-html .cds--inline-notification .cds--inline-notification__text-wrapper {
+  min-inline-size: 0;
+}
+.export-html__controls > .cds--btn { max-inline-size: 100%; }
+/* In a column that narrow the notice's icon and Close, on either side of its words, left them one letter a line: there
+   the words stand under both, the whole width. */
+@container (max-inline-size: 14rem) {
+  .export-html .cds--inline-notification { flex-wrap: wrap; }
+  .export-html .cds--inline-notification__details { flex: 1 1 100%; flex-direction: column; margin-inline-end: 0; }
+}
+/* 2.4.12: a control brought into view by focus keeps 8 px between it and the window's edge, as Export video's do. */
+.export-html :is(input, select, button) { scroll-margin-block: 0.5rem; }

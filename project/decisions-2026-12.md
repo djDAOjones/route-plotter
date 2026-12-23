@@ -1175,3 +1175,44 @@ both (Recommended)". The entry lands in stage 6's last commit, on its branch.
 **Reviewed:** CORE-12.A92, CORE-12.A93, CORE-12.A94, CORE-12.A95
 **Supersedes:** none
 **Deferred:** CORE-12
+
+## 2026-12-17 — CORE-09 — store.test.ts added to criterion 4; the item closes
+**Decision:** CORE-09's paths criterion also admits
+`src/editor/store/store.test.ts`, and the item closes in the record, record
+only; because the owner answered "Add it and close (Recommended)" on
+2026-12-17.
+**Rationale:** The lead chat's card, by 01:40 UTC 17 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-17-0138-next-lanes.md`, point 3); the option said the
+close is record only and lands after #266 with Codex's review. The four
+landings (`898663e`, `449bc5c`, `f4c5381`, `6365d64`) touch one file outside
+the list: stage 3's tests of an Open as changed, 43 lines in `6365d64`, wish
+CORE-09.4, now retired. The other criteria were read against the code and
+tests at `bb4a30a`, the evidence in the item's Notes of 2026-12-17. Held
+lines DEF-66, INTAKE.13, TST-05.1 and DEF-28.1 passed; DEF-28.1's two tabs are
+proved in Node on stand-in locks, and a real two-tab check is wish
+CORE-09.10. Digest rule applied: house conventions, 80 characters for
+Markdown, to this entry.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-17 — CORE-12 — The owner accepts two differences from v3's reordering
+**Decision:** CORE-12.A96 and A97 stand, reviewed by the owner: D324 keeps
+DEF-54, DEF-55 and DEF-73 but not v3's meaning, and no longer claims it.
+**Rationale:** The review of #266, finding 3, found two differences from v3
+that D324 and CORE-12.A93 did not name; the lead asked by card in its chat,
+answered by 01:29 UTC 17 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-16-stage-7.md`), and the owner chose, word for word,
+"Accept both (Recommended)". The claim is taken out of `order.ts`'s header and
+of D324's Rationale.
+**Assumption:** CORE-12.A96 — a bend is a place of its own: on Stop A, Bend,
+Bend, Stop B, "Move point up" on B gives A, Bend, B, Bend, so B takes three
+presses to pass A; v3 moved a stop with the bends after it
+(`v3/src/app/wiringControllers.js:33`) — undo: move a stop with the bends
+after it
+**Assumption:** CORE-12.A97 — a line's colour, width, dash, shape and speed
+stay with the place on the run, so they do not move with the point; v3 kept
+them on the stop (`v3/src/models/Waypoint.js`) — undo: carry the look and
+speed with the point
+**Reviewed:** CORE-12.A96, CORE-12.A97
+**Supersedes:** none
+**Deferred:** CORE-12
