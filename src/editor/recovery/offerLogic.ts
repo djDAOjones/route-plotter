@@ -18,7 +18,8 @@
 // 4. Restore holds the editor first, as a held edit does (CORE-12): it opens the store's gesture, so every edit, Undo
 //    and Redo meanwhile is refused with the store's `gesture-open` ("Another change is in progress": shell/settings.ts)
 //    and nothing changes until Restore ends, restored or not (the owner's "Lock editing during Restore (Recommended)",
-//    2026-12-10; Codex round 1). A gesture already open refuses the Restore, in the same words, and nothing is done.
+//    2026-12-10; Codex round 1). A gesture already open refuses the Restore, in words of the offer's own that end in
+//    the store's (`held`), and nothing is done.
 //    Then it runs inside `autosave.still`: the tab's changes are written first into the session it still has, and no
 //    write is made while the session changes hands. If those changes could not be kept, nothing is restored and the
 //    words say why, then name Save project first (CORE-07 stage 2: they would be lost). Then `recovery.restore`; the
@@ -49,7 +50,8 @@
 //    never merges into an older copy. Each is of a session of its own, so an older one stays true and is heard in its
 //    place, but where it would be heard late: a failure, which goes ahead of the polite ones waiting, a Restore or
 //    Discard under way, whose busy line is read at once (Offer.tsx, point 6), and "Look again" take back every older
-//    one still waiting. offerHeard.test.ts walks them.
+//    one still waiting. No words here are another feature's too, or the queue would merge the one into the other's.
+//    offerHeard.test.ts walks them.
 import type { Project } from '../../adapters/io/format';
 import { RECOVERY_WORDS, type Recovery } from '../../adapters/storage/recovery';
 import type { Transport } from '../../player/transport/transport';
@@ -94,8 +96,11 @@ export const OFFER_WORDS = Object.freeze({
   unkept: (why: string) =>
     'Not restored: that would replace changes here that the browser has not kept. ' +
     `${why} Save project first, then Restore.`,
-  /** A Restore while another change is held (point 4): the store's own words for a held edit, never a synonym. */
-  held: WORDS.gestureOpen,
+  /**
+   * A Restore while another change is held (point 4): that it did not happen, then the store's own words for a held
+   * edit. The store's alone are a field's refusal too, so said while a field's copy showed they merged into it unheard.
+   */
+  held: `This saved session was not restored. ${WORDS.gestureOpen}`,
   openedMeanwhile: 'This saved session was not restored: a project was opened while it was being restored. It is kept.',
   restoreFailed:
     'This saved session could not be restored: the browser’s storage could not be read. It is kept. Try again, or ' +

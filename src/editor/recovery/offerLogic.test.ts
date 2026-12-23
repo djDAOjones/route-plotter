@@ -520,9 +520,12 @@ describe('the recovery offer: Restore (points 3 to 6)', () => {
       expect(p.restoreAsked()).toBe(false);
       expect(p.offer.read()).toMatchObject({ busy: null, focus: { session: 'a' } });
       expect(p.offer.read().sessions).toEqual([
-        { id: 'a', savedAt: 1000, restorable: true, message: WORDS.gestureOpen },
+        { id: 'a', savedAt: 1000, restorable: true, message: OFFER_WORDS.held },
       ]);
-      expect(p.said.at(-1)).toEqual(told(WORDS.gestureOpen, true));
+      expect(OFFER_WORDS.held).toBe(
+        'This saved session was not restored. Another change is in progress. Finish it, then try again.',
+      );
+      expect(p.said.at(-1)).toEqual(told(OFFER_WORDS.held, true));
       expect(holdOf(p.store.getState().project)).toBe(4_000);
       expect([...p.locks.held]).toEqual([lockName('tab')]);
       expect(begun.gesture.apply(setSceneSetting('clock', 'holdAtEndMs', 5_000))).toEqual({ ok: true, changed: true });

@@ -8,6 +8,7 @@ import { createExporter } from '../export/exporterLogic';
 import { createAnnouncementQueue, HOLD_MS } from '../kit/announce';
 import { createStore } from '../store/store';
 import { createSaver } from './saveLogic';
+import { WORDS } from './settings';
 
 /** Words heard, when, and their place in the order of all that happened and was heard. */
 export interface Heard {
@@ -28,8 +29,11 @@ export interface Happened extends Heard {
   readonly outdates: (earlier: Happened) => boolean;
 }
 
-/** What other features say meanwhile: routine and must-hear messages, Save's results and the export's story. */
-export type Other = 'undo' | 'redo' | 'essential' | 'saved' | 'stopped' | 'export';
+/**
+ * What other features say meanwhile: routine and must-hear messages, a field's refusal while another change is held,
+ * Save's results and the export's story.
+ */
+export type Other = 'undo' | 'redo' | 'essential' | 'field' | 'saved' | 'stopped' | 'export';
 
 const nextId = () => 'an id';
 const STATE = createStore({ project: { scene: newScene(nextId), images: [] }, nextId }).getState();
@@ -98,6 +102,7 @@ export function heardPage() {
   const other = async (what: Other) => {
     if (what === 'undo' || what === 'redo') announce(what === 'undo' ? 'Undo' : 'Redo');
     else if (what === 'essential') announce('Must be heard', 'polite', { essential: true });
+    else if (what === 'field') announce(WORDS.gestureOpen, 'polite', { essential: true });
     else {
       const { saver, exporter } = (parts ??= make());
       if (what === 'saved') await saver.save();

@@ -3,6 +3,9 @@
 // real offer (offerLogic.ts, point 11) and the page's real queue (announce.ts), beside the real saver's and exporter's
 // messages, with a clock the test turns. The browser's store, the editor's gesture and recovery are stand-ins.
 //
+// A field refused while another change is held is among those others: its words end the session's own refusal then, and
+// were once the whole of it, so the one merged into the other.
+//
 // The steps. At rest a session is restored, or is not (recovery rejects; the editor cannot take it; it cannot be read;
 // the browser refuses its lock; another tab has it; an Open came meanwhile; changes here are not kept; another change
 // is held); kept for later; its Discard cancelled; discarded, or not (the browser refuses; another tab has it); or
@@ -25,6 +28,7 @@ import { HOLD_MS } from '../kit/announce';
 import {
   everyOf, heardPage, judge, PAUSES, ROUTINE, sameThroughout, wrongLast, type Happened, type Other,
 } from '../shell/heardStandins';
+import { WORDS } from '../shell/settings';
 import { createOffer, OFFER_WORDS } from './offerLogic';
 
 type RestoreEnd = 'restored' | 'restoreFailed' | 'notTaken' | 'unreadable' | 'locksRefused' | 'restoreTaken' | 'opened';
@@ -262,6 +266,8 @@ interface Walk {
   /** Whether "sessions were found" still shows as the walk starts, or the queue has run out. */
   readonly showing: boolean;
   readonly failing?: boolean;
+  /** Whether a field is refused, and says so, just before the first step. */
+  readonly fieldFirst?: boolean;
 }
 const routine = (count: number): readonly Other[] =>
   Array.from({ length: count }, (_, index) => (index % 2 === 0 ? 'undo' : 'redo'));
@@ -277,10 +283,21 @@ function* walksOf(all: readonly Step[][], counting: Lists, pausing: Lists, faili
 }
 /** Every pause after each step but the last, after which the queue runs out in any case. */
 const everyPause: Lists = (values, length) => everyOf(values, length - 1).map((pauses) => [...pauses, Infinity]);
+/** A field's own refusal, while another change is held, before the first step or after any, in every combination. */
+function* fieldWalks(all: readonly Step[][], pausing: Lists): Generator<Walk> {
+  for (const steps of all) {
+    for (const [first, ...asked] of everyOf([0, 1], steps.length + 1)) {
+      for (const pauses of pausing(PAUSES, steps.length)) {
+        const others = asked.map((each): readonly Other[] => (each === 1 ? ['field'] : []));
+        for (const showing of [true, false]) yield { steps, others, pauses, showing, fieldFirst: first === 1 };
+      }
+    }
+  }
+}
 
 const OTHERS: readonly (readonly Other[])[] = [
   [], ['undo'], ['undo', 'redo', 'undo', 'redo'], ['essential'], ['saved'], ['stopped'], ['export'],
-  ['export', 'saved', 'undo'],
+  ['export', 'saved', 'undo'], ['field'], ['field', 'undo'],
 ];
 /** Walks of four to ten steps of all there are, with Save's and the export's messages among them, drawn with a seed. */
 function* drawn(howMany: number): Generator<Walk> {
@@ -311,10 +328,11 @@ async function walkAll(all: Iterable<Walk>) {
   const faults: string[] = [];
   let walks = 0;
   let longest = 0;
-  for (const { steps, others, pauses, showing, failing } of all) {
+  for (const { steps, others, pauses, showing, failing, fieldFirst } of all) {
     walks += 1;
     const walked = await page(failing);
     const wrong: string[] = showing ? [] : walked.runOut();
+    if (fieldFirst) await walked.other('field');
     for (const [index, step] of steps.entries()) {
       await walked.take(step);
       for (const each of others[index] ?? []) await walked.other(each);
@@ -328,7 +346,7 @@ async function walkAll(all: Iterable<Walk>) {
     if (wrong.length > 0) {
       const which = steps.map((step, index) =>
         `${step} + ${(others[index] ?? []).join(' ')}, ${String(pauses[index])} ms`);
-      faults.push(`${showing ? 'showing' : 'quiet'}; ${which.join('; ')}: ${wrong.join('; ')}`);
+      faults.push(`${showing ? 'showing' : 'quiet'}${fieldFirst ? ', field' : ''}; ${which.join('; ')}: ${wrong.join('; ')}`);
     }
   }
   return { faults: faults.slice(0, 10), found: faults.length, walks, longest };
@@ -430,12 +448,26 @@ describe('the saved sessions, as they are heard (WCAG 4.1.3)', () => {
     expect(walked.ours().at(-1)?.words).toBe(OFFER_WORDS.discardCancelled);
   });
 
-  it('the held words, asked for by a field too while they wait, are still the last heard', async () => {
-    // "Another change is in progress" is a field's refusal as well (shell/settings.ts). Asked for by both while it
-    // waits, it is no longer the offer's to take back, so it keeps its first place in the queue.
+  it('refused as another change is held, while a field’s own refusal shows: the last heard is the session’s', async () => {
+    // A field says "Another change is in progress" too (shell/settings.ts). In the same words, the session's refusal
+    // merged into the field's copy still showing and was never said, so "Restoring..." was the last heard.
+    const walked = await page();
+    walked.runOut();
+    await walked.other('field');
+    walked.pass(550);
+    await walked.take('restoreFailed');
+    walked.pass(50);
+    await walked.take('held');
+    expect(walked.runOut()).toEqual([]);
+    expect(walked.heard.map(({ words }) => words).slice(1)).toEqual([
+      WORDS.gestureOpen, OFFER_WORDS.restoring, OFFER_WORDS.held,
+    ]);
+  });
+
+  it('refused as another change is held, a field refused the same way while that waits: still the last heard', async () => {
     const walked = await page();
     await walked.take('held');
-    walked.announce(OFFER_WORDS.held, 'polite', { essential: true });
+    await walked.other('field');
     await walked.take('discardFailed');
     await walked.take('held');
     expect(walked.runOut()).toEqual([]);
@@ -460,10 +492,17 @@ describe('the saved sessions, as they are heard (WCAG 4.1.3)', () => {
     expect(rest).toEqual({ walks: 147942, longest: 10000 });
   }, 60000);
 
+  it('every one to three answers, a field refused as another change is held before or after any, every pause', async () => {
+    const some = [1, 2, 3].flatMap((length) => sequences(length, [...MAIN, ...IN_HAND], false));
+    const { faults, found, ...rest } = await walkAll(fieldWalks(some, everyPause));
+    expect({ faults, found }).toEqual({ faults: [], found: 0 });
+    expect(rest).toEqual({ walks: 273288, longest: 8000 });
+  }, 60000);
+
   it('longer ones of every way an answer ends, among Save’s and an export’s messages, drawn with a seed', async () => {
     const { faults, found, ...rest } = await walkAll(drawn(20000));
     expect({ faults, found }).toEqual({ faults: [], found: 0 });
-    expect(rest).toEqual({ walks: 20000, longest: 16600 });
+    expect(rest).toEqual({ walks: 20000, longest: 18600 });
   }, 60000);
 
   it('however long it goes on: every state the offer and the queue can reach, from a listing that failed', async () => {
