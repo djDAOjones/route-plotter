@@ -333,6 +333,9 @@ describe('what is left out of a page made to be shared', () => {
       ...route, settings: { ...route.settings, markers: { ...route.settings.markers, picture: 'gone' } },
     }));
     expect(buildPage(content({ scene: named, pictures: ['other'] }))).toEqual({ ok: false, reason: 'scene' });
+    for (const misshapen of [{ routes: null }, { routes: [null] }, { settings: null }]) {
+      expect(buildPage(content({ scene: Object.assign({}, scene, misshapen) }))).toEqual({ ok: false, reason: 'scene' });
+    }
   });
 
   test('so does one whose only fault is in a label the page would leave out', () => {

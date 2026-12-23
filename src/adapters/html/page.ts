@@ -108,7 +108,7 @@ function withoutHiddenLabels(route: Route): Route {
   return { ...route, points: route.points.map((point) => (shows(point) ? point : { ...point, label: '' })) };
 }
 
-/** Those of the project's pictures that the scene names. One in a field missed here fails the scene's check below. */
+/** Those of the project's pictures that the scene names. One in a field missed here fails the second check below. */
 function namedBy(scene: Scene, pictures: readonly string[]): string[] {
   const named = new Set(scene.routes.flatMap(({ points, settings }) =>
     [settings.lead.headPicture, settings.markers.picture, ...points.map((point) => point.markerPicture)]));
@@ -145,10 +145,12 @@ export function buildPage(content: PageContent): BuiltPage {
   if (BREAKS_SCRIPT.test(player)) return { ok: false, reason: 'player' };
   const size = background === null ? null : sizeRead(background);
   if (background !== null && size === null) return { ok: false, reason: 'background' };
-  const used = namedBy(given, pictures);
-  // Checked as given, before any label is left out, so that no fault in one is left out with it.
-  const checked = checkScene(given, used);
+  // Checked as given, before any label is left out, so that no fault in one is left out with it, and before anything in
+  // it is read, so that one of the wrong shape is refused, not thrown at; then again with only the pictures it names.
+  const checked = checkScene(given, pictures);
   if (!checked.ok) return { ok: false, reason: 'scene' };
+  const used = namedBy(checked.value, pictures);
+  if (!checkScene(checked.value, used).ok) return { ok: false, reason: 'scene' };
   const scene = { ...checked.value, routes: checked.value.routes.map(withoutHiddenLabels) };
 
   const words = SEEN.test(typed) ? typed.trim() : UNTITLED;
