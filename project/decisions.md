@@ -25,7 +25,7 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-23 — CORE-10 — Stage 3, Codex round 1: the author's words have a language, and the timeline keeps its width
+## 2026-12-23 — CORE-10 — Stage 3, Codex round 1: language and timeline width
 **Decision:** The exported page marks the author's title and labels with the
 language `buildPage` is told they are in, and gives its timeline a row to itself
 where the times would crowd it out, because Codex found each to fail WCAG 2.2 at
@@ -57,29 +57,41 @@ summary code on it, and holds that each text and attribute with the author's
 words in it is marked with their language and that nothing else is.
 (2), reproduced in Chromium 141 before the mend: a scene of 1440:00 at 320 px,
 text at 200% and 1.4.12's spacing left the timeline 0 px, and the page scrolled
-sideways (337 px in 320). Now it has 288 px there, and at least 259 px in each
-of 20 layouts, from 320 to 1280 px wide, text at 100% and 200%, with that
-spacing and without. Where the timeline and its label have under 32 rem the
-times stand under it; a browser that cannot measure that (no container queries)
-shows them there always.
+sideways (337 px in 320). Now it has 288 px there. The mend's reviewer measured
+at least 224 px over a sweep of 320 to 1500 px wide (the least at 341 px, text
+at 100%, with that spacing), and 244 px or more over 40 named layouts. Where the
+timeline and its label have under 32 rem the times stand under it; a browser
+that cannot measure that (no container queries) shows them there always.
 Codex's limits. The list of speeds cut "0.25 times normal" at 320 px and 200%:
-mended, the page draws the list itself, so its words wrap. A scene was checked
-after its hidden labels were blanked: mended, it is checked before. The tests'
-reader of a page kept the last of two like attributes: mended, it refuses them.
-The picture check reads the header alone: left, and said beside CORE-10.A16
-below; what follows from it, and the three limits already in wish CORE-10.10,
-stay in that wish.
+mended in Chromium, where the list the page now draws itself wraps its words.
+Firefox's own style sheet forces no wrap, so there the longest words are still
+cut at that width and size, as before the mend; Safari is untried. A scene was
+checked after its hidden labels were blanked: mended, it is checked before. The
+tests' reader of a page kept the last of two like attributes: mended, it refuses
+them. The picture check reads the header alone: left, and said beside
+CORE-10.A16 below; what follows from it, and the three limits already in wish
+CORE-10.10, stay in that wish.
 Proved in Node: 73 new tests in the two folders (293); 27 planted faults each
 turned a test red. The player grew from 67,759 to 68,203 bytes. Proved by hand
 in Chromium alone, and in no gate until stage 5: the whole try-out again, 59
 checks, 30 of them new, each also red on a page with its fault planted. Of the
-30, 20 are the layouts above, each at the end of a scene a day long with the
-longest speed chosen; the rest are the list's words whole, its arrow by its
-pixels, forced colours included, a French page's every word and its language at
-rest, while it plays, and after End, an arrow and Skip to start, a page whose
-language is not known, axe on the French page, and damaged data. Tried by
-nobody: a real screen reader changing its voice, Firefox and Safari, where the
-wrapped list is unproved.
+30, 20 are layouts from 320 to 1280 px wide, text at 100% and 200%, with that
+spacing and without, each at the end of a scene a day long with the longest
+speed chosen; the rest are the list's words whole, its arrow by its pixels,
+forced colours included, a French page's every word and its language at rest,
+while it plays, and after End, an arrow and Skip to start, a page whose language
+is not known, axe on the French page, and damaged data. Tried by nobody: a real
+screen reader changing its voice, Firefox (what is said of it above is read from
+its style sheet) and Safari.
+Two reviewers, Claude's, read this mend, changing nothing, and found no blocker.
+By what they found, the slider's least width, the words on the list of speeds
+and three long lines in this file are put right, and stage 4 is told that
+English is exactly `en`. One wish was tried and left. A label that mixes Arabic
+with a Latin name shows its two Arabic halves in swapped places, though the tree
+reads it in order. `dir="auto"` on each label's list item put the words right in
+Chromium, but moved the item's number past the list's right edge: at 320 px the
+page scrolled sideways (322 px in 320, and 338 with text at 200%) and the number
+was cut. It needs more than the attribute, so it waits in wish CORE-10.10.
 The abstraction plan's §16.1, its eleven questions, for the one new module:
 - `src/exported/summary.ts` (`writeSummary`, with `Writable`, what it needs of
   an element). (1) One concept, the summary as the page shows it. (2) One reason
@@ -125,7 +137,9 @@ letters, then a script, a region and variants if it has them; a page is not made
 with any other, nor played — undo: take every tag that BCP 47 allows
 **Assumption:** CORE-10.A26 — with little room the times stand under the
 timeline, not at its ends, and the page draws its list of speeds so that long
-words wrap — undo: the times under it at every width
+words wrap in Chromium; Firefox's own style sheet forces no wrap, so there, at
+320 px wide with text at 200%, the longest words are still cut, as before the
+mend; Safari is untried — undo: the times under it at every width
 **Supersedes:** none
 **Deferred:** CORE-10
 
@@ -139,7 +153,8 @@ scene, the background's bytes, the ids of the project's pictures and the
 player's script as text, and gives the page's HTML, or a reason: `scene`,
 `background` or `player` (and since Codex round 1, the entry above, `language`).
 It fetches nothing, reads no page and asks no time; loading the player, the
-button, the file's name and the words for each refusal are stage 4's. The look is `src/adapters/html/styles.ts`.
+button, the file's name and the words for each refusal are stage 4's. The look
+is `src/adapters/html/styles.ts`.
 The owner's answers it builds on, word for word: 22 Dec, the title, "A Page
 title box (Recommended)", which stage 4 adds; the hidden picture, "Leave it out
 (Recommended)" (UI-08); own pictures and the drone, "Dots for now (Recommended)"
@@ -147,8 +162,8 @@ title box (Recommended)", which stage 4 adds; the hidden picture, "Leave it out
 Safety: the title is escaped; the data is JSON with no `<` in it, v3's rule; a
 player whose text could end its own script element is refused, never edited; the
 security policy is v3's, whole. The picture's exact bytes go in, their type and
-stated size read by the same readers Save uses. With Show image off its bytes stay out and its size
-stays in, or the scene would be measured as a square.
+stated size read by the same readers Save uses. With Show image off its bytes
+stay out and its size stays in, or the scene would be measured as a square.
 The builder and the player may not import each other, so each keeps its own ids
 and words; `src/exported/page.test.ts`, the one place that may read both, holds
 them equal, with each part's kind, state and place, and holds the page's data to

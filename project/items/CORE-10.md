@@ -101,3 +101,11 @@ Open question: None.
   `src/adapters/html/` is left to do for it, but for a language written from
   right to left (wish CORE-10.10). The next free assumption is CORE-10.A27.
   CORE-10.A12's sentence on sharing is still stage 4's.
+- 2026-12-23 — The mend reviewed. For stage 4: the page's English is exactly the
+  tag `en`. `en-GB` or `EN` counts as another language, which takes the title
+  and the labels out of the canvas's name and description for no gain, so the
+  editor's list must pass exactly `en` for English. For stage 5, two faults that
+  the gate does not catch, nor the try-out by hand: the two time readouts
+  swapped on screen, and a press on the speed list's arrow not reaching the
+  list; and the keys inside the open speed menu are unproved, since headless
+  Chromium passes none to it.
