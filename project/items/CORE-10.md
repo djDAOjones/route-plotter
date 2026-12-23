@@ -71,3 +71,20 @@ Open question: None.
   Playwright's own reading of a page passes over what a `noscript` shows, so ask
   the browser's accessibility tree for it. Its pages, not a hand-written one,
   should be what the gate opens.
+- 2026-12-23 — Stage 3 reviewed. For stage 4, the sentence on sharing: a shared
+  page still holds labels that no moment reaches; the points and settings of
+  hidden lines, leads and markers; the ids of pictures chosen but not drawn; a
+  hidden background's size; and a shown photo's own bytes, with whatever the
+  photo records of itself, such as its place and its camera. The sentence is to
+  tell the author, or stage 4 is to settle it otherwise; which is the owner's to
+  review (CORE-10.A12). Also for stage 4, WCAG 3.1.2 (language of parts, AA): a
+  title or label in another language is marked as English, proper names being
+  exempt; stage 4 could ask the author the page's language, and is to settle it
+  (CORE-10.A18).
+- 2026-12-23 — For stage 5, tests its reviewers found unproved: the list of
+  speeds shown first, against the Tab order; text made faint under a pointer
+  only; contrast in forced colours, measured by pixels, since axe gives false
+  findings there when dark is preferred; the box's own size, never set by its
+  canvas; the title's heading kept from sight; and that the look is there at
+  all. A test must wait two frames before it reads the picture, which is not
+  drawn at the instant the controls show.

@@ -25,10 +25,11 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-23 — CORE-10 — Stage 3: the exported page itself, built from a title, a scene and its picture
+## 2026-12-23 — CORE-10 — Stage 3: the builder of the exported page
 **Decision:** One pure function writes Export HTML's whole page, with the player
-in it, and refuses by name what cannot stand in one; it holds only what the page
-needs, since the page is made to be shared.
+in it, and refuses by name what cannot stand in one; since the page is made to
+be shared, a hidden picture, the ids of unused pictures and the labels
+CORE-10.A12 names stay out of it.
 **Rationale:** `src/adapters/html/page.ts` (`buildPage`) takes the title, the
 scene, the background's bytes, the ids of the project's pictures and the
 player's script as text, and gives the page's HTML, or one of three reasons:
@@ -58,9 +59,12 @@ names `failure` and `failureReason`, and the four promises are in the head of
 is left. CORE-10.9 records the one limit Codex named when it approved stage 2;
 it is not mended here, and nothing in this stage depends on it: the page only
 gives the player its empty status region.
-Proved in Node: 74 new tests in the two folders, and three over the real built
+Proved in Node: 78 new tests in the two folders, and three over the real built
 player (`tests/bundle/page.test.mjs`); a page without a picture is about 75 KB,
-67,759 bytes of it the player. 66 planted faults each turned a test red.
+67,759 bytes of it the player. 66 planted faults each turned a test red. Its
+review then planted four that turned none red: in the scripting-off words, the
+language, the zoom and the failure part's place. Four of the 78 now hold those,
+and seven faults planted in them each turned one red.
 Proved by hand, in Chromium alone, on pages opened from their files: 29 checks,
 each also red on a page with its fault planted. It plays with a picture and
 without; the keys; no request and nothing in the console; axe with no finding at
@@ -86,12 +90,14 @@ export:
   flags. (11) Named for what it makes.
 - `src/adapters/html/styles.ts` (`STYLES`). (1) One concept, the page's look.
   (2) One reason to change, the look. (3) A constant; its head says what each
-  choice is for. (4) `page.ts` need know only its class names. (5) It imports
-  nothing. (6) Its effect needs a browser, so it is tried by hand now and tested
-  in stage 5: the one "no". (7) One consumer: it stands on cohesion, the look
-  apart from the safety. (8) The theme's colours are written again, since an
-  adapter may not reach them, and the page's look may part from the editor's.
-  (9) One constant. (10) No flags. (11) Named for what it is.
+  choice is for. (4) `page.ts` must know its class names, and two things more:
+  it writes `data-widest` on Play, the wider of the button's two words, and puts
+  the failure part before the picture's box. (5) It imports nothing. (6) Its
+  effect needs a browser, so it is tried by hand now and tested in stage 5: the
+  one "no". (7) One consumer: it stands on cohesion, the look apart from the
+  safety. (8) Its colours are written again, since an adapter may not reach
+  the theme, and the page's look may part from the editor's. (9) One constant.
+  (10) No flags. (11) Named for what it is.
 - `src/adapters/html/standins.ts` (`tagsOf`, `partOf`, `Tag`), for tests alone.
   (1) One concept, reading a built page. (2) One reason to change, what a page
   may hold. (3) HTML in, its elements out; it throws at what it does not know.
@@ -108,19 +114,25 @@ None has two answers of "no", nor a sign of §16.2. §16.4's look back falls to
 stage 5, the first to open a page in the gate.
 Standards applied, each digest by its rule:
 - WCAG 2.2, by its digest: 1.4.6, 1.4.8, 1.4.9, 2.1.3, 2.4.10, 2.4.12, 2.4.13,
-  2.5.5, 2.5.8 and 2.3.3 (nothing moves but the scene, on Play). From WCAG 2.2
-  itself, as the digest does not list them: 1.1.1, 1.3.1, 1.3.2, 1.4.3, 1.4.4,
-  1.4.10, 1.4.11, 1.4.12, 2.4.2, 3.1.1, 4.1.2 and 4.1.3. No exception is taken.
+  2.5.5, 2.5.7 (the timeline also works by a click or a key), 2.5.8, 3.2.5 and
+  2.3.3 (nothing moves but the scene, on Play). From WCAG 2.2 itself, as the
+  digest does not list them: 1.1.1, 1.3.1, 1.3.2, 1.4.3, 1.4.4, 1.4.10, 1.4.11,
+  1.4.12, 2.4.2, 3.1.1, 4.1.2 and 4.1.3. No exception is taken.
 - Carbon: "Component first": the controls are the browser's own, since the app
   opinion keeps Carbon out of the player; the timeline's track and thumb are
   drawn again, as Chromium's own track measured 1.93:1 against the 3:1 the page
-  promises. "Spacing": 4, 8 and 16 px. "Tokens, not literals" cannot apply: the
-  page can reach no token, so its colours are copied, their sources named in the
-  head of `styles.ts`. "Type": IBM Plex is not used, as the page loads no font.
-- Nielsen: 1, status visible (the page says when it cannot play, and why); 2 and
-  4, the glossary's words, one for each concept; 5, a page that could not play
-  is refused at export; 8, nothing on the page but the picture, its controls and
-  its summary; 9, each failure gives the cause and what to do next.
+  promises. "Spacing": 4, 8 and 16 px round the parts and between the controls;
+  in rem, at the usual size, 8 and 16 px inside a button or the list of speeds,
+  48 px for the indent of the summary's list, and 36 px between its paragraphs,
+  which is WCAG 1.4.8's and no step of Carbon's. "Tokens, not literals" cannot
+  apply: the page can reach no token, so its colours are copied: white, the
+  text's colour and two greys from v3's page, the two blues from v4's theme, the
+  focus ring from Carbon, and the grey under a pointer from v4's menus. "Type":
+  IBM Plex is not used, as the page loads no font.
+- Nielsen: 1, status visible (the page says when it cannot start, and why); 2
+  and 4, the glossary's words, one for each concept; 5, a page that could not
+  play is refused at export; 8, nothing on the page but the picture, its
+  controls and its summary; 9, each failure gives the cause and what to do next.
 - The app opinion: Level (AAA aim; an AA failure blocks); Both kinds, 44 px
   targets and contrast measured, and nothing fetched; The editor's player line
   (no React, no Carbon, no network); Line 3, the builder being an adapter that
@@ -130,10 +142,22 @@ Standards applied, each digest by its rule:
 - JSDoc: rules 1 and 2, a doc comment that says why on each export; rules 3 to 6
   by the recorded exception.
 - Node: none applies. The line, `engines` and the packages are unchanged.
-**Assumption:** CORE-10.A12 — a label that can never show (its stop's or route's
-labels `off`, or on a bend) is left blank in the page's data, as a hidden
-picture is left out, since the page is made to be shared — undo: keep every
-label
+
+What a shared page still holds, though its author may think it does not, as
+CORE-10.A12 leaves it in: labels that no moment reaches (the scene ends first,
+or the label fades in on a stop no line joins); the points and settings of
+hidden lines, and of a hidden lead or hidden markers; the ids of pictures chosen
+but not drawn, which are random and name no file; a hidden background's width
+and height; and a shown photo's own bytes, so the parts zoomed out of view and
+whatever the photo records of itself, such as its place and its camera. Stage
+4's sentence on sharing is to tell the author, or stage 4 is to settle it
+otherwise. This is the owner's to review.
+
+**Assumption:** CORE-10.A12 — two kinds of label the map never draws, a stop's
+whose labels are `off` (its own setting or its route's) and a bend's, are left
+blank in the page's data, as a hidden picture is left out, since the page is
+made to be shared; every other label goes in, one that no moment reaches
+included — undo: keep every label
 **Assumption:** CORE-10.A13 — a blank title becomes "Route animation"; spaces at
 its ends are dropped — undo: refuse a blank title in stage 4
 **Assumption:** CORE-10.A14 — the title is on the tab, in the canvas's name as
@@ -148,11 +172,15 @@ refused, as v3 did, not exported without it — undo: export without it
 drawn, forced colours included, as in the video — undo: the browser's own colour
 **Assumption:** CORE-10.A18 — the page is marked as English, the language of its
 own words; the author's labels and title are not marked, as the project does not
-say their language — undo: ask the author in stage 4
+say their language. WCAG 3.1.2 (language of parts, AA) bears on it: a title or
+label in another language is marked as English, though proper names are exempt;
+stage 4, where an author could be asked the page's language, is to settle it —
+undo: ask the author in stage 4
 **Assumption:** CORE-10.A19 — one light look, whatever the device prefers —
 undo: add a dark one
-**Assumption:** CORE-10.A20 — a page that cannot play says why at its top, and
-its empty picture is not shown — undo: keep the empty picture above the reason
+**Assumption:** CORE-10.A20 — with scripting on, a page that cannot start says
+why at its top, and its empty picture is not shown — undo: keep the empty
+picture above the reason
 **Assumption:** CORE-10.A21 — the picture's box is never under 60% of the
 window's height, so a long list of labels is scrolled to and does not shrink the
 picture — undo: a least height of 12 rem alone
