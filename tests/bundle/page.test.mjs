@@ -61,6 +61,11 @@ describe('the page with the built player in it', () => {
     assert.equal(typeof globalOf(player).start, 'function');
   });
 
+  test('is a script that Export HTML takes for the player, as it is', async () => {
+    const { playerIn } = await built('src/editor/export/playerText.ts');
+    assert.equal(await playerIn(new Response(player)), player);
+  });
+
   test('with no player the browser could read, says so: the reason first, and the part that holds it last', () => {
     const said = [
       ['player-failure-reason', 'This browser could not draw the route. Try a newer browser.'],

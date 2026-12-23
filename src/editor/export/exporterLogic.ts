@@ -175,14 +175,19 @@ export interface ExporterOptions {
   readonly format?: VideoFormat;
 }
 
-/** The file's name: v3's (point 7). */
-export function fileName(now: Date, mimeType: string): string {
+/** An exported file's name, stamped with the time as v3's were (point 7); Export HTML's page is named by it too. */
+export function stampedName(now: Date, extension: string): string {
   const stamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  return `route-animation-${stamp}.${mimeType.includes('mp4') ? 'mp4' : 'webm'}`;
+  return `route-animation-${stamp}.${extension}`;
+}
+
+/** The video's file name (point 7). */
+export function fileName(now: Date, mimeType: string): string {
+  return stampedName(now, mimeType.includes('mp4') ? 'mp4' : 'webm');
 }
 
 /** An error's own words, for the refusal's. */
-function whatOf(error: unknown): string {
+export function whatOf(error: unknown): string {
   if (error instanceof Error && error.message.trim() !== '') return error.message;
   const said = String(error);
   return said.trim() === '' ? 'no reason was given' : said;
