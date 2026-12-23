@@ -3747,6 +3747,40 @@ const rowMarks = async (page, row) => {
   const png = await page.screenshot({ clip, animations: 'disabled', caret: 'hide', scale: 'css' });
   return page.evaluate(ROW_MARKS, [png.toString('base64'), Math.floor(b.width)]);
 };
+// The Routes and Points lists' rows, in a state where each list has one row chosen and one not (1.4.1, 1.4.11; wish
+// CORE-07.26): a chosen row's edge at 3:1 and a row not chosen with none to be seen, so the edge itself tells them
+// apart, not its colour; and with focus the same beside the ring, itself at 3:1. In a light and a dark scheme, with
+// colours forced where the page is so. The shared state cue (stateCues, helpers.ts) cannot see either fault: it asks
+// whether the pixels a choice changes stand out from those beside them, which an edge that only changes colour does,
+// and it reads a row with focus taken away. Throws every shortfall; else true.
+const listMarksSeen = async (page) => {
+  const { forced, dark } = await page.evaluate(() => ({
+    forced: matchMedia('(forced-colors: active)').matches,
+    dark: matchMedia('(prefers-color-scheme: dark)').matches,
+  }));
+  const forcedColors = forced ? 'active' : 'none', wrong = [];
+  await page.keyboard.press('Tab'); // the last input is a key, so a row given focus shows its ring
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ forcedColors, colorScheme });
+    for (const list of [ROUTE_OPTION, POINT_OPTION]) {
+      const chosen = page.locator(`${list}[aria-selected="true"]`), bare = page.locator(`${list}[aria-selected="false"]`);
+      if ((await chosen.count()) !== 1 || !(await bare.count())) throw new Error(`${list}: not one row chosen and one not`);
+      await page.evaluate(() => document.activeElement?.blur());
+      const rest = await rowMarks(page, chosen), restBare = await rowMarks(page, bare.first());
+      await chosen.focus();
+      const on = await rowMarks(page, chosen);
+      await bare.first().focus();
+      const onBare = await rowMarks(page, bare.first());
+      const read = Object.entries({ chosen: rest.edge, not: restBare.edge, 'chosen, with focus': on.inner,
+        'not, with focus': onBare.inner, ring: Math.min(on.ring, onBare.ring) }).map(([k, v]) => `${k} ${v.toFixed(2)}`);
+      if (rest.edge < 3 || restBare.edge > 1.1 || on.inner < 3 || onBare.inner > 1.1 || on.ring < 3 || onBare.ring < 3)
+        wrong.push(`${list}, ${forced ? 'forced ' : ''}${colorScheme}: ${read.join(', ')} (to 1)`);
+    }
+  }
+  await page.emulateMedia({ forcedColors, colorScheme: dark ? 'dark' : 'light' });
+  if (wrong.length) throw new Error(`a chosen row is not told by its edge: ${wrong.join('; ')}`);
+  return true;
+};
 // The rows as drawn (1.4.10, 1.4.12, 2.5.8): each row, and each arrow that opens one, at least 44 px both ways; each
 // row's words inside it, and it inside the window; no sideways scroll; one tab stop among them. Throws what is wrong.
 const outlineSeen = async (page) => {
@@ -5027,6 +5061,7 @@ const PROJECT = {
         functions: [
           { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
           { name: 'rows: walked by the arrows, each seen', run: ({ page }) => outlineWalked(page) },
+          { name: 'the lists: a chosen row told by its edge, with focus too', run: ({ page }) => listMarksSeen(page) },
         ],
       },
     },

@@ -38,6 +38,13 @@
   background: var(--cds-layer-selected-01);
   border-left-color: var(--cds-border-interactive);
 }
+/* 1.4.11 (wish CORE-07.26), as the outline's: the ring, 3 px in the edge's own blue, left 1 px of the 4 px edge to be
+   seen, so a row with focus barely said whether it was chosen. With focus the edge is 8 px, taken from the row's
+   padding, so nothing in the row moves. */
+.rp-list-row[aria-selected='true']:focus-visible {
+  border-left-width: 8px;
+  padding-inline-start: calc(var(--cds-spacing-04, 0.75rem) - 4px);
+}
 /* Codex round 3, finding 2: the dragged row keeps its text at full strength (opacity dimmed the name and the count,
    the count's #393939 to about 3.5:1). It is marked as Carbon marks a thing being dragged (its coachmark's
    --is-dragging: a 2 px outline in background-inverse), drawn inside the row as its focus ring is, so no neighbour
@@ -80,7 +87,10 @@
 @media (forced-colors: active) {
   /* Codex round 5, finding 3: the row keeps the forced colours (no forced-color-adjust: none, which its name and
      count inherited, the count's #393939 then 1.8:1 on a black Canvas): its words CanvasText on Canvas, its edge in
-     Highlight, a system colour the mode keeps (the UI standards' forced-colours rule). */
+     Highlight, a system colour the mode keeps (the UI standards' forced-colours rule). The mode draws a transparent
+     edge in CanvasText, which would tell a chosen row by its edge's colour alone (1.4.1, wish CORE-07.26); Canvas
+     leaves the row not chosen with no edge to be seen. */
+  .rp-list-row { border-left-color: Canvas; }
   .rp-list-row[aria-selected='true'] { border-left-color: Highlight; }
   /* The dragged row's outline, its only mark here, named in a system colour: left to the mode, Chromium drew it in a
      pale blue (#b3d7ff, 1.5:1 on a white Canvas). CanvasText stands against Canvas at the theme's own contrast. */

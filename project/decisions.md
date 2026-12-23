@@ -25,6 +25,37 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-07 — In the Routes and Points lists a chosen row is told by its edge, not by its edge's colour, and with focus too
+**Decision:** The two lists take the outline's two rules for a chosen row: with
+colours forced a row not chosen has no edge to be seen, and with focus a chosen
+row's edge is 8 px, 5 of them inside the ring; because without them a chosen row
+fell short of WCAG 2.2 AA (1.4.1 and 1.4.11), which blocks.
+**Rationale:** The owner's order by card, 02:03 UTC on 23 Dec 2026, word for
+word: "With the two spoken faults (Recommended)"; so it rides with CORE-08's
+change of this date. In `listLook.css`, before: with colours forced the browser
+drew a row's clear edge in CanvasText, 21:1, so every row had an edge and only
+its colour told the chosen one; and the 3 px ring, in the edge's own blue, left
+1 px of its 4 to be seen. Now, as `outlineLook.css` has it, the edge of a row not
+chosen is Canvas there, and a chosen row with focus takes 4 px of its padding
+for its edge, so nothing in it moves. Size, order, drag and the Move buttons are
+as they were.
+Read off the pixels in both lists: a chosen row's edge against its ground is
+3.79:1 in a light and a dark scheme (the page has one look), 11.31:1 with
+colours forced on white and 8.73:1 on black, the same beside the ring with
+focus, where it was 1.00:1 in all four; a row not chosen reads 1.00:1.
+Held by a kept function of the state `outline-stop-chosen` (`listMarksSeen`),
+which runs at 320 px, turned, under text spacing and with colours forced, and
+was red in all four before; and by two tests of the sheet. The shared state cue
+(`stateCues`, `tests/a11y/helpers.ts`) had passed the lists since stage 1 of
+CORE-12: it asks whether the pixels a choice changes stand out from those beside
+them, not whether anything but their colour changed, and it reads each row with
+focus taken away. It still cannot see either fault anywhere else.
+Wish CORE-07.26 — retired — paid by this entry.
+Digest rules applied: WCAG 2.2, 1.4.1 and 1.4.11; the app opinion's Level ("an
+AA failure blocks").
+**Supersedes:** none
+**Deferred:** CORE-07.36
+
 ## 2026-12-23 — CORE-08 — The last heard of the saved sessions and of a stop's rename is what the last answer did
 **Decision:** Every result of answering a saved session and of renaming a stop
 is told by the kit's `createTeller`, because the last heard of the sessions

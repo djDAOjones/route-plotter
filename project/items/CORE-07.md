@@ -163,3 +163,7 @@ Open question: None.
   press on its row, for people using a touch screen reader (CORE-07.A22, which
   amends A18 and waits for the owner's review); two false sentences of the
   stage's decision put right; the rest is wish CORE-07.28.
+- 2026-12-23 — The Routes and Points lists' chosen row told by its edge with
+  colours forced and with focus, as the outline's is (wish CORE-07.26, on the
+  owner's order; the decision "In the Routes and Points lists a chosen row is
+  told by its edge"). It rides on CORE-08's branch of the two spoken faults.
