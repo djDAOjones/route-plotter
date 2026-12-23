@@ -23,11 +23,22 @@ import { createTransport, heldPlayback, type FrameSource, type Transport } from 
 /** The editor's seed (its preview's and its video's), so a page draws what they drew. */
 export const SEED = 1;
 
-/** What a page holds, checked: the scene, and the size its background was measured by, null for none. */
+/**
+ * What a page holds, checked: the scene, the size its background was measured by, null for none, and the language of
+ * the author's title and labels, as a tag, empty when it is not known.
+ */
 export interface Page {
   readonly scene: Scene;
   readonly background: Size | null;
+  readonly language: string;
 }
+
+/**
+ * A language tag a page may hold, or the empty one: a language of two or three letters, then a script, a region and
+ * variants if it has them (RFC 5646's order), so nothing but letters, digits and hyphens. Whether there is such a
+ * language is not asked. The builder's is the same (src/adapters/html/page.ts), held so by page.test.ts here.
+ */
+const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*)?$/i;
 
 type CheckedPage = { readonly ok: true; readonly page: Page } | { readonly ok: false; readonly problems: readonly string[] };
 
@@ -45,16 +56,16 @@ function frozen<T>(value: T): T {
 }
 
 /**
- * A page's data, `{ scene, background, pictures }`, as a page may hold it, or every problem found. The scene is checked
- * as Open checks a project's. `background` is the picture's own width and height, given even when the picture is left
- * out because it does not show, since the scene is measured by it; null when the scene has none. `pictures` are the ids
- * of the project's pictures, which a scene may name. The scene given back is the check's own copy, frozen through, as
- * the editor's store holds one; the scene handed in is left as it was. Only a frozen route's timeline is kept
- * (core/timing/timeline.ts), so without it every playing frame would work each route out again.
+ * A page's data, `{ scene, background, pictures, language }`, as a page may hold it, or every problem found. The scene
+ * is checked as Open checks a project's. `background` is the picture's own width and height, given even when the
+ * picture is left out because it does not show, since the scene is measured by it; null when the scene has none.
+ * `pictures` are the ids of the project's pictures, which a scene may name. The scene given back is the check's own
+ * copy, frozen through, as the editor's store holds one; the scene handed in is left as it was. Only a frozen route's
+ * timeline is kept (core/timing/timeline.ts), so without it every playing frame would work each route out again.
  */
 export function checkPage(value: unknown): CheckedPage {
   if (!isRecord(value)) return { ok: false, problems: ['the page holds no data'] };
-  const { background, pictures } = value;
+  const { background, pictures, language } = value;
   const problems: string[] = [];
   let size: Size | null = null;
   if (isRecord(background) && isLength(background.width) && isLength(background.height)) {
@@ -64,13 +75,15 @@ export function checkPage(value: unknown): CheckedPage {
   }
   const ids = Array.isArray(pictures) && pictures.every((id) => typeof id === 'string') ? pictures : null;
   if (ids === null) problems.push('pictures: expected a list of ids');
+  const tag = typeof language === 'string' && LANGUAGE_TAG.test(language) ? language : null;
+  if (tag === null) problems.push('language: expected a language tag, or an empty one');
   const checked = checkScene(value.scene, ids ?? []);
   if (!checked.ok) {
     const inScene = checked.problems.map(({ path, expected }) => `${path === '' ? 'scene' : `scene.${path}`}: expected ${expected}`);
     return { ok: false, problems: [...problems, ...inScene] };
   }
-  if (problems.length > 0) return { ok: false, problems };
-  return { ok: true, page: { scene: frozen(checked.value), background: size } };
+  if (tag === null || problems.length > 0) return { ok: false, problems };
+  return { ok: true, page: { scene: frozen(checked.value), background: size, language: tag } };
 }
 
 /** The part of a canvas element the player sets. */

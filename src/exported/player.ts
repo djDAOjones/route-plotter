@@ -1,14 +1,15 @@
 // STACK-02: the exported player's entry (the architecture plan's A20), Vite's second output. `vite build --mode player`
 // builds it into dist/player/player.js as one self-contained script with no React, no Carbon and no network, which the
 // HTML export inlines (CORE-10); vite.config.mjs refuses a bundle that is not, and tests/bundle checks the built file.
-// CORE-10: the real player. This file is the page's half alone: it finds the page's parts (parts.ts), fills in its
-// words (words.ts), and hands the parts to the player (frame.ts) and its controls (controls.ts), which is where
-// everything that can be tested without a page is.
+// CORE-10: the real player. This file is the page's half alone: it finds the page's parts (parts.ts) and hands them to
+// the player (frame.ts), its summary (summary.ts) and its controls (controls.ts), which is where everything that can be
+// tested without a page is.
 import type { Surface } from '../player/compose';
 import { bindControls, type ControlParts, type PageClock } from './controls';
 import { checkPage, createPlayer, type Page, type Player } from './frame';
 import { PARTS } from './parts';
-import { FAILURES, NO_SUMMARY, summaryOf } from './words';
+import { writeSummary } from './summary';
+import { FAILURES, NO_SUMMARY } from './words';
 
 /** The part of the page of that name, of the kind of element it must be; throws when the page has none such. */
 function part<E extends HTMLElement>(name: keyof typeof PARTS, kind: abstract new () => E): E {
@@ -80,23 +81,6 @@ function pageHeld(): Page {
   return checked.page;
 }
 
-/** An element of the summary's holding `words` as text, so an author's label is never read as markup. */
-function holding(kind: 'p' | 'li', words: string): HTMLElement {
-  const element = document.createElement(kind);
-  element.textContent = words;
-  return element;
-}
-
-/** Fills in the scene's summary: a paragraph or an ordered list for each of its blocks. */
-function describe(element: HTMLElement, page: Page, lengthMs: number): void {
-  element.replaceChildren(...summaryOf(page, lengthMs).map((block) => {
-    if ('text' in block) return holding('p', block.text);
-    const list = document.createElement('ol');
-    list.append(...block.list.map((label) => holding('li', label)));
-    return list;
-  }));
-}
-
 const clock: PageClock = {
   now: () => performance.now(),
   after: (ms, run) => {
@@ -139,7 +123,8 @@ export async function start(): Promise<void> {
       cancel: (handle: number) => { cancelAnimationFrame(handle); },
     };
     const player = createPlayer(page, { canvas, context, surface, frames, picture, report });
-    describe(summary, page, player.transport.length());
+    const make = (kind: 'p' | 'ol' | 'li'): HTMLElement => document.createElement(kind);
+    writeSummary({ summary, canvas, make }, page, player.transport.length());
     keepFitted(player, box);
     const keys = (listener: (press: KeyboardEvent) => void) => { document.addEventListener('keydown', listener); };
     bindControls({ player, parts, clock, keys });

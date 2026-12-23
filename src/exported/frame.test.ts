@@ -62,7 +62,7 @@ function setUp(page: Partial<Page> = {}, picture: CanvasImageSource | null = PIC
   const canvas = { width: 300, height: 150, style: { width: '', height: '' } };
   const frames = handMade();
   const reported: unknown[] = [];
-  const whole: Page = { scene: sceneOf(), background: BACKGROUND, ...page };
+  const whole: Page = { scene: sceneOf(), background: BACKGROUND, language: 'en', ...page };
   const report = (problem: unknown) => { reported.push(problem); };
   const player = createPlayer(whole, { canvas, context: recorder, surface, frames: frames.source, picture, report });
   /** The composer's own frame of the page at a moment and a size: what the player should have drawn. */
@@ -76,22 +76,26 @@ function setUp(page: Partial<Page> = {}, picture: CanvasImageSource | null = PIC
 }
 
 describe('what a page may hold', () => {
-  const data = (more: object = {}) => ({ scene: sceneOf(), background: BACKGROUND, pictures: [], ...more });
+  const data = (more: object = {}) =>
+    ({ scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en', ...more });
 
   test("a page's data survives being written out and read back", () => {
-    expect(checkPage(JSON.parse(JSON.stringify(data())))).toEqual({ ok: true, page: { scene: sceneOf(), background: BACKGROUND } });
+    expect(checkPage(JSON.parse(JSON.stringify(data()))))
+      .toEqual({ ok: true, page: { scene: sceneOf(), background: BACKGROUND, language: 'en' } });
     expect(checkPage(data({ background: null }))).toMatchObject({ ok: true, page: { background: null } });
   });
 
   test.each([
     ['nothing', null], ['a list', []], ['a word', 'scene'],
-    ['no scene', { background: null, pictures: [] }],
+    ['no scene', data({ scene: undefined })],
     ['a scene with a field nobody declared', data({ scene: { ...sceneOf(), extra: 1 } })],
-    ['no word on the background', { scene: sceneOf(), pictures: [] }],
+    ['no word on the background', data({ background: undefined })],
     ['a background of no width', data({ background: { width: 0, height: 900 } })],
     ['a background whose height is a word', data({ background: { width: 1600, height: '900' } })],
-    ['no list of pictures', { scene: sceneOf(), background: null }],
+    ['no list of pictures', data({ pictures: undefined })],
     ['a picture that is not an id', data({ pictures: [1] })],
+    ['no language', data({ language: undefined })],
+    ['a language that is no tag', data({ language: 'fr"' })],
   ])('refuses %s, saying what is wrong', (_name, value) => {
     const checked = checkPage(value);
     expect(checked.ok).toBe(false);
@@ -99,9 +103,9 @@ describe('what a page may hold', () => {
   });
 
   test('says every problem at once', () => {
-    const checked = checkPage({ scene: null, background: 1, pictures: 1 });
+    const checked = checkPage({ scene: null, background: 1, pictures: 1, language: 1 });
     const told = checked.ok ? [] : checked.problems.map((problem) => problem.split(':')[0]);
-    expect(told).toEqual(['background', 'pictures', 'scene']);
+    expect(told).toEqual(['background', 'pictures', 'language', 'scene']);
   });
 });
 
@@ -173,7 +177,8 @@ describe('how it plays', () => {
   });
 
   test('playing on works out no route again: each is worked out for the first frame, once (CORE-10.2)', () => {
-    const checked = checkPage(JSON.parse(JSON.stringify({ scene: sceneOf(), background: BACKGROUND, pictures: [] })));
+    const data = { scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en' };
+    const checked = checkPage(JSON.parse(JSON.stringify(data)));
     if (!checked.ok) throw new Error(checked.problems.join('; '));
     const { player, frames } = setUp(checked.page);
     player.fit(BOX, 1);

@@ -1081,3 +1081,97 @@ open CORE-12.
 **Reviewed:** CORE-12.A88, CORE-12.A89, CORE-12.A90, CORE-12.A91
 **Supersedes:** none
 **Deferred:** CORE-12
+
+## 2026-12-16 — CORE-12 — Stage 6: a point moves along its own run (D324)
+**Decision:** D324: the points list moves a point along its own run (Alt with
+an arrow, a drag along the run, "Move point up" and "Move point down"), by
+relabelling it with its run neighbour in the lines' ends, the lead's start and
+the marks; a fork or join, or a point beside one, does not move and says why;
+the list shows the points in travel order, each named by its row; one undo
+step (`src/core/model/commands/order.ts`, `src/editor/lists/`); because Joe
+answered "Move along its route".
+**Rationale:** Asked on 4 Dec 2026 what dragging a point in the Points list
+does, the owner first asked "what do you reccomend?" and, after orchestrator
+103's recommendation, chose option A, verbatim: "Move along its route" (the
+lane's `JOE-ANSWERS-2026-12-04-1136-d324-point-reorder.md`; option A swaps a
+point with its neighbour on its own run, a fork or join saying why it cannot
+move, DEF-54, DEF-55, DEF-73; the claim of v3's meaning was taken out on 17
+Dec, see CORE-12.A96 and A97). Built by sub-chat 294 for drive
+11 (the lane's `BRIEF-294-core-12-stage-6-build.md`) on branch
+`core-12/stage-6` over `a574e45`: `a17480d` (5b's folds), `7035f99` (White in
+Label's text colour, CORE-12.48), `998b5ec` (the model's `travelOrder`,
+`runSpan` and `movePointAlong`; the points list's moves; the store's refusal
+`refused-order`; the stop panel naming a point by its row), `22c795e` (the
+journeys point-order-by-keys, point-move-refusal-said and
+point-order-by-pointer; coverage.json's pointer gestures; CORE-12.55's long
+lines wrapped) and `4ed1bbf` (the cold review mended: a press gone with its
+row, the tab stop by point). The lines keep their ids, directions, speeds and
+saved order, so the walk keeps its shape; a refused move gives back the same
+route. Seven plants, each red alone, are in the lane's `PROBE-294/plants/`
+(the seventh, `pf-held-press-stuck`, from `4ed1bbf`). Codex's
+first round on the pull request found a join missed where the lead reaches
+one arm only (`A → B ← C`, the lead from A): sub-chat 296 counts every line
+into and out of a point, whatever the lead reaches, so that join, and a line
+from an unreached point into the lead's start, refuse as a join (a plant, red
+alone, in the lane's `PROBE-296/plants/`).
+The abstraction plan's §16.4 asks for a review after one wave, which 5b's
+entry left to stage 6: stage 6 gave 5a's and 5b's `ResetToRoute`, `asRoute`,
+`resets()` and `stopFittedOf` no new caller, flag or special case (the stop
+panel's heading changed beside `stopFittedOf`, not in it), so no §16.2 sign
+has appeared and each is retained. Question 8, which 5b's answer left out:
+for none is duplication safer, since Marker and Label are to reset, look "As
+route" and drop a refusal alike, and `stopFittedOf` has one consumer.
+CORE-12.54 — retired — paid by this answer. Stage 6's one new shared
+abstraction, `useRowPress` (`src/editor/lists/rowPress.ts`, the route list's
+press and drag moved so both lists use it, then changed for both by
+`4ed1bbf`: `within`, `pressOrphaned`, `sameDrop`, and `pressed()` asking
+whether the row still holds the pointer), answers §16.1: one
+concept, a press and drag on a list's row (one pointer, 4 px, a release
+outside or a change under it abandons, a click owed nothing chooses nothing);
+one reason to change, a pointer rule true of any row, as each of stage 1's
+Codex rounds it names (3, 6, 7, 8) was; its contract is its header's first
+lines; a list keeps only what a drop does; it reads the store only to see the
+project unchanged; its decisions are `listLogic.ts`'s, tested alone in
+`lists.test.ts`, the hook itself only in the browser journeys, half a "no";
+two consumers, the route and points lists; duplication is not safer, since a
+copy would miss the next round's fix; eight options and four returns over 250
+lines; no flags, the points' touch grip being the stylesheet's; named for a
+row's press. It earns its place: half a "no", none of §16.2's signs. The
+model's `travelOrder` and `runSpan` (`order.ts`), a second shared
+abstraction, answer §16.1 alike: one concept, a point's place in the lead's
+travel; the points list, its logic and the stop panel consume them; pure,
+tested alone in `order.test.ts`; no flags; none of §16.2's signs.
+**Assumption:** CORE-12.A92 — travel order is the lead's first reach then
+unreached points in saved order, and a point's list name ("Stop 3") is its
+row, in the list and the stop panel — undo: name by saved order
+**Assumption:** CORE-12.A93 — the lead's start and the start/end marks stay
+with the place on the run (they follow the relabelling); the point keeps its
+own label, pause and settings and its x, y — undo: let marks follow the point
+**Assumption:** CORE-12.A94 — refused: any move of a fork or join, of a point
+the lead does not reach, or of the lead's start where a line from such a point
+comes in; a step onto a fork, a join or that start; a step past the run's
+first or last place (a fork's run stays where it was); a command label of its
+own, 'Move point along its route', apart from the canvas's 'Move point' —
+undo: allow the swap beside a branch
+**Assumption:** CORE-12.A95 — touch drags a point only by its grip (⋮⋮) so a
+swipe still scrolls the list; mouse and pen drag from the row — undo: drag the
+row on touch after a long press
+**Supersedes:** none
+**Deferred:** CORE-12
+
+## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A92 to A95
+**Decision:** CORE-12.A92 to A95 (stage 6's point reordering, D324) stand as
+written, reviewed by the owner.
+**Rationale:** The outside chat "Questions walkthrough" asked by question card
+on 16 Dec 2026, after sub-chat 294 built stage 6 on `core-12/stage-6`; the
+owner's answers are recorded word for word in the section "Added by the outside
+chat" (12:39 UTC 16 Dec 2026) of the lane's
+`BRIEF-295-core-12-stage-6-snapshots.md`. On CORE-12.A92 and A93 (travel order
+and a point named by its row; the lead's start and the marks stay with the
+place on the run): "Accept both (Recommended)". On CORE-12.A94 and A95 (no
+move beside a branch, at a run's end or for a point the lead does not reach,
+with a command label of its own; on touch, a drag by the grip alone): "Accept
+both (Recommended)". The entry lands in stage 6's last commit, on its branch.
+**Reviewed:** CORE-12.A92, CORE-12.A93, CORE-12.A94, CORE-12.A95
+**Supersedes:** none
+**Deferred:** CORE-12

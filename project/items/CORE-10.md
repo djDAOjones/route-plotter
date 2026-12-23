@@ -19,7 +19,7 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 - [x] Stage 1: the real player draws and plays a scene, nothing on the page yet
 - [x] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
 - [x] Stage 2: the page's controls, keys and words
-- [ ] Stage 3: the page builder
+- [x] Stage 3: the page builder
 - [ ] Stage 4: Export HTML in the editor
 - [ ] Stage 5: the exported page in a real browser, its access and its sizing
 - [ ] Stage 6: the close: editor, video and page agree, held lines, records
@@ -30,10 +30,11 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-23
 
-Next step: Stage 3, the page builder: the page's markup and look, by the
-promises in the head of `src/exported/parts.ts`, with the test that holds its
-ids and words equal to the player's. Stage 4 no longer waits: CORE-08's stage 3
-is on main.
+Next step: Stage 4, Export HTML in the editor, which calls `buildPage`
+(`src/adapters/html/page.ts`): the button, the Page title box, the list of
+languages beside it, the sentence on sharing, the player loaded, the words for
+the refusals, the file's name and saving. The dated notes for stage 4 below say
+what else it is to settle.
 
 Open question: None.
 
@@ -60,3 +61,51 @@ Open question: None.
   5: `player.ts`, real focus and keys, and what a screen reader says of a
   focused timeline while the scene plays. Left by its reviews: wishes CORE-10.4
   to CORE-10.8.
+- 2026-12-23 — Stage 3 built (its decision). For stage 4: `buildPage` takes the
+  title from the Page title box, the scene, the background's type and bytes
+  (given even when Show image is off), the ids of all the project's pictures and
+  the player's script as text, which the editor must load; it never edits that
+  script, so a source map comment or an error page in its place is for the
+  editor to catch. The author's words for its three refusals, `scene`,
+  `background` and `player`, are stage 4's, as are the file's name and saving.
+  For stage 5: the look, the page with scripting off and the page whose script
+  cannot be read were tried by hand in Chromium and are in no gate yet;
+  Playwright's own reading of a page passes over what a `noscript` shows, so ask
+  the browser's accessibility tree for it. Its pages, not a hand-written one,
+  should be what the gate opens.
+- 2026-12-23 — Stage 3 reviewed. For stage 4, the sentence on sharing: a shared
+  page still holds labels that no moment reaches; the points and settings of
+  hidden lines, leads and markers; the ids of pictures chosen but not drawn; a
+  hidden background's size; and a shown photo's own bytes, with whatever the
+  photo records of itself, such as its place and its camera. The sentence is to
+  tell the author, or stage 4 is to settle it otherwise; which is the owner's to
+  review (CORE-10.A12). Also for stage 4, WCAG 3.1.2 (language of parts, AA): a
+  title or label in another language is marked as English, proper names being
+  exempt; stage 4 could ask the author the page's language, and is to settle it
+  (CORE-10.A18).
+- 2026-12-23 — For stage 5, tests its reviewers found unproved: the list of
+  speeds shown first, against the Tab order; text made faint under a pointer
+  only; contrast in forced colours, measured by pixels, since axe gives false
+  findings there when dark is preferred; the box's own size, never set by its
+  canvas; the title's heading kept from sight; and that the look is there at
+  all. A test must wait two frames before it reads the picture, which is not
+  drawn at the instant the controls show.
+- 2026-12-23 — Codex round 1 on stage 3 mended (its decision). For stage 4: the
+  page's side of the language is built, so stage 4 adds only the list, English
+  first, beside the Page title box, as the owner chose (CORE-10.A18), and passes
+  its tag to `buildPage` as `language`: `en`, another tag such as `cy`, or an
+  empty one for a language not known. A tag that is not well formed gives a
+  fourth refusal, `language`, which a fixed list never meets. The page then
+  marks the title and every label, and leaves both out of the canvas's name and
+  description (CORE-10.A23 to A25); nothing in `src/exported/` or
+  `src/adapters/html/` is left to do for it, but for a language written from
+  right to left (wish CORE-10.10). The next free assumption is CORE-10.A27.
+  CORE-10.A12's sentence on sharing is still stage 4's.
+- 2026-12-23 — The mend reviewed. For stage 4: the page's English is exactly the
+  tag `en`. `en-GB` or `EN` counts as another language, which takes the title
+  and the labels out of the canvas's name and description for no gain, so the
+  editor's list must pass exactly `en` for English. For stage 5, two faults that
+  the gate does not catch, nor the try-out by hand: the two time readouts
+  swapped on screen, and a press on the speed list's arrow not reaching the
+  list; and the keys inside the open speed menu are unproved, since headless
+  Chromium passes none to it.

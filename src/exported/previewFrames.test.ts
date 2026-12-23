@@ -129,7 +129,8 @@ async function previewOf(scene: Scene, box: Size): Promise<Side & { readonly ove
 
 /** The same scene on an exported page, its data written out and read back, in the same box. */
 function pageOf(scene: Scene, box: Size): Side {
-  const checked = checkPage(JSON.parse(JSON.stringify({ scene, background: BACKGROUND, pictures: [] })));
+  const data = { scene, background: BACKGROUND, pictures: [], language: 'en' };
+  const checked = checkPage(JSON.parse(JSON.stringify(data)));
   if (!checked.ok) throw new Error(checked.problems.join('; '));
   const recorder = new Recorder();
   const frames = handMade();
