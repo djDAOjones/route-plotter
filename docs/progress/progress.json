@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-23T16:07:11Z",
- "commit": "aaae16d",
+ "asOf": "2026-12-23T17:19:36Z",
+ "commit": "b329203",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
@@ -1620,7 +1620,7 @@
       }
      },
      "stages": {
-      "built": 3,
+      "built": 4,
       "total": 7,
       "list": [
        {
@@ -1637,7 +1637,7 @@
        },
        {
         "text": "Stage 3: the page builder",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 4: Export HTML in the editor",
