@@ -8,6 +8,7 @@ import type { Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
 import { bindControls, type ControlParts, type Press } from './controls';
 import { createPlayer } from './frame';
+import { numbersFrom } from './standins';
 
 const LENGTH = 12_900;
 
@@ -288,7 +289,7 @@ describe('playing', () => {
     }
   });
 
-  test('a playing that reaches the end says so once, and Pause never does', () => {
+  test('each playing that reaches the end says so, once, and Pause never does', () => {
     const page = setUp();
     page.bind();
     page.press(' ');
@@ -299,6 +300,9 @@ describe('playing', () => {
     expect(page.heard()).toEqual(['Playing animation', 'Animation complete']);
     page.press(' ');
     expect(page.at(), 'played again, it begins again').toMatchObject({ playing: true, atMs: 0 });
+    page.pass(LENGTH + 2000);
+    const once = ['Playing animation', 'Animation complete'];
+    expect(page.heard(), 'and says so again at its end').toEqual([...once, ...once]);
   });
 
   test('the speed chosen is played at after a pause, after the end and from the first press', () => {
@@ -339,6 +343,11 @@ describe('the timeline', () => {
     expect(atMs).toBeGreaterThan(3900);
     expect(page.parts.timeline.value).toBe(String(Math.round((atMs / LENGTH) * 1000)));
     expect(page.parts.timeNow.textContent).toBe('0:03');
+    page.parts.timeline.dispatchEvent(new Event('focus'));
+    page.pass(3000);
+    expect(page.at().atMs, 'played on').toBeGreaterThan(atMs + 2900);
+    expect(page.parts.timeline.value, 'with focus').toBe(String(Math.round((page.at().atMs / LENGTH) * 1000)));
+    expect(page.valueText(), 'with focus').not.toBe('0:03 of 0:12');
   });
 
   test.each([0.5, 1, 2])('its value in words changes at most once a second in play, at %d times normal', (speed) => {
@@ -354,6 +363,18 @@ describe('the timeline', () => {
     changes.slice(1).forEach(({ atMs }, i) => {
       expect(atMs - (changes[i]?.atMs ?? 0)).toBeGreaterThanOrEqual(1000);
     });
+  });
+
+  test('a move the person makes begins that second again', () => {
+    const page = midway(true);
+    page.pass(980);
+    page.press('ArrowLeft', page.parts.timeline);
+    const { changes } = page.parts.timeline;
+    const moved = changes.length;
+    page.pass(980);
+    expect(changes.length, 'within a second of the move').toBe(moved);
+    page.pass(1000);
+    expect(changes.length, 'after it').toBe(moved + 1);
   });
 
   test('when the playing stops at the end its value is brought up to date at once', () => {
@@ -408,6 +429,17 @@ describe('the timeline', () => {
     }
   });
 
+  test('a scene that ends with the thumb held is shown as stopped: Play says Play', () => {
+    const page = midway(true);
+    page.point('pointerdown');
+    page.drag(500);
+    expect(page.parts.play.textContent).toBe('Pause');
+    page.pass(LENGTH);
+    expect(page.at().playing).toBe(false);
+    expect(page.parts.timeline.value, 'still held').toBe('500');
+    expect(page.parts.play.textContent).toBe('Play');
+  });
+
   test('a press of another button holds nothing', () => {
     const page = midway(true);
     page.point('pointerdown', 1, 2);
@@ -428,6 +460,18 @@ describe('what is said', () => {
     page.pass(20);
     expect(page.heard()).toEqual(['Skipped to start', 'Skipped to start']);
     page.pass(1980);
+    expect(page.parts.spoken.textContent).toBe('Skipped to start');
+    page.pass(20);
+    expect(page.parts.spoken.textContent).toBe('');
+  });
+
+  test('a message already in the region is cleared in its time, whatever the timeline does after it', () => {
+    const page = midway();
+    page.press('Home');
+    page.pass(500);
+    page.press('ArrowRight', page.parts.timeline);
+    expect(page.parts.spoken.textContent).toBe('Skipped to start');
+    page.pass(1580);
     expect(page.parts.spoken.textContent).toBe('Skipped to start');
     page.pass(20);
     expect(page.parts.spoken.textContent).toBe('');
@@ -502,5 +546,129 @@ describe('what is said', () => {
     page.drag(200);
     page.pass(1000);
     expect(page.heard()).toEqual(['Playing animation']);
+  });
+
+  test('a skip taken back still leaves it said that the playing stopped, and how', () => {
+    const paused = setUp();
+    paused.bind();
+    paused.press(' ');
+    paused.pass(1000);
+    paused.press('Home');
+    paused.pass(80);
+    paused.drag(300);
+    paused.pass(1000);
+    expect(paused.at().playing).toBe(false);
+    expect(paused.heard()).toEqual(['Playing animation', 'Animation paused']);
+
+    const moved = setUp();
+    moved.bind();
+    moved.press(' ');
+    moved.pass(1000);
+    moved.press('ArrowRight');
+    moved.pass(1000);
+    moved.press('Home');
+    moved.drag(300);
+    moved.pass(1000);
+    expect(moved.heard()).toEqual(['Playing animation', 'Moved to 0:01 of 0:12', 'Animation paused']);
+
+    const ended = midway(true);
+    ended.player.transport.seek(LENGTH - 50);
+    ended.pass(100);
+    expect(ended.at().playing).toBe(false);
+    ended.press('Home');
+    ended.drag(300);
+    ended.pass(1000);
+    expect(ended.heard(), 'it ended by itself, so it is not said to have been paused').toEqual(['Animation complete']);
+  });
+});
+
+/** What happened on a page: when, what may be said for it (one of these, once), and whether it moved the scene. */
+interface Happening {
+  readonly atMs: number;
+  readonly may: readonly string[];
+  readonly moved: boolean;
+}
+
+type Bound = ReturnType<typeof setUp>;
+
+/** Every way to work the page, each giving what may be said for it, by the state of the page before it. */
+const ACTS: readonly ((page: Bound) => Omit<Happening, 'atMs'>)[] = [
+  ...(['page', 'play'] as const).map((on) => (page: Bound) => {
+    const { playing } = page.at();
+    page.press(' ', on === 'page' ? null : page.parts.play);
+    return { may: [playing ? 'Animation paused' : 'Playing animation'], moved: false };
+  }),
+  ...([
+    ['Skipped to start', 'Home', 'page'], ['Skipped to end', 'End', 'page'], ['Skipped to start', ' ', 'skipToStart'],
+  ] as const).map(([words, key, on]) => (page: Bound) => {
+    const { playing } = page.at();
+    page.press(key, on === 'page' ? null : page.parts[on]);
+    return { may: playing ? [words, 'Animation paused'] : [words], moved: true };
+  }),
+  ...['ArrowLeft', 'ArrowRight'].map((key) => (page: Bound) => {
+    const from = page.at().atMs;
+    page.press(key);
+    const { atMs } = page.at();
+    const moved = atMs !== from;
+    return { may: moved ? [`Moved to 0:${String(Math.floor(atMs / 1000)).padStart(2, '0')} of 0:12`] : [], moved };
+  }),
+  ...['Home', 'End', 'ArrowLeft', 'PageUp'].map((key) => (page: Bound) => {
+    page.press(key, page.parts.timeline);
+    return { may: [], moved: true };
+  }),
+  ...[300, 990].map((value) => (page: Bound) => {
+    page.drag(value);
+    return { may: [], moved: true };
+  }),
+  (page: Bound) => {
+    page.choose(2);
+    return { may: [], moved: false };
+  },
+];
+
+describe('however fast one control follows another', () => {
+  test.each([
+    ['0 to 80 ms', [0, 20, 40, 60, 80]], ['0 ms to 2.2 s', [0, 60, 100, 160, 300, 420, 1000, 2200]],
+  ])('%s apart, the last words are true, and nothing is said twice or for what did not happen', (_name, gaps) => {
+    const heardInAll = new Set<string>();
+    for (let seed = 1; seed <= 1000; seed += 1) {
+      const next = numbersFrom(seed);
+      const oneOf = <T,>(list: readonly T[]): T | undefined => list[Math.floor(next() * list.length)];
+      const page = setUp();
+      const happened: Happening[] = [];
+      page.player.whenComplete(() => {
+        happened.push({ atMs: page.now(), may: ['Animation complete'], moved: false });
+      });
+      page.bind();
+      for (let left = 2 + Math.floor(next() * 7); left > 0; left -= 1) {
+        const act = oneOf(ACTS);
+        if (act !== undefined) happened.push({ atMs: page.now(), ...act(page) });
+        page.pass(oneOf(gaps) ?? 0);
+      }
+      // Until the region has been quiet for half a second: a scene still playing may end, and say so.
+      const quietMs = () => (page.parts.spoken.textContent === '' ? page.now() - (happened.at(-1)?.atMs ?? 0) : 0);
+      for (let turns = 0; turns < 60 && quietMs() < 500; turns += 1) page.pass(500);
+
+      const { changes } = page.parts.spoken;
+      const where = `run ${String(seed)}: ${JSON.stringify(happened)} heard ${JSON.stringify(changes)}`;
+      const lastOfPlaying = changes.map(({ words }) => words).filter((words) => !words.startsWith('Moved')).at(-1);
+      expect(quietMs(), `the region is cleared in the end, ${where}`).toBeGreaterThanOrEqual(500);
+      expect(lastOfPlaying === 'Playing animation', where).toBe(page.at().playing);
+      let answered = -1;
+      for (const { atMs, words } of changes) {
+        heardInAll.add(words.replace(/0:.*/, ''));
+        const before = happened.filter((each) => each.atMs < atMs);
+        answered = before.findIndex(({ may }, i) => i > answered && may.includes(words));
+        expect(answered, `“${words}” answers something not yet answered, ${where}`).toBeGreaterThanOrEqual(0);
+        if (/^(Moved|Skipped)/.test(words)) {
+          const since = before.slice(before.map(({ may }) => may.includes(words)).lastIndexOf(true) + 1);
+          const onTimeline = since.filter(({ moved, may }) => moved && may.length === 0);
+          expect(onTimeline, `“${words}” is said of a place the timeline has left, ${where}`).toEqual([]);
+        }
+      }
+    }
+    expect([...heardInAll].sort()).toEqual([
+      'Animation complete', 'Animation paused', 'Moved to ', 'Playing animation', 'Skipped to end', 'Skipped to start',
+    ]);
   });
 });

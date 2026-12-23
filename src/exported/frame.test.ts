@@ -199,7 +199,7 @@ describe('how it plays', () => {
     expect(heard).toBe(1);
   });
 
-  test('it tells of the end a playing reaches by itself, once, its last frame drawn, and of no other stop', () => {
+  test('it tells of each end a playing reaches by itself, once, its last frame drawn, and of no other stop', () => {
     const { player, recorder, frames } = setUp();
     player.fit(BOX, 1);
     const length = player.transport.length();
@@ -222,6 +222,12 @@ describe('how it plays', () => {
       frames.run(timeMs);
     }
     expect(told).toBe(1);
+    player.transport.play();
+    for (let timeMs = 0; frames.booked() > 0 && timeMs < length + 1000; timeMs += 40) {
+      recorder.take();
+      frames.run(timeMs);
+    }
+    expect(told, 'played again, it tells of that end too').toBe(2);
   });
 
   test.each([['longer', 3], ['shorter', 0.5]])('a total time the author set, %s than the content, is the time it plays (DEF-80)', (_name, times) => {

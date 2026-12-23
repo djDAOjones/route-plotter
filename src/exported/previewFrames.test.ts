@@ -229,7 +229,7 @@ describe('the page’s frames are the playing preview’s', () => {
     expect(preview.over.flat(), 'no editing mark is drawn while it plays').toEqual([]);
   });
 
-  test('in a narrow page only a route’s line differs, and only by the preview’s least width (FINDING-272)', async () => {
+  test('in a narrow page only a route’s line differs, only by the preview’s least width (FINDING-272)', async () => {
     const scene = sceneOf();
     const box = { width: 320, height: 180 };
     const { preview, page } = await sides(scene, box);

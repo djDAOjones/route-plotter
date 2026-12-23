@@ -1,9 +1,9 @@
 // STACK-02: the exported player's entry (the architecture plan's A20), Vite's second output. `vite build --mode player`
 // builds it into dist/player/player.js as one self-contained script with no React, no Carbon and no network, which the
 // HTML export inlines (CORE-10); vite.config.mjs refuses a bundle that is not, and tests/bundle checks the built file.
-// CORE-10: the real player. This file is the page's half alone: it finds the page's parts (parts.ts), fills in its words
-// (words.ts), and hands the parts to the player (frame.ts) and its controls (controls.ts), which is where everything
-// that can be tested without a page is.
+// CORE-10: the real player. This file is the page's half alone: it finds the page's parts (parts.ts), fills in its
+// words (words.ts), and hands the parts to the player (frame.ts) and its controls (controls.ts), which is where
+// everything that can be tested without a page is.
 import type { Surface } from '../player/compose';
 import { bindControls, type ControlParts, type PageClock } from './controls';
 import { checkPage, createPlayer, type Page, type Player } from './frame';
