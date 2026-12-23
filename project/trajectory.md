@@ -8,6 +8,10 @@
      items the canon record shipped before the migration, in v3's form;
      their why is in the frozen canon decision log (history.md). -->
 
+## pm-skills 5.1.7 — the owner's word of 2026-12-23
+
+- REFRESH-517 — the project runs pm-skills 5.1.7, canon's build ca80af0: the stamp, seven tools and four verbs replaced, canon's model policy added, the accessibility pack's four tools kept by decision and two of them now behind the pack's, no settings file, the profile, the rules and the JSDoc digest untouched (2026-12-23) — see decisions
+
 ## The progress page's stages — the owner's word of 2026-12-16
 
 - PROG-03 — the progress page counts an item built in stages by its stages built, listed in its file's Stages section and ticked as each lands, its criteria kept under "Done when"; CORE-12 reads 5 of 7, by pull request (2026-12-16) — see decisions

@@ -236,3 +236,6 @@
 - CORE-08.12 — Codex round 1 on the export journey's mend (`project/decisions.md:40` at fbbdb29, the entry "The export journey no longer passes or fails by the machine's speed"): "new lines 28, 40, 48 and 52 exceed the adopted 80-character Markdown limit" — (from: CORE-08, 2026-12-23)
 - CORE-08.13 — `src/editor/recovery/offerHeard.test.ts`: its comments on `MAIN` and on the drawn walks say its fourteen ways an answer ends are "all there are"; the code has eighteen. Add the four it leaves out (a Restore's session gone, its pictures unreadable, its project not openable; a Discard's lock refused), which found no fault run once on a copy, or say so in the comments — (from: CORE-08, 2026-12-23)
 - GATE-08.2 — Drawn-line check reads the guide — (from: GATE-08, 2026-12-22)
+- REFRESH-517.1 — Owner: new doc-comments digest? — (from: REFRESH-517, 2026-12-23)
+- REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
+- REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)

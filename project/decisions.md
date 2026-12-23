@@ -25,6 +25,89 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — REFRESH-517 — The project takes pm-skills 5.1.7 by the refresh: seven tools, four verbs and the stamp replaced, canon's model policy added
+**Decision:** The project runs pm-skills 5.1.7, build ca80af0, from 5.1.4, by
+the releases' refresh route, because the owner ordered every project upgraded; a
+close now runs the gate by `node tools/land.mjs check <ID> --staged`, and the
+project keeps its JSDoc digest as it is.
+**Rationale:** The owner's words, all of 2026-12-23. In canon's request to this
+project, which quotes him: "then upgrade all projects". To the chat that request
+was pasted into: "Hand to lead 5". To lead 5, at about 10:05 UTC: "Read
+JOE-MESSAGE-2026-12-23-0956-refresh-517.md in the lane and take REFRESH-517
+between two landings. The refresh's own writes to tools/ and verbs/ have my
+word." And then: "sooner is better please".
+The build: canon's tag v5.1.7, on commit ca80af0, its `pm_skills/VERSION` 5.1.7,
+in a fresh full clone outside the repository. The one refresh crosses 5.1.5, 5.1.6
+and 5.1.7, whose three Upgrade actions were read first. It ran on a branch from
+`main` at 4032f79, with no landing running and no pull request open.
+The refresh's own lines, word for word:
+"written: 12 replaced (tools/VERSION, tools/brief.mjs, tools/drive.mjs,
+tools/harness.mjs, tools/land.mjs, tools/lanes.mjs, tools/migrate.mjs,
+tools/run.mjs, verbs/close.md, verbs/drive.md, verbs/intake.md, verbs/plan.md);
+1 added (project/model-policy.md)"
+"kept by decision: tools/a11y-coverage.mjs (its own line); tools/a11y-report.mjs
+(its own line); tools/a11y-run.mjs (its own line); tools/a11y-sample.mjs (its
+own line)"
+"Owner: what the new build needs from him is asked once, as one round and before
+the next drive, not a question at a time during it: the lines `node
+tools/harness.mjs --print` lists as kept, Claude Code's widened by `node
+tools/harness.mjs --widen` in a terminal of his own and a Codex profile's by his
+edit; what `node tools/land.mjs setup` prints for GitHub and for the profile's
+Landing checks line; a Second model line where the profile names two harnesses;
+and any package or host the release's notes name."
+It refused nothing. The 13 files are byte-equal to the source, and so is every
+other installed tool and verb, `AGENTS.md` and `CLAUDE.md`. The tool found the
+181 other files under `project/` byte-equal, and no settings file changed.
+The model policy: `project/model-policy.md` was written, because the profile's
+Harness line names both harnesses and none was kept. It names, for each kind of
+step, the Claude and the Codex model and effort, what the second model checks
+and who does the work. It is canon's, signed by the owner in canon; nothing is
+signed here. Two things follow. The checker now warns of a commit that ships an
+item with no `Checked:` line. And the policy names gpt-6.3-astra for Codex where
+the rules file's Second model line, which the landing obeys, names gpt-6-astra.
+The accessibility tools, compared by hand with the pack's at v5.1.7 (wish
+REFRESH-503.1): `a11y-coverage.mjs` and `a11y-report.mjs` are byte-equal.
+`a11y-run.mjs` and `a11y-sample.mjs` stay at 5.1.4's copies and are now behind.
+The pack's run reads every file's ESLint configuration in one process, where
+ours starts ESLint once a file, and both of the pack's let `A11Y_PORT` through
+to the run's children; that is the whole difference. So 5.1.5's faster lint step
+does not reach this project: wish REFRESH-517.2.
+RECORD-UNION (5.1.6), by which `check` joins two closes that meet only in
+`project/decisions.md` or `project/trajectory.md`: every condition holds here.
+Git is 2.50.1, over the 2.38 needed; there is no `pre-merge-commit`,
+`prepare-commit-msg` or `commit-msg` hook and no `core.hooksPath`; both files
+are ordinary 100644 files. A conflict anywhere else, the backlog and the wish
+list among them, is still merged by hand.
+The digest: this project adopted the earlier JSDoc digest alone, never the type
+check, and it keeps it as it is, with its profile line, its By-task row and its
+recorded exceptions. Taking 5.1.7's new doc-comments digest is the owner's
+decision, not this item's: wish REFRESH-517.1.
+The gate's flag (5.1.5): `--staged`, not `--fresh`. `scripts/gate.mjs` does read
+Git, but to sort the change: it takes the difference from the merge base with
+`origin/main` to the working tree, staged files included, so before the close
+commit it sees the paths and bytes that commit will hold. It reads no commit
+message on a branch. Its one read of a file at HEAD, frozen v3's ids, cannot
+miss a staged change, since the gate refuses any staged v3 path first. The reads
+of commits' messages and shapes are for CI on `main` and for `--range`, not for
+this command. `--fresh` stays for what the record cannot see: an ignored file,
+an installed package, the browser or the machine.
+What `check --staged` does was read in its code before it ran: the gate, then
+one record in Git's own directory; no network, no push, no pull request.
+For the owner, and none of it done here. The merge: the landing tool leaves any
+change under `tools/` or `verbs/` to him. The new digest (REFRESH-517.1).
+Whether to level the two accessibility tools (REFRESH-517.2). Whether the rules
+file gets the policy's By-task row, `| briefing a session or second model; any
+close | project/model-policy.md | 400 | the owner |`, and which Codex model is
+meant (REFRESH-517.3). No settings step is due: `node tools/harness.mjs --widen
+--print` lists no line to widen, only the seven credential-folder denials each
+file keeps, and `node tools/land.mjs setup`, without `--apply`, says the merge
+settings are already as the landing wants them. This entry is the 46th live one,
+over the budget of 45: archiving is on his word.
+Digest rules applied: house conventions (80-character Markdown lines; wish lines
+for what lies outside the item).
+**Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
+**Deferred:** none
+
 ## 2026-12-23 — CORE-07 — In the Routes and Points lists a chosen row is told by its edge, not by its edge's colour, and with focus too
 **Decision:** The two lists take the outline's two rules for a chosen row: with
 colours forced a row not chosen has no edge to be seen, and with focus a chosen
