@@ -57,11 +57,11 @@ function frozen<T>(value: T): T {
 
 /**
  * A page's data, `{ scene, background, pictures, language }`, as a page may hold it, or every problem found. The scene
- * is checked as Open checks a project's. `background` is the picture's own width and height, given even when the picture is left
- * out because it does not show, since the scene is measured by it; null when the scene has none. `pictures` are the ids
- * of the project's pictures, which a scene may name. The scene given back is the check's own copy, frozen through, as
- * the editor's store holds one; the scene handed in is left as it was. Only a frozen route's timeline is kept
- * (core/timing/timeline.ts), so without it every playing frame would work each route out again.
+ * is checked as Open checks a project's. `background` is the picture's own width and height, given even when the
+ * picture is left out because it does not show, since the scene is measured by it; null when the scene has none.
+ * `pictures` are the ids of the project's pictures, which a scene may name. The scene given back is the check's own
+ * copy, frozen through, as the editor's store holds one; the scene handed in is left as it was. Only a frozen route's
+ * timeline is kept (core/timing/timeline.ts), so without it every playing frame would work each route out again.
  */
 export function checkPage(value: unknown): CheckedPage {
   if (!isRecord(value)) return { ok: false, problems: ['the page holds no data'] };
