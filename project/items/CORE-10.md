@@ -19,7 +19,7 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 - [x] Stage 1: the real player draws and plays a scene, nothing on the page yet
 - [x] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
 - [x] Stage 2: the page's controls, keys and words
-- [ ] Stage 3: the page builder
+- [x] Stage 3: the page builder
 - [ ] Stage 4: Export HTML in the editor
 - [ ] Stage 5: the exported page in a real browser, its access and its sizing
 - [ ] Stage 6: the close: editor, video and page agree, held lines, records
@@ -30,9 +30,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-23
 
-Next step: Stage 3, the page builder, is built and waits for its review and
-landing. Then stage 4, Export HTML in the editor, which calls `buildPage`
-(`src/adapters/html/page.ts`).
+Next step: Stage 4, Export HTML in the editor, which calls `buildPage`
+(`src/adapters/html/page.ts`): the button, the Page title box, the sentence on
+sharing, the player loaded, the words for the three refusals, the file's name
+and saving. The dated notes for stage 4 below say what else it is to settle.
 
 Open question: None.
 
