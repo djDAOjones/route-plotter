@@ -20,11 +20,22 @@
   outline: 3px solid var(--cds-focus) !important;
   outline-offset: -3px !important;
 }
+/* 1.4.11: the ring, 3 px in the edge's own blue, left 1 px of the 4 px edge to be seen, so a row with focus barely said
+   whether it was chosen, with colours forced least of all. With focus the edge is 8 px, taken from the row's padding,
+   so nothing in the row moves. */
+.rp-outline-row[aria-selected='true']:focus-visible { border-left-width: 8px; }
+.rp-outline-row[aria-selected='true'][aria-level='2']:focus-visible {
+  padding-inline-start: calc(var(--cds-spacing-05, 1rem) - 4px);
+}
+.rp-outline-row[aria-selected='true'][aria-level='3']:focus-visible {
+  padding-inline-start: calc(var(--cds-spacing-05, 1rem) + 40px);
+}
 .rp-outline-arrow { display: flex; flex: none; inline-size: 44px; align-items: center; justify-content: center; }
 .rp-outline-arrow svg { fill: currentColor; }
 /* 1.4.10: a name and its words wrap anywhere, so a long label stays inside the column at 320 px. */
 .rp-outline-words {
-  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--cds-spacing-03, 0.5rem); min-width: 0; line-height: 1.375;
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--cds-spacing-03, 0.5rem);
+  min-width: 0; line-height: 1.375;
   padding: var(--cds-spacing-02, 0.25rem) var(--cds-spacing-04, 0.75rem) var(--cds-spacing-02, 0.25rem) 0;
 }
 .rp-outline-name, .rp-outline-detail { min-width: 0; overflow-wrap: anywhere; }

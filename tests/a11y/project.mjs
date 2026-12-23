@@ -3699,6 +3699,28 @@ const focusedRowSeen = (page) => page.evaluate((sel) => {
   }
   return s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 3 ? null : `"${name}" has focus with no ring`;
 }, OUTLINE_ROW);
+// A row's marks as drawn, each a contrast with the row's own ground, read off one line of pixels across its middle: its
+// edge (1 px in from the left), the edge beside the ring where that has focus (6 px in), and the ring (1 px in from the
+// right). Pixels, since a forced colour may be part transparent, which a computed style's ratio does not settle.
+const ROW_MARKS = async ([png, w]) => {
+  const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const c = new OffscreenCanvas(img.width, img.height), x = c.getContext('2d');
+  x.drawImage(img, 0, 0);
+  const at = (dx) => {
+    const f = (v) => { const u = v / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; };
+    const [r, g, b] = x.getImageData(Math.floor(dx), 0, 1, 1).data;
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return { edge: ratio(at(1), at(12)), inner: ratio(at(6), at(12)), ring: ratio(at(w - 2), at(w - 6)) };
+};
+const rowMarks = async (page, row) => {
+  await row.scrollIntoViewIfNeeded();
+  const b = await row.boundingBox();
+  const clip = { x: b.x, y: Math.round(b.y + b.height / 2), width: b.width, height: 1 };
+  const png = await page.screenshot({ clip, animations: 'disabled', caret: 'hide', scale: 'css' });
+  return page.evaluate(ROW_MARKS, [png.toString('base64'), Math.floor(b.width)]);
+};
 // The rows as drawn (1.4.10, 1.4.12, 2.5.8): each row, and each arrow that opens one, at least 44 px both ways; each
 // row's words inside it, and it inside the window; no sideways scroll; one tab stop among them. Throws what is wrong.
 const outlineSeen = async (page) => {
@@ -8981,6 +9003,133 @@ const PROJECT = {
           || 'the outline is one tab stop between "Help" and the route list, and Shift+Tab comes back to the row '
           + 'left; each row met by the arrows is whole in the window with its ring; Undo of the row that has '
           + `focus moves focus to its route's row, the rows that were open still open`);
+      },
+    },
+    {
+      // CORE-07 stage 4 (2.5.2): the outline by the pointer, and what a choice made elsewhere does to it. The same
+      // project. (1) A press on the arrow of "Scene", then of Route 1, opens each and chooses nothing. (2) On Stop 2's
+      // row a press held, and one moved off the row before it is let go, do nothing; one let go on it chooses it, the
+      // lists following. (3) A press on Route 2's words, closed, chooses and opens it; Route 1 stays open; a press on
+      // each arrow closes that route and leaves the choice alone. (4) A route, then a stop, chosen in the lists, and a
+      // stop chosen on the preview: with its route closed only the route's row is marked and nothing opens
+      // (CORE-07.A17); opened by its arrow, the stop is marked, and the mark follows the next choice in the list.
+      // (5) The marks, read off the pixels, in forced colours too, light and dark: a chosen row's edge and the ring of
+      // the row with focus at 3:1, a row not chosen having no edge, and the edge still seen beside the ring, so focus
+      // never hides which row is chosen; its words at 7:1. (6) The project opened again closes the outline (A17).
+      // Faults that fail it (the lane's PROBE-339): a row chosen elsewhere opening its route, and an outline left open
+      // by an Open.
+      name: 'outline-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          record('2.5.2', false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const wrong = [];
+        const reads = async (what, want) => {
+          const off = await outlineComes(page, want);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const lists = async (what, routes, points) => {
+          const off = await listsCome(page, routes, points);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const at = async (locator) => { await locator.scrollIntoViewIfNeeded(); return centreOf(locator); };
+        const tap = async (locator) => { const { x, y } = await at(locator); await pointer.tap(x, y); };
+        const row = (n) => page.locator(OUTLINE_ROW).nth(n);
+        const name = (n) => row(n).locator('.rp-outline-name'), arrow = (n) => row(n).locator('.rp-outline-arrow');
+        const [one, two] = TWO_ROUTES;
+        // (1) The arrows.
+        await tap(arrow(0));
+        await reads('the arrow of "Scene"', ['1 Scene open focused', '2 Route 1 closed', '2 Route 2 closed']);
+        await tap(arrow(1));
+        await reads('the arrow of Route 1',
+          ['1 Scene open', '2 Route 1 open focused', '3 Stop 1', '3 Stop 2', '2 Route 2 closed']);
+        await lists('the arrows', TWO_ROUTES, []);
+        // (2) A stop: held, moved off, let go.
+        const stop = await at(name(3)), off = await at(page.locator('#outline-help'));
+        await pointer.down(stop.x, stop.y);
+        await page.waitForTimeout(250);
+        await lists('a press held on Stop 2\'s row', TWO_ROUTES, []);
+        await pointer.move(off.x, off.y);
+        await pointer.up();
+        await page.waitForTimeout(250);
+        await lists('a press moved off Stop 2\'s row', TWO_ROUTES, []);
+        await tap(name(3));
+        await reads('a press on Stop 2',
+          ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1', '3 Stop 2 chosen focused', '2 Route 2 closed']);
+        await lists('a press on Stop 2', [`${one} [selected]`, two], ['Stop 1', 'Stop 2 [selected]']);
+        // (3) A closed route, and the arrows of a chosen one.
+        await tap(name(4));
+        await reads('a press on Route 2',
+          ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen focused', '3 Stop 1']);
+        await lists('a press on Route 2', [one, `${two} [selected]`], ['Stop 1']);
+        await tap(arrow(4));
+        await tap(arrow(1));
+        await reads('both arrows', ['1 Scene open', '2 Route 1 closed focused', '2 Route 2 closed chosen']);
+        await lists('both arrows', [one, `${two} [selected]`], ['Stop 1']);
+        // (4) Chosen elsewhere: focus is in the lists or on the preview, so no row has it.
+        await tap(page.locator(ROUTE_OPTION).first());
+        await reads('Route 1 chosen in the route list',
+          ['1 Scene open', '2 Route 1 closed chosen', '2 Route 2 closed']);
+        await tap(page.locator(POINT_OPTION).first());
+        await reads('Stop 1 chosen in the points list',
+          ['1 Scene open', '2 Route 1 closed chosen', '2 Route 2 closed']);
+        const second = await twoRoutesPoint(page, [0.75, 0.5]);
+        await pointer.tap(second.x, second.y);
+        await lists('Stop 2 chosen on the preview', [`${one} [selected]`, two], ['Stop 1', 'Stop 2 [selected]']);
+        await reads('Stop 2 chosen on the preview', ['1 Scene open', '2 Route 1 closed chosen', '2 Route 2 closed']);
+        await tap(arrow(1));
+        await reads('Route 1 opened then',
+          ['1 Scene open', '2 Route 1 open chosen focused', '3 Stop 1', '3 Stop 2 chosen', '2 Route 2 closed']);
+        await tap(page.locator(POINT_OPTION).first());
+        await reads('Stop 1 chosen in the points list, Route 1 open',
+          ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1 chosen', '3 Stop 2', '2 Route 2 closed']);
+        // (5) The marks, by what is drawn: Stop 1's row chosen and Stop 2's not, each without focus and with it.
+        const text = [['a chosen row\'s name', name(2), null, 7],
+          ['its place', row(2).locator('.rp-outline-detail'), null, 7]];
+        const plain = await inkChecks(text), forced = await forcedInk(page, text);
+        wrong.push(...plain.short, ...forced.short);
+        const drawn = [];
+        const modes = [['', { forcedColors: 'none', colorScheme: 'light' }],
+          ['forced light: ', { forcedColors: 'active', colorScheme: 'light' }],
+          ['forced dark: ', { forcedColors: 'active', colorScheme: 'dark' }]];
+        const shown = (m) => m.toFixed(2);
+        for (const [mode, media] of modes) {
+          await page.emulateMedia(media);
+          await row(1).focus();
+          await page.keyboard.press('ArrowUp');
+          const chosen = await rowMarks(page, row(2)), bare = await rowMarks(page, row(3));
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('ArrowDown');
+          const chosenOn = await rowMarks(page, row(2));
+          await page.keyboard.press('ArrowDown');
+          const bareOn = await rowMarks(page, row(3));
+          drawn.push(`${mode}edge ${shown(chosen.edge)}:1, ring ${shown(chosenOn.ring)}:1, edge beside the ring `
+            + `${shown(chosenOn.inner)}:1`);
+          if (chosen.edge < 3 || bare.edge > 1.1)
+            wrong.push(`${mode}a chosen row's edge reads ${shown(chosen.edge)}:1 and a row's not chosen `
+              + `${shown(bare.edge)}:1, not 3:1 and none`);
+          if (chosenOn.ring < 3 || bareOn.ring < 3 || chosen.ring > 1.1)
+            wrong.push(`${mode}the ring reads ${shown(chosenOn.ring)}:1 on a chosen row, ${shown(bareOn.ring)}:1 `
+              + `on one not chosen, ${shown(chosen.ring)}:1 without focus`);
+          if (chosenOn.inner < 3 || bareOn.inner > 1.1)
+            wrong.push(`${mode}with focus, the edge beside the ring reads ${shown(chosenOn.inner)}:1 on a chosen row `
+              + `and ${shown(bareOn.inner)}:1 on one not chosen, not 3:1 and none: the ring hides which is chosen`);
+        }
+        await page.emulateMedia({ forcedColors: 'none', colorScheme: 'light' });
+        // (6) An Open.
+        if (!(await openTwoRoutes(page))) wrong.push('the project was not opened again');
+        await reads('the project opened again', ['1 Scene closed']);
+        if ((await row(0).getAttribute('tabindex')) !== '0') wrong.push('after the Open "Scene" is not the tab stop');
+        record('2.5.2', !wrong.length, wrong.join('; ')
+          || `a press on a row's arrow opens and closes it and chooses nothing; on its words it acts when let go `
+          + 'there, never held or moved off: a stop is chosen, a closed route chosen and opened; a choice made '
+          + 'in the lists or on the preview marks its row and opens nothing, and an Open closes the outline; '
+          + `${plain.read.join(', ')}; ${forced.read.join('; ')}; ${drawn.join('; ')}; a row not chosen has no `
+          + 'edge');
       },
     },
     {
