@@ -3657,6 +3657,9 @@ const V4_STORAGE_WATCH = () => {
 // stop in the first, words and then sixty letters with no space, so its row must wrap anywhere to stay in the column.
 const OUTLINE = 'section[aria-labelledby="outline-heading"]';
 const OUTLINE_LONG = `Geography field trip meeting point ${'W'.repeat(60)}`;
+const OUTLINE_MORE = '.rp-outline-more';
+const EARLIER_ROWS = `${OUTLINE_MORE} button:text-is("Show earlier rows")`;
+const LATER_ROWS = `${OUTLINE_MORE} button:text-is("Show later rows")`;
 const OUTLINE_WORDS = 'Click a route or a point, or press Space or Enter on it, to choose it. The arrow on a row opens '
   + 'and closes it, as the Right and Left arrow keys do.';
 // The rows the tree draws, as they are exposed: each its level, its name up to a label, then "open" or "closed" where
@@ -3772,6 +3775,62 @@ const outlineTree = (rows, more = []) => [
 const OUTLINE_STOP_1 = '"Stop 1 (25% across, 50% down, pause 1.5 seconds)" [level=3]';
 const OUTLINE_STOP_2 = `"Stop 2, ${OUTLINE_LONG} (75% across, 50% down, pause 1.5 seconds)" [level=3]`;
 const OUTLINE_HELPED = [`  - paragraph: ${OUTLINE_WORDS}`];
+// The second state: Route 1 made OUTLINE_STOPS stops long, so the tree holds more rows than it draws, 200 at a time.
+// "Scene" and Route 1 opened by keys, "Show later rows" pressed, which brings rows 201 to 400 with focus on the first,
+// Stop 199, and Enter there chooses it: both buttons are on, and rows not drawn stand each way.
+const OUTLINE_STOPS = 450;
+const longRow = (n, chosen = false) =>
+  `"Stop ${n} (${((n - 1) % 9 + 1) * 10}% across, 50% down, pause 1.5 seconds)" [level=3]`
+  + (chosen ? ' [selected]' : '');
+const longRows = (from, to, chosen = 0) =>
+  Array.from({ length: to - from + 1 }, (_, i) => longRow(from + i, from + i === chosen));
+const outlineLong = async ({ page }) => {
+  await settled({ page });
+  const file = await routesFile('long-outline.zip', (golden) => {
+    const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
+    route.points = Array.from({ length: OUTLINE_STOPS },
+      (_, i) => ({ ...stop, id: `golden-p${i}`, x: (i % 9 + 1) / 10, y: 0.5 }));
+    route.lines = route.points.slice(1).map((p, i) =>
+      ({ ...line, id: `golden-l${i}`, from: `golden-p${i}`, to: p.id }));
+    route.leadStart = 'golden-p0';
+  });
+  if (!((await choose(page, file)) && (await saysOpened(page)) && (await quiet(page))))
+    throw new Error('the project did not open');
+  await page.locator(SCENE_ROW).focus();
+  for (const key of ['Enter', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);
+  await page.locator(LATER_ROWS).click();
+  await page.keyboard.press('Enter');
+  const rows = await outlineReads(page);
+  if (rows.length !== 200 || rows[0] !== '3 Stop 199 chosen focused')
+    throw new Error(`${rows.length} rows, the first "${rows[0]}"`);
+  await outlineRests(page);
+};
+// That state's two buttons by keys: each brings the rows it names, focus going to the nearest of them, seen whole; at
+// the last rows "Show later rows" is off and the line under it says why.
+const outlinePaged = async (page) => {
+  const pages = [
+    [LATER_ROWS, 'Stop 399', 53, 'Showing rows 401 to 453 of 453. There are no later rows.', LATER_ROWS],
+    [EARLIER_ROWS, 'Stop 398', 200, 'Showing rows 201 to 400 of 453.', null],
+    [EARLIER_ROWS, 'Stop 198', 200, 'Showing rows 1 to 200 of 453. There are no earlier rows.', EARLIER_ROWS],
+  ];
+  for (const [button, name, count, line, off] of pages) {
+    await page.locator(button).focus();
+    await page.keyboard.press('Enter');
+    await twoFrames(page);
+    const rows = await outlineReads(page), seen = await focusedRowSeen(page);
+    const at = rows.find((r) => r.endsWith('focused'));
+    if (rows.length !== count || !at?.startsWith(`3 ${name}`))
+      throw new Error(`${rows.length} rows, focus on ${at}, not ${name}`);
+    if (seen) throw new Error(seen);
+    const read = await page.locator('#outline-drawn').textContent();
+    if (read !== line) throw new Error(`the line reads "${read}"`);
+    for (const each of [EARLIER_ROWS, LATER_ROWS]) {
+      if ((await page.locator(each).isDisabled()) !== (each === off))
+        throw new Error(`${each} is ${each === off ? 'on' : 'off'}`);
+    }
+  }
+  return true;
+};
 const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
@@ -4767,6 +4826,34 @@ const PROJECT = {
         functions: [
           { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
           { name: 'rows: walked by the arrows, each seen', run: ({ page }) => outlineWalked(page) },
+        ],
+      },
+    },
+    {
+      // CORE-07 stage 4: a route too long to be drawn whole (outlineLong, CORE-07.A19): rows 201 to 400 of 453, the
+      // first of them, Stop 199, chosen, and under the tree the two buttons, both on. No state cue is read here (the
+      // cues' root holds the two buttons alone): the rows are the last state's, and 200 of them pass the check's limit.
+      name: 'outline-long-route',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: outlineLong,
+      cuesRoot: OUTLINE_MORE,
+      snapshotRoot: OUTLINE,
+      snapshot: outlineTree(longRows(199, 398, 199), ['  - paragraph: Showing rows 201 to 400 of 453.',
+        '  - button "Show earlier rows"', '  - button "Show later rows"', ...OUTLINE_HELPED]),
+      dialogs: [],
+      interactions: [{
+        name: 'bring the last rows by "Show later rows"',
+        run: ({ page }) => page.locator(LATER_ROWS).click(),
+        snapshot: outlineTree([...longRows(399, OUTLINE_STOPS), '"Route 2 (1 point)" [level=2]'], [
+          '  - paragraph: Showing rows 401 to 453 of 453. There are no later rows.', '  - button "Show earlier rows"',
+          '  - button "Show later rows" [disabled]', ...OUTLINE_HELPED]),
+      }],
+      keeps: {
+        content: [`${OUTLINE_ROW}[aria-selected="true"]`, EARLIER_ROWS, LATER_ROWS, '#outline-drawn', '#outline-help'],
+        functions: [
+          { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
+          { name: 'the two buttons by keys', run: ({ page }) => outlinePaged(page) },
         ],
       },
     },

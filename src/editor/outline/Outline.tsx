@@ -205,6 +205,10 @@ export function Outline({ store, subscribe }: OutlineProps) {
       </div>
       {rows.length > ROW_LIMIT && (
         <>
+          {/* Above its buttons, so it stands apart from the help under them: two blocks of text, not one (1.4.8). */}
+          <p id="outline-drawn" className="rp-outline-help">
+            {drawnWords(drawn, rows.length)}
+          </p>
           <div className="rp-outline-more">
             {/* Each goes to the nearest row it brings, so what was asked for is where reading goes on, and a button
                 turned off at an end never keeps focus. */}
@@ -229,9 +233,6 @@ export function Outline({ store, subscribe }: OutlineProps) {
               {LATER}
             </Button>
           </div>
-          <p id="outline-drawn" className="rp-outline-help">
-            {drawnWords(drawn, rows.length)}
-          </p>
         </>
       )}
       {rows[0]?.open === true && (
