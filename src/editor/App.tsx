@@ -192,7 +192,7 @@ export function App() {
           <RecoveryOffer offer={offer} fallback={openProject} />
         </>
       }
-      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
+      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} withdraw={pageSession().withdraw} mac={MAC} />}
       panels={
         <>
           <RoutePanel store={pageSession().store} sections={EDITOR_SECTIONS.route} announce={pageSession().announce} />
