@@ -5328,7 +5328,8 @@ const PROJECT = {
         {
           name: 'cancel the export by its button',
           run: async ({ page }) => { await page.locator(EXPORT_CANCEL).click(); await outcomeIs(page, EXPORT_SAYS.cancelled); },
-          snapshot: ['- main:', '  - region "Points":', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]',
+          snapshot: ['- main:', ...outlineStated('  '), '  - region "Points":', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]',
             ...sceneStated(true, '  ', null, null, 'WebM')].join('\n'),
         },
       ],
@@ -5390,7 +5391,8 @@ const PROJECT = {
         {
           name: 'select WebM by the keyboard',
           run: async ({ page }) => { await pickWebm(page); },
-          snapshot: ['- main:', '  - region "Points":', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]',
+          snapshot: ['- main:', ...outlineStated('  '), '  - region "Points":', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]',
             '  - group "Playback":', '    - button "Play" [disabled]', ...sceneStated(false, '  ', null, null, 'WebM')].join('\n'),
         },
       ],
@@ -5456,7 +5458,8 @@ const PROJECT = {
         {
           name: 'select MP4 by the keyboard',
           run: async ({ page }) => { await pickFormat(page, 'mp4'); },
-          snapshot: ['- main:', '  - region "Points":', '    - button "Move route up" [disabled]', '    - button "Move route down" [disabled]',
+          snapshot: ['- main:', ...outlineStated('  '), '  - region "Points":', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]',
             ...sceneStated(true, '  ', null, null, 'MP4')].join('\n'),
         },
       ],

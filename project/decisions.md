@@ -84,8 +84,10 @@ Main was merged with CORE-08's Export video on the page (`3ddde9d`). Each side
 had counted its own additions alone; on the page built from both, the reading
 order at rest is 30 blocks, "Outline" and "Format" both new, Tab makes 21 stops,
 "Scene", "Format" and "Export video" the new ones, and the walk at 320 px with a
-refusal showing meets 22 controls, none outside the window or covered. No check
-was loosened. In the code only a header comment of `App.tsx` had met; Save and
+refusal showing meets 22 controls, none outside the window or covered. Three
+snapshots taken after a step in Export video's states (a cancel, WebM picked,
+MP4 picked) had been written with no outline on the page; the whole run failed
+on them, and each now lists "Scene" too. No check was loosened. In the code only a header comment of `App.tsx` had met; Save and
 Export video are main's, unchanged.
 With the outline open and long, 200 rows are about 15,000 px high in a window
 1280 px wide, where each stop's words take two lines, and the lists stand under
