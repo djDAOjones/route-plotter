@@ -13,9 +13,11 @@ const nextId = () => `id${++n}`;
 
 type Point = Route['points'][number];
 
-/** A route along the places given, in travel order, a tenth of the picture apart; its points saved in `saved`'s order. */
+/** A route along the places given, in travel order, a tenth of the picture apart; its points in `saved`'s order. */
 function routeOf(places: readonly Partial<Point>[], saved: (points: Point[]) => Point[] = (points) => points): Route {
-  const points = places.map((place, i) => ({ ...newPoint(nextId, { x: (i + 1) / 10, y: 0.5, kind: 'stop' }), ...place }));
+  const points = places.map((place, i) => ({
+    ...newPoint(nextId, { x: (i + 1) / 10, y: 0.5, kind: 'stop' }), ...place,
+  }));
   const lines = points.slice(1).map((point, i) => newLine(nextId, points[i]?.id ?? '', point.id));
   return { ...newRoute(nextId), points: saved(points), lines, leadStart: points[0]?.id ?? null };
 }
@@ -44,7 +46,8 @@ describe('the summary', () => {
     expect(summary(sceneOf([routeOf([{ label: 'Gate' }])]))[0]).toEqual({
       text: 'Scene length: 0:12. 1 route, 1 stop, 0 bends. 1 stop shows a label.',
     });
-    expect(summary(sceneOf([]))).toEqual([{ text: 'Scene length: 0:12. 0 routes, 0 stops, 0 bends. No stops show a label.' }]);
+    const text = 'Scene length: 0:12. 0 routes, 0 stops, 0 bends. No stops show a label.';
+    expect(summary(sceneOf([]))).toEqual([{ text }]);
   });
 
   test('lists the labels in the order the lead reaches them, not the order they are saved in', () => {
@@ -55,14 +58,15 @@ describe('the summary', () => {
 
   test('leaves out a label that does not show: off for the route or the stop, blank, or on a bend', () => {
     const route = routeOf([
-      { label: 'Shown' }, { label: 'Off', labelAppearance: 'off' }, { label: '  ' }, { label: 'On a bend', kind: 'bend' },
+      { label: 'Shown' }, { label: 'Off', labelAppearance: 'off' }, { label: '  ' },
+      { label: 'On a bend', kind: 'bend' },
     ]);
     expect(summary(sceneOf([route]), 60_000).at(-1)).toEqual({ list: ['Shown'] });
     const off = withLabels(routeOf([{ label: 'Off' }, { label: 'Its own', labelAppearance: 'on' }]), 'off');
     expect(summary(sceneOf([off]), 60_000).at(-1)).toEqual({ list: ['Its own'] });
   });
 
-  test('leaves out a fading label the lead never gets to, by the scene’s end or at all, but never the first stop’s', () => {
+  test('leaves out a fading label the lead never gets to in the scene, but never the first stop’s', () => {
     const places = [{ label: 'Gate' }, { label: 'Mill' }, { label: 'Weir', labelAppearance: 'on' as const }];
     const whole = sceneOf([routeOf(places)]);
     const endMs = contentEnd({ scene: whole, seed: 1, size: { width: 1920, height: 1080 }, image: null });
@@ -73,7 +77,8 @@ describe('the summary', () => {
     // The first stop's label shows from the scene's start, before its lead sets off, and with nowhere for it to go.
     const late = routeOf(places);
     const setsOff = { ...late, settings: { ...late.settings, lead: { ...late.settings.lead, startsAtMs: 5000 } } };
-    expect(summary(sceneOf([setsOff], { length: 'fixed', fixedLengthMs: 1000 }), 1000).at(-1)).toEqual({ list: ['Gate', 'Weir'] });
+    const soonOver = sceneOf([setsOff], { length: 'fixed', fixedLengthMs: 1000 });
+    expect(summary(soonOver, 1000).at(-1)).toEqual({ list: ['Gate', 'Weir'] });
     const route = routeOf(places.slice(0, 2));
     expect(summary(sceneOf([{ ...route, lines: [] }]), 60_000).at(-1)).toEqual({ list: ['Gate'] });
   });
@@ -98,7 +103,8 @@ describe('the words', () => {
     ]);
     expect(PLAY_BUTTON).toEqual({ play: 'Play', pause: 'Pause' });
     expect(SPEEDS).toEqual([
-      { value: 0.25, text: '0.25 times normal' }, { value: 0.5, text: '0.5 times normal' }, { value: 1, text: 'Normal' },
+      { value: 0.25, text: '0.25 times normal' }, { value: 0.5, text: '0.5 times normal' },
+      { value: 1, text: 'Normal' },
       { value: 1.5, text: '1.5 times normal' }, { value: 2, text: '2 times normal' },
     ]);
     expect(movedTo(5400, 12_900)).toBe('Moved to 0:05 of 0:12');

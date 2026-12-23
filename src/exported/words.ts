@@ -25,7 +25,7 @@ export const SPOKEN = Object.freeze({
 /** The Play button's text: what a press does next. */
 export const PLAY_BUTTON = Object.freeze({ play: 'Play', pause: 'Pause' });
 
-/** The words of the page's markup, in the order the page shows them; the Play button and the times come after `group`. */
+/** The words of the page's markup, in the order the page shows them; the Play button comes after the group's name. */
 export const MARKUP = Object.freeze({
   /** The name of the group the controls stand in. */
   group: 'Playback',
@@ -37,8 +37,8 @@ export const MARKUP = Object.freeze({
   failure: 'This page could not start.',
 });
 
-/** The speeds offered, slowest first: each option's value, how many times normal, and its text. */
-export const SPEEDS: readonly { readonly value: number; readonly text: string }[] = [0.25, 0.5, 1, 1.5, 2].map((value) => ({
+/** The speeds offered, slowest first: each option's value, how many times normal, and its text. The page opens on 1. */
+export const SPEEDS = [0.25, 0.5, 1, 1.5, 2].map((value) => ({
   value,
   text: value === 1 ? 'Normal' : `${String(value)} times normal`,
 }));
@@ -102,7 +102,8 @@ export function summaryOf({ scene, background }: Page, lengthMs: number): Summar
   const points = routes.flatMap((route) => route.points);
   const stops = points.filter((point) => point.kind === 'stop').length;
   const labels = routes.map((route) => labelsOf(route, aspectOf(background), lastMs));
-  const counts = [counted(routes.length, 'route'), counted(stops, 'stop'), counted(points.length - stops, 'bend')].join(', ');
+  const bends = points.length - stops;
+  const counts = [counted(routes.length, 'route'), counted(stops, 'stop'), counted(bends, 'bend')].join(', ');
   const lists = labels.flatMap((list, i): SummaryBlock[] =>
     (list.length === 0 ? [] : [{ text: `Route ${String(i + 1)}, labels in order:` }, { list }]));
   return [{ text: `Scene length: ${formatTime(lengthMs)}. ${counts}. ${labelsShown(labels.flat().length)}` }, ...lists];
