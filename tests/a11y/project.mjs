@@ -14848,10 +14848,11 @@ const PROJECT = {
             }
           }
           const { frames, at, end } = await held.now();
+          const left = EXPORT_HEARD_FRAMES - frames;
           const still = await page.locator(EXPORT_CANCEL).isVisible();
-          if (!still || end || frames !== at) {
+          if (!still || end || frames !== at || left < 1) {
             wrong.push(`the edits were not made while frames were still to be drawn: held at frame ${at}, ${frames} `
-              + `drawn after them, "Cancel" ${still ? '' : 'not '}shown`);
+              + `drawn after them, ${left} left to draw, "Cancel" ${still ? '' : 'not '}shown`);
           }
           edited = `${EXPORT_EDITS.map(([, name, text]) => `${name} typed over as ${text}`).join(' and ')}, each `
             + `entered and reading so with ${frames} frame drawn and "Cancel" still shown`;
