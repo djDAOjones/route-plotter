@@ -97,20 +97,31 @@ real queue beside Save's and an export's messages: 358,952 walks of the
 sessions, 71,688 of them with a field refused among the answers, and 172,748 of
 the rename. Each also takes every state its answers and the queue can reach,
 among routine messages alone, by fewer answers than there are. The sessions'
-(38,937 states by 463,782 runs) takes seven of the fourteen ways an answer ends:
-restored and not (its read failed), kept for later, Discard cancelled, discarded
-and not (the delete failed), and refused beside another change. Those are one of
-each way a result is told; the other seven are failures told as those are, in
-other words, and the drawn walks take all fourteen. Run once by hand with all
-fourteen: 93,098 states by 1,761,053 runs, no fault, but a minute long. The
-rename's (21,514 by 231,403 runs) leaves out a bend's words and Save's, which
-its other walks take. No fault, no exception. With the code before, every named
-sequence and every walk of the sessions fails; so do the rename's walks and all
-but one of its named sequences, with the messages told as they were. Three
-planted faults in the sessions' code and two in the rename's each turn their
-walks red. The journeys `sessions-last-answer-heard` and `rename-refusal-heard`
-hold the page's own part, and both fail on the page built from main. No screen
-reader was used: "heard" means written to the status region.
+(38,937 states by 463,782 runs) takes seven ways an answer ends: restored and
+not (its read failed), kept for later, Discard cancelled, discarded and not (the
+delete failed), and refused beside another change. Those are one of each way a
+result is told. The code has eighteen ways, and the test file names fourteen of
+them: its other seven are failures told as those are, in other words (a Restore
+whose project the editor cannot take, whose record cannot be read, whose lock
+the browser refuses, whose session another tab has, that an Open overtook, or
+that would lose changes not kept; and a Discard whose session another tab has),
+and the drawn walks take all fourteen. The four it leaves out: a Restore whose
+session is no longer there, whose pictures cannot be read or whose project
+cannot be opened, and a Discard whose lock the browser refuses
+(`src/adapters/storage/recovery.ts:254`, `:258`, `:260` and `:441`). No fault
+hides there: each comes back as a refusal in words, and `offerLogic.ts` tells it
+by the same line as the other failures (`say(answer.message, true)`). Run once
+by hand with all fourteen: 93,098 states by 1,761,053 runs, no fault, but a
+minute long; and on a copy with all eighteen: 131,530 states by 3,014,589 runs,
+and 40,000 drawn walks, no fault. The rename's (21,514 by 231,403 runs) leaves
+out a bend's words and Save's, which its other walks take. No fault, no
+exception. With the code before, every named sequence and every walk of the
+sessions fails; so do the rename's walks and all but one of its named sequences,
+with the messages told as they were. Three planted faults in the sessions' code
+and two in the rename's each turn their walks red. The journeys
+`sessions-last-answer-heard` and `rename-refusal-heard` hold the page's own
+part, and both fail on the page built from main. No screen reader was used:
+"heard" means written to the status region.
 Wish CORE-12.28 — retired — paid by this entry for the rename and "Finish
 renaming ... first"; its other refusals, a route or a point not moved or not
 added and the transport's "nothing to play", are now in wish CORE-08.5, which is
@@ -127,7 +138,15 @@ finds none says "No saved sessions were found.", aloud only, since the offer
 goes from the page and an earlier "could not be read" stayed the last heard —
 undo: for the first, in `offerLogic.ts` give `held` back `WORDS.gestureOpen`
 alone, which brings that fault back; for the second, take out `look`'s line that
-says `noneFound`; each has its own test to take out with it
+says `noneFound`. Each undo turns tests and walks red that then have to be
+changed with it (each tried on a copy, 23 Dec 2026). The first, four: in
+`offerLogic.test.ts` the test of a Restore refused while a change is held, and
+in `offerHeard.test.ts` one named sequence and two walks (a field refused among
+the answers, and the drawn one); no browser journey asks for that sentence. The
+second, five: in `offerLogic.test.ts` the test of "Look again" finding none, and
+in `offerHeard.test.ts` one named sequence and three walks (from a failed
+listing, the drawn one, and every state); and in the browser the journey
+`the-offer-says-each-answer-once`, which fails too
 **Supersedes:** none
 **Deferred:** CORE-08
 
