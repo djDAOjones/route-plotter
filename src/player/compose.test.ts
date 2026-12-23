@@ -88,11 +88,12 @@ describe('compose', () => {
     // What it is asked with names no asker: a field added to the request fails to compile here.
     const asked: Record<keyof FrameRequest, true> = {
       scene: true, sceneMs: true, seed: true, size: true, image: true, surface: true, viewing: true, overlays: true,
-      images: true, pixelRatio: true,
+      images: true, pixelRatio: true, behind: true,
     };
     // CORE-12 stage 3 (FINDING-272; Joe, "1, pass pixel ratio"): `pixelRatio`, canvas pixels to a CSS pixel, names no
     // asker either; only the editor's preview sets it, and the line module floors its width by it.
-    expect(Object.keys(asked)).toHaveLength(10);
+    // CORE-08 stage 3 (CORE-08.A20): `behind`, the colour behind a frame that can hold no transparency, names none.
+    expect(Object.keys(asked)).toHaveLength(11);
     // What it gives each module names none either, whether the frame has a further zoom and overlays or not.
     const given: string[][] = [];
     const catalogue = {
@@ -183,6 +184,25 @@ describe('compose', () => {
     const plain = draw(whole, request(sceneOf(1), { surface: () => (surfaces.push(blank()), blank()) }));
     expect(surfaces).toHaveLength(0);
     expect(plain.lines.some((line) => line.startsWith('drawImage'))).toBe(false);
+  });
+
+  test('a colour behind the frame is laid first, or under the background once a mask has cut it; with none, nothing is', () => {
+    const shown = (label: string) => (context: DrawContext) => context.fillText(label, 0, 0);
+    const scene = [sceneModule('bg', { layers: { background: shown('bg') } })];
+    const whole = { route: [], scene };
+    const masked = { route: [routeModule('reveal', { backgroundMask: shown('uncovered'), lines: shown('line') })], scene };
+    const marks = (lines: readonly string[]) => lines.filter((line) => /^(clearRect|fillRect|fillText|drawImage)/.test(line));
+
+    const plain = marks(draw(whole, request(sceneOf(1), { behind: '#ffffff' })).lines);
+    expect(plain.map((line) => line.split(' ')[0])).toEqual(['clearRect', 'fillRect', 'fillText']);
+    expect(plain[1]).toBe('fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff');
+
+    const cut = marks(draw(masked, request(sceneOf(1), { behind: '#ffffff' })).lines);
+    expect(cut.map((line) => line.split(' ')[0])).toEqual(['clearRect', 'fillText', 'drawImage', 'fillRect', 'fillText']);
+    expect(cut[3]).toBe('fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff globalCompositeOperation=destination-over');
+
+    const none = [whole, masked].flatMap((catalogue) => draw(catalogue, request(sceneOf(1))).lines);
+    expect(none.filter((line) => line.startsWith('fillRect'))).toEqual([]);
   });
 
   test('every picture in a frame is smoothed as v3’s (imageSmoothingQuality high), and the caller’s context is left as it was', () => {

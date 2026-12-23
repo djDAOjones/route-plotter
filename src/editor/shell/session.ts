@@ -30,16 +30,26 @@
 //   session's own frame source. A paint that throws, a picture that cannot be loaded and a frame's reports when they
 //   change go to the page's `reportError`; nothing is shown on the page for them (a later item's).
 // - CORE-07 stage 2: the saver (saveLogic.ts), made once beside the opener from the same store, `announce` and decoder,
-//   with the browser's download (download.ts) and clock: Save's button and notice are drawn from it.
+//   with the queue's `withdraw`, the browser's download (download.ts) and clock: Save's button and notice are drawn
+//   from it.
 // - CORE-06 (brief 134, ruling CU; D263, the owner's "Yes, every edit", in D268's words): the queue is made before the
 //   store, and the store's `stepped` hook says each step's words (../canvas/words.ts `stepWords`: an edit's line, "Undo",
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
 //   all's line goes the same way (keydown.ts). The point's menu says nothing yet (D268: its own chat names its words).
+// - CORE-08 stage 3: the exporter (src/editor/export/exporterLogic.ts), made once beside the opener: on the session's
+//   own store, the queue's `announce` and `withdraw`, the same `canPlay` as Play's (one rule), the export job on the
+//   page's parts (src/editor/export/pageParts.ts), the video's own download and the clock. That download is imported
+//   as `downloadVideo`, apart from Save's `download` (./download.ts), which takes other arguments and always makes a
+//   zip: handed the video it would still typecheck, and save it under the wrong name. A frame's reports go to the page's
+//   `reportError`, gathered into one error once the export ends, as the preview's do; nothing is shown for them.
 // - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
 //   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
 import { newScene } from '../../core/model/scene';
 import { createTransport, type FrameSource } from '../../player/transport/transport';
 import { stepWords } from '../canvas/words';
+import { runExport } from '../export/exportJob';
+import { createExporter, type Exporter } from '../export/exporterLogic';
+import { download as downloadVideo, pageExportParts } from '../export/pageParts';
 import { createAnnouncementQueue, type Announce, type Priority } from '../kit/announce';
 import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
@@ -76,6 +86,8 @@ export interface PageSession {
   readonly preview: { readonly inputs: FrameInputs; readonly drawer: Drawer };
   /** The page's one status area's writer, for a line no step says: select all's (D268). */
   readonly announce: Announce;
+  /** Export video's exporter: one export at a time, of the store's scene (CORE-08 stage 3). */
+  readonly exporter: Exporter;
 }
 
 /** The live region the page draws now, or null before it is drawn and after it is gone. */
@@ -108,7 +120,7 @@ const frames: FrameSource<number> = {
 
 function make(): PageSession {
   const nextId = () => crypto.randomUUID();
-  const { announce } = createAnnouncementQueue(regionNow, (callback, ms) => setTimeout(callback, ms));
+  const { announce, withdraw } = createAnnouncementQueue(regionNow, (callback, ms) => setTimeout(callback, ms));
   const store = createStore({
     project: { scene: newScene(nextId), images: [] },
     nextId,
@@ -140,7 +152,7 @@ function make(): PageSession {
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
   const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
-  const saver = createSaver({ store, announce, decode, download, askPlace, now: () => new Date() });
+  const saver = createSaver({ store, announce, withdraw, decode, download, askPlace, now: () => new Date() });
   const picture = createPictureChooser({ store, decode });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });
@@ -159,8 +171,22 @@ function make(): PageSession {
     },
   });
   const preview = Object.freeze({ inputs, drawer });
+  const exporter = createExporter({
+    store,
+    announce,
+    withdraw,
+    canPlay,
+    run: (request) => runExport(request, pageExportParts),
+    download: downloadVideo,
+    now: () => new Date(),
+    report: (error) => {
+      reportError(error);
+    },
+  });
   const singleKeys = holdForVisit(true);
-  return Object.freeze({ store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce });
+  return Object.freeze({
+    store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce, exporter,
+  });
 }
 
 let made: PageSession | null = null;

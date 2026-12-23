@@ -52,6 +52,8 @@ export interface FrameRequest {
   readonly images?: ReadonlyMap<string, CanvasImageSource>;
   /** Canvas pixels to a CSS pixel: the editor's preview alone sets it, and the frame carries it as given (FINDING-272). */
   readonly pixelRatio?: number;
+  /** The colour behind everything drawn, for a caller whose frames hold no transparency; with none, clear. */
+  readonly behind?: string;
 }
 
 /** A module that drew nothing this frame, and why. */
@@ -254,7 +256,19 @@ function viewStage(run: Run, view: View | null, placement: number) {
 /** 4. Drawing: layer by layer; within a layer the scene's modules, then routes in list order, each module isolated. */
 function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated[], { frame, matrix }: ReturnType<typeof viewStage>) {
   const { size } = frame;
+  const { behind } = run.request;
+  const masks = evaluated.some((each) => each.layers?.backgroundMask !== undefined);
   const failed = new Set<Evaluated>();
+  // Laid before anything is drawn, `behind` costs little; laid under what is drawn it slowed a software canvas's video
+  // by a quarter. So it is laid under only where a mask, which clears whatever lies outside it, would take it away.
+  const layBehind = (colour: string, composite: 'source-over' | 'destination-over') => {
+    isolated(context, (guarded) => {
+      guarded.resetTransform();
+      guarded.globalCompositeOperation = composite;
+      guarded.fillStyle = colour;
+      guarded.fillRect(0, 0, size.width, size.height);
+    });
+  };
   const drawLayer = (onto: DrawContext, layer: Layer) => {
     for (const each of evaluated) {
       const drawing = each.layers?.[layer];
@@ -269,6 +283,7 @@ function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated
   };
   context.resetTransform();
   context.clearRect(0, 0, size.width, size.height);
+  if (behind !== undefined && !masks) layBehind(behind, 'source-over');
   context.save();
   // Every picture the frame draws (the background, an image head or marker, the reveal's mask) is resampled as v3
   // resampled it (imageSmoothingQuality high, its exporting.js and viewport.js); the frame's restore undoes it.
@@ -278,7 +293,7 @@ function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated
   let mask: Surface | null = null;
   for (const layer of LAYERS) {
     if (layer === 'backgroundMask') {
-      if (!evaluated.some((each) => each.layers?.backgroundMask !== undefined)) continue;
+      if (!masks) continue;
       // A module that draws in the mask is a reveal: drawing nothing there means it has uncovered nothing yet, so the
       // background is hidden; it is drawn whole only when no such module evaluated, or every one failed this frame.
       mask = run.request.surface(size);
@@ -296,6 +311,7 @@ function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated
         guarded.drawImage(image, 0, 0, size.width, size.height);
       });
     }
+    if (layer === 'background' && behind !== undefined && masks) layBehind(behind, 'destination-over');
   }
   context.restore();
 }

@@ -152,7 +152,7 @@ describe('CORE-07 stage 2: Save project', () => {
     expect(said).toEqual([SAVE_WORDS.savedNewer]);
   });
 
-  it('point 6: the second line is essential, so routine messages cannot push it out; the first is not', async () => {
+  it('point 6: both lines are essential, so routine messages cannot push either out', async () => {
     const heard: { readonly words: string; readonly essential: boolean }[] = [];
     const store = changedStore();
     const hand = byHand();
@@ -169,8 +169,96 @@ describe('CORE-07 stage 2: Save project', () => {
     await again;
     expect(heard).toEqual([
       { words: SAVE_WORDS.savedNewer, essential: true },
-      { words: SAVE_WORDS.saved, essential: false },
+      { words: SAVE_WORDS.saved, essential: true },
     ]);
+  });
+
+  it('points 6, 10: two keys; a result takes back what waits, a refusal or a new save what shows', async () => {
+    const calls: string[] = [];
+    const store = changedStore();
+    const keys = new Map<unknown, string>();
+    /** A key by the words first told under it. */
+    const named = (key: unknown) => keys.get(key) ?? 'no key';
+    let refused = false;
+    const hand = byHand();
+    const saver = createSaver({
+      store,
+      decode,
+      now: ticking(),
+      announce: (words, _priority, options) => {
+        if (!keys.has(options?.key)) keys.set(options?.key, words === SAVE_WORDS.stopped ? 'the stop' : 'the result');
+        calls.push(`${words}, as ${named(options?.key)}`);
+      },
+      withdraw: (key, shown) => calls.push(`${named(key)} taken back${shown ? ', showing too' : ''}`),
+      download: () => { if (refused) throw new Error('blocked'); },
+      saveProject: hand.stand,
+    });
+    const settled = async (stopped: boolean) => {
+      calls.length = 0;
+      const saving = saver.save();
+      expect(calls).toEqual(['the stop taken back, showing too', 'the result taken back, showing too']);
+      if (stopped) saver.stopped();
+      calls.length = 0;
+      hand.settle();
+      await saving;
+      return [...calls];
+    };
+    saver.stopped();
+    const first = saver.save();
+    hand.settle();
+    await first;
+    expect(keys.size).toBe(2);
+    expect(keys.has(undefined)).toBe(false);
+
+    calls.length = 0;
+    saver.stopped();
+    expect(calls).toEqual(['the result taken back', 'the stop taken back', `${SAVE_WORDS.stopped}, as the stop`]);
+    expect(await settled(false)).toEqual([
+      'the stop taken back', 'the result taken back', `${SAVE_WORDS.saved}, as the result`,
+    ]);
+    refused = true;
+    expect(await settled(false)).toEqual(['the result taken back, showing too', 'the stop taken back, showing too']);
+    // The stop is the later press, so the older save's refusal leaves its words.
+    expect(await settled(true)).toEqual(['the result taken back, showing too']);
+  });
+
+  it('point 10: a stop marks and downloads nothing, and leaves a refusal held as it is', async () => {
+    const store = changedStore();
+    const { saver, files, said } = saverOf(store, { download: () => { throw new Error('blocked'); } });
+    await saver.save();
+    const held = saver.read();
+    expect(held.refusal).not.toBeNull();
+    saver.stopped();
+    expect(saver.read()).toBe(held);
+    expect(store.changed()).toBe(true);
+    expect(files).toEqual([]);
+    expect(said).toEqual([SAVE_WORDS.stopped]);
+  });
+
+  it('point 10: a stop while an older save is being made is the last of Save said, its file marked', async () => {
+    const store = changedStore();
+    const hand = byHand();
+    const { saver, files, said } = saverOf(store, { saveProject: hand.stand });
+    const saving = saver.save();
+    saver.stopped();
+    hand.settle();
+    expect(await saving).toEqual({ kind: 'saved' });
+    expect(files).toHaveLength(1);
+    expect(store.changed()).toBe(false);
+    expect(said).toEqual([SAVE_WORDS.stopped]);
+  });
+
+  it('point 10: a press after that stop, the save still under way, is answered by that save’s words', async () => {
+    const store = changedStore();
+    const hand = byHand();
+    const { saver, said } = saverOf(store, { saveProject: hand.stand });
+    const saving = saver.save();
+    saver.stopped();
+    expect(store.dispatch(setSceneSetting('clock', 'holdAtStartMs', 900)).ok).toBe(true);
+    expect(await saver.save()).toEqual({ kind: 'busy' });
+    hand.settle();
+    await saving;
+    expect(said).toEqual([SAVE_WORDS.stopped, SAVE_WORDS.savedNewer]);
   });
 
   it('point 6: an Open that replaced the project during the save marks nothing and says the second line', async () => {

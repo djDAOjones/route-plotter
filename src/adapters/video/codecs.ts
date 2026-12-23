@@ -1,7 +1,9 @@
 // CORE-08 stage 1: the codec probe, ported from v3's _testWebCodecsConfig (v3/src/services/VideoExporter.js:321). It
 // asks the browser which encoder settings it can take for the format asked for, and answers only in that format: an
 // MP4 is H.264 or nothing, a WebM is VP9 or VP8 (v3's format lock). There is no MediaRecorder fallback: v4 is
-// Chromium-only (the plan's A21). The browser's check is handed in, so Node tests the choice.
+// Chromium-only (the plan's A21). The browser's check is handed in, so Node tests the choice. CORE-08 stage 3: a probe
+// handed a signal tries no further setting once it is aborted, and answers that it was cancelled (the export's own
+// answer is then `cancelled`, and these words are not shown).
 
 /** The two formats an export makes. */
 export type VideoFormat = 'mp4' | 'webm';
@@ -31,6 +33,7 @@ export const VIDEO_WORDS = {
   noEncoder: (format: string) =>
     `This browser has no ${format} encoder for this video size. Choose a smaller size, or the other format.`,
   unknownFormat: (format: string) => `“${format}” is not a video format this export makes. Choose MP4 or WebM.`,
+  cancelled: 'The video export was cancelled before an encoder was chosen. Export again when you are ready.',
 } as const;
 
 /** v3's 20 Mbps (v3/src/config/constants.js:32). */
@@ -90,17 +93,22 @@ function browserCheck(): IsSupported | null {
 
 /**
  * The first encoder setting the browser takes for `format` at this size and rate. `isSupported` defaults to the
- * browser's own check; `null` stands for a browser without WebCodecs.
+ * browser's own check; `null` stands for a browser without WebCodecs. Once `signal` is aborted no further setting is
+ * tried, and the answer is `VIDEO_WORDS.cancelled`.
  */
 export async function probeCodec(
-  request: { format: VideoFormat | (string & {}); width: number; height: number; frameRate: number; bitrate?: number },
+  request: {
+    format: VideoFormat | (string & {}); width: number; height: number; frameRate: number; bitrate?: number;
+    signal?: AbortSignal;
+  },
   isSupported: IsSupported | null = browserCheck(),
 ): Promise<Probe> {
-  const { format, width, height, frameRate, bitrate = DEFAULT_BITRATE } = request;
+  const { format, width, height, frameRate, bitrate = DEFAULT_BITRATE, signal } = request;
   if (!isVideoFormat(format)) return { ok: false, format, reason: VIDEO_WORDS.unknownFormat(format) };
   const candidates = CANDIDATES[format];
   if (!isSupported) return { ok: false, format, reason: VIDEO_WORDS.noWebCodecs };
   for (const candidate of candidates) {
+    if (signal?.aborted) return { ok: false, format, reason: VIDEO_WORDS.cancelled };
     const config: VideoEncoderConfig = {
       codec: candidate.codec,
       width,
@@ -114,6 +122,7 @@ export async function probeCodec(
     };
     try {
       const answer = await isSupported(config);
+      if (signal?.aborted) return { ok: false, format, reason: VIDEO_WORDS.cancelled };
       if (answer.supported) {
         const { muxCodec, label } = candidate;
         const confirmed = { ...config, ...answer.config };

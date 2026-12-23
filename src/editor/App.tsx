@@ -44,9 +44,12 @@
 // offer of saved sessions (RecoveryOffer), whose focus goes to "Open project" once the last offer has gone. The
 // changed mark is still drawn nowhere.
 // CORE-07 stage 4: the outline (Outline) in the frame's `outline` slot, above the lists: one closed row at rest.
+// CORE-08 stage 3: Export video (ExportVideo) in the `exportPanel` slot after the scene panel's Video export section:
+// its Format choice, "Export video", and while it runs its progress and Cancel, drawn from the session's one exporter.
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
+import { ExportVideo } from './export/ExportVideo';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
 import { Outline } from './outline/Outline';
@@ -62,7 +65,7 @@ import { decode } from './shell/decode';
 import { askToSave } from './shell/dispatch';
 import { Frame } from './shell/Frame';
 import { Help } from './shell/Help';
-import { listenForKeys, MAC, sayStopped } from './shell/keydown';
+import { listenForKeys, MAC } from './shell/keydown';
 import { OpenButton, OpenNotice, type OpenProps } from './shell/Open';
 import { SAVE_ID, SaveButton, SaveNotice, type SaveProps } from './shell/Save';
 import { PlayBar } from './shell/PlayBar';
@@ -115,7 +118,7 @@ const buttonSaver = {
         void pageSession().saver.save();
       },
       saveStopped: () => {
-        sayStopped(pageSession().announce);
+        pageSession().saver.stopped();
       },
     });
   },
@@ -206,13 +209,16 @@ export function App() {
         </>
       }
       exportPanel={
-        <ScenePanel
-          store={pageSession().store}
-          sections={EDITOR_SECTIONS.scene}
-          slot="exportPanel"
-          announce={pageSession().announce}
-          chooser={pageSession().picture}
-        />
+        <>
+          <ScenePanel
+            store={pageSession().store}
+            sections={EDITOR_SECTIONS.scene}
+            slot="exportPanel"
+            announce={pageSession().announce}
+            chooser={pageSession().picture}
+          />
+          <ExportVideo exporter={pageSession().exporter} />
+        </>
       }
       help={
         <Button

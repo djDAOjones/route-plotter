@@ -23,9 +23,17 @@
 //    so each save is a new dated file). Then `store.saved(project)` marks the project of point 2 as in a file.
 // 6. Then, once, through `announce`: v3's "Project saved" when the store now reads unchanged; v3's "Project file
 //    saved; newer changes remain unsaved." when it does not (an edit came during the save, or an Open replaced the
-//    project, which v3 left unsaid: a press of Save is never met with silence). The second is marked essential (Codex
-//    round 1), so routine messages after it never push it out of the queue unheard; the first stays routine. A throw
-//    from `announce` is dropped.
+//    project, which v3 left unsaid: a press of Save is never met with silence). A throw from `announce` is dropped.
+//    The last heard of Save must never be at odds with what the last press of it did (WCAG 4.1.3). So each result
+//    said, these two, "Save cancelled" (point 9) and the stop (point 10), is told by the kit's `tell` (announce.ts,
+//    `createTeller`): essential, so no message after it pushes it out unheard, and every older result still waiting
+//    taken back, so a stop never merges into an older one ahead of "Project saved". A new save asked for takes back
+//    every one of them, and clears the one showing: they are of an older press, and what this one comes to, in the
+//    same words, would merge into them. A result would then leave "Saving project…" (Save.tsx) the last heard of a
+//    save that has ended, and a stop would be read ahead of a refusal heard since. A refusal, heard at once by its
+//    alert, takes them back and clears them the same (a stop's, by then: the press has done it for a result, so there
+//    it is a guard), but for the words of a stop pressed after that save, which must stay: so the stop has a key of
+//    its own. saveAndExportHeard.test.ts walks them beside an export's.
 // 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
 //    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
 // 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
@@ -38,16 +46,20 @@
 //    a write that rejected marks nothing and is a refusal (`NOT_WRITTEN`). Where `askPlace` gives null, or is not
 //    handed in, points 5 and 6 as before: the download (a named limit, CORE-07.4, since a download tells the page
 //    nothing of a Cancel or a failure).
+// 10. `stopped()` says that a save asked for did not run, because a field on the page shows a text it refused
+//    (dispatch.ts, point 3): nothing is read, made or marked, and the state does not change. While an older save is
+//    still being made, the stop is the later press, so its words stand and the older save ends unsaid; a press of Save
+//    after it, which joins the one being made (point 1), gives that save its words again.
 import { saveProject as ioSaveProject, type Saved } from '../../adapters/io/save';
 import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
 import { WORDS as IO_WORDS, type Refusal } from '../../adapters/io/words';
-import type { Announce } from '../kit/announce';
+import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import type { Store } from '../store/store';
 
 /**
- * Every word of Save: the saver says `saved`, `savedNewer` or `cancelled`; the page's keys say `stopped` (keydown.ts);
- * the rest are Save's control and notice's (Save.tsx).
+ * Every word of Save: the saver says `saved`, `savedNewer`, `cancelled` or `stopped`; the rest are Save's control and
+ * notice's (Save.tsx).
  */
 export const SAVE_WORDS = Object.freeze({
   /** The button: v3's "Save project". */
@@ -121,6 +133,8 @@ export interface Place {
 export interface Saver {
   /** Saves the project the store holds to a new file; never rejects. */
   save(): Promise<SaveResult>;
+  /** Says that a save asked for was stopped by a text a field on the page refused (point 10). */
+  stopped(): void;
   /** Clears a refusal held; does nothing while a save is under way or at rest. */
   dismiss(): void;
   /** What the page draws: whether a save is under way and the refusal held. */
@@ -135,6 +149,8 @@ export interface SaverOptions {
   readonly store: Pick<Store, 'getState' | 'saved' | 'changed'>;
   /** The shell's one status queue, through which a save is said (point 6). */
   readonly announce: Announce;
+  /** The queue's withdrawal of what still waits under a key (point 6); without it, nothing is withdrawn. */
+  readonly withdraw?: Withdraw;
   /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
   readonly decode: Decode;
   /** Hands a file to the person: the browser's download (download.ts); a test's recorder in Node. */
@@ -152,10 +168,18 @@ export interface SaverOptions {
 
 const AT_REST: SaverState = Object.freeze({ saving: false, refusal: null });
 
-/** The page's one saver (the claim's points 1 to 8). */
+/** The key all that a save came to is told under; the latest of it and of `STOP` alone waits to be heard (point 6). */
+const RESULT = Symbol('what a save came to');
+/** The key a stop is told under: its own, so a refusal can leave it and still clear what a save came to (point 6). */
+const STOP = Symbol('a save stopped');
+
+/** The page's one saver (the claim's points 1 to 10). */
 export function createSaver(options: SaverOptions): Saver {
-  const { store, announce, decode, download, now, askPlace, saveProject = ioSaveProject } = options;
+  const { store, announce, withdraw, decode, download, now, askPlace, saveProject = ioSaveProject } = options;
+  const { tell, takeBack } = createTeller(announce, withdraw);
   let state = AT_REST;
+  /** Whether a press was stopped since the save being made was last asked for (point 10). */
+  let stoppedSince = false;
   const listeners = new Set<() => void>();
 
   const write = (next: SaverState) => {
@@ -170,15 +194,16 @@ export function createSaver(options: SaverOptions): Saver {
     }
   };
 
-  const say = (words: string, essential: boolean) => {
-    try {
-      announce(words, 'polite', { essential });
-    } catch {
-      // The file is made and the store marked whatever the queue does (point 6).
-    }
+  /** Tells what the save being made came to, unless a later press was stopped (points 6 and 10). */
+  const result = (words: string) => {
+    if (stoppedSince) return;
+    takeBack(STOP);
+    tell(words, RESULT);
   };
 
   const refuse = (refusal: Refusal): SaveResult => {
+    takeBack(RESULT, true);
+    if (!stoppedSince) takeBack(STOP, true);
     write({ saving: false, refusal });
     return { kind: 'refused', refusal };
   };
@@ -190,7 +215,10 @@ export function createSaver(options: SaverOptions): Saver {
 
   return {
     async save() {
+      stoppedSince = false;
       if (state.saving) return { kind: 'busy' };
+      takeBack(STOP, true);
+      takeBack(RESULT, true);
       const { project } = store.getState();
       const name = saveName(now());
       let asking: Promise<Place> | null = null;
@@ -209,7 +237,7 @@ export function createSaver(options: SaverOptions): Saver {
         } catch (error) {
           if (!isCancel(error)) return refuse(unsafe(NO_WINDOW));
           write(AT_REST);
-          say(SAVE_WORDS.cancelled, false);
+          result(SAVE_WORDS.cancelled);
           return { kind: 'cancelled' };
         }
       }
@@ -235,9 +263,14 @@ export function createSaver(options: SaverOptions): Saver {
       }
       const marked = store.saved(project);
       write(AT_REST);
-      if (marked && !store.changed()) say(SAVE_WORDS.saved, false);
-      else say(SAVE_WORDS.savedNewer, true);
+      if (marked && !store.changed()) result(SAVE_WORDS.saved);
+      else result(SAVE_WORDS.savedNewer);
       return { kind: 'saved' };
+    },
+    stopped() {
+      stoppedSince = state.saving;
+      takeBack(RESULT);
+      tell(SAVE_WORDS.stopped, STOP);
     },
     dismiss() {
       if (!state.saving && state.refusal !== null) write(AT_REST);

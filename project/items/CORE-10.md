@@ -17,7 +17,7 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 ## Stages
 
 - [x] Stage 1: the real player draws and plays a scene, nothing on the page yet
-- [ ] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
+- [x] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
 - [ ] Stage 2: the page's controls, keys and words
 - [ ] Stage 3: the page builder
 - [ ] Stage 4: Export HTML in the editor
@@ -28,9 +28,9 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
-Next step: Stage 1b, then stages 2 and 3, which may run side by side. Stage 4 waits for CORE-08's stage 3 on main.
+Next step: Stages 2 and 3, which may run side by side. Stage 4 waits for CORE-08's stage 3 on main.
 
 Open question: None.
 
@@ -47,3 +47,5 @@ Open question: None.
 - 2026-12-22 — Stage 1 built, started ahead of CORE-08's close on the owner's word (its decision). The parity test the stage plan listed is stage 1b's: the builder's context passed the line its brief set for moving it. Until then the player's frames are held equal to the composer's own at the same moment and size, not to the editor's preview. No test reaches `src/exported/player.ts`, the half that touches a page: its picture, its box's changes of size and its failure part are unproved until stage 5 opens an exported page.
 - 2026-12-22 — The owner's answers for the later stages, 01:16 UTC, option A each time: a sentence about sharing always in view beside the button (stage 4); a "Page title" box beside the button, starting as "Route animation" and not saved, for the smaller build (stage 4); and, for someone who cannot see the map, the counts and the labels of the stops that show one, in order (stage 2, which records that this overrides v3's rule in `v3/src/player/playerAccessibility.js` that no label is given).
 - 2026-12-22 — Stage 1b also takes the review's one mend to stage 1 (wish CORE-10.2's first part): freeze the scene `checkPage` returns (`src/exported/frame.ts`) all the way down, since `routeTimeline` (`src/core/timing/timeline.ts`) keeps only frozen routes; and test it in `src/exported/frame.test.ts` by counting `routeShape`, as `src/player/composeOnce.test.ts` does: after the first frame, playing on builds none.
+- 2026-12-23 — Stage 1b built (its decision). `src/exported/previewFrames.test.ts` compares draw calls, not pixels: Node has no canvas to draw on, so the page's own pixels wait for stage 5, and the video's frames for stage 6. `checkPage` freezes the copy its check makes and gives that back; the scene it is handed is neither frozen nor shared, so a caller may still change its own. A page with no area draws nothing, even while it plays; it was not needed, since the moment is drawn at once when the page has an area again.
+- 2026-12-23 — What the frames test (`src/exported/previewFrames.test.ts`) cannot see, named by stage 1b's review: a fault in the drawing code both sides share, which would be the same on each; the background mask's own calls, which neither side keeps (no module draws in the mask today, so the first reveal effect should keep them); which picture is drawn, beyond its size; real pixels in a browser, which are stage 5's; and the video's frames, which are stage 6's.

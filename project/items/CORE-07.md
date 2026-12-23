@@ -19,7 +19,7 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [x] Stage 1: the outline's model: v3's keys and the rows, nothing on the page
 - [x] Stage 2: Save project
 - [x] Stage 3: the canvas works on the chosen route
-- [ ] Stage 4: the outline on the page: read and choose
+- [x] Stage 4: the outline on the page: read and choose
 - [ ] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
 - [ ] Stage 6: a stop's settings and lines from the outline
 - [ ] Stage 7: the close: one keyboard journey to export, evidence, records
@@ -30,8 +30,8 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-23
 
-Next step: stage 4, the outline on the page: read and choose; built on its
-branch, its three reviews answered; Codex's review and the landing next.
+Next step: stage 5, add, move and delete from the outline, settling first what
+Escape does to the chosen route.
 
 Open question: None.
 
@@ -128,10 +128,14 @@ Open question: None.
   nothing until fixed (Recommended)" and "Accept both (Recommended)" (the
   decision on Save's limits). What the reviews of that change left is wish
   CORE-07.20.
+- 2026-12-22 — How Save's words queue in the status region changed under
+  CORE-08 (its decision "the last result heard of each is the last that
+  happened", CORE-08.A24 and A26): the newest result takes back the older ones
+  still unheard. Nothing else of Save changed.
 - 2026-12-23 — Stage 4 built on its branch, its review next: the Outline region
   above the lists, one closed row, "Scene", that opens to the routes and their
   points, to read and to choose from by pointer or keyboard; adding, moving and
-  deleting there are stage 5's. Its decision names the two states and two
+  deleting there are stage 5's. Its decision names the two states and three
   journeys that prove it, what they found and mended, the owner's review of
   CORE-07.A17 to A21, and the paths beyond criterion 4's.
 - 2026-12-23 — Which of v3's tests of its outline on the page
