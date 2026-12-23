@@ -404,7 +404,7 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
   return { text: raw.text, boundaries: raw.boundaries, native: raw.native, ranges: raw.ranges, graphics, unresolved: raw.unresolved, graphicsUnresolved, setAside: raw.asideCount, asideControl: raw.asideControl };
 }
 
-// State cues: each toggle, unchecked radio, unselected tab or option is activated — by Space, else Enter, else a pointer
+// State cues: each toggle, unchecked radio, unselected tab, option or tree row is activated — by Space, else Enter, else a pointer
 // click where neither key changes its state — and its own box, unfocused and unhovered, compared before and after.
 // The cue is the pixels that changed; in either state, the changed pixels that border unchanged ones must contrast
 // 3:1 with them — the cue against its adjacent colours — over at least 6 px. An activation that leaves the page or
@@ -412,7 +412,7 @@ export async function contrastPairs(page: Page, setAside: string[] = []) {
 // changes (Chromium then repaints its border, which is no cue) leave the cue unresolved. A state's cuesRoot, where it
 // has one, is the only place the check looks: the page's body otherwise. It is for a state that holds the rest of the
 // page by design, where no control outside it can change (CORE-09.A30).
-const STATEFUL = 'input[type=checkbox]:not(:disabled), input[type=radio]:not(:checked):not(:disabled), [role=checkbox]:not([aria-disabled=true]), [role=switch]:not([aria-disabled=true]), [role=radio][aria-checked=false], [aria-pressed]:not([aria-disabled=true]), [role=tab][aria-selected=false], [role=option][aria-selected=false]';
+const STATEFUL = 'input[type=checkbox]:not(:disabled), input[type=radio]:not(:checked):not(:disabled), [role=checkbox]:not([aria-disabled=true]), [role=switch]:not([aria-disabled=true]), [role=radio][aria-checked=false], [aria-pressed]:not([aria-disabled=true]), [role=tab][aria-selected=false], [role=option][aria-selected=false], [role=treeitem][aria-selected=false]';
 export async function stateCues(page: Page, state: State, limit = 20) {
   const fails: string[] = [], unresolved: string[] = [];
   let measured = 0;
@@ -648,7 +648,7 @@ export async function snapshotRows(page: Page, state: State): Promise<Rows> {
 // Pointer targets' boxes; an undersized target passes 2.5.8 when a 24 px circle on its centre meets no other target.
 export async function targetRows(page: Page): Promise<Rows> {
   const targets = await page.evaluate(() => {
-    const sel = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+    const sel = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=treeitem], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
     return [...document.querySelectorAll(sel)].map((e) => {
       const r = e.getBoundingClientRect(), s = getComputedStyle(e);
       const inline = e.tagName === 'A' && s.display === 'inline' && !!e.parentElement && [...e.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
