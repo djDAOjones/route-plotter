@@ -8841,6 +8841,149 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 4 (2.1.1, 2.4.3): the outline by the keyboard alone, end to end. The journeys' project with a
+      // second route, no route chosen. (1) Tab from "Help" comes to "Scene", closed. (2) Right opens it, then enters
+      // it; Right on Route 1 opens it and then enters it; Down stops at the last row and Up at the first; Home and End;
+      // Left on a point goes to its route, on an open route closes it, on a closed one goes to "Scene". (3) With all
+      // open, every row is met by Down, whole in the window with its ring, and says its level, its place in its set and
+      // whether it is open. Nothing is chosen yet, whatever the arrows did (CORE-07.A18). (4) Enter on Route 2, closed,
+      // chooses and opens it; Space on its stop chooses that, the lists and the stop panel following. (5) On that row
+      // Delete, Backspace, and Cmd or Ctrl with D change nothing (A20), nor do Shift with an arrow, which would nudge
+      // the stop, and Shift with Space, which would play: those two pass the row by, and the shell keeps them off as on
+      // a menu's item (keydown.ts). The timeline stands where it did, whatever Space, Home and End did here. (6) Cmd or
+      // Ctrl+S on the row downloads the project, focus kept. (7) A copy of the stop made on the preview shows as a row;
+      // with focus on it, Undo takes it away, and focus goes to its route's row, every row still open. (8) Tab goes on
+      // to the route list, Shift+Tab comes back to the same row and then to "Help": one tab stop. (9) Enter on "Scene"
+      // closes it. Faults that fail it (the lane's PROBE-339): the [role="treeitem"] left out of keydown.ts, and Left
+      // on a point going to the row above.
+      name: 'outline-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          for (const id of ['2.1.1', '2.4.3'])
+            record(id, false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const reads = async (what, want) => {
+          const off = await outlineComes(page, want);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const lists = async (what, routes, points) => {
+          const off = await listsCome(page, routes, points);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const [one, two] = TWO_ROUTES;
+        const began = await atNow(page);
+        // (1) Into the tree.
+        await helpButton(page).focus();
+        await tab();
+        await reads('Tab from "Help"', ['1 Scene closed focused']);
+        // (2) The arrows.
+        await press('ArrowRight');
+        await reads('Right on "Scene"', ['1 Scene open focused', '2 Route 1 closed', '2 Route 2 closed']);
+        await press('ArrowRight', 'ArrowRight');
+        await reads('Right twice more',
+          ['1 Scene open', '2 Route 1 open focused', '3 Stop 1', '3 Stop 2', '2 Route 2 closed']);
+        await press('ArrowRight', 'ArrowDown');
+        await reads('Right and Down',
+          ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2 focused', '2 Route 2 closed']);
+        await press('ArrowLeft');
+        await reads('Left on a stop',
+          ['1 Scene open', '2 Route 1 open focused', '3 Stop 1', '3 Stop 2', '2 Route 2 closed']);
+        await press('ArrowLeft');
+        await reads('Left on the open route', ['1 Scene open', '2 Route 1 closed focused', '2 Route 2 closed']);
+        await press('ArrowLeft', 'ArrowUp');
+        await reads('Left on the closed route, then Up',
+          ['1 Scene open focused', '2 Route 1 closed', '2 Route 2 closed']);
+        await press('End', 'ArrowDown', 'ArrowRight', 'Home', 'ArrowDown', 'ArrowRight', 'Home');
+        await reads('both routes opened, then Home',
+          ['1 Scene open focused', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open', '3 Stop 1']);
+        // (3) Every row met, and what each says of its place.
+        try { await outlineWalked(page); } catch (e) { focus.push(e.message); }
+        const said = await page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) =>
+          ['level', 'posinset', 'setsize', 'expanded', 'selected'].map((a) => e.getAttribute(`aria-${a}`) ?? '-')
+            .join(' '))
+          .join(', '));
+        const places = '1 1 1 true -, 2 1 2 true false, 3 1 2 - false, 3 2 2 - false, 2 2 2 true false, 3 1 1 - false';
+        if (said !== places) wrong.push(`the rows say ${said}, not ${places}`);
+        await lists('the arrows alone', TWO_ROUTES, []);
+        // (4) Choosing.
+        await press('End', 'ArrowLeft', 'ArrowLeft', 'Enter');
+        await reads('Enter on Route 2, closed',
+          ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen focused', '3 Stop 1']);
+        await lists('Enter on Route 2', [one, `${two} [selected]`], ['Stop 1']);
+        await press('ArrowDown', 'Space');
+        const chosen = ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen',
+          '3 Stop 1 chosen focused'];
+        const route = [...chosen.slice(0, 4), '2 Route 2 open chosen focused', '3 Stop 1 chosen'];
+        await reads('Space on its stop', chosen);
+        await lists('Space on its stop', [one, `${two} [selected]`], ['Stop 1 [selected]']);
+        const panel = await page.locator(STOP_HEADING).textContent({ timeout: 2000 }).catch(() => 'nothing');
+        if (panel !== 'Stop 1') wrong.push(`the stop panel is headed "${panel}", not "Stop 1"`);
+        // (5) What the row keeps off.
+        const row = page.locator(OUTLINE_ROW).last(), before = await row.innerText();
+        const off = ['Delete', 'Backspace', `${COMMAND}+d`, 'Shift+ArrowDown', 'Shift+ArrowRight', 'Shift+Space'];
+        for (const key of off) {
+          await press(key);
+          await page.waitForTimeout(150);
+          await twoFrames(page);
+          const after = await page.locator(OUTLINE_ROW).last().innerText();
+          if (after !== before) wrong.push(`${key} on the row changed its words from "${before}" to "${after}"`);
+          if ((await playLabel(page)) !== 'Play') {
+            wrong.push(`${key} on the row began to play`);
+            await page.locator(PLAY).click();
+            await row.focus();
+          }
+          await reads(`${key} on the row`, chosen);
+          await lists(`${key} on the row`, [one, `${two} [selected]`], ['Stop 1 [selected]']);
+        }
+        const now = await atNow(page);
+        if (now.now !== began.now)
+          wrong.push(`the timeline went from ${began.now} to ${now.now} by keys pressed in the outline`);
+        // (6) Save.
+        const { name, buffer, taken } = await saveDownload(page, () => press(SAVE_KEY));
+        if (!SAVE_NAME.test(name ?? '') || !(buffer && await savedProjectJson(buffer)))
+          wrong.push(`Save's chord on the row downloaded ${name === null ? 'no file' : `"${name}"`}`);
+        if (taken !== true)
+          wrong.push('Save\'s chord on the row was not cancelled, so the browser\'s own Save page could run');
+        if (!(await saysSaved(page))) wrong.push(`Save's chord on the row never said "${SAVED}"`);
+        await reads('after the save', chosen);
+        // (7) Undo of the row that has focus.
+        await page.locator(PREVIEW).focus();
+        await press(`${COMMAND}+d`);
+        await reads('a copy made on the preview', [...chosen.slice(0, 5), '3 Stop 1', '3 Stop 2 chosen']);
+        await page.locator(`${OUTLINE_ROW}[tabindex="0"]`).focus();
+        await press('ArrowDown', UNDO);
+        const undone = await outlineComes(page, route);
+        if (undone) focus.push(`Undo of the row with focus: ${undone}`);
+        // (8) Out, and back.
+        await tab();
+        if (!(await focusOn(page, ROUTE_OPTION))) focus.push('Tab from a row did not go on to the route list');
+        await tab(true);
+        const back = await outlineComes(page, route);
+        if (back) focus.push(`Shift+Tab from the route list: ${back}`);
+        await tab(true);
+        if (!(await focusOn(page, HELP))) focus.push('Shift+Tab from a row did not go back to "Help"');
+        // (9) Closed.
+        await tab();
+        await press('Home', 'Enter');
+        await reads('Enter on "Scene", open', ['1 Scene closed focused']);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone open, walk, choose in and close the outline: Right and Left open, enter, leave and '
+          + 'close, Up, Down, Home and End move, choosing nothing; Enter chooses a closed route and opens it, '
+          + 'Space chooses its stop, the lists and the stop panel following; Delete, Backspace, Cmd or Ctrl+D, '
+          + `Shift with an arrow and Shift+Space change nothing, and "${SAVED}" answers Save's chord on a row`);
+        record('2.4.3', !focus.length, focus.join('; ')
+          || 'the outline is one tab stop between "Help" and the route list, and Shift+Tab comes back to the row '
+          + 'left; each row met by the arrows is whole in the window with its ring; Undo of the row that has '
+          + `focus moves focus to its route's row, the rows that were open still open`);
+      },
+    },
+    {
       // 2.1.1, 2.4.3 (CORE-06, brief 135; brief 130's CF; D267 (a), answered by the owner, 2026-11-27): the point's
       // menu. Its name and roles are
       // read too and fail 2.1.1 (the items the keys operate), but claim nothing for 4.1.2: the catalogue lists only axe,
