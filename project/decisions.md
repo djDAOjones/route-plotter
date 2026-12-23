@@ -64,16 +64,36 @@ Codex's four limits on stage 1b are in wish CORE-10.3; the first is mended here:
 `src/exported/previewFrames.test.ts` lets only a route's own line differ in
 width in a narrow page, by the preview's least. A marker's outline planted at
 99 px passed the old test and fails the new one.
-Digest rules applied: WCAG 2.2's checklist for controls (2.1.3, 2.5.7) and
-2.1.1, 2.1.4, 4.1.2 and 4.1.3; Nielsen's status visible, errors that say what
-next and one word for each concept; the app opinion's player line (no React, no
-Carbon, no network) and keys standing down in widgets; JSDoc's rules 1 and 2;
-and house conventions, 120 characters for JavaScript and 80 for Markdown.
+Mended after three read-only reviews, before it landed. The summary left out a
+label that had begun to fade in on a stop the lead does not reach (155 labels
+over 3,000 made scenes): it now asks the labels' own module which show, and a
+test holds it equal to what the composer draws over 400 made scenes. "Playing
+animation" could be the last words heard on a stopped scene, when a skip was
+followed within 100 ms by a move of the timeline: how the playing stopped is now
+said in the skip's place, and a test walks 2,000 runs of controls used from 0 ms
+apart.
+Digest rules applied: from the WCAG 2.2 digest, 2.1.3, in its checklist for
+controls, and 2.5.7, in its list of criteria; from WCAG 2.2 itself, as the
+digest does not list them, 1.1.1, 2.1.1, 2.1.4, 4.1.2 and 4.1.3; Nielsen's
+status visible, errors that say what next and one word for each concept; the app
+opinion's player line (no React, no Carbon, no network) and keys standing down
+in widgets; JSDoc's rules 1 and 2; and house conventions, 120 characters for
+JavaScript and 80 for Markdown.
+The owner reviewed A7, A8, A9, A10 and A11 by card in the chat "Questions
+walkthrough 4", by 09:45 UTC on 23 Dec 2026, word for word: "Accept all five
+(Recommended)"; the option said: "All stay as built, including the three
+differences from v3 (A7, A8, A9), and are recorded as reviewed by you. Each has
+a written way to undo it." The card described each in a sentence and said no
+real screen reader has been tried (not chosen: "Step through them"). He read
+them as they stood before the mends above, which change none of the five. A6 was
+not put to him, as its words were changing, so it is not reviewed.
 **Assumption:** CORE-10.A6 — a route with no points is neither counted nor
 numbered; v3's crowds, networks and areas are not counted, since v4 has none
-yet; and a label that fades in is not counted on a stop the lead does not reach
-before the scene ends, the first stop's apart, which shows from the start —
-undo: count them all
+yet; and a stop counts as showing a label only if the page draws that label at
+some moment of the scene, by the labels' own rule: one that fades in counts once
+it starts to show, a little before the lead is there, and not when the scene
+ends before that; one drawn beyond the picture's edge counts too — undo: count
+them all
 **Assumption:** CORE-10.A7 — nothing is said when the page is ready, and nothing
 more is said for the timeline and the speeds than their own values, where v3
 said a message for each — undo: v3's messages
@@ -94,6 +114,7 @@ scene play, since only their own Play starts it — undo: open the page at the e
 **Assumption:** CORE-10.A11 — an arrow pressed at an end, which moves nothing,
 says nothing — undo: say where the page is
 **Supersedes:** none
+**Reviewed:** CORE-10.A7, CORE-10.A8, CORE-10.A9, CORE-10.A10, CORE-10.A11
 **Deferred:** CORE-10
 
 ## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
