@@ -263,6 +263,16 @@ describe('the recovery offer: looking (points 1, 2)', () => {
     await offer.look();
     expect(offer.read()).toMatchObject({ failed: null, focus: { session: 'a' } });
   });
+
+  it('Look again that finds none says so, holds nothing, and sends focus to the page’s own place', async () => {
+    const { offer, state, said } = await page();
+    state.keys = true;
+    await offer.look();
+    state.keys = false;
+    await offer.look();
+    expect(offer.read()).toMatchObject({ failed: null, sessions: [], focus: { session: null } });
+    expect(said).toEqual([told(OFFER_WORDS.listFailed, true), told('No saved sessions were found.')]);
+  });
 });
 
 describe('the recovery offer: Restore (points 3 to 6)', () => {
@@ -520,9 +530,12 @@ describe('the recovery offer: Restore (points 3 to 6)', () => {
       expect(p.restoreAsked()).toBe(false);
       expect(p.offer.read()).toMatchObject({ busy: null, focus: { session: 'a' } });
       expect(p.offer.read().sessions).toEqual([
-        { id: 'a', savedAt: 1000, restorable: true, message: WORDS.gestureOpen },
+        { id: 'a', savedAt: 1000, restorable: true, message: OFFER_WORDS.held },
       ]);
-      expect(p.said.at(-1)).toEqual(told(WORDS.gestureOpen, true));
+      expect(OFFER_WORDS.held).toBe(
+        'This saved session was not restored. Another change is in progress. Finish it, then try again.',
+      );
+      expect(p.said.at(-1)).toEqual(told(OFFER_WORDS.held, true));
       expect(holdOf(p.store.getState().project)).toBe(4_000);
       expect([...p.locks.held]).toEqual([lockName('tab')]);
       expect(begun.gesture.apply(setSceneSetting('clock', 'holdAtEndMs', 5_000))).toEqual({ ok: true, changed: true });
@@ -587,7 +600,7 @@ describe('the recovery offer: Keep for later and Discard (points 7 to 11)', () =
     expect(offer.read().asking).toBe('b');
     await offer.answerDiscard(false);
     expect(offer.read().asking).toBeNull();
-    expect(said.at(-1)).toEqual({ message: OFFER_WORDS.discardCancelled, priority: undefined, essential: false });
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.discardCancelled));
     expect(await database.keys(STORES.sessions)).toEqual(['a', 'b']);
     offer.askDiscard('b');
     const discarding = offer.answerDiscard(true);

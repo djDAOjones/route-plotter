@@ -1,5 +1,6 @@
-// CORE-07 stage 4: the lists' look where a stop's label is long and has no space in it, read from the stylesheet as
-// written (no page): what the accessibility run's state `outline-stop-chosen` found, held here beside the sheet.
+// CORE-07 stage 4: the lists' look where a stop's label is long and has no space in it, and (wish CORE-07.26) what tells
+// a chosen row, read from the stylesheet as written (no page): what the accessibility run's state `outline-stop-chosen`
+// measures as drawn, held here beside the sheet.
 import { describe, expect, it } from 'vitest';
 
 const NODE_FS = 'node:fs';
@@ -32,5 +33,22 @@ describe('the lists with a long label', () => {
 
   it('a name of several lines keeps its letters inside its own row, off the focused row above it (2.4.12)', () => {
     expect(declared('.rp-list-name')).toMatch(/padding-block: var\(--cds-spacing-02, 0\.25rem\)/);
+  });
+});
+
+describe('a chosen row, told by its edge (wish CORE-07.26)', () => {
+  const [, forced = ''] = css.split('@media (forced-colors: active)');
+
+  it('with colours forced a row not chosen has no edge to be seen, so colour alone never tells them (1.4.1)', () => {
+    expect(forced).toMatch(/\.rp-list-row \{ border-left-color: Canvas; \}/);
+    expect(forced).toMatch(/\.rp-list-row\[aria-selected='true'\] \{ border-left-color: Highlight; \}/);
+  });
+
+  it('with focus the edge is wider than the ring over it, by what the padding gives up (1.4.11)', () => {
+    const row = declared('.rp-list-row'), on = declared(".rp-list-row[aria-selected='true']:focus-visible");
+    expect(row).toContain('border-left: 4px solid transparent');
+    expect(row).toContain('padding: 0 var(--cds-spacing-04, 0.75rem)');
+    expect(on).toContain('border-left-width: 8px');
+    expect(on).toContain('padding-inline-start: calc(var(--cds-spacing-04, 0.75rem) - 4px)');
   });
 });

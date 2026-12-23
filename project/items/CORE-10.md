@@ -18,7 +18,7 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 
 - [x] Stage 1: the real player draws and plays a scene, nothing on the page yet
 - [x] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
-- [ ] Stage 2: the page's controls, keys and words
+- [x] Stage 2: the page's controls, keys and words
 - [ ] Stage 3: the page builder
 - [ ] Stage 4: Export HTML in the editor
 - [ ] Stage 5: the exported page in a real browser, its access and its sizing
@@ -30,7 +30,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-23
 
-Next step: Stages 2 and 3, which may run side by side. Stage 4 waits for CORE-08's stage 3 on main.
+Next step: Stage 3, the page builder: the page's markup and look, by the
+promises in the head of `src/exported/parts.ts`, with the test that holds its
+ids and words equal to the player's. Stage 4 no longer waits: CORE-08's stage 3
+is on main.
 
 Open question: None.
 
@@ -55,4 +58,5 @@ Open question: None.
   part must be is in the head of `src/exported/parts.ts`; a test in
   `src/exported/` is to hold the builder's own copies equal to both. For stage
   5: `player.ts`, real focus and keys, and what a screen reader says of a
-  focused timeline while the scene plays.
+  focused timeline while the scene plays. Left by its reviews: wishes CORE-10.4
+  to CORE-10.8. The owner has not reviewed CORE-10.A6.

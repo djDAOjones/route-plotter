@@ -297,3 +297,37 @@ drawn and encoded at 1920 by 1080.
   the line was taken back, by design. The journey now holds the export's end
   until that line is said (the decision "The export journey no longer passes or
   fails by the machine's speed"); no app code changed.
+- 2026-12-23 — The two defects of wish CORE-08.5 mended, as the owner ordered
+  (the decision "The last heard of the saved sessions and of a stop's rename is
+  what the last answer did"), under CORE-08.A24's rule. The review found a
+  Restore's refusal unheard beside a field's in the same words, and "Look again"
+  finding none unsaid: both mended, their two new sentences CORE-08.A28 for the
+  owner. How each message is told now:
+
+  | Message | How it is told |
+  |---|---|
+  | "Saved session restored", "kept for later", "discarded", "Discard cancelled", "... sessions were found.", "No saved sessions were found." (after "Look again" alone) | essential, in its place |
+  | Why a session was not restored or discarded, or the listing failed | assertive, as before; takes back every older one waiting |
+  | "Restoring the saved session...", "Discarding ..." | the busy line's own polite region, as before; as it starts, every older one waiting is taken back; "Look again" does the same |
+  | "Stop renamed", "A bend has no label. ..." | essential, in its place |
+  | A rename's refusal, "Finish renaming ... first: ..." | essential, in its place; taken back once that rename is entered, refused again or closed |
+
+  "In its place": its own words still waiting, or still showing, are taken back
+  first. Wish CORE-12.28 is paid for the rename; what it named besides is in
+  wish CORE-08.5.
+- 2026-12-23 — Codex's round 1 on the export journey's mend (landed as fbbdb29)
+  approved it and named four limits, in its words: `tests/a11y/project.mjs`,
+  line 3932, "releases when 75% is heard without waiting for the Width edit; a
+  delayed edit can still race completion, contrary to the commit’s claim", so a
+  chance failure is still possible; the same file, line 14708, "the added hold
+  occurs after every frame is encoded, so an edit during that hold can pass
+  without exercising scene isolation during rendering"; in that landing message,
+  "“This change was not reviewed by Codex before landing” contradicts this
+  required review and the landing tool’s appended `Checked:` declaration"; and
+  `project/decisions.md`, line 40, "new lines 28, 40, 48 and 52 exceed the
+  adopted 80-character Markdown limit". None is mended here: they are wishes
+  CORE-08.9 to .12, lines as at fbbdb29.
+- 2026-12-23 — The second review of the two spoken faults found the code and the
+  tests sound, and two sentences of the decision false: what an undo of each new
+  sentence takes, and how many ways an answer ends (eighteen, not the walk's
+  fourteen). Both are put right there.

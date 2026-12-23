@@ -144,6 +144,7 @@ const recoveryOfPage = () =>
       id: crypto.randomUUID(),
       take: takeInto({ store: pageSession().store, player: seekThrough(pageSession().transport) }),
       announce: pageSession().announce,
+      withdraw: pageSession().withdraw,
       now: () => Date.now(),
       timer: TIMER,
     }),
@@ -194,7 +195,7 @@ export function App() {
         </>
       }
       outline={<Outline store={pageSession().store} subscribe={toldOfChange} />}
-      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
+      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} withdraw={pageSession().withdraw} mac={MAC} />}
       panels={
         <>
           <RoutePanel store={pageSession().store} sections={EDITOR_SECTIONS.route} announce={pageSession().announce} />

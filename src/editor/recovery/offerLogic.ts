@@ -9,16 +9,17 @@
 // 1. `look()` lists once and never rejects, and the caller need not wait for it: the editor is usable meanwhile. A
 //    listing also clears unreferenced pictures (CORE-09.A1), so it can take a while: after `LOOKING_SAID_AFTER` the
 //    state says it is looking (`looking`), and not before, so a quick listing shows nothing. Sessions are held newest
-//    first. One or more found is said once (`found`); none found says nothing and holds nothing.
+//    first. One or more found is said once (`found`); none found as the page opens says nothing and holds nothing.
 // 2. A listing that rejects (the sessions' keys could not be read) holds `failed`, words that say what to do, says
-//    them, and changes nothing; `look()` again tries again.
+//    them, and changes nothing; `look()` again tries again, and is asked for, so none found is said too (`noneFound`).
 // 3. One answer at a time: while a listing, a restore or a discard is in hand, or the question is up, every other
 //    answer is ignored (two offers answered quickly make one answer). `busy` names the session and what is being done
 //    to it.
 // 4. Restore holds the editor first, as a held edit does (CORE-12): it opens the store's gesture, so every edit, Undo
 //    and Redo meanwhile is refused with the store's `gesture-open` ("Another change is in progress": shell/settings.ts)
 //    and nothing changes until Restore ends, restored or not (the owner's "Lock editing during Restore (Recommended)",
-//    2026-12-10; Codex round 1). A gesture already open refuses the Restore, in the same words, and nothing is done.
+//    2026-12-10; Codex round 1). A gesture already open refuses the Restore, in words of the offer's own that end in
+//    the store's (`held`), and nothing is done.
 //    Then it runs inside `autosave.still`: the tab's changes are written first into the session it still has, and no
 //    write is made while the session changes hands. If those changes could not be kept, nothing is restored and the
 //    words say why, then name Save project first (CORE-07 stage 2: they would be lost). Then `recovery.restore`; the
@@ -43,11 +44,18 @@
 //    stays names itself. The first listing names none: the offer never takes focus when the page opens.
 // 10. Each listener is called in its own `try`, as the opener's are; a throw from `announce` or `take` is caught.
 // 11. Everything said is said through `announce`, must-hear (what recovery did or could not do: announce.ts), failures
-//    assertive; "Discard cancelled" alone is routine, as "Open cancelled" is.
+//    assertive. The last heard of the saved sessions must never be at odds with what the last answer did (WCAG 4.1.3),
+//    so each result is told by the rule of the kit's `createTeller` (announce.ts), keyed by its own words: the same
+//    words still waiting, or still showing, are taken back first, so it is heard after all that came before it and
+//    never merges into an older copy. Each is of a session of its own, so an older one stays true and is heard in its
+//    place, but where it would be heard late: a failure, which goes ahead of the polite ones waiting, a Restore or
+//    Discard under way, whose busy line is read at once (Offer.tsx, point 6), and "Look again" take back every older
+//    one still waiting. No words here are another feature's too, or the queue would merge the one into the other's.
+//    offerHeard.test.ts walks them.
 import type { Project } from '../../adapters/io/format';
 import { RECOVERY_WORDS, type Recovery } from '../../adapters/storage/recovery';
 import type { Transport } from '../../player/transport/transport';
-import type { Announce } from '../kit/announce';
+import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import { WORDS } from '../shell/settings';
 import type { Store } from '../store/store';
 import type { Autosave, Timer } from './autosave';
@@ -65,6 +73,8 @@ export const OFFER_WORDS = Object.freeze({
   looking: 'Looking for saved sessions…',
   found: (count: number) =>
     (count === 1 ? '1 saved session was found.' : `${String(count)} saved sessions were found.`),
+  /** "Look again" found none: the offer goes from the page, so nothing else says what came of it. */
+  noneFound: 'No saved sessions were found.',
   listFailed:
     'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look ' +
     'again, or reload the page.',
@@ -88,8 +98,11 @@ export const OFFER_WORDS = Object.freeze({
   unkept: (why: string) =>
     'Not restored: that would replace changes here that the browser has not kept. ' +
     `${why} Save project first, then Restore.`,
-  /** A Restore while another change is held (point 4): the store's own words for a held edit, never a synonym. */
-  held: WORDS.gestureOpen,
+  /**
+   * A Restore while another change is held (point 4): that it did not happen, then the store's own words for a held
+   * edit. The store's alone are a field's refusal too, so said while a field's copy showed they merged into it unheard.
+   */
+  held: `This saved session was not restored. ${WORDS.gestureOpen}`,
   openedMeanwhile: 'This saved session was not restored: a project was opened while it was being restored. It is kept.',
   restoreFailed:
     'This saved session could not be restored: the browser’s storage could not be read. It is kept. Try again, or ' +
@@ -157,6 +170,8 @@ interface OfferOptions<Handle> {
   /** The tab's own session's id: the one autosave started with. */
   readonly id: string;
   readonly announce: Announce;
+  /** The queue's withdrawal of what still waits under a key (point 11); without it, nothing is withdrawn. */
+  readonly withdraw?: Withdraw;
   readonly timer: Timer<Handle>;
 }
 
@@ -202,7 +217,7 @@ export function takeInto({ store, player }: {
  * The recovery offer over the tab's recovery and autosave: it lists, restores, keeps and discards, and never rejects.
  */
 export function createOffer<Handle>({
-  recovery, store, autosave, take, id, announce, timer,
+  recovery, store, autosave, take, id, announce, withdraw, timer,
 }: OfferOptions<Handle>): Offer {
   let state = REST;
   /** The session the tab writes: its own until a restore, then the one restored. */
@@ -225,12 +240,21 @@ export function createOffer<Handle>({
     }
   };
 
+  // Point 11. The kit's teller drops a throw from the queue (point 10).
+  const { say: speak, takeBack, tell } = createTeller(announce, withdraw);
+  /** The words told since older ones were last taken back: each is the key it was told under. */
+  const told = new Set<string>();
+  /** Takes back every older result still waiting. */
+  const outdate = (): void => {
+    for (const words of told) takeBack(words);
+    told.clear();
+  };
   const say = (message: string, failure = false): void => {
-    try {
-      announce(message, failure ? 'assertive' : 'polite', { essential: true });
-    } catch {
-      // dropped (point 10)
-    }
+    if (failure) outdate();
+    takeBack(message, true);
+    told.add(message);
+    if (failure) speak(message, 'assertive', { essential: true, key: message });
+    else tell(message);
   };
 
   const idle = () => !listing && state.busy === null && state.asking === null;
@@ -305,6 +329,7 @@ export function createOffer<Handle>({
     look: async () => {
       if (!idle()) return;
       listing = true;
+      outdate();
       const again = state.failed !== null;
       const said = timer.set(() => {
         hold({ looking: true });
@@ -331,7 +356,7 @@ export function createOffer<Handle>({
           message: offer.kind === 'kept' ? offer.message : null,
         }))
         .reverse();
-      // None found, none held: the state stays the object it was, so nothing is drawn or told.
+      // None found, none held: the sessions stay the object they were, so the first listing draws and tells nothing.
       const sessions = listed.length === 0 && state.sessions.length === 0 ? state.sessions : listed;
       // Only "Look again" had focus in the offer; once it has gone, focus goes to the first row, or the page's place.
       hold({
@@ -341,6 +366,7 @@ export function createOffer<Handle>({
         focus: again ? Object.freeze({ session: sessions[0]?.id ?? null }) : state.focus,
       });
       if (sessions.length > 0) say(OFFER_WORDS.found(sessions.length));
+      else if (again) say(OFFER_WORDS.noneFound);
     },
     restore: async (session) => {
       if (!idle() || row(session)?.restorable !== true) return;
@@ -351,6 +377,7 @@ export function createOffer<Handle>({
         say(OFFER_WORDS.held, true);
         return;
       }
+      outdate();
       hold({ busy: Object.freeze({ id: session, doing: 'restoring' }) });
       let gesture = begun.gesture;
       const held: Held = {
@@ -389,13 +416,10 @@ export function createOffer<Handle>({
       if (session === null) return;
       if (!discard) {
         hold({ asking: null });
-        try {
-          announce(OFFER_WORDS.discardCancelled);
-        } catch {
-          // dropped (point 10)
-        }
+        say(OFFER_WORDS.discardCancelled);
         return;
       }
+      outdate();
       hold({ asking: null, busy: Object.freeze({ id: session, doing: 'discarding' }) });
       let answer: Awaited<ReturnType<Recovery['discard']>>;
       try {

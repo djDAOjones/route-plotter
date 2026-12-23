@@ -138,7 +138,9 @@ describe('the page’s recovery, wired once (pageRecovery.ts)', () => {
       expect(page.calls).toEqual(['start tab', 'offers']);
       // The offer leaves out the id autosave started with: the two were handed the same one.
       expect(offer.read().sessions.map(({ id }) => id)).toEqual(['a']);
-      expect(page.announce.mock.calls).toEqual([[OFFER_WORDS.found(1), 'polite', { essential: true }]]);
+      expect(page.announce.mock.calls).toEqual([
+        [OFFER_WORDS.found(1), 'polite', { essential: true, key: OFFER_WORDS.found(1) }],
+      ]);
     },
   );
 
@@ -164,7 +166,7 @@ describe('the page’s recovery, wired once (pageRecovery.ts)', () => {
       // own: what is pinned here is the behaviour today, not an answer to the handover's item 7.
       expect(page.announce.mock.calls.slice(1)).toEqual([
         [refused, ...MUST_HEAR],
-        [OFFER_WORDS.unkept(refused), ...MUST_HEAR],
+        [OFFER_WORDS.unkept(refused), 'assertive', { essential: true, key: OFFER_WORDS.unkept(refused) }],
       ]);
       await autosave.stop();
     },

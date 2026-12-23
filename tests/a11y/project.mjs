@@ -3205,6 +3205,7 @@ const OFFER_SAYS = {
   title: 'Saved sessions',
   intro: 'The browser kept these from earlier visits. Restore one to carry on with it.',
   found: '2 saved sessions were found.',
+  noneFound: 'No saved sessions were found.',
   listFailed: 'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look again, or reload the page.',
   lookAgain: 'Look again',
   restore: 'Restore',
@@ -3745,6 +3746,40 @@ const rowMarks = async (page, row) => {
   const clip = { x: b.x, y: Math.round(b.y + b.height / 2), width: b.width, height: 1 };
   const png = await page.screenshot({ clip, animations: 'disabled', caret: 'hide', scale: 'css' });
   return page.evaluate(ROW_MARKS, [png.toString('base64'), Math.floor(b.width)]);
+};
+// The Routes and Points lists' rows, in a state where each list has one row chosen and one not (1.4.1, 1.4.11; wish
+// CORE-07.26): a chosen row's edge at 3:1 and a row not chosen with none to be seen, so the edge itself tells them
+// apart, not its colour; and with focus the same beside the ring, itself at 3:1. In a light and a dark scheme, with
+// colours forced where the page is so. The shared state cue (stateCues, helpers.ts) cannot see either fault: it asks
+// whether the pixels a choice changes stand out from those beside them, which an edge that only changes colour does,
+// and it reads a row with focus taken away. Throws every shortfall; else true.
+const listMarksSeen = async (page) => {
+  const { forced, dark } = await page.evaluate(() => ({
+    forced: matchMedia('(forced-colors: active)').matches,
+    dark: matchMedia('(prefers-color-scheme: dark)').matches,
+  }));
+  const forcedColors = forced ? 'active' : 'none', wrong = [];
+  await page.keyboard.press('Tab'); // the last input is a key, so a row given focus shows its ring
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ forcedColors, colorScheme });
+    for (const list of [ROUTE_OPTION, POINT_OPTION]) {
+      const chosen = page.locator(`${list}[aria-selected="true"]`), bare = page.locator(`${list}[aria-selected="false"]`);
+      if ((await chosen.count()) !== 1 || !(await bare.count())) throw new Error(`${list}: not one row chosen and one not`);
+      await page.evaluate(() => document.activeElement?.blur());
+      const rest = await rowMarks(page, chosen), restBare = await rowMarks(page, bare.first());
+      await chosen.focus();
+      const on = await rowMarks(page, chosen);
+      await bare.first().focus();
+      const onBare = await rowMarks(page, bare.first());
+      const read = Object.entries({ chosen: rest.edge, not: restBare.edge, 'chosen, with focus': on.inner,
+        'not, with focus': onBare.inner, ring: Math.min(on.ring, onBare.ring) }).map(([k, v]) => `${k} ${v.toFixed(2)}`);
+      if (rest.edge < 3 || restBare.edge > 1.1 || on.inner < 3 || onBare.inner > 1.1 || on.ring < 3 || onBare.ring < 3)
+        wrong.push(`${list}, ${forced ? 'forced ' : ''}${colorScheme}: ${read.join(', ')} (to 1)`);
+    }
+  }
+  await page.emulateMedia({ forcedColors, colorScheme: dark ? 'dark' : 'light' });
+  if (wrong.length) throw new Error(`a chosen row is not told by its edge: ${wrong.join('; ')}`);
+  return true;
 };
 // The rows as drawn (1.4.10, 1.4.12, 2.5.8): each row, and each arrow that opens one, at least 44 px both ways; each
 // row's words inside it, and it inside the window; no sideways scroll; one tab stop among them. Throws what is wrong.
@@ -5046,6 +5081,7 @@ const PROJECT = {
         functions: [
           { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
           { name: 'rows: walked by the arrows, each seen', run: ({ page }) => outlineWalked(page) },
+          { name: 'the lists: a chosen row told by its edge, with focus too', run: ({ page }) => listMarksSeen(page) },
         ],
       },
     },
@@ -12865,15 +12901,17 @@ const PROJECT = {
       // saved session…", then "Saved session restored"; "Keep for later", then "Saved session kept for later". Afresh:
       // Discard, then "Cancel", "Discard cancelled"; Discard, then "Discard", its busy line "Discarding the saved
       // session…", then "Saved session discarded". Afresh, a listing the browser refused: its words said, then "Look
-      // again" and "2 saved sessions were found.". Each time the status region said exactly those, each once, in that
-      // order, and no other live region held a status's words; each busy line held its words.
+      // again" and "2 saved sessions were found."; then the same with both sessions gone from the browser meanwhile,
+      // "Look again" and "No saved sessions were found.", the offer gone and focus on "Open project". Each time the
+      // status region said exactly those, each once, in that order, and no other live region held a status's words;
+      // each busy line held its words.
       name: 'the-offer-says-each-answer-once',
       method: 'j-forms',
       rows: ['4.1.3'],
       run: async ({ page, open, record }) => {
         const wrong = [], read = [];
         await page.addInitScript(LIVE_RECORDER);
-        const statusWords = [OFFER_SAYS.found, OFFER_SAYS.listFailed, OFFER_SAYS.restored, OFFER_SAYS.kept, OFFER_SAYS.discarded, OFFER_SAYS.discardCancelled];
+        const statusWords = [OFFER_SAYS.found, OFFER_SAYS.noneFound, OFFER_SAYS.listFailed, OFFER_SAYS.restored, OFFER_SAYS.kept, OFFER_SAYS.discarded, OFFER_SAYS.discardCancelled];
         const heard = async (words, when) => {
           if (!(await page.waitForFunction((w) => (window.__offerSaid ?? []).includes(w), words, { timeout: 8000 }).then(() => true, () => false))) wrong.push(`${when}: the status region never said "${words}"`);
           await quiet(page);
@@ -12917,6 +12955,17 @@ const PROJECT = {
         await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
         await heard(OFFER_SAYS.found, 'Look again');
         await check([OFFER_SAYS.listFailed, OFFER_SAYS.found], [], 'a listing refused, then Look again');
+        // (4) The same, the sessions gone meanwhile: "Look again" finds none (CORE-08, wish CORE-08.5).
+        await noSavedSessions(page);
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        await heard(OFFER_SAYS.listFailed, 'a listing the browser refused, no session left');
+        await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
+        await heard(OFFER_SAYS.noneFound, 'Look again that finds none');
+        await check([OFFER_SAYS.listFailed, OFFER_SAYS.noneFound], [], 'a listing refused, then Look again finding none');
+        if (await page.locator(OFFER).count()) wrong.push('"Look again" found none, and the offer was still on the page');
+        const on = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+        if (on !== 'Open project') wrong.push(`"Look again" found none, and focus was on ${JSON.stringify(on)}, not "Open project"`);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `each of the offer's answers heard once through the status region, in order, and no other live region said a status's words; the busy lines held their own (${read.join(' | ').slice(0, 900)})`);
       },
     },
@@ -14894,6 +14943,78 @@ const PROJECT = {
         if (downloads.length !== 1) wrong.push(`${downloads.length} file(s) downloaded, not the one save that was made`);
         if (!texts.includes(EXPORT_SAYS.cancelled)) wrong.push('the cancelled export was never said');
         record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last save was stopped, and "${SAVE_STOPPED}" was the last said of Save; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
+      },
+    },
+    {
+      // 4.1.3 (CORE-08, wishes CORE-08.5 and CORE-12.28): a stop's refused rename is heard however much is said after it,
+      // and never once its field has gone. In pen-drawn, "Skip to start" and "Skip to end" pressed so messages wait, then
+      // Stop 1's rename given 100,001 characters and refused at Enter, then the two buttons twice more, each message
+      // routine: TOO_LONG is said once, the field still open and invalid. Then the same again, the rename given up by
+      // Escape before its refusal is heard: it is not said. lists/renameHeard.test.ts walks the exact queue; this holds
+      // the list's own part of it.
+      name: 'rename-refusal-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const skips = async () => { for (const at of [SKIP_START, SKIP_END]) await page.locator(at).click(); };
+        const silent = () => page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
+        const refuse = async () => {
+          await skips();
+          await page.locator(POINT_OPTION).first().focus();
+          await page.keyboard.press('F2');
+          await page.locator(RENAME).fill('x'.repeat(100_001));
+          await page.keyboard.press('Enter');
+          if (!(await renameError(page)).invalid) wrong.push('the label of 100,001 characters was not refused');
+          const showing = await said(page);
+          if (showing === '' || showing === TOO_LONG) wrong.push(`the refusal did not have to wait: the status region read "${showing}"`);
+        };
+        await silent();
+        const heard = await hear(page);
+        await refuse();
+        await skips();
+        await skips();
+        await silent();
+        const first = await heard();
+        if (first.filter((t) => t === TOO_LONG).length !== 1) wrong.push(`the refusal was said ${first.filter((t) => t === TOO_LONG).length} time(s), not once`);
+        if (!(await renameError(page)).invalid) wrong.push('the rename was not left open and invalid');
+        await page.locator(RENAME).press('Escape');
+        await refuse();
+        await page.keyboard.press('Escape');
+        if (await page.locator(RENAME).count()) wrong.push('Escape left the rename open');
+        await silent();
+        const second = (await heard()).slice(first.length);
+        if (second.includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
+        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : 'the refusal was said once behind and ahead of other messages, and not once its field had gone; the'} status region said, in turn, ${[...first, ...second].map((t) => JSON.stringify(t)).join(', ')}`);
+      },
+    },
+    {
+      // 4.1.3 (CORE-08, wish CORE-08.5): saved sessions answered quickly while other messages wait: the last heard of
+      // them is what the last answer did. In recovery-offered, "Skip to start" and "Skip to end" pressed twice; then
+      // "Keep for later" on the first session, "Discard" on the other cancelled, and "Keep for later" on it. The last
+      // heard is "Saved session kept for later", said after "Discard cancelled", and the offer has gone.
+      // recovery/offerHeard.test.ts walks the exact queue; this holds the page's.
+      name: 'sessions-last-answer-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('recovery-offered');
+        const wrong = [];
+        const heard = await hear(page);
+        for (const at of [SKIP_START, SKIP_END, SKIP_START, SKIP_END]) await page.locator(at).click();
+        await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+        await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
+        const soFar = await heard();
+        if (soFar.includes(OFFER_SAYS.kept)) wrong.push('the answers did not have to wait');
+        if (await offerRows(page)) wrong.push('the offer still showed a session');
+        await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
+        const texts = await heard();
+        const ofOffer = texts.filter((t) => t === OFFER_SAYS.kept || t === OFFER_SAYS.discardCancelled);
+        if (JSON.stringify(ofOffer) !== JSON.stringify([OFFER_SAYS.discardCancelled, OFFER_SAYS.kept])) wrong.push(`of the sessions the status region said ${JSON.stringify(ofOffer)}`);
+        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last session was kept, and "${OFFER_SAYS.kept}" was the last heard of them; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
       },
     },
     {
