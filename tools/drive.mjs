@@ -159,16 +159,37 @@ function start() {
   }
   const B = rev(w.baseRef);
   save(w, { v: 1, began: new Date().toISOString(), base: w.base, start: B, from, current: '', order: [], items: {}, closed: 0, green: [], usage: 'not read', why: '', digested: false, parked: old?.parked || {} });
+  say('this chat stays on the model it was started on: no chat changes its own');
   say(`a run is begun at ${w.base} ${short(B)}${from ? `, from ${from}` : ''}: now \`node tools/drive.mjs next\``);
   return 0;
 }
+
+// MODEL-ROUTING: a backlog title that ends ` — step: <the opening words of a Step cell>` names the row of the project's
+// model policy its work opens with. The policy's own text is said with the item, whole, and nothing here chooses a row or a
+// section of it: no form of it can then lose a row or turn one model into another, and each later step's row is there too.
+// After it comes one rule for every step; with no policy, or no tag, nothing is. The tool cannot know its harness or its
+// chat's model, nor start a helper, so it judges neither: the rule says who does a step, and the session reads its row.
+function stepOf(i) {
+  const tag = i.title.match(/^.* — step: (.+)$/)?.[1].trim(), policy = read('project/model-policy.md');
+  if (!tag || !policy) return '';
+  const text = policy.split(/\r?\n/).filter((l) => /\S/.test(l)).join(' ⏎ '); // each line as it is: a tab can be an empty cell
+  return `; its opening step is tagged ${tag}, and project/model-policy.md reads "${text}"; of its steps, this and each later one by the row there that begins with its words, this chat does only those that run as the session and name the model it is on; any other is for a helper or a fresh chat, as its row says, on the row's model for this same harness, since the landing takes this harness for the author and has the other one check, given \`node tools/brief.mjs ${i.id} --helper\`, the step, its model and effort, and a file outside the checkout to write, and is built on from what it returns once that says it was done on that model, since an app can start a chat on another and say nothing; a close or landing for another model, which that brief forbids, is for a fresh chat of this same harness on it that takes this drive over with \`node tools/drive.mjs next\` while this one stops; where nothing can run one so, park the item with that question`;
+}
+
+// The item in hand, read afresh each time: its line where the checkout still has it open, else the title last seen, since a
+// close strikes the line; and the policy as the checkout has it.
+const handStep = (w, s) => {
+  const hand = s.items[s.current], line = active(read('project/backlog.md')).split('\n').map((l) => backlogItem(l)).find((m) => m?.id === s.current);
+  if (line && line.title !== hand.title) { hand.title = line.title; save(w, s); }
+  return stepOf({ id: s.current, title: hand.title || '' });
+};
 
 // ---- next
 function next() {
   const w = where(), s = need(w), B = rev(w.baseRef), H = rev('HEAD'), branch = git('symbolic-ref', '--short', '-q', 'HEAD').out.trim();
   const home = H === B && (!branch || branch === w.base), d = dirty(), hand = s.current ? s.items[s.current] : null;
   // An item in hand, and the checkout away from the default branch or holding work: the session is in the middle of it.
-  if (hand && !hand.failed && (!home || d.length)) { say(`carry on with ${s.current}: it is this run's item${hand.tries ? `, ${hand.tries} of ${TRIES} tries at a red gate spent` : ''}${branch && branch !== w.base ? `, on ${branch}` : ''}${never(s.parked[s.current]?.unasked)}`); return 0; }
+  if (hand && !hand.failed && (!home || d.length)) { say(`carry on with ${s.current}: it is this run's item${hand.tries ? `, ${hand.tries} of ${TRIES} tries at a red gate spent` : ''}${branch && branch !== w.base ? `, on ${branch}` : ''}${never(s.parked[s.current]?.unasked)}${handStep(w, s)}`); return 0; }
   if (hand?.failed) end(w, s, 5, `${s.current} could not be parked (${hand.failed}), so the run ends: nothing of it is claimed shipped`);
   if (!home) stop(2, `the checkout is ${branch ? `on ${branch}` : 'detached'} at ${short(H)}, not on ${w.base} at origin's head as last fetched (${short(B)}): finish what is there, or switch to ${w.base}, then call again`);
   if (d.length) stop(2, `the tree is dirty on ${w.base} (${d.length} path${d.length === 1 ? '' : 's'}, the first ${d[0].replace(/^\S+\s+/, '')}): commit or remove ${d.length === 1 ? 'it' : 'them'}, then call again`);
@@ -211,7 +232,7 @@ function next() {
     if (r.shipped.has(id)) hand.state = 'shipped';
     else if (line?.mark === '!' || (line && pk?.notice?.landed)) hand.state = 'parked'; // its work is on origin, by the loop above; or parked by this run and answered since, and taken up again below
     else if (!line && !r.retired.has(id)) end(w, s, 5, `${id}, this run's item, is neither open, shipped nor retired on ${w.base}: the run ends`);
-    else if (line) { say(`carry on with ${id}: it is this run's item, its line on ${w.base} is still open and not marked as parked${pk?.work ? `; its unfinished work is kept on ${pk.work} at ${short(pk.checkpoint)}` : ''}${never(pk?.unasked)}`); return 0; } // said again in full: the session that was told at its taking up may have ended
+    else if (line) { say(`carry on with ${id}: it is this run's item, its line on ${w.base} is still open and not marked as parked${pk?.work ? `; its unfinished work is kept on ${pk.work} at ${short(pk.checkpoint)}` : ''}${never(pk?.unasked)}${handStep(w, s)}`); return 0; } // said again in full: the session that was told at its taking up may have ended
     s.current = ''; s.closed += 1;
   }
   if (r.fails.length) end(w, s, 5, `the checker fails on ${w.base} (${r.fails[0]}): the run ends, since no item of it caused that`);
@@ -242,6 +263,7 @@ function next() {
     // say: it stands, unless the record's commit already holds it, and a park on record that it does not hold is named beside it.
     const mine = pk?.made && pk.work && !pk.notice?.landed && !(rec?.work && holds(rec.checkpoint, pk.checkpoint)) ? pk : null;
     const kept = mine || (rec ? (rec.work ? rec : null) : pk?.work ? pk : null), beside = mine && rec?.work && !holds(mine.checkpoint, rec.checkpoint) ? rec : null;
+    it.title = i.title;
     if (pk || rec) { it.tries = 0; it.state = ''; } // taken up again: the kept work stands, and no park of it does, until it lands or is parked anew
     // A question that never reached the owner stays in the state, whatever else of the park goes: a session that ends
     // before it acts on these words is told them again, in this run or a later one.
@@ -251,7 +273,7 @@ function next() {
     // each holds, and never by a reset, which would lose what the branch has and the commit lacks.
     const tip = kept ? git('rev-parse', '-q', '--verify', `refs/heads/${kept.work}`).out.trim() : '';
     const how = !tip ? 'which this clone has no branch for, so fetch origin and check that branch out, or cut it at that commit where origin has none' : holds(tip, kept?.checkpoint) ? 'so check that branch out' : 'which this clone\'s branch of that name does not hold, so fetch origin, check that branch out and merge that commit in, never resetting the branch';
-    say(`next is ${i.id} — ${i.title}${i.phase ? ` (${i.phase})` : ''}: ${kept ? `its unfinished work is kept on ${kept.work} at ${short(kept.checkpoint)}, ${how}${beside ? `; a later park on ${w.base}'s record kept ${beside.work} at ${short(beside.checkpoint)}, which that work does not hold, so fetch origin and merge that commit in too, losing neither` : ''}, merge ${w.base} in and carry on` : `work it on a branch named for it, cut from ${w.base}`}${never(unasked)}; close it as the close verb says, then land it${r.items.has(i.id) ? '' : '; it has no item file, so unless its line holds its criteria, park it with its question'}${r.drive.ask ? '; the profile\'s Assumptions line asks, so a choice you would assume is parked as a question' : ''}`);
+    say(`next is ${i.id} — ${i.title}${i.phase ? ` (${i.phase})` : ''}: ${kept ? `its unfinished work is kept on ${kept.work} at ${short(kept.checkpoint)}, ${how}${beside ? `; a later park on ${w.base}'s record kept ${beside.work} at ${short(beside.checkpoint)}, which that work does not hold, so fetch origin and merge that commit in too, losing neither` : ''}, merge ${w.base} in and carry on` : `work it on a branch named for it, cut from ${w.base}`}${never(unasked)}; close it as the close verb says, then land it${r.items.has(i.id) ? '' : '; it has no item file, so unless its line holds its criteria, park it with its question'}${r.drive.ask ? '; the profile\'s Assumptions line asks, so a choice you would assume is parked as a question' : ''}${stepOf(i)}`);
     return 0;
   };
   let phases = (r.milestones.find((m) => m.name === 'Current')?.phases || []).filter((p) => !phaseClosed(p.name));
@@ -395,7 +417,8 @@ function park(id) {
     files[`items/${id}.md`] = text.replace(/\n{3,}/g, '\n\n');
   }
   // Over no ignored file: one the item stopped tracking and the owner kept as local data is never rewritten by the switch.
-  const co = git('checkout', '-q', '--no-overwrite-ignore', '-b', notice, w.baseRef);
+  // And no upstream for the branch: Git would write it into .git/config, which a client's sandbox may refuse.
+  const co = git('checkout', '-q', '--no-overwrite-ignore', '--no-track', '-b', notice, w.baseRef);
   if (co.status) cannot('the notice', `this checkout could not cut ${notice} from ${w.base} (${first(co.err)})`);
   for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(root, 'project', f)), { recursive: true }); writeFileSync(join(root, 'project', f), text); }
   must('stage the notice', 'add', '--', ...Object.keys(files).map((f) => join(root, 'project', f)));

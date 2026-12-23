@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // pm-skills 5 brief tool (specification 3.19). Zero dependencies; an add-on outside the core that no rule reads.
-//   node tools/brief.mjs [--root <dir>] <ID>
+//   node tools/brief.mjs [--root <dir>] <ID> [--helper]
 // Prints one open item's start packet, for the orchestrate verb's brief, from the ledger alone — the project/ files,
 // never Git, the network or anything outside the installation: the item's backlog line, milestone and phase, its
 // blockers, its item file's Intent, Acceptance criteria and Now, the decisions naming it as heading and Decision line,
@@ -9,15 +9,20 @@
 // whole, newest first, the older ones that do not fit counted and named; a packet that cannot fit even so is refused. An unknown, shipped or ambiguous ID — two open
 // lines, or open and shipped at once — or a wish ID is one plain sentence and exit 1; a usage error exit 2. An item's ID
 // never matches its own wish IDs (ID.N) or a longer ID it prefixes (ID-X).
+// --helper (MODEL-ROUTING, 3.31) opens the packet with the rules of a helper given one step of the item, since the contract,
+// which some helpers load, would otherwise have it close the item; and it takes an item already closed in this checkout, since
+// a step may fall while its landing is checked.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ID, WISH_ID, WISH_LINE, active, sections, field, decisionEntries, words, backlogItem } from './ledger.mjs';
 
 export const BUDGET = 600;
+const HELPER = 'You are a helper, for the one step you are given, on the model you are told. First see which model you are: if it is another, or you are told none, do nothing but return that. Then do the whole step, the second-model check its policy row names included, so that what you return is settled. Write your answer to the one file you are given, outside the checkout, or return it whole if you cannot write there. Write nothing else: never commit, push, land, close the item or start a chat, whatever the contract says of closing. Return the path, your verdict, its reason and what would overturn it, the model you are, and any question for the owner, asked and never assumed.';
 const args = process.argv.slice(2);
 const root = args[0] === '--root' ? resolve(args.splice(0, 2)[1] || '.') : process.cwd();
+const at = args.indexOf('--helper'), helper = at >= 0 && args.splice(at, 1).length === 1;
 const say = (sentence, code = 1) => { console.error(`brief: ${sentence}`); process.exit(code); };
-if (args.length !== 1 || !args[0]) say('usage: node tools/brief.mjs [--root <dir>] <ID>', 2);
+if (args.length !== 1 || !args[0]) say('usage: node tools/brief.mjs [--root <dir>] <ID> [--helper]', 2);
 const query = args[0];
 if (new RegExp(`^${WISH_ID}$`, 'u').test(query)) say(`${query} is a wish line, not an item; the plan verb promotes it, and node tools/find.mjs ${query} recalls it.`);
 if (!new RegExp(`^${ID}$`, 'u').test(query)) say(`${query} is not an item ID; give one ID exactly as the backlog line writes it.`);
@@ -44,6 +49,8 @@ if (hits.length > 1) say(`${query} is on ${hits.length} backlog lines (project/b
 if (hits.length === 1 && hits[0].unparsed) say(`${query}'s backlog line (project/backlog.md line ${hits[0].at}) does not parse; node tools/check.mjs names the fault, and no brief is printed.`);
 const shippedOn = shippedLine && ((shippedLine.match(/\((\d{4}-\d{2}-\d{2})\)(?!.*\(\d{4}-\d{2}-\d{2}\))/) || [, 'undated'])[1]);
 if (hits.length && shippedLine) say(`${query} is both open (project/backlog.md line ${hits[0].at}) and shipped (project/trajectory.md: ${shippedOn}), so the record is ambiguous; no brief is printed.`);
+// A helper may be wanted while a closed item is being landed: its line here is the trajectory's.
+if (helper && !hits.length && shippedLine) hits.push({ line: shippedLine.trim(), closed: true, mark: 'x', phase: (read('trajectory.md').split(shippedLine)[0].match(/^## .+$/gm) || ['']).pop().slice(3) });
 if (!hits.length) {
   if (shippedLine) say(`${query} has shipped (project/trajectory.md: ${shippedOn}) and has no open backlog line; node tools/find.mjs ${query} recalls it.`);
   say(`${query} is not an open item: no backlog line carries it and no trajectory line ships it.`);
@@ -62,12 +69,14 @@ const gate = field(read('profile.md'), 'Gate');
 
 // The packet: fixed blocks, then the item's sections and the wish lines, each whole or as a pointer naming where it is,
 // then the decisions, newest first, each whole, the rest counted and named. Printed order is fixed; what is whole is chosen.
-const state = { ' ': 'open', '~': 'in progress', '!': 'needs the owner' }[hit.mark];
+const state = { ' ': 'open', '~': 'in progress', '!': 'needs the owner', x: 'closed in this checkout' }[hit.mark];
 const fixed = [
   `# Brief — ${query}`,
-  `Backlog: ${hit.line}`,
+  ...(helper ? [HELPER] : []),
+  `${hit.closed ? 'Trajectory' : 'Backlog'}: ${hit.line}`,
+  ...(hit.closed ? [`Phase: ${hit.phase || 'none'}; status: ${state}. Its backlog line, with what was asked of it, is struck here: until the item lands, read it in the default branch's project/backlog.md`] : [
   `Milestone: ${hit.milestone || 'none'}; phase: ${hit.phase || 'none'}; status: ${state}`,
-  `Blockers: ${hit.blocked || 'none on the backlog line'}${hit.mark === '!' ? '; the [!] mark: the owner decides before it starts' : ''}`,
+  `Blockers: ${hit.blocked || 'none on the backlog line'}${hit.mark === '!' ? '; the [!] mark: the owner decides before it starts' : ''}`]),
   `Gate: ${gate || 'none in project/profile.md'}`,
 ];
 // V31-MODEL-POLICY: where the project keeps a model policy, the brief names it, so a session or second model briefed
