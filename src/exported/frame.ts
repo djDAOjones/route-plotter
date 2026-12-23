@@ -32,11 +32,22 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isLength = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0;
 
+/** The value itself, with everything it holds frozen. */
+function frozen<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    Object.values(value).forEach(frozen);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /**
  * A page's data, `{ scene, background, pictures }`, as a page may hold it, or every problem found. The scene is checked
  * as Open checks a project's. `background` is the picture's own width and height, given even when the picture is left
  * out because it does not show, since the scene is measured by it; null when the scene has none. `pictures` are the ids
- * of the project's pictures, which a scene may name.
+ * of the project's pictures, which a scene may name. The scene given back is the one handed in, frozen through, as the
+ * editor's store holds one: only a frozen route's timeline is kept (core/timing/timeline.ts), so without it every
+ * playing frame would work each route out again.
  */
 export function checkPage(value: unknown): CheckedPage {
   if (!isRecord(value)) return { ok: false, problems: ['the page holds no data'] };
@@ -55,7 +66,8 @@ export function checkPage(value: unknown): CheckedPage {
     const inScene = checked.problems.map(({ path, expected }) => `${path === '' ? 'scene' : `scene.${path}`}: expected ${expected}`);
     return { ok: false, problems: [...problems, ...inScene] };
   }
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, page: { scene: checked.value, background: size } };
+  if (problems.length > 0) return { ok: false, problems };
+  return { ok: true, page: { scene: frozen(checked.value), background: size } };
 }
 
 /** The part of a canvas element the player sets. */
