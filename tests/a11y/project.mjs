@@ -14099,6 +14099,78 @@ const PROJECT = {
       },
     },
     {
+      // 4.1.3 (CORE-08, wishes CORE-08.5 and CORE-12.28): a stop's refused rename is heard however much is said after it,
+      // and never once its field has gone. In pen-drawn, "Skip to start" and "Skip to end" pressed so messages wait, then
+      // Stop 1's rename given 100,001 characters and refused at Enter, then the two buttons twice more, each message
+      // routine: TOO_LONG is said once, the field still open and invalid. Then the same again, the rename given up by
+      // Escape before its refusal is heard: it is not said. lists/renameHeard.test.ts walks the exact queue; this holds
+      // the list's own part of it.
+      name: 'rename-refusal-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const skips = async () => { for (const at of [SKIP_START, SKIP_END]) await page.locator(at).click(); };
+        const silent = () => page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
+        const refuse = async () => {
+          await skips();
+          await page.locator(POINT_OPTION).first().focus();
+          await page.keyboard.press('F2');
+          await page.locator(RENAME).fill('x'.repeat(100_001));
+          await page.keyboard.press('Enter');
+          if (!(await renameError(page)).invalid) wrong.push('the label of 100,001 characters was not refused');
+          const showing = await said(page);
+          if (showing === '' || showing === TOO_LONG) wrong.push(`the refusal did not have to wait: the status region read "${showing}"`);
+        };
+        await silent();
+        const heard = await hear(page);
+        await refuse();
+        await skips();
+        await skips();
+        await silent();
+        const first = await heard();
+        if (first.filter((t) => t === TOO_LONG).length !== 1) wrong.push(`the refusal was said ${first.filter((t) => t === TOO_LONG).length} time(s), not once`);
+        if (!(await renameError(page)).invalid) wrong.push('the rename was not left open and invalid');
+        await page.locator(RENAME).press('Escape');
+        await refuse();
+        await page.keyboard.press('Escape');
+        if (await page.locator(RENAME).count()) wrong.push('Escape left the rename open');
+        await silent();
+        const second = (await heard()).slice(first.length);
+        if (second.includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
+        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : 'the refusal was said once behind and ahead of other messages, and not once its field had gone; the'} status region said, in turn, ${[...first, ...second].map((t) => JSON.stringify(t)).join(', ')}`);
+      },
+    },
+    {
+      // 4.1.3 (CORE-08, wish CORE-08.5): saved sessions answered quickly while other messages wait: the last heard of
+      // them is what the last answer did. In recovery-offered, "Skip to start" and "Skip to end" pressed twice; then
+      // "Keep for later" on the first session, "Discard" on the other cancelled, and "Keep for later" on it. The last
+      // heard is "Saved session kept for later", said after "Discard cancelled", and the offer has gone.
+      // recovery/offerHeard.test.ts walks the exact queue; this holds the page's.
+      name: 'sessions-last-answer-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('recovery-offered');
+        const wrong = [];
+        const heard = await hear(page);
+        for (const at of [SKIP_START, SKIP_END, SKIP_START, SKIP_END]) await page.locator(at).click();
+        await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
+        await page.locator(offerButton(1, OFFER_SAYS.discard)).click();
+        await page.locator(OFFER_QUESTION).getByRole('button', { name: OFFER_SAYS.cancel, exact: true }).click();
+        await page.locator(offerButton(1, OFFER_SAYS.keep)).click();
+        const soFar = await heard();
+        if (soFar.includes(OFFER_SAYS.kept)) wrong.push('the answers did not have to wait');
+        if (await offerRows(page)) wrong.push('the offer still showed a session');
+        await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
+        const texts = await heard();
+        const ofOffer = texts.filter((t) => t === OFFER_SAYS.kept || t === OFFER_SAYS.discardCancelled);
+        if (JSON.stringify(ofOffer) !== JSON.stringify([OFFER_SAYS.discardCancelled, OFFER_SAYS.kept])) wrong.push(`of the sessions the status region said ${JSON.stringify(ofOffer)}`);
+        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : `the last session was kept, and "${OFFER_SAYS.kept}" was the last heard of them; the`} status region said, in turn, ${texts.map((t) => JSON.stringify(t)).join(', ')}`);
+      },
+    },
+    {
       // 3.3.1, 3.3.3 and 4.1.3 (CORE-08 stage 3): nothing to export is refused in words. In the shell (a new page's empty
       // route: Play is off), a press on "Export video" shows one notice inside Export video, its title "Video not
       // exported" and the exporter's words: what is wrong, "There is nothing to export yet." (3.3.1), and what to do,
