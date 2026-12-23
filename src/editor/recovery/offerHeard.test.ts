@@ -16,7 +16,7 @@
 // (a) nothing is heard more often than it happened, before it happened, out of its order or once out of date.
 // (b) each time the queue runs out, the last heard of the saved sessions is the last thing that happened to them: a
 //     result, never the busy line of an answer that has ended; or, with one in hand, its busy line, never an older
-//     result. "Look again" that finds none says nothing and shows nothing, so what was heard before it stays.
+//     result. "Look again" that finds none shows nothing, and says so.
 // (c) every result is heard, but for one that still waited when a Restore, a Discard or "Look again" was pressed, or an
 //     answer failed, and one told again in the same words while it waited, which is heard then.
 import fc from 'fast-check';
@@ -61,8 +61,8 @@ function after(now: Now, step: Step): Now {
   if (step === 'ignored' || step === 'lookFails') return now;
   return step === 'lookNone' ? 'none' : 'rest';
 }
-function sequences(length: number, atRest: readonly Step[], all: boolean): Step[][] {
-  let made: { readonly steps: Step[]; readonly now: Now }[] = [{ steps: [], now: 'rest' }];
+function sequences(length: number, atRest: readonly Step[], all: boolean, from: Now = 'rest'): Step[][] {
+  let made: { readonly steps: Step[]; readonly now: Now }[] = [{ steps: [], now: from }];
   for (let index = 0; index < length; index += 1) {
     made = made.flatMap(({ steps, now }) => nextSteps(now, atRest, all).map((step) => ({
       steps: [...steps, step], now: after(now, step),
@@ -189,7 +189,10 @@ async function page(failing = false) {
     await offer.look();
     const { failed, sessions } = offer.read();
     if (failed !== null) news(turn, failed, 'result', true);
-    else if (sessions.length > 0) news(turn, OFFER_WORDS.found(sessions.length), 'result', false);
+    else {
+      const words = sessions.length > 0 ? OFFER_WORDS.found(sessions.length) : OFFER_WORDS.noneFound;
+      news(turn, words, 'result', false);
+    }
   };
   await look();
 
@@ -252,7 +255,8 @@ async function page(failing = false) {
   };
 }
 const OF_OFFER = new Set<string>([
-  OFFER_WORDS.found(IDS.length), OFFER_WORDS.listFailed, OFFER_WORDS.restoring, OFFER_WORDS.discarding,
+  OFFER_WORDS.found(IDS.length), OFFER_WORDS.noneFound, OFFER_WORDS.listFailed, OFFER_WORDS.restoring,
+  OFFER_WORDS.discarding,
   OFFER_WORDS.restored, OFFER_WORDS.kept, OFFER_WORDS.discarded, OFFER_WORDS.discardCancelled, OFFER_WORDS.unkept(WHY),
   OFFER_WORDS.held, OFFER_WORDS.openedMeanwhile, OFFER_WORDS.restoreFailed, OFFER_WORDS.notTaken,
   OFFER_WORDS.discardFailed, RECOVERY_WORDS.sessionTaken, RECOVERY_WORDS.unreadable, RECOVERY_WORDS.locksRefused,
@@ -474,6 +478,22 @@ describe('the saved sessions, as they are heard (WCAG 4.1.3)', () => {
     expect(walked.ours().at(-1)?.words).toBe(OFFER_WORDS.held);
   });
 
+  it('"Look again" that finds none says so, so "could not be read" is not the last heard', async () => {
+    const walked = await page(true);
+    walked.runOut();
+    await walked.take('lookNone');
+    expect(walked.runOut()).toEqual([]);
+    expect(walked.ours().map(({ words }) => words)).toEqual([OFFER_WORDS.listFailed, OFFER_WORDS.noneFound]);
+    expect(walked.none()).toBe(true);
+  });
+
+  it('from a listing that failed, one to three steps, "Look again" finding none at any: every pause', async () => {
+    const some = [1, 2, 3].flatMap((length) => sequences(length, MAIN, false, 'failed'));
+    const { faults, found, ...rest } = await walkAll(walksOf(some, sameThroughout, everyPause, true));
+    expect({ faults, found }).toEqual({ faults: [], found: 0 });
+    expect(rest).toEqual({ walks: 5922, longest: 10000 });
+  }, 60000);
+
   it('every three answers, none, one or four routine messages after each, in every combination', async () => {
     const { faults, found, ...rest } = await walkAll(
       walksOf(sequences(3, [...MAIN, ...IN_HAND], false), everyOf, sameThroughout),
@@ -508,6 +528,6 @@ describe('the saved sessions, as they are heard (WCAG 4.1.3)', () => {
   it('however long it goes on: every state the offer and the queue can reach, from a listing that failed', async () => {
     const { faults, found, ...rest } = await everyState();
     expect({ faults, found }).toEqual({ faults: [], found: 0 });
-    expect(rest).toEqual({ states: 38848, runs: 463515 });
+    expect(rest).toEqual({ states: 38937, runs: 463782 });
   }, 60000);
 });

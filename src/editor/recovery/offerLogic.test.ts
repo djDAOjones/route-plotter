@@ -263,6 +263,16 @@ describe('the recovery offer: looking (points 1, 2)', () => {
     await offer.look();
     expect(offer.read()).toMatchObject({ failed: null, focus: { session: 'a' } });
   });
+
+  it('Look again that finds none says so, holds nothing, and sends focus to the page’s own place', async () => {
+    const { offer, state, said } = await page();
+    state.keys = true;
+    await offer.look();
+    state.keys = false;
+    await offer.look();
+    expect(offer.read()).toMatchObject({ failed: null, sessions: [], focus: { session: null } });
+    expect(said).toEqual([told(OFFER_WORDS.listFailed, true), told('No saved sessions were found.')]);
+  });
 });
 
 describe('the recovery offer: Restore (points 3 to 6)', () => {

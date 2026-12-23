@@ -9,9 +9,9 @@
 // 1. `look()` lists once and never rejects, and the caller need not wait for it: the editor is usable meanwhile. A
 //    listing also clears unreferenced pictures (CORE-09.A1), so it can take a while: after `LOOKING_SAID_AFTER` the
 //    state says it is looking (`looking`), and not before, so a quick listing shows nothing. Sessions are held newest
-//    first. One or more found is said once (`found`); none found says nothing and holds nothing.
+//    first. One or more found is said once (`found`); none found as the page opens says nothing and holds nothing.
 // 2. A listing that rejects (the sessions' keys could not be read) holds `failed`, words that say what to do, says
-//    them, and changes nothing; `look()` again tries again.
+//    them, and changes nothing; `look()` again tries again, and is asked for, so none found is said too (`noneFound`).
 // 3. One answer at a time: while a listing, a restore or a discard is in hand, or the question is up, every other
 //    answer is ignored (two offers answered quickly make one answer). `busy` names the session and what is being done
 //    to it.
@@ -73,6 +73,8 @@ export const OFFER_WORDS = Object.freeze({
   looking: 'Looking for saved sessions…',
   found: (count: number) =>
     (count === 1 ? '1 saved session was found.' : `${String(count)} saved sessions were found.`),
+  /** "Look again" found none: the offer goes from the page, so nothing else says what came of it. */
+  noneFound: 'No saved sessions were found.',
   listFailed:
     'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look ' +
     'again, or reload the page.',
@@ -354,7 +356,7 @@ export function createOffer<Handle>({
           message: offer.kind === 'kept' ? offer.message : null,
         }))
         .reverse();
-      // None found, none held: the state stays the object it was, so nothing is drawn or told.
+      // None found, none held: the sessions stay the object they were, so the first listing draws and tells nothing.
       const sessions = listed.length === 0 && state.sessions.length === 0 ? state.sessions : listed;
       // Only "Look again" had focus in the offer; once it has gone, focus goes to the first row, or the page's place.
       hold({
@@ -364,6 +366,7 @@ export function createOffer<Handle>({
         focus: again ? Object.freeze({ session: sessions[0]?.id ?? null }) : state.focus,
       });
       if (sessions.length > 0) say(OFFER_WORDS.found(sessions.length));
+      else if (again) say(OFFER_WORDS.noneFound);
     },
     restore: async (session) => {
       if (!idle() || row(session)?.restorable !== true) return;

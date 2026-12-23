@@ -3187,6 +3187,7 @@ const OFFER_SAYS = {
   title: 'Saved sessions',
   intro: 'The browser kept these from earlier visits. Restore one to carry on with it.',
   found: '2 saved sessions were found.',
+  noneFound: 'No saved sessions were found.',
   listFailed: 'The browser’s storage could not be read, so saved sessions could not be looked for. Nothing was changed. Look again, or reload the page.',
   lookAgain: 'Look again',
   restore: 'Restore',
@@ -12072,7 +12073,8 @@ const PROJECT = {
       // saved session…", then "Saved session restored"; "Keep for later", then "Saved session kept for later". Afresh:
       // Discard, then "Cancel", "Discard cancelled"; Discard, then "Discard", its busy line "Discarding the saved
       // session…", then "Saved session discarded". Afresh, a listing the browser refused: its words said, then "Look
-      // again" and "2 saved sessions were found.". Each time the status region said exactly those, each once, in that
+      // again" and "2 saved sessions were found."; then the same with both sessions gone from the browser meanwhile, "Look
+      // again" and "No saved sessions were found.", the offer gone and focus on "Open project". Each time the status region said exactly those, each once, in that
       // order, and no other live region held a status's words; each busy line held its words.
       name: 'the-offer-says-each-answer-once',
       method: 'j-forms',
@@ -12080,7 +12082,7 @@ const PROJECT = {
       run: async ({ page, open, record }) => {
         const wrong = [], read = [];
         await page.addInitScript(LIVE_RECORDER);
-        const statusWords = [OFFER_SAYS.found, OFFER_SAYS.listFailed, OFFER_SAYS.restored, OFFER_SAYS.kept, OFFER_SAYS.discarded, OFFER_SAYS.discardCancelled];
+        const statusWords = [OFFER_SAYS.found, OFFER_SAYS.noneFound, OFFER_SAYS.listFailed, OFFER_SAYS.restored, OFFER_SAYS.kept, OFFER_SAYS.discarded, OFFER_SAYS.discardCancelled];
         const heard = async (words, when) => {
           if (!(await page.waitForFunction((w) => (window.__offerSaid ?? []).includes(w), words, { timeout: 8000 }).then(() => true, () => false))) wrong.push(`${when}: the status region never said "${words}"`);
           await quiet(page);
@@ -12124,6 +12126,17 @@ const PROJECT = {
         await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
         await heard(OFFER_SAYS.found, 'Look again');
         await check([OFFER_SAYS.listFailed, OFFER_SAYS.found], [], 'a listing refused, then Look again');
+        // (4) The same, the sessions gone meanwhile: "Look again" finds none (CORE-08, wish CORE-08.5).
+        await noSavedSessions(page);
+        await page.evaluate(() => sessionStorage.setItem('a11y-listing-refused', '1'));
+        await page.reload();
+        await heard(OFFER_SAYS.listFailed, 'a listing the browser refused, no session left');
+        await page.getByRole('button', { name: OFFER_SAYS.lookAgain, exact: true }).click();
+        await heard(OFFER_SAYS.noneFound, 'Look again that finds none');
+        await check([OFFER_SAYS.listFailed, OFFER_SAYS.noneFound], [], 'a listing refused, then Look again finding none');
+        if (await page.locator(OFFER).count()) wrong.push('"Look again" found none, and the offer was still on the page');
+        const on = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+        if (on !== 'Open project') wrong.push(`"Look again" found none, and focus was on ${JSON.stringify(on)}, not "Open project"`);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `each of the offer's answers heard once through the status region, in order, and no other live region said a status's words; the busy lines held their own (${read.join(' | ').slice(0, 900)})`);
       },
     },
