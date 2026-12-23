@@ -25,6 +25,55 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — Export video stops beside a refused text, as Save does
+**Decision:** "Export video", pressed while a field or a rename on the page shows
+a text it refused, exports nothing, puts focus in that box and says why, because
+the owner chose for CORE-08.A25 "Match Save, just after (Recommended)".
+**Rationale:** The card he answered on 23 Dec 2026 said: "Export video lands as
+it is, so nothing is held up. A small follow-up then makes it stop and take you
+to the box, as Save does. Until then a video could use an old value without
+saying so." This is that follow-up; CORE-08.A25 ends here, and wish CORE-08.4 is
+paid and leaves the wish-list.
+Save's mechanism is used, not a second one: the session hands the exporter the
+kit's `enterDraft` (`src/editor/kit/draft.ts`), which enters what is typed and
+corrected, keeps a refused text as it is and puts focus in the first box that
+refuses. The exporter asks it at each press at rest (`exporterLogic.ts` point
+13), so a corrected rename not yet entered is in the video too. The words are
+Save's, of a video: "Video not exported. Correct the value in the field, then
+export again." They are said through the exporter's teller as a result that must
+be heard (CORE-08.A24), and shown where Save's are: the box shows its own
+refusal, and nothing is added under "Export video". They have a key of their
+own, as Save's stop has, and the next press that is not stopped takes them back,
+so "Correct the value" is not heard once the corrected value has been taken.
+With nothing to play as well, the stop comes first and the other refusal at the
+next press. The formats, progress, Cancel, the download and the other refusals
+are as they were.
+Proof: `src/editor/shell/exportDraft.test.ts`, on the real Width field, rename,
+store, `enterDraft` and exporter, was red on main in seven of its eight tests:
+the job was run with Width 1920 while the field showed 9999999. The walks take
+the stop at every position: among the export's own events, 542,880 and 368,640
+walks (they were 177,600 and 69,984), a second press beside a refused text among
+them; beside Save's, 144,288 new ones and the 40,000 drawn. No fault. They now
+also hold that a stop is not said after a press that was not stopped, that no
+progress is the last heard with none running, and that the job runs once for
+each start. Two planted faults, the stop's words not taken back and the stop
+said as routine, turned four walks red each. The journey
+export-stopped-by-refused-text was red on a page built from main's source, where
+two videos were made beside the refused text. One journey rested on what the
+owner has changed: save-heard-past-an-export started its export with Height
+already refused. It now refuses Height once the export runs; what it asks is the
+same. No screen reader was used.
+Digest rules applied: the app opinion's Level (AA floor: 3.3.1, 4.1.3); Nielsen
+1, 4 and 9; house conventions.
+**Assumption:** CORE-08.A27 — while an export runs, "Export video" pressed beside
+a refused text says "A video export is already running.", as before, and moves
+no focus: none could start whatever the box holds, and "Video not exported"
+would be the last heard with one running; Save, pressed while a save is being
+made, does stop — undo: in `exporterLogic.ts`, ask `enterDraft` before the check
+that an export runs
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-23 — CORE-08 — The owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4: all kept, Export video to match Save next
 **Decision:** CORE-08.A21 to A24 and A26, and GATE-08.A2 to A4, stand as built;
 CORE-08.A25 stands for this landing only, and a small follow-up straight after

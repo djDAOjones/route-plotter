@@ -38,9 +38,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-23
 
-Next step: the owner's follow-up, Export video stopping beside a refused text as
-Save does (wish CORE-08.4). Then stage 4, aspect presets and what to include,
-with the held MP4 size offer (wish CORE-08.1), in a worktree cut from main.
+Next step: stage 4, aspect presets and what to include, with the held MP4 size
+offer (wish CORE-08.1), in a worktree cut from main. The owner's follow-up,
+Export video stopping beside a refused text as Save does, is built (the note of
+23 December below).
 
 Open question: None.
 
@@ -242,6 +243,7 @@ drawn and encoded at 1920 by 1080.
   |---|---|
   | "Starting <format> video export. ..." | essential, in its place |
   | "A video export is already running." | essential, in its place |
+  | "Video not exported. Correct the value ..." (23 Dec) | essential, under its own key; the next press not stopped takes it back |
   | The size was rounded | essential; taken back if its export is refused (A21) |
   | "Exporting <format> 25%", 50, 75 | routine; withdrawn at the end |
   | "Video export cancelled" | essential, in its place |
@@ -292,3 +294,13 @@ drawn and encoded at 1920 by 1080.
   just after (Recommended)", so wish CORE-08.4 is the follow-up straight after
   this landing; the other five, "Accept all five (Recommended)". The two defects
   on main in wish CORE-08.5, "After the work in hand (Recommended)".
+- 2026-12-23 — The owner's follow-up is built, "Match Save, just after
+  (Recommended)" (CORE-08.A25, which ends here; wish CORE-08.4, paid): "Export
+  video" beside a text the page refused exports nothing, takes the author to the
+  box and says "Video not exported. Correct the value in the field, then export
+  again." It asks the kit's `enterDraft`, as Save does (the decision "Export
+  video stops beside a refused text, as Save does", CORE-08.A27). To try: open a
+  project, type 9999999 in the Width under Video export, press "Export video":
+  the box has the focus and its message, and no video is made. Type 800 and
+  press it again: the video is 800 wide. The same with a stop's rename too long
+  to accept.

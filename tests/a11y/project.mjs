@@ -3679,6 +3679,8 @@ const EXPORT_SAYS = {
   title: 'Video not exported',
   // What the status region says of a refusal: its title, then its words (exporterLogic.ts point 8).
   refused: (words) => `Video not exported. ${words}`,
+  // Said when a text the page refused stopped an export (exporterLogic.ts point 13).
+  stopped: 'Video not exported. Correct the value in the field, then export again.',
   started: (format) => `Starting ${format} video export. Press Cancel to stop it.`,
   progress: (format, percent) => `Exporting ${format} ${percent}%`,
   done: (name) => `Video export complete: ${name} downloaded.`,
@@ -14061,8 +14063,8 @@ const PROJECT = {
     {
       // 4.1.3 (CORE-08 stage 3, where Save and Export video meet): with an export's messages waiting, the last thing heard
       // of Save is what the last press of Save did. In the shell, the golden with a twenty-minute clock (LONG_MS), WebM
-      // selected, 9999999 refused in Height. Enter on "Export video" and Escape on "Cancel", so their messages wait; Cmd or
-      // Ctrl+S, stopped; 720 typed over it and the chord again, one file downloaded; 9999999 typed again and the chord,
+      // selected. Enter on "Export video", then, as it runs, 9999999 refused in Height (refused before, it would stop the
+      // export: export-stopped-by-refused-text), and Escape on "Cancel", so their messages wait; Cmd or Ctrl+S, stopped; 720 typed over it and the chord again, one file downloaded; 9999999 typed again and the chord,
       // stopped, no file. The region then runs quiet: the last it said of the project's saving is SAVE_STOPPED, once, and
       // "Project saved" is not said after it. shell/saveAndExportHeard.test.ts walks the exact queue; this holds the page's.
       name: 'save-heard-past-an-export',
@@ -14073,13 +14075,12 @@ const PROJECT = {
         await open('shell');
         if (!(await openForExport(page, { fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
         if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM"');
-        await typeOver(page, 'export-height', '9999999');
-        await page.keyboard.press('Enter');
-        if (!(await quiet(page))) wrong.push('the status region was not quiet after the refused Height');
         const heard = await hear(page);
         await page.locator(EXPORT_VIDEO).focus();
         await page.keyboard.press('Enter');
         if (!(await exportRunning(page))) { record('4.1.3', false, 'no "Cancel" showed after Enter on "Export video"'); return; }
+        await typeOver(page, 'export-height', '9999999');
+        await page.keyboard.press('Enter');
         await page.locator(EXPORT_CANCEL).press('Escape');
         if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
         const downloads = countDownloads(page);
@@ -14147,6 +14148,58 @@ const PROJECT = {
         if (!(await heardAt(async () => (await heard()).slice(1), told[0], 3000))) wrong.push('a press again was refused but not said again');
         if (downloads.length) wrong.push(`${downloads.length} download(s) started`);
         record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `one notice inside Export video, "${EXPORT_SAYS.title}" and the exporter's words whole, no live region, said once by the status region with focus kept on "Export video"; nothing started or downloaded, Play still off; Close took it away and put focus on "Export video"; a press again was refused and said again`);
+      },
+    },
+    {
+      // 3.3.1 and 4.1.3 (CORE-08, the owner's "Match Save, just after (Recommended)"): a text the page refused stops
+      // "Export video" as it stops a save (save-stopped-after-leaving-field). In the shell, the golden at EXPORT_SIZE, WebM
+      // selected, 9999999 typed over the Width: "Export video" pressed by the pointer (the press itself leaves the field),
+      // then by Enter. Each time focus goes to the Width, marked aria-invalid and described by its words, the text kept
+      // (3.3.1); the stop's words (exporterLogic.ts, EXPORTER_WORDS.stopped) are said once, the field's own once in all;
+      // no start is said, no progress or refusal shows and nothing is downloaded (4.1.3). 800 typed over it and Enter on
+      // "Export video": one video, 800 wide. Red with the exporter not asking `enterDraft` (kit/draft.ts).
+      name: 'export-stopped-by-refused-text',
+      method: 'j-forms',
+      rows: ['3.3.1', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const field = [], status = [];
+        if (!(await openForExport(page))) { for (const row of ['3.3.1', '4.1.3']) record(row, false, 'the golden did not open'); return; }
+        if (!(await pickWebm(page))) status.push('the keyboard on "Format" did not select "WebM"');
+        const downloads = countDownloads(page);
+        const heard = await hear(page);
+        await typeOver(page, 'export-width', '9999999');
+        const ways = [
+          ['a press by the pointer', () => page.locator(EXPORT_VIDEO).click()],
+          ['Enter on it', async () => { await page.locator(EXPORT_VIDEO).focus(); await page.keyboard.press('Enter'); }],
+        ];
+        let words = '';
+        for (const [how, act] of ways) {
+          await act();
+          if (!(await comesToWords(page, EXPORT_SAYS.stopped))) status.push(`after ${how} the status region never said "${EXPORT_SAYS.stopped}"`);
+          const at = await fieldReads(page, 'export-width');
+          words ||= at?.error ?? '';
+          if (!at?.focus) field.push(`after ${how} focus was not in the Width`);
+          if (at?.value !== '9999999' || !at.invalid || !at.error || !at.under || at.describedBy !== at.tied) field.push(`after ${how} the Width read ${JSON.stringify(at)}, not the refused text marked invalid and described by its words`);
+          if (await page.locator(EXPORT_RUNNING).count()) status.push(`after ${how} an export was running`);
+          if (await exportRefusal(page).count()) status.push(`after ${how} a refusal showed beside the field's own`);
+          if (!(await quiet(page))) status.push(`after ${how} the status region did not come back to empty`);
+        }
+        const told = await heard();
+        const want = [words, ...ways.map(() => EXPORT_SAYS.stopped)];
+        if (JSON.stringify(told) !== JSON.stringify(want)) status.push(`the status region said ${JSON.stringify(told)}, not ${JSON.stringify(want)}`);
+        if (downloads.length) status.push(`${downloads.length} video(s) downloaded beside the refused text`);
+        await typeOver(page, 'export-width', '800');
+        const waiter = page.waitForEvent('download', { timeout: 15000 }).then((d) => d, () => null);
+        await page.locator(EXPORT_VIDEO).focus();
+        await page.keyboard.press('Enter');
+        const got = await waiter;
+        const video = got ? (await videosRead(page, [await downloadBytes(got)])).facts[0] : null;
+        if (!video?.ok || video.width !== 800) status.push(`800 typed over the refused text and "Export video" pressed: ${video ? `a video ${video.width} wide (${video.error || 'loaded'})` : 'no video'}, not one 800 wide`);
+        if (got && !(await heardAt(heard, EXPORT_SAYS.done(got.suggestedFilename()), 8000))) status.push('the corrected export\'s end was never said');
+        const how = ways.map(([way]) => way).join(', ');
+        record('3.3.1', !field.length, field.length ? field.join('; ') : `9999999 refused in Width; after each of ${how} on "Export video", focus was in the Width, marked invalid and described by "${words}", the text kept`);
+        record('4.1.3', !status.length, status.length ? status.join('; ') : `"${EXPORT_SAYS.stopped}" said once after each of ${how} on "Export video", the field's own words once in all, no export started, shown or downloaded; with 800 typed "Export video" made a video 800 wide and said so`);
       },
     },
     {

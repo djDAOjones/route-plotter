@@ -9,13 +9,14 @@
 // Save was pressed again and joined it. So the older save ends after the newer press's own result, or as its result.
 // Every new save asked for is heard: "Saving project…", its busy line, in a region of its own (Save.tsx, point 3). In
 // the drawn walks and the one of every state, a press is also a step of its own, so that anything may come between it
-// and the save's end. The exporter's: at rest it starts, or is refused with nothing to play; running, it is cancelled,
-// finishes or fails.
+// and the save's end. The exporter's: at rest it starts, is stopped by a refused text as Save is, or is refused with
+// nothing to play; running, it is cancelled, finishes or fails.
 //
 // After each sequence no more is pressed and the queue runs out. Then, for Save and for Export video apart:
 // (a) nothing is heard more often than it happened, before it happened or out of its order; no words are read twice
 //     running, unless the region had run out or a new save had been asked for between ("Saving project…" is then
-//     said); and nothing older than an alert is heard after it.
+//     said); nothing older than an alert is heard after it; and Export video's stop is not said once its text has been
+//     taken by its next press.
 // (b) the last thing heard of it is the last thing that happened to it, the region, the alert and Save's busy line
 //     taken together. So with no save being made it is a result, and a true one, never "Saving project…" of a save that
 //     has ended; and from a new save's asking until it ends or is stopped it is "Saving project…", never an older
@@ -27,7 +28,8 @@
 // (c) when the queue runs out between steps, each thing that happened was heard.
 // (d) the last of it was heard within the walk's bound of its happening.
 //
-// The walks: with an export's, every four and five of the main steps and every four of all; Save alone, every one to
+// The walks: with an export's, every four and five of the main steps and every four of all, and every three and four
+// with Export video's stop among them; Save alone, every one to
 // four of all with every pause; drawn ones of five to twelve steps; and Save alone from every state it and the queue
 // can reach, so of any length, which holds (b) for Save beside other features' messages, however rare the sequence
 // ((a) on the one way there that is walked).
@@ -44,9 +46,11 @@ import { createSaver, SAVE_WORDS } from './saveLogic';
 type SaveEnd = 'saved' | 'newer' | 'windowCancelled' | 'refused';
 type Joined = 'joinedSaved' | 'joinedNewer' | 'joinedCancelled' | 'joinedRefused';
 type SaveStep = 'stopped' | SaveEnd | 'stoppedUnderWay' | 'pressed' | Joined;
-type ExportStep = 'start' | 'nothing' | 'cancel' | 'finish' | 'fail';
+type ExportStep = 'start' | 'nothing' | 'exportStopped' | 'cancel' | 'finish' | 'fail';
 type Step = SaveStep | ExportStep;
 const AT_REST: readonly ExportStep[] = ['start', 'nothing'];
+/** The same, "Export video" stopped by a refused text among them: in the drawn walks and one of its own. */
+const AT_REST_OR_STOPPED: readonly ExportStep[] = [...AT_REST, 'exportStopped'];
 const RUNNING: readonly ExportStep[] = ['cancel', 'finish', 'fail'];
 const MAIN: readonly SaveStep[] = ['stopped', 'saved'];
 const ENDS: readonly SaveEnd[] = ['saved', 'newer', 'windowCancelled', 'refused'];
@@ -61,7 +65,8 @@ const isJoined = (step: SaveStep): step is Joined => step in JOINED;
 const UNDER_WAY: readonly SaveStep[] = [
   'stopped', ...ENDS, 'joinedSaved', 'joinedNewer', 'joinedCancelled', 'joinedRefused',
 ];
-const isOfExport = (step: Step): step is ExportStep => [...AT_REST, ...RUNNING].some((each) => each === step);
+const OF_EXPORT: readonly Step[] = [...AT_REST_OR_STOPPED, ...RUNNING];
+const isOfExport = (step: Step): step is ExportStep => OF_EXPORT.includes(step);
 
 /** What each end of a save leaves true, in the words that say it. */
 const END_WORDS: Readonly<Record<SaveEnd, string>> = {
@@ -73,15 +78,17 @@ const END_WORDS: Readonly<Record<SaveEnd, string>> = {
 
 /** Whether an export runs, and whether a save is still being made: which steps can come next. */
 interface Now { readonly running: boolean; readonly underWay: boolean }
-const nextSteps = ({ running, underWay }: Now, ofSave: readonly SaveStep[], ofExport: boolean): readonly Step[] =>
-  [...(underWay ? UNDER_WAY : ofSave), ...(ofExport ? (running ? RUNNING : AT_REST) : [])];
+/** Which of the export's steps at rest a walk takes; null, and it takes none of its steps at all. */
+type OfExport = readonly ExportStep[] | null;
+const nextSteps = ({ running, underWay }: Now, ofSave: readonly SaveStep[], ofExport: OfExport): readonly Step[] =>
+  [...(underWay ? UNDER_WAY : ofSave), ...(ofExport === null ? [] : running ? RUNNING : ofExport)];
 const after = ({ running, underWay }: Now, step: Step): Now => (isOfExport(step)
   ? { running: step === 'start', underWay }
   : { running, underWay: step === 'stoppedUnderWay' || step === 'pressed' || (step === 'stopped' && underWay) });
 const NOW: Now = { running: false, underWay: false };
 
-/** Every sequence of `length` steps, Save's at rest drawn from `ofSave`, with the export's if `ofExport`. */
-function sequences(length: number, ofSave: readonly SaveStep[], ofExport = true): Step[][] {
+/** Every sequence of `length` steps, those at rest drawn from `ofSave` and `ofExport`. */
+function sequences(length: number, ofSave: readonly SaveStep[], ofExport: OfExport = AT_REST): Step[][] {
   let all: { readonly steps: Step[]; readonly now: Now }[] = [{ steps: [], now: NOW }];
   for (let index = 0; index < length; index += 1) {
     all = all.flatMap(({ steps, now }) => nextSteps(now, ofSave, ofExport).map((step) => ({
@@ -147,7 +154,7 @@ function* drawn(howMany: number): Generator<Walk> {
   for (const [index, choices] of fc.sample(one, { seed: 8, numRuns: howMany }).entries()) {
     let now = NOW;
     const steps = choices.map(([choice]) => {
-      const next = nextSteps(now, ALL_AND_PRESSED, true);
+      const next = nextSteps(now, ALL_AND_PRESSED, AT_REST_OR_STOPPED);
       const step = next[choice % next.length] ?? 'stopped';
       now = after(now, step);
       return step;
@@ -205,6 +212,7 @@ function page() {
       }
       if (shown === readLast) readTwice.push(`a: "${shown}" read twice running`);
       readLast = shown;
+      if (corrected && shown === EXPORTER_WORDS.stopped) late.push('a: Export video’s stop said, its text taken');
       heard.push({ words: shown, at: clock });
     },
   }, (callback, ms) => { due = { at: clock + ms, callback }; });
@@ -252,6 +260,11 @@ function page() {
   let end: (ended: ExportAnswer) => void = () => undefined;
   let request: ExportRequest | null = null;
   let playable = true;
+  /** Whether a text is refused as "Export video" is pressed. */
+  let refused = false;
+  /** Whether its last press at rest was not stopped; and a stop's words written since: none may be. */
+  let corrected = true;
+  const late: string[] = [];
   let exported: Promise<void> = Promise.resolve();
   let exporterMade: ReturnType<typeof createExporter> | null = null;
   const exporter = () => (exporterMade ??= createExporter({
@@ -259,6 +272,7 @@ function page() {
     announce: queue.announce,
     withdraw: queue.withdraw,
     canPlay: () => playable,
+    enterDraft: () => !refused,
     run: (asked) => new Promise((resolve) => { request = asked; end = resolve; }),
     download: () => undefined,
     now: () => new Date(Date.UTC(2026, 11, 22) + clock),
@@ -327,6 +341,13 @@ function page() {
   };
   /** Does one step of the export's; gives back the words that tell it. */
   const exporting = async (step: ExportStep) => {
+    if (AT_REST_OR_STOPPED.includes(step)) corrected = step !== 'exportStopped';
+    if (step === 'exportStopped') {
+      refused = true;
+      await exporter().start();
+      refused = false;
+      return EXPORTER_WORDS.stopped;
+    }
     if (step === 'start') {
       exported = exporter().start();
       request?.onRounded?.(ROUNDING);
@@ -352,6 +373,7 @@ function page() {
   return {
     heard,
     readTwice,
+    late,
     writes,
     save,
     exports,
@@ -413,7 +435,7 @@ async function walkAll(all: Iterable<Walk>) {
   const longest = { save: 0, exports: 0 };
   for (const { steps, counts, pauses, showing } of all) {
     walks += 1;
-    const { heard, readTwice, save, exports, pass, lastOfSave, wrongLast, say, take } = page();
+    const { heard, readTwice, late, save, exports, pass, lastOfSave, wrongLast, say, take } = page();
     const wrong: string[] = [];
     if (showing) say('Skipped to start');
     for (const [index, step] of steps.entries()) {
@@ -435,7 +457,7 @@ async function walkAll(all: Iterable<Walk>) {
     if (heardOfExports.at(-1)?.words !== lastExport) {
       wrong.push(`b: last heard "${heardOfExports.at(-1)?.words ?? 'nothing'}"; true: "${lastExport ?? 'nothing'}"`);
     }
-    wrong.push(...ofSave.wrong, ...ofExports.wrong, ...readTwice);
+    wrong.push(...ofSave.wrong, ...ofExports.wrong, ...readTwice, ...late);
     if (wrong.length > 0) {
       const which = steps.map((step, index) => `${step}+${String(counts[index])}, ${String(pauses[index])} ms`);
       faults.push(`${showing ? 'showing' : 'quiet'}; ${which.join('; ')}: ${wrong.join('; ')}`);
@@ -645,8 +667,16 @@ describe('Save and Export video, as they are heard together (CORE-08 stage 3)', 
     expect(rest).toEqual({ walks: 154944, alertLast: 17, longest: { save: 14000, exports: 14000 } });
   }, 60000);
 
+  it('every three steps of all, and every four of the main ones, with Export video stopped among them', async () => {
+    const all = [...sequences(3, ALL_AND_PRESSED, AT_REST_OR_STOPPED), ...sequences(4, MAIN, AT_REST_OR_STOPPED)]
+      .filter((steps) => steps.includes('exportStopped'));
+    const { faults, found, ...rest } = await walkAll(walksOf(all, sameThroughout, everyPause));
+    expect({ faults, found }).toEqual({ faults: [], found: 0 });
+    expect(rest).toEqual({ walks: 144288, alertLast: 0, longest: { save: 14000, exports: 14000 } });
+  }, 60000);
+
   it('Save alone: up to four results, every pause after each, the same routine messages after each', async () => {
-    const all = [1, 2, 3, 4].flatMap((length) => sequences(length, ALL, false));
+    const all = [1, 2, 3, 4].flatMap((length) => sequences(length, ALL, null));
     const { faults, found, ...rest } = await walkAll(
       withoutFreshStarts(walksOf(all, sameThroughout, everyPause)),
     );
