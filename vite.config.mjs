@@ -122,8 +122,11 @@ const editor = {
     // it its tests would never run and knip would call it unused.
     // CORE-10 stage 1: the exported player runs here too, in Node, less the one file that touches its page (player.ts);
     // without it its tests would never run.
+    // CORE-10 stage 3: the exported page's builder runs here too, in Node, since it touches no page (text in, text
+    // out); without it its tests would never run.
     include: [
       'src/core/**/*.test.ts',
+      'src/adapters/html/**/*.test.ts',
       'src/adapters/io/**/*.test.ts',
       'src/adapters/render/**/*.test.ts',
       'src/adapters/storage/**/*.test.ts',

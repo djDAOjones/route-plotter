@@ -1,0 +1,181 @@
+// CORE-10 stage 3: Export HTML's page. A title, a scene, its picture and the player's script go in; one whole HTML
+// file, which plays the scene with nothing else beside it, comes out, or the one thing that stops it. Pure: it fetches
+// nothing, reads no page and asks no time, so the editor (stage 4) loads the player, names the file and saves it.
+// Its claim:
+// 1. What the page says of itself is safe from what the author wrote. The title is escaped as text; the scene is JSON
+//    with no `<` in it (v3's rule, v3/src/services/HTMLExportService.js:140), so no label ends its element; the
+//    player's script goes in unchanged or, if any of it could end or confuse its own element, not at all. Nothing is
+//    ever put in with String.replace, which would expand a `$&` the author typed.
+// 2. The page is made to be shared, so it holds only what it needs: the scene's declared fields, the picture only when
+//    it shows, the ids of the pictures the scene names and no others, and no label that can never show.
+// 3. v3's security policy, whole: the page asks for nothing over the network, whatever is in it.
+// 4. A page whose script never runs says so: with scripting off, in the summary's place; with a script the browser
+//    cannot read, in the failure part, by the last script, which is written in the oldest syntax for that reason.
+// The parts' ids and words are this file's own copies, since an adapter may not reach the player
+// (.dependency-cruiser.cjs); src/exported/page.test.ts holds them equal to the player's, and what each part must be is
+// in the head of src/exported/parts.ts.
+import { checkScene, type Scene } from '../../core/model/scene';
+import type { ImageType } from '../io/format';
+import { sizeOf, typeOf, type Size } from '../io/images';
+import { STYLES } from './styles';
+
+/** What a page is made from. */
+export interface PageContent {
+  /** The author's title; a blank one becomes "Route animation". */
+  readonly title: string;
+  readonly scene: Scene;
+  /** The background picture's own bytes, given even when it does not show, since the scene is measured by its size. */
+  readonly background: { readonly type: ImageType; readonly bytes: Uint8Array } | null;
+  /** The ids of all the project's pictures, which the scene may name. */
+  readonly pictures: readonly string[];
+  /** The exported player's built script, as text. */
+  readonly player: string;
+}
+
+/**
+ * The page, or which of its three parts stops it: a scene its own check refuses, which the page would refuse to play;
+ * a background that is not the picture it says it is, or whose size cannot be read; or a script that cannot stand
+ * inside a page as it is.
+ */
+export type BuiltPage =
+  | { readonly ok: true; readonly html: string }
+  | { readonly ok: false; readonly reason: 'scene' | 'background' | 'player' };
+
+/** v3's, whole (v3/src/services/HTMLExportService.js:178). */
+const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
+  + "connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+const UNTITLED = 'Route animation';
+const NO_SCRIPT = 'This page needs JavaScript to play the route. Open it in a browser with JavaScript turned on.';
+
+const SPEEDS = [
+  ['0.25', '0.25 times normal'], ['0.5', '0.5 times normal'], ['1', 'Normal'], ['1.5', '1.5 times normal'],
+  ['2', '2 times normal'],
+] as const;
+
+const ENTITIES: Readonly<Record<string, string>> = {
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+};
+
+/** Text as it must stand in a page to be read back the same, between tags or inside a quoted attribute. */
+const escaped = (text: string) => text.replace(/[&<>"']/g, (character) => ENTITIES[character] ?? character);
+
+/** A value as JSON that cannot end the script element it stands in; the line separators for older readers' sake. */
+const embedded = (value: unknown) => JSON.stringify(value)
+  .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+/** What would end a script element early, or have a browser read past its end. */
+const BREAKS_SCRIPT = /<\/script|<script|<!--/i;
+
+/** A multiple of three, so each piece's base64 joins the next; small enough to be a call's arguments. */
+const PIECE = 3 * 8192;
+
+/** Bytes as a data: URL, a piece at a time: a picture may hold 16 MB, far more than one call can be given. */
+function dataUrl(type: ImageType, bytes: Uint8Array): string {
+  const pieces: string[] = [];
+  for (let at = 0; at < bytes.length; at += PIECE) {
+    pieces.push(btoa(String.fromCharCode(...bytes.subarray(at, at + PIECE))));
+  }
+  return `data:${type};base64,${pieces.join('')}`;
+}
+
+type Route = Scene['routes'][number];
+
+/** The route less each label the map can never show: a bend's, and a stop's under an appearance of `off`. */
+function withoutHiddenLabels(route: Route): Route {
+  const shows = ({ kind, labelAppearance }: Route['points'][number]) =>
+    kind === 'stop' && (labelAppearance ?? route.settings.labels.appearance) !== 'off';
+  return { ...route, points: route.points.map((point) => (shows(point) ? point : { ...point, label: '' })) };
+}
+
+/** Those of the project's pictures that the scene names. One in a field missed here fails the scene's check below. */
+function namedBy(scene: Scene, pictures: readonly string[]): string[] {
+  const named = new Set(scene.routes.flatMap(({ points, settings }) =>
+    [settings.lead.headPicture, settings.markers.picture, ...points.map((point) => point.markerPicture)]));
+  return pictures.filter((id) => named.has(id));
+}
+
+/** The size a real picture of its type declares, or null when the bytes are not one. */
+function sizeRead({ type, bytes }: NonNullable<PageContent['background']>): Size | null {
+  const size = typeOf(bytes) === type ? sizeOf(bytes, type) : null;
+  return size !== null && size.width > 0 && size.height > 0 ? size : null;
+}
+
+/** Starts the player, or says that the browser could not read it: the reason first, so the alert is read out whole. */
+const START = `
+(function () {
+  if (typeof RoutePlotterPlayer !== 'undefined') {
+    RoutePlotterPlayer.start();
+    return;
+  }
+  document.getElementById('player-failure-reason').textContent =
+    'This browser could not draw the route. Try a newer browser.';
+  document.getElementById('player-summary').textContent = 'Scene summary unavailable.';
+  document.getElementById('player-failure').removeAttribute('hidden');
+})();
+`;
+
+/** The exported page's whole HTML, or why it cannot be made. Nothing it is given is changed. */
+export function buildPage({ title: typed, scene: given, background, pictures, player }: PageContent): BuiltPage {
+  if (BREAKS_SCRIPT.test(player)) return { ok: false, reason: 'player' };
+  const size = background === null ? null : sizeRead(background);
+  if (background !== null && size === null) return { ok: false, reason: 'background' };
+  const used = namedBy(given, pictures);
+  const checked = checkScene({ ...given, routes: given.routes.map(withoutHiddenLabels) }, used);
+  if (!checked.ok) return { ok: false, reason: 'scene' };
+  const scene = checked.value;
+
+  const title = escaped(typed.trim() || UNTITLED);
+  const picture = background === null || !scene.settings.background.showImage ? ''
+    : `<img id="player-background" alt="" hidden src="${dataUrl(background.type, background.bytes)}">`;
+  const speeds = SPEEDS.map(([value, text]) =>
+    `<option value="${value}"${value === '1' ? ' selected' : ''}>${text}</option>`).join('');
+
+  return {
+    ok: true,
+    html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="${POLICY}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>${STYLES}</style>
+</head>
+<body>
+<main>
+<h1 class="unseen">${title}</h1>
+<div id="player-failure" role="alert" hidden>This page could not start. <span id="player-failure-reason"></span></div>
+<div id="player-box"><canvas id="player-canvas" role="img" aria-label="Animated route map: ${title}" \
+aria-describedby="player-summary"></canvas></div>
+${picture}
+<div id="player-controls" role="group" aria-label="Playback" hidden>
+<button type="button" id="player-play" data-widest="Pause">Play</button>
+<button type="button" id="player-skip-to-start">Skip to start</button>
+<div class="timeline">
+<label for="player-timeline">Timeline</label>
+<div class="track">
+<span id="player-time-now"></span>
+<input type="range" id="player-timeline" min="0" max="1000" step="1" value="0" autocomplete="off">
+<span id="player-time-in-all"></span>
+</div>
+</div>
+<div class="speed">
+<label for="player-speed">Playback speed</label>
+<select id="player-speed" autocomplete="off">${speeds}</select>
+</div>
+</div>
+<div class="summary">
+<h2>Scene summary</h2>
+<div id="player-summary"><noscript><p>${NO_SCRIPT}</p></noscript></div>
+</div>
+<div id="player-spoken" class="unseen" role="status" aria-atomic="true"></div>
+</main>
+<script type="application/json" id="player-data">${embedded({ scene, background: size, pictures: used })}</script>
+<script>${player}</script>
+<script>${START}</script>
+</body>
+</html>
+`,
+  };
+}

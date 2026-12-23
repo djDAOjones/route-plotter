@@ -1,0 +1,244 @@
+// CORE-10 stage 3: the exported page is safe from what the author wrote, holds the picture's exact bytes and no more
+// of the project than it needs, and is refused when a part of it cannot stand in a page. That its parts and words are
+// the player's own is held by src/exported/page.test.ts.
+import fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import { checkScene, newPoint, newRoute, newScene, type Route, type Scene } from '../../core/model/scene';
+import type { ImageType } from '../io/format';
+import { jpeg, png, webpExtended, webpLossless, webpLossy } from '../io/fixtures';
+import { buildPage, type PageContent } from './page';
+import { partOf, tagsOf } from './standins';
+
+const PLAYER = 'var RoutePlotterPlayer={start:function(){return "$& </p>"}};';
+const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>');
+const PICTURE = { type: 'image/png', bytes: png(1600, 900) } as const;
+
+let n = 0;
+const nextId = () => `id${++n}`;
+
+/** A scene of one route, of one stop for each label. */
+function sceneOf(labels: readonly string[], change: (route: Route) => Route = (route) => route): Scene {
+  const points = labels.map((label, i) => ({ ...newPoint(nextId, { x: i / 10, y: 0.5, kind: 'stop' }), label }));
+  const route = change({ ...newRoute(nextId), points, leadStart: points[0]?.id ?? null });
+  return { ...newScene(nextId), routes: [route] };
+}
+
+const content = (change: Partial<PageContent> = {}): PageContent => ({
+  title: 'A walk', scene: sceneOf(['Start', 'End']), background: PICTURE, pictures: [], player: PLAYER, ...change,
+});
+
+function htmlOf(change: Partial<PageContent> = {}): string {
+  const built = buildPage(content(change));
+  if (!built.ok) throw new Error(`the page was refused: ${built.reason}`);
+  return built.html;
+}
+
+const hidden = (scene: Scene): Scene =>
+  ({ ...scene, settings: { ...scene.settings, background: { ...scene.settings.background, showImage: false } } });
+
+/** What the page's data element holds, its scene checked against its own list of pictures. */
+function dataOf(html: string): { scene: Scene; background: unknown; pictures: string[] } {
+  const data: unknown = JSON.parse(partOf(html, 'player-data').text);
+  if (typeof data !== 'object' || data === null
+    || !('scene' in data) || !('background' in data) || !('pictures' in data)) {
+    throw new Error('the page holds no such data');
+  }
+  const pictures = Array.isArray(data.pictures) ? data.pictures.map(String) : [];
+  const checked = checkScene(data.scene, pictures);
+  if (!checked.ok) throw new Error(`the page's scene cannot be played: ${JSON.stringify(checked.problems)}`);
+  return { scene: checked.value, background: data.background, pictures };
+}
+const labelsOf = (scene: Scene) => scene.routes.flatMap(({ points }) => points.map(({ label }) => label));
+
+/** The page's elements by name and attribute names, which nothing an author types may change. */
+const shapeOf = (html: string) =>
+  tagsOf(html).map(({ name, attributes }) => [name, ...attributes.keys()].join(' '));
+
+const HOSTILE = [
+  '</script>', '</SCRIPT >', '<!--<script>', '<!--', '-->', '</title>', '"><img onerror=alert(1) src=x>',
+  "' onfocus='", '&amp;', '&', '&#x3c;', '$&', '$`', "$'", '\u2028', '\u2029', '\\', '\\u003c', '`${1}`', ']]>', '</main>',
+  'é 地 🗺',
+];
+
+describe('what the author wrote', () => {
+  const plain = shapeOf(htmlOf());
+
+  test.each(HOSTILE)('%j in the title and in a label is only text', (typed) => {
+    const html = htmlOf({ title: typed, scene: sceneOf([typed, 'End']) });
+    expect(shapeOf(html)).toEqual(plain);
+    expect(labelsOf(dataOf(html).scene)).toEqual([typed, 'End']);
+    expect(tagsOf(html).find(({ name }) => name === 'title')?.text).toBe(typed.trim() || 'Route animation');
+    expect(partOf(html, 'player-canvas').attributes.get('aria-label'))
+      .toBe(`Animated route map: ${typed.trim() || 'Route animation'}`);
+  });
+
+  test('any run of such pieces is only text', () => {
+    const typed = fc.array(fc.oneof(fc.constantFrom(...HOSTILE), fc.string({ unit: 'binary' })), { maxLength: 8 })
+      .map((pieces) => pieces.join(''));
+    fc.assert(fc.property(typed, typed, (title, label) => {
+      const html = htmlOf({ title, scene: sceneOf([label]) });
+      expect(shapeOf(html)).toEqual(plain);
+      expect(labelsOf(dataOf(html).scene)).toEqual([label]);
+      expect(tagsOf(html).find(({ name }) => name === 'h1')?.text).toBe(title.trim() || 'Route animation');
+    }), { numRuns: 300, seed: 10 });
+  });
+
+  test('the line separators are written as escapes, which every reader takes as text', () => {
+    const { text } = partOf(htmlOf({ scene: sceneOf(['a\u2028b\u2029c']) }), 'player-data');
+    expect(text).toContain('a\\u2028b\\u2029c');
+    expect(text).not.toMatch(/[\u2028\u2029]/);
+  });
+
+  test('a blank title becomes "Route animation", and spaces at its ends are dropped', () => {
+    const titled = (title: string) => tagsOf(htmlOf({ title })).filter(({ name }) => name === 'title' || name === 'h1');
+    expect(titled(' \t\n').map(({ text }) => text)).toEqual(['Route animation', 'Route animation']);
+    expect(titled('  Two  walks ').map(({ text }) => text)).toEqual(['Two  walks', 'Two  walks']);
+  });
+
+  test('what it is given is not changed', () => {
+    const given = content({ scene: sceneOf(['Start', 'End'], (route) => ({
+      ...route, points: route.points.map((point) => ({ ...point, kind: 'bend' })),
+    })) });
+    const before = structuredClone(given);
+    buildPage(given);
+    expect(given).toEqual(before);
+  });
+});
+
+describe('what the page may reach', () => {
+  test("the security policy is v3's, whole, and stands before anything it governs", () => {
+    const tags = tagsOf(htmlOf());
+    const policy = tags.findIndex(({ attributes }) => attributes.get('http-equiv') === 'Content-Security-Policy');
+    expect(tags[policy]?.attributes.get('content')).toBe(
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
+      + "connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+    );
+    expect(tags.slice(0, policy).map(({ name }) => name)).toEqual(['html', 'head', 'meta']);
+  });
+
+  test('its only address is the picture, held in the page itself', () => {
+    const addressed = tagsOf(htmlOf()).flatMap(({ name, attributes }) =>
+      ['src', 'srcset', 'href', 'action', 'poster', 'data'].filter((key) => attributes.has(key))
+        .map((key) => `${name} ${attributes.get(key)?.slice(0, 15) ?? ''}`));
+    expect(addressed).toEqual(['img data:image/png;']);
+  });
+});
+
+describe('the picture', () => {
+  const held = (html: string) => {
+    const [type, coded = ''] = partOf(html, 'player-background').attributes.get('src')?.split(';base64,') ?? [];
+    return { type, bytes: Uint8Array.from(atob(coded), (character) => character.charCodeAt(0)) };
+  };
+  const same = (one: Uint8Array, other: Uint8Array) =>
+    one.length === other.length && one.every((byte, i) => byte === other[i]);
+  /** A picture's own bytes, then every value a byte may have, for as long as asked. */
+  const longer = (bytes: Uint8Array, more: number) => {
+    const all = new Uint8Array(bytes.length + more).map((_, i) => i % 256);
+    all.set(bytes);
+    return all;
+  };
+
+  test.each([
+    ['image/png', png(1600, 900)], ['image/jpeg', jpeg(1600, 900)], ['image/webp', webpLossy(1600, 900)],
+    ['image/webp', webpLossless(1600, 900)], ['image/webp', webpExtended(1600, 900)],
+  ] satisfies [ImageType, Uint8Array][])('%s comes back byte for byte, with its size in the data', (type, start) => {
+    // Lengths either side of a whole piece, so a piece's end is proved as well as a page's.
+    for (const more of [0, 1, 2, 3, 24_576, 24_577, 60_000]) {
+      const bytes = longer(start, more);
+      const html = htmlOf({ background: { type, bytes } });
+      const found = held(html);
+      expect(found.type).toBe(`data:${type}`);
+      expect(same(found.bytes, bytes)).toBe(true);
+      expect(dataOf(html).background).toEqual({ width: 1600, height: 900 });
+    }
+  });
+
+  test('one far larger than a call can be given at once comes back too', () => {
+    const bytes = longer(png(1600, 900), 2_000_000);
+    expect(same(held(htmlOf({ background: { type: 'image/png', bytes } })).bytes, bytes)).toBe(true);
+  });
+
+  test('it is hidden and says nothing, since the canvas draws it', () => {
+    const { name, attributes } = partOf(htmlOf(), 'player-background');
+    expect(name).toBe('img');
+    expect(attributes.get('alt')).toBe('');
+    expect(attributes.has('hidden')).toBe(true);
+  });
+
+  test.each<[string, NonNullable<PageContent['background']>]>([
+    ['a JPEG called a PNG', { type: 'image/png', bytes: jpeg(1600, 900) }],
+    ['a PNG whole but for its first byte', { type: 'image/png', bytes: png(1600, 900).fill(0, 0, 1) }],
+    ['a PNG cut short in its header', { type: 'image/png', bytes: png(1600, 900).slice(0, 20) }],
+    ['a PNG of no width', { type: 'image/png', bytes: png(0, 900) }],
+    ['an SVG called a PNG', { type: 'image/png', bytes: SVG }],
+    ['no bytes at all', { type: 'image/webp', bytes: new Uint8Array() }],
+  ])('%s is refused, shown or not', (_, background) => {
+    for (const scene of [sceneOf(['Start']), hidden(sceneOf(['Start']))]) {
+      expect(buildPage(content({ background, scene }))).toEqual({ ok: false, reason: 'background' });
+    }
+  });
+
+  test('with Show image off the page holds none of it but its size, which the scene is measured by', () => {
+    const html = htmlOf({ scene: hidden(sceneOf(['Start', 'End'])) });
+    expect(tagsOf(html).filter(({ name }) => name === 'img')).toEqual([]);
+    expect(html).not.toContain(btoa(String.fromCharCode(...PICTURE.bytes)).slice(0, 24));
+    expect(dataOf(html).background).toEqual({ width: 1600, height: 900 });
+  });
+
+  test('a project with no picture gives a page with none, and says so in the data', () => {
+    const html = htmlOf({ background: null });
+    expect(tagsOf(html).filter(({ name }) => name === 'img')).toEqual([]);
+    expect(dataOf(html).background).toBeNull();
+  });
+});
+
+describe('no more of the project than the page needs', () => {
+  test("a picture's id is in the page only when the scene names it, in any of the three places it may", () => {
+    const scene = sceneOf(['Start', 'End'], ({ settings, points, ...route }) => ({
+      ...route,
+      points: points.map((point, i) => (i === 1 ? { ...point, markerPicture: 'a-stop' } : point)),
+      settings: {
+        ...settings, lead: { ...settings.lead, headPicture: 'a-head' },
+        markers: { ...settings.markers, picture: 'a-marker' },
+      },
+    }));
+    const html = htmlOf({ scene, pictures: ['unused-1', 'a-marker', 'a-stop', 'unused-2', 'a-head'] });
+    expect(dataOf(html).pictures).toEqual(['a-marker', 'a-stop', 'a-head']);
+    expect(html).not.toContain('unused');
+  });
+
+  test('a label that can never show is left blank: under labels set off, on a stop set off, and on a bend', () => {
+    const labelled = (route: Route, appearance: Route['settings']['labels']['appearance']): Route => ({
+      ...route, settings: { ...route.settings, labels: { ...route.settings.labels, appearance } },
+      points: route.points.map((point, i) => ({
+        ...point, ...(i === 1 ? { labelAppearance: 'off' } : i === 2 ? { labelAppearance: 'fade in' } : {}),
+        ...(i === 3 ? { kind: 'bend', labelAppearance: 'on' } : {}),
+      })),
+    });
+    const typed = ['as the route', 'off itself', 'fades itself', 'a bend'];
+    const kept = (appearance: Route['settings']['labels']['appearance']) =>
+      labelsOf(dataOf(htmlOf({ scene: sceneOf(typed, (route) => labelled(route, appearance)) })).scene);
+    expect(kept('on')).toEqual(['as the route', '', 'fades itself', '']);
+    expect(kept('fade in and out')).toEqual(['as the route', '', 'fades itself', '']);
+    expect(kept('off')).toEqual(['', '', 'fades itself', '']);
+  });
+
+  test('a scene that its own check refuses gives no page', () => {
+    const scene = sceneOf(['Start'], (route) => ({ ...route, leadStart: 'nobody' }));
+    expect(buildPage(content({ scene }))).toEqual({ ok: false, reason: 'scene' });
+    const named = sceneOf(['Start'], (route) => ({
+      ...route, settings: { ...route.settings, markers: { ...route.settings.markers, picture: 'gone' } },
+    }));
+    expect(buildPage(content({ scene: named, pictures: ['other'] }))).toEqual({ ok: false, reason: 'scene' });
+  });
+});
+
+describe("the player's script", () => {
+  test('stands in the page unchanged, in an element of its own', () => {
+    expect(tagsOf(htmlOf()).filter(({ name, text }) => name === 'script' && text === PLAYER)).toHaveLength(1);
+  });
+
+  test.each(['</script>', '</ScRiPt', '<script', '<SCRIPT src=x>', '<!--'])('one holding %j is refused', (piece) => {
+    expect(buildPage(content({ player: `${PLAYER}"${piece}"` }))).toEqual({ ok: false, reason: 'player' });
+  });
+});
