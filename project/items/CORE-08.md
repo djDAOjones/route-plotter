@@ -262,7 +262,7 @@ drawn and encoded at 1920 by 1080.
 
   | Message | How it is told |
   |---|---|
-  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing |
+  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing; pressed after a stop, that save still being made, it is said through the queue too, essential (23 Dec) |
   | "Project saved" | essential; takes back Save's older results |
   | "Project file saved; newer changes remain unsaved." | the same |
   | "Save cancelled" | the same |
@@ -318,7 +318,7 @@ drawn and encoded at 1920 by 1080.
      said again (CORE-08.6, and the correction below).
   4. `saveLogic.ts:219`: Save stopped, the field corrected and Save pressed
      again while the first save is still being made: "Correct the value" still
-     waits to be said (CORE-08.6).
+     waits to be said (mended, the note below).
   5. `exporterLogic.ts:235`: an ended export's unheard "Starting..." and
      "already running" are still said before its result (CORE-08.2).
   6. `announce.ts:147`: a size notice shared by a cancelled export and a failed
@@ -351,7 +351,8 @@ drawn and encoded at 1920 by 1080.
      they are right, and nothing plays one with `play()` (CORE-08.3; `play()`,
      CORE-08.7).
   20. `project.mjs:3693`: the progress journey needs an encoding slow enough for
-     three lines to be said, so a faster machine can fail it (CORE-08.7).
+     three lines to be said, so a faster machine can fail it (being mended on main by a job of its
+     own, branch core-08/export-journey-not-by-chance).
   21. `CORE-08.md:174`: no MP4 played back and no real screen reader is recorded
      (CORE-08.3 for the MP4; the screen reader, CORE-08.7).
   22. `exporterHeard.test.ts:84`: the walk moves an unchanged message's time
@@ -359,7 +360,8 @@ drawn and encoded at 1920 by 1080.
      still unheard (CORE-08.2 in part; CORE-08.7).
   23. `saveAndExportHeard.test.ts:61`: "every state" leaves out a press of Save
      that joins the one being made, then a pause; the busy line and the alert
-     are modelled, not read from the page (CORE-08.7).
+     are modelled, not read from the page (the press, below; the rest,
+     CORE-08.7).
   24. `coverage.json:19`: "the page's one download" overlooked Save's (put right
      here; it leaves CORE-08.3).
   25. `coverage.json:87`: an export's refusal was still called an alert (put
@@ -388,3 +390,7 @@ drawn and encoded at 1920 by 1080.
   says "is now said again", is said again once the first has shown for its 2 s;
   pressed sooner, while the words still show, it is said once. And an export's
   refusal is no alert, as coverage.json still had it.
+- 2026-12-23 — Six of the 30 weighed, each reproduced first (the decision "After
+  a stop, a press of Save that joins the save being made is heard"). Mended: 4,
+  an untrue message by a strict reading of 4.1.3. Not failures, and left as
+  wishes: 1, 2, 3 and 6. For 20, see the mend named there.

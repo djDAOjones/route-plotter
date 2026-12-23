@@ -25,6 +25,44 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — After a stop, a press of Save that joins the save being made is heard
+**Decision:** Save, pressed after a stop while the older save is still being
+made, now takes back the stop's words and says "Saving project...", because
+"Correct the value in the field, then save again." could be said, and stay the
+last heard, after the value had been corrected and that press taken (WCAG 4.1.3,
+AA).
+**Rationale:** Six of Codex's 30 limits were weighed, each reproduced first on
+the real saver, exporter and queue. The bar for a mend here: an A or AA failure,
+or a test that can fail by chance, and small.
+1. `saveLogic.ts:219`, a failure by a strict reading, mended. The press joined
+the save being made and said nothing, as any second press does, and left the
+stop waiting; the save's own result put it right only at its end. The stop is
+cleared, waiting or showing, and the busy line's words are told as a result is,
+so what the save comes to takes their place. A second press with no stop before
+it still says nothing. CORE-08.A24 and A26 stand: a stop is still the last said
+until Save is pressed again. The walks take that press with a pause after it:
+every state Save and the queue can reach is now 20,018 by 253,353 runs, with no
+fault; the same walk of the code before finds 12,474.
+2. `project.mjs:3693`, a test that can fail by chance: being mended on main by a
+job of its own (branch core-08/export-journey-not-by-chance), not here.
+3. `announce.ts:207`, not a failure, left (CORE-08.2, 5 and 6): the message
+waits only while the presses go on, and is said in its turn once they stop (4 s
+in the run of 60 presses); a refused box has the focus and shows its error at
+once. The mend, leaving an unheard refusal where it waits, changes what
+CORE-08.A23 says, "in the later place".
+4. `announce.ts:147`, not a failure, left (CORE-08.2): what is heard is the
+cancelled export's own notice, which CORE-08.A21 keeps, before "Video export
+cancelled", and is said whether or not the second export runs.
+5. `announce.ts:143`, not a failure, left (CORE-08.6): the words are true, still
+showing and being read. Clearing them to say them again would cut them short.
+6. `exporterLogic.ts:300`, not a failure, left (CORE-08.6): late, never lost, as
+the entry below has it. A newer end taking the older back would bound the wait
+and lose a true result.
+Digest rules applied: the app opinion's Level ("an AA failure blocks"); Nielsen
+1; house conventions.
+**Supersedes:** none
+**Deferred:** CORE-08
+
 ## 2026-12-23 — CORE-08 — What the records said of how late and how often an export is heard is put right
 **Decision:** Codex's 30 named limits on stage 3 are recorded one by one, and
 three statements of the records are put right, the first being that a message is

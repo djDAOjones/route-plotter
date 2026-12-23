@@ -274,7 +274,7 @@ expect(walks).toBe(368640);
     [60, 1000, 63000],
     [30, 2000, 6000],
     [60, 2000, 6000],
-  ])('%i videos finished %i ms apart: every end is heard, in order, the last %i ms late', async (count, apart, late) => {
+  ])('%i videos finished %i ms apart: each end is heard, in order, the last %i ms late', async (count, apart, late) => {
     const steps = new Array<readonly Step[]>(count).fill(['start', 'finish']).flat();
     const way: Way = { showing: false, pause: apart, otherFormat: false, talkative: false };
     const walked = await walk(steps, [], way, (step) => (step === 'start' ? 0 : apart));

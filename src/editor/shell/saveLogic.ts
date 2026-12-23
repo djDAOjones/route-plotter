@@ -6,7 +6,7 @@
 //
 // Its claim (one saver made once a session, `createSaver`; `save()` once for each press or Cmd or Ctrl+S):
 // 1. One save at a time: a save asked for while one is under way does nothing at all (nothing read, nothing said, no
-//    telling) and gives `{ kind: 'busy' }`.
+//    telling; but see point 10 for one after a stop) and gives `{ kind: 'busy' }`.
 // 2. The project saved is the one the store holds at the ask (`getState().project`, read before anything waits), so an
 //    edit made while the file is being made is not in it. It is made through `saveProject(project, decode)` and
 //    nothing else, with the decoder handed in.
@@ -49,7 +49,10 @@
 // 10. `stopped()` says that a save asked for did not run, because a field on the page shows a text it refused
 //    (dispatch.ts, point 3): nothing is read, made or marked, and the state does not change. While an older save is
 //    still being made, the stop is the later press, so its words stand and the older save ends unsaid; a press of Save
-//    after it, which joins the one being made (point 1), gives that save its words again.
+//    after it, which joins the one being made (point 1), gives that save its words again: the text has been corrected,
+//    so the stop's words are cleared, waiting or showing, and "Saving project…" is said through the queue, as a result
+//    is, to be taken back by what the save comes to. Without it "Correct the value" could be said after the correction,
+//    and was the last heard of Save until the save ended (Codex round 2 on CORE-08 stage 3).
 import { saveProject as ioSaveProject, type Saved } from '../../adapters/io/save';
 import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
@@ -58,8 +61,8 @@ import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import type { Store } from '../store/store';
 
 /**
- * Every word of Save: the saver says `saved`, `savedNewer`, `cancelled` or `stopped`; the rest are Save's control and
- * notice's (Save.tsx).
+ * Every word of Save: the saver says `saved`, `savedNewer`, `cancelled`, `stopped` and, after a stop, `saving`
+ * (point 10); the rest are Save's control and notice's (Save.tsx).
  */
 export const SAVE_WORDS = Object.freeze({
   /** The button: v3's "Save project". */
@@ -215,8 +218,15 @@ export function createSaver(options: SaverOptions): Saver {
 
   return {
     async save() {
+      const corrected = stoppedSince;
       stoppedSince = false;
-      if (state.saving) return { kind: 'busy' };
+      if (state.saving) {
+        if (corrected) {
+          takeBack(STOP, true);
+          tell(SAVE_WORDS.saving, RESULT);
+        }
+        return { kind: 'busy' };
+      }
       takeBack(STOP, true);
       takeBack(RESULT, true);
       const { project } = store.getState();
