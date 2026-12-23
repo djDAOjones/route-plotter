@@ -7,12 +7,15 @@
 // 1. The picture has the room the rest leaves, and never less than the box's least height: when the words or the
 //    controls take more, the page scrolls. The canvas is placed on its box, not in it, so it never decides its size.
 // 2. Text is sized in rem, wraps anywhere it must and stands in nothing of a fixed height or width, so none is lost at
-//    twice the size (WCAG 1.4.4), at 320 px wide (1.4.10) or with wider spacing (1.4.12). The space round the parts
-//    and between the controls is in px, so larger text does not take the timeline's room twice over; the space inside a
-//    button or the list of speeds, the indent of the summary's list and the gaps between its paragraphs are in rem, and
-//    grow. The timeline's times stand at its two ends only where there is room for the longest a scene may have; with
-//    less, or in a browser that cannot measure that room, the timeline has a row to itself and they stand under it. The
-//    list of speeds is drawn here, not by the browser, whose own cuts its words short in a narrow window.
+//    twice the size (WCAG 1.4.4), at 320 px wide (1.4.10) or with wider spacing (1.4.12). The list of speeds in Firefox
+//    is the one exception known (below). The space round the parts and between the controls is in px, so larger text
+//    does not take the timeline's room twice over; the space inside a button or the list of speeds, the indent of the
+//    summary's list and the gaps between its paragraphs are in rem, and grow. The timeline's times stand at its two
+//    ends only where there is room for the longest a scene may have; with less, or in a browser that cannot measure
+//    that room, the timeline has a row to itself and they stand under it. The list of speeds is drawn here, not by the
+//    browser, whose own cuts its words short in a narrow window; so drawn, they wrap in Chromium. Firefox's own style
+//    sheet forces no wrap, so there, at 320 px wide with text at 200%, the longest words are still cut, as they are in
+//    the browser's own list. Safari is untried.
 // 3. Text is at 7:1 or more, and a control's edge, thumb or track at 3:1 or more, on the surface behind it. Contrasts,
 //    by WCAG's sum: #161616 on white 18.1, on #f4f4f4 16.5; white on #003a65 11.7; #767676 on white 4.5, on #f4f4f4
 //    4.1; the focus ring #0f62fe on white 5.0, on #f4f4f4 4.5.
