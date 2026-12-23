@@ -920,3 +920,27 @@ first pays wish CORE-04.11, retired with it.
 **Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-15 — CORE-12 — The owner accepts CORE-12.A59 to A87, DEF-102.A1 to A3
+**Decision:** CORE-12.A59 to A87 (stage 5a's stop panel) and DEF-102.A1 to A3
+stand as written, reviewed by the owner: A78 and A79, the two departures from
+the design, and A86 accepted one by one, the other 29 together; no wish and no
+change follow.
+**Rationale:** Drive 10 asked by question card at about 06:01 UTC on 15 Dec
+2026, while stage 5a's landing ran; the owner answered by about 09:55 UTC,
+recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-15.md`. On
+CORE-12.A78 (Marker angle shows while "Marker turns" is "With the route"):
+"Accept (Recommended)". On CORE-12.A79 ("Your own picture" listed only while
+held): "Accept (Recommended)". On CORE-12.A86 (a swatch's 8 px scroll margin,
+reaching the scene and route panels' swatches): "Accept (Recommended)". On the
+other 29 (CORE-12.A59 to A77, A80 to A85 and A87; DEF-102.A1 to A3): "Accept all
+(Recommended)". Written by sub-chat 292 with Codex round 1's fix to stage 5a,
+the next record change, as the review asked.
+**Reviewed:** CORE-12.A59, CORE-12.A60, CORE-12.A61, CORE-12.A62, CORE-12.A63,
+CORE-12.A64, CORE-12.A65, CORE-12.A66, CORE-12.A67, CORE-12.A68, CORE-12.A69,
+CORE-12.A70, CORE-12.A71, CORE-12.A72, CORE-12.A73, CORE-12.A74, CORE-12.A75,
+CORE-12.A76, CORE-12.A77, CORE-12.A78, CORE-12.A79, CORE-12.A80, CORE-12.A81,
+CORE-12.A82, CORE-12.A83, CORE-12.A84, CORE-12.A85, CORE-12.A86, CORE-12.A87,
+DEF-102.A1, DEF-102.A2, DEF-102.A3
+**Supersedes:** none
+**Deferred:** none

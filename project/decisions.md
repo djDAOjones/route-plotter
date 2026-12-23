@@ -25,6 +25,38 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — The owner reviews CORE-07.A22, CORE-08.A27 and A28, and keeps CORE-08.A21 to A24 and A26 with the true delay
+**Decision:** CORE-07.A22, CORE-08.A27 and CORE-08.A28 stand as built, and
+CORE-08.A21 to A24 and A26 stay as accepted now that the delay is told truly,
+with no fixed worst case; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 4"
+on 23 Dec 2026, word for word. To the first clause of CORE-07.A22, by 09:43 UTC
+(whether pressing a route already chosen and open closes it): "Yes, a second
+press closes it (Recommended)" (not chosen: "No, keep it as accepted"). To the
+rest of it, by 09:45 UTC (a stop chosen when its route's row is pressed):
+"Accept as built (Recommended)"; the card said: "Changes what you accepted on 22
+Dec. Pressing a route chooses that route, and your 'a second press closes it'
+can always be reached." (not chosen: "Keep the stop chosen"). So all of A22 is
+reviewed. To CORE-08.A27 and A28, by 09:45 UTC: "Accept both (Recommended)"; the
+card said: "Both stay as built and are recorded as reviewed by you. Each has a
+written way to undo it." (not chosen: "Change the wording"; "Step through
+them").
+The delay, by 09:45 UTC: "Keep as accepted (Recommended)"; the card said: "Your
+acceptance stands with the true figures, and the records say so. Nobody is
+likely to finish dozens of exports seconds apart." (not chosen: "Set a limit on
+the delay"). It told him that the "22 in the worst case" he had accepted on was
+wrong and that there is no fixed worst case: the last of thirty videos a second
+apart is heard 33 s late, 93 s if each also gives a size notice, and 64 s even
+at two seconds apart. Those are the figures of the entry below on how late an
+export is heard, run on the real exporter and queue.
+The first card also said that "a quick double-click on a closed route would open
+it and shut it again, unless the fix guards against that". Nothing does: wish
+CORE-07.37.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
+**Deferred:** CORE-07
+
 ## 2026-12-23 — CORE-08 — After a stop, a press of Save that joins the save being made is heard
 **Decision:** Save, pressed after a stop while the older save is still being
 made, now takes back the stop's words and says "Saving project...", because
@@ -82,7 +114,8 @@ for each ahead of it, and every video finished and not yet said is ahead of it
 under its own name. Codex's case, 30 exports each finished as it started, a
 second apart, is heard 33 s late, reproduced on the real exporter and queue;
 60 are 63 s late. At one a second each adds 1 s, at 1.5 s apart each adds half a
-second, and at 2 s apart or slower these add up to nothing (the last 6 s late).
+second, and at 2 s apart or slower videos with no size notice add nothing (the
+last 6 s late).
 Two finished in one second share a name and are said once. A test of
 `exporterHeard.test.ts` holds these figures, and that every end is heard, in
 order. That is of videos finished with nothing else to say, and it would take
@@ -2326,27 +2359,3 @@ opacity is held 0 to 1 and moved in whole percents — undo: reword or rescale
 in `LabelSection.tsx`
 **Supersedes:** none
 **Deferred:** CORE-12
-
-## 2026-12-15 — CORE-12 — The owner accepts CORE-12.A59 to A87, DEF-102.A1 to A3
-**Decision:** CORE-12.A59 to A87 (stage 5a's stop panel) and DEF-102.A1 to A3
-stand as written, reviewed by the owner: A78 and A79, the two departures from
-the design, and A86 accepted one by one, the other 29 together; no wish and no
-change follow.
-**Rationale:** Drive 10 asked by question card at about 06:01 UTC on 15 Dec
-2026, while stage 5a's landing ran; the owner answered by about 09:55 UTC,
-recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-15.md`. On
-CORE-12.A78 (Marker angle shows while "Marker turns" is "With the route"):
-"Accept (Recommended)". On CORE-12.A79 ("Your own picture" listed only while
-held): "Accept (Recommended)". On CORE-12.A86 (a swatch's 8 px scroll margin,
-reaching the scene and route panels' swatches): "Accept (Recommended)". On the
-other 29 (CORE-12.A59 to A77, A80 to A85 and A87; DEF-102.A1 to A3): "Accept all
-(Recommended)". Written by sub-chat 292 with Codex round 1's fix to stage 5a,
-the next record change, as the review asked.
-**Reviewed:** CORE-12.A59, CORE-12.A60, CORE-12.A61, CORE-12.A62, CORE-12.A63,
-CORE-12.A64, CORE-12.A65, CORE-12.A66, CORE-12.A67, CORE-12.A68, CORE-12.A69,
-CORE-12.A70, CORE-12.A71, CORE-12.A72, CORE-12.A73, CORE-12.A74, CORE-12.A75,
-CORE-12.A76, CORE-12.A77, CORE-12.A78, CORE-12.A79, CORE-12.A80, CORE-12.A81,
-CORE-12.A82, CORE-12.A83, CORE-12.A84, CORE-12.A85, CORE-12.A86, CORE-12.A87,
-DEF-102.A1, DEF-102.A2, DEF-102.A3
-**Supersedes:** none
-**Deferred:** none

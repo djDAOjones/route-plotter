@@ -389,16 +389,19 @@ drawn and encoded at 1920 by 1080.
   the landing's message: there is no fixed bound, and with videos finished
   faster than one every 2 s the wait grows by 2 s less the time between them for
   each: 33 s after 30 a second apart, 63 s after 60; at 2 s apart or slower it
-  does not grow (6 s in the same test). Every end is still said, in order
-  (`exporterHeard.test.ts`). Notices of different odd sizes add up in the same
-  way, a cancelled export's too (35 s late after 30 a second apart), and with
-  finished videos until they are 4 s apart. The owner accepted CORE-08.A21 to
-  A24 and A26 on a card that said "up to about 16 seconds late, or 22 in the
-  worst case"; the truth is no fixed bound when results arrive under two seconds
-  apart, so he should look at those five again. A repeated refusal, which the
-  note of 22 December says "is now said again", is said again once the first has
-  shown for its 2 s; pressed sooner, while the words still show, it is said
-  once. And an export's refusal is no alert, as coverage.json still had it.
+  does not grow (6 s in the same test), but only for videos with no size notice.
+  Every end is still said, in order (`exporterHeard.test.ts`). Notices of
+  different odd sizes add up as well: 30 finished videos with one each are 93 s
+  late a second apart and 64 s at 2 s apart, and stop adding up only at 4 s
+  apart; 30 cancelled ones are 35 s late a second apart. The owner accepted
+  CORE-08.A21 to A24 and A26 on a card that said "up to about 16 seconds late,
+  or 22 in the worst case"; he looked at them again on 23 December 2026, by
+  09:45 UTC, with the true figures and no fixed worst case, and kept them: "Keep
+  as accepted (Recommended)" (the decision "The owner reviews CORE-07.A22,
+  CORE-08.A27 and A28 ..."). A repeated refusal, which the note of 22 December
+  says "is now said again", is said again once the first has shown for its 2 s;
+  pressed sooner, while the words still show, it is said once. And an export's
+  refusal is no alert, as coverage.json still had it.
 - 2026-12-23 — Six of the 30 weighed, each reproduced first (the decision "After
   a stop, a press of Save that joins the save being made is heard"). Mended: 4,
   an untrue message by a strict reading of 4.1.3. Not failures, and left as
@@ -477,6 +480,8 @@ drawn and encoded at 1920 by 1080.
 - 2026-12-23 — The review of "Export video stops beside a refused text" found
   the code sound and three lines of the records false; each is put right where
   it stood: what is left of Codex's limit 10, when a result is heard late, and a
-  count of walks (144,864). Two things it found are left: a first pointer press
-  that is lost (wish CORE-08.21), and that the owner should look again at what
-  he accepted on "22 in the worst case" (above).
+  count of walks (144,864). It also found a first pointer press that is lost
+  (wish CORE-08.21), and that the owner had accepted five assumptions on "22 in
+  the worst case", which he has since looked at again (above).
+- 2026-12-23 — The owner reviewed CORE-08.A27 and A28 by card, by 09:45 UTC:
+  "Accept both (Recommended)".
