@@ -97,10 +97,10 @@ const HTML_SAYS = {
   title: 'Route animation',
   titleHelp: 'Shown on the page’s browser tab and read out as its name. Left blank, it is Route animation.',
   languageHelp: 'Tells screen readers how to say them. The page’s own words stay in English.',
-  sharing: 'The HTML file holds your routes, timings and labels, including lines and markers you have hidden and labels '
-    + 'that are never reached, and your whole background picture, with any details stored inside it, such as where a '
-    + 'photo was taken and on which camera. Left out: labels set to Off, and the background picture when Show image '
-    + 'is off. Nothing is uploaded: this leaves your browser only if you share the file.',
+  sharing: 'The HTML file holds your routes, timings and labels, including lines and markers you have hidden and '
+    + 'labels that are never reached, and your whole background picture, with any details stored inside it, such as '
+    + 'where a photo was taken and on which camera. Left out: labels set to Off, and the background picture when '
+    + 'Show image is off. Nothing is uploaded: this leaves your browser only if you share the file.',
   started: 'Starting HTML export',
   making: 'Exporting HTML…',
   running: 'An HTML export is already running.',
@@ -109,10 +109,12 @@ const HTML_SAYS = {
   // What the status region says of a refusal: its title, then its words.
   refused: (words) => `HTML not exported. ${words}`,
   stopped: 'HTML not exported. Correct the value in the field, then export again.',
-  // Two refusals, each in its two parts: what is wrong (3.3.1) and what to do (3.3.3).
+  // Three refusals, each in its two parts: what is wrong (3.3.1) and what to do (3.3.3).
   nothing: ['There is nothing to export yet.', 'Add at least two points to a route, or open a project, then export.'],
   noPlayer: ['The part that plays the page could not be loaded.', 'Check your connection, then export again. If it '
     + 'fails again, save your project and reload Route Plotter.'],
+  otherPlayer: ['The part that plays the page comes from another version of Route Plotter.',
+    'Save your project, reload Route Plotter, then export again.'],
 };
 const HTML_LANGUAGES = ['English', 'Bangla', 'Chinese', 'Cornish', 'Dutch', 'French', 'German', 'Greek', 'Gujarati',
   'Hindi', 'Irish', 'Italian', 'Japanese', 'Latin', 'Manx', 'Polish', 'Portuguese', 'Punjabi', 'Romanian', 'Scots',
@@ -2290,7 +2292,8 @@ const exportHtmlTree = ({ language = 'English', ending = [] } = {}) => [
 // CORE-08 stage 3: `video`, exportVideoTree's options for Export video after the section "Video export" (at rest unless
 // given: MP4 picked, nothing running, no ending shown).
 // CORE-10 stage 4: `html`, exportHtmlTree's options for Export HTML, last (at rest unless given).
-const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? [] : [EVERY_STOP, everyStopTokens()], pictured = false, video = {}, html = {}) => [
+const sceneColumn = (fixed = false, route = { none: true },
+  stop = route.none ? [] : [EVERY_STOP, everyStopTokens()], pictured = false, video = {}, html = {}) => [
   '  - region "Settings":',
   '    - heading "Settings" [level=2]',
   ...routeTree(route).map((l) => `    ${l}`),
@@ -2345,7 +2348,8 @@ const sceneColumn = (fixed = false, route = { none: true }, stop = route.none ? 
 // unless `stop` names the stop chosen ([heading, tokens]).
 // CORE-08 stage 3: then the region "Export" with the format selected (`format`, MP4 at first; exportVideoTree).
 // CORE-10 stage 4: then its region "HTML page" with the language selected (`language`; exportHtmlTree).
-const sceneStated = (fixed, indent, route = null, stop = route ? [EVERY_STOP, everyStopTokens()] : null, format = 'MP4', language = 'English') => [
+const sceneStated = (fixed, indent, route = null,
+  stop = route ? [EVERY_STOP, everyStopTokens()] : null, format = 'MP4', language = 'English') => [
   '- region "Settings":',
   ...(route ? routeStated(route).map((l) => `  ${l}`) : []),
   ...(stop ? stopStated(stopTree(...stop)).map((l) => `  ${l}`) : []),
@@ -4260,7 +4264,9 @@ const playerNotHeld = async (held) => {
   return kept === 1 && limits === 1 ? null
     : `the player was not held: ${kept} request(s) kept and ${limits} limit(s) held, not one of each`;
 };
-const htmlOutcomeIs = (page, words, ms = 8000) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [HTML_OUTCOME, words], { timeout: ms }).then(() => true, () => false);
+const htmlOutcomeIs = (page, words, ms = 8000) =>
+  page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [HTML_OUTCOME, words],
+  { timeout: ms }).then(() => true, () => false);
 // A language picked by the keyboard, by its first letter, which a closed select takes itself on every system: focus is
 // taken off the list first and given back, as pickFormat does.
 const pickLanguage = async (page, letter, tag) => {
@@ -4270,14 +4276,17 @@ const pickLanguage = async (page, letter, tag) => {
   return (await page.locator(HTML_LANGUAGE).inputValue()) === tag && focusOn(page, HTML_LANGUAGE);
 };
 // What an exported page holds, read from its bytes: its title and the language that is marked with, the page's own
-// language, the scene in its data, and whether the player's script is in it.
+// language, the scene in its data, and whether the player's script is in it and is one that reads that data: the mark
+// for the data's shape (playerText.ts point 5), which the data carries, is in the script too.
 const pageMade = async (download) => {
   const html = (await downloadBytes(download)).toString('utf8');
   const [, titleLang = null, title = null] = /<title(?: lang="([^"]*)")?>([^<]*)<\/title>/.exec(html) ?? [];
-  const data = /<script type="application\/json" id="player-data">([^<]*)<\/script>/.exec(html);
+  const block = /<script type="application\/json" id="player-data">([^<]*)<\/script>/.exec(html);
+  const data = block ? JSON.parse(block[1]) : null, rest = block ? html.replace(block[0], '') : html;
   return {
-    title, titleLang, lang: /<html lang="([^"]*)">/.exec(html)?.[1] ?? null,
-    scene: data ? JSON.parse(data[1]).scene : null, player: html.includes('RoutePlotterPlayer.start()') && /RoutePlotterPlayer\s*=/.test(html),
+    title, titleLang, lang: /<html lang="([^"]*)">/.exec(html)?.[1] ?? null, scene: data?.scene ?? null,
+    player: rest.includes('RoutePlotterPlayer.start()') && /RoutePlotterPlayer\s*=/.test(rest)
+      && typeof data?.shape === 'string' && rest.includes(data.shape),
   };
 };
 // The three states of Export HTML's news (`html`, exportHtmlTree's `ending`), each the shell with, but for the refusal,
@@ -4330,7 +4339,8 @@ const exportHtmlState = ({ name, opened, press, ending, content, functions }) =>
     },
   ],
   keeps: {
-    content: [HTML_TITLE, `${HTML_TITLE}-helper-text`, HTML_LANGUAGE, HTML_SHARING, EXPORT_HTML, ...content, ...panelContent(false)],
+    content: [HTML_TITLE, `${HTML_TITLE}-helper-text`, HTML_LANGUAGE, HTML_SHARING, EXPORT_HTML, ...content,
+      ...panelContent(false)],
     functions,
   },
 });
@@ -4523,7 +4533,8 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the twenty-five controls at 320 px with the notice showing, none outside the window or covered in any part',
+            name: 'walk the twenty-five controls at 320 px with the notice showing, none outside the window or covered '
+              + 'in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -5599,8 +5610,8 @@ const PROJECT = {
       // point at the document's start, as project-open's does. How it is held steady: after its first frame, by
       // exportHeld, whose `edited` is never called, so it runs until "Cancel" on any machine and draws nothing more.
       // Left to run (until CORE-10 stage 4), its frames kept the page's every answer to the test waiting: with colours
-      // forced, the walk of 40 Tabs alone took over 20 s of the test's 60 on a busy machine. One frame of 30,000 is 0 %; the snapshot
-      // pins the progress bar's name by its form (a regular expression), so it does not turn on that.
+      // forced, the walk of 40 Tabs alone took over 20 s of the test's 60 on a busy machine. One frame of 30,000 is
+      // 0 %; the snapshot pins the progress bar's name by its form (a regular expression), so it does not turn on that.
       name: 'export-running',
       path: '/',
       setAside: PREVIEW_ASIDE,
@@ -5810,9 +5821,11 @@ const PROJECT = {
         const held = await playerHeld(page);
         await page.reload();
         await settled({ page });
-        if (!(await openForExport(page, { width: 1920, height: 1080 }))) throw new Error('the golden for export did not open');
+        if (!(await openForExport(page, { width: 1920, height: 1080 })))
+          throw new Error('the golden for export did not open');
         await page.locator(EXPORT_HTML).click();
-        if (!(await htmlOutcomeIs(page, HTML_SAYS.making))) throw new Error(`no line under "Export HTML" read "${HTML_SAYS.making}"`);
+        if (!(await htmlOutcomeIs(page, HTML_SAYS.making)))
+          throw new Error(`no line under "Export HTML" read "${HTML_SAYS.making}"`);
         const not = await playerNotHeld(held);
         if (not) throw new Error(not);
       },
@@ -5836,7 +5849,8 @@ const PROJECT = {
         await htmlRefusal(page).waitFor({ timeout: 5000 });
       },
       ending: ['- img "Error"', `- text: ${HTML_SAYS.refusedTitle} ${HTML_SAYS.nothing.join(' ')}`, '- button "Close"'],
-      content: [`${HTML_NOTICE} .cds--inline-notification__title`, `${HTML_NOTICE} .cds--inline-notification__subtitle`],
+      content: [`${HTML_NOTICE} .cds--inline-notification__title`,
+        `${HTML_NOTICE} .cds--inline-notification__subtitle`],
       functions: [
         { name: 'Close takes the refusal away and puts focus on "Export HTML"', run: async ({ page }) => {
           await htmlRefusal(page).getByRole('button', { name: 'Close' }).click();
@@ -5849,13 +5863,16 @@ const PROJECT = {
       name: 'export-html-done',
       opened: true,
       press: async (page) => {
-        if (!(await openForExport(page, { width: 1920, height: 1080 }))) throw new Error('the golden for export did not open');
+        if (!(await openForExport(page, { width: 1920, height: 1080 })))
+          throw new Error('the golden for export did not open');
         const downloads = countDownloads(page);
         await page.locator(EXPORT_HTML).click();
         const got = await downloadArrives(downloads, 8000);
-        if (!got || !(await htmlOutcomeIs(page, HTML_SAYS.done(got.suggestedFilename())))) throw new Error('no page was downloaded and its line shown');
+        if (!got || !(await htmlOutcomeIs(page, HTML_SAYS.done(got.suggestedFilename()))))
+          throw new Error('no page was downloaded and its line shown');
       },
-      ending: [`- paragraph: ${JSON.stringify('/HTML export complete: route-animation-[-\\dT]+\\.html downloaded\\./')}`],
+      ending: [`- paragraph: ${JSON.stringify('/HTML export complete: route-animation-[-\\dT]+\\.html '
+        + 'downloaded\\./')}`],
       content: [HTML_OUTCOME],
       functions: [
         { name: 'another press makes another page', run: async ({ page }) => {
@@ -6335,20 +6352,23 @@ const PROJECT = {
               }
               return null;
             }, CONTROLS);
-            const html = exportId.startsWith('export-html'), presses = ['export-video', 'export-html'].includes(exportId);
+            const html = exportId.startsWith('export-html'),
+              presses = ['export-video', 'export-html'].includes(exportId);
             const reads = async () => {
               await twoFrames(page);
               return page.evaluate(([values, notice, run]) => JSON.stringify([
                 ...values.map((v) => document.querySelector(v)?.value), document.querySelectorAll(notice).length,
                 document.querySelectorAll(run).length]),
-              html ? [[HTML_TITLE, HTML_LANGUAGE], HTML_NOTICE, HTML_OUTCOME] : [[FORMAT], EXPORT_NOTICE, EXPORT_RUNNING]);
+              html ? [[HTML_TITLE, HTML_LANGUAGE], HTML_NOTICE, HTML_OUTCOME]
+                : [[FORMAT], EXPORT_NOTICE, EXPORT_RUNNING]);
             };
             const before = await reads();
             if (!off) bad.push('no clear point beside it to move a press off to');
             else {
               await pointer.down(x, y);
               if ((await reads()) !== before) bad.push('acted on the down-event');
-              if (!presses && !(await focusOn(page, `#${exportId}`))) bad.push('the down did not reach it (focus not on it)');
+              if (!presses && !(await focusOn(page, `#${exportId}`)))
+                bad.push('the down did not reach it (focus not on it)');
               await pointer.move(off.x, off.y);
               await pointer.up();
               await page.waitForTimeout(400);
@@ -6358,10 +6378,14 @@ const PROJECT = {
               await page.waitForTimeout(400);
               if (!presses) await page.keyboard.press('Escape');
               const want = JSON.stringify([...(html ? [HTML_SAYS.title, 'en'] : ['mp4']), presses ? 1 : 0, 0]);
-              if ((await reads()) !== want) bad.push(`a whole press read ${await reads()} (its fields, refusals, exports running or done), not ${want}`);
+              if ((await reads()) !== want)
+                bad.push(`a whole press read ${await reads()} (its fields, refusals, exports running or done), `
+                  + `not ${want}`);
             }
             if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
-            else done.push(`${name} (${presses ? 'nothing to play: the refusal shown on the up, nothing started' : `reached by the down, nothing changed by any press${exportId === 'export-html-title' ? '' : '; its list the browser\'s own'}`})`);
+            else done.push(`${name} (${presses ? 'nothing to play: the refusal shown on the up, nothing '
+              + 'started' : `reached by the down, nothing changed by any `
+              + `press${exportId === 'export-html-title' ? '' : '; its list the browser\'s own'}`})`);
             continue;
           }
           // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
@@ -6883,12 +6907,15 @@ const PROJECT = {
         await open('shell');
         // CORE-08 stage 3: and Export video's select "Format", by its id.
         // CORE-10 stage 4: and Export HTML's title box and list of languages, by theirs.
-        const rest = await shownFields(page).evaluateAll((all, [t, r, panel]) => all.map((e) => (e.matches(t) ? 'timeline' : e.matches(r) ? 'routes' : panel.includes(e.id) ? e.id : 'other')), [TIMELINE, ROUTE_LIST, [...PANEL_AT_REST, 'export-format', 'export-html-title', 'export-html-language']]);
+        const rest = await shownFields(page).evaluateAll((all, [t, r, panel]) => all.map((e) => (e.matches(t)
+          ? 'timeline' : e.matches(r) ? 'routes' : panel.includes(e.id) ? e.id : 'other')),
+        [TIMELINE, ROUTE_LIST, [...PANEL_AT_REST, 'export-format', 'export-html-title', 'export-html-language']]);
         await helpButton(page).click();
         await helpDialog(page).waitFor();
         const inHelp = await helpDialog(page).locator(FIELDS).filter({ visible: true }).evaluateAll((all, s) => all.map((e) => e.matches(s)), SWITCH);
         const fields = rest.length + inHelp.length;
-        const onlySwitch = [...rest].sort().join() === ['routes', 'timeline', ...PANEL_AT_REST, 'export-format', 'export-html-title', 'export-html-language'].sort().join() && inHelp.length === 1 && inHelp[0];
+        const onlySwitch = [...rest].sort().join() === ['routes', 'timeline', ...PANEL_AT_REST, 'export-format',
+          'export-html-title', 'export-html-language'].sort().join() && inHelp.length === 1 && inHelp[0];
         // CORE-12: the route list's help, the line under it, visible and tied to it by aria-describedby.
         const routeHelp = await page.locator(ROUTE_LIST).evaluate((e) => {
           const id = e.getAttribute('aria-describedby'), el = id ? document.getElementById(id) : null;
@@ -6925,7 +6952,8 @@ const PROJECT = {
         const htmlHelp = {};
         for (const id of [HTML_TITLE, HTML_LANGUAGE]) {
           htmlHelp[id] = await page.locator(id).evaluate((e) => {
-            const seen = (el) => { const r = el?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1 ? (el.textContent ?? '').trim() : ''; };
+            const seen = (el) => { const r = el?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1
+              ? (el.textContent ?? '').trim() : ''; };
             const tied = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((i) => document.getElementById(i));
             return [seen(e.labels?.[0]), tied.map(seen).filter(Boolean).join(' ')];
           });
@@ -6984,10 +7012,19 @@ const PROJECT = {
         const errorWhere = inDescription.has(true) ? (inDescription.has(false) ? 'for some refusals also in the field\'s accessible description and for others not' : 'also in the field\'s accessible description, named by its aria-describedby (the owner\'s answer to FINDING-270; panel-field-error-announced requires it and hears them said)') : 'not in the field\'s accessible description (the field has no aria-describedby), so read only where aria-errormessage is read';
         const fieldProblems = [
           renameHelp !== RENAME_HELP && `the rename field's help reads ${JSON.stringify(renameHelp)}, not ${JSON.stringify(RENAME_HELP)}, visible and tied to it by aria-describedby`,
-          !onlySwitch && `${fields} field(s), at rest ${rest.join(', ')}; the shell has fifteen, the route list, the timeline, the scene panel's nine, Export video's select "Format", Export HTML's title box and list of languages and the switch in Help: write the check that reaches each other one's help`,
+          !onlySwitch
+            && `${fields} field(s), at rest ${rest.join(', ')}; the shell has fifteen, the route list, the timeline, `
+            + `the scene panel's nine, Export video's select "Format", Export HTML's title box and list of languages `
+            + `and the switch in Help: write the check that reaches each other one's help`,
           JSON.stringify(formatHelp) !== JSON.stringify({ label: 'Format', choices: ['MP4', 'WebM'] }) && `the select "Format" reads ${JSON.stringify(formatHelp)}, not its visible label "Format" offering MP4 and WebM`,
-          JSON.stringify(htmlHelp) !== JSON.stringify({ [HTML_TITLE]: ['Page title', HTML_SAYS.titleHelp], [HTML_LANGUAGE]: ['Language of title and labels', HTML_SAYS.languageHelp] }) && `Export HTML's two fields read ${JSON.stringify(htmlHelp)}, not each its visible label and the help under it, visible and tied to it by aria-describedby`,
-          JSON.stringify(languages) !== JSON.stringify(HTML_LANGUAGES) && `the list of languages offers ${languages.join(', ')}, not ${HTML_LANGUAGES.join(', ')}`,
+          JSON.stringify(htmlHelp) !== JSON.stringify({
+            [HTML_TITLE]: ['Page title', HTML_SAYS.titleHelp],
+            [HTML_LANGUAGE]: ['Language of title and labels', HTML_SAYS.languageHelp],
+          })
+            && `Export HTML's two fields read ${JSON.stringify(htmlHelp)}, not each its visible label and the help `
+            + `under it, visible and tied to it by aria-describedby`,
+          JSON.stringify(languages) !== JSON.stringify(HTML_LANGUAGES)
+            && `the list of languages offers ${languages.join(', ')}, not ${HTML_LANGUAGES.join(', ')}`,
           routeHelp !== ROUTE_HELP && `the route list's help reads ${JSON.stringify(routeHelp)}, not ${JSON.stringify(ROUTE_HELP)}, visible and tied to it by aria-describedby`,
           !helpText && 'the switch has no visible help tied to it by aria-describedby',
           !playOff && 'Play is not disabled with nothing to play',
@@ -6996,7 +7033,32 @@ const PROJECT = {
           (timeline.label !== 'Timeline' || timeline.ends.join(' ') !== '0:00 0:02') && `the timeline's visible label and times read ${JSON.stringify(timeline)}, not "Timeline" with 0:00 and 0:02`,
           ...panelProblems,
         ].filter(Boolean);
-        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ') : `the shell's fifteen fields have their help: Export HTML's "Page title" and "Language of title and labels", each its visible label and the help under it, visible and tied to it by aria-describedby: ${JSON.stringify(HTML_SAYS.titleHelp)} and ${JSON.stringify(HTML_SAYS.languageHelp)}; Export video's select "Format", asking for no text, its visible label tied to it, offering ${formatHelp.choices.join(' and ')}; the route list "Routes", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no text, has its visible label "Timeline" tied to it and the two times at its ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show image", its help under it, visible and tied to it by aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and its own two visible end words, one each side of its track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`).join('; ')}); the choice "Scene length", its visible label tied to it, offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its visible label tied to it and carrying its unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the field, the field is marked aria-invalid and the words are tied to it by aria-errormessage (Carbon's) and read as its error message, the typed text and focus kept; the words are ${errorWhere}; the error clears on Escape, which gives the held value back, and as soon as the text is typed over`);
+        record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ')
+          : `the shell's fifteen fields have their help: Export HTML's "Page title" and "Language of title and `
+          + `labels", each its visible label and the help under it, visible and tied to it by `
+          + `aria-describedby: ${JSON.stringify(HTML_SAYS.titleHelp)} `
+          + `and ${JSON.stringify(HTML_SAYS.languageHelp)}; `
+          + `Export video's select "Format", asking for no text, its visible label tied to it, `
+          + `offering ${formatHelp.choices.join(' and ')}; the route list "Routes", its help under it, visible and `
+          + `tied to it by aria-describedby: ${JSON.stringify(routeHelp)}; the switch "Single-key shortcuts" in Help, `
+          + `its help under it, tied to it and read with it: ${JSON.stringify(helpText)}; the timeline, asking for no `
+          + `text, has its visible label "Timeline" tied to it and the two times at its `
+          + `ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is `
+          + `described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, `
+          + `opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene `
+          + `panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show `
+          + `image", its help under it, visible and tied to it by `
+          + `aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and `
+          + `its own two visible end words, one each side of its `
+          + `track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`)
+          .join('; ')}); the choice "Scene length", its visible label tied to it, `
+          + `offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its `
+          + `visible label tied to it and carrying its `
+          + `unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number `
+          + `field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the `
+          + `field, the field is marked aria-invalid and the words are tied to it by aria-errormessage (Carbon's) and `
+          + `read as its error message, the typed text and focus kept; the words are ${errorWhere}; the error clears `
+          + `on Escape, which gives the held value back, and as soon as the text is typed over`);
         // CORE-09 stage 3 (sub-chat 275, group 5): the fields entered above were steps, so autosave kept this load's
         // session, and the shell opened next would offer it and say so. The shell this row reads is a first visit's,
         // with no saved session (noSavedSessions); the found message's hold is the announcer's rule, not checked here.
@@ -7126,7 +7188,15 @@ const PROJECT = {
         const settings = atRest + await helpDialog(page).locator(FIELDS).filter({ visible: true }).count();
         // CORE-08 stage 3: and Export video's select "Format" (#export-format).
         // CORE-10 stage 4: and Export HTML's title box and list of languages.
-        if (settings !== 15 || JSON.stringify(settingsAtRest) !== JSON.stringify(['route-list', 'timeline', ...PANEL_AT_REST, 'export-format', 'export-html-title', 'export-html-language']) || (await page.locator(ROUTE_LIST).count()) !== 1) context.push(`${settings} setting(s), at rest ${settingsAtRest.map((id) => `#${id}`).join(', ')}; the shell has fifteen, the route list, the timeline, the scene panel's nine (${PANEL_AT_REST.map((id) => `#${id}`).join(', ')}), Export video's select "Format", Export HTML's title box and list of languages and the switch in Help: write the check for any other`);
+        if (settings !== 15
+          || JSON.stringify(settingsAtRest) !== JSON.stringify(
+          ['route-list', 'timeline', ...PANEL_AT_REST, 'export-format', 'export-html-title', 'export-html-language'])
+          || (await page.locator(ROUTE_LIST).count()) !== 1)
+          context.push(`${settings} setting(s), at rest ${settingsAtRest.map((id) => `#${id}`).join(', ')}; the `
+            + `shell has fifteen, the route list, the timeline, the scene panel's nine `
+            + `(${PANEL_AT_REST.map((id) => `#${id}`).join(', ')}), `
+            + `Export video's select "Format", Export HTML's title box and list of languages and the switch in Help: `
+            + `write the check for any other`);
         await singleKeys(page).focus();
         for (const want of ['false', 'true']) {
           await page.keyboard.press('Space');
@@ -7231,7 +7301,8 @@ const PROJECT = {
         // CORE-10 stage 4: Export HTML's two, by the keyboard: a title typed over its own, with "?", which outside a
         // field opens Help, and Enter, which submits nothing; and Welsh picked by its letter, then English again.
         for (const [id, label, keys, want] of [[HTML_TITLE, 'Page title', null, 'Why walk?'],
-          [HTML_LANGUAGE, 'Language of title and labels', 'w', 'cy'], [HTML_LANGUAGE, 'Language of title and labels', 'e', 'en']]) {
+          [HTML_LANGUAGE, 'Language of title and labels', 'w', 'cy'],
+            [HTML_LANGUAGE, 'Language of title and labels', 'e', 'en']]) {
           await page.locator(id).evaluate((e) => e.blur());
           await page.locator(id).focus();
           if (keys) await page.keyboard.press(keys);
@@ -7241,11 +7312,32 @@ const PROJECT = {
             await page.keyboard.press('Enter');
           }
           await twoFrames(page);
-          const lost = [page.url() !== start && 'changed the page', page.context().pages().length !== pages && 'opened a window', (await helpDialog(page).isVisible()) && 'opened Help', !(await focusOn(page, id)) && 'moved focus'].filter(Boolean);
+          const lost = [page.url() !== start && 'changed the page',
+            page.context().pages().length !== pages && 'opened a window',
+            (await helpDialog(page).isVisible()) && 'opened Help',
+            !(await focusOn(page, id)) && 'moved focus'].filter(Boolean);
           if (lost.length) context.push(`${want} in "${label}" ${lost.join(', ')}`);
-          if ((await page.locator(id).inputValue()) !== want) context.push(`the keyboard on "${label}" left it at ${JSON.stringify(await page.locator(id).inputValue())}, not ${JSON.stringify(want)}`);
+          if ((await page.locator(id).inputValue()) !== want)
+            context.push(`the keyboard on "${label}" left it at `
+              + `${JSON.stringify(await page.locator(id).inputValue())}, not ${JSON.stringify(want)}`);
         }
-        record('3.2.2', !context.length, context.length ? context.join('; ') : `the shell's fifteen settings change no context: Export HTML's "Page title", a title with a question mark typed over it and Enter pressed, and "Language of title and labels", set to Welsh and back to English by their letters (same page, no new window, Help shut, focus kept on each); the route list, whose ArrowDown, Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, Help still open, focus still on the switch); and the scene panel's nine, with the Fixed length field its choice shows, each changed by the keyboard with the same page, no new window, Help shut and focus kept on the control: the switch "Show image" turned off and on by Space; the sliders "Tint", "Zoom", "Hold at start", "Hold at end" and "Frames a second" moved one step by ArrowRight and back by ArrowLeft; the choice "Scene length" set to "Fixed length" by ${chosenBy[0]}, which shows the Fixed length field and leaves focus on the choice, and to "From content" again by ${chosenBy[1]}, which takes the field away; the fields "Fixed length", "Width" and "Height" given ${PANEL.filter((s) => s.kind === 'field').map((s) => s.good).join(', ')} by typing and Enter; and Export video's select "Format", ${formatBy.join(' then ')} selected by its keys, each with the same page, no new window, Help shut and focus kept on it`);
+        record('3.2.2', !context.length, context.length ? context.join('; ')
+          : `the shell's fifteen settings change no context: Export HTML's "Page title", a title with a question mark `
+          + `typed over it and Enter pressed, and "Language of title and labels", set to Welsh and back to English by `
+          + `their letters (same page, no new window, Help shut, focus kept on each); the route list, whose ArrowDown, `
+          + `Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on `
+          + `the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on `
+          + `it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, `
+          + `Help still open, focus still on the switch); and the scene panel's nine, with the Fixed length field its `
+          + `choice shows, each changed by the keyboard with the same page, no new window, Help shut and focus kept on `
+          + `the control: the switch "Show image" turned off and on by Space; the sliders "Tint", "Zoom", "Hold at `
+          + `start", "Hold at end" and "Frames a second" moved one step by ArrowRight and back by ArrowLeft; the `
+          + `choice "Scene length" set to "Fixed length" by ${chosenBy[0]}, which shows the Fixed length field and `
+          + `leaves focus on the choice, and to "From content" again by ${chosenBy[1]}, which takes the field away; `
+          + `the fields "Fixed length", "Width" and "Height" `
+          + `given ${PANEL.filter((s) => s.kind === 'field').map((s) => s.good).join(', ')} by typing and Enter; and `
+          + `Export video's select "Format", ${formatBy.join(' then ')} selected by its keys, each with the same page, `
+          + `no new window, Help shut and focus kept on it`);
         await open('shell');
         await page.waitForTimeout(3000);
         const idle = page.url() === start && page.context().pages().length === pages;
@@ -12341,7 +12433,9 @@ const PROJECT = {
         const lists = await look('h3.rp-list-heading');
         const panel = await look('h3.panel__heading');
         const wrong = [];
-        if (!lists.length || panel.length !== 4) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and four`);
+        if (!lists.length || panel.length !== 4)
+          wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at `
+            + `least one and four`);
         else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
         record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
       },
@@ -12529,12 +12623,12 @@ const PROJECT = {
       // the journey that opens a project with a fixed length, so all fourteen are there: the file button "Choose image"
       // (CORE-20), the switch "Show image", the sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed
       // length", the sliders "Hold at start" and "Hold at end", the fields "Width" and "Height", the slider "Frames a
-      // second", and Export HTML's three (CORE-10 stage 4). With that project open, at the run's own window and at 320 px wide, each brought into view: the
-      // panel's sections hold those fourteen targets and no other, each one's own box is 44 px or more both ways, and a
-      // press at its centre lands on it. An element with the `hidden` attribute (Choose image's file input, the kit's
-      // FileButton's) is out of the layout, the tab order and the accessibility tree, so it is no target; a known
-      // target that went hidden would still turn the whole list's comparison red. A planted fault (the kit's field at
-      // Carbon's default size, 40 px) turns it red alone.
+      // second", and Export HTML's three (CORE-10 stage 4). With that project open, at the run's own window and at
+      // 320 px wide, each brought into view: the panel's sections hold those fourteen targets and no other, each one's
+      // own box is 44 px or more both ways, and a press at its centre lands on it. An element with the `hidden`
+      // attribute (Choose image's file input, the kit's FileButton's) is out of the layout, the tab order and the
+      // accessibility tree, so it is no target; a known target that went hidden would still turn the whole list's
+      // comparison red. A planted fault (the kit's field at Carbon's default size, 40 px) turns it red alone.
       name: 'fixed-length-hand-over',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -12546,8 +12640,11 @@ const PROJECT = {
         const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         // 2.5.5, held here with no row of its own (the comment over this journey): the panel's fourteen targets, the
-        // Fixed length field and (CORE-10 stage 4) Export HTML's three among them, measured before the hand-over is walked.
-        const FOURTEEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate',
+        // Fixed length field and (CORE-10 stage 4) Export HTML's three among them, measured before the
+        // hand-over is walked.
+        const FOURTEEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom',
+          'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width',
+          'export-height', 'export-frame-rate',
           'export-html-title', 'export-html-language', 'export-html'];
         const TARGET = 'a[href], button, input:not([type=hidden]):not([hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
         const window0 = page.viewportSize();
@@ -12562,7 +12659,9 @@ const PROJECT = {
             return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
           }), TARGET);
           const where = `at ${wide} px wide`;
-          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(FOURTEEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the fourteen this journey knows, in reading order`);
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(FOURTEEN))
+            wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not `
+              + `the fourteen this journey knows, in reading order`);
           for (const t of met) {
             if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
             if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
@@ -12595,7 +12694,12 @@ const PROJECT = {
           const next = await at();
           if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's fourteen targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the `
+          + `field's own as in any typing field; another project, its length from content, opened under it by Open `
+          + `project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there `
+          + `meets "Hold at start"; the panel's fourteen targets, the Fixed length field shown, are each 44 px or more `
+          + `both ways and take a press at their centre: ${read.join('; ')}`);
       },
     },
     {
@@ -12637,7 +12741,8 @@ const PROJECT = {
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         const fields = PANEL.filter((s) => s.kind === 'field');
         // CORE-10 stage 4: Export HTML's title box is no part of this: it takes any text and refuses none.
-        const typing = await page.locator('.panel__section:not(.export-html) input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section:not(.export-html) '
+          + 'input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
         // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
         // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
@@ -12780,7 +12885,8 @@ const PROJECT = {
         for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
         if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         // CORE-10 stage 4: Export HTML's title box is no part of this: it takes any text and refuses none.
-        const typing = await page.locator('.panel__section:not(.export-html) input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section:not(.export-html) '
+          + 'input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
         const heard = await hear(page);
         const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
@@ -15310,7 +15416,8 @@ const PROJECT = {
         if (!(await exportRunning(page))) { record('4.1.3', false, 'no progress and "Cancel" showed after Enter on "Export video"'); return; }
         await edits();
         if (!(await heardAt(heard, size))) wrong.push(`the status region never said ${JSON.stringify(size)}`);
-        const line = await page.locator('.export-video .export-video__line').textContent({ timeout: 1000 }).catch(() => null);
+        const line = await page.locator('.export-video .export-video__line').textContent({ timeout: 1000 })
+          .catch(() => null);
         if (line !== size) wrong.push(`the line shown while the export runs reads ${JSON.stringify(line)}, not the size notice`);
         await page.locator(EXPORT_CANCEL).click();
         if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
@@ -15498,60 +15605,76 @@ const PROJECT = {
         if (!(await openForExport(page))) { record('4.1.3', false, 'the golden for export did not open'); return; }
         await page.locator(ROUTE_OPTION).first().click(); // its panel, for "Starts at", before anything is listened to
         await typeOver(page, HTML_TITLE.slice(1), 'Taith yr afon');
-        if (!(await pickLanguage(page, 'w', 'cy'))) wrong.push('the keyboard on the list of languages did not pick Welsh');
+        if (!(await pickLanguage(page, 'w', 'cy')))
+          wrong.push('the keyboard on the list of languages did not pick Welsh');
         if (!(await quiet(page))) wrong.push('the status region was not quiet before the export');
         const heard = await hear(page);
         await page.locator(EXPORT_HTML).focus();
         await page.keyboard.press('Enter');
-        if (!(await htmlOutcomeIs(page, HTML_SAYS.making))) wrong.push(`no line under "Export HTML" read "${HTML_SAYS.making}"`);
+        if (!(await htmlOutcomeIs(page, HTML_SAYS.making)))
+          wrong.push(`no line under "Export HTML" read "${HTML_SAYS.making}"`);
         if (!(await heardAt(heard, HTML_SAYS.started))) wrong.push(`"${HTML_SAYS.started}" was not said`);
         if (!(await focusOn(page, EXPORT_HTML))) wrong.push('focus left "Export HTML" as the page waited');
         await page.keyboard.press('Enter');
-        if (!(await heardAt(heard, HTML_SAYS.running))) wrong.push(`a second press was not answered with "${HTML_SAYS.running}"`);
+        if (!(await heardAt(heard, HTML_SAYS.running)))
+          wrong.push(`a second press was not answered with "${HTML_SAYS.running}"`);
         for (const [id, name, text] of EXPORT_EDITS) {
           await typeOver(page, id, text);
           await page.keyboard.press('Enter');
           const value = (await fieldReads(page, id))?.value;
-          if (value !== text) wrong.push(`${name} typed over as ${text} during the wait reads ${JSON.stringify(value)}`);
+          if (value !== text)
+            wrong.push(`${name} typed over as ${text} during the wait reads ${JSON.stringify(value)}`);
         }
-        if (!(await pickLanguage(page, 'e', 'en'))) wrong.push('the keyboard on the list of languages did not pick English');
+        if (!(await pickLanguage(page, 'e', 'en')))
+          wrong.push('the keyboard on the list of languages did not pick English');
         await typeOver(page, HTML_TITLE.slice(1), 'Another walk');
         const not = await playerNotHeld(held);
         if (not) wrong.push(not);
-        if (downloads.length || !(await htmlOutcomeIs(page, HTML_SAYS.making, 1000))) wrong.push('the page did not wait for the edits');
+        if (downloads.length || !(await htmlOutcomeIs(page, HTML_SAYS.making, 1000)))
+          wrong.push('the page did not wait for the edits');
         await held.letGo();
         const got = await downloadArrives(downloads, 15000);
         const name = got ? got.suggestedFilename() : '';
         if (!got) wrong.push('Playwright received no download');
-        else if (!HTML_NAME.test(name)) wrong.push(`the download is named ${JSON.stringify(name)}, not route-animation-YYYY-MM-DDTHH-MM-SS.html`);
+        else if (!HTML_NAME.test(name))
+          wrong.push(`the download is named ${JSON.stringify(name)}, not route-animation-YYYY-MM-DDTHH-MM-SS.html`);
         const done = HTML_SAYS.done(name);
         if (got && !(await heardAt(heard, done))) wrong.push(`the status region never said ${JSON.stringify(done)}`);
-        if (!(await htmlOutcomeIs(page, done))) wrong.push(`the line under "Export HTML" does not read ${JSON.stringify(done)}`);
+        if (!(await htmlOutcomeIs(page, done)))
+          wrong.push(`the line under "Export HTML" does not read ${JSON.stringify(done)}`);
         if (!(await focusOn(page, HTML_TITLE))) wrong.push('focus was taken from the title box as the page came');
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the export');
         const texts = await heard();
         const want = [HTML_SAYS.started, HTML_SAYS.running, done];
-        if (JSON.stringify(texts) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
+        if (JSON.stringify(texts) !== JSON.stringify(want))
+          wrong.push(`the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
         if (await htmlRefusal(page).count()) wrong.push('a refusal showed');
         if (downloads.length > 1) wrong.push(`${downloads.length} downloads, not one`);
         if (got) {
           const { title, titleLang, lang, scene, player } = await pageMade(got);
-          if (title !== 'Taith yr afon' || titleLang !== 'cy' || lang !== 'en') wrong.push(`the page is titled ${JSON.stringify(title)}, marked ${JSON.stringify(titleLang)}, in a page marked ${JSON.stringify(lang)}`);
-          if (!player) wrong.push('the page does not hold the player');
+          if (title !== 'Taith yr afon' || titleLang !== 'cy' || lang !== 'en')
+            wrong.push(`the page is titled ${JSON.stringify(title)}, marked ${JSON.stringify(titleLang)}, `
+              + `in a page marked ${JSON.stringify(lang)}`);
+          if (!player) wrong.push('the page does not hold a player that reads its data');
           const size = scene?.settings.export.width, startsAt = scene?.routes[0]?.settings.lead.startsAtMs;
-          if (size !== EXPORT_SIZE.width || startsAt === undefined || startsAt === Number(EXPORT_EDITS[1][2])) wrong.push(`the page's scene has Width ${size} and "Starts at" ${startsAt}: not the scene of the press`);
+          if (size !== EXPORT_SIZE.width || startsAt === undefined || startsAt === Number(EXPORT_EDITS[1][2]))
+            wrong.push(`the page's scene has Width ${size} and "Starts at" ${startsAt}: not the scene of the press`);
         }
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `with the player held, the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, in turn and nothing else, focus moved by none of them; the line under the button read "${HTML_SAYS.making}", then the end; ${name} holds the player, the title and language of the press ("Taith yr afon", marked cy) and its scene, with none of the edits made while it waited`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : `with the player held, the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, in turn `
+          + `and nothing else, focus moved by none of them; the line under the button `
+          + `read "${HTML_SAYS.making}", then the end; ${name} holds the player, the title and language of the press `
+          + `("Taith yr afon", marked cy) and its scene, with none of the edits made while it waited`);
       },
     },
     {
-      // 2.1.1 and 2.4.3 (CORE-10 stage 4): a page exported by the keyboard alone. In the shell with the golden open, Tab
-      // from "Export video" meets the title box, the list of languages and "Export HTML", in turn. In the box the
-      // editor's own keys stand down: Space, "?" and the undo chord are the box's, and Enter does nothing. A letter picks
-      // Welsh. Space on "Export HTML" makes a page with that title and language, focus still on the button; and Enter
-      // makes a second. Then, in a fresh shell with nothing to play, Enter is refused, Tab from the button meets the
-      // notice's "Close", and Space there closes it with focus back on "Export HTML". The run's own key events, never a
-      // click.
+      // 2.1.1 and 2.4.3 (CORE-10 stage 4): a page exported by the keyboard alone. In the shell with the golden open,
+      // Tab from "Export video" meets the title box, the list of languages and "Export HTML", in turn. In the box the
+      // editor's own keys stand down: Space, "?" and the undo chord are the box's, and Enter does nothing. A letter
+      // picks Welsh. Space on "Export HTML" makes a page with that title and language, focus still on the button; and
+      // Enter makes a second. Then, in a fresh shell with nothing to play, Enter is refused, Tab from the button meets
+      // the notice's "Close", and Space there closes it with focus back on "Export HTML". The run's own key events,
+      // never a click.
       name: 'export-html-by-keyboard',
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3'],
@@ -15559,13 +15682,22 @@ const PROJECT = {
         const keys = [], focus = [];
         await open('shell');
         const downloads = countDownloads(page);
-        if (!(await openForExport(page))) { record('2.1.1', false, 'the golden for export did not open'); record('2.4.3', false, 'the golden for export did not open'); return; }
+        if (!(await openForExport(page))) {
+          record('2.1.1', false, 'the golden for export did not open');
+          record('2.4.3', false, 'the golden for export did not open');
+          return;
+        }
         const made = async (key, n) => {
           await page.keyboard.press(key);
           for (const end = Date.now() + 10000; downloads.length < n && Date.now() < end;) await page.waitForTimeout(50);
-          if (downloads.length !== n) { keys.push(`${key} on "Export HTML" left ${downloads.length} download(s), not ${n}`); return; }
+          if (downloads.length !== n) {
+            keys.push(`${key} on "Export HTML" left ${downloads.length} download(s), not ${n}`);
+            return;
+          }
           const { title, titleLang } = await pageMade(downloads[n - 1]);
-          if (title !== 'Pam cerdded?' || titleLang !== 'cy') keys.push(`the page made by ${key} is titled ${JSON.stringify(title)}, marked ${JSON.stringify(titleLang)}`);
+          if (title !== 'Pam cerdded?' || titleLang !== 'cy')
+            keys.push(`the page made by ${key} is titled ${JSON.stringify(title)}, `
+              + `marked ${JSON.stringify(titleLang)}`);
           if (!(await focusOn(page, EXPORT_HTML))) focus.push(`focus left "Export HTML" after ${key}`);
         };
         await page.locator(EXPORT_VIDEO).focus();
@@ -15583,40 +15715,55 @@ const PROJECT = {
         await page.keyboard.press(`${COMMAND}+a`);
         await page.keyboard.type('Pam cerdded?');
         if (await helpDialog(page).isVisible()) keys.push('"?" in the title box opened Help');
-        if (JSON.stringify(await atNow(page)) !== JSON.stringify(before) || (await page.locator(PLAY).textContent()) !== 'Play') keys.push('a key in the title box moved the timeline or played');
-        if (!(await focusOn(page, HTML_TITLE)) || downloads.length) keys.push('a key in the title box moved focus or exported');
+        if (JSON.stringify(await atNow(page)) !== JSON.stringify(before)
+          || (await page.locator(PLAY).textContent()) !== 'Play')
+          keys.push('a key in the title box moved the timeline or played');
+        if (!(await focusOn(page, HTML_TITLE)) || downloads.length)
+          keys.push('a key in the title box moved focus or exported');
         await tab();
-        if (!(await focusOn(page, HTML_LANGUAGE))) focus.push('Tab from "Page title" did not meet the list of languages');
+        if (!(await focusOn(page, HTML_LANGUAGE)))
+          focus.push('Tab from "Page title" did not meet the list of languages');
         await page.keyboard.press('w');
         await tab();
-        if (!(await focusOn(page, EXPORT_HTML))) focus.push('Tab from the list of languages did not meet "Export HTML"');
+        if (!(await focusOn(page, EXPORT_HTML)))
+          focus.push('Tab from the list of languages did not meet "Export HTML"');
         await made('Space', 1);
         await made('Enter', 2);
         await open('shell');
         await page.locator(EXPORT_HTML).focus();
         await page.keyboard.press('Enter');
-        if (!(await htmlRefusal(page).waitFor({ timeout: 5000 }).then(() => true, () => false))) keys.push('Enter with nothing to play showed no refusal');
+        if (!(await htmlRefusal(page).waitFor({ timeout: 5000 }).then(() => true, () => false)))
+          keys.push('Enter with nothing to play showed no refusal');
         else {
           if (!(await focusOn(page, EXPORT_HTML))) focus.push('focus left "Export HTML" at its refusal');
           await tab();
           const close = htmlRefusal(page).getByRole('button', { name: 'Close' });
-          if (!(await close.evaluate((e) => e === document.activeElement))) focus.push('Tab from "Export HTML" did not meet the refusal\'s "Close"');
+          if (!(await close.evaluate((e) => e === document.activeElement)))
+            focus.push('Tab from "Export HTML" did not meet the refusal\'s "Close"');
           await page.keyboard.press('Space');
           if (await htmlRefusal(page).count()) keys.push('Space on "Close" left the refusal');
-          if (!(await focusOn(page, EXPORT_HTML))) focus.push('focus was not back on "Export HTML" once the refusal was closed');
+          if (!(await focusOn(page, EXPORT_HTML)))
+            focus.push('focus was not back on "Export HTML" once the refusal was closed');
         }
-        record('2.1.1', !keys.length, keys.length ? keys.join('; ') : 'the title typed, with "?", Space, Enter and the undo chord left to its box; Welsh picked by its letter; Space, then Enter, on "Export HTML" each made a page with that title marked cy; a refusal closed by Space: all by the keyboard');
-        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : 'Tab from "Export video" meets "Page title", "Language of title and labels", "Export HTML" and, after a refusal, its "Close", in turn; focus stays on "Export HTML" through each page made and each refusal, and comes back to it from "Close"');
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ')
+          : 'the title typed, with "?", Space, Enter and the undo chord left to its box; Welsh picked by its letter; '
+          + 'Space, then Enter, on "Export HTML" each made a page with that title marked cy; a refusal closed by '
+          + 'Space: all by the keyboard');
+        record('2.4.3', !focus.length, focus.length ? focus.join('; ')
+          : 'Tab from "Export video" meets "Page title", "Language of title and labels", "Export HTML" and, after a '
+          + 'refusal, its "Close", in turn; focus stays on "Export HTML" through each page made and each refusal, and '
+          + 'comes back to it from "Close"');
       },
     },
     {
-      // 3.3.1, 3.3.3 and 4.1.3 (CORE-10 stage 4): two exports refused in words, and the way on. In the shell, every
+      // 3.3.1, 3.3.3 and 4.1.3 (CORE-10 stage 4): three exports refused in words, and the way on. In the shell, every
       // request for the player failed from before the load, so its first load failed in silence: nothing is said or
       // shown of it. A press on "Export HTML" with nothing to play shows the notice, what is wrong and what to do, says
       // both once, and starts nothing. Then the golden opened: a press asks for the player again, which fails, and the
-      // notice says so and what to do. Then the player let through, and the next press makes the page: the notice
-      // gives way to its line. No press moves focus.
-      name: 'export-html-refused-twice',
+      // notice says so and what to do. Then the player answered as another version's, its mark changed: a press says
+      // that, and what to do, and packs none of it into a page. Then the player let through, and the next press makes
+      // the page: the notice gives way to its line. No press moves focus.
+      name: 'export-html-refused-then-made',
       method: 'j-forms',
       rows: ['3.3.1', '3.3.3', '4.1.3'],
       run: async ({ page, open, record }) => {
@@ -15626,65 +15773,97 @@ const PROJECT = {
         const downloads = countDownloads(page);
         const heard = await hear(page);
         await page.waitForTimeout(500);
-        if ((await heard()).length || (await htmlRefusal(page).count())) wrong.push('the first load of the player, lost, was said or shown');
+        if ((await heard()).length || (await htmlRefusal(page).count()))
+          wrong.push('the first load of the player, lost, was said or shown');
         const refusedWith = async ([what, how]) => {
           await page.locator(EXPORT_HTML).click();
-          const shown = await page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [HTML_NOTICE, what], { timeout: 8000 }).then(() => true, () => false);
+          const shown = await page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w),
+            [HTML_NOTICE, what], { timeout: 8000 }).then(() => true, () => false);
           const words = shown ? (await htmlRefusal(page).textContent()).replace(/\s+/g, ' ') : '';
-          if (!words.includes(HTML_SAYS.refusedTitle) || !words.includes(what)) cause.push(`no notice said "${HTML_SAYS.refusedTitle}" and "${what}"`);
+          if (!words.includes(HTML_SAYS.refusedTitle) || !words.includes(what))
+            cause.push(`no notice said "${HTML_SAYS.refusedTitle}" and "${what}"`);
           if (!words.includes(how)) choice.push(`no notice said "${how}"`);
-          if (!(await heardAt(heard, HTML_SAYS.refused(`${what} ${how}`)))) wrong.push(`the refusal "${what}" was not said`);
+          if (!(await heardAt(heard, HTML_SAYS.refused(`${what} ${how}`))))
+            wrong.push(`the refusal "${what}" was not said`);
           if (!(await focusOn(page, EXPORT_HTML))) wrong.push(`focus left "Export HTML" at "${what}"`);
-          const live = await htmlRefusal(page).evaluate((e, sel) => e.matches(sel) || e.querySelector(sel) !== null, LIVE, { timeout: 1000 }).catch(() => null);
+          const live = await htmlRefusal(page).evaluate((e, sel) => e.matches(sel) || e.querySelector(sel) !== null,
+            LIVE, { timeout: 1000 }).catch(() => null);
           if (live !== false) wrong.push('the notice is, or holds, a live region, so it would be said twice');
         };
         await refusedWith(HTML_SAYS.nothing);
         if (!(await openForExport(page))) wrong.push('the golden for export did not open');
         await refusedWith(HTML_SAYS.noPlayer);
-        if (downloads.length) wrong.push('a page was downloaded without a player');
+        await page.unroute(PLAYER_FILE);
+        let marks = 0;
+        await page.route(PLAYER_FILE, async (route) => {
+          const body = (await (await route.fetch()).text())
+            .replace(/route-plotter-page:\d+;/g, () => { marks += 1; return 'route-plotter-page:0;'; });
+          await route.fulfill({ contentType: 'text/javascript', body });
+        });
+        await refusedWith(HTML_SAYS.otherPlayer);
+        if (!marks) wrong.push('the player held no mark to change, so none came from another version');
+        if (downloads.length) wrong.push('a page was downloaded without a player that reads it');
         await page.unroute(PLAYER_FILE);
         await page.locator(EXPORT_HTML).click();
         const got = await downloadArrives(downloads, 15000);
         const done = HTML_SAYS.done(got ? got.suggestedFilename() : '');
         if (!got) wrong.push('the next press, with the player let through, made no page');
-        else if (!(await htmlOutcomeIs(page, done)) || !(await heardAt(heard, done))) wrong.push(`${JSON.stringify(done)} was not shown and said`);
+        else if (!(await htmlOutcomeIs(page, done)) || !(await heardAt(heard, done)))
+          wrong.push(`${JSON.stringify(done)} was not shown and said`);
         if (await htmlRefusal(page).count()) wrong.push('the refusal still showed once a page was made');
         if (!(await focusOn(page, EXPORT_HTML))) wrong.push('focus left "Export HTML" as the page came');
         await quiet(page);
         const texts = (await heard()).filter((t) => t !== OPENED && t !== HTML_SAYS.started);
-        const want = [HTML_SAYS.refused(HTML_SAYS.nothing.join(' ')), HTML_SAYS.refused(HTML_SAYS.noPlayer.join(' ')), done];
-        if (JSON.stringify(texts) !== JSON.stringify(want)) wrong.push(`beside the start and "${OPENED}" the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
-        record('3.3.1', !cause.length, cause.length ? cause.join('; ') : `each error in text: "${HTML_SAYS.refusedTitle}" with "${HTML_SAYS.nothing[0]}", then with "${HTML_SAYS.noPlayer[0]}"`);
-        record('3.3.3', !choice.length, choice.length ? choice.join('; ') : `each says what to do: "${HTML_SAYS.nothing[1]}" and "${HTML_SAYS.noPlayer[1]}"`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : 'the first load of the player lost in silence; each refusal and then the page made were said once, in turn, with focus kept on "Export HTML"; the press after the second refusal, with the player let through, made the page');
+        const want = [HTML_SAYS.nothing, HTML_SAYS.noPlayer, HTML_SAYS.otherPlayer]
+          .map((parts) => HTML_SAYS.refused(parts.join(' '))).concat(done);
+        if (JSON.stringify(texts) !== JSON.stringify(want))
+          wrong.push(`beside the start and "${OPENED}" the status region said ${JSON.stringify(texts)}, `
+            + `not ${JSON.stringify(want)}`);
+        record('3.3.1', !cause.length, cause.length ? cause.join('; ')
+          : `each error in text: "${HTML_SAYS.refusedTitle}" with "${HTML_SAYS.nothing[0]}", `
+          + `with "${HTML_SAYS.noPlayer[0]}" and with "${HTML_SAYS.otherPlayer[0]}"`);
+        record('3.3.3', !choice.length, choice.length ? choice.join('; ')
+          : `each says what to do: "${HTML_SAYS.nothing[1]}", "${HTML_SAYS.noPlayer[1]}" `
+          + `and "${HTML_SAYS.otherPlayer[1]}"`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : 'the first load of the player lost in silence; each refusal and then the page made were said once, in '
+          + 'turn, with focus kept on "Export HTML"; the press after the last refusal, with the player let through, '
+          + 'made the page');
       },
     },
     {
       // 3.3.1 and 4.1.3 (CORE-10 stage 4): a press on "Export HTML" while a field shows a text it refused. In the shell
-      // with the golden open, a page made; then 9999999 typed in Width and "Export HTML" pressed: no page and no notice,
-      // and the first page's line has gone, so no success stands beside the stop; focus is in Width, which keeps the
-      // text and shows why; and the region says the export was stopped, once. The region may first say the field's own
-      // refusal, so the wait is long. 640 typed over it, and the press makes a second page.
+      // with the golden open, a page made; then 9999999 typed in Width and "Export HTML" pressed: no page and no
+      // notice, and the first page's line has gone, so no success stands beside the stop; focus is in Width, which
+      // keeps the text and shows why; and the region says the export was stopped, once. The region may first say the
+      // field's own refusal, so the wait is long. 640 typed over it, and the press makes a second page.
       name: 'export-html-stopped-by-refused-text',
       method: 'j-forms',
       rows: ['3.3.1', '4.1.3'],
       run: async ({ page, open, record }) => {
         const wrong = [], cause = [];
         await open('shell');
-        if (!(await openForExport(page))) { record('3.3.1', false, 'the golden for export did not open'); record('4.1.3', false, 'the golden for export did not open'); return; }
+        if (!(await openForExport(page))) {
+          record('3.3.1', false, 'the golden for export did not open');
+          record('4.1.3', false, 'the golden for export did not open');
+          return;
+        }
         const downloads = countDownloads(page);
         await page.locator(EXPORT_HTML).click();
         const first = await downloadArrives(downloads, 15000);
-        if (!first || !(await htmlOutcomeIs(page, HTML_SAYS.done(first.suggestedFilename())))) wrong.push('the first press made no page');
+        if (!first || !(await htmlOutcomeIs(page, HTML_SAYS.done(first.suggestedFilename()))))
+          wrong.push('the first press made no page');
         if (!(await quiet(page))) wrong.push('the status region was not quiet after the first page');
         const heard = await hear(page);
         await typeOver(page, 'export-width', '9999999');
         await page.locator(EXPORT_HTML).click();
         if (!(await heardAt(heard, HTML_SAYS.stopped, 15000))) wrong.push(`"${HTML_SAYS.stopped}" was not said`);
         const field = await fieldReads(page, 'export-width');
-        if (!field?.invalid || field.value !== '9999999' || !field.error || !field.under) cause.push(`Width reads ${JSON.stringify(field)}: not the text refused, with why under it`);
+        if (!field?.invalid || field.value !== '9999999' || !field.error || !field.under)
+          cause.push(`Width reads ${JSON.stringify(field)}: not the text refused, with why under it`);
         if (!field?.focus) wrong.push('focus did not go to the field at fault');
-        if (downloads.length !== 1 || (await htmlRefusal(page).count())) wrong.push('a page or a notice came of a press that was stopped');
+        if (downloads.length !== 1 || (await htmlRefusal(page).count()))
+          wrong.push('a page or a notice came of a press that was stopped');
         if (await page.locator(HTML_OUTCOME).count()) wrong.push('the first page\'s line still showed beside the stop');
         if (!(await quiet(page))) wrong.push('the status region was not quiet after the stop');
         await typeOver(page, 'export-width', '640');
@@ -15692,11 +15871,15 @@ const PROJECT = {
         await page.locator(EXPORT_HTML).click();
         const got = await downloadArrives(downloads, 15000);
         if (!got) wrong.push('with 640 typed over it, the next press made no page');
-        else if (!(await heardAt(heard, HTML_SAYS.done(got.suggestedFilename())))) wrong.push('the page made was not said');
+        else if (!(await heardAt(heard, HTML_SAYS.done(got.suggestedFilename()))))
+          wrong.push('the page made was not said');
         const stops = (await heard()).filter((t) => t === HTML_SAYS.stopped).length;
         if (stops !== 1) wrong.push(`the stop was said ${stops} times, not once`);
-        record('3.3.1', !cause.length, cause.length ? cause.join('; ') : `Width keeps 9999999, marked in error, with ${JSON.stringify(field.error)} under it`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `the press was stopped: focus in Width, "${HTML_SAYS.stopped}" said once, no page or notice, and the line of the page made before it gone; with 640 typed over it the next press made the page and said so`);
+        record('3.3.1', !cause.length, cause.length ? cause.join('; ')
+          : `Width keeps 9999999, marked in error, with ${JSON.stringify(field.error)} under it`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : `the press was stopped: focus in Width, "${HTML_SAYS.stopped}" said once, no page or notice, and the line `
+          + `of the page made before it gone; with 640 typed over it the next press made the page and said so`);
       },
     },
     {
@@ -15712,41 +15895,58 @@ const PROJECT = {
       run: async ({ page, open, record }) => {
         const wrong = [];
         await open('shell');
-        if (!(await openForExport(page, { fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
+        if (!(await openForExport(page, { fixedMs: LONG_MS }))) {
+          record('4.1.3', false, 'the golden with a twenty-minute clock did not open');
+          return;
+        }
         if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM"');
         if (!(await quiet(page))) wrong.push('the status region was not quiet before the exports');
         const downloads = countDownloads(page);
         const heard = await hear(page);
         const held = await exportHeld(page, EXPORT_SAYS.cancelled);
         await page.locator(EXPORT_VIDEO).click();
-        if (!(await exportRunning(page))) { record('4.1.3', false, 'no "Cancel" showed after a press on "Export video"'); return; }
+        if (!(await exportRunning(page))) {
+          record('4.1.3', false, 'no "Cancel" showed after a press on "Export video"');
+          return;
+        }
         if (!(await held.comes())) wrong.push('no frame was held, so the video was left to the machine\'s speed');
         await page.locator(EXPORT_HTML).click();
         const got = await downloadArrives(downloads, 15000);
         const done = HTML_SAYS.done(got ? got.suggestedFilename() : '');
-        if (!got || !HTML_NAME.test(got.suggestedFilename())) wrong.push('no page was downloaded while the video was being made');
-        else if (!(await htmlOutcomeIs(page, done)) || !(await heardAt(heard, done))) wrong.push(`${JSON.stringify(done)} was not shown and said`);
+        if (!got || !HTML_NAME.test(got.suggestedFilename()))
+          wrong.push('no page was downloaded while the video was being made');
+        else if (!(await htmlOutcomeIs(page, done)) || !(await heardAt(heard, done)))
+          wrong.push(`${JSON.stringify(done)} was not shown and said`);
         await page.locator(HTML_TITLE).focus();
         await page.keyboard.press('Escape');
         await page.waitForTimeout(300); // time for a cancel to show: too short only misses it
         const { frames, at, end } = await held.now();
-        if (!(await page.locator(EXPORT_CANCEL).isVisible()) || end || frames !== at) wrong.push('the video did not go on being made, held, past the page and Escape in the title box');
-        await page.locator(EXPORT_CANCEL).press('Escape', { timeout: 5000 }).catch(() => wrong.push('there was no "Cancel" to press Escape on'));
-        if (!(await outcomeIs(page, EXPORT_SAYS.cancelled)) || !(await heardAt(heard, EXPORT_SAYS.cancelled))) wrong.push('the video cancelled was not shown and said');
+        if (!(await page.locator(EXPORT_CANCEL).isVisible()) || end || frames !== at)
+          wrong.push('the video did not go on being made, held, past the page and Escape in the title box');
+        await page.locator(EXPORT_CANCEL).press('Escape', { timeout: 5000 }).catch(() => wrong.push('there was no '
+          + '"Cancel" to press Escape on'));
+        if (!(await outcomeIs(page, EXPORT_SAYS.cancelled)) || !(await heardAt(heard, EXPORT_SAYS.cancelled)))
+          wrong.push('the video cancelled was not shown and said');
         await held.edited();
         if (!(await htmlOutcomeIs(page, done, 1000))) wrong.push('the page\'s line went with the video');
         const texts = await heard(), want = [EXPORT_SAYS.started('WebM'), done, EXPORT_SAYS.cancelled];
-        if (JSON.stringify(texts) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
+        if (JSON.stringify(texts) !== JSON.stringify(want))
+          wrong.push(`the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
         if (downloads.length !== 1) wrong.push(`${downloads.length} downloads, not the one page`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `with a video held running, "Export HTML" made ${got.suggestedFilename()}; the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, in turn; Escape in the title box left the video running, and Escape on "Cancel" cancelled it and left the page's line`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : `with a video held running, "Export HTML" `
+          + `made ${got.suggestedFilename()}; the status region said ${want.map((w) => JSON.stringify(w))
+          .join(', ')}, in turn; Escape in the title box left the video running, and Escape on "Cancel" cancelled it `
+          + `and left the page's line`);
       },
     },
     {
-      // 4.1.3 (CORE-10 stage 4): a video started while a page waits for the player. In the shell, loaded with the player
-      // held (playerHeld), the golden open and WebM selected: "Export HTML" pressed, its page waiting; "Export video"
-      // pressed, and the video held after its first frame (exportHeld). The player let go: the page downloads and is
-      // said and shown while the video still shows its progress. Then the video let go on, to its end: it downloads and
-      // is said and shown too, and the page's line stays. Each start and each end is said once, in the order it came.
+      // 4.1.3 (CORE-10 stage 4): a video started while a page waits for the player. In the shell, loaded with the
+      // player held (playerHeld), the golden open and WebM selected: "Export HTML" pressed, its page waiting; "Export
+      // video" pressed, and the video held after its first frame (exportHeld). The player let go: the page downloads
+      // and is said and shown while the video still shows its progress. Then the video let go on, to its end: it
+      // downloads and is said and shown too, and the page's line stays. Each start and each end is said once, in the
+      // order it came.
       name: 'video-started-while-a-page-waits',
       method: 'j-forms',
       rows: ['4.1.3'],
@@ -15763,27 +15963,40 @@ const PROJECT = {
         await page.locator(EXPORT_HTML).click();
         if (!(await htmlOutcomeIs(page, HTML_SAYS.making))) wrong.push('no page waited for the player');
         await page.locator(EXPORT_VIDEO).click();
-        if (!(await exportRunning(page)) || !(await video.comes())) { record('4.1.3', false, 'no video was started and held while the page waited'); return; }
+        if (!(await exportRunning(page)) || !(await video.comes())) {
+          record('4.1.3', false, 'no video was started and held while the page waited');
+          return;
+        }
         const not = await playerNotHeld(player);
         if (not) wrong.push(not);
-        if (downloads.length || !(await htmlOutcomeIs(page, HTML_SAYS.making, 1000))) wrong.push('the page did not wait for the video to start');
+        if (downloads.length || !(await htmlOutcomeIs(page, HTML_SAYS.making, 1000)))
+          wrong.push('the page did not wait for the video to start');
         await player.letGo();
         const got = await downloadArrives(downloads, 15000);
         const done = HTML_SAYS.done(got ? got.suggestedFilename() : '');
-        if (!got || !HTML_NAME.test(got.suggestedFilename())) wrong.push('no page was downloaded while the video was being made');
-        else if (!(await htmlOutcomeIs(page, done)) || !(await heardAt(heard, done))) wrong.push(`${JSON.stringify(done)} was not shown and said`);
+        if (!got || !HTML_NAME.test(got.suggestedFilename()))
+          wrong.push('no page was downloaded while the video was being made');
+        else if (!(await htmlOutcomeIs(page, done)) || !(await heardAt(heard, done)))
+          wrong.push(`${JSON.stringify(done)} was not shown and said`);
         const { end } = await video.now();
-        if (end || !(await page.locator(EXPORT_CANCEL).isVisible())) wrong.push('the video did not go on past the page');
+        if (end || !(await page.locator(EXPORT_CANCEL).isVisible()))
+          wrong.push('the video did not go on past the page');
         await video.edited();
         downloads.length = 0;
         const made = await downloadArrives(downloads, 30000);
         const complete = EXPORT_SAYS.done(made ? made.suggestedFilename() : '');
         if (!made || !EXPORT_NAME.test(made.suggestedFilename())) wrong.push('the video was not made to its end');
-        else if (!(await outcomeIs(page, complete)) || !(await heardAt(heard, complete))) wrong.push(`${JSON.stringify(complete)} was not shown and said`);
+        else if (!(await outcomeIs(page, complete)) || !(await heardAt(heard, complete)))
+          wrong.push(`${JSON.stringify(complete)} was not shown and said`);
         if (!(await htmlOutcomeIs(page, done, 1000))) wrong.push('the page\'s line went with the video');
-        const texts = (await heard()).filter((t) => !/^Exporting WebM \d+%$/.test(t)), want = [HTML_SAYS.started, EXPORT_SAYS.started('WebM'), done, complete];
-        if (JSON.stringify(texts) !== JSON.stringify(want)) wrong.push(`beside the video's progress the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
-        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `a video started while a page waited for the player: beside the video's progress the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, in turn; both files came, and both lines show`);
+        const texts = (await heard()).filter((t) => !/^Exporting WebM \d+%$/.test(t)),
+          want = [HTML_SAYS.started, EXPORT_SAYS.started('WebM'), done, complete];
+        if (JSON.stringify(texts) !== JSON.stringify(want))
+          wrong.push(`beside the video's progress the status region `
+            + `said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ')
+          : `a video started while a page waited for the player: beside the video's progress the status region `
+          + `said ${want.map((w) => JSON.stringify(w)).join(', ')}, in turn; both files came, and both lines show`);
       },
     },
     {
