@@ -44,15 +44,15 @@ the editor and never spoken in its news: a file is named by its time.
 What is claimed on 3.1.2 is claimed for the title box and the exported page, not
 for the whole editor. The author's stop labels have no language of their own in
 the editor: in the points list, the outline, the box that renames one, the
-switches named "Line to" a stop, and the words said as a point moves. Most are
-names, which the criterion excuses; a label that is a sentence in another
-language is not, and there the editor falls short. That is so since CORE-12
-stage 1 and was not recorded; this stage shows no label in the editor, so it is
-no new failure, and it is not mended here. It is now in the coverage's
-"languages" and in wish CORE-10.14, with the smallest mend. The choice made here
-cannot simply be used there: it is the exported page's, starts as English, is
-not saved, and goes back at each Open, so for most projects it would say English
-of words nobody has said are English.
+switches named "Line to" a stop, and the words said as a point moves. The
+criterion excuses a proper name, not a label that is a sentence in another
+language, and there the editor falls short. That is so since CORE-12 stage 1 and
+was not recorded; this stage shows no label in the editor, so it is no new
+failure, and it is not mended here. It is now in the coverage's "languages" and
+in wish CORE-10.14, with the smallest mend. The choice made here cannot simply
+be used there: it is the exported page's, starts as English, is not saved, and
+goes back at each Open, so for most projects it would say English of words
+nobody has said are English.
 Proved: two unit tests on the drawn markup, and the browser journey
 `export-html`, which reads the box, its label and its help in the page as each
 language is picked, the last choice, Welsh, then English. All were red before
