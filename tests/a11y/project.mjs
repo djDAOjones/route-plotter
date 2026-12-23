@@ -9613,7 +9613,9 @@ const PROJECT = {
       // rows". (2) A project opened by the chord, nothing unsaved. (3) 150 stops, copied: Undo, Delete and Redo take
       // both buttons away, and so does the route closed by a click that brings no focus, as an assistive technology
       // sends. (4) Focus the user moved off the button, to the route list or to nothing, is left where it is. A session
-      // restored cannot do it: the offer's own button has focus then.
+      // restored cannot do it: the offer's own button has focus then. Each project is opened once the status region is
+      // empty: what the steps before said, 2 s each, would else keep "Project opened" waiting for up to 6 s after the
+      // file is open, so how long to wait for it would hang on the machine's speed.
       name: 'outline-buttons-go',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -9623,15 +9625,18 @@ const PROJECT = {
         const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
         const opened = async (stops, key) => {
           const file = await longRouteFile(stops);
+          await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 })
+            .catch(() => wrong.push(`the status region was not quiet before the project of ${stops} stops was opened`));
+          const heard = await hear(page);
           if (key) {
             await holdInterception(page);
-            const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+            const chooser = page.waitForEvent('filechooser', { timeout: 20000 }).then((c) => c, () => null);
             await press(key);
             const c = await chooser;
             if (!c) return false;
             await c.setFiles(file);
           } else if (!(await choose(page, file))) return false;
-          return (await saysOpened(page)) && quiet(page);
+          return (await heardAt(heard, OPENED, 20000)) && quiet(page);
         };
         const buttons = async () => {
           const each = async (b) => ((await page.locator(b).count()) === 0 ? 'gone'
