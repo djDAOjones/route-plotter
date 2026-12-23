@@ -7,7 +7,7 @@ import { NOTHING_SELECTED } from '../store/selection';
 import { createStore } from '../store/store';
 import { outlineKey } from './outlineKeys';
 import { outlineRows, SCENE_KEY } from './outlineRows';
-import { choiceOf, drawnRows, drawnWords, outlineKeyAct, ROW_LIMIT, rowWords, tabStop } from './outlineView';
+import { choiceOf, drawnRows, drawnWords, focusLost, outlineKeyAct, ROW_LIMIT, rowWords, tabStop } from './outlineView';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -41,6 +41,30 @@ describe('the tab stop', () => {
     expect(tabStop(rowsOf(), S)).toBe(0);
     expect(tabStop(rows, outlineKey('point', 'gone', 'S'))).toBe(0);
     expect(tabStop(rows, outlineKey('route', 'gone'))).toBe(0);
+  });
+});
+
+describe('focus lost from the outline', () => {
+  const on = { isConnected: true, disabled: false };
+  const off = { isConnected: true, disabled: true };
+  const gone = { isConnected: false, disabled: false };
+
+  it('is a row’s, once the page’s body has it', () => {
+    expect(focusLost({ row: true, button: null }, 'nothing')).toBe(true);
+    expect(focusLost({ row: true, button: null }, 'other')).toBe(false);
+  });
+
+  it('is a button’s taken away or turned off, though the browser may still name the one turned off', () => {
+    expect(focusLost({ row: false, button: gone }, 'nothing')).toBe(true);
+    expect(focusLost({ row: false, button: off }, 'nothing')).toBe(true);
+    expect(focusLost({ row: false, button: off }, 'button')).toBe(true);
+  });
+
+  it('is never a button’s that stands, nor focus the user has moved elsewhere, nor focus that was not here', () => {
+    expect(focusLost({ row: false, button: on }, 'button')).toBe(false);
+    expect(focusLost({ row: false, button: on }, 'nothing')).toBe(false);
+    for (const button of [off, gone]) expect(focusLost({ row: false, button }, 'other')).toBe(false);
+    expect(focusLost({ row: false, button: null }, 'nothing')).toBe(false);
   });
 });
 

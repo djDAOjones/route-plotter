@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
@@ -23,6 +24,7 @@ import {
   drawnRows,
   drawnWords,
   EARLIER,
+  focusLost,
   LATER,
   OUTLINE_HELP,
   outlineKeyAct,
@@ -104,8 +106,10 @@ export function Outline({ store, subscribe }: OutlineProps) {
   const at = tabStop(rows, focusKey);
   const drawn = drawnRows(rows.length, at);
   const tree = useRef<HTMLDivElement>(null);
-  // Whether focus is in the tree, and whether it is owed to the tab stop's row once that row is drawn.
+  // Whether focus is in the tree, which of the two buttons has it, and whether it is owed to the tab stop's row once
+  // that row is drawn.
   const inside = useRef(false);
+  const button = useRef<HTMLButtonElement | null>(null);
   const owed = useRef(false);
   const rowAt = (index: number) => tree.current?.children[index - drawn.start];
   const focusRow = (index: number) => {
@@ -119,12 +123,14 @@ export function Outline({ store, subscribe }: OutlineProps) {
     setFocusKey(rows[index]?.key ?? null);
   };
   // 2.4.3: focus goes to a row just drawn (above), and back into the tree when the row that held it was taken away by an
-  // Undo or moved by a new order, either of which leaves it on the page's body; never when the user moved it.
+  // Undo or moved by a new order, either of which leaves it on the page's body; so too when the button that held it was
+  // taken away or turned off, by an Undo, a Delete or an Open. Never when the user moved it.
   useLayoutEffect(() => {
     const now = document.activeElement;
-    const lost = inside.current && (now === null || now === document.body);
-    if (!owed.current && !lost) return;
+    const where = now === null || now === document.body ? 'nothing' : now === button.current ? 'button' : 'other';
+    if (!owed.current && !focusLost({ row: inside.current, button: button.current }, where)) return;
     owed.current = false;
+    button.current = null;
     const row = rowAt(at);
     if (row instanceof HTMLElement) row.focus();
   });
@@ -144,6 +150,23 @@ export function Outline({ store, subscribe }: OutlineProps) {
     const next = choiceOf(store.getState().selection, row);
     if (next !== null) store.select(next);
     if (row.open === false) setRowOpen(row.key, true);
+  };
+  // Each button's own, so the effect above knows which of them had focus once it is gone.
+  const keeps = {
+    onFocus: ({ currentTarget }: FocusEvent<HTMLButtonElement>) => {
+      button.current = currentTarget;
+    },
+    onBlur: ({ currentTarget: held, relatedTarget }: FocusEvent<HTMLButtonElement>) => {
+      if (relatedTarget !== null) {
+        button.current = null;
+        return;
+      }
+      // As for the tree below; a button turned off under focus was not left by the user, so it is still held.
+      queueMicrotask(() => {
+        const left = !focusLost({ row: false, button: held }, 'nothing') && document.activeElement !== held;
+        if (left && button.current === held) button.current = null;
+      });
+    },
   };
   return (
     <div className="rp-outline">
@@ -211,8 +234,10 @@ export function Outline({ store, subscribe }: OutlineProps) {
           </p>
           <div className="rp-outline-more">
             {/* Each goes to the nearest row it brings, so what was asked for is where reading goes on, and a button
-                turned off at an end never keeps focus. */}
+                turned off at an end by its own press never keeps focus. Gone or turned off by anything else, it gives
+                focus to the tab stop's row (the effect above). */}
             <Button
+              {...keeps}
               kind="secondary"
               disabled={drawn.start === 0}
               aria-describedby="outline-drawn"
@@ -223,6 +248,7 @@ export function Outline({ store, subscribe }: OutlineProps) {
               {EARLIER}
             </Button>
             <Button
+              {...keeps}
               kind="secondary"
               disabled={drawn.end === rows.length}
               aria-describedby="outline-drawn"

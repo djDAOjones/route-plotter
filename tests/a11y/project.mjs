@@ -3806,16 +3806,17 @@ const longRow = (n, chosen = false) =>
   + (chosen ? ' [selected]' : '');
 const longRows = (from, to, chosen = 0) =>
   Array.from({ length: to - from + 1 }, (_, i) => longRow(from + i, from + i === chosen));
+const longRouteFile = (stops) => routesFile('long-outline.zip', (golden) => {
+  const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
+  route.points = Array.from({ length: stops },
+    (_, i) => ({ ...stop, id: `golden-p${i}`, x: (i % 9 + 1) / 10, y: 0.5 }));
+  route.lines = route.points.slice(1).map((p, i) =>
+    ({ ...line, id: `golden-l${i}`, from: `golden-p${i}`, to: p.id }));
+  route.leadStart = 'golden-p0';
+});
 const outlineLong = async ({ page }) => {
   await settled({ page });
-  const file = await routesFile('long-outline.zip', (golden) => {
-    const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
-    route.points = Array.from({ length: OUTLINE_STOPS },
-      (_, i) => ({ ...stop, id: `golden-p${i}`, x: (i % 9 + 1) / 10, y: 0.5 }));
-    route.lines = route.points.slice(1).map((p, i) =>
-      ({ ...line, id: `golden-l${i}`, from: `golden-p${i}`, to: p.id }));
-    route.leadStart = 'golden-p0';
-  });
+  const file = await longRouteFile(OUTLINE_STOPS);
   if (!((await choose(page, file)) && (await saysOpened(page)) && (await quiet(page))))
     throw new Error('the project did not open');
   await page.locator(SCENE_ROW).focus();
@@ -9003,6 +9004,119 @@ const PROJECT = {
           || 'the outline is one tab stop between "Help" and the route list, and Shift+Tab comes back to the row '
           + 'left; each row met by the arrows is whole in the window with its ring; Undo of the row that has '
           + `focus moves focus to its route's row, the rows that were open still open`);
+      },
+    },
+    {
+      // CORE-07 stage 4, its review (2.4.3): "Show earlier rows" or "Show later rows" with focus, taken away or turned
+      // off by anything but its own press, gives focus to the tree's tab stop, never to the page's body, where Space
+      // would play. Each step puts focus on a button, does one thing, and reads how many rows are drawn, whether each
+      // button is there, on or off, and that the row with focus is whole in the window with its ring. (1) Route 1 of
+      // 250 stops, copied: Undo turns "Show later rows" off, and then, with the tab stop on a copy, "Show earlier
+      // rows". (2) A project opened by the chord, nothing unsaved. (3) 150 stops, copied: Undo, Delete and Redo take
+      // both buttons away, and so does the route closed by a click that brings no focus, as an assistive technology
+      // sends. (4) Focus the user moved off the button, to the route list or to nothing, is left where it is. A session
+      // restored cannot do it: the offer's own button has focus then.
+      name: 'outline-buttons-go',
+      method: 'keyboard',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const opened = async (stops, key) => {
+          const file = await longRouteFile(stops);
+          if (key) {
+            await holdInterception(page);
+            const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+            await press(key);
+            const c = await chooser;
+            if (!c) return false;
+            await c.setFiles(file);
+          } else if (!(await choose(page, file))) return false;
+          return (await saysOpened(page)) && quiet(page);
+        };
+        const buttons = async () => {
+          const each = async (b) => ((await page.locator(b).count()) === 0 ? 'gone'
+            : (await page.locator(b).isDisabled()) ? 'off' : 'on');
+          return `earlier ${await each(EARLIER_ROWS)}, later ${await each(LATER_ROWS)}`;
+        };
+        const focused = () => page.evaluate(([row, route]) => {
+          const e = document.activeElement;
+          if (e?.matches(row)) return e.querySelector('.rp-outline-name').textContent;
+          return e?.matches(route) ? 'the route list' : e?.tagName ?? 'nothing';
+        }, [OUTLINE_ROW, ROUTE_OPTION]);
+        const state = async () => {
+          await page.waitForTimeout(150);
+          await twoFrames(page);
+          return `${await page.locator(OUTLINE_ROW).count()} rows, ${await buttons()}, focus on ${await focused()}`;
+        };
+        const step = async (what, button, act, want, row = true) => {
+          await page.locator(button).focus();
+          await act();
+          const now = await state();
+          if (now !== want) wrong.push(`${what}: ${now}, not ${want}`);
+          else if (row) {
+            const seen = await focusedRowSeen(page);
+            if (seen) wrong.push(`${what}: ${seen}`);
+          }
+          // The next step's keys start from the tree, wherever this one left focus.
+          await page.locator(`${OUTLINE_ROW}[tabindex="0"]`).focus();
+        };
+        // Route 1 opened and chosen from "Scene", then every one of its points copied from a control that is no row.
+        const copied = async () => {
+          await page.locator(SCENE_ROW).focus();
+          await press('Enter', 'ArrowDown', 'Enter', `${COMMAND}+a`);
+          await page.locator(SKIP_START).focus();
+          await press(`${COMMAND}+d`);
+          await twoFrames(page);
+        };
+        // (1) A button turned off.
+        if (!(await opened(250))) { record('2.4.3', false, 'the project of 250 stops was not opened'); return; }
+        await copied();
+        await page.locator(LATER_ROWS).focus();
+        await press('Enter');
+        await step('Undo with focus on "Show later rows", which it turns off', LATER_ROWS, () => press(UNDO),
+          '53 rows, earlier on, later off, focus on Stop 199');
+        await press(REDO, 'End', 'ArrowUp');
+        await step('Undo with focus on "Show earlier rows", which it turns off', EARLIER_ROWS, () => press(UNDO),
+          '200 rows, earlier off, later on, focus on Route 1');
+        // (2) An Open.
+        let came = false;
+        await step('a project opened by the chord', LATER_ROWS, async () => { came = await opened(150, OPEN_KEY); },
+          '1 rows, earlier gone, later gone, focus on Scene');
+        if (!came) wrong.push('the project of 150 stops was not opened by the chord');
+        // (3) Both buttons taken away.
+        await copied();
+        await step('Undo with focus on "Show later rows", which it takes away', LATER_ROWS, () => press(UNDO),
+          '153 rows, earlier gone, later gone, focus on Route 1');
+        await press(REDO, 'End', 'Home', 'ArrowDown', `${COMMAND}+a`);
+        const few = '3 rows, earlier gone, later gone, focus on Route 1';
+        await step('Delete with focus on "Show later rows"', LATER_ROWS, () => press('Delete'), few);
+        await press(UNDO);
+        await step('Redo with focus on "Show later rows"', LATER_ROWS, () => press(REDO), few);
+        await press(UNDO, 'End');
+        await step('Redo with focus on "Show earlier rows"', EARLIER_ROWS, () => press(REDO),
+          '3 rows, earlier gone, later gone, focus on Route 2');
+        await press(UNDO, 'Home');
+        await step('the route closed by a click that brings no focus', LATER_ROWS,
+          () => page.locator(OUTLINE_ROW).nth(1).locator('.rp-outline-arrow').evaluate((e) =>
+            e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))), few);
+        // (4) Focus the user moved.
+        await press('ArrowRight');
+        await step('Redo after focus went on to the route list', LATER_ROWS, async () => {
+          await page.locator(ROUTE_OPTION).first().focus();
+          await press(REDO);
+        }, '3 rows, earlier gone, later gone, focus on the route list', false);
+        await press(UNDO);
+        await step('Redo after a press on the page\'s blank ground', LATER_ROWS, async () => {
+          await page.mouse.click(1, 1);
+          await press(REDO);
+        }, '3 rows, earlier gone, later gone, focus on BODY', false);
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'with focus on "Show earlier rows" or "Show later rows", an Undo that turns it off, and an Undo, a '
+          + 'Redo, a Delete, an Open or a route closed that takes it away, each give focus to the row of the '
+          + 'outline that takes Tab, seen whole with its ring; focus the user had moved off the button is left '
+          + 'where it is');
       },
     },
     {

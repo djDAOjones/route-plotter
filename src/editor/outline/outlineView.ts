@@ -31,6 +31,24 @@ export function tabStop(rows: readonly OutlineRow[], key: string | null): number
   return Math.max(0, rows.findIndex((row) => row.key === route));
 }
 
+/** What of the outline last had focus: a row, or one of the two buttons, read as it now stands on the page. */
+export interface Held {
+  readonly row: boolean;
+  readonly button: Pick<HTMLButtonElement, 'isConnected' | 'disabled'> | null;
+}
+
+/**
+ * Whether the outline has lost the focus it held, so that the tab stop's row is to have it (2.4.3), `now` being what
+ * has focus: nothing (the page's body), the button held, or something else, where the user moved it and it stays. A row
+ * is lost when taken away or moved by a new order; a button when taken away or turned off, by whatever did it, and then
+ * the browser may name it as having focus until it next draws.
+ */
+export function focusLost({ row, button }: Held, now: 'nothing' | 'button' | 'other'): boolean {
+  if (now === 'other') return false;
+  if (button !== null) return !button.isConnected || button.disabled;
+  return row && now === 'nothing';
+}
+
 /** The run of rows drawn, from `start` up to but not including `end`. */
 export interface Drawn {
   readonly start: number;
