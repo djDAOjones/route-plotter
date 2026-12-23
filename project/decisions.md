@@ -150,8 +150,30 @@ hidden lines, and of a hidden lead or hidden markers; the ids of pictures chosen
 but not drawn, which are random and name no file; a hidden background's width
 and height; and a shown photo's own bytes, so the parts zoomed out of view and
 whatever the photo records of itself, such as its place and its camera. Stage
-4's sentence on sharing is to tell the author, or stage 4 is to settle it
-otherwise. This is the owner's to review.
+4's sentence on sharing is to tell the author, as the owner chose.
+
+The owner reviewed A12 to A22 by one card of four questions in the chat
+"Questions walkthrough 5", by 13:41 UTC on 23 Dec 2026, word for word. To A12,
+what an exported page leaves out: "Accept, and tell author (Recommended)"; the
+option said: "Keep it as built. The sentence you chose for beside the Export
+button will say these things are in the file. That sentence's exact words come
+to you with stage 4." The card named what stays in the file: "labels the
+animation never reaches, the points and settings of hidden lines and markers, a
+hidden background's size, and the whole background photo, including zoomed-out
+parts and its own details such as place and camera." It did not name one item of
+the list above, the ids of pictures chosen but not drawn (not chosen: "Leave out
+more"). To A18, the page's language: "Ask, in stage 4 (Recommended)"; the option
+said: "Accepts English for the page's own words, and adds a language list beside
+the Page title box, starting at English. It covers the title and labels
+together, so not a mix of languages. Stage 4's plan already has this as a last
+step that can be dropped." (not chosen: "Always English"). So stage 4 builds the
+list. To A13, A14 and A15, the title and the words: "Accept all three
+(Recommended)"; the option said: "Recorded as reviewed by you, each with a
+written way to undo it." (not chosen: "Show the title on the page"). To A16,
+A17, A19, A20, A21 and A22, the look and the refusals: "Accept all six
+(Recommended)"; the option said: "Recorded as reviewed by you, each with a
+written way to undo it. The reviewers called all six safe readings." (not
+chosen: "Accept, but add a dark look").
 
 **Assumption:** CORE-10.A12 — two kinds of label the map never draws, a stop's
 whose labels are `off` (its own setting or its route's) and a bend's, are left
@@ -188,6 +210,8 @@ picture — undo: a least height of 12 rem alone
 at export, not written into a page that could only say it is damaged — undo:
 write the page
 **Supersedes:** none
+**Reviewed:** CORE-10.A12, CORE-10.A13, CORE-10.A14, CORE-10.A15, CORE-10.A16,
+CORE-10.A17, CORE-10.A18, CORE-10.A19, CORE-10.A20, CORE-10.A21, CORE-10.A22
 **Deferred:** CORE-10
 
 ## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for
