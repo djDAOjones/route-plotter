@@ -5610,8 +5610,8 @@ const PROJECT = {
       // point at the document's start, as project-open's does. How it is held steady: after its first frame, by
       // exportHeld, whose `edited` is never called, so it runs until "Cancel" on any machine and draws nothing more.
       // Left to run (until CORE-10 stage 4), its frames kept the page's every answer to the test waiting: with colours
-      // forced, the walk of 40 Tabs alone took over 20 s of the test's 60 on a busy machine. One frame of 30,000 is
-      // 0 %; the snapshot pins the progress bar's name by its form (a regular expression), so it does not turn on that.
+      // forced, the walk by Tab alone took over 20 s of the test's 60 on a busy machine. One frame of 30,000 is 0 %;
+      // the snapshot pins the progress bar's name by its form (a regular expression), so it does not turn on that.
       name: 'export-running',
       path: '/',
       setAside: PREVIEW_ASIDE,
@@ -5826,6 +5826,8 @@ const PROJECT = {
         await page.locator(EXPORT_HTML).click();
         if (!(await htmlOutcomeIs(page, HTML_SAYS.making)))
           throw new Error(`no line under "Export HTML" read "${HTML_SAYS.making}"`);
+        // Asked here, since a snapshot that names no [disabled] matches a button that is off.
+        if (await page.locator(EXPORT_HTML).isDisabled()) throw new Error('"Export HTML" went off as the page waited');
         const not = await playerNotHeld(held);
         if (not) throw new Error(not);
       },
