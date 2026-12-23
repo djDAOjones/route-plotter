@@ -38,25 +38,28 @@ Routes and Points that opens to the whole scene." Both lists stay.
 `outlineView.ts` holds what a key does, which rows are drawn and what choosing a
 row selects, opens or closes, without a page; a choice goes to the store's one
 selection, a point's by the points list's own function, and is never an undo
-step. The tree is our own on
-Carbon's tokens, as the lists are (D325): Carbon's `TreeView` stops every key
-pressed in it, Save's chord among them, and gives a row no place in its set. Its
-rows stand flat, each saying its level, its place in its set, whether it is open
-and whether it is chosen; one row takes Tab. `[role="treeitem"]` joins the
-menu's items in `keydown.ts`, so Shift with an arrow on a row does not nudge the
-chosen stop and Shift with Space does not play.
+step. The tree is our own on Carbon's tokens, as the lists are (D325): Carbon's
+`TreeView` stops every key pressed in it, Save's chord among them, and gives a
+row no place in its set. Its rows stand flat, each saying its level, its place
+in its set, whether it is open and whether it is chosen; one row takes Tab.
+`[role="treeitem"]` joins the menu's items in `keydown.ts`, so Shift with an
+arrow on a row does not nudge the chosen stop and Shift with Space does not
+play.
 Proof on the page, in `tests/a11y/project.mjs`: two states,
 `outline-stop-chosen` (three levels, a stop chosen whose label is 95 characters
-long) and `outline-long-route` (450 stops, rows 201 to 400 of 453 drawn), each
-held to every check a state is given; and two journeys, `outline-by-keys`
-(2.1.1, 2.4.3) and `outline-by-pointer` (2.5.2). Each was seen red under planted
-faults, ten in all that bite where meant: the role left out of `keydown.ts`
-(Shift with an arrow moved the stop, Shift with Space played), Left going to the
-row above, a choice elsewhere opening its route, an Open leaving the outline
-open, names that do not wrap, no edge with colours forced, rows and a button too
-low, the tree with no name, and "Show earlier rows" going to the first row (the
-lane's PROBE-339/plants.txt). The pack's checks of targets and of state cues now
-read tree rows too (`tests/a11y/helpers.ts`, one selector each).
+long) and `outline-long-route` (450 stops, rows 201 to 400 of 453 drawn). The
+first is held to every check a state is given; the second to every one but the
+state cues, since its rows are the first's and 200 of them pass that check's
+limit of 20. And three journeys: `outline-by-keys` (2.1.1, 2.4.3),
+`outline-by-pointer` (2.5.2) and, from the stage's review, `outline-buttons-go`
+(2.4.3, below). The states and the first two journeys were each seen red under
+planted faults, ten in all that bite where meant: the role left out of
+`keydown.ts` (Shift with an arrow moved the stop, Shift with Space played), Left
+going to the row above, a choice elsewhere opening its route, an Open leaving
+the outline open, names that do not wrap, no edge with colours forced, rows and
+a button too low, the tree with no name, and "Show earlier rows" going to the
+first row (the lane's PROBE-339/plants.txt). The pack's checks of targets and of
+state cues now read tree rows too (`tests/a11y/helpers.ts`, one selector each).
 What those found, all mended here. In the outline: with focus, the ring left 1
 px of a chosen row's 4 px edge in the same blue, so a row with focus barely said
 whether it was chosen (1.4.11); that edge is now 8 px with focus. The line
@@ -67,11 +70,24 @@ px wide in a window of 320 (1.4.10, AA), as the line that quotes the label under
 "Move point down" did not wrap; and a name of three lines or more stood 2 px
 over the row above (2.4.12, AAA). Two declarations in `listLook.css` mend them
 (`listLook.test.ts`).
-With the outline open and long, 200 rows are 8,800 px high and the lists stand
-under them: by keyboard they are one Tab away, or three past the two buttons; by
-pointer, a press on the arrow of "Scene" closes the outline and brings them
-back, nothing chosen being lost. No AA rule asks for more, and the points list
-does the same to what stands under it.
+With the outline open and long, 200 rows are about 15,000 px high in a window
+1280 px wide, where each stop's words take two lines, and the lists stand under
+them. By keyboard they are one Tab away, or up to three past the two buttons. By
+pointer, while the first 200 rows are drawn, a press on the arrow of "Scene"
+closes the outline and brings them back, nothing chosen being lost; past row
+200 "Scene" is not drawn, so "Show earlier rows" comes first, once for each 200
+rows, or the lists are reached by scrolling, as they stand right under the
+buttons. No AA rule asks for more, and the points list does the same to what
+stands under it. A quick way back is part of wish CORE-07.28.
+The stage's three reviews (the lane's REVIEW-core-07-s4-*.md) found one fault of
+AA, mended here: with focus on "Show earlier rows" or "Show later rows",
+anything but its own press that took the button away or turned it off (Undo,
+Redo, Delete, an Open by its chord, a route closed by a click that brings no
+focus) left focus on the page's body, where Space plays (2.4.3). Focus now goes
+to the row that takes Tab (`focusLost`, `outlineView.ts`); the journey
+`outline-buttons-go` was red in each of those ways before the mend. A held Space
+or Enter acting once on a row, true before, now has its unit test. What the
+reviews left is wish CORE-07.28.
 The plan's §16.1, for `Outline` with `outlineView.ts`: one concept, the scene as
 rows to read and choose from; one reason to change, what a row says or does; its
 contract is a store and its subscription in, and only selections out; its one

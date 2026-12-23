@@ -34,8 +34,8 @@ function pressOnRow(at: number, mac: boolean, key: string, held: Partial<KeyPres
     isComposing: false,
     ...held,
   };
-  const { altKey: alt, shiftKey: shift } = press;
-  const act = outlineKeyAct({ key, alt, shift, command: press.ctrlKey || press.metaKey }, ROWS, at);
+  const { altKey: alt, shiftKey: shift, repeat } = press;
+  const act = outlineKeyAct({ key, alt, shift, command: press.ctrlKey || press.metaKey, repeat }, ROWS, at);
   if (act !== null) return { ran: [`row: ${act.act}`], cancelled: true };
   const cancelled = dispatchKey({
     press,

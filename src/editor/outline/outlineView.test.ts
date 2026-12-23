@@ -35,7 +35,7 @@ function project(): Project {
 const A = outlineKey('route', 'a:1');
 const B = outlineKey('route', 'b');
 const S = outlineKey('point', 'a:1', 'S');
-const PLAIN = { alt: false, shift: false, command: false };
+const PLAIN = { alt: false, shift: false, command: false, repeat: false };
 const rowsOf = (...open: string[]) => outlineRows(project(), NOTHING_SELECTED, new Set(open));
 
 describe('the tab stop', () => {
@@ -135,6 +135,15 @@ describe('a key on a row', () => {
         expect(outlineKeyAct({ ...PLAIN, key, [held]: true }, rows, 1)).toBeNull();
       }
     }
+  });
+
+  it('a held Space or Enter acts once: its repeats do nothing, and are taken; a held arrow goes on', () => {
+    for (const key of [' ', 'Enter']) {
+      for (const at of [0, 1, 2]) {
+        expect(outlineKeyAct({ ...PLAIN, key, repeat: true }, rows, at)).toEqual({ act: 'keep' });
+      }
+    }
+    expect(outlineKeyAct({ ...PLAIN, key: 'ArrowDown', repeat: true }, rows, 1)).toEqual({ act: 'focus', to: 2 });
   });
 
   it('Delete, Backspace and Cmd or Ctrl+D do nothing on any row, and are taken so nothing else acts on them', () => {

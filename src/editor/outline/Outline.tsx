@@ -212,15 +212,15 @@ export function Outline({ store, subscribe }: OutlineProps) {
               onKeyDown={(event) => {
                 // An input method composing owns the key (STACK-06), as in the shell's dispatcher.
                 if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                const { key, altKey: alt, shiftKey: shift } = event;
-                const act = outlineKeyAct({ key, alt, shift, command: event.ctrlKey || event.metaKey }, rows, index);
+                const { key, altKey: alt, shiftKey: shift, repeat } = event;
+                const command = event.ctrlKey || event.metaKey;
+                const act = outlineKeyAct({ key, alt, shift, command, repeat }, rows, index);
                 if (act === null) return;
                 event.preventDefault();
                 event.stopPropagation();
                 if (act.act === 'focus') focusRow(act.to);
                 else if (act.act === 'open') setRowOpen(row.key, act.open);
-                // A held key acts once, as the editor's own do.
-                else if (act.act === 'enter' && !event.repeat) enter(row);
+                else if (act.act === 'enter') enter(row);
               }}
             />
           );

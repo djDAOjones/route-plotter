@@ -93,11 +93,16 @@ export type OutlineAct =
   | { readonly act: 'keep' }
   | null;
 
-/** The outline's answer to `press` (its `command` either of Ctrl and Command) on the row at `at` of `rows`: the tree
- *  pattern's keys, each without a modifier, and the three that would delete or duplicate the points chosen, which do
- *  nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on a point not looked
- *  at. */
-export function outlineKeyAct(press: Press, rows: readonly OutlineRow[], at: number): OutlineAct {
+/** The outline's answer to `press` (its `command` either of Ctrl and Command, its `repeat` a held key's) on the row at
+ *  `at` of `rows`: the tree pattern's keys, each without a modifier, and the three that would delete or duplicate the
+ *  points chosen, which do nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on
+ *  a point not looked at. Space and Enter act once however long they are held, as the editor's own keys do: a held Enter
+ *  would open and close a row over and over. */
+export function outlineKeyAct(
+  press: Press & { readonly repeat: boolean },
+  rows: readonly OutlineRow[],
+  at: number,
+): OutlineAct {
   const row = rows[at];
   if (row === undefined) return null;
   if (press.key === 'Delete' || press.key === 'Backspace') return { act: 'keep' };
@@ -122,7 +127,7 @@ export function outlineKeyAct(press: Press, rows: readonly OutlineRow[], at: num
     }
     case ' ':
     case 'Enter':
-      return { act: 'enter' };
+      return { act: press.repeat ? 'keep' : 'enter' };
     default:
       return null;
   }

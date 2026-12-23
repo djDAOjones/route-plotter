@@ -31,7 +31,7 @@ Tick a stage in the commit that lands it on main.
 Updated: 2026-12-23
 
 Next step: stage 4, the outline on the page: read and choose; built on its
-branch, its review next.
+branch, its three reviews answered; Codex's review and the landing next.
 
 Open question: None.
 
@@ -153,3 +153,9 @@ Open question: None.
   of eight, two stood in wish CORE-07.20 and one, long lines, in its landing
   message and wish CORE-07.15; the other five are wishes CORE-07.21 to .25, in
   its words. No code changes for them.
+- 2026-12-23 — Stage 4's three reviews answered on its branch: focus kept when a
+  button for rows not drawn goes from under it (the journey
+  `outline-buttons-go`); an open route that is all that is chosen closed by a
+  press on its row, for people using a touch screen reader (CORE-07.A22, which
+  amends A18 and waits for the owner's review); two false sentences of the
+  stage's decision put right; the rest is wish CORE-07.28.
