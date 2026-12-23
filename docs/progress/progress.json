@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-22T23:38:59Z",
- "commit": "525f71a",
+ "asOf": "2026-12-23T01:49:57Z",
+ "commit": "e037112",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
@@ -1620,7 +1620,7 @@
       }
      },
      "stages": {
-      "built": 1,
+      "built": 2,
       "total": 7,
       "list": [
        {
@@ -1629,7 +1629,7 @@
        },
        {
         "text": "Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: the page's controls, keys and words",

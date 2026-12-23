@@ -1,7 +1,7 @@
 // CORE-10 stage 1: the exported page's player without its page: what a page may hold, what it draws and when, how it
 // plays, and how it fits its box. Its frames are compared with the composer's own at the same moment and size; that
-// they are also the frames the editor's preview draws while it plays is stage 1b's test.
-import { describe, expect, test } from 'vitest';
+// they are also the frames the editor's preview draws while it plays is held by previewFrames.test.ts.
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { Recorder } from '../adapters/render/recorder';
 import type { Size } from '../core/geometry/transform';
 import { newLine, newPoint, newRoute, newScene, type Scene } from '../core/model/scene';
@@ -9,6 +9,31 @@ import { SEED as EDITORS_SEED } from '../editor/shell/previewLogic';
 import { compose, contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
 import { checkPage, createPlayer, SEED, type Page } from './frame';
+
+// What playing on may not work out again is counted: each route's timeline, by `routeShape`, which a build calls once,
+// and what the markers and the labels set up from it. Only the catalogues import a feature, so those are mocked.
+type Work = (...args: never[]) => unknown;
+const worked = vi.hoisted(() => ({ routes: vi.fn(), markers: vi.fn(), labels: vi.fn() }));
+vi.mock('../core/timing/shape', async (original) => {
+  const actual = await original<{ routeShape: Work }>();
+  return { ...actual, routeShape: (...args: never[]) => (worked.routes(), actual.routeShape(...args)) };
+});
+vi.mock('../features/markers/model/timing', async (original) => {
+  const actual = await original<{ timingSetUp: Work }>();
+  return { ...actual, timingSetUp: (...args: never[]) => (worked.markers(), actual.timingSetUp(...args)) };
+});
+vi.mock('../features/labels/model/timing', async (original) => {
+  const actual = await original<{ fadesSetUp: Work }>();
+  return { ...actual, fadesSetUp: (...args: never[]) => (worked.labels(), actual.fadesSetUp(...args)) };
+});
+const workedOut = () => ({
+  routes: worked.routes.mock.calls.length,
+  markers: worked.markers.mock.calls.length,
+  labels: worked.labels.mock.calls.length,
+});
+beforeEach(() => {
+  Object.values(worked).forEach((count) => count.mockClear());
+});
 
 const BACKGROUND = { width: 1600, height: 900 };
 /** Stands for a decoded picture, by the shape of the one the browser's types let a test write (an ImageBitmap). */
@@ -147,6 +172,23 @@ describe('how it plays', () => {
     expect(player.playback.playback()).toEqual({ playing: false, atMs: length, speed: 1 });
   });
 
+  test('playing on works out no route again: each is worked out for the first frame, once (CORE-10.2)', () => {
+    const checked = checkPage(JSON.parse(JSON.stringify({ scene: sceneOf(), background: BACKGROUND, pictures: [] })));
+    if (!checked.ok) throw new Error(checked.problems.join('; '));
+    const { player, frames } = setUp(checked.page);
+    player.fit(BOX, 1);
+    expect(workedOut()).toEqual({ routes: 1, markers: 1, labels: 1 });
+    player.transport.play();
+    let ran = 0;
+    for (; frames.booked() > 0 && ran < 1000; ran += 1) frames.run(ran * 100);
+    expect(ran).toBeGreaterThan(20);
+    expect(player.playback.playback()).toMatchObject({ playing: false, atMs: player.transport.length() });
+    expect(workedOut()).toEqual({ routes: 1, markers: 1, labels: 1 });
+    // Another size measures the marks and the words again, never the route.
+    player.fit({ width: 480, height: 270 }, 1);
+    expect(workedOut()).toMatchObject({ routes: 1 });
+  });
+
   test('a listener hears each change, after which it may stop listening', () => {
     const { player } = setUp();
     let heard = 0;
@@ -215,5 +257,22 @@ describe('how it fits its box (INTAKE.15)', () => {
     player.fit({ width: 0, height: 0 }, 1);
     expect(recorder.take()).toEqual([]);
     expect([canvas.width, canvas.height, canvas.style.width]).toEqual([960, 540, '960px']);
+  });
+
+  test('hidden while playing, it draws nothing as its clock goes on; shown again, it draws where it is', () => {
+    const { player, recorder, frames, expected } = setUp();
+    player.fit(BOX, 1);
+    player.transport.play();
+    frames.run(0);
+    player.fit({ width: 0, height: 0 }, 1);
+    recorder.take();
+    const { atMs } = player.playback.playback();
+    for (const timeMs of [100, 200, 300]) frames.run(timeMs);
+    expect(player.playback.playback()).toMatchObject({ playing: true, atMs: atMs + 300 });
+    expect(recorder.take()).toEqual([]);
+    player.fit(BOX, 1);
+    expect(recorder.take()).toEqual(expected(atMs + 300, BOX));
+    frames.run(400);
+    expect(recorder.take()).toEqual(expected(atMs + 400, BOX));
   });
 });
