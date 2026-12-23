@@ -1,7 +1,7 @@
 // CORE-07 stage 4: what the outline on the page decides, apart from the page, so it is proved in Node: which row takes
 // Tab, which rows are drawn, what a key does on a row, what choosing one selects, and a row's words after its name.
 // Outline.tsx draws it.
-import { chooseRoute, clickSelect, type Press } from '../lists/listLogic';
+import { clickSelect, type Press } from '../lists/listLogic';
 import type { Selection } from '../store/selection';
 import type { OutlineRow } from './outlineRows';
 
@@ -14,8 +14,8 @@ export const EARLIER = 'Show earlier rows';
 export const LATER = 'Show later rows';
 /** The line under the tree while the scene's row is open: the pointer's way and the keyboard's. */
 export const OUTLINE_HELP =
-  'Click a route or a point, or press Space or Enter on it, to choose it. The arrow on a row opens and closes it, as ' +
-  'the Right and Left arrow keys do.';
+  'Click a route or a point, or press Space or Enter on it, to choose it; do so again on a route to close it. The ' +
+  'arrow on a row opens and closes it, as the Right and Left arrow keys do.';
 
 /**
  * The place in `rows` of the outline's one tab stop: the row `key` last had focus on, held by its key, so it stands
@@ -128,12 +128,28 @@ export function outlineKeyAct(press: Press, rows: readonly OutlineRow[], at: num
   }
 }
 
-/** The selection choosing `row` makes, by the lists' own choices, so a row chosen here is what its row there would
- *  choose: a route with none of its points, or one point alone. Null for the scene, which is never chosen, and for the
- *  route already chosen, whose chosen points stay. */
+/** The selection choosing `row` makes: a route with none of its points, or one point alone, as its row in the points
+ *  list would choose it. Null for the scene, which is never chosen, and for a route that is all that is chosen. With
+ *  points of the route chosen, its row lets go of them, where the route list's keeps them: the route is then what is
+ *  chosen, and the next press closes it (`opensTo`, CORE-07.A22). */
 export function choiceOf(selection: Selection, row: OutlineRow): Selection | null {
   if (row.routeId === null) return null;
-  if (row.pointId === null) return chooseRoute(selection, row.routeId);
+  if (row.pointId === null) return chosenAlone(selection, row.routeId) ? null : { route: row.routeId, points: [] };
   // The route's order matters to a run chosen with Shift alone, which the outline has not.
   return clickSelect(selection, row.routeId, [], row.pointId, { shift: false, command: false });
+}
+
+/** Whether route `id` is chosen, and none of its points. */
+const chosenAlone = ({ route, points }: Selection, id: string) => route === id && points.length === 0;
+
+/**
+ * Whether acting on `row` (Space, Enter, a click) also opens it (true) or closes it (false), `selection` being what is
+ * chosen before; null where it does neither. The scene does the one or the other. A closed route opens (CORE-07.A18);
+ * an open one closes when it is all that is chosen, so choosing it would change nothing (CORE-07.A22): a person using a
+ * touch screen reader has no arrow keys, and is not told of the arrow.
+ */
+export function opensTo(selection: Selection, row: OutlineRow): boolean | null {
+  if (row.open === null) return null;
+  if (row.routeId === null || !row.open) return !row.open;
+  return chosenAlone(selection, row.routeId) ? false : null;
 }

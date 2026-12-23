@@ -36,8 +36,9 @@ JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 1), word for word:
 Routes and Points that opens to the whole scene." Both lists stay.
 `src/editor/outline/Outline.tsx` draws stage 1's rows as a tree;
 `outlineView.ts` holds what a key does, which rows are drawn and what choosing a
-row selects, without a page; a choice goes to the store's one selection by the
-lists' own two functions and is never an undo step. The tree is our own on
+row selects, opens or closes, without a page; a choice goes to the store's one
+selection, a point's by the points list's own function, and is never an undo
+step. The tree is our own on
 Carbon's tokens, as the lists are (D325): Carbon's `TreeView` stops every key
 pressed in it, Save's chord among them, and gives a row no place in its set. Its
 rows stand flat, each saying its level, its place in its set, whether it is open
@@ -93,6 +94,14 @@ to show it"). On A18, A19, A20 and A21, word for word: "Accept all four
 (Recommended)", each described on the card, which said "All stay as being built
 and are recorded as reviewed by you. Each has a written way to undo it." (not
 chosen: "Step through them").
+A22 is not yet reviewed. The stage's accessibility review found that with A18
+alone a person using a touch screen reader, with no keyboard, could open a route
+of 450 stops and not close it: the arrow is hidden from assistive technology,
+and a press on an open route's row did nothing. The route list still keeps the
+points chosen when its chosen route is pressed; the outline lets go of them, or
+a person with a stop chosen could not get to the press that closes. A
+double-click on a closed route opens and closes it, as one on "Scene" does. The
+line of help says it: "do so again on a route to close it".
 Digest rules applied: WCAG 2.2, AAA the aim (44 px rows, 7:1 text, a 3 px ring);
 house conventions, 80 characters for Markdown and 120 for code; JSDoc on each
 export; Carbon's tokens.
@@ -113,6 +122,11 @@ lines in `outlineKeyAct`)
 opens to the whole scene" is a closed row named "Scene" under the heading
 "Outline"; the reading is the brief writer's, not his words — undo: drop the
 heading, or name the row otherwise
+**Assumption:** CORE-07.A22 — a click, Space or Enter on the row of an open
+route that is all that is chosen closes it; with a stop of it chosen, the first
+press chooses the route alone and closes nothing, and the next closes it; this
+amends A18, which he accepted on 22 Dec — undo: `opensTo` closes no route, and
+`choiceOf` keeps the points chosen (one line in each, `outlineView.ts`)
 **Supersedes:** none
 **Reviewed:** CORE-07.A17, CORE-07.A18, CORE-07.A19, CORE-07.A20, CORE-07.A21
 **Deferred:** CORE-07

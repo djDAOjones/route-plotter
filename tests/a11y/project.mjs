@@ -3660,8 +3660,8 @@ const OUTLINE_LONG = `Geography field trip meeting point ${'W'.repeat(60)}`;
 const OUTLINE_MORE = '.rp-outline-more';
 const EARLIER_ROWS = `${OUTLINE_MORE} button:text-is("Show earlier rows")`;
 const LATER_ROWS = `${OUTLINE_MORE} button:text-is("Show later rows")`;
-const OUTLINE_WORDS = 'Click a route or a point, or press Space or Enter on it, to choose it. The arrow on a row opens '
-  + 'and closes it, as the Right and Left arrow keys do.';
+const OUTLINE_WORDS = 'Click a route or a point, or press Space or Enter on it, to choose it; do so again on a route '
+  + 'to close it. The arrow on a row opens and closes it, as the Right and Left arrow keys do.';
 // The rows the tree draws, as they are exposed: each its level, its name up to a label, then "open" or "closed" where
 // it says which, "chosen" where it says so, and "focused" where focus is.
 const outlineReads = (page) => page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) => [
@@ -4834,6 +4834,19 @@ const PROJECT = {
           snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2]',
             OUTLINE_STOP_1, OUTLINE_STOP_2, '"Route 2 (1 point)" [expanded] [level=2] [selected]', OUTLINE_STOP_1],
           OUTLINE_HELPED),
+        },
+        {
+          name: 'close Route 1 by its row: one press chooses it alone, letting go of its stop, the next closes it',
+          run: async ({ page }) => {
+            const name = page.locator(OUTLINE_ROW).nth(1).locator('.rp-outline-name');
+            await name.click();
+            const off = await outlineComes(page,
+              ['1 Scene open', '2 Route 1 open chosen focused', '3 Stop 1', '3 Stop 2', '2 Route 2 closed']);
+            if (off) throw new Error(off);
+            await name.click();
+          },
+          snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [level=2] [selected]',
+            '"Route 2 (1 point)" [level=2]'], OUTLINE_HELPED),
         },
         {
           name: 'close "Scene" by a press on its arrow',
@@ -8870,15 +8883,16 @@ const PROJECT = {
       // Left on a point goes to its route, on an open route closes it, on a closed one goes to "Scene". (3) With all
       // open, every row is met by Down, whole in the window with its ring, and says its level, its place in its set and
       // whether it is open. Nothing is chosen yet, whatever the arrows did (CORE-07.A18). (4) Enter on Route 2, closed,
-      // chooses and opens it; Space on its stop chooses that, the lists and the stop panel following. (5) On that row
-      // Delete, Backspace, and Cmd or Ctrl with D change nothing (A20), nor do Shift with an arrow, which would nudge
-      // the stop, and Shift with Space, which would play: those two pass the row by, and the shell keeps them off as on
-      // a menu's item (keydown.ts). The timeline stands where it did, whatever Space, Home and End did here. (6) Cmd or
-      // Ctrl+S on the row downloads the project, focus kept. (7) A copy of the stop made on the preview shows as a row;
-      // with focus on it, Undo takes it away, and focus goes to its route's row, every row still open. (8) Tab goes on
-      // to the route list, Shift+Tab comes back to the same row and then to "Help": one tab stop. (9) Enter on "Scene"
-      // closes it. Faults that fail it (the lane's PROBE-339): the [role="treeitem"] left out of keydown.ts, and Left
-      // on a point going to the row above.
+      // chooses and opens it, again closes it, again opens it (CORE-07.A22); Space on its stop chooses that, the lists
+      // and the stop panel following; Enter on the route then chooses it alone and closes nothing. (5) On the stop's
+      // row Delete, Backspace, and Cmd or Ctrl with D change nothing (A20), nor do Shift with an arrow, which would
+      // nudge the stop, and Shift with Space, which would play: those two pass the row by, and the shell keeps them
+      // off as on a menu's item (keydown.ts). The timeline stands where it did, whatever Space, Home and End did here.
+      // (6) Cmd or Ctrl+S on the row downloads the project, focus kept. (7) A copy of the stop made on the preview
+      // shows as a row; with focus on it, Undo takes it away, and focus goes to its route's row, every row still open.
+      // (8) Tab goes on to the route list, Shift+Tab comes back to the same row and then to "Help": one tab stop. (9)
+      // Enter on "Scene" closes it. Faults that fail it (the lane's PROBE-339): the [role="treeitem"] left out of
+      // keydown.ts, and Left on a point going to the row above.
       name: 'outline-by-keys',
       method: 'keyboard',
       rows: ['2.1.1', '2.4.3'],
@@ -8939,6 +8953,16 @@ const PROJECT = {
         await reads('Enter on Route 2, closed',
           ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen focused', '3 Stop 1']);
         await lists('Enter on Route 2', [one, `${two} [selected]`], ['Stop 1']);
+        const alone = ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen focused',
+          '3 Stop 1'];
+        await press('Enter');
+        await reads('Enter again', [...alone.slice(0, 4), '2 Route 2 closed chosen focused']);
+        await lists('Enter again', [one, `${two} [selected]`], ['Stop 1']);
+        await press('Space');
+        await reads('Space then', alone);
+        await press('ArrowDown', 'Space', 'ArrowLeft', 'Enter');
+        await reads('Enter on Route 2, its stop chosen', alone);
+        await lists('Enter on Route 2, its stop chosen', [one, `${two} [selected]`], ['Stop 1']);
         await press('ArrowDown', 'Space');
         const chosen = ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen',
           '3 Stop 1 chosen focused'];
@@ -8997,7 +9021,8 @@ const PROJECT = {
         await reads('Enter on "Scene", open', ['1 Scene closed focused']);
         record('2.1.1', !wrong.length, wrong.join('; ')
           || 'keys alone open, walk, choose in and close the outline: Right and Left open, enter, leave and '
-          + 'close, Up, Down, Home and End move, choosing nothing; Enter chooses a closed route and opens it, '
+          + 'close, Up, Down, Home and End move, choosing nothing; Enter chooses a closed route and opens it, and '
+          + 'again closes it, but with its stop chosen only chooses the route; '
           + 'Space chooses its stop, the lists and the stop panel following; Delete, Backspace, Cmd or Ctrl+D, '
           + `Shift with an arrow and Shift+Space change nothing, and "${SAVED}" answers Save's chord on a row`);
         record('2.4.3', !focus.length, focus.join('; ')
@@ -9124,12 +9149,14 @@ const PROJECT = {
       // project. (1) A press on the arrow of "Scene", then of Route 1, opens each and chooses nothing. (2) On Stop 2's
       // row a press held, and one moved off the row before it is let go, do nothing; one let go on it chooses it, the
       // lists following. (3) A press on Route 2's words, closed, chooses and opens it; Route 1 stays open; a press on
-      // each arrow closes that route and leaves the choice alone. (4) A route, then a stop, chosen in the lists, and a
-      // stop chosen on the preview: with its route closed only the route's row is marked and nothing opens
-      // (CORE-07.A17); opened by its arrow, the stop is marked, and the mark follows the next choice in the list.
-      // (5) The marks, read off the pixels, in forced colours too, light and dark: a chosen row's edge and the ring of
-      // the row with focus at 3:1, a row not chosen having no edge, and the edge still seen beside the ring, so focus
-      // never hides which row is chosen; its words at 7:1. (6) The project opened again closes the outline (A17).
+      // each arrow closes that route and leaves the choice alone. Before it, with Stop 2 chosen, a press on Route 1's
+      // words chooses the route alone, the next closes it and the next opens it (CORE-07.A22). (4) A route, then a
+      // stop, chosen in the lists, and a stop chosen on the preview: with its route closed only the route's row is
+      // marked and nothing opens (CORE-07.A17); opened by its arrow, the stop is marked, and the mark follows the next
+      // choice in the list. (5) The marks, read off the pixels, in forced colours too, light and dark: a chosen row's
+      // edge and the ring of the row with focus at 3:1, a row not chosen having no edge, and the edge still seen
+      // beside the ring, so focus never hides which row is chosen; its words at 7:1. (6) The project opened again
+      // closes the outline (A17).
       // Faults that fail it (the lane's PROBE-339): a row chosen elsewhere opening its route, and an outline left open
       // by an Open.
       name: 'outline-by-pointer',
@@ -9175,7 +9202,17 @@ const PROJECT = {
         await reads('a press on Stop 2',
           ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1', '3 Stop 2 chosen focused', '2 Route 2 closed']);
         await lists('a press on Stop 2', [`${one} [selected]`, two], ['Stop 1', 'Stop 2 [selected]']);
-        // (3) A closed route, and the arrows of a chosen one.
+        // (3) The chosen stop's route by its words; a closed route, and the arrows of a chosen one.
+        const first = ['1 Scene open', '2 Route 1 open chosen focused', '3 Stop 1', '3 Stop 2', '2 Route 2 closed'];
+        await tap(name(1));
+        await reads('a press on Route 1, its stop chosen', first);
+        await lists('a press on Route 1, its stop chosen', [`${one} [selected]`, two], ['Stop 1', 'Stop 2']);
+        await tap(name(1));
+        await reads('a second press on Route 1',
+          ['1 Scene open', '2 Route 1 closed chosen focused', '2 Route 2 closed']);
+        await lists('a second press on Route 1', [`${one} [selected]`, two], ['Stop 1', 'Stop 2']);
+        await tap(name(1));
+        await reads('a third press on Route 1', first);
         await tap(name(4));
         await reads('a press on Route 2',
           ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen focused', '3 Stop 1']);
@@ -9240,7 +9277,8 @@ const PROJECT = {
         if ((await row(0).getAttribute('tabindex')) !== '0') wrong.push('after the Open "Scene" is not the tab stop');
         record('2.5.2', !wrong.length, wrong.join('; ')
           || `a press on a row's arrow opens and closes it and chooses nothing; on its words it acts when let go `
-          + 'there, never held or moved off: a stop is chosen, a closed route chosen and opened; a choice made '
+          + 'there, never held or moved off: a stop is chosen, a closed route chosen and opened, an open one that '
+          + 'is all that is chosen closed; a choice made '
           + 'in the lists or on the preview marks its row and opens nothing, and an Open closes the outline; '
           + `${plain.read.join(', ')}; ${forced.read.join('; ')}; ${drawn.join('; ')}; a row not chosen has no `
           + 'edge');

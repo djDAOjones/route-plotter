@@ -3,11 +3,21 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
-import { NOTHING_SELECTED } from '../store/selection';
+import { NOTHING_SELECTED, type Selection } from '../store/selection';
 import { createStore } from '../store/store';
 import { outlineKey } from './outlineKeys';
 import { outlineRows, SCENE_KEY } from './outlineRows';
-import { choiceOf, drawnRows, drawnWords, focusLost, outlineKeyAct, ROW_LIMIT, rowWords, tabStop } from './outlineView';
+import {
+  choiceOf,
+  drawnRows,
+  drawnWords,
+  focusLost,
+  opensTo,
+  outlineKeyAct,
+  ROW_LIMIT,
+  rowWords,
+  tabStop,
+} from './outlineView';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -168,11 +178,36 @@ describe('choosing a row', () => {
     expect(steps).toBe(0);
   });
 
-  it('keeps the points chosen on a route chosen again, and chooses nothing for the scene', () => {
+  it('chooses nothing for the scene; with points of a route chosen, its row chooses the route alone', () => {
     const store = createStore({ project: project(), nextId: counter('new') });
     store.select({ route: 'a:1', points: ['S', 'B'] });
-    expect(chosen(store, A)).toEqual({ route: 'a:1', points: ['S', 'B'] });
     expect(chosen(store, SCENE_KEY)).toEqual({ route: 'a:1', points: ['S', 'B'] });
+    expect(chosen(store, A)).toEqual({ route: 'a:1', points: [] });
+    expect(chosen(store, A)).toEqual({ route: 'a:1', points: [] });
+  });
+
+  it('opens a closed route; closes an open one only when it is all that is chosen', () => {
+    const opens = (key: string, selection: Selection, ...open: string[]) => {
+      const row = outlineRows(project(), selection, new Set([SCENE_KEY, ...open])).find((each) => each.key === key);
+      if (row === undefined) throw new Error(`no row ${key}`);
+      return opensTo(selection, row);
+    };
+    const route = { route: 'a:1', points: [] };
+    for (const now of [NOTHING_SELECTED, route, { route: 'a:1', points: ['S'] }, { route: 'b', points: [] }]) {
+      expect(opens(A, now)).toBe(true);
+      expect(opens(A, now, A)).toBe(now === route ? false : null);
+    }
+    // A point's row, and an empty route's, have nothing to open.
+    expect(opens(S, { route: 'a:1', points: ['S'] }, A)).toBeNull();
+    expect(opens(B, { route: 'b', points: [] })).toBeNull();
+  });
+
+  it('opens and closes the scene, whatever is chosen', () => {
+    const [closed] = rowsOf(), [open] = rowsOf(SCENE_KEY);
+    if (closed === undefined || open === undefined) throw new Error('two rows');
+    expect(opensTo(NOTHING_SELECTED, closed)).toBe(true);
+    expect(opensTo({ route: 'a:1', points: ['S'] }, open)).toBe(false);
+    expect(opensTo(NOTHING_SELECTED, { ...closed, open: null })).toBeNull();
   });
 
   it('marks what was chosen elsewhere: the route’s row and each chosen point’s', () => {

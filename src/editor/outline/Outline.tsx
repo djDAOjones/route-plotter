@@ -26,6 +26,7 @@ import {
   EARLIER,
   focusLost,
   LATER,
+  opensTo,
   OUTLINE_HELP,
   outlineKeyAct,
   ROW_LIMIT,
@@ -141,15 +142,14 @@ export function Outline({ store, subscribe }: OutlineProps) {
     setOpen(next);
   };
   // Space, Enter or a click: the scene opens or closes; a route or a point is chosen in the store's one selection, which
-  // the lists and the preview read too, never an undo step. A closed route opens as well (CORE-07.A18).
+  // the lists and the preview read too, never an undo step. A closed route opens as well (CORE-07.A18), and an open one
+  // that is all that is chosen closes (CORE-07.A22).
   const enter = (row: OutlineRow) => {
-    if (row.kind === 'scene') {
-      if (row.open !== null) setRowOpen(row.key, !row.open);
-      return;
-    }
-    const next = choiceOf(store.getState().selection, row);
+    const { selection: before } = store.getState();
+    const next = choiceOf(before, row);
+    const opens = opensTo(before, row);
     if (next !== null) store.select(next);
-    if (row.open === false) setRowOpen(row.key, true);
+    if (opens !== null) setRowOpen(row.key, opens);
   };
   // Each button's own, so the effect above knows which of them had focus once it is gone.
   const keeps = {
