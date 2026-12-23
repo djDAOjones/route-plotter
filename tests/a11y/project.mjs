@@ -15049,6 +15049,7 @@ const PROJECT = {
         await typeOver(page, 'export-height', '9999999');
         await page.keyboard.press('Enter');
         if (!(await fieldReads(page, 'export-height'))?.invalid) wrong.push('9999999 in Height was not refused');
+        await page.waitForTimeout(300); // time for a refusal that stopped the export to show: too short only misses it
         const { frames, at, end } = await held.now();
         const left = EXPORT_LONG_FRAMES - frames;
         const still = await page.locator(EXPORT_CANCEL).isVisible();
@@ -15056,7 +15057,8 @@ const PROJECT = {
           wrong.push(`Height was not refused while the export was held: held at frame ${at}, ${frames} drawn after it, `
             + `${left} left to draw, "Cancel" ${still ? '' : 'not '}shown`);
         }
-        if (still) await page.locator(EXPORT_CANCEL).press('Escape');
+        await page.locator(EXPORT_CANCEL).press('Escape', { timeout: 5000 })
+          .catch(() => wrong.push('there was no "Cancel" to press Escape on'));
         if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
         await held.edited();
         const downloads = countDownloads(page);
