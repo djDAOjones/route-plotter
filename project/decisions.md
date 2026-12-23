@@ -25,6 +25,98 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-07 — Stage 4: the outline on the page, read and choose
+**Decision:** The page has an Outline region above the lists: at rest one closed
+row, "Scene", that opens to every route and each route's points, read there and
+chosen from there by pointer or keyboard, and nothing more yet; because the
+owner answered "Closed line above lists (Recommended)".
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 1), word for word:
+"Closed line above lists (Recommended)", the card saying "One closed line above
+Routes and Points that opens to the whole scene." Both lists stay.
+`src/editor/outline/Outline.tsx` draws stage 1's rows as a tree;
+`outlineView.ts` holds what a key does, which rows are drawn and what choosing a
+row selects, without a page; a choice goes to the store's one selection by the
+lists' own two functions and is never an undo step. The tree is our own on
+Carbon's tokens, as the lists are (D325): Carbon's `TreeView` stops every key
+pressed in it, Save's chord among them, and gives a row no place in its set. Its
+rows stand flat, each saying its level, its place in its set, whether it is open
+and whether it is chosen; one row takes Tab. `[role="treeitem"]` joins the
+menu's items in `keydown.ts`, so Shift with an arrow on a row does not nudge the
+chosen stop and Shift with Space does not play.
+Proof on the page, in `tests/a11y/project.mjs`: two states,
+`outline-stop-chosen` (three levels, a stop chosen whose label is 95 characters
+long) and `outline-long-route` (450 stops, rows 201 to 400 of 453 drawn), each
+held to every check a state is given; and two journeys, `outline-by-keys`
+(2.1.1, 2.4.3) and `outline-by-pointer` (2.5.2). Each was seen red under planted
+faults, ten in all that bite where meant: the role left out of `keydown.ts`
+(Shift with an arrow moved the stop, Shift with Space played), Left going to the
+row above, a choice elsewhere opening its route, an Open leaving the outline
+open, names that do not wrap, no edge with colours forced, rows and a button too
+low, the tree with no name, and "Show earlier rows" going to the first row (the
+lane's PROBE-339/plants.txt). The pack's checks of targets and of state cues now
+read tree rows too (`tests/a11y/helpers.ts`, one selector each).
+What those found, all mended here. In the outline: with focus, the ring left 1
+px of a chosen row's 4 px edge in the same blue, so a row with focus barely said
+whether it was chosen (1.4.11); that edge is now 8 px with focus. The line
+"Showing rows 201 to 400 of 453." stood 8 px from the help under it (1.4.8,
+AAA); it now stands over its two buttons. In the lists, on main before this
+stage: a stop chosen whose label has a long run with no space made the page 677
+px wide in a window of 320 (1.4.10, AA), as the line that quotes the label under
+"Move point down" did not wrap; and a name of three lines or more stood 2 px
+over the row above (2.4.12, AAA). Two declarations in `listLook.css` mend them
+(`listLook.test.ts`).
+With the outline open and long, 200 rows are 8,800 px high and the lists stand
+under them: by keyboard they are one Tab away, or three past the two buttons; by
+pointer, a press on the arrow of "Scene" closes the outline and brings them
+back, nothing chosen being lost. No AA rule asks for more, and the points list
+does the same to what stands under it.
+The plan's §16.1, for `Outline` with `outlineView.ts`: one concept, the scene as
+rows to read and choose from; one reason to change, what a row says or does; its
+contract is a store and its subscription in, and only selections out; its one
+consumer is the page (`App.tsx`), which the plan's outline slot asks for, so it
+stands on cohesion and not on two users; it needs no flag; what it decides is
+tested without the page. No new abstraction is shared.
+Paths beyond criterion 4's `src/editor/outline/**`, named as widened:
+`src/editor/App.tsx` (the mount), `src/editor/shell/keydown.ts` (one role),
+`src/editor/lists/listLook.css` and its new test, `tests/a11y/project.mjs`,
+`tests/a11y/helpers.ts` and `project/a11y/coverage.json`.
+Not confirmed: how a real screen reader speaks the tree, and Safari and Firefox
+(A11Y-03). What the lists still show of the same two faults of marks is wish
+CORE-07.26; a function of stage 1 that nothing uses is wish CORE-07.27.
+The owner reviewed A17 to A21 by card on 22 Dec 2026, by 18:51 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1851-core-07-a13-a21.md). On A17, word for word: "No,
+only mark it (Recommended)", the card saying "As built. The row is marked if the
+outline is already open there; otherwise it stays closed. Nothing moves on the
+page as you work. Opening a project closes the outline." (not chosen: "Yes, open
+to show it"). On A18, A19, A20 and A21, word for word: "Accept all four
+(Recommended)", each described on the card, which said "All stay as being built
+and are recorded as reviewed by you. Each has a written way to undo it." (not
+chosen: "Step through them").
+Digest rules applied: WCAG 2.2, AAA the aim (44 px rows, 7:1 text, a 3 px ring);
+house conventions, 80 characters for Markdown and 120 for code; JSDoc on each
+export; Carbon's tokens.
+**Assumption:** CORE-07.A17 — a choice made elsewhere marks its row in the
+outline but opens nothing; opening a project closes the outline — undo: open the
+outline to the chosen row
+**Assumption:** CORE-07.A18 — the arrow keys move focus only; a click, Space or
+Enter chooses one row; choosing a closed route opens it, so people using a touch
+screen reader can open one — undo: choosing never opens (one line in `enter`,
+`Outline.tsx`)
+**Assumption:** CORE-07.A19 — at most 200 rows are drawn, with "Show earlier
+rows" and "Show later rows" under the tree; an arrow key past the edge moves on
+— undo: draw all (`ROW_LIMIT`, `outlineView.ts`)
+**Assumption:** CORE-07.A20 — on a row, Delete, Backspace and Cmd or Ctrl+D do
+nothing, as focus may be off the selected point — undo: let them through (two
+lines in `outlineKeyAct`)
+**Assumption:** CORE-07.A21 — his "One closed line above Routes and Points that
+opens to the whole scene" is a closed row named "Scene" under the heading
+"Outline"; the reading is the brief writer's, not his words — undo: drop the
+heading, or name the row otherwise
+**Supersedes:** none
+**Reviewed:** CORE-07.A17, CORE-07.A18, CORE-07.A19, CORE-07.A20, CORE-07.A21
+**Deferred:** CORE-07
+
 ## 2026-12-22 — GATE-08 — The two slowest browser tests are split in two
 **Decision:** "orientation: pen-drawn" is two tests, portrait and landscape, and
 "journey: route-order-by-pointer" is two journeys, each part on a page of its

@@ -28,9 +28,10 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
-Next step: stage 4, the outline on the page: read and choose.
+Next step: stage 4, the outline on the page: read and choose; built on its
+branch, its review next.
 
 Open question: None.
 
@@ -127,3 +128,28 @@ Open question: None.
   nothing until fixed (Recommended)" and "Accept both (Recommended)" (the
   decision on Save's limits). What the reviews of that change left is wish
   CORE-07.20.
+- 2026-12-23 — Stage 4 built on its branch, its review next: the Outline region
+  above the lists, one closed row, "Scene", that opens to the routes and their
+  points, to read and to choose from by pointer or keyboard; adding, moving and
+  deleting there are stage 5's. Its decision names the two states and two
+  journeys that prove it, what they found and mended, the owner's review of
+  CORE-07.A17 to A21, and the paths beyond criterion 4's.
+- 2026-12-23 — Which of v3's tests of its outline on the page
+  (`v3/tests/sceneOutline.test.js`, by line) stage 4 takes, on v4's tree instead
+  of v3's disclosures. Taken: only an open row's rows are on the page (343) and
+  a long outline is bounded (934), in `outline.test.ts`, `outlineView.test.ts`
+  and the state `outline-long-route`; open rows and focus stand through a redraw
+  (423), in `outlineView.test.ts` and `outline-by-keys`; one click opens, the
+  next closes, the row keeping focus (1259, 1275), in `outline-by-pointer` and
+  `pointer-cancellation`. Of `sceneOutlineApp.test.js`: choosing changes no
+  history (696), in `outlineView.test.ts`, and a project opened clears what was
+  open (953), in `outline-by-pointer`. Not taken, as v4 rules otherwise: a new
+  selection, or one an Undo brings back, opens its rows (1323, 1344; 937, 1128
+  in the second file), since CORE-07.A17 marks the row and opens nothing. The
+  rest, on forms, drafts, focus requests and crowds, wait for stages 5 and 6 and
+  for v4's crowds.
+- 2026-12-23 — Codex gpt-6-astra's limits on the change that stopped a save by a
+  refused text (`94cf03f`, its first round, approved with no blocking finding):
+  of eight, two stood in wish CORE-07.20 and one, long lines, in its landing
+  message and wish CORE-07.15; the other five are wishes CORE-07.21 to .25, in
+  its words. No code changes for them.
