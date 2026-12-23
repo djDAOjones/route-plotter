@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-23T09:27:35Z",
- "commit": "8e7536a",
+ "asOf": "2026-12-23T11:33:15Z",
+ "commit": "bc90a69",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
@@ -1620,7 +1620,7 @@
       }
      },
      "stages": {
-      "built": 2,
+      "built": 3,
       "total": 7,
       "list": [
        {
@@ -1633,7 +1633,7 @@
        },
        {
         "text": "Stage 2: the page's controls, keys and words",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the page builder",
