@@ -487,7 +487,8 @@ drawn and encoded at 1920 by 1080.
   "Accept both (Recommended)".
 - 2026-12-23 — Three browser journeys that could go red by the machine's speed
   hold what they wait for (the decision "Three browser journeys hold what they
-  wait for ..."): export-a-video, rename-refusal-heard and
-  sessions-last-answer-heard. The first now also proves that a running export
+  wait for"): export-a-video, rename-refusal-heard and
+  sessions-last-answer-heard. What is left to speed is time limits, first the
+  60 s of every browser test. The first now also proves that a running export
   keeps the scene it started with, which its Width edit alone did not. Wishes
   CORE-08.9, .10 and .16 are paid; no app code changed.

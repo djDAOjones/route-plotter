@@ -25,7 +25,7 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for, so none passes or fails by the machine's speed
+## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for
 **Decision:** `export-a-video` holds its export while its edits are made, and
 `rename-refusal-heard` and `sessions-last-answer-heard` hold the status region's
 turns while their steps are taken, because each could still go red on a slow run
@@ -52,8 +52,17 @@ soon the test asked, and all that waited is still said in its own time. Red with
 two faults planted in each: in the sessions, main's code before 8e7536a, and
 results that merge into an older copy; in the rename, refusals told as routine,
 and a refusal left waiting as its field closes. A journey whose hold took
-nothing fails and says so. What is left to speed is the 60 s every browser test
-has: slowed four times, the longest took 40.7 s.
+nothing fails and says so.
+What is left to the machine's speed is time limits alone: a journey so slow that
+it runs into one is red though nothing is wrong in the app. The first is the
+60 s every browser test has. Inside it each step has a shorter wait, of 3 to
+20 s, for one thing the page does at once or in its queue's own time. The
+export's wait for its video had 40 s, which a review found ends the journey
+before the 60 s do; it now has 60 s, so the test's own limit comes first. With
+the page slowed seven times export-a-video, the longest of the three, is green
+in 55.1 s (15.9 s at full speed); slowed eight times it is red, "Test timeout of
+60000ms exceeded." Fewer frames is the way out, if a machine that slow ever runs
+it.
 Wish CORE-08.9 — retired — paid by this entry. Wish CORE-08.10 — retired — paid
 by this entry. Wish CORE-08.16 — retired — paid by this entry.
 Digest rule applied: WCAG 4.1.3, status messages.

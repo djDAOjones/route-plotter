@@ -3963,7 +3963,7 @@ const STOP_1_AT = [0.5 - 0.25 * (EXPORT_SIZE.height / EXPORT_SIZE.width), 0.5];
 const STOP_1_COLOUR = [213, 94, 0]; // the golden's marker, #d55e00
 // The next export held at two places, on any machine, however fast it is or slow the test's own steps. Nothing of the
 // app is changed: two of the browser's own calls that the export waits for (encode.ts) answer late, as a busy
-// machine's would. Neither wait has a limit of its own, so none can run out on a slow machine.
+// machine's would. Neither wait has a limit of its own: on a slow machine only the test's 60 s ends it.
 // 1. scheduler.yield, asked for after each frame, answers the first time only once the call `edited` given back has
 // been made: so an edit made before that call comes while every frame but the first is still to be drawn.
 // 2. VideoEncoder's flush, asked for once, after the last frame, answers only once the status region has said `words`
@@ -14789,7 +14789,8 @@ const PROJECT = {
       // the shell, the golden opened with its export size EXPORT_SIZE and its clock a fixed EXPORT_HEARD_MS; Route 1
       // chosen, and WebM selected by the keyboard (pickWebm); a press on "Export video". The export is held after its
       // first frame until the edits are made, and from ending until "Exporting WebM 75%" has been said (exportHeld),
-      // so nothing here hangs on the machine's speed. What an export that ends sooner says (the lines still waiting
+      // so all that hangs on the machine's speed is whether it is done in time: within the 60 s every test has, and
+      // each step within its own shorter wait. What an export that ends sooner says (the lines still waiting
       // are taken back, none is said after its end) is not read here: exporterLogic.test.ts proves it, the end at any
       // point of the queue. Focus goes to "Cancel" as the progress shows. While the export is held, EXPORT_EDITS are
       // typed over and entered, Width as 320 and Route 1's "Starts at" as a day: each field reads so, "Cancel" still
@@ -14837,7 +14838,8 @@ const PROJECT = {
           if (still) await page.locator(EXPORT_CANCEL).focus();
         }
         await held.edited();
-        const got = await downloadArrives(downloads, 40000);
+        // As long as the test's own limit, which has been running since before the export, so a slow run is ended by that.
+        const got = await downloadArrives(downloads, 60000);
         const name = got ? got.suggestedFilename() : '';
         if (!got) wrong.push('Playwright received no download');
         else if (!EXPORT_NAME.test(name)) wrong.push(`the download is named ${JSON.stringify(name)}, not route-animation-YYYY-MM-DDTHH-MM-SS.webm`);
