@@ -4994,8 +4994,8 @@ const PROJECT = {
         const opens = await page.locator(OPENS).evaluateAll((all, s) => all.filter((e) => !e.matches(s)).length, SCENE_ROW);
         if (opens) focus.push(`${opens} element(s) open or are opened content at rest; Help's dialog, drawn only while open, and the outline's row "Scene" are checked below: write the check for any other`);
         // CORE-07 stage 4: the outline's row "Scene" opens content in place, right under it: focus stays on the row, the
-        // next Down meets the first row it brought, the outline stays one tab stop, so Tab goes on to the route list,
-        // and closed again the page is as it was.
+        // next Down meets the first row it brought, the outline stays one tab stop, so Tab from "Scene", with a row under
+        // it, goes on to the route list, and closed again the page is as it was.
         const scene = page.locator(SCENE_ROW);
         const outline = async () => page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) => `${e.querySelector('.rp-outline-name')?.textContent ?? ''}${e.getAttribute('aria-expanded') === 'true' ? ' open' : ''}${e === document.activeElement ? ' focused' : ''}`).join(', '));
         const expectOutline = async (what, want) => { const now = await outline(); if (now !== want) focus.push(`${what} the outline read "${now}", not "${want}"`); };
@@ -5005,8 +5005,10 @@ const PROJECT = {
         await expectOutline('Enter on "Scene":', 'Scene open focused, Route 1');
         await page.keyboard.press('ArrowDown');
         await expectOutline('then Down:', 'Scene open, Route 1 focused');
+        await page.keyboard.press('ArrowUp');
+        await expectOutline('then Up:', 'Scene open focused, Route 1');
         await tab();
-        if (!(await page.locator(ROUTE_OPTION).first().evaluate((e) => e === document.activeElement))) focus.push('Tab from an open outline did not go on to the route list');
+        if (!(await page.locator(ROUTE_OPTION).first().evaluate((e) => e === document.activeElement))) focus.push('Tab from "Scene", open, did not go on to the route list: the outline is more than one tab stop');
         await scene.focus();
         await page.keyboard.press('Enter');
         await expectOutline('Enter on "Scene" again:', 'Scene focused');
