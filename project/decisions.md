@@ -99,6 +99,154 @@ says `noneFound`; each has its own test to take out with it
 **Supersedes:** none
 **Deferred:** CORE-08
 
+## 2026-12-23 — CORE-07 — Stage 4: the outline on the page, read and choose
+**Decision:** The page has an Outline region above the lists: at rest one closed
+row, "Scene", that opens to every route and each route's points, read there and
+chosen from there by pointer or keyboard, and nothing more yet; because the
+owner answered "Closed line above lists (Recommended)".
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 1), word for word:
+"Closed line above lists (Recommended)", the card saying "One closed line above
+Routes and Points that opens to the whole scene." Both lists stay.
+`src/editor/outline/Outline.tsx` draws stage 1's rows as a tree;
+`outlineView.ts` holds what a key does, which rows are drawn and what choosing a
+row selects, opens or closes, without a page; a choice goes to the store's one
+selection, a point's by the points list's own function, and is never an undo
+step. The tree is our own on Carbon's tokens, as the lists are (D325): Carbon's
+`TreeView` stops every key pressed in it, Save's chord among them, and gives a
+row no place in its set. Its rows stand flat, each saying its level, its place
+in its set, whether it is open and whether it is chosen; one row takes Tab.
+`[role="treeitem"]` joins the menu's items in `keydown.ts`, so Shift with an
+arrow on a row does not nudge the chosen stop and Shift with Space does not
+play.
+Proof on the page, in `tests/a11y/project.mjs`: two states,
+`outline-stop-chosen` (three levels, a stop chosen whose label is 95 characters
+long) and `outline-long-route` (450 stops, rows 201 to 400 of 453 drawn). The
+first is held to every check a state is given; the second to every one but the
+state cues, since its rows are the first's and 200 of them pass that check's
+limit of 20. And three journeys: `outline-by-keys` (2.1.1, 2.4.3),
+`outline-by-pointer` (2.5.2) and, from the stage's review, `outline-buttons-go`
+(2.4.3, below). The states and the first two journeys were each seen red under
+planted faults, ten in all that bite where meant: the role left out of
+`keydown.ts` (Shift with an arrow moved the stop, Shift with Space played), Left
+going to the row above, a choice elsewhere opening its route, an Open leaving
+the outline open, names that do not wrap, no edge with colours forced, rows and
+a button too low, the tree with no name, and "Show earlier rows" going to the
+first row (the lane's PROBE-339/plants.txt). The pack's checks of targets and of
+state cues now read tree rows too (`tests/a11y/helpers.ts`, one selector each).
+What those found, all mended here. In the outline: with focus, the ring left 1
+px of a chosen row's 4 px edge in the same blue, so a row with focus barely said
+whether it was chosen (1.4.11); that edge is now 8 px with focus. The line
+"Showing rows 201 to 400 of 453." stood 8 px from the help under it (1.4.8,
+AAA); it now stands over its two buttons. In the lists, on main before this
+stage: a stop chosen whose label has a long run with no space made the page 677
+px wide in a window of 320 (1.4.10, AA), as the line that quotes the label under
+"Move point down" did not wrap; and a name of three lines or more stood 2 px
+over the row above (2.4.12, AAA). Two declarations in `listLook.css` mend them
+(`listLook.test.ts`).
+Two journeys older than the stage, `stop-rename` and
+`route-order-by-pointer`'s second, now scroll a route's row into view before
+they aim a drag at it. A rename opens under the points and the browser scrolls
+it into view; the outline makes the column 100 px taller, so in a window of 1280
+by 800 that now leaves Route 1's row above the window. The same happens without
+the outline at 1280 by 720, 1366 by 650 and 320 by 640 (measured): it starts at
+a greater height, and no way of working is lost. A person scrolls back and
+drags, the field with focus is in the window at every size measured, and Alt
+with an arrow and the two "Move route" buttons stand. No step or check of either
+journey was taken out.
+Main was merged with CORE-08's Export video on the page (`3ddde9d`). Each side
+had counted its own additions alone; on the page built from both, the reading
+order at rest is 30 blocks, "Outline" and "Format" both new, Tab makes 21 stops,
+"Scene", "Format" and "Export video" the new ones, and the walk at 320 px with a
+refusal showing meets 22 controls, none outside the window or covered. Three
+snapshots taken after a step in Export video's states (a cancel, WebM picked,
+MP4 picked) had been written with no outline on the page; the whole run failed
+on them, and each now lists "Scene" too. No check was loosened. In the code only a header comment of `App.tsx` had met; Save and
+Export video are main's, unchanged.
+With the outline open and long, 200 rows are about 15,000 px high in a window
+1280 px wide, where each stop's words take two lines, and the lists stand under
+them. By keyboard they are one Tab away, or up to three past the two buttons. By
+pointer, while the first 200 rows are drawn, a press on the arrow of "Scene"
+closes the outline and brings them back, nothing chosen being lost; past row
+200 "Scene" is not drawn, so "Show earlier rows" comes first, once for each 200
+rows, or the lists are reached by scrolling, as they stand right under the
+buttons. No AA rule asks for more, and the points list does the same to what
+stands under it. A quick way back is part of wish CORE-07.28.
+The stage's three reviews (the lane's REVIEW-core-07-s4-*.md) found one fault of
+AA, mended here: with focus on "Show earlier rows" or "Show later rows",
+anything but its own press that took the button away or turned it off (Undo,
+Redo, Delete, an Open by its chord, a route closed by a click that brings no
+focus) left focus on the page's body, where Space plays (2.4.3). Focus now goes
+to the row that takes Tab (`focusLost`, `outlineView.ts`); the journey
+`outline-buttons-go` was red in each of those ways before the mend. A held Space
+or Enter acting once on a row, true before, now has its unit test. What the
+reviews left is wish CORE-07.28.
+The plan's §16.1, for `Outline` with `outlineView.ts`: one concept, the scene as
+rows to read and choose from; one reason to change, what a row says or does; its
+contract is a store and its subscription in, and only selections out; its one
+consumer is the page (`App.tsx`), which the plan's outline slot asks for, so it
+stands on cohesion and not on two users; it needs no flag; what it decides is
+tested without the page. No new abstraction is shared.
+Paths beyond criterion 4's `src/editor/outline/**`, named as widened:
+`src/editor/App.tsx` (the mount), `src/editor/shell/keydown.ts` (one role),
+`src/editor/lists/listLook.css` and its new test, `tests/a11y/project.mjs`,
+`tests/a11y/helpers.ts` and `project/a11y/coverage.json`.
+Not confirmed: how a real screen reader speaks the tree, and Safari and Firefox
+(A11Y-03). What the lists still show of the same two faults of marks is wish
+CORE-07.26; a function of stage 1 that nothing uses is wish CORE-07.27.
+The owner reviewed A17 to A21 by card on 22 Dec 2026, by 18:51 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1851-core-07-a13-a21.md). On A17, word for word: "No,
+only mark it (Recommended)", the card saying "As built. The row is marked if the
+outline is already open there; otherwise it stays closed. Nothing moves on the
+page as you work. Opening a project closes the outline." (not chosen: "Yes, open
+to show it"). On A18, A19, A20 and A21, word for word: "Accept all four
+(Recommended)", each described on the card, which said "All stay as being built
+and are recorded as reviewed by you. Each has a written way to undo it." (not
+chosen: "Step through them").
+A22 is not yet reviewed. The stage's accessibility review found that with A18
+alone a person using a touch screen reader, with no keyboard, could open a route
+of 450 stops and not close it: the arrow is hidden from assistive technology,
+and a press on an open route's row did nothing. The route list still keeps the
+points chosen when its chosen route is pressed; the outline lets go of them, or
+a person with a stop chosen could not get to the press that closes. A
+double-click on a closed route opens and closes it, as one on "Scene" does. The
+line of help says it: "do so again on a route to close it". So pressing the row
+of a route whose stop is chosen moves the settings from "Stop 1" to "Every
+stop", as its heading says: the next setting changed there is every stop's. No
+undo step is made, and nothing of the project changes, by the press itself.
+Digest rules applied: WCAG 2.2, AAA the aim (44 px rows, 7:1 text, a 3 px ring);
+house conventions, 80 characters for Markdown and 120 for code; JSDoc on each
+export; Carbon's tokens.
+**Assumption:** CORE-07.A17 — a choice made elsewhere marks its row in the
+outline but opens nothing; opening a project closes the outline — undo: open the
+outline to the chosen row
+**Assumption:** CORE-07.A18 — the arrow keys move focus only; a click, Space or
+Enter chooses one row; choosing a closed route opens it, so people using a touch
+screen reader can open one — undo: choosing never opens (one line in `enter`,
+`Outline.tsx`)
+**Assumption:** CORE-07.A19 — at most 200 rows are drawn, with "Show earlier
+rows" and "Show later rows" under the tree; an arrow key past the edge moves on
+— undo: draw all (`ROW_LIMIT`, `outlineView.ts`)
+**Assumption:** CORE-07.A20 — on a row, Delete, Backspace and Cmd or Ctrl+D do
+nothing, as focus may be off the selected point — undo: let them through (two
+lines in `outlineKeyAct`)
+**Assumption:** CORE-07.A21 — his "One closed line above Routes and Points that
+opens to the whole scene" is a closed row named "Scene" under the heading
+"Outline"; the reading is the brief writer's, not his words — undo: drop the
+heading, or name the row otherwise
+**Assumption:** CORE-07.A22 — a click, Space or Enter on the row of an open
+route that is all that is chosen closes it; with a stop of it chosen, the first
+press chooses the route alone and closes nothing, and the next closes it; the
+row of a closed route, pressed with a stop of it chosen in the lists, opens it
+and lets go of the stop too, where under A18 the stop stayed chosen; this amends
+A18, which he accepted on 22 Dec — undo: `opensTo` closes no route, `choiceOf`
+keeps the points chosen (one line in each, `outlineView.ts`), and "do so again
+on a route to close it" goes from the line of help under the tree
+(`OUTLINE_HELP`, the same file), which would then be untrue
+**Supersedes:** none
+**Reviewed:** CORE-07.A17, CORE-07.A18, CORE-07.A19, CORE-07.A20, CORE-07.A21
+**Deferred:** CORE-07
+
 ## 2026-12-23 — CORE-08 — The owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4: all kept, Export video to match Save next
 **Decision:** CORE-08.A21 to A24 and A26, and GATE-08.A2 to A4, stand as built;
 CORE-08.A25 stands for this landing only, and a small follow-up straight after
@@ -2418,45 +2566,3 @@ own refusals, still routine, beyond stage 4's paths (CORE-12.28); three added li
 characters are wrapped — undo: mend each in its own item
 **Supersedes:** none
 **Deferred:** CORE-12
-
-## 2026-12-11 — TRIAL-01 — The trial is read and closed two days early, on the owner's word: 4 shipped items, 3.5 owner stops and 4.0 chats an item
-
-**Decision:** TRIAL-01 closes on 2026-12-11, its two measures counted
-as registered for 6 to 11 December and put to the owner: 4 shipped
-items, below the count of ten; 14 owner stops (3.5 an item, against
-1.6 for the fortnight before); 16 chats he started (4.0 an item, no
-baseline). Because he ended the trial that day and asked for the
-reading.
-**Rationale:** The owner's words, typed in chat on 2026-12-11: "I
-ended the trial today, 2026-12-11, two days early. Close TRIAL-01 now:
-count the two measures as registered for 2026-12-06 to 2026-12-11, say
-what could not be counted, and put the figures to me. Canon has taken
-its own reading from GitHub (4 shipped items, 15 pull requests merged
-from my account)." The figures were then put to him, and he was asked
-whether to record the close and land it by the landing tool. His
-answer: "Yes, record it". The counts, each source and what could not
-be counted are in the item's Notes of 2026-12-11. In short: canon's 15
-counts #227, merged at 01:12 UTC, a minute before the first drive's
-first run, which is where the registered week starts. Sessions merge
-from his account too, so Measure 1 cannot tell their merges from his.
-Questions he answered in a chat are not counted. Landed stages ship
-no item. Readings before and after 2026-12-08 are not one series. Chats
-outside this Mac are not in its stores. The session's readings, for
-the owner to confirm: 14 rather than 15; the closing chat counted;
-five chats tidying the Mac left out; his ending the trial early taken
-as his choice to read it below the count rather than run on. Nothing
-in his words withdraws the advance grant (2026-12-05, widened
-2026-12-06), so sessions still land their own closed items and
-stages. Wish TRIAL-01.1 waits on his word that the grant outlives the
-trial. New wish TRIAL-01.3 holds Measure 2's baseline, now readable
-on this Mac but not yet sorted. Canon's item AUTO-FIELD was waiting
-for this reading.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-10 — CORE-09 — The owner reviews 43 assumptions: all stand but CORE-12.A13, whose switch refusal is spoken next, and CORE-12.A6 gains a wish
-**Decision:** CORE-09.A1, A2 and A9 to A30, and CORE-12.A6 to A24, stand as written, reviewed by the owner, but for two: CORE-12.A13 is objected to, so CORE-12's next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing (CORE-12's Next step); CORE-12.A6 stands and gains wish CORE-12.12, Fixed length as a seconds field.
-**Rationale:** The owner reviewed them by question card in an outside chat on 10 Dec 2026, recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-10.md`: eight by card, among them A13, "Object: speak it (Recommended)", and A6, "Accept, add a wish (Recommended)"; then, typed, verbatim: "accept your reccomendation on all assumptions", which was Accept for each of the rest; and CORE-09.A30, added by drive 5 at `1e2833e`, by card: "Accept (Recommended)". Written once CORE-09 stage 3 was on main (`6365d64`), where A9 to A30 first stand.
-**Reviewed:** CORE-09.A1, CORE-09.A2, CORE-09.A9, CORE-09.A10, CORE-09.A11, CORE-09.A12, CORE-09.A13, CORE-09.A14, CORE-09.A15, CORE-09.A16, CORE-09.A17, CORE-09.A18, CORE-09.A19, CORE-09.A20, CORE-09.A21, CORE-09.A22, CORE-09.A23, CORE-09.A24, CORE-09.A25, CORE-09.A26, CORE-09.A27, CORE-09.A28, CORE-09.A29, CORE-09.A30, CORE-12.A6, CORE-12.A7, CORE-12.A8, CORE-12.A9, CORE-12.A10, CORE-12.A11, CORE-12.A12, CORE-12.A13, CORE-12.A14, CORE-12.A15, CORE-12.A16, CORE-12.A17, CORE-12.A18, CORE-12.A19, CORE-12.A20, CORE-12.A21, CORE-12.A22, CORE-12.A23, CORE-12.A24
-**Supersedes:** none
-**Deferred:** none
