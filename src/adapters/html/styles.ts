@@ -1,6 +1,6 @@
 // CORE-10 stage 3: the exported page's look, by the promises in the head of src/exported/parts.ts. v3's page is the
-// model (v3/src/services/HTMLExportService.js:181-300) and v4's theme gives the colours (src/ui/theme.scss), written
-// again here since an adapter may not reach it.
+// model and gives the greys (v3/src/services/HTMLExportService.js:181-300); the text, the blues and the focus ring are
+// v4's theme's (src/ui/theme.scss), written again here since an adapter may not reach it.
 // What each choice is for:
 // 1. The picture has the room the rest leaves, and never less than the box's least height: when the words or the
 //    controls take more, the page scrolls. The canvas is placed on its box, not in it, so it never decides its size.
