@@ -25,6 +25,40 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-10 — Stage 1b: the exported page's frames are held to the playing preview's, and playing on works out no route again
+**Decision:** The exported page's frames are held by a test to the ones the
+editor's preview draws while it plays, and the page's scene is frozen when it is
+checked, so playing on works out no route again.
+**Rationale:** `src/exported/previewFrames.test.ts` runs the editor's own path
+(its store, inputs, picture, drawer and paint) and the page's (its data written
+out, read back, checked and played) from one project, on the same frame times,
+and compares each frame's draw calls with their styles, transforms and clips, to
+a thousandth of a pixel. It does so at the start, along a leg, in a stop's wait,
+where a route's line is complete and at the end, then at every frame of a whole
+playing. Frames are matched by the moment they show, since the preview draws a
+moment one animation frame after the page does. Two differences are the
+preview's own and are held as the only ones: its editing marks, of which it
+draws none while it plays with nothing chosen, and its least line width, which
+the owner kept from the page (2026-12-09, CORE-12 stage 3, FINDING-272, "Line
+floor, keep layout (Recommended)"). Six faults planted in the player, among them
+a moment 1 ms late and a dot 1 pixel to the right, each turned it red.
+`checkPage` gives the scene back frozen through, as the editor's store holds
+one, since the timing keeps only a frozen route's timeline (wish CORE-10.2's
+first part, paid here). `src/exported/frame.test.ts` counts the work: one short
+playing built 71 timelines before and builds one now, and the markers' and the
+labels' set-ups likewise.
+Codex's limits on stage 1 that were left to this stage: a page hidden while it
+plays was still drawn (`src/exported/frame.ts`, line 115 as it stood), which was
+waste and is mended, its clock going on and its moment drawn when it shows
+again; the three lines it named are held to 120 characters; and stage 1's entry
+named no digest rule, so this one names them. Digest rules applied at stage 1:
+the app opinion's line 3 and its player line (no React, no Carbon, no network),
+and house conventions. Digest rules applied here: the app opinion's line 2 (the
+same inputs give the same frames) and house conventions, 120 characters for
+JavaScript and 80 for Markdown.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-22 — GATE-08 — The two slowest browser tests are split in two
 **Decision:** "orientation: pen-drawn" is two tests, portrait and landscape, and
 "journey: route-order-by-pointer" is two journeys, each part on a page of its
@@ -2045,19 +2079,5 @@ for this reading.
 
 **Decision:** The profile gains `- Sandbox: the gate runs outside it`, so that `node tools/harness.mjs --widen` lets v4's gate, which drives Chromium for its accessibility run, out of Claude Code's sandbox; added by drive 3 on the owner's word, the line his to sign.
 **Rationale:** Asked by question card from the outside chat (local_a7d04aec), about 08:10 UTC on 2026-12-09, with REFRESH-514.1's round, the owner chose, word for word: "Add it; drive 3 writes it (Recommended)". Evidence on main at 6d23e64, the same morning: drive 3's `node tools/drive.mjs next` ran the gate inside the sandbox and it went red before any work, "ERROR: failed to copy trust settings of system certificate-25291", ending the run; drive 2's run of 2026-12-08 ended the same way on "[WebServer]", and its landing check went red because Chromium could not start ("browserType.launch: Target page, context or browser has been closed") until the owner exempted `node tools/land.mjs check *`. The line has no " — why" after it, keeping the profile inside its budget; this entry is the why. What it costs, as `harness.mjs` says when it writes: the gate's own code and every dependency's then run unconfined at each run. The owner runs `--widen --print`, then `--widen`, in his own terminal once this is on main (his answer 3 of the same round: "I'll run it after #237 (Recommended)"). The profile's other lines are unchanged. Codex gpt-6-astra at max effort, round 1 of 7, approved it with "Floor: yes", and the landing tool handed it to the owner; asked by the outside chat's card about 13:30 UTC, he chose, word for word: "Drive 3 merges it on my word", and, asked by drive 3's card once the branch had met TST-18's entry on main, "Drive 3 resolves, merges (Recommended)". His word carried the floor.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-09 — TST-18 — The drawing property's limits test gets a 60 s timeout, on the owner's word
-
-**Decision:** "a route at the model's own limits…" in
-`src/editor/canvas/drawing.property.test.ts` takes `}, 60_000);`, the
-form its sibling `project.property.test.ts` uses, so a busy machine
-cannot fail it by chance.
-**Rationale:** The owner chose "Longer timeout, own item (Recommended)"
-(outside chat's card, about 00:40 UTC 2026-12-09). The test took 2.65 s
-alone on 2026-12-09; the refactor review of 2026-12-08 saw it time out
-at 5 s in four of five worktrees with the load average at 30 to 67.
-Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Supersedes:** none
 **Deferred:** none
