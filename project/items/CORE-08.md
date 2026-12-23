@@ -36,10 +36,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
-Next step: stage 4, aspect presets and what to include, with the held MP4 size
-offer (wish CORE-08.1), in a worktree cut from main.
+Next step: the owner's follow-up, Export video stopping beside a refused text as
+Save does (wish CORE-08.4). Then stage 4, aspect presets and what to include,
+with the held MP4 size offer (wish CORE-08.1), in a worktree cut from main.
 
 Open question: None.
 
@@ -286,3 +287,8 @@ drawn and encoded at 1920 by 1080.
   clearing the older result too (the decision "a new save clears the older
   result too, so its own is heard"). The walk now counts the busy line among
   what is heard of Save, and found no other fault.
+- 2026-12-23 — The owner reviewed CORE-08.A21 to A26 by card (the decision "The
+  owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4"): A25, "Match Save,
+  just after (Recommended)", so wish CORE-08.4 is the follow-up straight after
+  this landing; the other five, "Accept all five (Recommended)". The two defects
+  on main in wish CORE-08.5, "After the work in hand (Recommended)".

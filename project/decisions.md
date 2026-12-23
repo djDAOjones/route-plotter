@@ -25,6 +25,34 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — The owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4: all kept, Export video to match Save next
+**Decision:** CORE-08.A21 to A24 and A26, and GATE-08.A2 to A4, stand as built;
+CORE-08.A25 stands for this landing only, and a small follow-up straight after
+it makes Export video stop beside a refused text and take the author to the box,
+as Save does; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 4"
+at 01:00 UTC on 23 Dec 2026, word for word. To CORE-08.A25: "Match Save, just
+after (Recommended)"; the card said: "Export video lands as it is, so nothing is
+held up. A small follow-up then makes it stop and take you to the box, as Save
+does. Until then a video could use an old value without saying so." To
+CORE-08.A21, A22, A23, A24 and A26: "Accept all five (Recommended)"; each was
+described, and the card said: "The cost: when a lot happens at once, a message
+can be spoken up to about 16 seconds late, or 22 in the worst case. Nobody has
+tried it with a real screen reader yet." To GATE-08.A2, A3 and A4: "Accept all
+three (Recommended)"; the card said: "No checks were dropped." GATE-08 landed at
+525f71a and nothing of it changes; its three are recorded here as GATE-08.A1 was
+in CORE-19's review entry of 18 Dec. To the two faults on main in wish
+CORE-08.5: "After the work in hand (Recommended)"; the card said: "Fixed
+together as the next small job, once Export video, the exported page's next part
+and the outline have landed, and before any new stage starts." He answered while
+the last fault in Save's part was still being mended, as the card said; the two
+entries below are that mend and its review's, and neither changes what A24 or
+A26 says.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A25, CORE-08.A26, GATE-08.A2, GATE-08.A3, GATE-08.A4
+**Deferred:** CORE-08
+
 ## 2026-12-23 — CORE-08 — Stage 3: a new save clears the older result too, so its own is heard
 **Decision:** A new save clears Save's older result from the status region, as
 it already did an older stop's words, because the same result twice within 2 s
@@ -2354,30 +2382,5 @@ for this reading.
 **Decision:** CORE-09.A1, A2 and A9 to A30, and CORE-12.A6 to A24, stand as written, reviewed by the owner, but for two: CORE-12.A13 is objected to, so CORE-12's next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing (CORE-12's Next step); CORE-12.A6 stands and gains wish CORE-12.12, Fixed length as a seconds field.
 **Rationale:** The owner reviewed them by question card in an outside chat on 10 Dec 2026, recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-10.md`: eight by card, among them A13, "Object: speak it (Recommended)", and A6, "Accept, add a wish (Recommended)"; then, typed, verbatim: "accept your reccomendation on all assumptions", which was Accept for each of the rest; and CORE-09.A30, added by drive 5 at `1e2833e`, by card: "Accept (Recommended)". Written once CORE-09 stage 3 was on main (`6365d64`), where A9 to A30 first stand.
 **Reviewed:** CORE-09.A1, CORE-09.A2, CORE-09.A9, CORE-09.A10, CORE-09.A11, CORE-09.A12, CORE-09.A13, CORE-09.A14, CORE-09.A15, CORE-09.A16, CORE-09.A17, CORE-09.A18, CORE-09.A19, CORE-09.A20, CORE-09.A21, CORE-09.A22, CORE-09.A23, CORE-09.A24, CORE-09.A25, CORE-09.A26, CORE-09.A27, CORE-09.A28, CORE-09.A29, CORE-09.A30, CORE-12.A6, CORE-12.A7, CORE-12.A8, CORE-12.A9, CORE-12.A10, CORE-12.A11, CORE-12.A12, CORE-12.A13, CORE-12.A14, CORE-12.A15, CORE-12.A16, CORE-12.A17, CORE-12.A18, CORE-12.A19, CORE-12.A20, CORE-12.A21, CORE-12.A22, CORE-12.A23, CORE-12.A24
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-10 — CORE-09 — Restore holds the editor by CORE-12's held edit until it ends, on the owner's answer
-**Decision:** The recovery offer's Restore opens the store's gesture (`store.begin`, CORE-12's held edit) before anything else and lets it go only when Restore ends, on every path; meanwhile an edit, Undo or Redo is refused with `gesture-open`, worded "Another change is in progress. Finish it, then try again."; a change already held refuses the Restore in those words; an Open meanwhile ends the hold, and the Restore then restores nothing, gives the tab its session back and leaves the row restorable (`OFFER_WORDS.openedMeanwhile`). No second lock is built (`src/editor/recovery/offerLogic.ts`, point 4).
-**Rationale:** Codex round 1 of 7 at #244 (revise) found an edit made while Restore was pending lost, with Undo answering `nothing-to-undo`. The owner chose, by question card on 2026-12-10, verbatim: "Lock editing during Restore (Recommended)". Built by sub-chat 277 (`400b1b3`, hand-over `HANDOVER-277-core-09-s3.md` in the lane), proved in `offerLogic.test.ts` by Codex's case, each test red without the mend; a cold review found nothing blocking. Two of its lows stand: a selection made during a Restore that fails is put back by the gesture's `cancel`, and a refused Restore's row keeps the words until the next answer. Round 1's named limits not mended are wishes CORE-09.1 to CORE-09.5. The gate's state `recovery-answer-held` then left the Background's Show image switch unresolved, refused by the hold, in its forced-colours and contrast cue checks; the owner chose, by question card on 2026-12-10, verbatim: "(a) Check only the offer (Recommended)".
-**Assumption:** CORE-09.A30 — while Restore holds the editor, the state `recovery-answer-held` measures state cues in the offer alone (`cuesRoot: OFFER` in `tests/a11y/project.mjs`, read by `stateCues` in `tests/a11y/helpers.ts`), since no control outside it can change, and the offer's own buttons are held off (aria-disabled), so it measures none — undo: drop that state's `cuesRoot`, once the editor's controls are drawn and announced as off while held, or measured before the hold.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-10 — DEF-102 — Open's notice in dark forced colours filed as a small item of its own, for a lane chat to build
-**Decision:** FINDING-275 becomes DEF-102 under Phase 7: Open's notice takes the forced-colours rule autosave's notice has (the finding's option 1), with a keep check in a light and a dark scheme and a planted fault; a lane chat builds it, not the drive. Because the owner answered "Own small item (Recommended)" on 2026-12-10.
-**Rationale:** Sub-chat 275 measured Open's refusal with colours forced in a dark scheme: words and edge 1.49:1, icon 2.25:1, the Close ring 1.04:1, where Carbon maps the box to `SelectedItem` and leaves the words to `CanvasText`. `src/editor/shell/` was outside CORE-09's paths, so it reported and did not mend. Filed under Phase 7 beside CORE-09, whose stage 3 holds the model rule.
-**Supersedes:** none
-**Deferred:** DEF-102
-
-## 2026-12-10 — CORE-09 — Criterion 4's paths widened by one line of `src/editor/shell/session.ts` and its import, on the owner's answer
-**Decision:** CORE-09's paths criterion also admits `src/editor/shell/session.ts` for its one line `opened: () => opener.opened() + pageOffer.restored()` and the import of `pageOffer`, so that a restore counts as an Open on the timeline; stage 3 lands with the line as built. Because the owner answered "Widen it, recorded (Recommended)" on 2026-12-10.
-**Rationale:** FINDING-265 item 2, option a, built by sub-chat 275 and named in hand-overs 275 and 276 for the drive to record; drive 4 put the question by card, archived unanswered, and an outside chat put it again word for word. D327 widened the same criterion before. Also recorded: CORE-09.A16's paragraph width is 45ch since `55f1829` (sub-chat 276), not 60ch, which held about 85 characters a line of IBM Plex Sans.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-10 — REFRESH-514 — Both Claude settings files as `node tools/harness.mjs --widen` wrote them, by pull request for the owner to merge
-**Decision:** `.claude/settings.json` and `.claude/settings.intake.json` are committed as the owner's `--widen` run left them in his checkout, on a branch of their own, and the pull request stays open for him to merge, a settings change being his to land; wish REFRESH-514.1 — retired — paid by that run. Because the owner answered "Drive opens PR, I merge (Recommended)" on 2026-12-10.
-**Rationale:** The run, his own after drive 3's hand-over, left both files changed and uncommitted in ~/Code/route-plotter; drive 4 was archived before committing them, and the outside chat put the question to him again. Committed byte for byte from his working tree, nothing regenerated; in both files the read-only `gh` calls, the landing's and drive's gate commands and `node scripts/gate.mjs` are allowed and run outside the sandbox (the profile's Sandbox line), `EnterWorktree` and `ExitWorktree` are no longer denied and local binding is allowed; the sessions' file adds `cdn.playwright.dev` to the sandbox's hosts, the intake file lets `codex` out. The commit was written without a checkout, since a session inside the sandbox cannot write these files.
 **Supersedes:** none
 **Deferred:** none
