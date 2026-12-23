@@ -1158,3 +1158,20 @@ swipe still scrolls the list; mouse and pen drag from the row — undo: drag the
 row on touch after a long press
 **Supersedes:** none
 **Deferred:** CORE-12
+
+## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A92 to A95
+**Decision:** CORE-12.A92 to A95 (stage 6's point reordering, D324) stand as
+written, reviewed by the owner.
+**Rationale:** The outside chat "Questions walkthrough" asked by question card
+on 16 Dec 2026, after sub-chat 294 built stage 6 on `core-12/stage-6`; the
+owner's answers are recorded word for word in the section "Added by the outside
+chat" (12:39 UTC 16 Dec 2026) of the lane's
+`BRIEF-295-core-12-stage-6-snapshots.md`. On CORE-12.A92 and A93 (travel order
+and a point named by its row; the lead's start and the marks stay with the
+place on the run): "Accept both (Recommended)". On CORE-12.A94 and A95 (no
+move beside a branch, at a run's end or for a point the lead does not reach,
+with a command label of its own; on touch, a drag by the grip alone): "Accept
+both (Recommended)". The entry lands in stage 6's last commit, on its branch.
+**Reviewed:** CORE-12.A92, CORE-12.A93, CORE-12.A94, CORE-12.A95
+**Supersedes:** none
+**Deferred:** CORE-12

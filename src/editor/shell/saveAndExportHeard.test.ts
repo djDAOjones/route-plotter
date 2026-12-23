@@ -155,7 +155,8 @@ function* withoutFreshStarts(walks: Iterable<Walk>): Generator<Walk> {
 
 /** So many walks of five to twelve steps, all of Save's among the export's, each choice drawn with a fixed seed. */
 function* drawn(howMany: number): Generator<Walk> {
-  const pick = fc.nat({ max: 5039 }); // a multiple of every number of choices below
+  // 720,720 numbers, a multiple of every number of choices below (3, 4, 10 and 13), so each choice has as many of them.
+  const pick = fc.nat({ max: 720719 });
   const one = fc.array(fc.tuple(pick, pick, pick), { minLength: 5, maxLength: 12, size: 'max' });
   for (const [index, choices] of fc.sample(one, { seed: 8, numRuns: howMany }).entries()) {
     let now = NOW;

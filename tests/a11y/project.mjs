@@ -3954,6 +3954,8 @@ const EXPORT_SIZE = { width: 640, height: 360 };
 // an edit made late comes after the last frame, or after the end.
 const EXPORT_HEARD_MS = 480000;
 const EXPORT_HEARD_FRAMES = 12000;
+// The frames of LONG_MS, at the golden's same 25 a second.
+const EXPORT_LONG_FRAMES = LONG_MS / 40;
 // What it edits while the export runs: the video's width, and when Route 1 starts, a day in, far past the scene's end.
 // An export that read the scene again as it went would keep the size it began with, so the width alone does not tell;
 // but it would draw no route from the edit on, so in the last frame the middle of Stop 1's marker would be white.
@@ -3971,7 +3973,8 @@ const STOP_1_COLOUR = [213, 94, 0]; // the golden's marker, #d55e00
 // silent, since nothing more is told until the end: it answers then, and the journey reads what was said instead.
 // `now` reads where the export is: the frames given to the encoder, the count at which it was held (null: never), and
 // whether it was held at its end. An export not held leaves the journey to the machine's speed, which the journey
-// fails. One journey uses it, export-a-video; it stands apart so that the browser calls it replaces are in one place.
+// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Two
+// journeys use it, export-a-video and save-heard-past-an-export.
 const exportHeld = async (page, words) => {
   await page.evaluate(([w, status]) => {
     const held = { frames: 0, at: null, edited: false, end: false };
@@ -9610,7 +9613,9 @@ const PROJECT = {
       // rows". (2) A project opened by the chord, nothing unsaved. (3) 150 stops, copied: Undo, Delete and Redo take
       // both buttons away, and so does the route closed by a click that brings no focus, as an assistive technology
       // sends. (4) Focus the user moved off the button, to the route list or to nothing, is left where it is. A session
-      // restored cannot do it: the offer's own button has focus then.
+      // restored cannot do it: the offer's own button has focus then. Each project is opened once the status region is
+      // empty: what the steps before said, 2 s each, would else keep "Project opened" waiting for up to 6 s after the
+      // file is open, so how long to wait for it would hang on the machine's speed.
       name: 'outline-buttons-go',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -9620,15 +9625,18 @@ const PROJECT = {
         const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
         const opened = async (stops, key) => {
           const file = await longRouteFile(stops);
+          await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 })
+            .catch(() => wrong.push(`the status region was not quiet before the project of ${stops} stops was opened`));
+          const heard = await hear(page);
           if (key) {
             await holdInterception(page);
-            const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).then((c) => c, () => null);
+            const chooser = page.waitForEvent('filechooser', { timeout: 20000 }).then((c) => c, () => null);
             await press(key);
             const c = await chooser;
             if (!c) return false;
             await c.setFiles(file);
           } else if (!(await choose(page, file))) return false;
-          return (await saysOpened(page)) && quiet(page);
+          return (await heardAt(heard, OPENED, 20000)) && quiet(page);
         };
         const buttons = async () => {
           const each = async (b) => ((await page.locator(b).count()) === 0 ? 'gone'
@@ -14845,10 +14853,11 @@ const PROJECT = {
             }
           }
           const { frames, at, end } = await held.now();
+          const left = EXPORT_HEARD_FRAMES - frames;
           const still = await page.locator(EXPORT_CANCEL).isVisible();
-          if (!still || end || frames !== at) {
+          if (!still || end || frames !== at || left < 1) {
             wrong.push(`the edits were not made while frames were still to be drawn: held at frame ${at}, ${frames} `
-              + `drawn after them, "Cancel" ${still ? '' : 'not '}shown`);
+              + `drawn after them, ${left} left to draw, "Cancel" ${still ? '' : 'not '}shown`);
           }
           edited = `${EXPORT_EDITS.map(([, name, text]) => `${name} typed over as ${text}`).join(' and ')}, each `
             + `entered and reading so with ${frames} frame drawn and "Cancel" still shown`;
@@ -15018,10 +15027,14 @@ const PROJECT = {
       // 4.1.3 (CORE-08 stage 3, where Save and Export video meet): with an export's messages waiting, the last thing heard
       // of Save is what the last press of Save did. In the shell, the golden with a twenty-minute clock (LONG_MS), WebM
       // selected. Enter on "Export video", then, as it runs, 9999999 refused in Height (refused before, it would stop
-      // the export: export-stopped-by-refused-text), and Escape on "Cancel", so their messages wait; Cmd or Ctrl+S,
-      // stopped; 720 typed over it and the chord again, one file downloaded; 9999999 typed again and the chord,
-      // stopped, no file. The region then runs quiet: the last it said of the project's saving is SAVE_STOPPED, once, and
-      // "Project saved" is not said after it. shell/saveAndExportHeard.test.ts walks the exact queue; this holds the page's.
+      // the export: export-stopped-by-refused-text), which leaves it running, and Escape on "Cancel", so their messages
+      // wait; Cmd or Ctrl+S, stopped; 720 typed over it and the chord again, one file downloaded; 9999999 typed again
+      // and the chord, stopped, no file. The export is held after its first frame until Escape has cancelled it
+      // (exportHeld), so it cannot end first on a fast machine or behind a slow step; the region's turns are held
+      // (turnsHeld) from before Enter to the last press, so what follows the export's start waits behind it, however
+      // slow the steps are. The region then runs quiet: the last it said of the project's saving is SAVE_STOPPED, once,
+      // and "Project saved" is not said after it. shell/saveAndExportHeard.test.ts walks the exact queue; this holds
+      // the page's.
       name: 'save-heard-past-an-export',
       method: 'j-forms',
       rows: ['4.1.3'],
@@ -15030,14 +15043,29 @@ const PROJECT = {
         await open('shell');
         if (!(await openForExport(page, { fixedMs: LONG_MS }))) { record('4.1.3', false, 'the golden with a twenty-minute clock did not open'); return; }
         if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM"');
+        if (!(await quiet(page))) wrong.push('the status region was not quiet before the export');
         const heard = await hear(page);
+        const held = await exportHeld(page, EXPORT_SAYS.cancelled);
+        const letGo = await turnsHeld(page);
         await page.locator(EXPORT_VIDEO).focus();
         await page.keyboard.press('Enter');
         if (!(await exportRunning(page))) { record('4.1.3', false, 'no "Cancel" showed after Enter on "Export video"'); return; }
+        if (!(await held.comes())) wrong.push('no frame was held, so the export was left to the machine\'s speed');
         await typeOver(page, 'export-height', '9999999');
         await page.keyboard.press('Enter');
-        await page.locator(EXPORT_CANCEL).press('Escape');
+        if (!(await fieldReads(page, 'export-height'))?.invalid) wrong.push('9999999 in Height was not refused');
+        await page.waitForTimeout(300); // time for a refusal that stopped the export to show: too short only misses it
+        const { frames, at, end } = await held.now();
+        const left = EXPORT_LONG_FRAMES - frames;
+        const still = await page.locator(EXPORT_CANCEL).isVisible();
+        if (!still || end || frames !== at || left < 1) {
+          wrong.push(`Height was not refused while the export was held: held at frame ${at}, ${frames} drawn after it, `
+            + `${left} left to draw, "Cancel" ${still ? '' : 'not '}shown`);
+        }
+        await page.locator(EXPORT_CANCEL).press('Escape', { timeout: 5000 })
+          .catch(() => wrong.push('there was no "Cancel" to press Escape on'));
         if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
+        await held.edited();
         const downloads = countDownloads(page);
         await page.keyboard.press(SAVE_KEY);
         await typeOver(page, 'export-height', '720');
@@ -15045,6 +15073,11 @@ const PROJECT = {
         if (!saved.name) wrong.push('720 typed over the refused text and the chord pressed: no file');
         await typeOver(page, 'export-height', '9999999');
         await page.keyboard.press(SAVE_KEY);
+        const showing = await said(page);
+        if (showing !== EXPORT_SAYS.started('WebM')) {
+          wrong.push(`the messages did not have to wait: the status region read ${JSON.stringify(showing)}`);
+        }
+        if ((await letGo()) !== 1) wrong.push('the status region\'s turn was not held');
         await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 24000 }).catch(() => wrong.push('the status region was never quiet again'));
         const texts = await heard();
         const ofSave = texts.filter((t) => t === SAVED || t === SAVE_STOPPED);
