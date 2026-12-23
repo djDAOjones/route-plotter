@@ -21,11 +21,13 @@
 //   puts the scene's words in that one's place.
 // - `spoken` has role="status" and aria-atomic="true", is empty, and is kept from sight without `hidden`, outside
 //   `controls`; nothing else on the page writes in it.
-// - The look, stage 3's own: targets of 44 px (24 the floor); text at 7:1 and controls' edges at 3:1; a 3 px focus ring
-//   at 3:1; all of it still seen in forced colours; nothing lost at 320 px wide or with wider text spacing; no
-//   transitions; a hidden part is not displayed, whatever its style; and `play` is as wide with either word, or the
-//   timeline moves under a pointer about to press it.
-// - Its language is marked (WCAG 3.1.1) and it has a title (2.4.2), which also names the canvas and heads the page.
+// - The look (src/adapters/html/styles.ts): targets of 44 px (24 the floor); text at 7:1 and controls' edges at 3:1; a
+//   3 px focus ring at 3:1; all of it still seen in forced colours, where the canvas keeps its white backing; nothing
+//   lost with text at twice its size (WCAG 1.4.4), at 320 px wide (1.4.10), where a long label with no space in it
+//   wraps, or with wider text spacing (1.4.12); `box` never less than its least height, the page scrolling instead; no
+//   transitions; a hidden part is not displayed, whatever its style; `failure` in view when it shows; and `play` as
+//   wide with either word, or the timeline moves under a pointer about to press it.
+// - Its language is marked (WCAG 3.1.1) and it has a title (2.4.2), which the canvas's name ends with.
 // - The page's last script calls `RoutePlotterPlayer.start()`, once the parts above are in the page. When there is no
 //   such player, since the browser could not read its script, that script shows `failure` itself, as the player would.
 

@@ -1,7 +1,128 @@
-// CORE-10 stage 3: the exported page's look, by the promises in the head of src/exported/parts.ts. First laid out as a
-// placeholder; the look itself follows in its own step.
+// CORE-10 stage 3: the exported page's look, by the promises in the head of src/exported/parts.ts. v3's page is the
+// model (v3/src/services/HTMLExportService.js:181-300) and v4's theme gives the colours (src/ui/theme.scss), written
+// again here since an adapter may not reach it.
+// What each choice is for:
+// 1. The picture has the room the rest leaves, and never less than the box's least height: when the words or the
+//    controls take more, the page scrolls. The canvas is placed on its box, not in it, so it never decides its size.
+// 2. Text is sized in rem, wraps anywhere it must and stands in nothing of a fixed height or width, so none is lost at
+//    twice the size (WCAG 1.4.4), at 320 px wide (1.4.10) or with wider spacing (1.4.12). The space round it is in px,
+//    so larger text does not take the timeline's room twice over.
+// 3. Text is at 7:1 or more, and a control's edge, thumb or track at 3:1 or more, on the surface behind it. Contrasts,
+//    by WCAG's sum: #161616 on white 18.1, on #f4f4f4 16.5; white on #003a65 11.7; #767676 on white 4.5, on #f4f4f4
+//    4.1; the focus ring #0f62fe on white 5.0, on #f4f4f4 4.5.
+// 4. In forced colours the browser's own replace these, so what was drawn as a plain fill is drawn again by name. The
+//    canvas alone keeps its white: the map's colours are the author's, and are chosen against it.
+// 5. The summary is set for reading (WCAG 1.4.8, AAA): lines of 80 characters at most, a line and a half apart, and its
+//    paragraphs a line and a half of those apart.
+// 6. A page that cannot play shows why at its top, with no empty picture under it.
+// 7. One light look whatever the device prefers, and nothing that moves.
 
 /** The page's one style sheet. */
 export const STYLES = `
+:root { color-scheme: light; }
+*, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  background: #fff;
+  color: #161616;
+  font: 1rem/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow-wrap: anywhere;
+}
+main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#player-box { position: relative; flex: 1 0 auto; min-height: max(12rem, 60vh); overflow: hidden; }
+#player-canvas { position: absolute; inset: 0; margin: auto; background: #fff; forced-color-adjust: none; }
+
+#player-failure { margin: 16px; padding: 16px; border: 1px solid #767676; border-left: 4px solid #161616; }
+#player-failure:not([hidden]) ~ #player-box { display: none; }
+
+#player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  background: #f4f4f4;
+  border-top: 1px solid #767676;
+}
+button, select {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid #767676;
+  border-radius: 0;
+  background: #fff;
+  color: #161616;
+  font: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  cursor: pointer;
+}
+button:hover, select:hover { background: #e8e8e8; }
+#player-play { border-color: #003a65; background: #003a65; color: #fff; }
+#player-play:hover { border-color: #10263b; background: #10263b; }
+/* The wider of its two words, taking room and no height, so the button never changes width under a pointer. */
+#player-play::after { content: attr(data-widest); display: block; height: 0; overflow: hidden; visibility: hidden; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #0f62fe; outline-offset: 2px; }
+
+.timeline { flex: 1 1 24rem; }
+.timeline, .track, .speed { display: flex; align-items: center; gap: 4px 8px; min-width: 0; }
+.timeline, .speed { flex-wrap: wrap; }
+.track { flex: 1 1 14rem; }
+#player-time-now, #player-time-in-all { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#player-timeline {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+#player-timeline::-webkit-slider-runnable-track { height: 0.25rem; background: #767676; }
+#player-timeline::-moz-range-track { height: 0.25rem; background: #767676; }
+#player-timeline::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.625rem;
+  border: 0;
+  border-radius: 50%;
+  background: #003a65;
+}
+#player-timeline::-moz-range-thumb {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: #003a65;
+}
+
+.summary { padding: 16px; border-top: 1px solid #767676; }
+.summary h2, .summary p, .summary ol { max-width: 52ch; margin: 0; }
+.summary h2 { font-size: 1rem; font-weight: 600; }
+.summary ol { padding-inline-start: 3rem; }
+.summary p + p, .summary ol + p { margin-top: 2.25rem; }
+
+@media (forced-colors: active) {
+  button:focus-visible, select:focus-visible, input:focus-visible { outline-color: Highlight; }
+  #player-timeline::-webkit-slider-runnable-track { background: CanvasText; }
+  #player-timeline::-moz-range-track { background: CanvasText; }
+  #player-timeline::-webkit-slider-thumb { background: Highlight; }
+  #player-timeline::-moz-range-thumb { background: Highlight; }
+}
 `;
