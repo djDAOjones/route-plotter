@@ -6,8 +6,9 @@
 //    with no `<` in it (v3's rule, v3/src/services/HTMLExportService.js:140), so no label ends its element; the
 //    player's script goes in unchanged or, if any of it could end or confuse its own element, not at all. Nothing is
 //    ever put in with String.replace, which would expand a `$&` the author typed.
-// 2. The page is made to be shared, so it holds only what it needs: the scene's declared fields, the picture only when
-//    it shows, the ids of the pictures the scene names and no others, and no label that can never show.
+// 2. The page is made to be shared, so this is left out of it: the picture when it does not show, the ids of pictures
+//    the scene does not name, and the words of two kinds of label the map never draws, a bend's and those of a stop
+//    whose labels are `off`. The rest of the scene goes in, drawn or not: a label it ends before reaching stays.
 // 3. v3's security policy, whole: the page asks for nothing over the network, whatever is in it.
 // 4. A page whose script never runs says so: with scripting off, in the summary's place; with a script the browser
 //    cannot read, in the failure part, by the last script, which is written in the oldest syntax for that reason.
@@ -81,7 +82,7 @@ function dataUrl(type: ImageType, bytes: Uint8Array): string {
 
 type Route = Scene['routes'][number];
 
-/** The route less each label the map can never show: a bend's, and a stop's under an appearance of `off`. */
+/** The route less two kinds of label the map never draws: a bend's, and a stop's under an appearance of `off`. */
 function withoutHiddenLabels(route: Route): Route {
   const shows = ({ kind, labelAppearance }: Route['points'][number]) =>
     kind === 'stop' && (labelAppearance ?? route.settings.labels.appearance) !== 'off';

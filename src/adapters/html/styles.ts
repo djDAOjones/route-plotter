@@ -1,12 +1,16 @@
 // CORE-10 stage 3: the exported page's look, by the promises in the head of src/exported/parts.ts. v3's page is the
-// model and gives the greys (v3/src/services/HTMLExportService.js:181-300); the text, the blues and the focus ring are
-// v4's theme's (src/ui/theme.scss), written again here since an adapter may not reach it.
+// model and gives the white, the text's colour and two greys (v3/src/services/HTMLExportService.js:181-300); the two
+// blues are v4's theme's (src/ui/theme.scss); the focus ring is Carbon's, which that theme keeps; and the grey under a
+// pointer, #e8e8e8, is the one v4's menus have (src/editor/kit/menuLook.css). All are written again here, since an
+// adapter may not reach them.
 // What each choice is for:
 // 1. The picture has the room the rest leaves, and never less than the box's least height: when the words or the
 //    controls take more, the page scrolls. The canvas is placed on its box, not in it, so it never decides its size.
 // 2. Text is sized in rem, wraps anywhere it must and stands in nothing of a fixed height or width, so none is lost at
-//    twice the size (WCAG 1.4.4), at 320 px wide (1.4.10) or with wider spacing (1.4.12). The space round it is in px,
-//    so larger text does not take the timeline's room twice over.
+//    twice the size (WCAG 1.4.4), at 320 px wide (1.4.10) or with wider spacing (1.4.12). The space round the parts
+//    and between the controls is in px, so larger text does not take the timeline's room twice over; the space inside a
+//    button or the list of speeds, the indent of the summary's list and the gaps between its paragraphs are in rem, and
+//    grow.
 // 3. Text is at 7:1 or more, and a control's edge, thumb or track at 3:1 or more, on the surface behind it. Contrasts,
 //    by WCAG's sum: #161616 on white 18.1, on #f4f4f4 16.5; white on #003a65 11.7; #767676 on white 4.5, on #f4f4f4
 //    4.1; the focus ring #0f62fe on white 5.0, on #f4f4f4 4.5.
@@ -14,7 +18,7 @@
 //    canvas alone keeps its white: the map's colours are the author's, and are chosen against it.
 // 5. The summary is set for reading (WCAG 1.4.8, AAA): lines of 80 characters at most, a line and a half apart, and its
 //    paragraphs a line and a half of those apart.
-// 6. A page that cannot play shows why at its top, with no empty picture under it.
+// 6. With scripting on, a page that cannot start shows why at its top, with no empty picture under it.
 // 7. One light look whatever the device prefers, and nothing that moves.
 
 /** The page's one style sheet. */

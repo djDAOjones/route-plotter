@@ -9,8 +9,9 @@
 // - `background` is the background picture as an img element, left out when the page has none to show.
 // - `box` holds the canvas and is sized by the page alone, never by what is in it: the player fits the canvas to it.
 // - `canvas` is an image to a screen reader (role="img"), named, and described by `summary`.
-// - `failure` has role="alert" and is hidden until the page cannot play. It holds the markup's failure line (words.ts)
-//   and `failureReason`, empty: the reason is written first, then the part is shown, so it is read out whole.
+// - `failure` has role="alert" and is hidden unless the page cannot start. It holds the markup's failure line
+//   (words.ts) and `failureReason`, empty: the reason is written first, then the part is shown, so it is read out
+//   whole.
 // - `controls` is a group named by words.ts and is hidden until every control in it answers. Each is the browser's own:
 //   `play` and `skipToStart` buttons (type="button"), `play` reading "Play" and with no aria-pressed, since its text
 //   changes instead; `timeline` a range input, 0 to 1000 by 1, at 0; `speed` a select of words.ts's speeds, on Normal.
