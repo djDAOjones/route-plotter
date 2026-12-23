@@ -1,10 +1,10 @@
 // CORE-10 stage 3: the scene's summary, written into the page. It is the one place where the player puts the author's
-// own words in the page as text, so it is where they are marked with the author's language (WCAG 3.1.2); the elements
-// are handed in, so a test can read what it wrote. The builder marks the title, the only other place
-// (src/adapters/html/page.ts).
-// An attribute's words cannot be marked in part, and a described element's description is read as one run of words in
-// that element's own language. So when the author's language is not the page's, the canvas is described by the counts
-// alone, which are the page's words; the labels follow it on the page, each marked.
+// own words in the page as text, so it is where they are marked with the author's language (WCAG 3.1.2). The builder
+// marks the title, the only other such words (src/adapters/html/page.ts). It stands apart from player.ts, its one
+// caller, since no test reaches that file: the elements are handed in, so a test can read what was written in them.
+// An attribute cannot be marked in part, and an element's description is read as one run of words, whatever the parts
+// it comes from are marked with. So when the author's language is not the page's, the canvas is described by the counts
+// alone, which are the page's words; the labels follow them on the page, each marked.
 import type { Page } from './frame';
 import { LANGUAGE, summaryOf } from './words';
 
