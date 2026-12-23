@@ -34,12 +34,13 @@ const LIVE = /role="(?:alert|status|log)"|aria-live/;
 const outcomeOf = (html: string) => /<p id="export-html-outcome"[^>]*>([^<]*)<\/p>/.exec(html)?.[1];
 
 describe('Export HTML, as it draws', () => {
-  it('at rest: a section by its heading, then the title, the language, the sentence and the button, in that order', () => {
+  it('at rest: a section by its heading, then the title, the language, the sentence and the button in turn', () => {
     const html = draw(exporterOf());
     expect(html).toMatch(/^<section [^>]*aria-labelledby="export-html-heading"/);
     expect(html).toMatch(/<h3 id="export-html-heading"[^>]*>HTML page<\/h3>/);
-    const places = ['export-html-heading', 'export-html-title', 'export-html-language', 'export-html-sharing', 'export-html']
-      .map((id) => html.indexOf(tagOf(html, id) || 'none'));
+    const ids = ['export-html-heading', 'export-html-title', 'export-html-language', 'export-html-sharing',
+      'export-html'];
+    const places = ids.map((id) => html.indexOf(tagOf(html, id) || 'none'));
     expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(Math.min(...places)).toBeGreaterThan(-1);
     expect(outcomeOf(html)).toBeUndefined();

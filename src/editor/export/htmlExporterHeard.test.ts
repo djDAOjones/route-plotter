@@ -187,7 +187,8 @@ async function walk(steps: readonly Step[], way: Way): Promise<{ wrong: string[]
     do before -= 1; while (before >= 0 && happened[before]?.words !== words);
     if (before < 0) wrong.push(`b: "${words}" heard too often, or out of its order`);
   }
-  if (way.beside === 'video' && heard.filter(({ words }) => ofVideo(words)).at(-1)?.words !== EXPORTER_WORDS.cancelled) {
+  const lastOfVideo = heard.filter(({ words }) => ofVideo(words)).at(-1)?.words;
+  if (way.beside === 'video' && lastOfVideo !== EXPORTER_WORDS.cancelled) {
     wrong.push('d: the last heard of Export video is not its last');
   }
   if (way.beside === 'save' && !heard.some(({ words }) => words === SAVE_WORDS.saved)) wrong.push('d: no save heard');

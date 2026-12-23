@@ -43,9 +43,9 @@
 //   `downloadVideo`, apart from Save's `download` (./download.ts), which takes other arguments and always makes a zip:
 //   handed the video it would still typecheck, and save it under the wrong name. A frame's reports go to the page's
 //   `reportError`, gathered into one error once the export ends, as the preview's do; nothing is shown for them.
-// - CORE-10 stage 4: Export HTML's exporter (src/editor/export/htmlExporterLogic.ts), made once beside that one from the
-//   same store, queue, `canPlay`, `enterDraft`, download and clock. The exported player's script is asked for here, as
-//   the session is made (playerText.ts), so that a page can be exported later with no connection.
+// - CORE-10 stage 4: Export HTML's exporter (src/editor/export/htmlExporterLogic.ts), made once beside that one from
+//   the same store, queue, `canPlay`, `enterDraft`, download and clock. The exported player's script is asked for
+//   here, as the session is made (playerText.ts), so that a page can be exported later with no connection.
 // - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
 //   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
 import { newScene } from '../../core/model/scene';

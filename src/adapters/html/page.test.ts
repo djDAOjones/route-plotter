@@ -334,7 +334,8 @@ describe('what is left out of a page made to be shared', () => {
     }));
     expect(buildPage(content({ scene: named, pictures: ['other'] }))).toEqual({ ok: false, reason: 'scene' });
     for (const misshapen of [{ routes: null }, { routes: [null] }, { settings: null }]) {
-      expect(buildPage(content({ scene: Object.assign({}, scene, misshapen) }))).toEqual({ ok: false, reason: 'scene' });
+      const page = buildPage(content({ scene: Object.assign({}, scene, misshapen) }));
+      expect(page).toEqual({ ok: false, reason: 'scene' });
     }
   });
 

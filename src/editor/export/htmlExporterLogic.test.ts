@@ -32,7 +32,8 @@ function projectOf(labels: readonly string[], images: Project['images'] = [PICTU
 }
 
 const withSettings = (project: Project, change: (settings: Scene['settings']) => Partial<Scene['settings']>): Project =>
-  ({ ...project, scene: { ...project.scene, settings: { ...project.scene.settings, ...change(project.scene.settings) } } });
+  ({ ...project, scene: { ...project.scene,
+    settings: { ...project.scene.settings, ...change(project.scene.settings) } } });
 
 type Options = Parameters<typeof createHtmlExporter>[0];
 
@@ -172,7 +173,7 @@ describe('the language of the title and labels', () => {
     ]);
   });
 
-  it('English is first and is exactly the page’s own; the last is not known; every one makes a page the player takes', () => {
+  it('English is first and is exactly the page’s own; the last is not known; each makes a page that plays', () => {
     expect(PAGE_LANGUAGES[0]).toEqual({ tag: 'en', name: 'English' });
     expect(PAGE_LANGUAGES.at(-1)).toEqual({ tag: '', name: 'Another, or several' });
     const { exporter, files } = page();
@@ -201,6 +202,18 @@ describe('the language of the title and labels', () => {
     exporter.choose('cy');
     exporter.choose('en-GB');
     expect(exporter.read().language).toBe('cy');
+  });
+
+  it('a title typed and a language chosen leave the news under the button as it stands: a wait, an end, a stop', () => {
+    for (const [parts, kind] of [[page(undefined, {}, true), 'making'], [page(), 'done'],
+      [page(undefined, { canPlay: () => false }), 'refused']] as const) {
+      void parts.exporter.start();
+      const news = parts.exporter.read().status;
+      expect(news.kind).toBe(kind);
+      parts.exporter.retitle('Taith');
+      parts.exporter.choose('cy');
+      expect(parts.exporter.read()).toEqual({ title: 'Taith', language: 'cy', status: news });
+    }
   });
 });
 

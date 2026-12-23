@@ -1,5 +1,5 @@
-// CORE-10 stage 4: Export HTML's controls, a section of their own after Export video in the frame's Export region, drawn
-// from the session's one exporter (htmlExporterLogic.ts) and from nothing else.
+// CORE-10 stage 4: Export HTML's controls, a section of their own after Export video in the frame's Export region,
+// drawn from the session's one exporter (htmlExporterLogic.ts) and from nothing else.
 //
 // Its claim (what the markup and the exporter's tests show; what a press, a key and focus really do is the page's to
 // prove):
@@ -20,8 +20,8 @@
 //    and the exporter at rest; Carbon's own closing is refused, so what shows is always the exporter's state. The lines
 //    and the notice take Export video's own look (exportVideoLook.css). None is a live region: the exporter says each
 //    through the queue (its point 9), and a live role would say it twice.
-// 7. If the refusal goes any other way while focus is in it, focus is handed to "Export HTML" (the kit's `handFocusOn`),
-//    so it never falls to the page's body.
+// 7. If the refusal goes any other way while focus is in it, focus is handed to "Export HTML" (the kit's
+//    `handFocusOn`), so it never falls to the page's body.
 import { Button, InlineNotification, Select, SelectItem, TextInput } from '@carbon/react';
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { handFocusOn } from '../kit/handFocus';

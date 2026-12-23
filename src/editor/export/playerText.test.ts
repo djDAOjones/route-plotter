@@ -1,5 +1,5 @@
-// CORE-10 stage 4: the exported player's text is loaded once and kept, a failed load is tried again, and nothing but the
-// player is taken for it (playerText.ts). v3's cases: v3/tests/htmlExportCache.test.js.
+// CORE-10 stage 4: the exported player's text is loaded once and kept, a failed load is tried again, and nothing but
+// the player is taken for it (playerText.ts). v3's cases: v3/tests/htmlExportCache.test.js.
 import { describe, expect, it } from 'vitest';
 import { PAGE_SHAPE } from '../../adapters/html/page';
 import { keepPlayer, OtherPlayer, playerIn } from './playerText';
@@ -81,7 +81,8 @@ describe('the player in a response', () => {
     });
 
   it.each([
-    ['the editor’s own page, as `npm run dev` answers', '<!doctype html><html><body><div id="root"></div></body></html>'],
+    ['the editor’s own page, as `npm run dev` answers',
+      '<!doctype html><html><body><div id="root"></div></body></html>'],
     ['a page with a player in it', '<html><script>var RoutePlotterPlayer={};</script></html>'],
     ['another script', 'var SomethingElse = {};'],
     ['a script that only uses the player', 'RoutePlotterPlayer.start();'],

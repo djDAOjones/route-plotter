@@ -69,7 +69,7 @@ function page() {
 }
 
 describe('Export HTML beside a text the page refused', () => {
-  it('9999999 left in Width: no page, focus in Width, the stop said each time; corrected, it exports that value', () => {
+  it('9999999 left in Width: no page, focus in Width, the stop said each time; corrected, it exports', () => {
     const { said, made, focused, exporter, press, hold, field } = page();
     field.type('9999999');
     expect(field.commit().ok).toBe(false);

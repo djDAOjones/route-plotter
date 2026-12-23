@@ -1,6 +1,6 @@
 /* CORE-10 stage 4: Export HTML's look, on Carbon's tokens. The section takes the space above it that the panel's
-   sections have between them (panelLook.css), which its rule for neighbours does not give, since Export video's controls
-   stand between. Its lines and its refusal are drawn by Export video's own rules (exportVideoLook.css). */
+   sections have between them (panelLook.css), which its rule for neighbours does not give, since Export video's
+   controls stand between. Its lines and its refusal are drawn by Export video's own rules (exportVideoLook.css). */
 .export-html { margin-block-start: 2rem; }
 .export-html__controls {
   container-type: inline-size;
@@ -20,7 +20,8 @@
 .export-html p, .export-html .cds--inline-notification__text-wrapper { overflow-wrap: anywhere; }
 /* 1.4.10, 1.4.4: Carbon keeps a notice at least 18rem wide, which with text at 200% is 576 px in a window of 320. */
 .export-html .cds--inline-notification { min-inline-size: 0; max-inline-size: 100%; }
-.export-html .cds--inline-notification :is(.cds--inline-notification__details, .cds--inline-notification__text-wrapper) {
+.export-html .cds--inline-notification .cds--inline-notification__details,
+.export-html .cds--inline-notification .cds--inline-notification__text-wrapper {
   min-inline-size: 0;
 }
 .export-html__controls > .cds--btn { max-inline-size: 100%; }
