@@ -1054,3 +1054,30 @@ with stages alone; the rest of D314 stands.
 **Supersedes:** 2026-12-03 — PROG-02 — The progress page shows each item's
 code, its criteria ticked, a bar and a drop-down; criteria become tick boxes
 **Deferred:** none
+
+## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A88 to A91
+**Decision:** CORE-12.A88 to A91 (stage 5b's Label) stand as written, reviewed
+by the owner; for A88, Label's text colour gains White after "Near black" in
+stage 6 (wish CORE-12.48).
+**Rationale:** Drive 11 asked by question card at about 05:15 UTC on 16 Dec
+2026, after stage 5b landed as `75037a3` (#263); the owner answered by 07:33
+UTC, recorded word for word in the lane's `DRIVE-11-QUESTIONS-2026-12-16.md`.
+On CORE-12.A90 (the kit slider's 2 px line): "Accept (Recommended)". On
+CORE-12.A88 with wish CORE-12.48 (Label's swatches, no white text): "Accept,
+White in next stage (Recommended)". On CORE-12.A89 and A91 (the size refusals;
+the sliders' words and opacity's scale): "Accept both (Recommended)". On
+#263's named limits (Codex gpt-6-astra's round 1, the lane's
+`DRIVE-11-PROBE/land-5b-r1.log`): "Fold into stage 6 (Recommended)"; the new
+ones are wishes CORE-12.49 to .57, written in stage 6's first commit, one line
+each, their detail in CORE-12's Notes; the rest extend CORE-12.8, .9, .18,
+.22, .23, .32 to .38 and .48, with no new line. CORE-12.51 — retired — paid
+by this change, which mends CORE-12.48's Note: it overstated, since light
+swatches are offered and v4 opens no v3 project. On the decisions archive:
+"Fold into stage 6 (Recommended)"; `node tools/archive.mjs` runs once in that
+commit, 51 live entries to 45. DEF-102.1 — retired — paid by that archive
+run, which brings the live decisions to the budget of 45. Both folds land on
+stage 6's branch, since the 6 Dec grant covers no record-only change to the
+open CORE-12.
+**Reviewed:** CORE-12.A88, CORE-12.A89, CORE-12.A90, CORE-12.A91
+**Supersedes:** none
+**Deferred:** CORE-12
