@@ -1,7 +1,7 @@
-// CORE-10 stage 2: every word the exported page's player shows or says, and the words its markup shows (stage 3 writes
-// those in the page; the two may not import each other, so a test holds the pages' words to these). The words the
-// editor also says are the editor's own; a test holds them equal, as this may not reach the editor. The glossary's
-// words alone: scene, route, stop, bend, start, end.
+// CORE-10 stage 2: every word the exported page's player shows or says, and the words its markup is to show. Stage 3
+// writes those in the page; the two may not import each other, so stage 3 is to add the test that holds the page's
+// words to these: there is none yet. The words the editor also says are the editor's own; a test holds them equal, as
+// this may not reach the editor. The glossary's words alone: scene, route, stop, bend, start, end.
 //
 // The summary describes the scene to someone who cannot see the map. Joe's choice of 22 December 2026: the counts, and
 // the labels of the stops that show one, in route order. v3 gave counts alone and said so was deliberate; this
@@ -10,8 +10,9 @@ import { contentTime } from '../core/clock/clock';
 import { aspectOf } from '../core/geometry/units';
 import { travelOrder } from '../core/model/commands/order';
 import type { Route } from '../core/model/scene';
-import { routeTimeline } from '../core/timing/timeline';
-import type { Page } from './frame';
+import { leadAt, routeTimeline } from '../core/timing/timeline';
+import { CATALOGUE } from '../features/catalogue';
+import { SEED, type Page } from './frame';
 
 /** What is said through the page's live region, each when it has happened. */
 export const SPOKEN = Object.freeze({
@@ -74,21 +75,37 @@ function labelsShown(count: number): string {
   return count === 1 ? '1 stop shows a label.' : `${String(count)} stops show a label.`;
 }
 
+/** The module that draws the page's labels: its own rule says which show, so the summary cannot tell of others. */
+const LABELS = CATALOGUE.route.find(({ id }) => id === 'labels');
+
+/** What the labels' module gives for a moment, as far as the summary reads it: each label that shows, and its stop. */
+interface Showing {
+  readonly labels: readonly { readonly pointId: string; readonly text: string }[];
+}
+const isShowing = (value: unknown): value is Showing =>
+  typeof value === 'object' && value !== null && 'labels' in value && Array.isArray(value.labels);
+
+/** A fade in and out comes in as a fade in does, and only then goes: read as one, a label once shown still shows. */
+const staying = <A extends Route['points'][number]['labelAppearance']>(appearance: A) =>
+  (appearance === 'fade in and out' ? 'fade in' : appearance);
+
 /**
- * The labels of a route's stops that show one, in the order the lead reaches them. A label that fades in shows from
- * the start on the first stop, and on another only once the lead gets there; the scene may end before that.
+ * The labels of a route's stops that show one at any moment of the scene, in the order the lead reaches them. A label
+ * that has shown is made to stay, so those showing at the content's last moment, `lastMs`, are all that ever do. One
+ * that fades in shows a little before the lead is there, so a scene that stops short of its stop may still show it.
  */
 function labelsOf(route: Route, aspect: number, lastMs: number): string[] {
-  const { start, points: reached } = routeTimeline(route, aspect);
-  const byId = new Map(route.points.map((point) => [point.id, point]));
-  return travelOrder(route).flatMap((id) => {
-    const point = byId.get(id);
-    if (point?.kind !== 'stop' || point.label.trim() === '') return [];
-    const appearance = point.labelAppearance ?? route.settings.labels.appearance;
-    if (appearance === 'off') return [];
-    const shows = appearance === 'on' || id === start || (reached.get(id)?.arriveMs ?? Infinity) <= lastMs;
-    return shows ? [point.label.trim()] : [];
-  });
+  if (LABELS === undefined) return [];
+  const { labels } = route.settings;
+  const settings = LABELS.select({ ...route.settings, labels: { ...labels, appearance: staying(labels.appearance) } });
+  const points = route.points.map((point) => ({ ...point, labelAppearance: staying(point.labelAppearance) }));
+  const timeline = routeTimeline(route, aspect);
+  const at = { timeMs: lastMs, lead: leadAt(timeline, lastMs), seed: SEED, scale: 1 };
+  const showing = LABELS.evaluate({ settings, route: { shape: { ...route, points }, timeline }, ...at });
+  if (!showing.ok || !isShowing(showing.value)) return [];
+  const texts = new Map(showing.value.labels.map(({ pointId, text }) => [pointId, text.trim()]));
+  // A label of spaces alone shows no words.
+  return travelOrder(route).map((id) => texts.get(id) ?? '').filter((text) => text !== '');
 }
 
 /**
@@ -96,7 +113,7 @@ function labelsOf(route: Route, aspect: number, lastMs: number): string[] {
  * route with any, those labels. A route with no points is not on the map, so it is neither counted nor numbered.
  */
 export function summaryOf({ scene, background }: Page, lengthMs: number): SummaryBlock[] {
-  // The content's last moment before the scene ends, whatever the content's own end: no stop is reached after that.
+  // The content's last moment before the scene ends, whatever the content's own end: no label comes in after that.
   const lastMs = contentTime(scene.settings.clock, Infinity, lengthMs);
   const routes = scene.routes.filter((route) => route.points.length > 0);
   const points = routes.flatMap((route) => route.points);

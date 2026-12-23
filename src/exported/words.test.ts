@@ -2,10 +2,18 @@
 // glossary, held on every word the page has.
 import { describe, expect, test } from 'vitest';
 import { RETIRED_WORDS } from '../adapters/io/fixtures';
+import { Recorder } from '../adapters/render/recorder';
+import { playLength, sceneTime } from '../core/clock/clock';
+import { aspectOf } from '../core/geometry/units';
+import { travelOrder } from '../core/model/commands/order';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
+import { routeTimeline } from '../core/timing/timeline';
 import { formatTime as editorsTime } from '../editor/shell/timelineLogic';
 import { WORDS as EDITORS } from '../editor/transport/transport';
-import { contentEnd } from '../player/compose';
+import { CATALOGUE } from '../features/catalogue';
+import { compose, contentEnd } from '../player/compose';
+import { checkPage, SEED, type Page } from './frame';
+import { numbersFrom } from './standins';
 import { FAILURES, formatTime, MARKUP, movedTo, NO_SUMMARY, PLAY_BUTTON, SPEEDS, SPOKEN, summaryOf } from './words';
 
 let n = 0;
@@ -31,6 +39,77 @@ const summary = (scene: Scene, lengthMs = 12_900) => summaryOf({ scene, backgrou
 const withLabels = (route: Route, appearance: Route['settings']['labels']['appearance']): Route =>
   ({ ...route, settings: { ...route.settings, labels: { ...route.settings.labels, appearance } } });
 
+const SIZE = { width: 1920, height: 1080 };
+const APPEARANCES = ['on', 'off', 'fade in', 'fade in and out'] as const;
+
+/** A page of up to three routes, some forked, looped, cut or empty, whose labels, pauses, holds and length all vary. */
+function anyPage(seed: number): Page {
+  const next = numbersFrom(seed);
+  const oneOf = <T,>(first: T, ...others: readonly T[]): T =>
+    others[Math.floor(next() * (others.length + 1)) - 1] ?? first;
+  const anyRoute = (): Route => {
+    const points = Array.from({ length: Math.floor(next() * 7) }, (_, i) => ({
+      ...newPoint(nextId, {
+        x: 0.1 + 0.8 * next(), y: 0.1 + 0.8 * next(), kind: oneOf('stop', 'stop', 'stop', 'bend'),
+      }),
+      // One word, unlike every other, and not in the alphabet's order.
+      label: oneOf('', ' ', ...Array<string>(8).fill(`${oneOf('a', 'm', 'z')}-${nextId()}-${String(i)}`)),
+      labelAppearance: oneOf(null, null, null, null, ...APPEARANCES),
+      pauseMs: oneOf(0, 0, 300, 1500),
+    }));
+    const lines = points.slice(1).flatMap((point, i) => {
+      const from = points[next() < 0.7 ? i : Math.floor(next() * (i + 1))];
+      return from === undefined || next() < 0.15 ? [] : [newLine(nextId, from.id, point.id)];
+    });
+    const route = newRoute(nextId);
+    const { settings } = route;
+    const labels = { ...settings.labels, appearance: oneOf(...APPEARANCES) };
+    const lead = {
+      ...settings.lead, startsAtMs: oneOf(0, 0, 400, 3000),
+      timing: oneOf<'speed' | 'total time'>('speed', 'total time'),
+      totalTimeMs: oneOf(500, 4000, 10_000), speed: oneOf(0.05, 0.2, 2),
+    };
+    const leadStart = (next() < 0.8 ? points[0] : points.at(-1))?.id ?? null;
+    const saved = next() < 0.5 ? [...points].reverse() : points;
+    return { ...route, points: saved, lines, leadStart, settings: { ...settings, labels, lead } };
+  };
+  const scene = sceneOf(Array.from({ length: oneOf(1, 2, 3) }, anyRoute), {
+    length: oneOf<'fixed' | 'from content'>('fixed', 'from content'), fixedLengthMs: oneOf(700, 2500, 6000, 20_000),
+    holdAtStartMs: oneOf(0, 500, 1000, 3000), holdAtEndMs: oneOf(0, 0, 2000),
+  });
+  const checked = checkPage({ scene, background: oneOf(null, { width: 800, height: 500 }), pictures: [] });
+  if (!checked.ok) throw new Error(checked.problems.join('; '));
+  return checked.page;
+}
+
+/** What a page's frames are drawn by, with only the labels drawn: the rest is not looked at, and takes the time. */
+const LABELS_ALONE = {
+  ...CATALOGUE,
+  route: CATALOGUE.route.map((feature) => (feature.id === 'labels' ? feature : { ...feature, layers: {} })),
+};
+
+/** The labels a page draws at its first and last moments, at two between, and each time a lead gets to a point. */
+function labelsDrawn({ scene, background }: Page, lengthMs: number, endMs: number): ReadonlySet<string> {
+  const { clock } = scene.settings;
+  const moments = [0, lengthMs / 3, (2 * lengthMs) / 3, lengthMs];
+  for (const route of scene.routes) {
+    for (const { arriveMs } of routeTimeline(route, aspectOf(background)).points.values()) {
+      moments.push(sceneTime(clock, endMs, arriveMs));
+    }
+  }
+  const surface = () => { throw new Error('no surface is needed'); };
+  const drawn = new Set<string>();
+  for (const sceneMs of new Set(moments)) {
+    const recorder = new Recorder();
+    compose(recorder, { scene, sceneMs, seed: SEED, size: SIZE, image: background, surface }, LABELS_ALONE);
+    for (const call of recorder.take()) {
+      const words = call.startsWith('fillText') ? /[amz]-id\d+-\d/.exec(call)?.[0] : undefined;
+      if (words !== undefined) drawn.add(words);
+    }
+  }
+  return drawn;
+}
+
 describe('the summary', () => {
   test('gives the length, the counts and how many stops show a label, then each route’s labels', () => {
     const first = routeOf([{ label: 'Gate' }, { kind: 'bend' }, { label: ' Mill ' }, {}]);
@@ -50,10 +129,33 @@ describe('the summary', () => {
     expect(summary(sceneOf([]))).toEqual([{ text }]);
   });
 
-  test('lists the labels in the order the lead reaches them, not the order they are saved in', () => {
-    const route = routeOf([{ label: 'Gate' }, { label: 'Mill' }, { label: 'Weir' }], (points) => [...points].reverse());
-    expect(route.points.map(({ label }) => label)).toEqual(['Weir', 'Mill', 'Gate']);
-    expect(summary(sceneOf([route]), 60_000).at(-1)).toEqual({ list: ['Gate', 'Mill', 'Weir'] });
+  test('lists the labels in the order the lead reaches them, not the saved order nor the alphabet’s', () => {
+    const route = routeOf([{ label: 'Weir' }, { label: 'Gate' }, { label: 'Mill' }], (points) => [...points].reverse());
+    expect(route.points.map(({ label }) => label)).toEqual(['Mill', 'Gate', 'Weir']);
+    expect(summary(sceneOf([route]), 60_000).at(-1)).toEqual({ list: ['Weir', 'Gate', 'Mill'] });
+  });
+
+  test('lists every label the page draws at some moment and no other, over 400 scenes of many kinds', () => {
+    let listed = 0;
+    for (let seed = 1; seed <= 400; seed += 1) {
+      const page = anyPage(seed);
+      const { scene, background } = page;
+      const endMs = contentEnd({ scene, seed: SEED, size: SIZE, image: background });
+      const lengthMs = playLength(scene.settings.clock, endMs);
+      const drawn = labelsDrawn(page, lengthMs, endMs);
+      const lists = scene.routes.filter(({ points }) => points.length > 0).flatMap((route, i) => {
+        const labels = new Map(route.points.map(({ id, label }) => [id, label]));
+        const list = travelOrder(route).map((id) => labels.get(id) ?? '').filter((label) => drawn.has(label));
+        return list.length === 0 ? [] : [{ text: `Route ${String(i + 1)}, labels in order:` }, { list }];
+      });
+      const [counts, ...rest] = summaryOf(page, lengthMs);
+      expect(rest, `scene ${String(seed)}`).toEqual(lists);
+      const { size } = drawn;
+      const shows = size === 1 ? '1 stop shows a label.' : `${size === 0 ? 'No' : String(size)} stops show a label.`;
+      expect(JSON.stringify(counts), `scene ${String(seed)}`).toContain(`. ${shows}"`);
+      listed += size;
+    }
+    expect(listed, 'there were labels to compare').toBeGreaterThan(400);
   });
 
   test('leaves out a label that does not show: off for the route or the stop, blank, or on a bend', () => {
@@ -66,14 +168,18 @@ describe('the summary', () => {
     expect(summary(sceneOf([off]), 60_000).at(-1)).toEqual({ list: ['Its own'] });
   });
 
-  test('leaves out a fading label the lead never gets to in the scene, but never the first stop’s', () => {
-    const places = [{ label: 'Gate' }, { label: 'Mill' }, { label: 'Weir', labelAppearance: 'on' as const }];
+  test('counts a fading label once it starts to show, before the lead is there, and not one that never does', () => {
+    const places = [{ label: 'Gate' }, { label: 'Mill', x: 0.9 }, { label: 'Weir', labelAppearance: 'on' as const }];
     const whole = sceneOf([routeOf(places)]);
     const endMs = contentEnd({ scene: whole, seed: 1, size: { width: 1920, height: 1080 }, image: null });
     expect(endMs).toBeGreaterThan(1000);
     expect(summary(whole, endMs).at(-1)).toEqual({ list: ['Gate', 'Mill', 'Weir'] });
-    const cut = sceneOf([routeOf(places)], { length: 'fixed', fixedLengthMs: 1000, holdAtStartMs: 900 });
-    expect(summary(cut, 1000).at(-1)).toEqual({ list: ['Gate', 'Weir'] });
+    // The lead gets to Mill 4 s after it sets off, and its label comes in over the half second before. So a scene that
+    // stops 100 ms short leaves it part shown on the page, and one that stops 600 ms short never shows it.
+    const cutAt = (fixedLengthMs: number) =>
+      sceneOf([routeOf(places)], { length: 'fixed', fixedLengthMs, holdAtStartMs: 900 });
+    expect(summary(cutAt(4800), 4800).at(-1)).toEqual({ list: ['Gate', 'Mill', 'Weir'] });
+    expect(summary(cutAt(4300), 4300).at(-1)).toEqual({ list: ['Gate', 'Weir'] });
     // The first stop's label shows from the scene's start, before its lead sets off, and with nowhere for it to go.
     const late = routeOf(places);
     const setsOff = { ...late, settings: { ...late.settings, lead: { ...late.settings.lead, startsAtMs: 5000 } } };
@@ -81,6 +187,21 @@ describe('the summary', () => {
     expect(summary(soonOver, 1000).at(-1)).toEqual({ list: ['Gate', 'Weir'] });
     const route = routeOf(places.slice(0, 2));
     expect(summary(sceneOf([{ ...route, lines: [] }]), 60_000).at(-1)).toEqual({ list: ['Gate'] });
+  });
+
+  test('counts the last label when the scene ends as the lead gets to it, however its times are rounded', () => {
+    const stops = [{ label: 'Gate', x: 0.13, y: 0.21 }, { label: 'Mill', pauseMs: 0 }];
+    for (let i = 0; i < 200; i += 1) {
+      const route = routeOf([stops[0] ?? {}, { ...stops[1], x: 0.3 + i / 300, y: 0.7 }]);
+      const scene = sceneOf([route], { length: 'from content', holdAtStartMs: 500, holdAtEndMs: 0 });
+      const lengthMs = playLength(scene.settings.clock, contentEnd({ scene, seed: SEED, size: SIZE, image: null }));
+      expect(summary(scene, lengthMs).at(-1), String(i)).toEqual({ list: ['Gate', 'Mill'] });
+    }
+  });
+
+  test('a route with no label to list keeps its number, so the next is still called by its own', () => {
+    const blocks = summary(sceneOf([routeOf([{}, {}]), routeOf([{ label: 'Gate' }])]));
+    expect(blocks.slice(1)).toEqual([{ text: 'Route 2, labels in order:' }, { list: ['Gate'] }]);
   });
 
   test('neither counts nor numbers a route with no points', () => {
