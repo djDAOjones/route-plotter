@@ -3653,6 +3653,125 @@ const V4_STORAGE_WATCH = () => {
   LockManager.prototype.request = function (name, ...rest) { w.locks.push(String(name)); return ask.call(this, name, ...rest); };
 };
 
+// CORE-07 stage 4: the outline open, in two states. OUTLINE is its region; OUTLINE_LONG the label of Route 1's second
+// stop in the first, words and then sixty letters with no space, so its row must wrap anywhere to stay in the column.
+const OUTLINE = 'section[aria-labelledby="outline-heading"]';
+const OUTLINE_LONG = `Geography field trip meeting point ${'W'.repeat(60)}`;
+const OUTLINE_WORDS = 'Click a route or a point, or press Space or Enter on it, to choose it. The arrow on a row opens '
+  + 'and closes it, as the Right and Left arrow keys do.';
+// The rows the tree draws, as they are exposed: each its level, its name up to a label, then "open" or "closed" where
+// it says which, "chosen" where it says so, and "focused" where focus is.
+const outlineReads = (page) => page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) => [
+  e.getAttribute('aria-level'),
+  (e.querySelector('.rp-outline-name')?.textContent ?? '').split(',')[0],
+  { true: 'open', false: 'closed' }[e.getAttribute('aria-expanded')],
+  e.getAttribute('aria-selected') === 'true' && 'chosen',
+  e === document.activeElement && 'focused',
+].filter(Boolean).join(' ')));
+// Those rows once they read `want`: null then, else, after two seconds, what they read instead, in words.
+const outlineComes = async (page, want) => {
+  const end = Date.now() + 2000;
+  let read = [];
+  do {
+    read = await outlineReads(page);
+    if (JSON.stringify(read) === JSON.stringify(want)) return null;
+    await twoFrames(page);
+  } while (Date.now() < end);
+  return `the outline read ${JSON.stringify(read)}, not ${JSON.stringify(want)}`;
+};
+// What is wrong with the row that has focus, in words, or null (2.4.7, 2.4.11): no row has it, a part of it is outside
+// the window or under something else, or it shows no ring at least 3 px wide.
+const focusedRowSeen = (page) => page.evaluate((sel) => {
+  const e = document.activeElement;
+  if (!e?.matches(sel)) return `focus is on ${e?.id ? `#${e.id}` : e?.tagName.toLowerCase()}, not on a row`;
+  const name = (e.querySelector('.rp-outline-name')?.textContent ?? '').slice(0, 12);
+  const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+  if (r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) {
+    return `"${name}" has focus at ${Math.round(r.top)} to ${Math.round(r.bottom)} px, outside the window`;
+  }
+  for (const x of [r.left + 2, (r.left + r.right) / 2, r.right - 2]) {
+    for (const y of [r.top + 2, (r.top + r.bottom) / 2, r.bottom - 2]) {
+      if (!e.contains(document.elementFromPoint(x, y))) return `"${name}" has focus partly under something else`;
+    }
+  }
+  return s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 3 ? null : `"${name}" has focus with no ring`;
+}, OUTLINE_ROW);
+// The rows as drawn (1.4.10, 1.4.12, 2.5.8): each row, and each arrow that opens one, at least 44 px both ways; each
+// row's words inside it, and it inside the window; no sideways scroll; one tab stop among them. Throws what is wrong.
+const outlineSeen = async (page) => {
+  const bad = await page.evaluate((sel) => {
+    const out = [], rows = [...document.querySelectorAll(sel)];
+    const named = (e) => (e.querySelector('.rp-outline-name')?.textContent ?? '').slice(0, 12);
+    const say = (e, what) => out.push(`"${named(e)}" ${what}`);
+    for (const e of rows) {
+      const box = e.getBoundingClientRect(), range = document.createRange();
+      range.selectNodeContents(e.querySelector('.rp-outline-words'));
+      const words = [...range.getClientRects()];
+      if (box.width < 44 || box.height < 44) say(e, `is ${Math.round(box.width)}x${Math.round(box.height)} px`);
+      if (box.left < -1 || box.right > innerWidth + 1) say(e, 'lies outside the window');
+      const outside = (w) => w.left < box.left - 1 || w.right > box.right + 1 || w.top < box.top - 1
+        || w.bottom > box.bottom + 1;
+      if (!words.length || words.some(outside)) say(e, 'has words outside it');
+      if (e.hasAttribute('aria-expanded')) {
+        const a = e.querySelector('.rp-outline-arrow').getBoundingClientRect();
+        if (a.width < 44 || a.height < 44) say(e, `has an arrow of ${Math.round(a.width)}x${Math.round(a.height)} px`);
+      }
+    }
+    if (rows.length < 2) out.push(`${rows.length} row(s) drawn`);
+    const stops = rows.filter((e) => e.tabIndex === 0).length;
+    if (stops !== 1) out.push(`${stops} tab stops`);
+    if (document.documentElement.scrollWidth > innerWidth + 1) out.push('the page scrolls sideways');
+    return out;
+  }, OUTLINE_ROW);
+  if (bad.length) throw new Error(bad.join('; '));
+  return true;
+};
+// Focus on "Scene", then Down to the last row and Home and End, each row met in turn, whole in the window and ringed.
+const outlineWalked = async (page) => {
+  const count = await page.locator(OUTLINE_ROW).count();
+  await page.locator(OUTLINE_ROW).first().focus();
+  const at = () => page.locator(OUTLINE_ROW).evaluateAll((all) => all.indexOf(document.activeElement));
+  const downs = Array.from({ length: count - 1 }, (_, i) => ['ArrowDown', i + 1]);
+  for (const [key, want] of [...downs, ['Home', 0], ['End', count - 1]]) {
+    await page.keyboard.press(key);
+    const now = await at(), seen = await focusedRowSeen(page);
+    if (now !== want) throw new Error(`${key} came to row ${now + 1}, not ${want + 1}`);
+    if (seen) throw new Error(`${key}: ${seen}`);
+  }
+  return true;
+};
+// The two states' last step, as the panel states': everything scrolled back to the top and a press on the banner's
+// blank corner, so the Tab walk starts at the page's start, with no transition running and the status region quiet.
+const outlineRests = async (page) => {
+  await page.evaluate(() => {
+    for (const each of [document.scrollingElement, ...document.querySelectorAll('*')])
+      if (each && (each.scrollTop || each.scrollLeft)) each.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  });
+  await twoFrames(page);
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.getAnimations().length === 0, undefined, { timeout: 3000 });
+  if (!(await quiet(page))) throw new Error('the status region did not come back to empty');
+};
+// The first state's setup: the journeys' project with a second route, OUTLINE_LONG on Route 1's second stop; by keys
+// alone "Scene" opened, Route 1 chosen, which opens it, and its second stop chosen.
+const outlineOpened = async ({ page }) => {
+  await settled({ page });
+  const file = await routesFile('outline.zip', (golden) => { golden.scene.routes[0].points[1].label = OUTLINE_LONG; });
+  if (!((await choose(page, file)) && (await saysOpened(page)) && (await quiet(page))))
+    throw new Error('the project did not open');
+  await page.locator(SCENE_ROW).focus();
+  for (const key of ['Enter', 'ArrowDown', 'Enter', 'ArrowDown', 'ArrowDown', 'Enter']) await page.keyboard.press(key);
+  const off = await outlineComes(page,
+    ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1', '3 Stop 2 chosen focused', '2 Route 2 closed']);
+  if (off) throw new Error(off);
+  await outlineRests(page);
+};
+const outlineTree = (rows, more = []) => [
+  '- region "Outline":', '  - heading "Outline" [level=2]', '  - tree "Outline":',
+  ...rows.map((r) => `    - treeitem ${r}`), ...more].join('\n');
+const OUTLINE_STOP_1 = '"Stop 1 (25% across, 50% down, pause 1.5 seconds)" [level=3]';
+const OUTLINE_STOP_2 = `"Stop 2, ${OUTLINE_LONG} (75% across, 50% down, pause 1.5 seconds)" [level=3]`;
+const OUTLINE_HELPED = [`  - paragraph: ${OUTLINE_WORDS}`];
 const PROJECT = {
   // How the gate reaches the app: a base URL, and the command that serves it on that URL (or null if already served).
   baseURL: ORIGIN,
@@ -4608,6 +4727,49 @@ const PROJECT = {
     // headings and each control the state shows, by its id (the pack's content rule), Show lead's state word inked (the
     // cue), and each control seen (panelSeen, as the scene panel's: shown, inside the window's width, on top at its
     // centre and 2 px in from each side). Each declares one interaction with the stated nodes after it (4.1.2).
+    {
+      // CORE-07 stage 4: the outline open with a stop chosen (outlineOpened): "Scene" and Route 1 open, Route 2 closed,
+      // Route 1 and its second stop chosen, that stop's name long; three levels, an open and a closed row, rows chosen
+      // and not. The snapshot and the state cues are the outline's own (the rest of the page is project-open's): each
+      // row not chosen is chosen by Space, and its edge told from a row not chosen, in forced colours too. Tab meets
+      // one row of the tree; every other is met by the arrows, in the kept functions, under each adaptation.
+      name: 'outline-stop-chosen',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: outlineOpened,
+      cuesRoot: OUTLINE,
+      snapshotRoot: OUTLINE,
+      snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2] [selected]',
+        OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'], OUTLINE_HELPED),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'choose Route 2 by Space on its row, which opens it',
+          run: async ({ page }) => {
+            await page.locator(OUTLINE_ROW).last().focus();
+            await page.keyboard.press('Space');
+          },
+          snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2]',
+            OUTLINE_STOP_1, OUTLINE_STOP_2, '"Route 2 (1 point)" [expanded] [level=2] [selected]', OUTLINE_STOP_1],
+          OUTLINE_HELPED),
+        },
+        {
+          name: 'close "Scene" by a press on its arrow',
+          run: ({ page }) => page.locator(`${SCENE_ROW} .rp-outline-arrow`).click(),
+          snapshot: outlineTree(['"Scene" [level=1]']),
+        },
+      ],
+      keeps: {
+        content: ['#outline-heading',
+          ...[1, 2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-name`),
+          ...[2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-detail`), '#outline-help'],
+        cues: ['true', 'false'].map((open) => `${OUTLINE_ROW}[aria-expanded="${open}"] .rp-outline-arrow`),
+        functions: [
+          { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
+          { name: 'rows: walked by the arrows, each seen', run: ({ page }) => outlineWalked(page) },
+        ],
+      },
+    },
     {
       // route-panel-none: no route selected, after an Open, which clears the selection (WALK-279, W-5): the group holds
       // one line, saying what to do. The journeys' project with a second route opened.
