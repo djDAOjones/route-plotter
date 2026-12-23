@@ -27,12 +27,13 @@
 //    The last heard of Save must never be at odds with what the last press of it did (WCAG 4.1.3). So each result
 //    said, these two, "Save cancelled" (point 9) and the stop (point 10), is told by the kit's `tell` (announce.ts,
 //    `createTeller`): essential, so no message after it pushes it out unheard, and every older result still waiting
-//    taken back, so a stop never merges into an older one ahead of "Project saved". A refusal, heard at once by its
-//    alert, takes them back too, and clears the one showing, so the same result straight after it is heard again and
-//    the alert is not the last word. The stop has a key of its own, since a refusal of an older save than the press
-//    stopped must leave the stop's words and still clear what a save before them came to. A new save asked for takes
-//    the stop's words back, and clears them if they show: they are of an older press, and a stop after this save would
-//    merge into them, ahead of a refusal heard since. saveAndExportHeard.test.ts walks them beside an export's.
+//    taken back, so a stop never merges into an older one ahead of "Project saved". A new save asked for takes back
+//    every one of them, and clears the one showing: they are of an older press, and what this one comes to, in the
+//    same words, would merge into them. A result would then leave "Saving project…" (Save.tsx) the last heard of a
+//    save that has ended, and a stop would be read ahead of a refusal heard since. A refusal, heard at once by its
+//    alert, takes them back and clears them the same (a stop's, by then: the press has done it for a result, so there
+//    it is a guard), but for the words of a stop pressed after that save, which must stay: so the stop has a key of
+//    its own. saveAndExportHeard.test.ts walks them beside an export's.
 // 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
 //    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
 // 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
@@ -217,6 +218,7 @@ export function createSaver(options: SaverOptions): Saver {
       stoppedSince = false;
       if (state.saving) return { kind: 'busy' };
       takeBack(STOP, true);
+      takeBack(RESULT, true);
       const { project } = store.getState();
       const name = saveName(now());
       let asking: Promise<Place> | null = null;

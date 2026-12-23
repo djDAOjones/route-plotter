@@ -39,9 +39,9 @@
 //   still waiting its turn out of the queue (a tip waiting for the region to be idle is not, as in v3): an export's
 //   progress, once that export has ended. The message showing has been written already, so it keeps its hold; one
 //   that another request merged into is that request's too, and is not withdrawn. Asked for the one showing too
-//   (`shown`), the queue also clears the region of it, the hold going on: for a result no longer true once an alert
-//   has said so (a save refused), since the same words, true again before the hold is up, would merge into the old
-//   copy and never be heard after the alert.
+//   (`shown`), the queue also clears the region of it, the hold going on: for a result out of date once the same is
+//   asked for again (a new save) or an alert has said otherwise (a save refused), since the same words, true again
+//   before the hold is up, would merge into the old copy and never be heard after what came between.
 // - The RESULT of what the author asked for (a save made or stopped, an export's start or end) is told by a feature's
 //   teller (`createTeller`, below), so the last heard of the feature is never at odds with what it last did (WCAG
 //   4.1.3): essential, so nothing pushes it out, and after what still waits under its key is taken back, so it joins

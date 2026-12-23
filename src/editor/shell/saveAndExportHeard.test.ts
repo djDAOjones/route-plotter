@@ -6,19 +6,24 @@
 // Save's steps. At rest: a save stopped by a refused text; made; made with newer changes left in the editor; cancelled
 // in the browser's Save window; refused, which its alert says at once; or pressed, then stopped while that save is
 // still being made. While it is: stopped again; or the older save ends, in each of those four ways, by itself or after
-// Save was pressed again and joined it. So the older save ends after the newer press's own result, or as its result. A
-// press alone tells nothing, so its place among the pauses is not a step of its own. The exporter's: at rest it starts,
-// or is refused with nothing to play; running, it is cancelled, finishes or fails.
+// Save was pressed again and joined it. So the older save ends after the newer press's own result, or as its result.
+// Every new save asked for is heard: "Saving project…", its busy line, in a region of its own (Save.tsx, point 3). In
+// the drawn walks and the one of every state, a press is also a step of its own, so that anything may come between it
+// and the save's end. The exporter's: at rest it starts, or is refused with nothing to play; running, it is cancelled,
+// finishes or fails.
 //
 // After each sequence no more is pressed and the queue runs out. Then, for Save and for Export video apart:
 // (a) nothing is heard more often than it happened, before it happened or out of its order; no words are read twice
-//     running, unless the region had run out or a new save had been asked for between ("Saving project…" is then said
-//     by its own region); and nothing older than an alert is heard after it.
-// (b) the last thing heard of it is the last thing that happened to it, the region and the alert taken together. When
-//     an older save fails after a later press was stopped, both are true, and either may be last: also when Save is
-//     then stopped again, no save asked for between, while the first stop's words, read before the alert, still show
-//     (under 2 s). They are not written again, and the alert still says truly that the project is not saved. Such
-//     walks are counted (`alertLast`).
+//     running, unless the region had run out or a new save had been asked for between ("Saving project…" is then
+//     said); and nothing older than an alert is heard after it.
+// (b) the last thing heard of it is the last thing that happened to it, the region, the alert and Save's busy line
+//     taken together. So with no save being made it is a result, and a true one, never "Saving project…" of a save that
+//     has ended; and from a new save's asking until it ends or is stopped it is "Saving project…", never an older
+//     result. For Save this is asked each time the queue runs out, between steps too. When an older save fails after a
+//     later press was stopped, both are true, and either may be last: also when Save is then stopped again, no save
+//     asked for between, while the first stop's words, read before the alert, still show (under 2 s). They are not
+//     written again, and the alert still says truly that the project is not saved. Such walks are counted
+//     (`alertLast`).
 // (c) when the queue runs out between steps, each thing that happened was heard.
 // (d) the last of it was heard within the walk's bound of its happening.
 //
@@ -38,15 +43,16 @@ import { createSaver, SAVE_WORDS } from './saveLogic';
 
 type SaveEnd = 'saved' | 'newer' | 'windowCancelled' | 'refused';
 type Joined = 'joinedSaved' | 'joinedNewer' | 'joinedCancelled' | 'joinedRefused';
-type SaveStep = 'stopped' | SaveEnd | 'stoppedUnderWay' | Joined;
+type SaveStep = 'stopped' | SaveEnd | 'stoppedUnderWay' | 'pressed' | Joined;
 type ExportStep = 'start' | 'nothing' | 'cancel' | 'finish' | 'fail';
 type Step = SaveStep | ExportStep;
 const AT_REST: readonly ExportStep[] = ['start', 'nothing'];
 const RUNNING: readonly ExportStep[] = ['cancel', 'finish', 'fail'];
 const MAIN: readonly SaveStep[] = ['stopped', 'saved'];
 const ENDS: readonly SaveEnd[] = ['saved', 'newer', 'windowCancelled', 'refused'];
-/** All of Save's steps at rest, and while a save stopped since it was asked for is still being made. */
+/** All of Save's steps at rest, but for a press alone; those with it; and (`UNDER_WAY`) while a save is being made. */
 const ALL: readonly SaveStep[] = ['stopped', ...ENDS, 'stoppedUnderWay'];
+const ALL_AND_PRESSED: readonly SaveStep[] = [...ALL, 'pressed'];
 /** A press of Save that joins the one being made, and how that one then ends. */
 const JOINED: Readonly<Record<Joined, SaveEnd>> = {
   joinedSaved: 'saved', joinedNewer: 'newer', joinedCancelled: 'windowCancelled', joinedRefused: 'refused',
@@ -71,7 +77,7 @@ const nextSteps = ({ running, underWay }: Now, ofSave: readonly SaveStep[], ofEx
   [...(underWay ? UNDER_WAY : ofSave), ...(ofExport ? (running ? RUNNING : AT_REST) : [])];
 const after = ({ running, underWay }: Now, step: Step): Now => (isOfExport(step)
   ? { running: step === 'start', underWay }
-  : { running, underWay: step === 'stoppedUnderWay' || (step === 'stopped' && underWay) });
+  : { running, underWay: step === 'stoppedUnderWay' || step === 'pressed' || (step === 'stopped' && underWay) });
 const NOW: Now = { running: false, underWay: false };
 
 /** Every sequence of `length` steps, Save's at rest drawn from `ofSave`, with the export's if `ofExport`. */
@@ -141,7 +147,7 @@ function* drawn(howMany: number): Generator<Walk> {
   for (const [index, choices] of fc.sample(one, { seed: 8, numRuns: howMany }).entries()) {
     let now = NOW;
     const steps = choices.map(([choice]) => {
-      const next = nextSteps(now, ALL, true);
+      const next = nextSteps(now, ALL_AND_PRESSED, true);
       const step = next[choice % next.length] ?? 'stopped';
       now = after(now, step);
       return step;
@@ -239,6 +245,8 @@ function page() {
   /** The presses stopped since the save being made was last asked for. */
   let stops = 0;
   const save = { happened: [] as News[], last: [] as string[], alertSince: false };
+  /** How much had been heard when "Saving project…" last was. */
+  let heardBeforeSaving: number | null = null;
   const exports: News[] = [];
 
   let end: (ended: ExportAnswer) => void = () => undefined;
@@ -263,20 +271,28 @@ function page() {
     alertTrue = false;
     const asked = saver.save();
     readLast = SAVE_WORDS.saving;
+    heardBeforeSaving = heard.length;
+    save.last = [SAVE_WORDS.saving];
+    save.alertSince = false;
     return asked;
+  };
+  /** The last thing heard of Save: a result, or, with none since it was said, "Saving project…". */
+  const lastOfSave = () => {
+    const since = heard.slice(heardBeforeSaving ?? 0).filter(({ words }) => OF_SAVE.has(words)).at(-1);
+    return since?.words ?? (heardBeforeSaving === null ? 'nothing' : SAVE_WORDS.saving);
   };
   const stop = () => {
     // Pressed within the 2 s its words show, read before an older save's alert: they are not written again, and the
     // alert is true until a save is next asked for.
-    const lastOfSave = heard.filter(({ words }) => OF_SAVE.has(words)).at(-1);
-    save.alertSince = shown === SAVE_WORDS.stopped && lastOfSave?.words === SAVE_WORDS.refused && alertTrue;
+    save.alertSince = shown === SAVE_WORDS.stopped && lastOfSave() === SAVE_WORDS.refused && alertTrue;
     saver.stopped();
     if (underWay !== null) stops += 1;
     save.happened.push({ words: SAVE_WORDS.stopped, at: clock });
     save.last = save.alertSince ? [SAVE_WORDS.stopped, SAVE_WORDS.refused] : [SAVE_WORDS.stopped];
   };
   const saving = async (step: SaveStep) => {
-    if (step === 'stoppedUnderWay') underWay = press();
+    if (step === 'stoppedUnderWay' || step === 'pressed') underWay = press();
+    if (step === 'pressed') return;
     if (step === 'stopped' || step === 'stoppedUnderWay') {
       stop();
       return;
@@ -340,6 +356,11 @@ function page() {
     save,
     exports,
     pass,
+    lastOfSave,
+    /** What is wrong with the last heard of Save, once the queue has run out (b). */
+    wrongLast: () => (save.last.length === 0 || save.last.includes(lastOfSave())
+      ? []
+      : [`b: last heard "${lastOfSave()}"; true: "${save.last.join('" or "')}"`]),
     /** Closes the alert, if it is on the page: it tells nothing. */
     close: () => { saver.dismiss(); },
     /** Turns the clock to the end of the message showing, if one is. */
@@ -358,16 +379,10 @@ function page() {
 const OF_SAVE = new Set([SAVE_WORDS.stopped, ...Object.values(END_WORDS)]);
 const OF_NEITHER = new Set(['Skipped to start', 'Undo', 'Redo', ROUNDING.words, EXPORTER_WORDS.progress('MP4', 25)]);
 
-/**
- * What is wrong with what was heard of one feature, by the rules (a) to (c), `last` being what may be heard last; and
- * how long its last news waited (d).
- */
-function judge(happened: readonly News[], heard: readonly News[], last: readonly string[], ranOut: boolean) {
+/** What is wrong with what was heard of one feature, by rules (a) and (c); and how long its last news waited (d). */
+function judge(happened: readonly News[], heard: readonly News[], ranOut: boolean) {
   const wrong: string[] = [];
   const lastHeard = heard.at(-1);
-  if (happened.length > 0 && !last.includes(lastHeard?.words ?? '')) {
-    wrong.push(`b: last heard "${lastHeard?.words ?? 'nothing'}"; true: "${last.join('" or "')}"`);
-  }
   // Each thing heard is put to the latest thing that happened it can be, from the last back, so in order. An alert is
   // heard as it happens, so it is its own; what was heard after it must be of a later press.
   let told = 0;
@@ -398,25 +413,29 @@ async function walkAll(all: Iterable<Walk>) {
   const longest = { save: 0, exports: 0 };
   for (const { steps, counts, pauses, showing } of all) {
     walks += 1;
-    const { heard, readTwice, save, exports, pass, say, take } = page();
+    const { heard, readTwice, save, exports, pass, lastOfSave, wrongLast, say, take } = page();
+    const wrong: string[] = [];
     if (showing) say('Skipped to start');
     for (const [index, step] of steps.entries()) {
       await take(step);
       for (let each = 0; each < (counts[index] ?? 0); each += 1) say(each % 2 === 0 ? 'Undo' : 'Redo');
       pass(pauses[index] ?? 0);
+      if (pauses[index] === Infinity) wrong.push(...wrongLast());
     }
-    pass(Infinity);
+    if (pauses.at(-1) !== Infinity) {
+      pass(Infinity);
+      wrong.push(...wrongLast());
+    }
     const ranOut = pauses.every((pause) => pause === Infinity);
-    const heardOfSave = heard.filter(({ words }) => OF_SAVE.has(words));
-    const ofSave = judge(save.happened, heardOfSave, save.last, ranOut);
-    if (save.alertSince && heardOfSave.at(-1)?.words === SAVE_WORDS.refused) alertLast += 1;
-    const ofExports = judge(
-      exports,
-      heard.filter(({ words }) => !OF_SAVE.has(words) && !OF_NEITHER.has(words)),
-      exports.slice(-1).map(({ words }) => words),
-      ranOut,
-    );
-    const wrong = [...ofSave.wrong, ...ofExports.wrong, ...readTwice];
+    const ofSave = judge(save.happened, heard.filter(({ words }) => OF_SAVE.has(words)), ranOut);
+    if (save.alertSince && lastOfSave() === SAVE_WORDS.refused) alertLast += 1;
+    const heardOfExports = heard.filter(({ words }) => !OF_SAVE.has(words) && !OF_NEITHER.has(words));
+    const ofExports = judge(exports, heardOfExports, ranOut);
+    const lastExport = exports.at(-1)?.words;
+    if (heardOfExports.at(-1)?.words !== lastExport) {
+      wrong.push(`b: last heard "${heardOfExports.at(-1)?.words ?? 'nothing'}"; true: "${lastExport ?? 'nothing'}"`);
+    }
+    wrong.push(...ofSave.wrong, ...ofExports.wrong, ...readTwice);
     if (wrong.length > 0) {
       const which = steps.map((step, index) => `${step}+${String(counts[index])}, ${String(pauses[index])} ms`);
       faults.push(`${showing ? 'showing' : 'quiet'}; ${which.join('; ')}: ${wrong.join('; ')}`);
@@ -436,22 +455,21 @@ const ANY_TIME: readonly Act[] = ['undo', 'redo', 'essential', 'close', 'turn'];
 
 /** Does `acts` on a new page, then lets the queue run out: the state they led to, and what was heard wrong. */
 async function reach(acts: readonly Act[]) {
-  const { heard, readTwice, writes, save, pass, say, take, turn, now, close } = page();
+  const { heard, readTwice, writes, save, pass, lastOfSave, wrongLast, say, take, turn, now, close } = page();
   for (const act of acts) {
     if (act === 'turn') turn();
     else if (act === 'close') close();
     else if (isOther(act)) say(OTHERS[act], 'polite', act === 'essential' ? { essential: true, key: act } : {});
     else await take(act);
   }
-  const ofSave = () => heard.filter(({ words }) => OF_SAVE.has(words));
   const at = now();
   const last = [save.last, save.alertSince];
   const written = writes.length;
-  const before = [writes.at(-1), ofSave().at(-1)?.words];
+  const before = [writes.at(-1), lastOfSave()];
   pass(Infinity);
   const state = JSON.stringify([at, before, writes.slice(written), last]);
-  const { wrong } = judge(save.happened, ofSave(), save.last, false);
-  return { state, making: at.making, wrong: [...wrong, ...readTwice] };
+  const { wrong } = judge(save.happened, heard.filter(({ words }) => OF_SAVE.has(words)), false);
+  return { state, making: at.making, wrong: [...wrongLast(), ...wrong, ...readTwice] };
 }
 
 /**
@@ -468,7 +486,7 @@ async function everyState() {
   while (edge.length > 0) {
     const next: typeof edge = [];
     for (const { acts, making } of edge) {
-      for (const act of [...(making ? UNDER_WAY : ALL), ...ANY_TIME]) {
+      for (const act of [...(making ? UNDER_WAY : ALL_AND_PRESSED), ...ANY_TIME]) {
         runs += 1;
         const longer = [...acts, act];
         const reached = await reach(longer);
@@ -597,6 +615,23 @@ describe('Save and Export video, as they are heard together (CORE-08 stage 3)', 
     ]);
   });
 
+  it.each([
+    ['saved', SAVE_WORDS.saved],
+    ['newer', SAVE_WORDS.savedNewer],
+    ['windowCancelled', SAVE_WORDS.cancelled],
+  ] as const)('%s, pressed again within 2 s, the same again: that result is the last of Save, not "Saving…"', async (how, words) => {
+    const { heard, pass, take, lastOfSave } = page();
+    await take(how);
+    pass(700);
+    await take('pressed');
+    expect(lastOfSave()).toBe(SAVE_WORDS.saving);
+    pass(300);
+    await take(how);
+    pass(Infinity);
+    expect(lastOfSave()).toBe(words);
+    expect(heard).toEqual([{ words, at: 0 }, { words, at: HOLD_MS }]);
+  });
+
   it('every four steps, Save stopped or made, with none, one or four routine messages after each', async () => {
     const { faults, found, ...rest } = await walkAll(walksOf(sequences(4, MAIN), everyOf, sameThroughout));
     expect({ faults, found }).toEqual({ faults: [], found: 0 });
@@ -627,6 +662,6 @@ describe('Save and Export video, as they are heard together (CORE-08 stage 3)', 
   it('Save alone, however long it goes on: every state it and the queue can reach', async () => {
     const { faults, found, ...rest } = await everyState();
     expect({ faults, found }).toEqual({ faults: [], found: 0 });
-    expect(rest).toEqual({ states: 30031, runs: 345826 });
+    expect(rest).toEqual({ states: 16628, runs: 203628 });
   }, 60000);
 });

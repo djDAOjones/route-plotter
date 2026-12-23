@@ -196,7 +196,7 @@ describe('CORE-07 stage 2: Save project', () => {
     const settled = async (stopped: boolean) => {
       calls.length = 0;
       const saving = saver.save();
-      expect(calls).toEqual(['the stop taken back, showing too']);
+      expect(calls).toEqual(['the stop taken back, showing too', 'the result taken back, showing too']);
       if (stopped) saver.stopped();
       calls.length = 0;
       hand.settle();
@@ -204,7 +204,9 @@ describe('CORE-07 stage 2: Save project', () => {
       return [...calls];
     };
     saver.stopped();
-    await settled(false);
+    const first = saver.save();
+    hand.settle();
+    await first;
     expect(keys.size).toBe(2);
     expect(keys.has(undefined)).toBe(false);
 

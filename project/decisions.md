@@ -25,6 +25,35 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — Stage 3: a new save clears the older result too, so its own is heard
+**Decision:** A new save clears Save's older result from the status region, as
+it already did an older stop's words, because the same result twice within 2 s
+was said once, leaving "Saving project..." the last heard of a save that had
+ended (WCAG 4.1.3, an AA failure, which blocks).
+**Rationale:** Saved, Save pressed again within 2 s, saved: the second "Project
+saved" merged into the first, still showing, so it was not read. "Project file
+saved; newer changes remain unsaved." and "Save cancelled" did the same. The
+review of the entry below found it, tried the mend and left it as a wish; lead 5
+ruled it in scope, reading 4.1.3 strictly. The mend is the reviewer's one line,
+`takeBack(RESULT, true)` in `save` (`saveLogic.ts`), beside the stop's. Its cost:
+a first result not yet read gives way at the press, not at the second result,
+as CORE-08.A24 has it. The rest of the entry below stands: two keys, and a
+refusal leaves a later stop's words.
+`saveAndExportHeard.test.ts` now counts "Saving project..." among what is heard
+of Save. Each time the queue runs out, the last heard must be true: with no save
+being made, a result, never the busy line; from a press until its save ends or
+is stopped, the busy line, never an older result. A press alone is now a step in
+the drawn walks and in the one of every state. The code before fails it in all
+five walks, and in three sequences by name; the mended code has no fault: 203,472,
+154,944, 341,208 and 40,000 walks, and every state Save and the queue can reach,
+now 16,628 by 203,628 runs, fewer because a press leaves none of Save's older
+words behind. The one case counted, not a fault, is as it was. No screen reader
+was used.
+Digest rules applied: the app opinion's Level ("an AA failure blocks");
+Nielsen 1; house conventions.
+**Supersedes:** 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
+**Deferred:** none
+
 ## 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
 **Decision:** Save's stop is told under a key of its own, so a refused save
 always clears Save's older result from the status region and leaves only a later

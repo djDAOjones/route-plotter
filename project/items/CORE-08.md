@@ -259,6 +259,7 @@ drawn and encoded at 1920 by 1080.
 
   | Message | How it is told |
   |---|---|
+  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing |
   | "Project saved" | essential; takes back Save's older results |
   | "Project file saved; newer changes remain unsaved." | the same |
   | "Save cancelled" | the same |
@@ -279,3 +280,9 @@ drawn and encoded at 1920 by 1080.
   from every state it can reach; it found two more, a stop merging into one from
   before the alert, mended by a new save clearing the stop's words (the decision
   "a stop has its own key, and a new save clears it").
+- 2026-12-23 — The review of that mend: it holds. Its one wish was ruled in
+  scope: the same result twice within 2 s was said once, so "Saving project..."
+  could be the last heard of a save that had ended. Mended by a new save
+  clearing the older result too (the decision "a new save clears the older
+  result too, so its own is heard"). The walk now counts the busy line among
+  what is heard of Save, and found no other fault.
