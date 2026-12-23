@@ -4,14 +4,14 @@
 // it. The page's data is read back as the player reads it, and draws and says what the scene handed in does.
 import { describe, expect, test } from 'vitest';
 import { png } from '../adapters/io/fixtures';
-import { buildPage, type PageContent } from '../adapters/html/page';
+import { buildPage, PAGE_SHAPE as WRITTEN, type PageContent } from '../adapters/html/page';
 import { partOf, tagsOf } from '../adapters/html/standins';
 import { Recorder } from '../adapters/render/recorder';
 import { playLength } from '../core/clock/clock';
-import { newPoint, newRoute, newScene, type Scene } from '../core/model/scene';
+import { newLine, newPoint, newRoute, newScene, type Scene } from '../core/model/scene';
 import { compose, contentEnd } from '../player/compose';
 import { TIMELINE_MAX } from './controls';
-import { checkPage, SEED, type Page } from './frame';
+import { checkPage, PAGE_SHAPE, SEED, type Page } from './frame';
 import { PARTS } from './parts';
 import { anyPage } from './standins';
 import { type Writable, writeSummary } from './summary';
@@ -216,7 +216,8 @@ describe('the language of the words', () => {
     'fr-', 'fr_FR', 'fr"', ' fr', 'fr\n', 'fr-FR-x', 'x-mine', 'en-u-ca', 'fr--FR', '1996', '\u212Ay',
   ])('%j is taken by both the page and its player, or by neither', (language) => {
     const { scene } = anyPage(1);
-    expect(checkPage({ scene, background: null, pictures: [], language }).ok).toBe(buildPage(content({ language })).ok);
+    expect(checkPage({ shape: PAGE_SHAPE, scene, background: null, pictures: [], language }).ok)
+      .toBe(buildPage(content({ language })).ok);
   });
 });
 
@@ -264,5 +265,66 @@ describe("the page's data", () => {
       });
     }
     expect(Math.min(blanked, shown), 'labels of both kinds were met').toBeGreaterThan(100);
+  });
+});
+
+describe('the mark for the shape of the page’s data', () => {
+  /** A value's keys and kinds; a list's are those of its first item, all of which are alike here. */
+  const kinds = (value: unknown): string => {
+    if (Array.isArray(value)) return `[${value.length === 0 ? '' : kinds(value[0])}]`;
+    if (typeof value !== 'object') return typeof value;
+    if (value === null) return 'null';
+    return `{${Object.entries(value).map(([key, held]) => `${key}:${kinds(held)}`).join(' ')}}`;
+  };
+
+  test('is the same on both sides, and is in the page; a page with another is not played', () => {
+    expect(WRITTEN).toBe(PAGE_SHAPE);
+    const data: unknown = JSON.parse(partOf(HTML, 'player-data').text);
+    expect(data).toMatchObject({ shape: PAGE_SHAPE });
+    expect(checkPage(data).ok).toBe(true);
+    for (const shape of ['route-plotter-page:0;', undefined]) {
+      expect(checkPage(Object.assign({}, data, { shape })))
+        .toEqual({ ok: false, problems: ['shape: the page was made for another player'] });
+    }
+  });
+
+  // Red when a key or a kind in the page's data changes: give PAGE_SHAPE the next number, on both sides, in the same
+  // change. It cannot see a new choice in a field, a new limit, or a field that means something else: whoever changes
+  // one of those gives it the next number too.
+  test('goes with these keys and kinds, and no others', () => {
+    const route = newRoute(nextId);
+    const [from, to] = [0.25, 0.75].map((x) => newPoint(nextId, { x, y: 0.5, kind: 'stop' }));
+    if (from === undefined || to === undefined) throw new Error('two points were made');
+    const scene: Scene = { ...newScene(nextId), routes: [{ ...route, leadStart: from.id, points: [from, to],
+      lines: [newLine(nextId, from.id, to.id)] }] };
+    const data: unknown = JSON.parse(partOf(htmlOf({ scene }), 'player-data').text);
+    expect({ mark: PAGE_SHAPE, holds: kinds(data).match(/(?:\S+ ?){1,4}/g) }).toMatchInlineSnapshot(`
+      {
+        "holds": [
+          "{shape:string scene:{routes:[{id:string points:[{id:string x:number ",
+          "y:number kind:string label:string pauseMs:number ",
+          "markerStyle:null markerSize:null markerColour:null markerPicture:null ",
+          "markerRotation:null markerTurn:null labelAppearance:null labelSize:null ",
+          "labelWidth:null labelOffsetX:null labelOffsetY:null labelTextColour:null ",
+          "labelBackgroundColour:null labelBackgroundOpacity:null}] lines:[{id:string from:string ",
+          "to:string direction:string speedFactor:number colour:null ",
+          "width:null dash:null shape:null}] marks:[] ",
+          "leadStart:string settings:{line:{colour:string thickness:number appearance:string ",
+          "trailLength:number dash:string shape:string amplitude:number ",
+          "frequency:number} lead:{visible:boolean timing:string speed:number ",
+          "totalTimeMs:number startsAtMs:number headSize:number headStyle:string ",
+          "headColour:string headColourFrom:string headRotation:string headTurn:number ",
+          "headPicture:null} markers:{appearance:string size:number colour:string ",
+          "colourFrom:string style:string picture:null} labels:{appearance:string ",
+          "size:number width:number offsetX:number offsetY:number ",
+          "textColour:string backgroundColour:string backgroundOpacity:number}}}] settings:{background:{showImage:boolean ",
+          "tint:number zoom:number} graphics:{scale:number} clock:{length:string ",
+          "fixedLengthMs:number holdAtStartMs:number holdAtEndMs:number} export:{width:number ",
+          "height:number frameRate:number}}} background:{width:number height:number} ",
+          "pictures:[] language:string}",
+        ],
+        "mark": "route-plotter-page:1;",
+      }
+    `);
   });
 });

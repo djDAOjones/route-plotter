@@ -1,4 +1,5 @@
-// CORE-08 stage 3: the page's parts for the export job (exportJob.ts) and its download. A page file, as session.ts is:
+// CORE-08 stage 3: the page's parts for the export job (exportJob.ts), and the download that Export video and Export
+// HTML hand their files to. A page file, as session.ts is:
 // it names the browser's globals (OffscreenCanvas, WebCodecs through stage 1's `browserParts`, URL and the document),
 // so no Node test imports it; what it is handed to is proved in Node on stand-ins (exportJob.test.ts,
 // exporterLogic.test.ts), and the page's journey proves the whole.
@@ -63,7 +64,7 @@ export const pageExportParts: ExportParts<PageCanvas, VideoFrame> = {
   encodeParts: (canvas) => browserParts(canvas.element),
 };
 
-/** Hands the video to the browser as a file called `name` (point 5). */
+/** Hands a video, or an HTML page, to the browser as a file called `name` (point 5). */
 export function download(bytes: Uint8Array, mimeType: string, name: string): void {
   // A Blob takes bytes over a plain ArrayBuffer: the muxer's are, so they are viewed, not copied; others are copied.
   const plain = bytes.buffer instanceof ArrayBuffer

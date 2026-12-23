@@ -50,8 +50,8 @@
 //    export running. News told again before it was heard is therefore heard once, the later telling, and what waits
 //    stays short however fast the author presses. Once it is told, a message waits at most 2 s for the one showing and
 //    2 s for each ahead of it: 14 s for one export's end with all it can have ahead (three edits, its start, its size
-//    and a second press), and 2 s more for each older ending in other words still unheard, or for what Save last said.
-//    That has no fixed bound, since each video finished has a name of its own: 30 finished a second apart are all
+//    and a second press), and 2 s more for each older ending in other words still unheard, or for what Save or Export
+//    HTML last said. That has no fixed bound, since each video finished has a name of its own: 30 finished a second apart are all
 //    heard, in order, the last 33 s late. Finished 2 s apart or slower they do not add up, unless each also has a
 //    size notice of its own: then they do until they are 4 s apart (64 s late after 30 at 2 s apart). The same news
 //    again while its words still show (their 2 s) is said once. exporterHeard.test.ts walks every way from each state

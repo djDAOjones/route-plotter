@@ -1,7 +1,8 @@
 // CORE-10 stage 4: the exported player's text is loaded once and kept, a failed load is tried again, and nothing but the
 // player is taken for it (playerText.ts). v3's cases: v3/tests/htmlExportCache.test.js.
 import { describe, expect, it } from 'vitest';
-import { keepPlayer, playerIn } from './playerText';
+import { PAGE_SHAPE } from '../../adapters/html/page';
+import { keepPlayer, OtherPlayer, playerIn } from './playerText';
 
 /** A loader the test answers: each call waits until it is given a text or an error. */
 function loader() {
@@ -71,7 +72,10 @@ describe('the player in a response', () => {
   const answer = (text: string, status = 200) =>
     playerIn({ ok: status >= 200 && status < 300, status, text: () => Promise.resolve(text) });
 
-  it.each(['var RoutePlotterPlayer=(function(e){return e})({});', '"use strict";\nvar RoutePlotterPlayer = {};\n'])(
+  it.each([
+    `var RoutePlotterPlayer=(function(e){return e})({s:"${PAGE_SHAPE}"});`,
+    `"use strict";\nvar RoutePlotterPlayer = "${PAGE_SHAPE}";\n`,
+  ])(
     'the built script is taken as it is: %j', async (text) => {
       expect(await answer(text)).toBe(text);
     });
@@ -84,6 +88,14 @@ describe('the player in a response', () => {
     ['nothing', ''],
   ])('%s is refused, whatever its status says', async (_what, text) => {
     await expect(answer(text)).rejects.toThrow('not the player');
+  });
+
+  it.each([
+    ['another version’s mark', 'var RoutePlotterPlayer="route-plotter-page:0;";'],
+    ['a mark this one’s only begins', `var RoutePlotterPlayer="${PAGE_SHAPE.slice(0, -1)}1;";`],
+    ['no mark, as before there was one', 'var RoutePlotterPlayer={};'],
+  ])('a player of another version is refused, and told from one not loaded: %s', async (_what, text) => {
+    await expect(answer(text)).rejects.toThrow(OtherPlayer);
   });
 
   it('a bad status is refused, whatever its text', async () => {

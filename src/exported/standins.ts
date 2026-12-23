@@ -1,6 +1,6 @@
 // For tests only: what more than one of the exported page's tests needs. The page's own code never imports it.
 import { newLine, newPoint, newRoute, newScene, type Route } from '../core/model/scene';
-import { checkPage, type Page } from './frame';
+import { checkPage, type Page, PAGE_SHAPE } from './frame';
 
 /** Numbers from 0 to 1 that look random and are the same on every run (mulberry32), for tests over many made cases. */
 export function numbersFrom(seed: number): () => number {
@@ -58,7 +58,7 @@ export function anyPage(seed: number): Page {
   };
   const scene = { routes, settings: { ...settings, clock } };
   const background = oneOf(null, { width: 800, height: 500 });
-  const checked = checkPage({ scene, background, pictures: [], language: 'en' });
+  const checked = checkPage({ shape: PAGE_SHAPE, scene, background, pictures: [], language: 'en' });
   if (!checked.ok) throw new Error(checked.problems.join('; '));
   return checked.page;
 }

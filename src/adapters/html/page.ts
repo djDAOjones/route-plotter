@@ -108,6 +108,13 @@ function withoutHiddenLabels(route: Route): Route {
   return { ...route, points: route.points.map((point) => (shows(point) ? point : { ...point, label: '' })) };
 }
 
+/**
+ * The mark for the shape of a page's data: its keys and the kinds of what they hold. It is written into the
+ * page, and is what the editor looks for in a player's text; the player's own copy is in src/exported/frame.ts.
+ * It is given the next number whenever that shape changes (src/exported/page.test.ts holds the two together).
+ */
+export const PAGE_SHAPE = 'route-plotter-page:1;';
+
 /** Those of the project's pictures that the scene names. One in a field missed here fails the second check below. */
 function namedBy(scene: Scene, pictures: readonly string[]): string[] {
   const named = new Set(scene.routes.flatMap(({ points, settings }) =>
@@ -157,7 +164,7 @@ export function buildPage(content: PageContent): BuiltPage {
   const title = escaped(words);
   const own = language === LANGUAGE || words === UNTITLED;
   const marked = own ? '' : ` lang="${language}"`;
-  const data = embedded({ scene, background: size, pictures: used, language });
+  const data = embedded({ shape: PAGE_SHAPE, scene, background: size, pictures: used, language });
   const canvasName = own ? `${CANVAS_NAME}: ${title}` : CANVAS_NAME;
   const picture = background === null || !scene.settings.background.showImage ? ''
     : `<img id="player-background" alt="" hidden src="${dataUrl(background.type, background.bytes)}">`;

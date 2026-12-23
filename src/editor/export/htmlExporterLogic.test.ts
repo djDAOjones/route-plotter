@@ -11,6 +11,7 @@ import { createStore } from '../store/store';
 import { EXPORTER_WORDS } from './exporterLogic';
 import { createHtmlExporter, HTML_WORDS } from './htmlExporterLogic';
 import { PAGE_LANGUAGES } from './pageLanguages';
+import { OtherPlayer } from './playerText';
 
 const PLAYER = 'var RoutePlotterPlayer={start:function(){}};';
 const NAME = 'route-animation-2026-12-23T14-05-09.html';
@@ -142,6 +143,16 @@ describe('one press, the player come', () => {
   });
 });
 
+describe('what the author is told a shared page holds', () => {
+  it('is these words, whole: each is true of the page buildPage makes', () => {
+    expect(HTML_WORDS.sharing).toBe(
+      'The HTML file holds your routes, timings and labels, including lines and markers you have hidden and labels ' +
+      'that are never reached, and your whole background picture, with any details stored inside it, such as where a ' +
+      'photo was taken and on which camera. Left out: labels set to Off, and the background picture when Show image ' +
+      'is off. Nothing is uploaded: this leaves your browser only if you share the file.');
+  });
+});
+
 describe('the language of the title and labels', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -231,6 +242,16 @@ describe('refused, in words that say what to do', () => {
 
   it.each(['scene', 'language', 'background', 'player'] as const)('the builder’s own %s', async (reason) => {
     await refusedWith(page(undefined, { build: () => ({ ok: false, reason }) }), HTML_WORDS.reasons[reason]);
+  });
+
+  it('a player of another version of the app: no page, and the words say to save and reload', async () => {
+    const take = () => Promise.reject(new OtherPlayer());
+    const { said, files, exporter, words } = page(undefined, { player: { read: () => null, take } });
+    await exporter.start();
+    expect(words()).toBe('The part that plays the page comes from another version of Route Plotter. Save your project, '
+      + 'reload Route Plotter, then export again.');
+    expect(said.at(-1)).toBe(HTML_WORDS.refused(words()));
+    expect(files).toEqual([]);
   });
 
   it('a player that cannot be loaded; the next press loads it and works', async () => {

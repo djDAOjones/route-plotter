@@ -21,7 +21,7 @@ import { createStore } from '../editor/store/store';
 import { compose, contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
 import { createTransport, type Transport } from '../player/transport/transport';
-import { checkPage, createPlayer, SEED } from './frame';
+import { checkPage, createPlayer, PAGE_SHAPE, SEED } from './frame';
 
 const BACKGROUND = { width: 1600, height: 900 };
 const PICTURE: CanvasImageSource = { ...BACKGROUND, close: () => undefined };
@@ -129,7 +129,7 @@ async function previewOf(scene: Scene, box: Size): Promise<Side & { readonly ove
 
 /** The same scene on an exported page, its data written out and read back, in the same box. */
 function pageOf(scene: Scene, box: Size): Side {
-  const data = { scene, background: BACKGROUND, pictures: [], language: 'en' };
+  const data = { shape: PAGE_SHAPE, scene, background: BACKGROUND, pictures: [], language: 'en' };
   const checked = checkPage(JSON.parse(JSON.stringify(data)));
   if (!checked.ok) throw new Error(checked.problems.join('; '));
   const recorder = new Recorder();

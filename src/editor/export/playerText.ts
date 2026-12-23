@@ -11,8 +11,11 @@
 //    begins by making `RoutePlotterPlayer`. The second half is needed: `npm run dev` builds no player, and Vite's
 //    server answers a path it does not know with the editor's own page and status 200. So Export HTML works on a built
 //    editor alone (`npm run build`, then `npm run preview`), and in development it refuses in words.
-// 5. Its limit: the player's address is the same from one publish to the next. A tab whose first load failed, and which
-//    stayed open while a newer version was published, loads that version's player beside its own older editor.
+// 5. The player's address is the same from one publish to the next, and the browser may show an editor it kept while it
+//    asks for the newest player (or the other way round), so the two can be of different versions. `playerIn` therefore
+//    refuses a player that does not hold this editor's own mark for the shape of a page's data (`PAGE_SHAPE`), as an
+//    `OtherPlayer`: no page is made that its player could not read. Two versions with one mark are taken together.
+import { PAGE_SHAPE } from '../../adapters/html/page';
 
 /** The player's text, kept once it has come. */
 export interface PlayerText {
@@ -50,10 +53,19 @@ export function keepPlayer(load: () => Promise<string>): PlayerText {
   return Object.freeze({ read: () => kept, take });
 }
 
-/** The player's script in a response, or a throw that says why it is none (point 4). */
+/** The player that came is another version's (point 5): the author must reload the editor, not try again. */
+export class OtherPlayer extends Error {
+  constructor() {
+    super('the player is another version’s');
+    this.name = 'OtherPlayer';
+  }
+}
+
+/** The player's script in a response, or a throw that says why it is none (points 4 and 5). */
 export async function playerIn(response: Pick<Response, 'ok' | 'status' | 'text'>): Promise<string> {
   if (!response.ok) throw new Error(`the player was answered with status ${String(response.status)}`);
   const text = await response.text();
   if (!PLAYER_BEGINS.test(text)) throw new Error('what was answered is not the player');
+  if (!text.includes(PAGE_SHAPE)) throw new OtherPlayer();
   return text;
 }

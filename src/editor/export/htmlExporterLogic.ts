@@ -21,7 +21,7 @@
 // 7. The bytes are handed to `download` once, as UTF-8 HTML, under a name stamped with the time as a video's is, and
 //    never made from the title. The end is said and held with that name.
 // 8. Anything else is a refusal in words that say what to do: each of `buildPage`'s four, a player that could not be
-//    loaded, a download the browser refused, and any throw. `start()` itself never rejects.
+//    loaded or is another version's (playerText.ts point 5), a download the browser refused, and any throw. `start()` itself never rejects.
 // 9. What is said (WCAG 4.1.3) goes through the kit's teller under one key, polite and essential. Each newer piece of
 //    news takes back the older ones still waiting, and every press first clears the one showing too, as Save does
 //    (saveLogic.ts point 6): the same words told again would otherwise merge into the old copy, and not be heard. So
@@ -39,7 +39,7 @@ import { backgroundOf, frameShape, SEED } from '../shell/previewLogic';
 import type { Store } from '../store/store';
 import { EXPORTER_WORDS, stampedName, whatOf } from './exporterLogic';
 import { ENGLISH, PAGE_LANGUAGES } from './pageLanguages';
-import type { PlayerText } from './playerText';
+import { OtherPlayer, type PlayerText } from './playerText';
 
 /** What a refusal's title says, and the first words said of it. */
 const REFUSED_TITLE = 'HTML not exported';
@@ -47,6 +47,10 @@ const REFUSED_TITLE = 'HTML not exported';
 const NO_PLAYER =
   'The part that plays the page could not be loaded. Check your connection, then export again. If it fails again, ' +
   'save your project and reload Route Plotter.';
+
+const OTHER_PLAYER =
+  'The part that plays the page comes from another version of Route Plotter. Save your project, reload Route ' +
+  'Plotter, then export again.';
 
 type Reason = Exclude<BuiltPage, { readonly ok: true }>['reason'];
 
@@ -74,8 +78,8 @@ export const HTML_WORDS = Object.freeze({
   sharing:
     'The HTML file holds your routes, timings and labels, including lines and markers you have hidden and labels ' +
     'that are never reached, and your whole background picture, with any details stored inside it, such as where a ' +
-    'photo was taken and on which camera. Left out: picture file names, labels set to Off, and the background ' +
-    'picture when Show image is off. Nothing is uploaded: this leaves your browser only if you share the file.',
+    'photo was taken and on which camera. Left out: labels set to Off, and the background picture when Show image ' +
+    'is off. Nothing is uploaded: this leaves your browser only if you share the file.',
   button: 'Export HTML',
   /** Said as a press begins to wait for the player, and shown while it waits. */
   started: 'Starting HTML export',
@@ -248,8 +252,8 @@ export function createHtmlExporter({
         tell(HTML_WORDS.started, NEWS);
         try {
           text = await player.take();
-        } catch {
-          refuse(NO_PLAYER);
+        } catch (error) {
+          refuse(error instanceof OtherPlayer ? OTHER_PLAYER : NO_PLAYER);
           return;
         }
       }
