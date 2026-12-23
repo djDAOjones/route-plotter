@@ -28,7 +28,7 @@ import { STYLES } from './styles';
 
 /** What a page is made from. */
 export interface PageContent {
-  /** The author's title; a blank one becomes "Route animation". */
+  /** The author's title; one with nothing to see in it becomes "Route animation". */
   readonly title: string;
   readonly scene: Scene;
   /** The background picture's own bytes, given even when it does not show, since the scene is measured by its size. */
@@ -60,6 +60,11 @@ const LANGUAGE = 'en';
 const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*)?$/i;
 
 const UNTITLED = 'Route animation';
+/**
+ * One character that can be seen. Not one: a space of any kind, a control, a character Unicode says to draw as nothing
+ * (a zero-width space, a right-to-left mark), an annotation's anchors, or the braille pattern with no dots.
+ */
+const SEEN = /[^\s\p{Cc}\p{Default_Ignorable_Code_Point}\u2800\ufff9-\ufffb]/u;
 const CANVAS_NAME = 'Animated route map';
 const NO_SCRIPT = 'This page needs JavaScript to play the route. Open it in a browser with JavaScript turned on.';
 
@@ -146,7 +151,7 @@ export function buildPage(content: PageContent): BuiltPage {
   if (!checked.ok) return { ok: false, reason: 'scene' };
   const scene = { ...checked.value, routes: checked.value.routes.map(withoutHiddenLabels) };
 
-  const words = typed.trim() || UNTITLED;
+  const words = SEEN.test(typed) ? typed.trim() : UNTITLED;
   const title = escaped(words);
   const own = language === LANGUAGE || words === UNTITLED;
   const marked = own ? '' : ` lang="${language}"`;
