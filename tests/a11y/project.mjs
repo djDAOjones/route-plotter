@@ -12323,7 +12323,8 @@ const PROJECT = {
     },
     {
       // 3.2.4 (CORE-12 stage 3, hand-over 266's finding 9): one look for every section heading. In the shell the lists'
-      // h3s ("Routes", "Points", stage 1's) and the scene panel's ("Background", "Timing", "Video export") are the same
+      // h3s ("Routes", "Points", stage 1's) and the scene panel's ("Background", "Timing", "Video export"; CORE-10
+      // stage 4: and "HTML page", under the same region as "Video export") are the same
       // kind of heading, so each of the panel's is drawn at the lists' size, weight, line height and top margin. A
       // planted fault (the panel's heading left at Carbon's h3) turns it red alone.
       name: 'panel-headings-look',
@@ -12335,7 +12336,7 @@ const PROJECT = {
         const lists = await look('h3.rp-list-heading');
         const panel = await look('h3.panel__heading');
         const wrong = [];
-        if (!lists.length || panel.length !== 3) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and three`);
+        if (!lists.length || panel.length !== 4) wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at least one and four`);
         else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
         record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
       },
@@ -12516,15 +12517,15 @@ const PROJECT = {
       // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
       // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
       // planted fault (no hand-over as the field goes) turns it red alone.
-      // The scene panel's eleven targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // The scene panel's fourteen targets are measured here too (hand-over 266's finding 1; the owner's answer to
       // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
       // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
       // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
-      // the journey that opens a project with a fixed length, so all eleven are there: the file button "Choose image"
+      // the journey that opens a project with a fixed length, so all fourteen are there: the file button "Choose image"
       // (CORE-20), the switch "Show image", the sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed
-      // length", the sliders "Hold at start" and "Hold at end", the fields "Width" and "Height" and the slider "Frames
-      // a second". With that project open, at the run's own window and at 320 px wide, each brought into view: the
-      // panel's sections hold those eleven targets and no other, each one's own box is 44 px or more both ways, and a
+      // length", the sliders "Hold at start" and "Hold at end", the fields "Width" and "Height", the slider "Frames a
+      // second", and Export HTML's three (CORE-10 stage 4). With that project open, at the run's own window and at 320 px wide, each brought into view: the
+      // panel's sections hold those fourteen targets and no other, each one's own box is 44 px or more both ways, and a
       // press at its centre lands on it. An element with the `hidden` attribute (Choose image's file input, the kit's
       // FileButton's) is out of the layout, the tab order and the accessibility tree, so it is no target; a known
       // target that went hidden would still turn the whole list's comparison red. A planted fault (the kit's field at
@@ -12539,9 +12540,10 @@ const PROJECT = {
         const LENGTH = '#clock-length';
         const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's eleven targets, the Fixed
-        // length field among them, measured before the hand-over is walked.
-        const ELEVEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate'];
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's fourteen targets, the
+        // Fixed length field and (CORE-10 stage 4) Export HTML's three among them, measured before the hand-over is walked.
+        const FOURTEEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom', 'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width', 'export-height', 'export-frame-rate',
+          'export-html-title', 'export-html-language', 'export-html'];
         const TARGET = 'a[href], button, input:not([type=hidden]):not([hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
         const window0 = page.viewportSize();
         const read = [];
@@ -12555,7 +12557,7 @@ const PROJECT = {
             return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
           }), TARGET);
           const where = `at ${wide} px wide`;
-          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(ELEVEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the eleven this journey knows, in reading order`);
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(FOURTEEN)) wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not the fourteen this journey knows, in reading order`);
           for (const t of met) {
             if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
             if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
@@ -12588,7 +12590,7 @@ const PROJECT = {
           const next = await at();
           if (next.focus !== 'clock-hold-at-start') wrong.push(`Tab from there met "${next.focus}", not "Hold at start"`);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's eleven targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the field's own as in any typing field; another project, its length from content, opened under it by Open project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there meets "Hold at start"; the panel's fourteen targets, the Fixed length field shown, are each 44 px or more both ways and take a press at their centre: ${read.join('; ')}`);
       },
     },
     {
@@ -12629,7 +12631,8 @@ const PROJECT = {
         const GESTURE_OPEN = 'Another change is in progress. Finish it, then try again.';
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         const fields = PANEL.filter((s) => s.kind === 'field');
-        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
+        // CORE-10 stage 4: Export HTML's title box is no part of this: it takes any text and refuses none.
+        const typing = await page.locator('.panel__section:not(.export-html) input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
         // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
         // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
@@ -12771,7 +12774,8 @@ const PROJECT = {
         const OTHER = { name: 'the other project', file: { ...zipped, name: 'other.zip', buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) }, values: { 'clock-fixed-length': '3000', 'export-width': '1280', 'export-height': '720' } };
         for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
         if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
+        // CORE-10 stage 4: Export HTML's title box is no part of this: it takes any text and refuses none.
+        const typing = await page.locator('.panel__section:not(.export-html) input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
         const heard = await hear(page);
         const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');
@@ -15301,7 +15305,7 @@ const PROJECT = {
         if (!(await exportRunning(page))) { record('4.1.3', false, 'no progress and "Cancel" showed after Enter on "Export video"'); return; }
         await edits();
         if (!(await heardAt(heard, size))) wrong.push(`the status region never said ${JSON.stringify(size)}`);
-        const line = await page.locator('.export-video__line').textContent({ timeout: 1000 }).catch(() => null);
+        const line = await page.locator('.export-video .export-video__line').textContent({ timeout: 1000 }).catch(() => null);
         if (line !== size) wrong.push(`the line shown while the export runs reads ${JSON.stringify(line)}, not the size notice`);
         await page.locator(EXPORT_CANCEL).click();
         if (!(await outcomeIs(page, EXPORT_SAYS.cancelled))) wrong.push(`the line under "Export video" did not read "${EXPORT_SAYS.cancelled}"`);
