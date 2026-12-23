@@ -43,7 +43,8 @@ export function notAPlainScript(code) {
     return null;
   } catch (error) {
     const said = error instanceof Error ? error.message : String(error);
-    return /\b(?:import|export)\b/.test(said) ? `keeps an import or export statement (${said})` : `does not compile as a plain script (${said})`;
+    const kept = /\b(?:import|export)\b/.test(said);
+    return `${kept ? 'keeps an import or export statement' : 'does not compile as a plain script'} (${said})`;
   }
 }
 

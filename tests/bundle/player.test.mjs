@@ -102,8 +102,12 @@ describe("the player's build check", () => {
 
   // CORE-10 stage 1 (STACK-09.2): the check reads statements, not words, so every shape of statement is refused and a
   // description that says "export" is not.
-  for (const code of ['import"./a.js";', 'import a from"./a.js";', 'import*as a from"./a.js";', 'export default 1;', 'export*from"./a.js";',
-    'export const a=1;', 'export function a(){}', 'export class A{}', 'var P=1;\nexport {P};', 'var P=`an export`;export{P};', 'var P=import.meta;']) {
+  const statements = [
+    'import"./a.js";', 'import a from"./a.js";', 'import*as a from"./a.js";', 'export default 1;',
+    'export*from"./a.js";', 'export const a=1;', 'export function a(){}', 'export class A{}', 'var P=1;\nexport {P};',
+    'var P=`an export`;export{P};', 'var P=import.meta;',
+  ];
+  for (const code of statements) {
     test(`refuses the statement in ${JSON.stringify(code)}`, () => {
       const findings = playerFindings({ a: chunk([], { code }) });
       assert.equal(findings.length, 1);

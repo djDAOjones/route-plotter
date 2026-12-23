@@ -6,8 +6,8 @@
 // - dist/player/player.js, the file `npm run build` wrote and Joe ships: since CORE-10 stage 1, the real player.
 // - the whole player closure built as one player now: every source file the closure rule in scripts/measures.mjs
 //   admits (`closureFindings`, the closure test's own rule, not a list kept here), re-exported from one entry, so the
-//   renderer's kit, the player's composer, the catalogue and the features' model and draw code are judged today, whether
-//   or not the real player imports them.
+//   renderer's kit, the player's composer, the catalogue and the features' model and draw code are judged today,
+//   whether or not the real player imports them.
 // Planted entries in fixtures/network/ make one kind of request each; each must give exactly its own finding.
 // Pictures: the closure loads none. It draws what it is handed, already decoded (`CanvasImageSource`,
 // src/player/compose.ts:22, :28 and :51), so nothing is allowed: no data: or blob: URL, no element, no Image.
