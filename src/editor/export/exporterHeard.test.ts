@@ -257,7 +257,7 @@ describe('Export video, as it is heard (CORE-08 stage 3)', () => {
   it('every sequence of up to four steps, with none, one or four edits after each', async () => {
     const { faults, walks, longest } = await walkAll([1, 2, 3, 4], editings);
     expect(faults.slice(0, 20)).toEqual([]);
-expect(walks).toBe(542880);
+    expect(walks).toBe(542880);
     expect(longest).toBe(BOUND_MS); // reached, so the bound is no looser than it need be
   }, 60000);
 
@@ -265,7 +265,7 @@ expect(walks).toBe(542880);
     const same = (length: number) => EDITS.map((edits) => new Array<number>(length).fill(edits));
     const { faults, walks, longest } = await walkAll([5, 6], same);
     expect(faults.slice(0, 20)).toEqual([]);
-expect(walks).toBe(368640);
+    expect(walks).toBe(368640);
     expect(longest).toBe(BOUND_MS); // reached, so the bound is no looser than it need be
   }, 60000);
 
