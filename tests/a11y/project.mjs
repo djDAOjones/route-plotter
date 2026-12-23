@@ -91,7 +91,9 @@ const NOT_AN_IMAGE = 'This file is not a PNG, JPEG or WebP image. Choose an imag
 const READING = [
   // CORE-07 stage 2: Save's notice of the preview, beside its button in the banner, read after the h1.
   ['Route Plotter', SAVE_NOTICE],
-  ['Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
+  // CORE-07 stage 4: the Outline region's heading, first in the Points column, over the lists as it is drawn (its one
+  // row, "Scene", is a tree's row, which Tab meets: FOCUS).
+  ['Outline', 'Points', 'Routes', 'In each layer, the lines or the labels', 'With one route', 'Points', 'Select a route to see its points.'],
   ['Preview', 'Timeline', 'Add at least two points to a route to play.'],
   // CORE-12 stage 3: the scene panel, the Settings region and the Export region under it, read after the Preview column.
   // CORE-12 stage 4: the route panel's line, with no route selected, between the region's heading and its first
@@ -104,7 +106,8 @@ const READING = [
 const FOCUS = [
   // CORE-07 stage 2: "Save project" after "Open project", before Help.
   ['button "Open project"', 'button "Save project"', 'button "Help"'],
-  ['option "Route 1 (0 points)"'],
+  // CORE-07 stage 4: the outline's one tab stop, its row "Scene", over the route list's.
+  ['treeitem "Scene" [level=1]', 'option "Route 1 (0 points)"'],
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
   // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
   // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
@@ -134,6 +137,9 @@ const STATUS = '[role=status]';
 const said = async (page) => (await page.locator(STATUS).textContent()) ?? '';
 // CORE-12 stage 1: the route list, its rows, its help line, and the Points column's line while no route is chosen.
 const ROUTE_LIST = '#route-list';
+// CORE-07 stage 4: the outline's rows, the first of them "Scene".
+const OUTLINE_ROW = '#outline-tree [role=treeitem]';
+const SCENE_ROW = '#outline-tree [role=treeitem][aria-level="1"]';
 const ROUTE_OPTION = '#route-list [role=option]';
 const ROUTE_HELP = 'In each layer, the lines or the labels for example, the first route is drawn first, under the rest. Drag a route, press Alt with an arrow key, or use Move route up and Move route down, to change the order.';
 const NO_ROUTE = 'Select a route to see its points.';
@@ -1406,7 +1412,17 @@ async function flipByKeyboard(page) {
 // or off as the page shows it for the chosen point (`off`: [up, down], true where the button is off), read from the
 // page's own tree (PROBE-295/trees.txt, 16 Dec 2026). The line under them that says why is left out, as the points
 // list's help is.
+// CORE-07 stage 4: above it, the Outline region at rest, one closed row, read from the page's own tree (22 Dec 2026).
+const OUTLINE_AT_REST = [
+  '  - region "Outline":',
+  '    - heading "Outline" [level=2]',
+  '    - tree "Outline":',
+  '      - treeitem "Scene" [level=1]',
+];
+// The same, as a snapshot after an interaction lists it: its one stated node and what holds it.
+const outlineStated = (pad) => [`${pad}- region "Outline":`, `${pad}  - tree "Outline":`, `${pad}    - treeitem "Scene" [level=1]`];
 const pointsColumn = (route, { selected = false, points = null, off = null } = {}) => [
+  ...OUTLINE_AT_REST,
   '  - region "Points":',
   '    - heading "Points" [level=2]',
   '    - heading "Routes" [level=3]',
@@ -2584,6 +2600,8 @@ async function helpWordsReachable(page) {
   return true;
 }
 const helpOpen = (checked) => [
+  // CORE-07 stage 4: the outline's closed row, behind the dialog.
+  ...outlineStated(''),
   // CORE-12 (Codex round 1): the route list's two move buttons, off with the one route, behind the dialog.
   '- region "Points":',
   '  - button "Move route up" [disabled]',
@@ -2632,7 +2650,7 @@ const PROCESSES = [];
 
 // What the journeys look for: every control a pointer or Tab reaches (the pack's target selector); fields and
 // settings; content a control opens; status regions.
-const CONTROLS = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
+const CONTROLS = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=treeitem], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
 const FIELDS = 'input:not([type=hidden]), select, textarea, [contenteditable=""], [contenteditable=true], [role=textbox], [role=searchbox], [role=combobox], [role=spinbutton], [role=slider], [role=checkbox], [role=radio], [role=switch], [role=listbox]';
 const OPENS = '[aria-expanded], [aria-haspopup], [aria-controls], details, dialog, [role=dialog], [role=alertdialog]';
 const LIVE = '[role=status], [role=alert], [role=log], [role=marquee], [role=timer], [role=progressbar], [aria-live], output';
@@ -3793,7 +3811,7 @@ const PROJECT = {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
           snapshot: [
-            '- main:', '  - region "Points":', '    - listbox "Routes":',
+            '- main:', ...outlineStated('  '), '  - region "Points":', '    - listbox "Routes":',
             '      - option "Route 1 (0 points)" [selected]', '    - button "Move route up" [disabled]',
             '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`,
             '    - heading "Points" [level=3]', '    - button "Add point"', '  - group "Playback":',
@@ -4060,7 +4078,7 @@ const PROJECT = {
           name: 'choose the route by a click',
           run: async ({ page }) => { await page.locator(ROUTE_OPTION).first().click(); },
           snapshot: [
-            '- main:', '  - region "Points":', '    - listbox "Routes":',
+            '- main:', ...outlineStated('  '), '  - region "Points":', '    - listbox "Routes":',
             '      - option "Route 1 (2 points)" [selected]', '    - button "Move route up" [disabled]',
             '    - button "Move route down" [disabled]', `    - paragraph: ${ONE_ROUTE}`, '    - listbox "Points":',
             '      - option "Stop 1"', '      - option "Stop 2"',
@@ -4167,8 +4185,8 @@ const PROJECT = {
       // inside the pack's 60 s a test. Measured and left out (PROBE-168/discover/run2.txt): Skip to end stops it as
       // Skip to start does; focus on the preview leaves it playing and changes nothing.
       interactions: [
-        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
-        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: '- main:\n  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
+        { name: 'pause by its button', run: async ({ page }) => { await page.locator(PLAY).click(); }, snapshot: ['- main:', ...outlineStated('  '), ''].join('\n') + '  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
+        { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); }, snapshot: ['- main:', ...outlineStated('  '), ''].join('\n') + '  - region "Points":\n    - button "Move route up" [disabled]\n    - button "Move route down" [disabled]\n  - group "Playback":\n    - button "Skip to start"\n    - button "Play"\n    - button "Skip to end"' + ['', ...sceneStated(true, '  ')].join('\n') },
         { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); } },
       ],
       keeps: {
@@ -4971,8 +4989,25 @@ const PROJECT = {
         record('1.3.2', !reading.length, reading.length ? reading.join('; ') : `${blocks.length} text blocks in the reviewed order, in ${READING.length} sequences (the banner, the Points column, the Preview column beside it, the scene panel's Settings and Export), each top to bottom on screen, each next below or to the right of the one before`);
 
         const { order, problems: focus } = await tabOrder(page, tab);
-        const opens = await page.locator(OPENS).count();
-        if (opens) focus.push(`${opens} element(s) open or are opened content at rest; Help's dialog, drawn only while open, is checked below: write the check for any other`);
+        const opens = await page.locator(OPENS).evaluateAll((all, s) => all.filter((e) => !e.matches(s)).length, SCENE_ROW);
+        if (opens) focus.push(`${opens} element(s) open or are opened content at rest; Help's dialog, drawn only while open, and the outline's row "Scene" are checked below: write the check for any other`);
+        // CORE-07 stage 4: the outline's row "Scene" opens content in place, right under it: focus stays on the row, the
+        // next Down meets the first row it brought, the outline stays one tab stop, so Tab goes on to the route list,
+        // and closed again the page is as it was.
+        const scene = page.locator(SCENE_ROW);
+        const outline = async () => page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) => `${e.querySelector('.rp-outline-name')?.textContent ?? ''}${e.getAttribute('aria-expanded') === 'true' ? ' open' : ''}${e === document.activeElement ? ' focused' : ''}`).join(', '));
+        const expectOutline = async (what, want) => { const now = await outline(); if (now !== want) focus.push(`${what} the outline read "${now}", not "${want}"`); };
+        await open('shell');
+        await scene.focus();
+        await page.keyboard.press('Enter');
+        await expectOutline('Enter on "Scene":', 'Scene open focused, Route 1');
+        await page.keyboard.press('ArrowDown');
+        await expectOutline('then Down:', 'Scene open, Route 1 focused');
+        await tab();
+        if (!(await page.locator(ROUTE_OPTION).first().evaluate((e) => e === document.activeElement))) focus.push('Tab from an open outline did not go on to the route list');
+        await scene.focus();
+        await page.keyboard.press('Enter');
+        await expectOutline('Enter on "Scene" again:', 'Scene focused');
         await open('shell');
         await helpButton(page).focus();
         await page.keyboard.press('Enter');
@@ -5004,7 +5039,7 @@ const PROJECT = {
           else if (await helpDialog(page).isVisible()) focus.push('on "Close", one Escape left Help open (D206: one Escape closes it wherever focus is)');
           if (!(await backOnHelp(page))) focus.push('focus did not return to "Help" when one Escape on "Close" closed it');
         }
-        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `Tab meets the ${order.length} reviewed control(s) in order, top to bottom (${order.join(', ')}); "Help" opens its dialog with focus inside, Tab and Shift+Tab keep it there, and it returns to "Help" on one Escape, from where focus lands, from the switch and from "Close" (D206)`);
+        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `Tab meets the ${order.length} reviewed control(s) in order, top to bottom (${order.join(', ')}); the outline's "Scene" opens its rows right under it with focus kept, Down meets the first of them, Tab goes on to the route list, and it closes again; "Help" opens its dialog with focus inside, Tab and Shift+Tab keep it there, and it returns to "Help" on one Escape, from where focus lands, from the switch and from "Close" (D206)`);
       },
     },
     {
@@ -5195,6 +5230,36 @@ const PROJECT = {
             if (whole.chosen !== 'true' || whole.none !== 0 || whole.words !== '') bad.push(`a whole press read ${JSON.stringify(whole)}, not the route chosen and its points shown, nothing said`);
             if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
             else done.push(`${name} (nothing chosen or said on the down, nothing by a press moved off, the route chosen and its points shown on the up)`);
+            continue;
+          }
+          if (await control.evaluate((e, s) => e.matches(s), SCENE_ROW)) {
+            // 2.5.2 (CORE-07 stage 4): the outline's row "Scene" opens and closes on the up-event, by its arrow and by
+            // its words alike: nothing on the down, nothing by a press moved off it sideways and released.
+            const bad = [], box = await control.boundingBox(), y = box.y + box.height / 2;
+            const closed = 'false, 1 row(s)', opened = 'true, 2 row(s)';
+            const reads = async (what, want) => {
+              await page.waitForTimeout(250);
+              const now = `${String(await control.getAttribute('aria-expanded'))}, ${String(await page.locator(OUTLINE_ROW).count())} row(s)`;
+              if (now !== want) bad.push(`${what} left it ${now}, not ${want}`);
+            };
+            await reads('at rest it', closed);
+            for (const [where, x] of [['arrow', box.x + 26], ['words', box.x + box.width / 2]]) {
+              await pointer.down(x, y);
+              await reads(`the down on its ${where}`, closed);
+              await pointer.move(box.x + box.width + 60, y);
+              await pointer.up();
+              await reads(`a press on its ${where} moved off it and released`, closed);
+              await pointer.down(x, y);
+              await pointer.up();
+              await reads(`a whole press on its ${where}`, opened);
+              await pointer.down(x, y);
+              await reads(`the down of a second press on its ${where}`, opened);
+              await pointer.up();
+              await reads(`a second whole press on its ${where}`, closed);
+            }
+            if ((await said(page)) !== '') bad.push(`the presses said ${JSON.stringify(await said(page))}`);
+            if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
+            else done.push(`${name} (by its arrow and by its words: nothing on the down or by a press moved off, open or closed on the up)`);
             continue;
           }
           // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
@@ -9803,6 +9868,9 @@ const PROJECT = {
             await page.keyboard.press('Enter');
             if (!(await comesToWords(page, RENAMED)) || !(await stop1.textContent())?.includes('Gate')) cancel.push(`Stop 1 of Route 1, renamed "Gate" before the drag held across an Undo, read ${JSON.stringify(await stop1.textContent())} and said ${JSON.stringify(await said(page))}`);
             if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the rename before the drag held across its Undo');
+            // CORE-07 stage 4: the rename's field, under the points, scrolled the page; with the outline over the lists that
+            // takes Route 1's row off the top of the window, so it is scrolled back into view, as a person would.
+            await rows.nth(0).scrollIntoViewIfNeeded();
             const to4 = await holdOnto();
             if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 0)) || (await stop1.textContent())?.includes('Gate')) cancel.push(`one Undo of the rename with a drag held read ${JSON.stringify(await routeRows(page))} and Stop 1 ${JSON.stringify(await stop1.textContent())}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and the label gone`);
             else await lift(to4, 'with a drag held across an Undo that kept the routes\' order', chosen(TWO_ROUTES, 0));
@@ -10540,11 +10608,15 @@ const PROJECT = {
             const route = page.locator(ROUTE_OPTION).first(), held = () => route.evaluate((e) => e.classList.contains('rp-list-row--dragged'));
             const cdp = await page.context().newCDPSession(page);
             const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-            const r = await centreOf(route), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
             const steps = [];
             await rows.nth(0).focus();
             await page.keyboard.press('F2');
             await page.keyboard.type('Market');
+            // CORE-07 stage 4: with the outline over the lists, the field opened under the points scrolls Route 1's row
+            // off the top of this window (as it did before in a window 720 px high), so the page is scrolled back to the
+            // row, as a person's would be, before the finger is aimed; the field stays open and focused through it.
+            await route.scrollIntoViewIfNeeded();
+            const r = await centreOf(route), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
             await touch('touchStart', [{ ...r, id: 0 }]);
             for (let i = 1; i <= 4; i += 1) await touch('touchMove', [{ x: r.x, y: r.y + i * 5, id: 0 }]);
             if (!(await held()) || !(await focusOn(page, RENAME))) steps.push(`a finger's press on Route 1's row moved 20 px left the row ${(await held()) ? 'dragged' : 'not dragged'} and focus ${(await focusOn(page, RENAME)) ? '' : 'not '}in the rename field`);
