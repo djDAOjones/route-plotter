@@ -199,6 +199,37 @@ describe('how it plays', () => {
     expect(heard).toBe(1);
   });
 
+  test('it tells of each end a playing reaches by itself, once, its last frame drawn, and of no other stop', () => {
+    const { player, recorder, frames } = setUp();
+    player.fit(BOX, 1);
+    const length = player.transport.length();
+    let told = 0;
+    player.whenComplete(() => {
+      told += 1;
+      expect(player.playback.playback()).toMatchObject({ playing: false, atMs: length });
+      expect(recorder.take(), 'drawn before it is told').not.toEqual([]);
+    });
+    player.transport.play();
+    frames.run(0);
+    player.transport.pause();
+    player.transport.seek(length);
+    player.transport.seek(length - 50);
+    expect(told).toBe(0);
+    player.transport.play();
+    recorder.take();
+    for (let timeMs = 0; frames.booked() > 0 && timeMs < 1000; timeMs += 40) {
+      recorder.take();
+      frames.run(timeMs);
+    }
+    expect(told).toBe(1);
+    player.transport.play();
+    for (let timeMs = 0; frames.booked() > 0 && timeMs < length + 1000; timeMs += 40) {
+      recorder.take();
+      frames.run(timeMs);
+    }
+    expect(told, 'played again, it tells of that end too').toBe(2);
+  });
+
   test.each([['longer', 3], ['shorter', 0.5]])('a total time the author set, %s than the content, is the time it plays (DEF-80)', (_name, times) => {
     const free = sceneOf();
     const content = contentEnd({ scene: free, seed: SEED, size: BOX, image: BACKGROUND });

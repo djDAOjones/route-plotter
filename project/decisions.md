@@ -296,6 +296,181 @@ the check that an export runs
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-23 — CORE-10 — Stage 2: the exported page's controls, keys and words
+**Decision:** The exported page plays, pauses, skips, moves and changes speed by
+button, timeline and key, says what it did, and describes its scene by the
+counts and the labels that show, in route order, which overrides v3's rule that
+no label is given.
+**Rationale:** The owner, 22 Dec 2026, 01:16 UTC, word for word: "Counts and
+labels (Recommended)", the card saying "The counts, plus the labels of stops
+that show one, in route order. This overrides v3's choice to leave labels out"
+(v3's rule: `v3/src/player/playerAccessibility.js`).
+`src/exported/words.ts` holds every word, the summary as data;
+`src/exported/controls.ts` all of the behaviour, the page handed in, so it is
+tested in Node on the real player; `src/exported/player.ts` finds the page's
+parts, fills them in and binds them, and shows the controls last. The words are
+the editor's own where it says the same thing, held equal by a test, and the
+glossary's (UI-06.7: no polygon, no vertex). The keys:
+
+| Key | On the page | On the timeline |
+| --- | --- | --- |
+| Space | play or pause | the same |
+| Home | Skip to start | to the start |
+| End | pause, skip to end | to the end |
+| Left, Right | 1 s | 5 s |
+| Down, Up | none | 5 s |
+| Page Down, Page Up | none | 10 s |
+
+The owner left K out (CORE-10.A5). A press with a modifier, or already taken, is
+left alone. Held, only the arrows and the Page keys repeat. A held Enter on a
+focused button does not, though a browser would repeat it into play, pause,
+play.
+A start that fails names one of two causes and what to do next. The words the
+page's markup needs are in `words.ts` and what the markup promises the player is
+in the head of `src/exported/parts.ts`, both for stage 3.
+What no test reaches until stage 5 opens a page: `src/exported/player.ts`, real
+focus, real keys and speech. No accessibility entry is added yet, as there is no
+page to run one on. How a screen reader speaks a focused timeline while the
+scene plays is not confirmed.
+Codex's four limits on stage 1b are in wish CORE-10.3; the first is mended here:
+`src/exported/previewFrames.test.ts` lets only a route's own line differ in
+width in a narrow page, by the preview's least. A marker's outline planted at
+99 px passed the old test and fails the new one.
+Mended after three read-only reviews, before it landed. The summary left out a
+label that had begun to fade in on a stop the lead does not reach (155 labels
+over 3,000 made scenes): it now asks the labels' own module which show, and a
+test holds it equal to what the composer draws over 400 made scenes. "Playing
+animation" could be the last words heard on a stopped scene, when a skip was
+followed within 100 ms by a move of the timeline: how the playing stopped is now
+said in the skip's place, and a test walks 2,000 runs of controls used from 0 ms
+apart.
+A review of those mends found two more, mended here. A speed chosen within
+300 ms of an arrow on the page took back a "Moved to" that was still true, and
+nothing ever said it (WCAG 4.1.3, AA). The stage's brief had asked for that, in
+its line "later actions drop it"; this departs from the line, knowingly: only
+something newer said, or a move of the timeline, now takes back a move not yet
+said, since a speed changes no place. The choice of a speed itself still says
+nothing in the status region, so CORE-10.A7 means what the owner reviewed. The
+walk now also asks that nothing still true goes unsaid, and was red on the code
+before. And the head of `src/exported/parts.ts` said a test holds the builder's
+ids equal to the player's: there is no builder and no such test until stage 3,
+and it now says so. What that review left is wish CORE-10.8.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1's
+eleven questions, so, for this stage's four:
+- `src/exported/controls.ts` (`bindControls`, with its parts, its key press and
+  its clock handed in). (1) One concept, what the page's controls do and say.
+  (2) One reason to change, a control's behaviour. (3) Its contract is the seven
+  points at its head: the player, the parts, the clock and the keys go in, and
+  nothing comes out. (4) Its caller, `player.ts`, need know only the parts'
+  names, not the rules of focus, speech or held thumbs. (5) It touches no
+  `document`, window or timer, only what it is handed. (6) Tested alone in
+  `controls.test.ts`. (7) One consumer in the page: it stands on side-effect
+  isolation, as its head says, and its test is the second caller. (8) Its
+  nearest like, the editor's transport and its announcements, may not be
+  reached from here (the boundary rules) and differs on purpose: the editor
+  queues messages, the page keeps the newest; so the two stay apart. (9) One
+  function over all of the behaviour. (10) No flags or modes from its caller.
+  (11) Named for the page's controls. `createVoice`, inside it and not
+  exported, is the region's one writer.
+- `src/exported/words.ts` (`summaryOf` and the words). (1) One concept, what the
+  page shows or says in words. (2) One reason to change, the wording. (3) A
+  checked page and its length in, blocks of text out; the rest are constants and
+  three formats of a time. (4) No caller need know which labels show. (5) It
+  makes no element, and asks the labels' own module through the catalogue. (6)
+  Tested alone in `words.test.ts`. (7) Two consumers today, `controls.ts` and
+  `player.ts`; stage 3's test will be a third. (8) The words the editor says too
+  are written twice, since the page may not reach the editor: safer than
+  coupling them, with a test holding them equal. (9) Smaller than what it hides,
+  the walk and the labels' fades. (10) No flags. (11) Named for what it holds.
+- `whenComplete` (`src/exported/frame.ts`). (1) One concept, a playing that
+  reached its end by itself. (2) One reason to change, what counts as an end.
+  (3) A listener in; one call at each such end, after its last frame. (4) and
+  (5) The caller need not tell an end from a Pause, a skip or a move, nor know
+  the transport's `ended`. (6) Tested in `frame.test.ts`. (7) One consumer,
+  `controls.ts`: it stands on cohesion, since only the player sees the
+  transport's own ends; the reason is point 6 of its file's head. (8) No copy is
+  kept. (9) One method. (10) No flags. (11) Named for what the page says,
+  "Animation complete".
+- `src/exported/standins.ts` (`numbersFrom`), for tests alone. (1) One concept,
+  numbers that look random and are the same at every run. (2) One reason to
+  change, how they are made. (3) A seed in, a function out. (4) and (5) A test
+  need know only its seed. (6) It is pure. (7) Two consumers, `words.test.ts`
+  and `controls.test.ts`. (8) `src/core/geometry/lineShape.ts` has the same sum
+  inside it for a line's shape, which saved scenes depend on; a test's numbers
+  must be free to change, so the two stay apart. (9) One function. (10) No
+  flags. (11) Named for what it gives. The stand-in elements themselves are not
+  in it: `controls.test.ts` alone uses them, so they stay there.
+None has two answers of "no", nor a sign of §16.2. §16.4's look back after one
+wave falls to stage 5, the first to open a page with them.
+Standards applied, each digest by its rule:
+- WCAG 2.2: 2.1.3, in the digest's checklist for controls, and 2.5.7, in its
+  list of criteria; from WCAG 2.2 itself, as the digest does not list them,
+  1.1.1, 2.1.1, 2.1.4, 4.1.2 and 4.1.3.
+- Carbon: "Component first", whose custom control "needs a reason": the page's
+  are the browser's own button, range and select, since the app opinion keeps
+  Carbon out of the player; and "Accessibility", which leaves keyboard paths and
+  no autoplay to the product: every control has its keys, and the page never
+  starts by itself. Its type, spacing and tokens wait for stage 3's look.
+- Nielsen: 1, status visible (what happened is said; Play reads Pause); 3,
+  control and freedom (each move can be moved back); 4, consistency (one word
+  for each concept, the editor's); 7, efficiency (the keys); 9, errors (the
+  cause and what to do next).
+- The app opinion: Level (an AA failure blocks); The editor, whose last line is
+  the player's (no React, no Carbon, no network) and whose keys stand down in
+  widgets that own them; and Line 3, by its recorded exception (the labels'
+  module is reached through the player-safe catalogue).
+- JSDoc: rule 1, a doc comment on each export the stage adds, and rule 2, the
+  comments say why.
+- House conventions: Code style, 120 characters for code and 80 for Markdown
+  (a wish is one line by its own list's rule, so it runs on); Naming, files and
+  functions in camelCase and constants in UPPER_SNAKE_CASE; Minimal change, an
+  abstraction only where it isolates fragile logic or is reused, as answered
+  above; Documentation, the ties to WCAG written where the code meets them;
+  Testing, a focused test for each regression, and what stays unproved named.
+The owner reviewed A7, A8, A9, A10 and A11 by card in the chat "Questions
+walkthrough 4", by 09:45 UTC on 23 Dec 2026, word for word: "Accept all five
+(Recommended)"; the option said: "All stay as built, including the three
+differences from v3 (A7, A8, A9), and are recorded as reviewed by you. Each has
+a written way to undo it." The card described each in a sentence and said no
+real screen reader has been tried (not chosen: "Step through them"). The owner
+read them as they stood before the mends above, which change none of the five.
+The owner reviewed A6 by a card of its own in the same chat, by 10:23 UTC on 23
+Dec 2026, as it reads below, word for word: "Accept as built (Recommended)"; the
+option said: "The summary follows what the page draws, labels beyond the edge
+included. Recorded as reviewed by you, with a written way to undo it." The card
+gave each clause of A6 in plain words (not chosen: "Leave out labels past the
+edge"; "Count everything").
+**Assumption:** CORE-10.A6 — a route with no points is neither counted nor
+numbered; v3's crowds, networks and areas are not counted, since v4 has none
+yet; and a stop counts as showing a label only if the page draws that label at
+some moment of the scene, by the labels' own rule: one that fades in counts once
+it starts to show, a little before the lead is there, and not when the scene
+ends before that; one drawn beyond the picture's edge counts too — undo: count
+them all
+**Assumption:** CORE-10.A7 — nothing is said when the page is ready, and nothing
+more is said for the timeline and the speeds than their own values, where v3
+said a message for each — undo: v3's messages
+**Assumption:** CORE-10.A8 — the timeline follows the playing while it has
+focus, as the editor's own does (`src/editor/kit/SettingSlider.tsx` never asks
+about focus), a departure from v3's page, which froze it
+(`v3/src/player/playerEntry.js:102-104`); a frozen one would show and say a
+moment the scene has left. Its value in words changes at most once a second by
+the clock while the scene plays, at any speed, and at once for what the person
+does or when the playing stops; the keys count from the moment playing now. The
+editor's own words change at each second of the scene, with no such limit —
+undo: freeze it while focused
+**Assumption:** CORE-10.A9 — a focused button keeps only Space and Enter, as in
+the editor, so the other keys work after a click on Play, where v3's button kept
+every key; the list of speeds keeps all — undo: a button keeps every key
+**Assumption:** CORE-10.A10 — a person who asks for less motion still sees the
+scene play, since only their own Play starts it — undo: open the page at the end
+**Assumption:** CORE-10.A11 — an arrow pressed at an end, which moves nothing,
+says nothing — undo: say where the page is
+**Supersedes:** none
+**Reviewed:** CORE-10.A6, CORE-10.A7, CORE-10.A8, CORE-10.A9, CORE-10.A10,
+CORE-10.A11
+**Deferred:** CORE-10
+
 ## 2026-12-23 — CORE-07 — In the Routes and Points lists a chosen row is told by its edge, not by its edge's colour, and with focus too
 **Decision:** The two lists take the outline's two rules for a chosen row: with
 colours forced a row not chosen has no edge to be seen, and with focus a chosen
@@ -420,6 +595,7 @@ listing, the drawn one, and every state); and in the browser the journey
 `the-offer-says-each-answer-once`, which fails too
 **Supersedes:** none
 **Deferred:** CORE-08
+
 ## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
 **Decision:** The browser journey `export-a-video` holds its export from ending
 until "Exporting WebM 75%" has been said, and reads the status region only once
@@ -2351,29 +2527,3 @@ open CORE-12.
 **Reviewed:** CORE-12.A88, CORE-12.A89, CORE-12.A90, CORE-12.A91
 **Supersedes:** none
 **Deferred:** CORE-12
-
-## 2026-12-16 — PROG-03 — The progress page counts an item's stages built
-**Decision:** An item built in stages lists them in its file's `## Stages`
-section, each ticked in the commit that lands it, and the progress page's bar
-for it counts the stages built in place of the criteria met; because the owner
-found the criteria too high a bar, CORE-12 reading 0 of 10 with five of its
-seven stages on main.
-**Rationale:** The owner's words, typed on 2026-12-16: "create a prompt for
-https://djdaojones.github.io/route-plotter/progress/ to be improved to count the
-work more usefully (acceptance is too high bar), then change this chat agent to
-opus high with codex checking, then execute the task". The measure, stages
-built, is this chat's reading of "more usefully", not his choice, listed for his
-review and standing unless he objects: a stage is the unit the lanes already
-land one at a time (CORE-12's and CORE-09's stage plans), so the bar moves as
-work merges, where a criterion often waits on several stages. It changes D314
-for an item with stages only: such an item's bar counts stages, its criteria are
-listed under "Done when", ticked as before; an item without stages is counted by
-its criteria, as D314 has it. A Done item counts every stage built, as it counts
-every criterion met. An item marked to do with a stage built shows in progress,
-as one with its own branch does, so CORE-09 reads "3 of 3 stages built", in
-progress, until its close. The stage titles are plain English for a client; the
-stage plans stay in the lane. It supersedes D314's entry for the bar of an item
-with stages alone; the rest of D314 stands.
-**Supersedes:** 2026-12-03 — PROG-02 — The progress page shows each item's
-code, its criteria ticked, a bar and a drop-down; criteria become tick boxes
-**Deferred:** none
