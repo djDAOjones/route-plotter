@@ -8,7 +8,8 @@
 // 2. A frame is asked for as the video's is: no overlays, no further zoom, no pixel ratio (the preview alone sets one).
 //    Pictures other than the background are handed to no module, so they draw as dots, as they do in the preview.
 // 3. The size of the page changes how large the picture is, never the scene's length or what a moment shows.
-// 4. A page with no area (a hidden one) draws nothing and keeps the canvas it had.
+// 4. A page with no area (a hidden one) draws nothing, playing or not, and keeps the canvas it had; its clock goes on,
+//    and it draws the moment it has come to once it has an area again.
 // 5. It never starts by itself.
 import type { DrawContext } from '../adapters/render/context';
 import type { Size } from '../core/geometry/transform';
@@ -101,6 +102,8 @@ export function createPlayer<H>({ scene, background }: Page, { canvas, context, 
   const image = background === null ? null : { ...background, ...(picture === null ? {} : { source: picture }) };
   const held = heldPlayback(report);
   let size: Size | null = null;
+  /** Whether the box last given had an area: with none there is nothing to see, so nothing is drawn. */
+  let shown = false;
 
   const said = new Set<string>();
   const sayOnce = ({ routeId, featureId, reason }: FrameReport) => {
@@ -111,7 +114,7 @@ export function createPlayer<H>({ scene, background }: Page, { canvas, context, 
   };
 
   const draw = () => {
-    if (size === null) return;
+    if (size === null || !shown) return;
     const { atMs } = held.playback();
     compose(context, { scene, sceneMs: atMs, seed: SEED, size, image, surface }).forEach(sayOnce);
   };
@@ -124,6 +127,7 @@ export function createPlayer<H>({ scene, background }: Page, { canvas, context, 
     playback: held,
     fit: (box, ratio) => {
       const fitted = fitFrame(shape, box, ratio);
+      shown = fitted !== null;
       if (fitted === null) return;
       const { css, pixels } = fitted;
       canvas.style.width = `${css.width}px`;

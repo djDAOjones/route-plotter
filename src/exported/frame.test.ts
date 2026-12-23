@@ -10,8 +10,8 @@ import { compose, contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
 import { checkPage, createPlayer, SEED, type Page } from './frame';
 
-// What playing on may not work out again is counted: each route's timeline, built by `routeShape` once a build, and what
-// the markers and the labels set up from it. Only the catalogues import a feature, so those are counted by their mocks.
+// What playing on may not work out again is counted: each route's timeline, by `routeShape`, which a build calls once,
+// and what the markers and the labels set up from it. Only the catalogues import a feature, so those are mocked.
 type Work = (...args: never[]) => unknown;
 const worked = vi.hoisted(() => ({ routes: vi.fn(), markers: vi.fn(), labels: vi.fn() }));
 vi.mock('../core/timing/shape', async (original) => {
@@ -26,7 +26,11 @@ vi.mock('../features/labels/model/timing', async (original) => {
   const actual = await original<{ fadesSetUp: Work }>();
   return { ...actual, fadesSetUp: (...args: never[]) => (worked.labels(), actual.fadesSetUp(...args)) };
 });
-const workedOut = () => Object.fromEntries(Object.entries(worked).map(([name, count]) => [name, count.mock.calls.length]));
+const workedOut = () => ({
+  routes: worked.routes.mock.calls.length,
+  markers: worked.markers.mock.calls.length,
+  labels: worked.labels.mock.calls.length,
+});
 beforeEach(() => {
   Object.values(worked).forEach((count) => count.mockClear());
 });
@@ -253,5 +257,22 @@ describe('how it fits its box (INTAKE.15)', () => {
     player.fit({ width: 0, height: 0 }, 1);
     expect(recorder.take()).toEqual([]);
     expect([canvas.width, canvas.height, canvas.style.width]).toEqual([960, 540, '960px']);
+  });
+
+  test('hidden while playing, it draws nothing as its clock goes on; shown again, it draws where it is', () => {
+    const { player, recorder, frames, expected } = setUp();
+    player.fit(BOX, 1);
+    player.transport.play();
+    frames.run(0);
+    player.fit({ width: 0, height: 0 }, 1);
+    recorder.take();
+    const { atMs } = player.playback.playback();
+    for (const timeMs of [100, 200, 300]) frames.run(timeMs);
+    expect(player.playback.playback()).toMatchObject({ playing: true, atMs: atMs + 300 });
+    expect(recorder.take()).toEqual([]);
+    player.fit(BOX, 1);
+    expect(recorder.take()).toEqual(expected(atMs + 300, BOX));
+    frames.run(400);
+    expect(recorder.take()).toEqual(expected(atMs + 400, BOX));
   });
 });
