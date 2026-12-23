@@ -35,10 +35,10 @@ word: "With the two spoken faults (Recommended)"; so it rides with CORE-08's
 change of this date. In `listLook.css`, before: with colours forced the browser
 drew a row's clear edge in CanvasText, 21:1, so every row had an edge and only
 its colour told the chosen one; and the 3 px ring, in the edge's own blue, left
-1 px of its 4 to be seen. Now, as `outlineLook.css` has it, the edge of a row not
-chosen is Canvas there, and a chosen row with focus takes 4 px of its padding
-for its edge, so nothing in it moves. Size, order, drag and the Move buttons are
-as they were.
+1 px of its 4 to be seen. Now, as `outlineLook.css` has it, the edge of a row
+not chosen is Canvas there, and a chosen row with focus takes 4 px of its
+padding for its edge, so nothing in it moves. Size, order, drag and the Move
+buttons are as they were.
 Read off the pixels in both lists: a chosen row's edge against its ground is
 3.79:1 in a light and a dark scheme (the page has one look), 11.31:1 with
 colours forced on white and 8.73:1 on black, the same beside the ring with
@@ -105,12 +105,12 @@ other words, and the drawn walks take all fourteen. Run once by hand with all
 fourteen: 93,098 states by 1,761,053 runs, no fault, but a minute long. The
 rename's (21,514 by 231,403 runs) leaves out a bend's words and Save's, which
 its other walks take. No fault, no exception. With the code before, every named
-sequence and every walk of the sessions fails; so do the rename's walks and all but one of its named
-sequences, with the messages told as they were. Three planted faults in the
-sessions' code and two in the rename's each turn their walks red. The
-journeys `sessions-last-answer-heard` and `rename-refusal-heard` hold the page's
-own part, and both fail on the page built from main. No screen reader was used:
-"heard" means written to the status region.
+sequence and every walk of the sessions fails; so do the rename's walks and all
+but one of its named sequences, with the messages told as they were. Three
+planted faults in the sessions' code and two in the rename's each turn their
+walks red. The journeys `sessions-last-answer-heard` and `rename-refusal-heard`
+hold the page's own part, and both fail on the page built from main. No screen
+reader was used: "heard" means written to the status region.
 Wish CORE-12.28 — retired — paid by this entry for the rename and "Finish
 renaming ... first"; its other refusals, a route or a point not moved or not
 added and the transport's "nothing to play", are now in wish CORE-08.5, which is

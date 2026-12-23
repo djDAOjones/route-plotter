@@ -12881,9 +12881,10 @@ const PROJECT = {
       // saved session…", then "Saved session restored"; "Keep for later", then "Saved session kept for later". Afresh:
       // Discard, then "Cancel", "Discard cancelled"; Discard, then "Discard", its busy line "Discarding the saved
       // session…", then "Saved session discarded". Afresh, a listing the browser refused: its words said, then "Look
-      // again" and "2 saved sessions were found."; then the same with both sessions gone from the browser meanwhile, "Look
-      // again" and "No saved sessions were found.", the offer gone and focus on "Open project". Each time the status region said exactly those, each once, in that
-      // order, and no other live region held a status's words; each busy line held its words.
+      // again" and "2 saved sessions were found."; then the same with both sessions gone from the browser meanwhile,
+      // "Look again" and "No saved sessions were found.", the offer gone and focus on "Open project". Each time the
+      // status region said exactly those, each once, in that order, and no other live region held a status's words;
+      // each busy line held its words.
       name: 'the-offer-says-each-answer-once',
       method: 'j-forms',
       rows: ['4.1.3'],
