@@ -9,7 +9,14 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 - [ ] src/exported/player.ts builds as one script with no React or Carbon inside; the page shell keeps v3's content security policy and embedding rules.
 - [ ] The player's accessibility is ported, its words matched to the glossary (UI-06.7); the export panel gains the HTML option.
 - [ ] A parity test shows the same frame in editor, video and player at the same instants (DEF-79, DEF-80); the player's on-screen sizing is tested (INTAKE.15).
-- [ ] It changes only these paths: src/exported/**, src/editor/App.tsx and src/editor/shell/session.ts (for wiring Export HTML in; both widened by name on 2026-12-23, stage 4's decision, CORE-10.A27), the runtime under src/player/ (not compose.ts's contract), src/adapters/html/**, src/editor/export/**, vite.config.mjs (the second entry's settings, its check, and Vitest's list of tests), tests/bundle/** and the project records. (Widened by name on 2026-12-22, CORE-10's stage 1 decision, the lead's choice, standing unless the owner objects; it named only the second entry's settings before.)
+- [ ] It changes only these paths: src/exported/**, src/editor/App.tsx and
+  src/editor/shell/session.ts (for wiring Export HTML in; both widened by name
+  on 2026-12-23, stage 4's decision, CORE-10.A27), the runtime under src/player/
+  (not compose.ts's contract), src/adapters/html/**, src/editor/export/**,
+  vite.config.mjs (the second entry's settings, its check, and Vitest's list of
+  tests), tests/bundle/** and the project records. (Widened by name on
+  2026-12-22, CORE-10's stage 1 decision, the lead's choice, standing unless the
+  owner objects; it named only the second entry's settings before.)
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
@@ -34,9 +41,7 @@ Next step: Stage 5, the exported page in a real browser, its access and its
 sizing: open the pages Export HTML makes in the gate's browser run. The dated
 notes for stage 5 below say what it is to cover. Stage 4 is on main.
 
-Open question: Owner: do CORE-10.A23 to A35 stand, as the decisions of
-2026-12-23 on stage 3's round 1 and on stage 4 record them? First CORE-10.A28,
-the sentence on sharing, whose exact words were to come with stage 4.
+Open question: None.
 
 ## Context and sources
 
@@ -111,7 +116,7 @@ the sentence on sharing, whose exact words were to come with stage 4.
   Chromium passes none to it.
 - 2026-12-23 — Stage 4 built (its decision): "HTML page" in the Export region,
   with the title, the list of languages, the sentence on sharing and "Export
-  HTML". CORE-10.A27 to A35 wait for the owner. For stage 5: `pageMade`
+  HTML". For stage 5: `pageMade`
   (`tests/a11y/project.mjs`) reads a page from the bytes the editor downloads,
   and the journey `export-html` shows how to get one, so the gate can open a
   real one; a page plays only with a player whose mark is its own (`PAGE_SHAPE`,
@@ -120,3 +125,10 @@ the sentence on sharing, whose exact words were to come with stage 4.
   next number. Not yet measured: how long a page with a 16 MB picture holds the
   editor still. An aria snapshot that names no `[disabled]` matches a control
   that is off, so ask for that apart.
+- 2026-12-23 — Codex round 1 on stage 4 mended (its decision): the title box
+  marks its text with the language chosen (WCAG 3.1.2). The owner has reviewed
+  CORE-10.A23 to A35, the sentence on sharing whole. Should CORE-08's "Text
+  labels" switch land, that sentence's "Left out" part is also to name labels
+  when the switch is off, as his card said (CORE-10.A28). For stage 5: the ids
+  of pictures chosen but not drawn stay in the page, and an opened project's are
+  kept as they are, so one can hold a name.

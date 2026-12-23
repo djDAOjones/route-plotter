@@ -107,7 +107,7 @@ describe('Export HTML, as it draws', () => {
     expect(marked()).toBe('en');
   });
 
-  it('“Route animation” is English whatever is chosen, as it is on the page; a blank title waits in the language', () => {
+  it('“Route animation” is English whatever is chosen, as on the page; a blank title waits in the language', () => {
     const exporter = exporterOf();
     for (const { tag } of PAGE_LANGUAGES) {
       exporter.choose(tag);

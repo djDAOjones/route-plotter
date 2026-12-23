@@ -25,6 +25,86 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-10 — Stage 4, Codex round 1: the title box's language
+**Decision:** The "Page title" box marks its own text with the language chosen
+for it, because Codex found that it stayed marked as English whatever was
+chosen, a WCAG 2.2 failure at AA; and the owner has reviewed CORE-10.A23 to A35.
+**Rationale:** Codex (round 1, on e2567d7: revise) named one blocker, in its
+words: "The editor leaves non-English page titles marked as English." "Assistive
+technology cannot determine the title's chosen language when the author reviews
+the field. This breaches WCAG 3.1.2, AA."
+Mended in `src/editor/export/ExportHtml.tsx`: the box's `<input>` has the
+language chosen as its own `lang`. "Another, or several" gives an empty one,
+which says that the language is not known, as the exported page does. The label
+and the help are the editor's English and carry none. It follows the choice at
+once, and is English again when another project is opened. One text is English
+whatever is chosen: "Route animation", which the page takes as its own words
+(CORE-10.A23), so the box and the file agree. The title is shown nowhere else in
+the editor and never spoken in its news: a file is named by its time.
+What is claimed on 3.1.2 is claimed for the title box and the exported page, not
+for the whole editor. The author's stop labels have no language of their own in
+the editor: in the points list, the outline, the box that renames one, the
+switches named "Line to" a stop, and the words said as a point moves. Most are
+names, which the criterion excuses; a label that is a sentence in another
+language is not, and there the editor falls short. That is so since CORE-12
+stage 1 and was not recorded; this stage shows no label in the editor, so it is
+no new failure, and it is not mended here. It is now in the coverage's
+"languages" and in wish CORE-10.14, with the smallest mend. The choice made here
+cannot simply be used there: it is the exported page's, starts as English, is
+not saved, and goes back at each Open, so for most projects it would say English
+of words nobody has said are English.
+Proved: two unit tests on the drawn markup, and the browser journey
+`export-html`, which reads the box, its label and its help in the page as each
+language is picked, the last choice, Welsh, then English. All were red before
+the mend. Four faults planted one at a time: no `lang`; the `lang` on a wrapper,
+so that the label and the help took it; and the last choice leaving the
+attribute out, each red in Node and in that journey; and "Route animation"
+marked as chosen, red in Node alone. Claude's reviewer of the mend found it
+holds, and tried 459 pairs of title and choice against `buildPage`: the box and
+the file differ only when the title has nothing to see in it. Tried by nobody: a
+real screen reader changing its voice, Firefox and Safari.
+Codex's ten limits. Two mended: lines over the limit that this branch added, but
+for wishes (each one line), the archive index (a tool's) and the coverage's
+evidence (one string each); and a false claim, that the ids of pictures chosen
+but not drawn "are random and name no file". The editor makes each at random,
+but keeps an opened project's as they are, so such an id can hold a name. It is
+corrected in the entry below; the same words in "Stage 3: the builder of the
+exported page" are superseded by these, and nothing else there is. One is
+answered by the owner, below: the sentence on sharing names neither those ids
+nor the size of a background that does not show, and he accepted it whole. The
+other seven are in wishes CORE-10.11 and CORE-10.13; one of them showed the
+entry below to claim Carbon's tokens where lengths are written, now put right.
+The owner's answers, by card in the chat "Questions walkthrough 5" on 23 Dec
+2026, word for word. By about 21:40 UTC: to CORE-10.A24, "Yes, leave it out
+there (Recommended)" (not chosen: "Keep the title in"); to A26, "Accept as built
+(Recommended)" (not chosen: "Use v3's short names"); to A23, A25 and A16's true
+limit, "Accept all three (Recommended)" (not chosen: "Check pictures fully"). By
+about 21:47 UTC: to A28, the sentence on sharing, given in full, "Yes, use these
+words (Recommended)" (not chosen: "Make it shorter"); the option said: "A
+reviewer checked each part against real exported files and found it all true. If
+the Text labels switch goes in, the "Left out" part will also mention labels
+when that switch is off."; to A29, "Accept for now (Recommended)" (not chosen:
+"Add right-to-left soon"); to A27 and A30 to A35, "Accept all nine
+(Recommended)" (not chosen: "Name file from the title"), nine with PUB-01.A1 and
+A2, which another branch records. Wish CORE-10.12 asked for these answers and is
+closed by them.
+No module or export is new, so the abstraction plan's questions do not arise.
+Standards applied, each digest by its rule:
+- WCAG 2.2: 3.1.2, Language of Parts (AA), from the criterion itself, as the
+  digest does not list it, for the title box alone: the editor's stop labels
+  fall short of it, as said above.
+- The app opinion: Level (an AA failure blocks, so it is mended).
+- House conventions: Code style, Minimal change, Documentation (the tie to WCAG)
+  and Testing (what stays unproved is named).
+- Carbon: "Component first": its text input, which passes `lang` to its box.
+- Nielsen, JSDoc and Node: nothing they rule on changed.
+
+**Supersedes:** 2026-12-23 — CORE-10 — Stage 3: the builder of the exported page
+**Reviewed:** CORE-10.A23, CORE-10.A24, CORE-10.A25, CORE-10.A26, CORE-10.A27,
+CORE-10.A28, CORE-10.A29, CORE-10.A30, CORE-10.A31, CORE-10.A32, CORE-10.A33,
+CORE-10.A34, CORE-10.A35
+**Deferred:** CORE-10
+
 ## 2026-12-23 — CORE-10 — Stage 4: Export HTML in the editor
 **Decision:** The editor's Export region gains "HTML page": a title, the
 language of the title and labels, a sentence on what a shared file holds, and
@@ -48,12 +128,12 @@ language, "Ask, in stage 4 (Recommended)"; and, of what stays in the file,
 "Accept, and tell author (Recommended)".
 What a shared page holds that the sentence does not name, and an author might
 not expect: the width and height of a background that Show image leaves out, and
-the ids of pictures chosen but not drawn, which are random and name no file. It
-also holds the scene's other settings: colours, sizes, and the video's width,
-height and frame rate. The sentence at first said that picture file names are
-left out. The project holds none, but a picture's own stored details can (a
-review put one in and read it back from the page), so that clause is gone
-(CORE-10.A28).
+the ids of pictures chosen but not drawn. The editor makes each id at random,
+but keeps an opened project's as they are, so one can hold a name. The page also
+holds the scene's other settings: colours, sizes, and the video's width, height
+and frame rate. The sentence at first said that picture file names are left out.
+A picture's own stored details can hold one (a review put one in and read it
+back from the page), so that clause is gone (CORE-10.A28).
 Two reviews of the first half, Claude's, changing nothing. Logic (three
 blockers), each mended:
 - An editor the browser had kept could take a newer player and say "complete"
@@ -193,11 +273,13 @@ Standards applied, each digest in `project/digests/` by its rule:
 - WCAG 2.2, by its digest: 1.4.6, 1.4.8, 2.1.3, 2.4.10, 2.4.12, 2.4.13, 2.5.5,
   2.5.8, 3.2.5, 3.3.1, 3.3.3 and 3.3.5. From WCAG 2.2 itself, as the digest does
   not list them: 1.3.1, 1.3.2, 1.3.5, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.12,
-  2.1.1, 2.4.3, 2.4.6, 3.1.2, 3.2.2, 3.3.2, 4.1.2 and 4.1.3. No exception is
-  taken.
+  2.1.1, 2.4.3, 2.4.6, 3.1.2, 3.2.2, 3.3.2, 4.1.2 and 4.1.3, each for what this
+  stage builds; 3.1.2 for the title box and the exported page alone, not for the
+  editor's stop labels (the entry above). No exception is taken.
 - Carbon: "Component first": its text input, select, button and inline
-  notification. "Spacing" and "Tokens, not literals": its steps and tokens, but
-  for the select's padding, where 28 px leaves room for the arrow at 320 px.
+  notification. "Spacing": its steps, but for the select's padding, where 28 px
+  leaves room for the arrow at 320 px. "Tokens, not literals": met by the gap
+  alone; the other spaces are written as lengths (wish CORE-10.13).
   "Type": its own.
 - Nielsen: 1, a wait, an end and a refusal are each shown and said; 2 and 4,
   Export video's words and ways; 5, what cannot play is refused before a file is
@@ -2969,25 +3051,3 @@ stylesheet and its token, not on the colours drawn — undo: a browser step
 measuring the drawn edge
 **Supersedes:** none
 **Deferred:** CORE-19, CORE-12
-
-## 2026-12-17 — CORE-12 — The owner accepts two differences from v3's reordering
-**Decision:** CORE-12.A96 and A97 stand, reviewed by the owner: D324 keeps
-DEF-54, DEF-55 and DEF-73 but not v3's meaning, and no longer claims it.
-**Rationale:** The review of #266, finding 3, found two differences from v3
-that D324 and CORE-12.A93 did not name; the lead asked by card in its chat,
-answered by 01:29 UTC 17 Dec 2026 (the lane's
-`JOE-ANSWERS-2026-12-16-stage-7.md`), and the owner chose, word for word,
-"Accept both (Recommended)". The claim is taken out of `order.ts`'s header and
-of D324's Rationale.
-**Assumption:** CORE-12.A96 — a bend is a place of its own: on Stop A, Bend,
-Bend, Stop B, "Move point up" on B gives A, Bend, B, Bend, so B takes three
-presses to pass A; v3 moved a stop with the bends after it
-(`v3/src/app/wiringControllers.js:33`) — undo: move a stop with the bends
-after it
-**Assumption:** CORE-12.A97 — a line's colour, width, dash, shape and speed
-stay with the place on the run, so they do not move with the point; v3 kept
-them on the stop (`v3/src/models/Waypoint.js`) — undo: carry the look and
-speed with the point
-**Reviewed:** CORE-12.A96, CORE-12.A97
-**Supersedes:** none
-**Deferred:** CORE-12

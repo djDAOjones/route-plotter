@@ -1194,3 +1194,25 @@ CORE-09.10. Digest rule applied: house conventions, 80 characters for
 Markdown, to this entry.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-17 — CORE-12 — The owner accepts two differences from v3's reordering
+**Decision:** CORE-12.A96 and A97 stand, reviewed by the owner: D324 keeps
+DEF-54, DEF-55 and DEF-73 but not v3's meaning, and no longer claims it.
+**Rationale:** The review of #266, finding 3, found two differences from v3
+that D324 and CORE-12.A93 did not name; the lead asked by card in its chat,
+answered by 01:29 UTC 17 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-16-stage-7.md`), and the owner chose, word for word,
+"Accept both (Recommended)". The claim is taken out of `order.ts`'s header and
+of D324's Rationale.
+**Assumption:** CORE-12.A96 — a bend is a place of its own: on Stop A, Bend,
+Bend, Stop B, "Move point up" on B gives A, Bend, B, Bend, so B takes three
+presses to pass A; v3 moved a stop with the bends after it
+(`v3/src/app/wiringControllers.js:33`) — undo: move a stop with the bends
+after it
+**Assumption:** CORE-12.A97 — a line's colour, width, dash, shape and speed
+stay with the place on the run, so they do not move with the point; v3 kept
+them on the stop (`v3/src/models/Waypoint.js`) — undo: carry the look and
+speed with the point
+**Reviewed:** CORE-12.A96, CORE-12.A97
+**Supersedes:** none
+**Deferred:** CORE-12
