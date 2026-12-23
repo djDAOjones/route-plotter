@@ -1,6 +1,8 @@
 // CORE-10 stage 4: the exported player's built script, as text, for the page that Export HTML makes. `npm run build`
 // writes it beside the editor (dist/player/player.js); it is asked for once the editor starts, so an export can be made
 // later with no connection. No page here: the loader is handed in (playerFile.ts is the browser's), so Node proves it.
+// `keepPlayer` has one consumer, the session, and `playerIn` one, that loader: they stand on a trust boundary, a text
+// from outside going into a page others open.
 //
 // Its claim:
 // 1. `keepPlayer(load)` asks for the player at once, and however many ask while it is on its way there is one load.

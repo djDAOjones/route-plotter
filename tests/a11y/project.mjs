@@ -4264,8 +4264,11 @@ const playerNotHeld = async (held) => {
   return kept === 1 && limits === 1 ? null
     : `the player was not held: ${kept} request(s) kept and ${limits} limit(s) held, not one of each`;
 };
+// The line under "Export HTML" reads `words`, and stands alone: the section has two lines in all, the sentence on
+// sharing and this one, so an old line left beside the last is seen.
 const htmlOutcomeIs = (page, words, ms = 8000) =>
-  page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w, [HTML_OUTCOME, words],
+  page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w
+    && document.querySelectorAll('.export-html .export-video__line').length === 2, [HTML_OUTCOME, words],
   { timeout: ms }).then(() => true, () => false);
 // A language picked by the keyboard, by its first letter, which a closed select takes itself on every system: focus is
 // taken off the list first and given back, as pickFormat does.
@@ -12439,7 +12442,9 @@ const PROJECT = {
           wrong.push(`the shell showed ${lists.length} list heading(s) and ${panel.length} panel heading(s), not at `
             + `least one and four`);
         else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
-        record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ') : `the scene panel's three section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, line height, top margin)`);
+        record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ')
+          : `the scene panel's four section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, `
+          + `line height, top margin)`);
       },
     },
     {
@@ -12743,8 +12748,8 @@ const PROJECT = {
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         const fields = PANEL.filter((s) => s.kind === 'field');
         // CORE-10 stage 4: Export HTML's title box is no part of this: it takes any text and refuses none.
-        const typing = await page.locator('.panel__section:not(.export-html) '
-          + 'input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])'
+          + ':not(#export-html-title)').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey measures, ${JSON.stringify(fields.map((s) => s.id))}`);
         // The error's words with colours forced, in a light and then a dark system scheme, the page's media put back
         // after (as forcedInk does): whether they are shown, what they read, their ink, and the system's text colour
@@ -12887,8 +12892,8 @@ const PROJECT = {
         for (const s of fields) if (LONG.values[s.id] === TYPED || OTHER.values[s.id] === TYPED || LONG.values[s.id] === OTHER.values[s.id]) throw new Error(`"${s.label}" must hold a different value in each project, neither of them ${TYPED}`);
         if (!(await choose(page, LONG.file)) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
         // CORE-10 stage 4: Export HTML's title box is no part of this: it takes any text and refuses none.
-        const typing = await page.locator('.panel__section:not(.export-html) '
-          + 'input:not([type=range]):not([type=hidden]):not([hidden])').evaluateAll((all) => all.map((e) => e.id));
+        const typing = await page.locator('.panel__section input:not([type=range]):not([type=hidden]):not([hidden])'
+          + ':not(#export-html-title)').evaluateAll((all) => all.map((e) => e.id));
         if (JSON.stringify(typing) !== JSON.stringify(fields.map((s) => s.id))) wrong.push(`the panel's sections held the typing fields ${JSON.stringify(typing)}, not the three this journey walks, ${JSON.stringify(fields.map((s) => s.id))}`);
         const heard = await hear(page);
         const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || 'nothing');

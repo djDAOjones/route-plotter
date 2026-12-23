@@ -1,5 +1,6 @@
 // CORE-10 stage 4: Export HTML's controls, a section of their own after Export video in the frame's Export region,
-// drawn from the session's one exporter (htmlExporterLogic.ts) and from nothing else.
+// drawn from the session's one exporter (htmlExporterLogic.ts) and from nothing else. Its one consumer is App.tsx: it
+// stands on cohesion, the section's markup kept apart from its rule.
 //
 // Its claim (what the markup and the exporter's tests show; what a press, a key and focus really do is the page's to
 // prove):
