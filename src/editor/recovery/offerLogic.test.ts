@@ -587,7 +587,7 @@ describe('the recovery offer: Keep for later and Discard (points 7 to 11)', () =
     expect(offer.read().asking).toBe('b');
     await offer.answerDiscard(false);
     expect(offer.read().asking).toBeNull();
-    expect(said.at(-1)).toEqual({ message: OFFER_WORDS.discardCancelled, priority: undefined, essential: false });
+    expect(said.at(-1)).toEqual(told(OFFER_WORDS.discardCancelled));
     expect(await database.keys(STORES.sessions)).toEqual(['a', 'b']);
     offer.askDiscard('b');
     const discarding = offer.answerDiscard(true);

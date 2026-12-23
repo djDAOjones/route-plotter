@@ -43,11 +43,17 @@
 //    stays names itself. The first listing names none: the offer never takes focus when the page opens.
 // 10. Each listener is called in its own `try`, as the opener's are; a throw from `announce` or `take` is caught.
 // 11. Everything said is said through `announce`, must-hear (what recovery did or could not do: announce.ts), failures
-//    assertive; "Discard cancelled" alone is routine, as "Open cancelled" is.
+//    assertive. The last heard of the saved sessions must never be at odds with what the last answer did (WCAG 4.1.3),
+//    so each result is told by the rule of the kit's `createTeller` (announce.ts), keyed by its own words: the same
+//    words still waiting, or still showing, are taken back first, so it is heard after all that came before it and
+//    never merges into an older copy. Each is of a session of its own, so an older one stays true and is heard in its
+//    place, but where it would be heard late: a failure, which goes ahead of the polite ones waiting, a Restore or
+//    Discard under way, whose busy line is read at once (Offer.tsx, point 6), and "Look again" take back every older
+//    one still waiting. offerHeard.test.ts walks them.
 import type { Project } from '../../adapters/io/format';
 import { RECOVERY_WORDS, type Recovery } from '../../adapters/storage/recovery';
 import type { Transport } from '../../player/transport/transport';
-import type { Announce } from '../kit/announce';
+import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import { WORDS } from '../shell/settings';
 import type { Store } from '../store/store';
 import type { Autosave, Timer } from './autosave';
@@ -157,6 +163,8 @@ interface OfferOptions<Handle> {
   /** The tab's own session's id: the one autosave started with. */
   readonly id: string;
   readonly announce: Announce;
+  /** The queue's withdrawal of what still waits under a key (point 11); without it, nothing is withdrawn. */
+  readonly withdraw?: Withdraw;
   readonly timer: Timer<Handle>;
 }
 
@@ -202,7 +210,7 @@ export function takeInto({ store, player }: {
  * The recovery offer over the tab's recovery and autosave: it lists, restores, keeps and discards, and never rejects.
  */
 export function createOffer<Handle>({
-  recovery, store, autosave, take, id, announce, timer,
+  recovery, store, autosave, take, id, announce, withdraw, timer,
 }: OfferOptions<Handle>): Offer {
   let state = REST;
   /** The session the tab writes: its own until a restore, then the one restored. */
@@ -225,12 +233,21 @@ export function createOffer<Handle>({
     }
   };
 
+  // Point 11. The kit's teller drops a throw from the queue (point 10).
+  const { say: speak, takeBack, tell } = createTeller(announce, withdraw);
+  /** The words told since older ones were last taken back: each is the key it was told under. */
+  const told = new Set<string>();
+  /** Takes back every older result still waiting. */
+  const outdate = (): void => {
+    for (const words of told) takeBack(words);
+    told.clear();
+  };
   const say = (message: string, failure = false): void => {
-    try {
-      announce(message, failure ? 'assertive' : 'polite', { essential: true });
-    } catch {
-      // dropped (point 10)
-    }
+    if (failure) outdate();
+    takeBack(message, true);
+    told.add(message);
+    if (failure) speak(message, 'assertive', { essential: true, key: message });
+    else tell(message);
   };
 
   const idle = () => !listing && state.busy === null && state.asking === null;
@@ -305,6 +322,7 @@ export function createOffer<Handle>({
     look: async () => {
       if (!idle()) return;
       listing = true;
+      outdate();
       const again = state.failed !== null;
       const said = timer.set(() => {
         hold({ looking: true });
@@ -351,6 +369,7 @@ export function createOffer<Handle>({
         say(OFFER_WORDS.held, true);
         return;
       }
+      outdate();
       hold({ busy: Object.freeze({ id: session, doing: 'restoring' }) });
       let gesture = begun.gesture;
       const held: Held = {
@@ -389,13 +408,10 @@ export function createOffer<Handle>({
       if (session === null) return;
       if (!discard) {
         hold({ asking: null });
-        try {
-          announce(OFFER_WORDS.discardCancelled);
-        } catch {
-          // dropped (point 10)
-        }
+        say(OFFER_WORDS.discardCancelled);
         return;
       }
+      outdate();
       hold({ asking: null, busy: Object.freeze({ id: session, doing: 'discarding' }) });
       let answer: Awaited<ReturnType<Recovery['discard']>>;
       try {

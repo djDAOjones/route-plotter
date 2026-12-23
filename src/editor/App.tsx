@@ -142,6 +142,7 @@ const recoveryOfPage = () =>
       id: crypto.randomUUID(),
       take: takeInto({ store: pageSession().store, player: seekThrough(pageSession().transport) }),
       announce: pageSession().announce,
+      withdraw: pageSession().withdraw,
       now: () => Date.now(),
       timer: TIMER,
     }),

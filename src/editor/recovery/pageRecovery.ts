@@ -25,7 +25,7 @@
 import type { Recovery } from '../../adapters/storage/recovery';
 import type { Project } from '../../adapters/io/format';
 import type { Transport } from '../../player/transport/transport';
-import type { Announce } from '../kit/announce';
+import type { Announce, Withdraw } from '../kit/announce';
 import type { Store } from '../store/store';
 import type { EditorTransport } from '../transport/transport';
 import { startAutosave, type Autosave, type Timer } from './autosave';
@@ -49,6 +49,8 @@ interface PageRecoveryOptions<Handle> {
   readonly take: (project: Project) => { readonly ok: boolean };
   /** The page's one live region queue. */
   readonly announce: Announce;
+  /** That queue's withdrawal of what still waits, for the offer's results (offerLogic.ts point 11). */
+  readonly withdraw?: Withdraw;
   readonly now: () => number;
   /** The timer autosave and the offer both run on. */
   readonly timer: Timer<Handle>;
@@ -56,10 +58,10 @@ interface PageRecoveryOptions<Handle> {
 
 /** Starts autosave, makes the offer, starts saying autosave's problems, and looks for saved sessions (points 1, 2). */
 export function startPageRecovery<Handle>({
-  store, recovery, id, take, announce, now, timer,
+  store, recovery, id, take, announce, withdraw, now, timer,
 }: PageRecoveryOptions<Handle>): PageRecovery {
   const autosave = startAutosave({ store, recovery, id, now, timer });
-  const offer = createOffer({ recovery, store, autosave, take, id, announce, timer });
+  const offer = createOffer({ recovery, store, autosave, take, id, announce, withdraw, timer });
   // Its stop is not kept: the saying lives as long as the page (point 3).
   sayAutosaveProblems({ autosave, announce });
   void offer.look();

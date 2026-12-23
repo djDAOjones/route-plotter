@@ -50,7 +50,7 @@ import { stepWords } from '../canvas/words';
 import { runExport } from '../export/exportJob';
 import { createExporter, type Exporter } from '../export/exporterLogic';
 import { download as downloadVideo, pageExportParts } from '../export/pageParts';
-import { createAnnouncementQueue, type Announce, type Priority } from '../kit/announce';
+import { createAnnouncementQueue, type Announce, type Priority, type Withdraw } from '../kit/announce';
 import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
 import { createEditorTransport, hasSomethingToPlay, WORDS, type EditorTransport } from '../transport/transport';
@@ -86,6 +86,8 @@ export interface PageSession {
   readonly preview: { readonly inputs: FrameInputs; readonly drawer: Drawer };
   /** The page's one status area's writer, for a line no step says: select all's (D268). */
   readonly announce: Announce;
+  /** That writer's withdrawal of what still waits, for the features' own results (kit/announce.ts, `createTeller`). */
+  readonly withdraw: Withdraw;
   /** Export video's exporter: one export at a time, of the store's scene (CORE-08 stage 3). */
   readonly exporter: Exporter;
 }
@@ -185,7 +187,7 @@ function make(): PageSession {
   });
   const singleKeys = holdForVisit(true);
   return Object.freeze({
-    store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce, exporter,
+    store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce, withdraw, exporter,
   });
 }
 
