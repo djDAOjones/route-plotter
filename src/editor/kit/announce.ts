@@ -46,8 +46,8 @@
 //   teller (`createTeller`, below), so the last heard of the feature is never at odds with what it last did (WCAG
 //   4.1.3): essential, so nothing pushes it out, and after what still waits under its key is taken back, so it joins
 //   the end of the queue and never merges into an older copy, ahead of what came between. A feature whose newer
-//   result makes the older ones untrue tells them all under one key (Save); one whose news is a story in order keys
-//   each by its words (Export video). Whatever only echoes an edit or a press stays routine.
+//   result makes the older ones untrue takes back all its own, under whichever key (Save has two); one whose news is a
+//   story in order keys each by its words (Export video). Whatever only echoes an edit or a press stays routine.
 // - A blank or whitespace-only message has nothing to read and is ignored. Text is written as text, never parsed as
 //   markup.
 

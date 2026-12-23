@@ -173,32 +173,51 @@ describe('CORE-07 stage 2: Save project', () => {
     ]);
   });
 
-  it('points 6, 10: one key for every result, what waits under it taken back first, by a refusal too', async () => {
+  it('points 6, 10: two keys; a result takes back what waits, a refusal or a new save what shows', async () => {
     const calls: string[] = [];
-    const keys = new Set<unknown>();
     const store = changedStore();
+    const keys = new Map<unknown, string>();
+    /** A key by the words first told under it. */
+    const named = (key: unknown) => keys.get(key) ?? 'no key';
     let refused = false;
+    const hand = byHand();
     const saver = createSaver({
       store,
       decode,
       now: ticking(),
       announce: (words, _priority, options) => {
-        calls.push(words);
-        keys.add(options?.key);
+        if (!keys.has(options?.key)) keys.set(options?.key, words === SAVE_WORDS.stopped ? 'the stop' : 'the result');
+        calls.push(`${words}, as ${named(options?.key)}`);
       },
-      withdraw: (key, shown) => {
-        calls.push(shown ? 'taken back, the one showing too' : 'taken back');
-        keys.add(key);
-      },
+      withdraw: (key, shown) => calls.push(`${named(key)} taken back${shown ? ', showing too' : ''}`),
       download: () => { if (refused) throw new Error('blocked'); },
+      saveProject: hand.stand,
     });
+    const settled = async (stopped: boolean) => {
+      calls.length = 0;
+      const saving = saver.save();
+      expect(calls).toEqual(['the stop taken back, showing too']);
+      if (stopped) saver.stopped();
+      calls.length = 0;
+      hand.settle();
+      await saving;
+      return [...calls];
+    };
     saver.stopped();
-    await saver.save();
-    refused = true;
-    await saver.save();
-    expect(calls).toEqual(['taken back', SAVE_WORDS.stopped, 'taken back', SAVE_WORDS.saved, 'taken back, the one showing too']);
-    expect(keys.size).toBe(1);
+    await settled(false);
+    expect(keys.size).toBe(2);
     expect(keys.has(undefined)).toBe(false);
+
+    calls.length = 0;
+    saver.stopped();
+    expect(calls).toEqual(['the result taken back', 'the stop taken back', `${SAVE_WORDS.stopped}, as the stop`]);
+    expect(await settled(false)).toEqual([
+      'the stop taken back', 'the result taken back', `${SAVE_WORDS.saved}, as the result`,
+    ]);
+    refused = true;
+    expect(await settled(false)).toEqual(['the result taken back, showing too', 'the stop taken back, showing too']);
+    // The stop is the later press, so the older save's refusal leaves its words.
+    expect(await settled(true)).toEqual(['the result taken back, showing too']);
   });
 
   it('point 10: a stop marks and downloads nothing, and leaves a refusal held as it is', async () => {

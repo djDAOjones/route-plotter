@@ -25,6 +25,48 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
+**Decision:** Save's stop is told under a key of its own, so a refused save
+always clears Save's older result from the status region and leaves only a later
+stop's words, and a new save clears those, because in three sequences within 2 s
+"Could not save the project" was still the last heard though a save had worked
+since (WCAG 4.1.3, an AA failure, which blocks).
+**Rationale:** The review of the entry below found the first: saved; a save under
+way stopped, then failed; saved again. With one key for all of Save's results a
+refusal cleared all or nothing, and after a stop it cleared nothing, so "Project
+saved" from before the stop stayed and the last save merged into it, unsaid. The
+reviewer's fix, two keys, mends it: each result still takes back all that waits
+of either (`result`, `stopped` and `refuse` in `saveLogic.ts`). The completed
+walk then found two more of the kind, a stop merging into a stop from before the
+alert: stopped, the older save failed, then saved and stopped again; and the
+same, the last stop pressed while the new save was being made, which then
+worked. So `save` takes the stop's words back, and clears them if they show:
+they are an older press's. A stop, a new save and a stop within 2 s are now two
+stops heard, with "Saving project..." between. When a save runs or stops, the
+file, focus, the rename tried again, the menu's chord and the button are as they
+were.
+Three reviews in turn had each found a sequence `saveAndExportHeard.test.ts` did
+not walk, so its Save steps are now complete: made, made with newer changes,
+cancelled, failed (its alert heard at once), stopped, and stopped while an older
+save is being made, which then ends in each of those ways, by itself or joined
+by a new press. Its walks: beside an export, every four of the main steps
+(203,472 walks), and every five of those with every four of all (154,944); Save
+alone, up to four results with every pause after each (341,208); 40,000 longer
+ones of five to twelve steps, drawn with a fixed seed; and every state Save and
+the queue can reach (30,031, by 345,826 runs), so sequences of any length at any
+pace, beside two routine messages and one essential one of another feature's.
+The stand-in region no longer counts the same words written over themselves as
+heard again. No fault; the code before fails the three sequences by name.
+One case is counted, not a fault: stopped, the older save failed, stopped again
+within 2 s of the first stop's words, no save asked for between. They still
+show, so they are not written again and the alert is last; both say, truly, that
+the project is not saved. Clearing them there too was tried and dropped: where
+they were written after the alert, they were then read twice running.
+Digest rules applied: the app opinion's Level ("an AA failure blocks");
+Nielsen 1; house conventions.
+**Supersedes:** 2026-12-22 — CORE-08 — Stage 3: a save that works straight after one that failed is heard
+**Deferred:** none
+
 ## 2026-12-22 — CORE-08 — Stage 3: a save that works straight after one that failed is heard
 **Decision:** A refused save now also clears Save's older result from the status
 region while that is still showing, so the same result straight after it is said
@@ -37,9 +79,11 @@ not write words over themselves, so "Project saved" merged into the copy still
 showing from before the refusal. The older result is out of date once the
 refusal's alert speaks, so `withdraw` takes a second argument that also clears
 the message showing if it is under the key, its 2 s going on, and `refuse` in
-`saveLogic.ts` alone uses it. The one case left as it was: a refusal that comes
-from an older save after a stop leaves the stop's words alone, since they are
-the later press's and must be read. The exception is gone from
+`saveLogic.ts` alone uses it. A refusal that comes from an older save after a
+stop leaves the stop's words alone, since they are the later press's and must be
+read; as built here it then also left an older result showing, which was the
+same fault again, not walked here, and is mended by the entry above. The
+exception is gone from
 `saveAndExportHeard.test.ts`, which now asserts the rule bare: 341,352 cases, no
 fault, the bounds unchanged (119 faults before the mend, and the case by name).
 The export's own walk is unchanged and green. The fix is the reviewer's. This
@@ -107,7 +151,8 @@ has "Export video" ask `enterDraft` first, as `askToSave` does
 **Assumption:** CORE-08.A26 — a save stopped while an older save is still being
 made is the last said: the older one still makes its file and marks it, but its
 "Project saved" is not said, since the last press saved nothing — undo: drop
-`stoppedSince` from `saveLogic.ts`, and "Project saved" follows the stop
+`stoppedSince` from `saveLogic.ts`, and "Project saved" follows the stop, or
+takes its place if the stop still waits to be heard
 **Supersedes:** none
 **Deferred:** none
 

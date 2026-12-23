@@ -263,7 +263,7 @@ drawn and encoded at 1920 by 1080.
   | "Project file saved; newer changes remain unsaved." | the same |
   | "Save cancelled" | the same |
   | "Project not saved. Correct the value ..." | the same |
-  | "Could not save the project" and why | its alert, as before; takes them back, the one showing too |
+  | "Could not save the project" and why | its alert, as before; takes them back, the one showing too, but for the words of a stop pressed after that save |
 
   `saveAndExportHeard.test.ts` walks the two together, and the journey
   save-heard-past-an-export holds the page's. What other features tell through
@@ -273,3 +273,9 @@ drawn and encoded at 1920 by 1080.
   said. Mended (the decision "a save that works straight after one that failed
   is heard"), and the walk has no exception left. The two defects on main the
   reviews named are in wish CORE-08.5, for the owner to order.
+- 2026-12-23 — The review of that mend: one blocker, the same fault by a rarer
+  way, a stop and then the older save's failure between the two good saves.
+  Mended by giving the stop its own key. The walk now takes Save's every step
+  from every state it can reach; it found two more, a stop merging into one from
+  before the alert, mended by a new save clearing the stop's words (the decision
+  "a stop has its own key, and a new save clears it").

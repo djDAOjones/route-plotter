@@ -26,10 +26,13 @@
 //    project, which v3 left unsaid: a press of Save is never met with silence). A throw from `announce` is dropped.
 //    The last heard of Save must never be at odds with what the last press of it did (WCAG 4.1.3). So each result
 //    said, these two, "Save cancelled" (point 9) and the stop (point 10), is told by the kit's `tell` (announce.ts,
-//    `createTeller`) under one key: essential, so no message after it pushes it out unheard, and every older result
-//    still waiting taken back, so a stop never merges into an older one ahead of "Project saved". A refusal, heard at
-//    once by its alert, takes them back too, and clears the one showing, so the same result straight after it is
-//    heard again and the alert is not the last word. saveAndExportHeard.test.ts walks them beside an export's.
+//    `createTeller`): essential, so no message after it pushes it out unheard, and every older result still waiting
+//    taken back, so a stop never merges into an older one ahead of "Project saved". A refusal, heard at once by its
+//    alert, takes them back too, and clears the one showing, so the same result straight after it is heard again and
+//    the alert is not the last word. The stop has a key of its own, since a refusal of an older save than the press
+//    stopped must leave the stop's words and still clear what a save before them came to. A new save asked for takes
+//    the stop's words back, and clears them if they show: they are of an older press, and a stop after this save would
+//    merge into them, ahead of a refusal heard since. saveAndExportHeard.test.ts walks them beside an export's.
 // 7. Whether a save is under way is held (`read().saving`, with a telling when it changes), from the ask until it
 //    settles. The state is a frozen object, the same until a field changes; each listener is called in its own `try`.
 // 8. The saver keeps no bytes and no project between saves: only the refusal of point 3.
@@ -164,8 +167,10 @@ export interface SaverOptions {
 
 const AT_REST: SaverState = Object.freeze({ saving: false, refusal: null });
 
-/** The key every result of a save is told under, so the latest alone waits to be heard (point 6). */
+/** The key all that a save came to is told under; the latest of it and of `STOP` alone waits to be heard (point 6). */
 const RESULT = Symbol('what a save came to');
+/** The key a stop is told under: its own, so a refusal can leave it and still clear what a save came to (point 6). */
+const STOP = Symbol('a save stopped');
 
 /** The page's one saver (the claim's points 1 to 10). */
 export function createSaver(options: SaverOptions): Saver {
@@ -190,11 +195,14 @@ export function createSaver(options: SaverOptions): Saver {
 
   /** Tells what the save being made came to, unless a later press was stopped (points 6 and 10). */
   const result = (words: string) => {
-    if (!stoppedSince) tell(words, RESULT);
+    if (stoppedSince) return;
+    takeBack(STOP);
+    tell(words, RESULT);
   };
 
   const refuse = (refusal: Refusal): SaveResult => {
-    if (!stoppedSince) takeBack(RESULT, true);
+    takeBack(RESULT, true);
+    if (!stoppedSince) takeBack(STOP, true);
     write({ saving: false, refusal });
     return { kind: 'refused', refusal };
   };
@@ -208,6 +216,7 @@ export function createSaver(options: SaverOptions): Saver {
     async save() {
       stoppedSince = false;
       if (state.saving) return { kind: 'busy' };
+      takeBack(STOP, true);
       const { project } = store.getState();
       const name = saveName(now());
       let asking: Promise<Place> | null = null;
@@ -258,7 +267,8 @@ export function createSaver(options: SaverOptions): Saver {
     },
     stopped() {
       stoppedSince = state.saving;
-      tell(SAVE_WORDS.stopped, RESULT);
+      takeBack(RESULT);
+      tell(SAVE_WORDS.stopped, STOP);
     },
     dismiss() {
       if (!state.saving && state.refusal !== null) write(AT_REST);
