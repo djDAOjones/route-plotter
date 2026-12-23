@@ -1,4 +1,5 @@
-// CORE-08 stage 3: Export video's rule (exporterLogic.ts, points 1 to 11), on a stand-in job the test drives by hand
+// CORE-08 stage 3: Export video's rule (exporterLogic.ts, points 1 to 11; 13 is
+// ../shell/exportDraft.test.ts's), on a stand-in job the test drives by hand
 // (its progress, its rounding, its reports and its answer), a queue that records, and a download that records. Point 11
 // is walked whole in exporterHeard.test.ts; the faults it closed are here one by one, on the real queue.
 import { describe, expect, it, vi } from 'vitest';
@@ -35,6 +36,7 @@ function exporterOf(more: Partial<ExporterOptions> = {}) {
     announce: (words, priority, options) => said.push({ words, priority, key: options?.key }),
     withdraw: (key) => withdrawn.push(key),
     canPlay: () => true,
+    enterDraft: () => true,
     run: job.run,
     download: (bytes, mimeType, name) => downloads.push({ bytes, mimeType, name }),
     now: () => AT,
@@ -150,8 +152,9 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
 
     job.last().end(done('video/webm'));
     await started;
-    // What still waits of it is withdrawn before the end is said; the start and the end each take back their own words.
-    expect(withdrawn).toEqual([said[0]?.key, progress[0]?.key, said.at(-1)?.key]);
+    // What still waits of it is withdrawn before the end is said; the start and the end each take back their own words,
+    // and the start, before them, an older stop's (point 13).
+    expect(withdrawn).toEqual([expect.any(Symbol), said[0]?.key, progress[0]?.key, said.at(-1)?.key]);
     expect(said.at(-1)?.words).toMatch(/^Video export complete: /);
   });
 

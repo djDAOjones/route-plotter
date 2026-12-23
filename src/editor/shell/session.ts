@@ -37,10 +37,11 @@
 //   "Redo") through it, a silent step's null left out before the queue. The session hands `announce` on, so select
 //   all's line goes the same way (keydown.ts). The point's menu says nothing yet (D268: its own chat names its words).
 // - CORE-08 stage 3: the exporter (src/editor/export/exporterLogic.ts), made once beside the opener: on the session's
-//   own store, the queue's `announce` and `withdraw`, the same `canPlay` as Play's (one rule), the export job on the
-//   page's parts (src/editor/export/pageParts.ts), the video's own download and the clock. That download is imported
-//   as `downloadVideo`, apart from Save's `download` (./download.ts), which takes other arguments and always makes a
-//   zip: handed the video it would still typecheck, and save it under the wrong name. A frame's reports go to the page's
+//   own store, the queue's `announce` and `withdraw`, the same `canPlay` as Play's (one rule), the kit's `enterDraft`
+//   as Save's (so a refused text stops an export as it does a save), the export job on the page's parts
+//   (src/editor/export/pageParts.ts), the video's own download and the clock. That download is imported as
+//   `downloadVideo`, apart from Save's `download` (./download.ts), which takes other arguments and always makes a zip:
+//   handed the video it would still typecheck, and save it under the wrong name. A frame's reports go to the page's
 //   `reportError`, gathered into one error once the export ends, as the preview's do; nothing is shown for them.
 // - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
 //   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
@@ -51,6 +52,7 @@ import { runExport } from '../export/exportJob';
 import { createExporter, type Exporter } from '../export/exporterLogic';
 import { download as downloadVideo, pageExportParts } from '../export/pageParts';
 import { createAnnouncementQueue, type Announce, type Priority, type Withdraw } from '../kit/announce';
+import { enterDraft } from '../kit/draft';
 import { pageOffer } from '../recovery/pageRecovery';
 import { createStore, type Store } from '../store/store';
 import { createEditorTransport, hasSomethingToPlay, WORDS, type EditorTransport } from '../transport/transport';
@@ -178,6 +180,7 @@ function make(): PageSession {
     announce,
     withdraw,
     canPlay,
+    enterDraft,
     run: (request) => runExport(request, pageExportParts),
     download: downloadVideo,
     now: () => new Date(),

@@ -29,7 +29,8 @@
 //   further behind; messages the author must hear do not count.
 // - So what waits is bounded however long input goes on: at most `MAX_WAITING` routine messages, one of each text the
 //   author must hear (the editor's are fixed texts, but for a video export's size notice, its end and its refusals,
-//   which name the size, the file and what went wrong) and one of each tip (`whenIdle`, below). Once input stops, the
+//   which name the size, the file and what went wrong; so videos finished faster than one every `HOLD_MS` add up, each
+//   end waiting under its own name) and one of each tip (`whenIdle`, below). Once input stops, the
 //   region clears within one hold for the message showing, one for each message waiting and one for each tip waiting.
 //   Not bounded: how long a polite message waits while assertive ones keep coming.
 // - A message marked `whenIdle` (a tip: help, not status) waits until nothing else shows or waits, and is written

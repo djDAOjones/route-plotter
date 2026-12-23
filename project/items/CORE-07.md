@@ -167,3 +167,8 @@ Open question: None.
   colours forced and with focus, as the outline's is (wish CORE-07.26, on the
   owner's order; the decision "In the Routes and Points lists a chosen row is
   told by its edge"). It rides on CORE-08's branch of the two spoken faults.
+- 2026-12-23 — The owner reviewed all of CORE-07.A22 by card: its first clause
+  by 09:43 UTC, "Yes, a second press closes it (Recommended)", and the rest by
+  09:45 UTC, "Accept as built (Recommended)" (the decision "The owner reviews
+  CORE-07.A22, CORE-08.A27 and A28"). A side effect his first card named is
+  wish CORE-07.37.
