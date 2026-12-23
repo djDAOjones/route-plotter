@@ -57,7 +57,8 @@ export function anyPage(seed: number): Page {
     holdAtStartMs: oneOf(0, 500, 1000, 3000), holdAtEndMs: oneOf(0, 0, 2000),
   };
   const scene = { routes, settings: { ...settings, clock } };
-  const checked = checkPage({ scene, background: oneOf(null, { width: 800, height: 500 }), pictures: [] });
+  const background = oneOf(null, { width: 800, height: 500 });
+  const checked = checkPage({ scene, background, pictures: [], language: 'en' });
   if (!checked.ok) throw new Error(checked.problems.join('; '));
   return checked.page;
 }

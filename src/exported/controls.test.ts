@@ -75,7 +75,7 @@ function setUp() {
   const surface = (): Surface => { throw new Error('no surface is needed'); };
   const canvas = { width: 300, height: 150, style: { width: '', height: '' } };
   const report = (problem: unknown) => { throw problem; };
-  const page = { scene: sceneOf(), background: null };
+  const page = { scene: sceneOf(), background: null, language: 'en' };
   const context = new Recorder();
   const player = createPlayer(page, { canvas, context, surface, frames: frames.source, picture: null, report });
   let listener: ((press: Press) => void) | null = null;

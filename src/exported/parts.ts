@@ -8,7 +8,8 @@
 // - `data` is a script element of type application/json holding the page's data (frame.ts's `checkPage`).
 // - `background` is the background picture as an img element, left out when the page has none to show.
 // - `box` holds the canvas and is sized by the page alone, never by what is in it: the player fits the canvas to it.
-// - `canvas` is an image to a screen reader (role="img"), named, and described by `summary`.
+// - `canvas` is an image to a screen reader (role="img"), named, and described by `summary`; by its counts alone once
+//   the player has written them, when the author's words are in another language than the page (summary.ts).
 // - `failure` has role="alert" and is hidden unless the page cannot start. It holds the markup's failure line
 //   (words.ts) and `failureReason`, empty: the reason is written first, then the part is shown, so it is read out
 //   whole.
@@ -28,7 +29,9 @@
 //   wraps, or with wider text spacing (1.4.12); `box` never less than its least height, the page scrolling instead; no
 //   transitions; a hidden part is not displayed, whatever its style; `failure` in view when it shows; and `play` as
 //   wide with either word, or the timeline moves under a pointer about to press it.
-// - Its language is marked (WCAG 3.1.1) and it has a title (2.4.2), which the canvas's name ends with.
+// - Its language is marked (WCAG 3.1.1) and it has a title (2.4.2), which the canvas's name ends with. `data` holds the
+//   author's language. When it is not the page's, the author's title is marked with it on the tab and in the heading
+//   (3.1.2), and the canvas's name leaves it out, since part of a name cannot be marked; the player marks the labels.
 // - The page's last script calls `RoutePlotterPlayer.start()`, once the parts above are in the page. When there is no
 //   such player, since the browser could not read its script, that script shows `failure` itself, as the player would.
 

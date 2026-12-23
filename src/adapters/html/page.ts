@@ -5,13 +5,19 @@
 // 1. What the page says of itself is safe from what the author wrote. The title is escaped as text; the scene is JSON
 //    with no `<` in it (v3's rule, v3/src/services/HTMLExportService.js:140), so no label ends its element; the
 //    player's script goes in unchanged or, if any of it could end or confuse its own element, not at all. Nothing is
-//    ever put in with String.replace, which would expand a `$&` the author typed.
+//    ever put in with String.replace, which would expand a `$&` the author typed. The language's tag is letters, digits
+//    and hyphens, or no page is made.
 // 2. The page is made to be shared, so this is left out of it: the picture when it does not show, the ids of pictures
 //    the scene does not name, and the words of two kinds of label the map never draws, a bend's and those of a stop
 //    whose labels are `off`. The rest of the scene goes in, drawn or not: a label it ends before reaching stays.
 // 3. v3's security policy, whole: the page asks for nothing over the network, whatever is in it.
 // 4. A page whose script never runs says so: with scripting off, in the summary's place; with a script the browser
 //    cannot read, in the failure part, by the last script, which is written in the oldest syntax for that reason.
+// 5. The page is in English, as its own words are. When the author's title and labels are said to be in another
+//    language, each place they stand in as text is marked with it (WCAG 3.1.2): the title's two here, the labels' by
+//    the player, from the page's data. The canvas's name then leaves the title out, since part of an attribute cannot
+//    be marked; the heading before it has the title. "Route animation" is the page's own words, whoever typed it, so
+//    it is never marked.
 // The parts' ids and words are this file's own copies, since an adapter may not reach the player
 // (.dependency-cruiser.cjs); src/exported/page.test.ts holds them equal to the player's, and what each part must be is
 // in the head of src/exported/parts.ts.
@@ -29,24 +35,32 @@ export interface PageContent {
   readonly background: { readonly type: ImageType; readonly bytes: Uint8Array } | null;
   /** The ids of all the project's pictures, which the scene may name. */
   readonly pictures: readonly string[];
+  /** The language of the author's title and labels, one for them all, as a tag ("en", "cy"); empty when not known. */
+  readonly language: string;
   /** The exported player's built script, as text. */
   readonly player: string;
 }
 
 /**
- * The page, or which of its three parts stops it: a scene its own check refuses, which the page would refuse to play;
- * a background that is not the picture it says it is, or whose size cannot be read; or a script that cannot stand
- * inside a page as it is.
+ * The page, or which of its four parts stops it: a scene its own check refuses; a background whose first bytes are not
+ * those of the type it says it is, or whose size cannot be read there; a script that cannot stand inside a page as it
+ * is; or a language that is no tag.
  */
 export type BuiltPage =
   | { readonly ok: true; readonly html: string }
-  | { readonly ok: false; readonly reason: 'scene' | 'background' | 'player' };
+  | { readonly ok: false; readonly reason: 'scene' | 'background' | 'player' | 'language' };
 
 /** v3's, whole (v3/src/services/HTMLExportService.js:178). */
 const POLICY = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
   + "connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
+/** The language of the page's own words. */
+const LANGUAGE = 'en';
+/** As the player's own check reads it (src/exported/frame.ts), whose comment says what it takes. */
+const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*)?$/i;
+
 const UNTITLED = 'Route animation';
+const CANVAS_NAME = 'Animated route map';
 const NO_SCRIPT = 'This page needs JavaScript to play the route. Open it in a browser with JavaScript turned on.';
 
 const SPEEDS = [
@@ -96,7 +110,10 @@ function namedBy(scene: Scene, pictures: readonly string[]): string[] {
   return pictures.filter((id) => named.has(id));
 }
 
-/** The size a real picture of its type declares, or null when the bytes are not one. */
+/**
+ * The size a picture's header declares, or null when the bytes do not start as its type does or declare none. The rest
+ * is not read, nor the size held to a limit: the editor's pictures were both decoded and limited when they came in.
+ */
 function sizeRead({ type, bytes }: NonNullable<PageContent['background']>): Size | null {
   const size = typeOf(bytes) === type ? sizeOf(bytes, type) : null;
   return size !== null && size.width > 0 && size.height > 0 ? size : null;
@@ -117,16 +134,24 @@ const START = `
 `;
 
 /** The exported page's whole HTML, or why it cannot be made. Nothing it is given is changed. */
-export function buildPage({ title: typed, scene: given, background, pictures, player }: PageContent): BuiltPage {
+export function buildPage(content: PageContent): BuiltPage {
+  const { title: typed, scene: given, background, pictures, player, language } = content;
+  if (!LANGUAGE_TAG.test(language)) return { ok: false, reason: 'language' };
   if (BREAKS_SCRIPT.test(player)) return { ok: false, reason: 'player' };
   const size = background === null ? null : sizeRead(background);
   if (background !== null && size === null) return { ok: false, reason: 'background' };
   const used = namedBy(given, pictures);
-  const checked = checkScene({ ...given, routes: given.routes.map(withoutHiddenLabels) }, used);
+  // Checked as given, before any label is left out, so that no fault in one is left out with it.
+  const checked = checkScene(given, used);
   if (!checked.ok) return { ok: false, reason: 'scene' };
-  const scene = checked.value;
+  const scene = { ...checked.value, routes: checked.value.routes.map(withoutHiddenLabels) };
 
-  const title = escaped(typed.trim() || UNTITLED);
+  const words = typed.trim() || UNTITLED;
+  const title = escaped(words);
+  const own = language === LANGUAGE || words === UNTITLED;
+  const marked = own ? '' : ` lang="${language}"`;
+  const data = embedded({ scene, background: size, pictures: used, language });
+  const canvasName = own ? `${CANVAS_NAME}: ${title}` : CANVAS_NAME;
   const picture = background === null || !scene.settings.background.showImage ? ''
     : `<img id="player-background" alt="" hidden src="${dataUrl(background.type, background.bytes)}">`;
   const speeds = SPEEDS.map(([value, text]) =>
@@ -135,19 +160,19 @@ export function buildPage({ title: typed, scene: given, background, pictures, pl
   return {
     ok: true,
     html: `<!DOCTYPE html>
-<html lang="en">
+<html lang="${LANGUAGE}">
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
+<title${marked}>${title}</title>
 <style>${STYLES}</style>
 </head>
 <body>
 <main>
-<h1 class="unseen">${title}</h1>
+<h1 class="unseen"${marked}>${title}</h1>
 <div id="player-failure" role="alert" hidden>This page could not start. <span id="player-failure-reason"></span></div>
-<div id="player-box"><canvas id="player-canvas" role="img" aria-label="Animated route map: ${title}" \
+<div id="player-box"><canvas id="player-canvas" role="img" aria-label="${canvasName}" \
 aria-describedby="player-summary"></canvas></div>
 ${picture}
 <div id="player-controls" role="group" aria-label="Playback" hidden>
@@ -172,7 +197,7 @@ ${picture}
 </div>
 <div id="player-spoken" class="unseen" role="status" aria-atomic="true"></div>
 </main>
-<script type="application/json" id="player-data">${embedded({ scene, background: size, pictures: used })}</script>
+<script type="application/json" id="player-data">${data}</script>
 <script>${player}</script>
 <script>${START}</script>
 </body>

@@ -30,7 +30,7 @@ describe('the page with the built player in it', () => {
     const { newScene } = await built('src/core/model/scene.ts');
     let n = 0;
     const scene = newScene(() => `id${++n}`);
-    const page = buildPage({ title: 'A walk', scene, background: null, pictures: [], player });
+    const page = buildPage({ title: 'A walk', scene, background: null, pictures: [], player, language: 'en' });
     assert.equal(page.ok, true, `the page was refused: ${page.reason}`);
     html = page.html;
   });

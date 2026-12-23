@@ -14,14 +14,17 @@ import { TIMELINE_MAX } from './controls';
 import { checkPage, SEED, type Page } from './frame';
 import { PARTS } from './parts';
 import { anyPage } from './standins';
-import { FAILURES, MARKUP, NO_SUMMARY, PLAY_BUTTON, SPEEDS, summaryOf } from './words';
+import { type Writable, writeSummary } from './summary';
+import { FAILURES, LANGUAGE, MARKUP, NO_SUMMARY, PLAY_BUTTON, SPEEDS, summaryOf } from './words';
 
 let n = 0;
 const nextId = () => `id${++n}`;
 
 const BACKGROUND = { type: 'image/png', bytes: png(1600, 900) } as const;
-const content = (change: Partial<PageContent> = {}): PageContent =>
-  ({ title: 'A walk', scene: newScene(nextId), background: BACKGROUND, pictures: [], player: 'var p;', ...change });
+const content = (change: Partial<PageContent> = {}): PageContent => ({
+  title: 'A walk', scene: newScene(nextId), background: BACKGROUND, pictures: [], player: 'var p;', language: 'en',
+  ...change,
+});
 
 function htmlOf(change: Partial<PageContent> = {}): string {
   const built = buildPage(content(change));
@@ -119,23 +122,114 @@ describe("the page's words", () => {
   });
 });
 
-describe("the page's data", () => {
-  const read = (html: string): Page => {
-    const checked = checkPage(JSON.parse(partOf(html, PARTS.data).text));
-    if (!checked.ok) throw new Error(checked.problems.join('; '));
-    return checked.page;
-  };
+/** The page's data as the player reads it. */
+const read = (html: string): Page => {
+  const checked = checkPage(JSON.parse(partOf(html, PARTS.data).text));
+  if (!checked.ok) throw new Error(checked.problems.join('; '));
+  return checked.page;
+};
+const SIZE = { width: 1920, height: 1080 };
+const lengthOf = ({ scene, background }: Page) =>
+  playLength(scene.settings.clock, contentEnd({ scene, seed: SEED, size: SIZE, image: background }));
 
+/** Stands for an element the player writes in; it keeps what it was marked with, an empty language included. */
+class Written implements Writable<Written> {
+  textContent: string | null = '';
+  id = '';
+  marked: string | null = null;
+  readonly attributes = new Map<string, string>();
+  children: readonly Written[] = [];
+  get lang(): string { return this.marked ?? ''; }
+  set lang(tag: string) { this.marked = tag; }
+  setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
+  replaceChildren(...children: Written[]): void { this.children = children; }
+}
+
+/** Words of the page, and the language they are marked with. */
+interface Place { readonly words: string; readonly language: string | null }
+
+/** An element's own words and those of all it holds, each with its language, `round` being what it stands in. */
+const wordsIn = ({ textContent, marked, attributes, children }: Written, round: string | null): Place[] =>
+  [textContent ?? '', ...attributes.values()].map((words) => ({ words, language: marked ?? round }))
+    .concat(children.flatMap((child) => wordsIn(child, marked ?? round)));
+
+/**
+ * All the words in a page once the player has written its summary, attributes' values included, and last the canvas's
+ * description, read as one run in the canvas's language. The scripts and the style are left out: nobody is shown them.
+ */
+function placesIn(html: string): Place[] {
+  const page = read(html);
+  const [summary, canvas] = [new Written(), new Written()];
+  writeSummary({ summary, canvas, make: () => new Written() }, page, lengthOf(page));
+  const shown = tagsOf(html)
+    .filter(({ name, inside }) => !['script', 'style'].includes(name) && inside.at(-1) !== PARTS.summary);
+  const { attributes, language } = partOf(html, PARTS.canvas);
+  const by = canvas.attributes.get('aria-describedby') ?? attributes.get('aria-describedby');
+  const describing = by === PARTS.summary ? summary : summary.children.find(({ id }) => id === by);
+  if (describing === undefined) throw new Error(`nothing on the page is called ${by ?? ''}`);
+  return [
+    ...shown.flatMap(({ text, attributes: all, language: its }) =>
+      [text, ...[...all].flatMap(([name, value]) => (name === 'lang' || name === 'class' ? [] : [value]))]
+        .map((words) => ({ words, language: its }))),
+    ...wordsIn(summary, partOf(html, PARTS.summary).language), ...wordsIn(canvas, language),
+    { words: wordsIn(describing, null).map(({ words }) => words).join(' '), language },
+  ].filter(({ words }) => words.trim() !== '');
+}
+
+describe('the language of the words', () => {
+  test('of the page itself is the player’s', () => {
+    expect(PAGE[0]?.attributes.get('lang')).toBe(LANGUAGE);
+  });
+
+  test.each(['fr', 'zh-Hant-TW', ''])(
+    'marked %j is on all that the author typed, wherever it stands, and on nothing else, over 60 scenes (WCAG 3.1.2)',
+    (language) => {
+      let labels = 0;
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const given = anyPage(seed);
+        const title = `Titre-${String(seed)}-fin`;
+        const places = placesIn(htmlOf({ title, scene: given.scene, background: null, language }));
+        const plain = { ...given, background: null };
+        const listed = summaryOf(plain, lengthOf(plain)).flatMap((block) => ('list' in block ? block.list : []));
+        const typed = [title, ...given.scene.routes.flatMap(({ points }) => points.map(({ label }) => label.trim()))]
+          .filter((words) => words !== '');
+        const authors = places.filter(({ words }) => typed.some((one) => words.includes(one)));
+        // The title twice, on the tab and in the heading, and each label once.
+        expect(authors, `scene ${String(seed)}`)
+          .toEqual([title, title, ...listed].map((words) => ({ words, language })));
+        for (const { words, language: marked } of places.filter((place) => !authors.includes(place))) {
+          expect(marked, words).toBe(LANGUAGE);
+        }
+        labels += listed.length;
+      }
+      expect(labels, 'labels were met').toBeGreaterThan(60);
+    });
+
+  test('when it is English, as the page is, marks nothing, and the canvas is described by the whole summary', () => {
+    const places = placesIn(htmlOf({ scene: anyPage(1).scene, background: null }));
+    expect(new Set(places.map(({ language }) => language))).toEqual(new Set([LANGUAGE]));
+    expect(places.at(-1)?.words).toContain('labels in order:');
+  });
+
+  test.each([
+    'en', 'fr', 'cy', 'gd', 'kok', 'zh-Hant-TW', 'es-419', 'de-CH-1996', 'sl-rozaj-biske', 'EN-gb', '', 'f', 'french',
+    'fr-', 'fr_FR', 'fr"', ' fr', 'fr\n', 'fr-FR-x', 'x-mine', 'en-u-ca', 'fr--FR', '1996', '\u212Ay',
+  ])('%j is taken by both the page and its player, or by neither', (language) => {
+    const { scene } = anyPage(1);
+    expect(checkPage({ scene, background: null, pictures: [], language }).ok).toBe(buildPage(content({ language })).ok);
+  });
+});
+
+describe("the page's data", () => {
   test('is accepted by the player and is the scene handed in, its pictures and its size', () => {
     const route = newRoute(nextId);
     const point = { ...newPoint(nextId, { x: 0.2, y: 0.3, kind: 'stop' }), label: '</script>', markerPicture: 'mine' };
     const scene: Scene = { ...newScene(nextId), routes: [{ ...route, points: [point], leadStart: point.id }] };
     const page = read(htmlOf({ scene, pictures: ['other', 'mine'] }));
-    expect(page).toEqual({ scene, background: { width: 1600, height: 900 } });
+    expect(page).toEqual({ scene, background: { width: 1600, height: 900 }, language: 'en' });
   });
 
   test('draws and says what the scene handed in does, hidden labels left out, over 150 scenes of many kinds', () => {
-    const size = { width: 1920, height: 1080 };
     const drawn = ({ scene, background }: Page, sceneMs: number) => {
       const recorders = [new Recorder()];
       const surface = () => {
@@ -144,7 +238,7 @@ describe("the page's data", () => {
         return { context, image: { width: 1, height: 1, close: () => undefined } };
       };
       const [first = new Recorder()] = recorders;
-      compose(first, { scene, sceneMs, seed: SEED, size, image: background, surface });
+      compose(first, { scene, sceneMs, seed: SEED, size: SIZE, image: background, surface });
       return recorders.map((recorder) => recorder.take());
     };
     let blanked = 0;
@@ -155,8 +249,6 @@ describe("the page's data", () => {
       const background = at === null ? null : { type: 'image/png' as const, bytes: png(at.width, at.height) };
       const held = read(htmlOf({ scene: given.scene, background }));
       expect(held.background).toEqual(given.background);
-      const lengthOf = ({ scene, background: image }: Page) =>
-        playLength(scene.settings.clock, contentEnd({ scene, seed: SEED, size, image }));
       const lengthMs = lengthOf(given);
       expect(lengthOf(held), `scene ${String(seed)}`).toBe(lengthMs);
       expect(summaryOf(held, lengthMs), `scene ${String(seed)}`).toEqual(summaryOf(given, lengthMs));

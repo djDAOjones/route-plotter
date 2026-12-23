@@ -24,7 +24,8 @@ function sceneOf(labels: readonly string[], change: (route: Route) => Route = (r
 }
 
 const content = (change: Partial<PageContent> = {}): PageContent => ({
-  title: 'A walk', scene: sceneOf(['Start', 'End']), background: PICTURE, pictures: [], player: PLAYER, ...change,
+  title: 'A walk', scene: sceneOf(['Start', 'End']), background: PICTURE, pictures: [], player: PLAYER,
+  language: 'en', ...change,
 });
 
 function htmlOf(change: Partial<PageContent> = {}): string {
@@ -102,6 +103,65 @@ describe('what the author wrote', () => {
     const before = structuredClone(given);
     buildPage(given);
     expect(given).toEqual(before);
+  });
+});
+
+describe('the language of the title and the labels', () => {
+  /** The words of the page that are the title's, or name its parts, with the language each is marked with. */
+  const told = (change: Partial<PageContent>) => {
+    const tags = tagsOf(htmlOf(change));
+    const of = (name: string) => tags.filter((tag) => tag.name === name).map(({ text, language }) => [text, language]);
+    return {
+      page: of('html').map(([, language]) => language), title: of('title'), h1: of('h1'),
+      canvas: partOf(htmlOf(change), 'player-canvas').attributes.get('aria-label'),
+    };
+  };
+
+  test.each(['fr', 'cy', 'zh-Hant-TW', 'de-CH-1996', 'es-419', 'EN-gb', ''])(
+    '%j is marked on the title and the heading, and the canvas’s name has no title in it (WCAG 3.1.2)', (language) => {
+      expect(told({ language, title: ' Une balade ' })).toEqual({
+        page: ['en'], title: [['Une balade', language]], h1: [['Une balade', language]], canvas: 'Animated route map',
+      });
+      expect(JSON.parse(partOf(htmlOf({ language }), 'player-data').text)).toMatchObject({ language });
+    });
+
+  test('English marks nothing more than the page, whose language it is', () => {
+    expect(told({})).toEqual({
+      page: ['en'], title: [['A walk', 'en']], h1: [['A walk', 'en']], canvas: 'Animated route map: A walk',
+    });
+    const marked = tagsOf(htmlOf()).filter(({ attributes }) => attributes.has('lang'));
+    expect(marked.map(({ name }) => name)).toEqual(['html']);
+  });
+
+  test.each(['', '  ', 'Route animation', ' Route animation '])(
+    'a title of %j is the page’s own words, so it stays English whatever the labels are in', (title) => {
+      const english = [['Route animation', 'en']];
+      expect(told({ language: 'fr', title }))
+        .toEqual({ page: ['en'], title: english, h1: english, canvas: 'Animated route map: Route animation' });
+    });
+
+  test.each([
+    'fr" onload="alert(1)', 'fr>', "fr'", '"', ' ', ' fr', 'fr ', 'fr\n', '\nfr', 'fr_FR', 'f', 'french', 'fr-', '-fr',
+    'fr--FR', 'fr-FR-', '</script>', '&quot;', 'é', 'fr\u2028', 'fr\u0000', '\u212Ay', 'x"y', '$&',
+  ])('%j is no tag, so there is no page', (language) => {
+    expect(buildPage(content({ language }))).toEqual({ ok: false, reason: 'language' });
+  });
+
+  test('no language can add an element, an attribute or a script: it is a tag, read back as given, or refused', () => {
+    const plain = shapeOf(htmlOf({ language: 'fr' }));
+    const pieces = ['fr', 'en', 'Latn', 'GB', '419', '1996', 'abcde', '-', '_', '"', ' ', '>', '<', '=', '\n', ''];
+    const joined = fc.array(fc.constantFrom(...pieces), { maxLength: 7 }).map((all) => all.join(''));
+    const any = fc.oneof(joined, fc.string({ unit: 'binary', maxLength: 4 }));
+    let made = 0;
+    fc.assert(fc.property(any, (language) => {
+      const built = buildPage(content({ language }));
+      if (!built.ok || language === 'en') return;
+      made += 1;
+      expect(language).toMatch(/^[a-zA-Z0-9-]*$/);
+      expect(shapeOf(built.html)).toEqual(plain);
+      expect(tagsOf(built.html).find(({ name }) => name === 'h1')?.attributes.get('lang')).toBe(language);
+    }), { numRuns: 2000, seed: 10 });
+    expect(made, 'tags were met').toBeGreaterThan(50);
   });
 });
 
@@ -254,6 +314,26 @@ describe('what is left out of a page made to be shared', () => {
       ...route, settings: { ...route.settings, markers: { ...route.settings.markers, picture: 'gone' } },
     }));
     expect(buildPage(content({ scene: named, pictures: ['other'] }))).toEqual({ ok: false, reason: 'scene' });
+  });
+
+  test('so does one whose only fault is in a label the page would leave out', () => {
+    const bent = (label: string) => sceneOf([label], (route) => ({
+      ...route, points: route.points.map((point) => ({ ...point, kind: 'bend' })),
+    }));
+    const [most, over] = [100_000, 100_001].map((length) => buildPage(content({ scene: bent('a'.repeat(length)) })));
+    expect([most?.ok, over]).toEqual([true, { ok: false, reason: 'scene' }]);
+  });
+});
+
+describe("these tests' reader of a page", () => {
+  test.each(['<p id="a" id="b"></p>', '<p id="a" ID="b"></p>', '<p hidden hidden></p>'])(
+    'refuses %s, of which a browser reads the first', (html) => {
+      expect(() => tagsOf(html)).toThrow('a p has an attribute twice');
+    });
+
+  test('gives each element the nearest language marked on or round it, an empty one included', () => {
+    const html = '<p></p><div lang="fr"><p></p><p lang=""><b></b></p><p></p></div><p></p>';
+    expect(tagsOf(html).map(({ language }) => language)).toEqual([null, 'fr', 'fr', '', '', 'fr', null]);
   });
 });
 

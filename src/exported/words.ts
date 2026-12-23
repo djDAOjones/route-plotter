@@ -15,6 +15,9 @@ import { leadAt, routeTimeline } from '../core/timing/timeline';
 import { CATALOGUE } from '../features/catalogue';
 import { SEED, type Page } from './frame';
 
+/** The language of every word in this file, and of the page: only what the author typed may be in another. */
+export const LANGUAGE = 'en';
+
 /** What is said through the page's live region, each when it has happened. */
 export const SPOKEN = Object.freeze({
   playing: 'Playing animation',

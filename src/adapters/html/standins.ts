@@ -8,6 +8,8 @@ export interface Tag {
   readonly text: string;
   /** The ids of the elements it stands in that have one, outermost first. */
   readonly inside: readonly string[];
+  /** The language it is marked with, by itself or by the nearest element it stands in; null when none is marked. */
+  readonly language: string | null;
 }
 
 const CHARACTERS: Readonly<Record<string, string>> = {
@@ -26,7 +28,7 @@ export function tagsOf(html: string): Tag[] {
   const start = /<([a-z][a-z0-9]*)((?:\s+[^\s"'<>/=]+(?:="[^"]*")?)*)\s*>/y;
   const end = /<\/([a-z][a-z0-9]*)>/y;
   const tags: Tag[] = [];
-  const open: { readonly name: string; readonly id: string | undefined }[] = [];
+  const open: { readonly name: string; readonly id: string | undefined; readonly language: string | null }[] = [];
   let at = html.startsWith('<!DOCTYPE html>') ? html.indexOf('<', 1) : 0;
   while (at !== -1) {
     start.lastIndex = at;
@@ -41,22 +43,28 @@ export function tagsOf(html: string): Tag[] {
     const found = start.exec(html);
     if (found === null) throw new Error(`not a tag the page may hold: ${html.slice(at, at + 40)}`);
     const [whole, name = '', written = ''] = found;
-    const attributes = new Map([...written.matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)]
-      .map(([, key = '', value = '']) => [key, read(value)]));
+    const pairs = [...written.matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)]
+      .map(([, key = '', value = '']) => [key, read(value)] as const);
+    const attributes = new Map(pairs);
+    // A browser keeps the first of two and a Map the last, so a page may have neither.
+    if (new Set(pairs.map(([key]) => key.toLowerCase())).size < pairs.length) {
+      throw new Error(`a ${name} has an attribute twice`);
+    }
+    const language = attributes.get('lang') ?? open.at(-1)?.language ?? null;
     const inside = open.flatMap(({ id }) => (id === undefined ? [] : [id]));
     const from = at + whole.length;
-    if (!EMPTY.includes(name)) open.push({ name, id: attributes.get('id') });
+    if (!EMPTY.includes(name)) open.push({ name, id: attributes.get('id'), language });
     if (RAW.includes(name)) {
       const length = html.slice(from).search(new RegExp(`</${name}`, 'i'));
       if (length === -1) throw new Error(`the page's ${name} never ends`);
       const text = html.slice(from, from + length);
       // Past either, a browser no longer takes the next end tag for the script's end.
       if (name === 'script' && /<!--|<script/i.test(text)) throw new Error('a browser would read past the script');
-      tags.push({ name, attributes, text: name === 'title' ? read(text) : text, inside });
+      tags.push({ name, attributes, text: name === 'title' ? read(text) : text, inside, language });
       at = from + length;
     } else {
       at = html.indexOf('<', from);
-      tags.push({ name, attributes, text: read(html.slice(from, at === -1 ? undefined : at)), inside });
+      tags.push({ name, attributes, text: read(html.slice(from, at === -1 ? undefined : at)), inside, language });
     }
   }
   if (open.length > 0) throw new Error(`the page ends with a ${open.at(-1)?.name ?? ''} open`);

@@ -35,7 +35,7 @@ const sceneOf = (routes: Route[], clock: Partial<Scene['settings']['clock']> = {
   return { ...scene, routes, settings: { ...scene.settings, clock: { ...scene.settings.clock, ...clock } } };
 };
 
-const summary = (scene: Scene, lengthMs = 12_900) => summaryOf({ scene, background: null }, lengthMs);
+const summary = (scene: Scene, lengthMs = 12_900) => summaryOf({ scene, background: null, language: 'en' }, lengthMs);
 const withLabels = (route: Route, appearance: Route['settings']['labels']['appearance']): Route =>
   ({ ...route, settings: { ...route.settings, labels: { ...route.settings.labels, appearance } } });
 
