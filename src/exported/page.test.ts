@@ -269,7 +269,7 @@ describe("the page's data", () => {
 });
 
 describe('the mark for the shape of the page’s data', () => {
-  /** A value's keys and kinds; a list's are those of its first item, all of which are alike here. */
+  /** A value's keys and kinds; a list's are those of its first item, which the test below fills in whole. */
   const kinds = (value: unknown): string => {
     if (Array.isArray(value)) return `[${value.length === 0 ? '' : kinds(value[0])}]`;
     if (typeof value !== 'object') return typeof value;
@@ -288,40 +288,51 @@ describe('the mark for the shape of the page’s data', () => {
     }
   });
 
-  // Red when a key or a kind in the page's data changes: give PAGE_SHAPE the next number, on both sides, in the same
-  // change. It cannot see a new choice in a field, a new limit, or a field that means something else: whoever changes
-  // one of those gives it the next number too.
-  test('goes with these keys and kinds, and no others', () => {
+  // Its scene has something in every field and every list, held so by its first expectation, so that a key added,
+  // renamed, removed or given another kind is seen in a route, a point, a line, a mark and every setting. It cannot see
+  // a new choice in a field, a new limit, or a field that means something else: whoever changes one of those gives
+  // PAGE_SHAPE the next number too.
+  test('goes with these keys and kinds: if they change, give PAGE_SHAPE the next number, on both sides', () => {
     const route = newRoute(nextId);
     const [from, to] = [0.25, 0.75].map((x) => newPoint(nextId, { x, y: 0.5, kind: 'stop' }));
     if (from === undefined || to === undefined) throw new Error('two points were made');
-    const scene: Scene = { ...newScene(nextId), routes: [{ ...route, leadStart: from.id, points: [from, to],
-      lines: [newLine(nextId, from.id, to.id)] }] };
-    const data: unknown = JSON.parse(partOf(htmlOf({ scene }), 'player-data').text);
+    const point: typeof from = { ...from, markerStyle: 'dot', markerSize: 10, markerColour: '#112233',
+      markerPicture: 'p', markerRotation: 'fixed', markerTurn: 10, labelAppearance: 'on', labelSize: 20, labelWidth: 20,
+      labelOffsetX: 1, labelOffsetY: 1, labelTextColour: '#112233', labelBackgroundColour: '#112233',
+      labelBackgroundOpacity: 0.5 };
+    const line: ReturnType<typeof newLine> = { ...newLine(nextId, from.id, to.id), colour: '#112233', width: 3,
+      dash: 'dashed', shape: 'line' };
+    const { lead, markers } = route.settings;
+    const settings: typeof route.settings = { ...route.settings, lead: { ...lead, headPicture: 'p' },
+      markers: { ...markers, picture: 'p' } };
+    const scene: Scene = { ...newScene(nextId), routes: [{ ...route, leadStart: from.id, points: [point, to],
+      lines: [line], marks: [{ point: from.id, end: 'start' }], settings }] };
+    const data: unknown = JSON.parse(partOf(htmlOf({ scene, pictures: ['p'] }), 'player-data').text);
+    expect(kinds(data), 'every field and list of the scene holds something').not.toMatch(/null|\[\]/);
     expect({ mark: PAGE_SHAPE, holds: kinds(data).match(/(?:\S+ ?){1,4}/g) }).toMatchInlineSnapshot(`
       {
         "holds": [
           "{shape:string scene:{routes:[{id:string points:[{id:string x:number ",
           "y:number kind:string label:string pauseMs:number ",
-          "markerStyle:null markerSize:null markerColour:null markerPicture:null ",
-          "markerRotation:null markerTurn:null labelAppearance:null labelSize:null ",
-          "labelWidth:null labelOffsetX:null labelOffsetY:null labelTextColour:null ",
-          "labelBackgroundColour:null labelBackgroundOpacity:null}] lines:[{id:string from:string ",
-          "to:string direction:string speedFactor:number colour:null ",
-          "width:null dash:null shape:null}] marks:[] ",
-          "leadStart:string settings:{line:{colour:string thickness:number appearance:string ",
-          "trailLength:number dash:string shape:string amplitude:number ",
-          "frequency:number} lead:{visible:boolean timing:string speed:number ",
-          "totalTimeMs:number startsAtMs:number headSize:number headStyle:string ",
-          "headColour:string headColourFrom:string headRotation:string headTurn:number ",
-          "headPicture:null} markers:{appearance:string size:number colour:string ",
-          "colourFrom:string style:string picture:null} labels:{appearance:string ",
-          "size:number width:number offsetX:number offsetY:number ",
-          "textColour:string backgroundColour:string backgroundOpacity:number}}}] settings:{background:{showImage:boolean ",
-          "tint:number zoom:number} graphics:{scale:number} clock:{length:string ",
-          "fixedLengthMs:number holdAtStartMs:number holdAtEndMs:number} export:{width:number ",
-          "height:number frameRate:number}}} background:{width:number height:number} ",
-          "pictures:[] language:string}",
+          "markerStyle:string markerSize:number markerColour:string markerPicture:string ",
+          "markerRotation:string markerTurn:number labelAppearance:string labelSize:number ",
+          "labelWidth:number labelOffsetX:number labelOffsetY:number labelTextColour:string ",
+          "labelBackgroundColour:string labelBackgroundOpacity:number}] lines:[{id:string from:string ",
+          "to:string direction:string speedFactor:number colour:string ",
+          "width:number dash:string shape:string}] marks:[{point:string ",
+          "end:string}] leadStart:string settings:{line:{colour:string thickness:number ",
+          "appearance:string trailLength:number dash:string shape:string ",
+          "amplitude:number frequency:number} lead:{visible:boolean timing:string ",
+          "speed:number totalTimeMs:number startsAtMs:number headSize:number ",
+          "headStyle:string headColour:string headColourFrom:string headRotation:string ",
+          "headTurn:number headPicture:string} markers:{appearance:string size:number ",
+          "colour:string colourFrom:string style:string picture:string} ",
+          "labels:{appearance:string size:number width:number offsetX:number ",
+          "offsetY:number textColour:string backgroundColour:string backgroundOpacity:number}}}] ",
+          "settings:{background:{showImage:boolean tint:number zoom:number} graphics:{scale:number} ",
+          "clock:{length:string fixedLengthMs:number holdAtStartMs:number holdAtEndMs:number} ",
+          "export:{width:number height:number frameRate:number}}} background:{width:number ",
+          "height:number} pictures:[string] language:string}",
         ],
         "mark": "route-plotter-page:1;",
       }

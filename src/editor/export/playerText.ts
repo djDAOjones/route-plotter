@@ -12,9 +12,10 @@
 //    server answers a path it does not know with the editor's own page and status 200. So Export HTML works on a built
 //    editor alone (`npm run build`, then `npm run preview`), and in development it refuses in words.
 // 5. The player's address is the same from one publish to the next, and the browser may show an editor it kept while it
-//    asks for the newest player (or the other way round), so the two can be of different versions. `playerIn` therefore
-//    refuses a player that does not hold this editor's own mark for the shape of a page's data (`PAGE_SHAPE`), as an
-//    `OtherPlayer`: no page is made that its player could not read. Two versions with one mark are taken together.
+//    asks for the newest player (or the server may still give an older one), so the two can be of different versions.
+//    `playerIn` therefore refuses a player that does not hold this editor's own mark for the shape of a page's data
+//    (`PAGE_SHAPE`), as an `OtherPlayer`: no page is made whose data its player reads in another shape. Two versions
+//    with one mark are taken together.
 import { PAGE_SHAPE } from '../../adapters/html/page';
 
 /** The player's text, kept once it has come. */

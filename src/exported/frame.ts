@@ -42,8 +42,8 @@ const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?
 
 /**
  * The mark for the shape of a page's data: its keys and the kinds of what they hold. The editor looks for it in
- * the built player's text before it makes a page, so that it never pairs a page with another version's player; the
- * builder's own copy (src/adapters/html/page.ts) is written into the page.
+ * the built player's text before it makes a page, so that it never pairs a page with a player that reads data of
+ * another shape; the builder's own copy (src/adapters/html/page.ts) is written into the page.
  * It is given the next number whenever that shape changes (src/exported/page.test.ts holds the two together).
  */
 export const PAGE_SHAPE = 'route-plotter-page:1;';
