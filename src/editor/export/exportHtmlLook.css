@@ -1,0 +1,14 @@
+/* CORE-10 stage 4: Export HTML's look, on Carbon's tokens. The section takes the space above it that the panel's
+   sections have between them (panelLook.css), which its rule for neighbours does not give, since Export video's controls
+   stand between. Its lines and its refusal are drawn by Export video's own rules (exportVideoLook.css). */
+.export-html { margin-block-start: 2rem; }
+.export-html__controls {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-05, 1rem);
+}
+.export-html__controls > :is(.cds--form-item, .cds--text-input-wrapper) { flex: 0 0 auto; align-self: stretch; }
+/* The refusal's wrapper hands focus back as the notice goes; the notice lays out as if it were not there. */
+.export-html__refusal { display: contents; }
+/* 1.4.10: a file's name is one long word with hyphens, and what a browser says went wrong may have none. */
+.export-html p, .export-html .cds--inline-notification__subtitle { overflow-wrap: anywhere; }
+/* 2.4.12: a control brought into view by focus keeps 8 px between it and the window's edge, as Export video's do. */
+.export-html :is(input, select, button) { scroll-margin-block: 0.5rem; }

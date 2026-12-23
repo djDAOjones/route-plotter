@@ -282,10 +282,12 @@ describe('a press that must wait for the player', () => {
   it('an edit, another title and language, and an Open during the wait change nothing in the file', async () => {
     const quiet = page();
     quiet.exporter.retitle('The first title');
+    quiet.exporter.choose('ga');
     void quiet.exporter.start();
 
     const { exporter, store, files, player } = page(undefined, {}, true);
     exporter.retitle('The first title');
+    exporter.choose('ga');
     const press = exporter.start();
     const route = store.getState().project.scene.routes[0]?.id ?? '';
     expect(store.dispatch(addPoint(route, { x: 0.9, y: 0.9, kind: 'stop' })).ok).toBe(true);

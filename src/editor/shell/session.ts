@@ -43,6 +43,9 @@
 //   `downloadVideo`, apart from Save's `download` (./download.ts), which takes other arguments and always makes a zip:
 //   handed the video it would still typecheck, and save it under the wrong name. A frame's reports go to the page's
 //   `reportError`, gathered into one error once the export ends, as the preview's do; nothing is shown for them.
+// - CORE-10 stage 4: Export HTML's exporter (src/editor/export/htmlExporterLogic.ts), made once beside that one from the
+//   same store, queue, `canPlay`, `enterDraft`, download and clock. The exported player's script is asked for here, as
+//   the session is made (playerText.ts), so that a page can be exported later with no connection.
 // - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
 //   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
 import { newScene } from '../../core/model/scene';
@@ -50,7 +53,10 @@ import { createTransport, type FrameSource } from '../../player/transport/transp
 import { stepWords } from '../canvas/words';
 import { runExport } from '../export/exportJob';
 import { createExporter, type Exporter } from '../export/exporterLogic';
+import { createHtmlExporter, type HtmlExporter } from '../export/htmlExporterLogic';
 import { download as downloadVideo, pageExportParts } from '../export/pageParts';
+import { loadPlayer } from '../export/playerFile';
+import { keepPlayer } from '../export/playerText';
 import { createAnnouncementQueue, type Announce, type Priority, type Withdraw } from '../kit/announce';
 import { enterDraft } from '../kit/draft';
 import { pageOffer } from '../recovery/pageRecovery';
@@ -92,6 +98,8 @@ export interface PageSession {
   readonly withdraw: Withdraw;
   /** Export video's exporter: one export at a time, of the store's scene (CORE-08 stage 3). */
   readonly exporter: Exporter;
+  /** Export HTML's exporter: one page a press, of the store's scene (CORE-10 stage 4). */
+  readonly htmlExporter: HtmlExporter;
 }
 
 /** The live region the page draws now, or null before it is drawn and after it is gone. */
@@ -188,9 +196,20 @@ function make(): PageSession {
       reportError(error);
     },
   });
+  const htmlExporter = createHtmlExporter({
+    store,
+    announce,
+    withdraw,
+    canPlay,
+    enterDraft,
+    player: keepPlayer(loadPlayer),
+    download: downloadVideo,
+    now: () => new Date(),
+  });
   const singleKeys = holdForVisit(true);
   return Object.freeze({
     store, transport, canPlay, timeline, singleKeys, opener, picture, saver, preview, announce, withdraw, exporter,
+    htmlExporter,
   });
 }
 

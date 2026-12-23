@@ -40,12 +40,13 @@ export function keepPlayer(load: () => Promise<string>): PlayerText {
     if (kept !== null) return Promise.resolve(kept);
     if (coming === null) {
       coming = ask();
-      // Heard before anyone who waits for it, so whoever is told it failed can ask again there and then.
+      // Heard before anyone who waits for it, so whoever is told it failed can ask again there and then; and heard at
+      // all, so that a load which fails with nobody waiting is no unhandled error.
       coming.then(over, over);
     }
     return coming;
   };
-  take().catch(() => undefined);
+  void take();
   return Object.freeze({ read: () => kept, take });
 }
 
