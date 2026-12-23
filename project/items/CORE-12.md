@@ -473,3 +473,6 @@ Open question: None.
   CORE-19, which changes Marker, gives them.
 - 2026-12-17 — Corrected after Codex's review of GATE-07 (#270): CORE-19 holds
   no `## What to try` yet; it is to give those steps when it lands.
+- 2026-12-23 — Wish CORE-12.28 — retired — paid under CORE-08 for a stop's
+  rename and "Finish renaming ... first"; the lists' other refusals and the
+  transport's "nothing to play" are now in wish CORE-08.5.

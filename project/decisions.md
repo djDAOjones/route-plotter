@@ -25,6 +25,130 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-07 — In the Routes and Points lists a chosen row is told by its edge, not by its edge's colour, and with focus too
+**Decision:** The two lists take the outline's two rules for a chosen row: with
+colours forced a row not chosen has no edge to be seen, and with focus a chosen
+row's edge is 8 px, 5 of them inside the ring; because without them a chosen row
+fell short of WCAG 2.2 AA (1.4.1 and 1.4.11), which blocks.
+**Rationale:** The owner's order by card, 02:03 UTC on 23 Dec 2026, word for
+word: "With the two spoken faults (Recommended)"; so it rides with CORE-08's
+change of this date. In `listLook.css`, before: with colours forced the browser
+drew a row's clear edge in CanvasText, 21:1, so every row had an edge and only
+its colour told the chosen one; and the 3 px ring, in the edge's own blue, left
+1 px of its 4 to be seen. Now, as `outlineLook.css` has it, the edge of a row
+not chosen is Canvas there, and a chosen row with focus takes 4 px of its
+padding for its edge, so nothing in it moves. Size, order, drag and the Move
+buttons are as they were.
+Read off the pixels in both lists: a chosen row's edge against its ground is
+3.79:1 in a light and a dark scheme (the page has one look), 11.31:1 with
+colours forced on white and 8.73:1 on black, the same beside the ring with
+focus, where it was 1.00:1 in all four; a row not chosen reads 1.00:1.
+Held by a kept function of the state `outline-stop-chosen` (`listMarksSeen`),
+which runs at 320 px, turned, under text spacing and with colours forced, and
+was red in all four before; and by two tests of the sheet. The shared state cue
+(`stateCues`, `tests/a11y/helpers.ts`) had passed the lists since stage 1 of
+CORE-12: it asks whether the pixels a choice changes stand out from those beside
+them, not whether anything but their colour changed, and it reads each row with
+focus taken away. It still cannot see either fault anywhere else (wish
+CORE-07.36).
+Wish CORE-07.26 — retired — paid by this entry.
+Digest rules applied: WCAG 2.2, 1.4.1 and 1.4.11; the app opinion's Level ("an
+AA failure blocks").
+**Supersedes:** none
+**Deferred:** CORE-07
+
+## 2026-12-23 — CORE-08 — The last heard of the saved sessions and of a stop's rename is what the last answer did
+**Decision:** Every result of answering a saved session and of renaming a stop
+is told by the kit's `createTeller`, because the last heard of the sessions
+could be untrue and a refused rename could go unheard (WCAG 4.1.3, an AA
+failure, which blocks).
+**Rationale:** The owner's order by card, "After the work in hand
+(Recommended)": the two defects of wish CORE-08.5, fixed together as the next
+small job. It is CORE-08's, since that wish names them and CORE-08.A24 is the
+rule that mends them. It touches `src/editor/recovery/` and `src/editor/lists/`,
+which the item's fifth criterion does not list; his order names both features.
+Only how the messages are keyed, told and taken back changes: what Restore,
+Keep for later, Discard and a rename do, their focus and dialogs, and their
+words but for CORE-08.A28's two sentences, are as they were, and
+`src/editor/kit/announce.ts` is unchanged.
+The sessions (`offerLogic.ts`, point 11). Before: discard, keep, discard ended
+on "kept for later"; keep, discard, keep on "discarded"; one that would not
+restore on "restored"; the same failure twice within 2 s was said once, so
+"Restoring the saved session..." was last; and "Discard cancelled", a routine
+message, could be pushed out. Now each result is keyed by its own words, since
+each is of another session and an older one stays true. An older one still
+waiting is taken back only where it would be heard late: when an answer fails
+(failures are assertive, so they go ahead of it), when a Restore or a Discard
+starts (its busy line is read at once) and at "Look again". So of discard, keep,
+discard with messages waiting, only "discarded" is heard, once: the second
+Discard takes back the "kept for later" still waiting, which is heard only if it
+was said before that press. That is CORE-08.A24's cost, a newer result replacing
+an older one unheard.
+Found by the review, and mended here: a Restore refused beside another change
+spoke a field's very words, so while the field's copy showed it was never heard
+(this branch's own fault); and "Look again" that finds none said nothing. Both
+have words of their own now (CORE-08.A28).
+A stop's rename (`renameSaid.ts`, new, called by `Lists.tsx`). A refusal,
+"Finish renaming ... first", a bend's "has no label" and "Stop renamed" are
+must-hear. A refusal still waiting is taken back once its rename is entered,
+refused again or closed, since it says to shorten a text that has gone.
+Tests: `offerHeard.test.ts` and `renameHeard.test.ts` walk each feature on the
+real queue beside Save's and an export's messages: 358,952 walks of the
+sessions, 71,688 of them with a field refused among the answers, and 172,748 of
+the rename. Each also takes every state its answers and the queue can reach,
+among routine messages alone, by fewer answers than there are. The sessions'
+(38,937 states by 463,782 runs) takes seven ways an answer ends: restored and
+not (its read failed), kept for later, Discard cancelled, discarded and not (the
+delete failed), and refused beside another change. Those are one of each way a
+result is told. The code has eighteen ways, and the test file names fourteen of
+them: its other seven are failures told as those are, in other words (a Restore
+whose project the editor cannot take, whose record cannot be read, whose lock
+the browser refuses, whose session another tab has, that an Open overtook, or
+that would lose changes not kept; and a Discard whose session another tab has),
+and the drawn walks take all fourteen. The four it leaves out: a Restore whose
+session is no longer there, whose pictures cannot be read or whose project
+cannot be opened, and a Discard whose lock the browser refuses
+(`src/adapters/storage/recovery.ts:254`, `:258`, `:260` and `:441`). No fault
+hides there: each comes back as a refusal in words, and `offerLogic.ts` tells it
+by the same line as the other failures (`say(answer.message, true)`). Run once
+by hand with all fourteen: 93,098 states by 1,761,053 runs, no fault, but a
+minute long; and on a copy with all eighteen: 131,530 states by 3,014,589 runs,
+and 40,000 drawn walks, no fault. The rename's (21,514 by 231,403 runs) leaves
+out a bend's words and Save's, which its other walks take. No fault, no
+exception. With the code before, every named sequence and every walk of the
+sessions fails; so do the rename's walks and all but one of its named sequences,
+with the messages told as they were. Three planted faults in the sessions' code
+and two in the rename's each turn their walks red. The journeys
+`sessions-last-answer-heard` and `rename-refusal-heard` hold the page's own
+part, and both fail on the page built from main. No screen reader was used:
+"heard" means written to the status region.
+Wish CORE-12.28 — retired — paid by this entry for the rename and "Finish
+renaming ... first"; its other refusals, a route or a point not moved or not
+added and the transport's "nothing to play", are now in wish CORE-08.5, which is
+rewritten to what is left.
+Digest rules applied: the app opinion's Level ("an AA failure blocks");
+Nielsen 1; house conventions.
+**Assumption:** CORE-08.A28 — two sentences are new, for the owner to see. A
+Restore refused because another change is held says "This saved session was not
+restored. Another change is in progress. Finish it, then try again.", on its row
+and aloud: the last two sentences alone are a field's refusal too, and said
+while the field's copy showed they were never heard, so "Restoring the saved
+session..." was the last heard with nothing restored. And "Look again" that
+finds none says "No saved sessions were found.", aloud only, since the offer
+goes from the page and an earlier "could not be read" stayed the last heard —
+undo: for the first, in `offerLogic.ts` give `held` back `WORDS.gestureOpen`
+alone, which brings that fault back; for the second, take out `look`'s line that
+says `noneFound`. Each undo turns tests and walks red that then have to be
+changed with it (each tried on a copy, 23 Dec 2026). The first, four: in
+`offerLogic.test.ts` the test of a Restore refused while a change is held, and
+in `offerHeard.test.ts` one named sequence and two walks (a field refused among
+the answers, and the drawn one); no browser journey asks for that sentence. The
+second, five: in `offerLogic.test.ts` the test of "Look again" finding none, and
+in `offerHeard.test.ts` one named sequence and three walks (from a failed
+listing, the drawn one, and every state); and in the browser the journey
+`the-offer-says-each-answer-once`, which fails too
+**Supersedes:** none
+**Deferred:** CORE-08
 ## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
 **Decision:** The browser journey `export-a-video` holds its export from ending
 until "Exporting WebM 75%" has been said, and reads the status region only once
@@ -2231,302 +2355,3 @@ first pays wish CORE-04.11, retired with it.
 **Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
 **Supersedes:** none
 **Deferred:** none
-
-## 2026-12-12 — DEF-102 — Open's refusal drawn in paired system colours when colours are forced, as autosave's notice is
-**Decision:** `OpenNotice` (`src/editor/shell/Open.tsx`) carries the class
-`open-notice`, and the shell's look (`src/editor/shell/frameLook.css`) draws it,
-with colours forced, in Canvas with its words, left edge, icon and Close's cross
-in CanvasText; because Carbon's forced theme left its words at 1.49:1 and its
-Close ring at 1.04:1 in a dark scheme (FINDING-275), and the owner chose the
-finding's option 1, autosave's mend (2026-12-10).
-**Rationale:** Built by sub-chat 281 after CORE-12 stage 4 landed (`604a9c5`).
-The keep function `openNoticeInk` (`tests/a11y/project.mjs`, in the state
-refused-long-name, before the notice is closed) reads the notice by `noticeInk`
-and its Close, reached by Tab from Help, plain and with colours forced in a
-light and a dark scheme; a planted fault, the forced-colours rule taken away,
-turns it red alone (the lane's `PROBE-281/`). Coverage: the feature user-input,
-beside autosave's notice.
-**Assumption:** DEF-102.A1 — The Close ring keeps the notice place's own forced
-rule, Highlight (`frameLook.css`), now drawn on a Canvas box, the pair the
-browser draws every focus ring on, not a new colour — undo: a ring colour of its
-own for `.open-notice`'s Close in `frameLook.css`
-**Assumption:** DEF-102.A2 — Close's cross is also drawn in CanvasText, beyond
-the criteria's list, as Carbon's forced cross is dark in both schemes and would
-vanish on a Canvas box in a dark one — undo: drop
-`.cds--inline-notification__close-icon` from the rule in `frameLook.css`
-**Assumption:** DEF-102.A3 — One line of `src/editor/shell/Open.test.ts`,
-beyond criterion 3's paths, now expects the class: it pinned the alert's whole
-class attribute, so any class of its own (criterion 1) broke it; the assertion
-asks more, not less; the owner's answer by question card, about 01:55 UTC 13
-Dec 2026, verbatim: "Allow the one line (Recommended)" — undo: the owner names
-another way to give the notice its class, or widens criterion 3 by that line
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-11 — CORE-12 — Stage 4: the route panel's Line and Lead, mounted
-**Decision:** The route panel (`src/editor/panels/RoutePanel.tsx`) draws the
-catalogue's Line and Lead for the selected route above the scene's panel, ten
-controls on a new route, the head's colour one swatch group whose first option
-is "Line's colour", one undo step over two fields (the heading's "Line's
-colour"); and a switch says its refusal once through the panel's announcer, as a
-number field does; because the plan's §9 lists Line and Lead for the route
-panel, criterion 4 asks that the head's colour read the line's, and the owner
-objected to CORE-12.A13 ("Object: speak it (Recommended)"). A colour's refusal
-is drawn under its swatches, so wish CORE-12.7 — retired — paid by sub-chat
-284's fix (Codex's round 1 of stage 4, blocking).
-**Rationale:** Built unmounted by sub-chat 279 on 278's design (`0dc889f`, the
-lane's `HANDOVER-279-core-12-s4.md`) and mounted by sub-chat 280 once CORE-09
-stage 3 was on main: `RoutePanel` in App.tsx's `panels` slot with
-`EDITOR_SECTIONS.route` (`src/features/line/editor/LineSection.tsx`,
-`src/features/lead/editor/LeadSection.tsx`) and the page's announcer; the head's
-colour over `headColourFrom` and `headColour` keeps the hidden own colour (the
-kit's `FOLLOW`, additive); the route's settings share the scene's Open count
-(`withOpening`, factored out of `fittedOf`), so FINDING-269's rule covers route
-fields too. The owner's answers to 279's question and walk, by question card in
-an outside chat on 10 Dec 2026 at about 20:35 UTC (the lane's `questions.md`),
-verbatim: on the count, "Keep 10, settle at stage 5 (Recommended)", so A39
-stands as built and stage 5's design settles it; on W-3, "Wish, as drafted
-(Recommended)", wish CORE-12.16. The switch presses through `pressSwitch`
-(`src/editor/kit/choices.ts`) with `FieldAnnouncer`; the rest of A13 stands.
-279's five wish drafts, numbered CORE-12.12 to 16 in the lane's `PROBE-279/`,
-are CORE-12.13 to 17 here, CORE-12.12 being taken on main. Accessibility: seven
-states, ten journeys and five plants in `tests/a11y/project.mjs` (the lane's
-`PROBE-280/PLANTS-a11y.md`), the eighth journey, `route-panel-colour-refusal`,
-sub-chat 284's with its plant P11 (`PROBE-284/`), the ninth,
-`route-panel-colour-refusal-said`, sub-chat 286's with its plants P12 and P13
-(`PROBE-286/`), the tenth, `route-panel-choice-refusal-said`, sub-chat 287's
-with its plants P14 and P15 (`PROBE-287/`); the switch's three plants in
-`PROBE-280/PLANTS-switch.md`. Codex's round 1 of stage 4 was mended by sub-chats
-284 and 285, on the owner's answers by question card in an outside chat on 11
-Dec 2026, verbatim: "This chat starts 284 now (Recommended)", "This chat starts
-285 now (Recommended)" and, for Width's export note, "Wish line (Recommended)":
-the colour's refusal drawn (A48), `radioKey` leaving composing keys alone (A49),
-`RoutePanel.tsx`'s header saying App.tsx mounts it, Width's note wish CORE-12.20
-(A50) and the 46th live decision wish CORE-12.21 (A51). The abstraction plan's
-§16.4 asks each new abstraction to answer its §16.1, so: `withOpening`
-(`src/editor/panels/sections.ts`, factored out of `fittedOf`) is one concept, a
-setting over a store that also says the store's Opens, the same for scene and
-route fields; it changes for one reason, how an Open reaches a field
-(FINDING-269); its contract is its three-line comment; a section makes a setting
-without knowing of Opens, so callers need less; the panels share the store's
-count, not each other; it is tested without the app (`routeSections.test.ts`,
-`ScenePanel.test.ts`); it has two consumers, the scene's and the route's
-sections; a second count would be less safe, one panel keeping text typed for a
-project since replaced; one function of two arguments, no flags, named for the
-Open. `handFocusOn` (`src/editor/kit/handFocus.ts`, moved from the Line section)
-is one concept, focus handed back as a control shown only while another allows
-it goes; it changes for one reason, how React's commit and StrictMode run a
-cleanup (walk W-1); its contract is three lines; Line and Lead need not know
-that timing; it sits in the kit so Lead does not reach Line's feature (the
-boundaries' rule 4); it is tested on stand-ins (`handFocus.test.ts`); it has two
-consumers, Line and Lead, the Timing section keeping its own copy (wish
-CORE-12.15); one function, no flags, its `later` only the tests' seam, named for
-what it does. Neither has a "no"; §16.4's review after one wave falls to stage
-5.
-**Assumption:** CORE-12.A25 — Speed and Total time are one choice, Timed by, and
-one field, the one chosen; focus held in the field that goes is handed to Timed
-by — undo: one control that holds both, or both fields shown in
-`LeadSection.tsx`
-**Assumption:** CORE-12.A26 — "Your own picture" is listed under Head only while
-a route holds it, since no command adds a picture — undo: list it always once a
-command adds a picture (`HEAD_CHOICES` in `LeadSection.tsx`)
-**Assumption:** CORE-12.A27 — The head's size, rotation, turn and picture, and
-the line's shape, amplitude and frequency, have no control in this stage (wishes
-CORE-12.13, CORE-12.14) — undo: add the controls to `LeadSection.tsx` and
-`LineSection.tsx`
-**Assumption:** CORE-12.A28 — Trail length shows only while Appearance is Trail;
-focus held in it as it goes is handed to Appearance — undo: draw it always in
-`LineSection.tsx`
-**Assumption:** CORE-12.A29 — Head and Head colour show only while the lead
-shows; focus held in either as they go is handed to Show lead — undo: draw them
-always in `LeadSection.tsx`
-**Assumption:** CORE-12.A30 — Speed is entered in image widths a second, the
-model's unit (A6's reason) — undo: a field in another unit over a scale
-**Assumption:** CORE-12.A31 — The head's colour is one swatch group whose first
-option is "Line's colour" (the kit's `FOLLOW`, the word `follow`); a swatch
-picked while following is one undo step setting `headColourFrom` and
-`headColour`, named "Change the lead settings", and picking "Line's colour" sets
-`headColourFrom` alone, so the own colour is kept; without a `follow`, `FOLLOW`
-is refused as no colour, so the scene's colours are unchanged; the words under
-it say "Line's colour" alone — undo: a choice (own, line's colour) and a colour
-control, two steps, in `LeadSection.tsx`, and `headColourSetting` removed from
-`src/editor/shell/settings.ts`
-**Assumption:** CORE-12.A32 — The Okabe-Ito eight and the words "Line’s colour"
-live in the kit (`src/editor/kit/swatches.ts`), shared by the line and the head,
-since a feature's editor part may not reach another feature or the shell — undo:
-each feature its own list, the words handed in by the catalogue
-**Assumption:** CORE-12.A33 — The head's swatches are "Near black" #111111 (v3's
-head default) and then the Okabe-Ito eight; the "Line's colour" chip shows the
-route's line colour, where a following head takes a stretch's own colour if it
-has one (wish CORE-12.17) — undo: edit `HEAD_SWATCHES`; fill the chip otherwise
-**Assumption:** CORE-12.A34 — Width reads "N pixels" in whole pixels; Trail
-length reads as a share of the route in percent, the thumb "20% of the route"
-and the ends "4%" and "400%", short so the track keeps its width at 320 px (walk
-W-2) — undo: change `pixelsWords`, `trailWords` or `TRAIL_WORDS` in
-`LineSection.tsx`
-**Assumption:** CORE-12.A35 — A route's settings are made once for each store
-and route id and kept for the store's life, so an Undo that brings a route back
-finds the same ones — undo: drop a route's entry from `routeFittedOf`'s map when
-the route goes
-**Assumption:** CORE-12.A36 — `RouteFitted` fits every line and lead field,
-shown or not, and the head's colour over two fields as `headColourOrLine` beside
-them — undo: narrow the type to the fields shown, or rename
-**Assumption:** CORE-12.A37 — The route panel is one group named "Route
-settings" (tabIndex -1) holding the no-route line or the sections; on a change
-of route focus goes to the control with the same id, else to the group — undo:
-separate containers, or no name
-**Assumption:** CORE-12.A38 — A control's hand-over of focus (`handFocusOn`,
-`src/editor/kit/handFocus.ts`) waits a microtask and moves focus only if it fell
-to the body, so StrictMode's second mount and a change of route keep it where it
-is (walk W-1) — undo: hand over at once in the cleanup
-**Assumption:** CORE-12.A39 — Line and Lead spend ten of M5's fifteen controls
-on a new route, leaving five for stage 5's Marker, Label and Pause (the owner's
-answer, 10 Dec 2026: "Keep 10, settle at stage 5 (Recommended)"; stage 5's
-design settles the count) — undo: fold the head's and the timing's details
-behind the head's choice
-**Assumption:** CORE-12.A40 — a switch's refusal is said as a number field's is:
-its words once in the shell's one status region as the refusal begins
-(`pressSwitch`, `src/editor/kit/choices.ts`), a press refused again with the
-same words still showing saying nothing; the rest of A13 stands (the switch's
-state said, its refusal drawn) — undo: drop the `announce` call in
-`pressSwitch`, A13 as first written
-**Assumption:** CORE-12.A41 — the switch takes the announcer the panel hands its
-number fields (`FieldAnnouncer`, `src/editor/kit/SettingField.tsx`), polite and
-routine as a field's, not a context of its own, so neither panel changes — undo:
-a context of the switch's own in `SettingSwitch.tsx`, set by both panels
-**Assumption:** CORE-12.A42 — the switch's refusal is reached on the page while
-a slider's drag is held, and the accessibility suite's existing journey
-`panel-switch-refusal-shown` now checks it is said as well as shown; unit tests
-with three plants prove the once-only rule (`choices.test.ts`,
-`choiceControls.test.ts`) — undo: the journey back to checking it drawn alone,
-with A40
-**Assumption:** CORE-12.A43 — a colour's swatches are the APG radio group:
-`role="radio"` spans with a roving tabindex in
-`src/editor/kit/SettingColour.tsx`, one Tab stop a group (the checked swatch,
-else the first), the arrows moving and picking, Space picking, the fieldset no
-role of its own and its legend naming the row's `role="radiogroup"`; because the
-suite counts every enabled `input` as a Tab stop (`tests/a11y/helpers.ts`),
-which a native radio group never passes (2.1.1) — undo: native radios back, with
-a check that counts a named radio group as one Tab stop, a check change on the
-owner's word
-**Assumption:** CORE-12.A44 — a refused number field shows no warning icon
-inside its box (Carbon's in-box icon `display: none`,
-`src/editor/kit/settingFieldLook.css`): the words under the field and its
-invalid edge carry the refusal (1.4.1), and the focused field is no longer
-partly hidden by the icon (2.4.12) — undo: drop the rule, the icon back
-**Assumption:** CORE-12.A45 — "Add point" and "Add route", stage 1's button in
-an empty list, newly measured at 5.00:1 in `route-panel-new-route`, take a
-colour scoped to `.rp-list-empty` in `src/editor/lists/listLook.css`: blue 70
-#0043ce at rest, 7.79:1, and filled blue 80 #002d9c under white on hover, focus
-and press, 11.32:1, for the AAA 7:1 (1.4.6), the theme untouched; a CORE-12 path
-but stage 1's file, accepted by the owner, "Accept (Recommended)", 11 Dec 2026 —
-undo: drop the rule
-**Assumption:** CORE-12.A46 — the accessibility journey
-`panel-switch-refusal-shown` again checks the result of `quiet(page)`, wrong if
-the status region still holds words after 5 s; sub-chat 280's narrowing had
-dropped that result, which a cold review found measured less (before stage 4 the
-journey asked that the words leave the whole page) — undo: none wanted, as
-dropping it would weaken a check
-**Assumption:** CORE-12.A47 — each swatch's 44 px radio is drawn as the swatch,
-with its own 2 px edge in border-inverse (3:1 or more on Carbon's surfaces), the
-chip filling it inside with no edge of its own, the picked ring inside the chip
-and the focus ring outside the radio; "Line's colour" is a bordered option round
-its 28 px chip and its words (`src/editor/kit/swatchLook.css`); so the box
-pressed, focused and seen are one and the suite measures the radio's own edge
-(1.4.11), no check changed; the owner's answer, "Chip fills the 44 px target
-(Recommended)", 11 Dec 2026 — undo: the 32 px chip with its edge inside a
-transparent radio, with a check that measures an ARIA radio by its pixels
-**Assumption:** CORE-12.A48 — a colour's refusal is shown and said: its words
-are drawn under the swatches (`.rp-swatches > .cds--form-requirement` in
-`src/editor/kit/swatchLook.css`, as `switchLook.css` draws the switch's), red 70
-#a2191f at 7.79:1, tied by the group's `aria-describedby`, and said once in the
-shell's status region through the panel's announcer (`pickColour`,
-`src/editor/kit/choices.ts`, called in `SettingColour`'s `pick`), under A40's
-rule: the same words refused again while shown are not said again, and focus
-stays on the radio. Codex's round 2 found the silence fails WCAG 4.1.3, Status
-Messages (AA), which blocks. The owner, on A48's review card, 12 Dec 2026:
-"Object: speak it in stage 5 (Recommended)"; then, on drive 7's card for round
-2: "Speak it now, lane chat (Recommended)"; and to drive 7 at 09:57 UTC: "please
-check we are proceeding and fix if not then proceed", so it is said in stage 4
-(sub-chat 286; journey `route-panel-colour-refusal-said`, plants P12 and P13) —
-undo:
-drop the announcer's call in `pickColour`, on the owner's word
-**Assumption:** CORE-12.A49 — the swatches' keys leave a composing key alone:
-`radioKey` (`src/editor/kit/choices.ts`) returns nothing on `isComposing`,
-`nativeEvent.isComposing` or key code 229, so an input method's keys never move
-or pick a swatch — undo: drop the early return in `radioKey`
-**Assumption:** CORE-12.A50 — Width's note that exports scale its size
-(UI-STANDARDS.md's map-bound sizes) is wish CORE-12.20, not a mend, as it needs
-help on the kit's shared slider, every slider's look and the reviewed snapshots,
-which CORE-12.8 left to the owner; the owner's answer, "Wish line
-(Recommended)", 11 Dec 2026 — undo: give `SettingSlider` a help line and Width
-the house's words, on the owner's word
-**Assumption:** CORE-12.A51 — the live decisions stay at 46 of 45: this entry is
-one decision and cannot shrink to remove an entry without losing one, and the
-archive file is the owner's to run, so the next archive run takes the count to
-budget (wish CORE-12.21) — undo: run `tools/archive.mjs` on the owner's word
-**Assumption:** CORE-12.A52 — stage 4's Markdown is wrapped to 80 but its wish
-lines stay one line each, since the wish list's format and the checker
-(`WISH_LINE`, `tools/ledger.mjs`) read a wish as one line; its heading is
-shortened to 80, its words kept in the Decision; eight added test lines stay
-past 120, each one regex literal that cannot be split without changing it
-(`LeadSection.test.ts`, `LineSection.test.ts`, `followColour.test.ts`,
-`choiceControls.test.ts`) — undo: rewrap the wish lines once the checker reads a
-wrapped wish
-**Assumption:** CORE-12.A53 — the scene panel's first section, Background,
-takes the sections' 2rem above it after the route panel's wrapper
-(`.route-panel + .panel__section` in `src/editor/panels/panelLook.css`), as
-Codex's round 2 named Background sat against Lead, the wrapper keeping them from
-being siblings; mended, not wished, as one rule on the panels' own sheet with no
-snapshot of pixels to change — undo: drop the rule
-**Assumption:** CORE-12.A54 — a choice's refusal is shown and said: the kit's
-SettingChoice (Dash, Appearance, Head and Timed by, and the scene panel's Scene
-length) shows its words as Carbon's error text and says them once in the shell's
-status region through the panel's announcer (`pickChoice`,
-`src/editor/kit/choices.ts`), under A40's rule: the same words refused again
-while shown are not said again, and focus stays on the select. Codex's round 3
-found the silence fails WCAG 4.1.3, Status Messages (AA), which blocks. The
-owner, on drive 7's card for round 2: "Speak it now, lane chat (Recommended)";
-to drive 7 at 09:57 UTC 12 Dec 2026: "please check we are proceeding and fix if
-not then proceed"; drive 7's reading, for the owner to correct, that round 3's
-finding is the same kind and covered; and the owner's answer by question card in
-an outside chat about 14:15 UTC, "This chat starts 287 now (Recommended)", which
-confirmed that reading (sub-chat 287; journey `route-panel-choice-refusal-said`,
-plants P14 and P15) — undo: drop the announcer's call in `pickChoice`, on the
-owner's word
-**Assumption:** CORE-12.A55 — stage 4's sweep of its controls finds every
-refusal shown and said (the colours A48, the switch A40, the choices A54, the
-number fields `controls.ts`'s `refused`) but the two sliders', Width and Trail
-length, which discard a refusal, neither shown nor said: that is the shared
-slider and stays wish CORE-12.9, on the owner's answer by question card about
-14:15 UTC 12 Dec 2026, "Leave it as the wish (Recommended)" — undo: show and say
-the slider's refusal in `SettingSlider`, on the owner's word
-**Assumption:** CORE-12.A56 — two of Codex's round 3 limits are wished, not
-mended: the slider's keys ignoring composition flags (`SettingSlider.tsx`, the
-shared slider, which CORE-12.8 left to the owner) is wish CORE-12.22, and a
-route edit pushing a project past Save's size limit (`routeSections.ts`, D304's
-text-size basis) is wish CORE-12.23, as each reaches beyond stage 4's own files
-— undo: mend either in its own item
-**Assumption:** CORE-12.A57 — a kit control's refusal is said as essential, so the
-announcement queue never lets it give way to routine messages (Codex round 4,
-blocking, WCAG 4.1.3: an Undo showing, Width held, a colour refused, Width let
-go, then Undo, Redo, Undo dropped the refusal as the oldest routine message and
-the helper, remembering its words as shown, stayed silent on a retry). The
-colour's, choice's and switch's helpers say through `sayRefusal` and a number
-field through `fieldRefusal` (`choices.ts`), so words remembered as shown are
-words delivered and A40's once-only rule holds only for those; the test
-`refusalQueue.test.ts` walks Codex's sequence on the real store, helpers and
-queue for all four kinds, and plant P16 (no `essential`) turns it alone red
-with Codex's own log. On the owner's "Speak it now, lane chat (Recommended)",
-read by drive 7 as covering this finding too and confirmed by the owner's card
-about 20:50 UTC 12 Dec 2026, "This chat starts 288 now (Recommended)" — undo:
-drop `essential` in `sayRefusal`
-**Assumption:** CORE-12.A58 — Codex's round 4 limits are wished, not mended,
-as each changes behaviour or an existing check: a route picked during a held
-slider drag (CORE-12.24), Trail length's range words (CORE-12.25), Head colour
-for picture heads (CORE-12.26) and the follow option's colour in text
-(CORE-12.27, pinned by `headColour.test.ts`); the lists' and the transport's
-own refusals, still routine, beyond stage 4's paths (CORE-12.28); three added lines over 120
-characters are wrapped — undo: mend each in its own item
-**Supersedes:** none
-**Deferred:** CORE-12
