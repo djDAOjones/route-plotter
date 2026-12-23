@@ -248,7 +248,7 @@ describe('CORE-07 stage 2: Save project', () => {
     expect(said).toEqual([SAVE_WORDS.stopped]);
   });
 
-  it('point 10: a press after that stop, the save still under way, is answered by that save’s words', async () => {
+  it('point 10: a press after that stop, that save still under way, says "Saving…", then its words', async () => {
     const store = changedStore();
     const hand = byHand();
     const { saver, said } = saverOf(store, { saveProject: hand.stand });
@@ -256,9 +256,10 @@ describe('CORE-07 stage 2: Save project', () => {
     saver.stopped();
     expect(store.dispatch(setSceneSetting('clock', 'holdAtStartMs', 900)).ok).toBe(true);
     expect(await saver.save()).toEqual({ kind: 'busy' });
+    expect(await saver.save()).toEqual({ kind: 'busy' }); // once: only the press that follows a stop
     hand.settle();
     await saving;
-    expect(said).toEqual([SAVE_WORDS.stopped, SAVE_WORDS.savedNewer]);
+    expect(said).toEqual([SAVE_WORDS.stopped, SAVE_WORDS.saving, SAVE_WORDS.savedNewer]);
   });
 
   it('point 6: an Open that replaced the project during the save marks nothing and says the second line', async () => {

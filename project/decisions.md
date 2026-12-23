@@ -190,6 +190,277 @@ write the page
 **Supersedes:** none
 **Deferred:** CORE-10
 
+## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for
+**Decision:** `export-a-video` holds its export while its edits are made, and
+`rename-refusal-heard` and `sessions-last-answer-heard` hold the status region's
+turns while their steps are taken, because each could still go red on a slow run
+with nothing wrong in the app; no app code changes.
+**Rationale:** Codex named all three (round 1 on fbbdb29 and round 1 on
+8e7536a). Each was first made to fail so: with one step 15 s late, all three
+journeys as they were went red.
+The export. As it was, its Width edit raced the export's end, and it did not
+prove what it is there for: on a page whose running export read the live scene
+at every frame it passed, since the video's size is taken once at the start
+whatever the frames then show. Now the browser's own `scheduler.yield`, asked
+for after each frame, is held after the first of the 12,000 frames until the
+edits are made, and `VideoEncoder`'s flush until "Exporting WebM 75%" has been
+said; neither has a time limit of its own. The edits are two, Width and Route
+1's "Starts at" as a day, and the video's last frame must still draw Stop 1's
+marker. The live scene planted, that marker is white and the journey red; red
+too with the size read live, no 75% line, a line after the end, and an export
+that never yields. Green with the edits 15 s late, with the page slowed four
+times, and with an eighth of the frames, as on a fast machine.
+The other two. The queue gives each message its 2 s by one timer; the page's
+`setTimeout` keeps timers of that length from the first press to the last, then
+starts them whole. So "had to wait" is true by what the queue did, not by how
+soon the test asked, and all that waited is still said in its own time. Red with
+two faults planted in each: in the sessions, main's code before 8e7536a, and
+results that merge into an older copy; in the rename, refusals told as routine,
+and a refusal left waiting as its field closes. A journey whose hold took
+nothing fails and says so.
+What is left to the machine's speed is time limits alone: a journey so slow that
+it runs into one is red though nothing is wrong in the app. The first is the
+60 s every browser test has. Inside it each step has a shorter wait, of 3 to
+20 s, for one thing the page does at once or in its queue's own time. The
+export's wait for its video had 40 s, which a review found ends the journey
+before the 60 s do; it now has 60 s, so the test's own limit comes first. With
+the page slowed seven times export-a-video, the longest of the three, is green
+in 55.1 s (15.9 s at full speed); slowed eight times it is red, "Test timeout of
+60000ms exceeded." Fewer frames is the way out, if a machine that slow ever runs
+it.
+Wish CORE-08.9 — retired — paid by this entry. Wish CORE-08.10 — retired — paid
+by this entry. Wish CORE-08.16 — retired — paid by this entry.
+The abstraction plan's §16.1, for the two holds, both in
+`tests/a11y/project.mjs` and neither exported:
+- `turnsHeld`. (1) One concept, the status region's turns kept from starting.
+  (2) One reason to change, how the queue times a turn. (3) A page in; a call
+  out that starts what was kept and says how many. (4) and (5) A journey need
+  not know of the timer, and the page's own code is untouched. (6) It needs no
+  app, only a page with a timer; no test of its own is kept, but a hold that
+  kept nothing says 0, which fails the journey. (7) Two consumers, the
+  two journeys above. (8) Two copies would have to agree on the queue's 2 s. (9)
+  Two calls. (10) No flags. (11) Named for what it holds.
+- `exportHeld`. (1) One concept, one export held after its first frame and at
+  its end. (2) One reason to change, what an export waits for. (3) A page and
+  the words that let the end go in; `comes`, `now` and `edited` out. (4) and (5)
+  The journey need not know of the encoder or the scheduler. (6) As `turnsHeld`,
+  on a page that encodes a video; `now` says whether it held. (7) One consumer,
+  `export-a-video`: it stands on side-effect isolation, the browser calls it
+  replaces kept in one place, as its comment says. (8) No copy is kept. (9)
+  Three calls. (10) No flags. (11) Named for what it holds.
+Neither has two answers of "no", nor a sign of §16.2. The helper `videosRead`
+now takes its choices by name, with one more, the last frame's pixel; it is no
+new abstraction. §16.4's look back at these two falls to stage 4, the next to
+add an export's journey.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-23 — CORE-08 — The owner reviews CORE-07.A22, CORE-08.A27 and A28
+**Decision:** CORE-07.A22, CORE-08.A27 and CORE-08.A28 stand as built, and
+CORE-08.A21 to A24 and A26 stay as accepted now that the delay is told truly,
+with no fixed worst case; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 4"
+on 23 Dec 2026, word for word. To the first clause of CORE-07.A22, by 09:43 UTC
+(whether pressing a route already chosen and open closes it): "Yes, a second
+press closes it (Recommended)" (not chosen: "No, keep it as accepted"). To the
+rest of it, by 09:45 UTC (a stop chosen when its route's row is pressed):
+"Accept as built (Recommended)"; the card said: "Changes what you accepted on 22
+Dec. Pressing a route chooses that route, and your 'a second press closes it'
+can always be reached." (not chosen: "Keep the stop chosen"). So all of A22 is
+reviewed. To CORE-08.A27 and A28, by 09:45 UTC: "Accept both (Recommended)"; the
+card said: "Both stay as built and are recorded as reviewed by you. Each has a
+written way to undo it." (not chosen: "Change the wording"; "Step through
+them").
+The delay, by 09:45 UTC: "Keep as accepted (Recommended)"; the card said: "Your
+acceptance stands with the true figures, and the records say so. Nobody is
+likely to finish dozens of exports seconds apart." (not chosen: "Set a limit on
+the delay"). It told him that the "22 in the worst case" he had accepted on was
+wrong and that there is no fixed worst case: the last of thirty videos a second
+apart is heard 33 s late, 93 s if each also gives a size notice, and 64 s even
+at two seconds apart. Those are the figures of the entry below on how late an
+export is heard, run on the real exporter and queue.
+The first card also said that "a quick double-click on a closed route would open
+it and shut it again, unless the fix guards against that". Nothing does: wish
+CORE-07.37.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
+**Supersedes:** none
+**Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
+**Deferred:** CORE-07
+
+## 2026-12-23 — CORE-08 — A press of Save after a stop is heard
+**Decision:** Save, pressed after a stop while the older save is still being
+made, now takes back the stop's words and says "Saving project...", because
+"Correct the value in the field, then save again." could be said, and stay the
+last heard, after the value had been corrected and that press taken (WCAG 4.1.3,
+AA).
+**Rationale:** Six of Codex's 30 limits were weighed, each reproduced first on
+the real saver, exporter and queue. The bar for a mend here: an A or AA failure,
+or a test that can fail by chance, and small.
+1. `saveLogic.ts:219`, a failure by a strict reading, mended. The press joined
+the save being made and said nothing, as any second press does, and left the
+stop waiting; the save's own result put it right only at its end. The stop is
+cleared, waiting or showing, and the busy line's words are told as a result is,
+so what the save comes to takes their place. A second press with no stop before
+it still says nothing. CORE-08.A24 and A26 stand: a stop is still the last said
+until Save is pressed again. The walks take that press with a pause after it:
+every state Save and the queue can reach is now 20,018 by 253,353 runs, with no
+fault; the same walk of the code before finds 12,474.
+2. `project.mjs:3693`, a test that can fail by chance: mended on main by a job
+of its own (fbbdb29), whose own two limits, wishes CORE-08.9 and CORE-08.10, are
+paid by the entry "Three browser journeys hold what they wait for".
+3. `announce.ts:207`, not a failure, left (CORE-08.2, 5 and 6): the message
+waits only while the presses go on, and is said in its turn once they stop (4 s
+in the run of 60 presses); a refused box has the focus and shows its error at
+once. The mend, leaving an unheard refusal where it waits, changes what
+CORE-08.A23 says, "in the later place".
+4. `announce.ts:147`, not a failure, left (CORE-08.2): what is heard is the
+cancelled export's own notice, which CORE-08.A21 keeps, before "Video export
+cancelled", and is said whether or not the second export runs.
+5. `announce.ts:143`, not a failure, left (CORE-08.6): the words are true, still
+showing and being read. Clearing them to say them again would cut them short.
+6. `exporterLogic.ts:300`, not a failure, left (CORE-08.6): late, never lost, as
+the entry below has it. A newer end taking the older back would bound the wait
+and lose a true result.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
+**Supersedes:** none
+**Deferred:** CORE-08
+
+## 2026-12-23 — CORE-08 — How late and how often an export is heard, put right
+**Decision:** Codex's 30 named limits on stage 3 are recorded one by one, and
+three statements of the records are put right, the first being that a message is
+heard 22 s late at worst: there is no fixed bound, because each finished video
+is said by a name of its own.
+**Rationale:** Codex gpt-6-astra approved the landing in round 2 of 7 with 30
+named limits (the item's note of this day lists each with its file and line).
+Two were false statements in `project/a11y/coverage.json`, put right there: an
+export's refusal is a notice said once in the status region, no alert
+(CORE-08.A22), and the page's downloads are two, Save's and the video's. One was
+paid by the entry below. The rest are in wishes CORE-08.2, 3, 5, 6, 7 and 8.
+How late. The landing's message says "up to about 16 s in the walks and 22 s at
+worst", and the card on which the owner accepted CORE-08.A21 to A24 and A26 said
+the same. The 16 s is the walks'. The 22 s counted one older ending, or three
+refused fields, and is no bound: a message waits 2 s for the one showing and 2 s
+for each ahead of it, and every video finished and not yet said is ahead of it
+under its own name. Codex's case, 30 exports each finished as it started, a
+second apart, is heard 33 s late, reproduced on the real exporter and queue;
+60 are 63 s late. At one a second each adds 1 s, at 1.5 s apart each adds half a
+second, and at 2 s apart or slower videos with no size notice add nothing (the
+last 6 s late).
+Two finished in one second share a name and are said once. A test of
+`exporterHeard.test.ts` holds these figures, and that every end is heard, in
+order. That is of videos finished with nothing else to say, and it would take
+about 20 in 20 seconds to pass 22 s.
+When a result is late. It is late by 2 s for each message still unsaid ahead of
+it. News told again in the same words takes its older copy back, so starts,
+cancels, second presses and refusals in one wording never add up. What has words
+of its own does, whenever it comes faster than it can be said: the end of each
+video finished; the notice of each different odd size, which a cancelled export
+leaves waiting (CORE-08.A21) as a finished one does; each failure that says
+something new; and other features' must-hear messages. So thirty exports of
+different odd sizes, each cancelled, a second apart, leave the last "Video
+export cancelled" 35 s late, and 60 leave it 65 s; at 2 s apart it is 8 s for
+either. Finished instead, each leaves a notice and an end: thirty leave the last
+end 93 s late a second apart and 64 s at 2 s apart, and only from 4 s apart does
+nothing add up (10 s). And a refusal or a stop pressed again and again with an
+edit between goes back to the end each time, so it is first said once the
+presses stop (118 s in one run, CORE-08.6). Late is not lost: whatever must be
+heard and is not taken back, by the same news told again or by news that makes
+it out of date (an export started after a stop, one failed after its size
+notice), is said in its turn. Run on the real exporter and queue.
+How often. The item's note of 22 Dec says a repeated refusal "is now said
+again". It is, once the first has shown for its 2 s. Pressed again sooner, as
+Codex did 500 ms apart, it merges into the words still showing and is said once:
+they are true, and being read.
+The comments in `exporterLogic.ts` (point 11) and `announce.ts` say so now too.
+No behaviour changes here. Digest rules applied: in the entry "Export video
+stops at a refused text", for all five of this branch.
+**Supersedes:** none
+**Deferred:** CORE-08
+
+## 2026-12-23 — CORE-08 — Export video stops at a refused text, as Save does
+**Decision:** "Export video", pressed while a field or a rename on the page
+shows a text it refused, exports nothing, puts focus in that box and says why,
+because the owner chose for CORE-08.A25 "Match Save, just after (Recommended)".
+**Rationale:** The card he answered on 23 Dec 2026 said: "Export video lands as
+it is, so nothing is held up. A small follow-up then makes it stop and take you
+to the box, as Save does. Until then a video could use an old value without
+saying so." This is that follow-up; CORE-08.A25 ends here, and wish CORE-08.4 is
+paid and leaves the wish-list.
+Save's mechanism is used, not a second one: the session hands the exporter the
+kit's `enterDraft` (`src/editor/kit/draft.ts`), which enters what is typed and
+corrected, keeps a refused text as it is and puts focus in the first box that
+refuses. The exporter asks it at each press at rest (`exporterLogic.ts` point
+13), so a corrected rename not yet entered is in the video too. The words are
+Save's, of a video: "Video not exported. Correct the value in the field, then
+export again." They are said through the exporter's teller as a result that must
+be heard (CORE-08.A24), and shown where Save's are: the box shows its own
+refusal, and nothing is added under "Export video". They have a key of their
+own, as Save's stop has, and the next press that is not stopped takes them back,
+so "Correct the value" is not heard once the corrected value has been taken.
+With nothing to play as well, the stop comes first and the other refusal at the
+next press. The formats, progress, Cancel, the download and the other refusals
+are as they were.
+Proof: `src/editor/shell/exportDraft.test.ts`, on the real Width field, rename,
+store, `enterDraft` and exporter, was red on main in seven of its eight tests:
+the job was run with Width 1920 while the field showed 9999999. The walks take
+the stop at every position: among the export's own events, 542,880 and 368,640
+walks (they were 177,600 and 69,984), a second press beside a refused text among
+them; beside Save's, 144,864 new ones and the 40,000 drawn. No fault. They now
+also hold that a stop is not said after a press that was not stopped, that no
+progress is the last heard with none running, and that the job runs once for
+each start. Two planted faults, the stop's words not taken back and the stop
+said as routine, turned four walks red each. The journey
+export-stopped-by-refused-text was red on a page built from main's source, where
+two videos were made beside the refused text. One journey rested on what the
+owner has changed: save-heard-past-an-export started its export with Height
+already refused. It now refuses Height once the export runs; what it asks is the
+same. No screen reader was used.
+The abstraction plan's §16.1 and §16.4. This branch adds no module and no export
+to `src/`, but for one test file, `exportDraft.test.ts`, which exports nothing;
+so there is no new abstraction there to answer for. It gives two that stood one
+more use each, which is the look back §16.4 asks. `enterDraft` (`draft.ts`) now
+stops Export video as well as Save: the same concept, the same answer (false,
+focus moved) and no flag for either, so it stays as it is. `createTeller`
+(`announce.ts`) tells Export video's stop, and "Saving project..." after one, by
+the rule it had, with a key and no flag; it stays too. Neither shows a sign of
+§16.2. The two holds this branch adds to the browser tests are answered for in
+the entry "Three browser journeys hold what they wait for".
+Digest rules applied, for the five entries of this branch, each digest by its
+rule:
+- WCAG 2.2: 3.3.1, in the digest's checklist for forms (the box says what is
+  wrong); 2.1.3, in its list for controls (the stop is reached by keyboard as by
+  pointer); and, from WCAG 2.2 itself, as the digest does not list it, 4.1.3.
+- The app opinion: Level ("an AA failure blocks"), by which one of Codex's
+  limits was mended and the rest, none an AA failure, were left as wishes; and
+  The editor, whose export stays plain TypeScript.
+- Carbon: "Component first". No control, colour, space or type is added or
+  changed: the button and the field that shows its refusal are the Carbon ones
+  that stood, so its other rules have nothing here to apply to.
+- Nielsen: 1, status visible (the stop is said); 4, consistency (Save's way and
+  Save's words); 9, errors (what is wrong, and what to do next).
+- JSDoc: rule 1, a doc comment on what an exported shape gains (`enterDraft` and
+  `EXPORTER_WORDS.stopped`), no export being new; rule 2, the comments say why.
+- House conventions: Code style, 120 characters for code and 80 for Markdown (a
+  wish, a Reviewed field, a table's row and a string in `coverage.json` are one
+  line by their own grammar, so they may run on); Naming, camelCase for
+  functions and UPPER_SNAKE_CASE for constants; Minimal change, Save's mechanism
+  used and not a second one; Documentation, the ties to WCAG written where the
+  code meets them; Testing, a focused test for the stop, and what stays unproved
+  named.
+- Node: none applies. No version, dependency or script is touched.
+**Assumption:** CORE-08.A27 — while an export runs, "Export video" pressed
+beside a refused text says "A video export is already running.", as before, and
+moves no focus: none could start whatever the box holds, and "Video not
+exported" would be the last heard with one running; Save, pressed while a save
+is being made, does stop — undo: in `exporterLogic.ts`, ask `enterDraft` before
+the check that an export runs
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-23 — CORE-10 — Stage 2: the exported page's controls, keys and words
 **Decision:** The exported page plays, pauses, skips, moves and changes speed by
 button, timeline and key, says what it did, and describes its scene by the
@@ -2392,289 +2663,5 @@ undo: allow the swap beside a branch
 **Assumption:** CORE-12.A95 — touch drags a point only by its grip (⋮⋮) so a
 swipe still scrolls the list; mouse and pen drag from the row — undo: drag the
 row on touch after a long press
-**Supersedes:** none
-**Deferred:** CORE-12
-
-## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A88 to A91
-**Decision:** CORE-12.A88 to A91 (stage 5b's Label) stand as written, reviewed
-by the owner; for A88, Label's text colour gains White after "Near black" in
-stage 6 (wish CORE-12.48).
-**Rationale:** Drive 11 asked by question card at about 05:15 UTC on 16 Dec
-2026, after stage 5b landed as `75037a3` (#263); the owner answered by 07:33
-UTC, recorded word for word in the lane's `DRIVE-11-QUESTIONS-2026-12-16.md`.
-On CORE-12.A90 (the kit slider's 2 px line): "Accept (Recommended)". On
-CORE-12.A88 with wish CORE-12.48 (Label's swatches, no white text): "Accept,
-White in next stage (Recommended)". On CORE-12.A89 and A91 (the size refusals;
-the sliders' words and opacity's scale): "Accept both (Recommended)". On
-#263's named limits (Codex gpt-6-astra's round 1, the lane's
-`DRIVE-11-PROBE/land-5b-r1.log`): "Fold into stage 6 (Recommended)"; the new
-ones are wishes CORE-12.49 to .57, written in stage 6's first commit, one line
-each, their detail in CORE-12's Notes; the rest extend CORE-12.8, .9, .18,
-.22, .23, .32 to .38 and .48, with no new line. CORE-12.51 — retired — paid
-by this change, which mends CORE-12.48's Note: it overstated, since light
-swatches are offered and v4 opens no v3 project. On the decisions archive:
-"Fold into stage 6 (Recommended)"; `node tools/archive.mjs` runs once in that
-commit, 51 live entries to 45. DEF-102.1 — retired — paid by that archive
-run, which brings the live decisions to the budget of 45. Both folds land on
-stage 6's branch, since the 6 Dec grant covers no record-only change to the
-open CORE-12.
-**Reviewed:** CORE-12.A88, CORE-12.A89, CORE-12.A90, CORE-12.A91
-**Supersedes:** none
-**Deferred:** CORE-12
-
-## 2026-12-16 — PROG-03 — The progress page counts an item's stages built
-**Decision:** An item built in stages lists them in its file's `## Stages`
-section, each ticked in the commit that lands it, and the progress page's bar
-for it counts the stages built in place of the criteria met; because the owner
-found the criteria too high a bar, CORE-12 reading 0 of 10 with five of its
-seven stages on main.
-**Rationale:** The owner's words, typed on 2026-12-16: "create a prompt for
-https://djdaojones.github.io/route-plotter/progress/ to be improved to count the
-work more usefully (acceptance is too high bar), then change this chat agent to
-opus high with codex checking, then execute the task". The measure, stages
-built, is this chat's reading of "more usefully", not his choice, listed for his
-review and standing unless he objects: a stage is the unit the lanes already
-land one at a time (CORE-12's and CORE-09's stage plans), so the bar moves as
-work merges, where a criterion often waits on several stages. It changes D314
-for an item with stages only: such an item's bar counts stages, its criteria are
-listed under "Done when", ticked as before; an item without stages is counted by
-its criteria, as D314 has it. A Done item counts every stage built, as it counts
-every criterion met. An item marked to do with a stage built shows in progress,
-as one with its own branch does, so CORE-09 reads "3 of 3 stages built", in
-progress, until its close. The stage titles are plain English for a client; the
-stage plans stay in the lane. It supersedes D314's entry for the bar of an item
-with stages alone; the rest of D314 stands.
-**Supersedes:** 2026-12-03 — PROG-02 — The progress page shows each item's
-code, its criteria ticked, a bar and a drop-down; criteria become tick boxes
-**Deferred:** none
-
-## 2026-12-16 — CORE-12 — Stage 5b: Label in the stop panel
-**Decision:** The stop panel's Label is the labels' own editor part
-(`src/features/labels/editor/LabelSection.tsx`): Label in the first view and
-its seven in More stop settings, on 5a's rules ("As route" faint, Reset to
-route while own or mixed, "Mixed", several stops in one step); with no stop
-chosen they set the route's own label values; because Joe answered "Yes, same
-as Marker (Recommended)". A new route still counts 15 of M5's 15.
-**Rationale:** Built by sub-chat 293 on design 289 (the lane's
-`DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5b` over `47c447f`:
-`1fb59a3` (5a's Codex limits as wish lines, folded), `52cc816` (#261's plain
-faults), `53f0095` (Label and the stop panel's save-and-open proof),
-`2b5a4c1` (Label's accessibility states, journey and the kit slider's line)
-and the cold review's mends (REVIEW-293). The owner, asked by drive 10 on 15
-Dec 2026, handed stage 5b on, verbatim: "Hand 5b to a drive 11
-(Recommended)". Stage 5a's record, first #262, did not land: Codex's round 1
-there found the 6 Dec grant does not cover a record-only change to an open
-item; the owner chose "Fold it into 5b's landing (Recommended)", so `1fb59a3`
-lands here. CORE-12.A82 is undone as it said: Label appearance left
-`src/editor/panels/StopLabelSection.tsx`, which is removed. Label's 16 colour
-targets are measured across two states, the background's in stop-panel-more
-and the text colour's in stop-panel-label-more, since all sixteen in one state
-took 59.7 s of its 60 s forced-colours test; none is measured less. The size
-refusal has its own journey, `stop-panel-label-size-refused` (3.3.1, 4.1.3).
-Plants pa to pe and the faults' red tests m1 to m3 are in the lane's
-`PROBE-293/plants/`. CORE-12.39 — retired — paid by `52cc816`, a Reset that
-works takes a choice's and a colour's refusal away. CORE-12.40 — retired —
-paid by `52cc816`, a Reset that changes nothing counts none. CORE-12.41 —
-retired — paid by `52cc816`, Pause refuses seconds finer than a millisecond.
-CORE-12.45 — retired — paid by criterion 5's round trip at the limits,
-`src/editor/panels/stop.authorable.test.ts`, authoring only offered values.
-CORE-12.46 — retired — paid by this entry's §16.1 assessment below.
-CORE-12.47 — retired — paid by `52cc816`'s wraps and the review's three
-more. CORE-12.38, .42, .43 and .44 stay wish lines, not mended here. The cold
-review (the lane's `PROBE-293/REVIEW-293.md`) found nothing blocking; its
-mends: a test pins the slider's new line, red on the old band
-(`settingSliderLook.test.ts`); the round trip authors only offered swatches;
-5a's last three long lines wrapped; Label size's faint value measured hovered
-too; `useHeld` subscribes once. Its question on white label text is wish
-CORE-12.48.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1,
-so, for 5a's and 5b's: `ResetToRoute` (`src/editor/kit/ResetToRoute.tsx`,
-drawn by `StopReset`) is one concept, a stop's own value emptied on every
-chosen stop; it changes for one reason, how a reset hands focus and speaks;
-its contract is its header's first three lines; a section draws it with one
-line and no focus code; it reaches the store only through `reset()`; tested
-alone (`ResetToRoute.test.ts`); two consumers, Marker and Label; no flags;
-named for its words. The `asRoute` look (`rp-as-route`, `asRouteOf`) is one
-concept, a value shown as the route's, faint, with the words "As route"; one
-reason, the faint colour at 7:1; a boolean and a line; a section passes
-`asRouteOf(whose)`; tested in `asRoute.test.ts`; consumers the field, choice,
-colour and slider in Marker and Label; its one flag is the state it draws, not
-a caller's mode. The `resets()` count (`src/editor/shell/settings.ts`) is one
-concept, how many Resets worked; one reason, what a Reset empties; one method;
-a control drops typed text or a refusal without knowing of stops; read by the
-field, choice and colour through `refusalUnder` and `refusalShown`
-(`choices.ts`, 5b's, the same concept); tested in `settings.test.ts`; no
-flags. `stopFittedOf` (`src/editor/panels/stopSections.ts`) is one concept,
-the settings for one selection kept for the store's life; one reason, which
-settings a stop section is handed; three lines; sections get settings, never
-the store; it couples them to `StopFitted` alone; tested on a real store
-(`stopSections.test.ts`); one consumer, `StopPanel`, justified by cohesion
-(the header says so); no flags; named for what it fits. 5b's slider line is
-a change of look in the kit, not an abstraction; `LABEL_SIZE_WHOLE` has one
-consumer, Label. None has two "no" answers; §16.4's review after one wave
-falls to stage 6.
-**Assumption:** CORE-12.A88 — Label text colour and Label background offer the
-route's default first, named "Near black" and "White", then the Okabe-Ito
-eight; the text colour offers no white — undo: change `TEXT_SWATCHES` or
-`BACKGROUND_SWATCHES` in `LabelSection.tsx`
-**Assumption:** CORE-12.A89 — a Label size is refused outside 16 to 48 ("A
-label is 16 to 48 pixels.") or with a fraction ("A label is a whole number of
-pixels, such as 20."), never clamped, as Marker size is (A83) — undo: drop
-`LABEL_SIZE_WHOLE` and round
-**Assumption:** CORE-12.A90 — the kit slider's 2 px line is the track's own
-box, the thumb centred by a negative margin, in every slider of the app: a band
-inside a 44 px track blurred to 3.00:1 (1.4.11) where Label's sliders sat 0.19
-px off a pixel — undo: restore the band in `settingSliderLook.css`
-**Assumption:** CORE-12.A91 — Label's sliders read "15% of the picture’s
-width", "10% right" or "left", "10% down" or "up", their ends bare percents;
-opacity is held 0 to 1 and moved in whole percents — undo: reword or rescale
-in `LabelSection.tsx`
-**Supersedes:** none
-**Deferred:** CORE-12
-
-## 2026-12-15 — CORE-12 — The owner accepts CORE-12.A59 to A87, DEF-102.A1 to A3
-**Decision:** CORE-12.A59 to A87 (stage 5a's stop panel) and DEF-102.A1 to A3
-stand as written, reviewed by the owner: A78 and A79, the two departures from
-the design, and A86 accepted one by one, the other 29 together; no wish and no
-change follow.
-**Rationale:** Drive 10 asked by question card at about 06:01 UTC on 15 Dec
-2026, while stage 5a's landing ran; the owner answered by about 09:55 UTC,
-recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-15.md`. On
-CORE-12.A78 (Marker angle shows while "Marker turns" is "With the route"):
-"Accept (Recommended)". On CORE-12.A79 ("Your own picture" listed only while
-held): "Accept (Recommended)". On CORE-12.A86 (a swatch's 8 px scroll margin,
-reaching the scene and route panels' swatches): "Accept (Recommended)". On the
-other 29 (CORE-12.A59 to A77, A80 to A85 and A87; DEF-102.A1 to A3): "Accept all
-(Recommended)". Written by sub-chat 292 with Codex round 1's fix to stage 5a,
-the next record change, as the review asked.
-**Reviewed:** CORE-12.A59, CORE-12.A60, CORE-12.A61, CORE-12.A62, CORE-12.A63,
-CORE-12.A64, CORE-12.A65, CORE-12.A66, CORE-12.A67, CORE-12.A68, CORE-12.A69,
-CORE-12.A70, CORE-12.A71, CORE-12.A72, CORE-12.A73, CORE-12.A74, CORE-12.A75,
-CORE-12.A76, CORE-12.A77, CORE-12.A78, CORE-12.A79, CORE-12.A80, CORE-12.A81,
-CORE-12.A82, CORE-12.A83, CORE-12.A84, CORE-12.A85, CORE-12.A86, CORE-12.A87,
-DEF-102.A1, DEF-102.A2, DEF-102.A3
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-14 — CORE-12 — Stage 5a: the stop panel's Marker and Pause
-**Decision:** The stop panel (`src/editor/panels/StopPanel.tsx`) draws Marker,
-Label appearance and Pause for the chosen stops, each stop control saying "As
-route" and drawn faint while it shows the route's value, with Reset to route
-while the stops hold their own value or a mix; with no stop chosen, headed
-"Every stop", it sets the route's own marker and label values; a new route's
-stops view shows 5 controls, 15 of M5's 15 with the route panel, so CORE-12.A39
-keeps 10; because Joe answered "Stop panel, no stop chosen (Recommended)" and
-"Marker, colour, label, pause, More (Recommended)". Label's further controls are
-stage 5b's.
-**Rationale:** Built by sub-chat 291 on design 289 (finished by sub-chat 290;
-the lane's `DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5` over
-`8cc4585`: `c4997f5` (the pause command `setStopPauses` and `pauseSetting`,
-`markerColourSetting`, the kit's helper line for a number field, the faint
-`rp-as-route` look and `ResetToRoute`) and `ca13adf` (`StopPanel`, the Marker
-and Pause sections, the catalogue's `stop` list, the mount in App.tsx after
-`RoutePanel`). Joe's four answers, by card from the Questions walkthrough chat
-at about 17:29 UTC 14 Dec 2026, verbatim: where the route's own marker and label
-values are set, "Stop panel, no stop chosen (Recommended)"; the count (A39),
-"Marker, colour, label, pause, More (Recommended)"; Label's half of D301, "Yes,
-same as Marker (Recommended)"; Pause, "Several stops and total only
-(Recommended)". The faint value is `$text-secondary` (#393939), measured 10.50:1
-on the field and 9.43:1 hovered (the design's section 3), never the cue alone
-(WCAG 1.4.1). Pause has no route value, so the no-stop view draws none; it is
-set on several stops as one undo step and refused past 600 s a stop or 24 h a
-route. `StopPanel.test.ts` pins the count, 5 in the stops view and 15 with the
-route panel. A59 to A69 are the design's; A70 to A87 are the build's own
-choices, A83 to A87 from the walk (WALK-291) and its review (REVIEW-291).
-Two depart from the design: A78 (Marker angle under "With the route", not
-Fixed; A66) and A79 ("Your own picture" listed only while held, where the
-design's table lists it always); A76 and A77 cover what the design did not.
-**Assumption:** CORE-12.A59 — the faint value is `$text-secondary` (#393939),
-measured 10.50:1 on the field and 9.43:1 hovered; the words "As route" carry the
-meaning — undo: change `.rp-as-route`'s colour, re-measuring at 7:1 hovered
-**Assumption:** CORE-12.A60 — "As route" is the control's helper line, the kit's
-existing `help` slot (with a new `help` for `SettingField`) — undo: move the
-words into the value text
-**Assumption:** CORE-12.A61 — Reset to route is a ghost button under the
-control, drawn only while the stops hold their own value or a mix, so a new
-route spends none of M5 — undo: draw it always, disabled, and refold the count
-**Assumption:** CORE-12.A62 — Reset hands focus to its control and says "<Label>
-reset to route" — undo: leave focus on the panel heading
-**Assumption:** CORE-12.A63 — the no-stop view is headed "Every stop", draws no
-Pause and says "Choose a stop to set its pause." — undo: change the heading or
-show Pause disabled
-**Assumption:** CORE-12.A64 — Pause is entered in seconds, up to three decimals
-(whole ms), 0 to 600 — undo: enter minutes and seconds
-**Assumption:** CORE-12.A65 — the Pause total's refusal reads "Stops' pauses on
-a route add up to at most 24 hours; this would make <h> h <m> min." — undo:
-reword in `PauseSection`
-**Assumption:** CORE-12.A66 — More stop settings is a Carbon accordion item,
-closed on each selection; Marker appearance shows in it only with no stop
-chosen; rotation and angle only with stops — undo: remember it open, or show
-route-only fields disabled
-**Assumption:** CORE-12.A67 — Marker colour with no stop chosen offers "Line's
-colour" first (`colourFrom` = line) on the Head colour pattern; a stop's colour
-offers swatches only, showing the route's follow as "As route: Line's colour" —
-undo: give stops a follow option once the model holds one
-**Assumption:** CORE-12.A68 — two stages, 5a (panel, Marker, Pause) and 5b
-(Label) — undo: build them as one
-**Assumption:** CORE-12.A69 — a mixed slider rests at the first stop's value,
-valuetext "Mixed" — undo: rest at the route's value
-**Assumption:** CORE-12.A70 — Pause seconds finer than a millisecond are
-refused, not rounded: "A pause is in seconds to at most three decimal places,
-such as 1.5 or 0.25." (`PAUSE_PRECISION`) — undo: round to whole ms
-**Assumption:** CORE-12.A71 — the total's minutes round up, so 24 h and 1 ms
-reads "24 h 1 min", and whole hours print "0 min" — undo: reword in
-`pauseTotalWords`
-**Assumption:** CORE-12.A72 — while a number field is refused, Carbon draws the
-error in place of the helper line, so `aria-describedby` names whichever is
-drawn — undo: draw both and name both
-**Assumption:** CORE-12.A73 — each Reset's accessible name adds its control's
-label, unseen: "Reset to route (Marker)" — undo: the visible words alone
-**Assumption:** CORE-12.A74 — "<Label> reset to route" is said polite and
-routine; a reset's refusal essential — undo: say it as essential
-**Assumption:** CORE-12.A75 — an as-route slider draws its knob faint (a slider
-shows no value text) at rest, not while focused, and not in forced colours —
-undo: the helper words alone
-**Assumption:** CORE-12.A76 — a selected bend is ignored; bends alone selected
-show "Every stop" — undo: show a line saying bends have no stop settings
-**Assumption:** CORE-12.A77 — with no route chosen the stop panel draws an empty
-"Stop settings" group, the route panel already saying to choose a route — undo:
-draw the route panel's line again
-**Assumption:** CORE-12.A78 — Marker angle shows while "Marker turns" is "With
-the route", not Fixed as the design said, since the model reads the turn only
-then (look.ts, `turnOf`) — undo: show it under Fixed
-**Assumption:** CORE-12.A79 — "Your own picture" is listed only while held, as
-in `LeadSection`; over stops "None" is listed only while the stops show no
-picture; pictures are named "Picture 1", "Picture 2" by place — undo: list them
-always, or name pictures once the model holds names
-**Assumption:** CORE-12.A80 — Marker size is refused outside 4 to 16 as "A
-marker is 4 to 16 pixels."; a stop colour showing the route's says "As route:
-Vermillion #D55E00" as its one value line, the name shown once (A84) — undo:
-reword in `SIZE_RANGE` or `asRouteColourWords`
-**Assumption:** CORE-12.A81 — a mixed slider rests at the first stop in
-selection order; focus inside More on a change of selection goes to the More
-button — undo: rest at the route's value, or focus the container
-**Assumption:** CORE-12.A82 — Label appearance's control sits in
-`src/editor/panels/StopLabelSection.tsx` until 5b moves it into the labels
-feature — undo: move it now
-**Assumption:** CORE-12.A83 — a Marker size with a fraction is refused "A
-marker is a whole number of pixels, such as 8." (`SIZE_WHOLE`, through
-`withinRange`), not the model's words, which end "or null" (WALK-291, W-5) —
-undo: drop `SIZE_WHOLE` and show the model's words
-**Assumption:** CORE-12.A84 — a stop colour's "As route" words replace its
-value line, one paragraph, rather than a helper under it (`SettingColour`,
-WALK-291, W-4) — undo: draw both lines, spaced as text blocks
-**Assumption:** CORE-12.A85 — Reset to route is named by its `aria-label`,
-"Reset to route (Marker)", not a visually hidden span, whose clipped text the
-reflow and spacing checks read as clipped (WALK-291, W-3) — undo: a hidden
-span, once those checks pass it
-**Assumption:** CORE-12.A86 — a swatch's radio takes the panels' 8 px scroll
-margin as fields, selects and buttons do (`panelLook.css`), so its focus ring
-is not hidden at the window's foot (WALK-291, W-6); the rule reaches the scene
-and route panels' swatches too — undo: limit it to `.stop-panel`
-**Assumption:** CORE-12.A87 — Reset to route hands focus to its control
-whenever it goes with focus in it, pressed or not (an Undo or Redo, or a change
-of the stops elsewhere), on the control's place for focus (a colour's picked
-swatch), as `HandsBack` does (`handsBackAsItGoes`; REVIEW-291, B1) — undo:
-hand focus over on a press only
 **Supersedes:** none
 **Deferred:** CORE-12

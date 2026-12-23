@@ -38,9 +38,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-23
 
-Next step: the owner's follow-up, Export video stopping beside a refused text as
-Save does (wish CORE-08.4). Then stage 4, aspect presets and what to include,
-with the held MP4 size offer (wish CORE-08.1), in a worktree cut from main.
+Next step: stage 4, aspect presets and what to include, with the held MP4 size
+offer (wish CORE-08.1), in a worktree cut from main. The owner's follow-up,
+Export video stopping beside a refused text as Save does, is built (the note of
+23 December below).
 
 Open question: None.
 
@@ -242,11 +243,15 @@ drawn and encoded at 1920 by 1080.
   |---|---|
   | "Starting <format> video export. ..." | essential, in its place |
   | "A video export is already running." | essential, in its place |
+  | "Video not exported. Correct the value ..." | essential, its own key (a) |
   | The size was rounded | essential; taken back if its export is refused (A21) |
   | "Exporting <format> 25%", 50, 75 | routine; withdrawn at the end |
   | "Video export cancelled" | essential, in its place |
   | "Video export complete: <name> downloaded." | essential, in its place |
   | "Video not exported. <what and what next>" | essential, in its place; no alert |
+
+  (a) Added on 23 December, with the stop: the next press that is not stopped
+  takes it back.
 
   "In its place": its own words still waiting are taken back first, so it is
   heard after everything that came before it. Of the limits above, a repeated
@@ -260,12 +265,15 @@ drawn and encoded at 1920 by 1080.
 
   | Message | How it is told |
   |---|---|
-  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing |
+  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing (b) |
   | "Project saved" | essential; takes back Save's older results |
   | "Project file saved; newer changes remain unsaved." | the same |
   | "Save cancelled" | the same |
   | "Project not saved. Correct the value ..." | the same |
   | "Could not save the project" and why | its alert, as before; takes them back, the one showing too, but for the words of a stop pressed after that save |
+
+  (b) Since 23 December, pressed after a stop while that save is still being
+  made, it is said through the queue too, essential.
 
   `saveAndExportHeard.test.ts` walks the two together, and the journey
   save-heard-past-an-export holds the page's. What other features tell through
@@ -292,6 +300,118 @@ drawn and encoded at 1920 by 1080.
   just after (Recommended)", so wish CORE-08.4 is the follow-up straight after
   this landing; the other five, "Accept all five (Recommended)". The two defects
   on main in wish CORE-08.5, "After the work in hand (Recommended)".
+- 2026-12-23 — The owner's follow-up is built, "Match Save, just after
+  (Recommended)" (CORE-08.A25, which ends here; wish CORE-08.4, paid): "Export
+  video" beside a text the page refused exports nothing, takes the author to the
+  box and says "Video not exported. Correct the value in the field, then export
+  again." It asks the kit's `enterDraft`, as Save does (the decision "Export
+  video stops at a refused text, as Save does", CORE-08.A27). To try: open a
+  project, type 9999999 in the Width under Video export, press "Export video":
+  the box has the focus and its message, and no video is made. Type 800 and
+  press it again: the video is 800 wide. The same with a stop's rename too long
+  to accept.
+- 2026-12-23 — Codex gpt-6-astra, round 2 of 7 on stage 3, approved the landing
+  (`3ddde9d`, Floor: no) with 30 named limits, none a blocker. Each is here with
+  its file and line as it stood there, and where it is recorded:
+
+  1. `exporterLogic.ts:300`: each finished video has a name of its own, so ends
+     said late add up with no fixed bound: 30 a second apart, the last 33 s late
+     (CORE-08.6, and the correction below).
+  2. `announce.ts:207`: a refusal or a stop of Save pressed again and again goes
+     back to the end each time, so it can wait as long as that goes on
+     (CORE-08.2 and CORE-08.5; Export video's own stop, CORE-08.6).
+  3. `announce.ts:143`: the same refusal again while its words still show is not
+     said again (CORE-08.6, and the correction below).
+  4. `saveLogic.ts:219`: Save stopped, the field corrected and Save pressed
+     again while the first save is still being made: "Correct the value" still
+     waits to be said (mended, the note below).
+  5. `exporterLogic.ts:235`: an ended export's unheard "Starting..." and
+     "already running" are still said before its result (CORE-08.2).
+  6. `announce.ts:147`: a size notice shared by a cancelled export and a failed
+     one is still said though neither made a video (CORE-08.2).
+  7. `pageParts.ts:79`: "downloaded" is said once the link is pressed, whatever
+     the browser then does (CORE-08.2).
+  8. `ExportVideo.tsx:64`: a held Enter on "Export video" can press Cancel
+     (CORE-08.2).
+  9. `ExportVideo.tsx:85`: Escape cancels while composing text, or once another
+     handler has taken the key (CORE-08.3).
+  10. `ExportVideo.tsx:112`: an export silently uses the accepted values behind
+     refused fields "or an unentered rename". The refused fields are paid, by
+     this day's follow-up. The rename is not: a stop's rename typed but never
+     entered, then "Export video", still exports the old label and says "Video
+     export complete", the rename still open with the new one (as Save does;
+     CORE-07.2).
+  11. `exporterLogic.ts:250`: nothing says that edits made during an export are
+     left out of it (CORE-08.2).
+  12. `exportJob.ts:58`: the advice for a picture that fails does not say to
+     save first (CORE-08.2).
+  13. `exporterLogic.ts:97`: the advice when the encoder's code cannot be
+     fetched offline does not help (CORE-08.2).
+  14. `mux.ts:47`: the file is made in memory, at most 4 GiB, and one too large
+     fails late (CORE-08.2).
+  15. `exporterLogic.ts:162`: the file's name is in UTC and does not say so;
+     Save's is local (CORE-08.2).
+  16. `codecs.ts:131`: a Cancel as the last codec is refused answers "no
+     encoder"; the job's own check hides it on the page (CORE-08.3).
+  17. `project.mjs:4966`: no browser check of the finished and
+     rounded lines as states, a refusal after starting, a second press or a
+     refusal under Help (CORE-08.2).
+  18. `project.mjs:3767`: a seek that times out counts as done (CORE-08.3).
+  19. `project.mjs:3781`: two exports compared show that they match, not that
+     they are right, and nothing plays one with `play()` (CORE-08.3; `play()`,
+     CORE-08.7).
+  20. `project.mjs:3693`: the progress journey needs an encoding slow enough for
+     three lines to be said, so a faster machine can fail it (mended on main,
+     fbbdb29; what that mend left, CORE-08.9 and CORE-08.10, is since paid).
+  21. `CORE-08.md:174`: no MP4 played back and no real screen reader is recorded
+     (CORE-08.3 for the MP4; the screen reader, CORE-08.7).
+  22. `exporterHeard.test.ts:84`: the walk moves an unchanged message's time
+     forward, and lets a repeat go unsaid without showing that the first was
+     still unheard (CORE-08.2 in part; CORE-08.7).
+  23. `saveAndExportHeard.test.ts:61`: "every state" leaves out a press of Save
+     that joins the one being made, then a pause; the busy line and the alert
+     are modelled, not read from the page (the press, below; the rest,
+     CORE-08.7).
+  24. `coverage.json:19`: "the page's one download" overlooked Save's (put right
+     here; it leaves CORE-08.3).
+  25. `coverage.json:87`: an export's refusal was still called an alert (put
+     right here).
+  26. `CORE-08.md:14`: criterion 5's list of paths is narrower than the change:
+     the kit's `announce.ts` and more of the shell (CORE-08.3 for `announce.ts`;
+     CORE-08.8).
+  27. `decisions.md:228`: the accounts of `createTeller` and `createExporter` do
+     not answer all eleven questions of the plan's §16 (CORE-08.3 for the
+     exporter; CORE-08.8).
+  28. `ExportVideo.tsx:44`: `ExportVideoProps` has no doc comment of its own
+     (CORE-08.3).
+  29. `project.mjs:3767`: added lines past 120 characters in code, among them
+     browser helpers and several tests, and past 80 in Markdown (CORE-08.8).
+  30. `project.mjs:3690`: the comment calls 640 by 360 a quarter of 1920 by 1080
+     each way; it is a third (CORE-08.8).
+
+  Three things the records say of this stage are not so, and are put right here
+  (the decision "How late and how often an export is heard, put right"). A
+  message can wait longer than the "22 s at worst" of the landing's message:
+  there is no fixed bound, and with videos finished faster than one every 2 s
+  the wait grows by 2 s less the time between them for each: 33 s after 30 a
+  second apart, 63 s after 60; at 2 s apart or slower it does not grow (6 s in
+  the same test), but only for videos with no size notice. Every end is still
+  said, in order (`exporterHeard.test.ts`). Notices of different odd sizes add
+  up as well: 30 finished videos with one each are 93 s late a second apart and
+  64 s at 2 s apart, and stop adding up only at 4 s apart; 30 cancelled ones are
+  35 s late a second apart. The owner accepted CORE-08.A21 to A24 and A26 on a
+  card that said "up to about 16 seconds late, or 22 in the worst case"; he
+  looked at them again on 23 December 2026, by 09:45 UTC, with the true figures
+  and no fixed worst case, and kept them: "Keep as accepted (Recommended)" (the
+  decision "The owner reviews CORE-07.A22, CORE-08.A27 and A28"). A repeated
+  refusal, which the note of 22 December says "is now said again", is said again
+  once the first has shown for its 2 s; pressed sooner, while the words still
+  show, it is said once. And an export's refusal is no alert, as coverage.json
+  still had it.
+- 2026-12-23 — Six of the 30 weighed, each reproduced first (the decision "A
+  press of Save after a stop is heard"). Mended: 4, an untrue message by a
+  strict reading of 4.1.3. Not failures, and left as wishes: 1, 2, 3 and 6. For
+  20, see the mend named there.
 - 2026-12-23 — Main's Verify went red by chance on export-a-video at 3df1899: a
   fast machine ended the export before "Exporting WebM 75%" had its turn, and
   the line was taken back, by design. The journey now holds the export's end
@@ -331,3 +451,50 @@ drawn and encoded at 1920 by 1080.
   tests sound, and two sentences of the decision false: what an undo of each new
   sentence takes, and how many ways an answer ends (eighteen, not the walk's
   fourteen). Both are put right there.
+- 2026-12-23 — Codex's round 1 on the two spoken faults (landed as 8e7536a)
+  approved it, Floor: no, and named eight limits, here in its words, with file
+  and line as at that landing and the wish that holds each:
+
+  1. `src/editor/shell/heardStandins.ts`, line 42 and
+     `src/editor/lists/renameSaid.ts`, line 44: "the new abstractions have no
+     recorded assessment answering abstraction-plan §16.1 and §16.4"
+     (CORE-08.14).
+  2. `src/editor/lists/listLook.test.ts`, line 39: "the added tests assert
+     stylesheet source strings, contrary to the adopted TST-11 convention"
+     (CORE-08.15).
+  3. `src/editor/recovery/offerHeard.test.ts`, line 48: "comments still describe
+     fourteen outcomes as exhaustive; four production outcomes lack committed
+     coverage, as CORE-08.13 already records" (CORE-08.13).
+  4. `tests/a11y/project.mjs`, lines 14971 and 15011, the journeys
+     rename-refusal-heard and sessions-last-answer-heard: "the new journeys
+     depend on completing actions before real announcement timers advance; slow
+     execution can fail their “had to wait” assertions despite correct delivery"
+     (CORE-08.16, since paid).
+  5. `src/editor/shell/heardStandins.ts`, line 178: "exported `PAUSES` lacks its
+     own doc comment, contrary to the profile’s “every export” requirement"
+     (CORE-08.17).
+  6. `project/decisions.md`, line 129: "the applied-standard account omits
+     Carbon and JSDoc and names house conventions without identifying a rule,
+     leaving contract rule 8 incompletely met" (CORE-08.18).
+  7. `src/editor/App.tsx`, line 198, the new tests, and added record headings
+     and tables: "exceed the adopted 120-character code and 80-character
+     Markdown limits" (CORE-08.19).
+  8. the landing message, `Verify`: "both read-only checker runs confirm 13
+     warnings, but the current close does not connect them to their existing
+     follow-ups as contract rule 10 requires; CORE-07.35 describes the preceding
+     landing" (CORE-08.20).
+- 2026-12-23 — The review of "Export video stops beside a refused text" found
+  the code sound and three lines of the records false; each is put right where
+  it stood: what is left of Codex's limit 10, when a result is heard late, and a
+  count of walks (144,864). It also found a first pointer press that is lost
+  (wish CORE-08.21), and that the owner had accepted five assumptions on "22 in
+  the worst case", which he has since looked at again (above).
+- 2026-12-23 — The owner reviewed CORE-08.A27 and A28 by card, by 09:45 UTC:
+  "Accept both (Recommended)".
+- 2026-12-23 — Three browser journeys that could go red by the machine's speed
+  hold what they wait for (the decision "Three browser journeys hold what they
+  wait for"): export-a-video, rename-refusal-heard and
+  sessions-last-answer-heard. What is left to speed is time limits, first the
+  60 s of every browser test. The first now also proves that a running export
+  keeps the scene it started with, which its Width edit alone did not. Wishes
+  CORE-08.9, .10 and .16 are paid; no app code changed.

@@ -780,12 +780,128 @@ another way to give the notice its class, or widens criterion 3 by that line
 **Supersedes:** none
 **Deferred:** none
 
-## 2026-12-13 — CORE-12 — The owner reviews CORE-12.A25 to A58: all stand, A30 gains a wish, A48's objection is met
-**Decision:** CORE-12.A25 to A58 stand as written, reviewed by the owner. A30 (Speed in image widths a second) gains wish CORE-12.30, a friendlier unit over a scale. A48 was objected to, its refusal to be spoken at stage 5; stage 4 as landed (`604a9c5`) already says it (A48 as rewritten, A57), so no wish is written. A43 stands, no check changing.
-**Rationale:** The owner reviewed A25 to A52 by question card in an outside chat on 12 Dec 2026 (about 01:25 UTC), recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-12.md`: on A48, "Object: speak it in stage 5 (Recommended)"; on A30, "Accept, add a wish (Recommended)"; on A43, "Accept (Recommended)"; then, typed, verbatim: "I accept all the changes, bring up the most contensious ones for me to approve with your reccomendation", which covers the other 25. A53 to A58, added by sub-chats 286 to 288 in Codex's rounds 3 and 4, he accepted by card on 13 Dec 2026 (about 01:00 UTC), verbatim: "Accept all six (Recommended)". Written once stage 4 was on main (`604a9c5`), where A25 to A58 first stand, by drive 8, on his answer by card at about 02:50 UTC 13 Dec, verbatim: "Drive 8 does it now (Recommended)".
-**Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
+## 2026-12-14 — CORE-12 — Stage 5a: the stop panel's Marker and Pause
+**Decision:** The stop panel (`src/editor/panels/StopPanel.tsx`) draws Marker,
+Label appearance and Pause for the chosen stops, each stop control saying "As
+route" and drawn faint while it shows the route's value, with Reset to route
+while the stops hold their own value or a mix; with no stop chosen, headed
+"Every stop", it sets the route's own marker and label values; a new route's
+stops view shows 5 controls, 15 of M5's 15 with the route panel, so CORE-12.A39
+keeps 10; because Joe answered "Stop panel, no stop chosen (Recommended)" and
+"Marker, colour, label, pause, More (Recommended)". Label's further controls are
+stage 5b's.
+**Rationale:** Built by sub-chat 291 on design 289 (finished by sub-chat 290;
+the lane's `DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5` over
+`8cc4585`: `c4997f5` (the pause command `setStopPauses` and `pauseSetting`,
+`markerColourSetting`, the kit's helper line for a number field, the faint
+`rp-as-route` look and `ResetToRoute`) and `ca13adf` (`StopPanel`, the Marker
+and Pause sections, the catalogue's `stop` list, the mount in App.tsx after
+`RoutePanel`). Joe's four answers, by card from the Questions walkthrough chat
+at about 17:29 UTC 14 Dec 2026, verbatim: where the route's own marker and label
+values are set, "Stop panel, no stop chosen (Recommended)"; the count (A39),
+"Marker, colour, label, pause, More (Recommended)"; Label's half of D301, "Yes,
+same as Marker (Recommended)"; Pause, "Several stops and total only
+(Recommended)". The faint value is `$text-secondary` (#393939), measured 10.50:1
+on the field and 9.43:1 hovered (the design's section 3), never the cue alone
+(WCAG 1.4.1). Pause has no route value, so the no-stop view draws none; it is
+set on several stops as one undo step and refused past 600 s a stop or 24 h a
+route. `StopPanel.test.ts` pins the count, 5 in the stops view and 15 with the
+route panel. A59 to A69 are the design's; A70 to A87 are the build's own
+choices, A83 to A87 from the walk (WALK-291) and its review (REVIEW-291).
+Two depart from the design: A78 (Marker angle under "With the route", not
+Fixed; A66) and A79 ("Your own picture" listed only while held, where the
+design's table lists it always); A76 and A77 cover what the design did not.
+**Assumption:** CORE-12.A59 — the faint value is `$text-secondary` (#393939),
+measured 10.50:1 on the field and 9.43:1 hovered; the words "As route" carry the
+meaning — undo: change `.rp-as-route`'s colour, re-measuring at 7:1 hovered
+**Assumption:** CORE-12.A60 — "As route" is the control's helper line, the kit's
+existing `help` slot (with a new `help` for `SettingField`) — undo: move the
+words into the value text
+**Assumption:** CORE-12.A61 — Reset to route is a ghost button under the
+control, drawn only while the stops hold their own value or a mix, so a new
+route spends none of M5 — undo: draw it always, disabled, and refold the count
+**Assumption:** CORE-12.A62 — Reset hands focus to its control and says "<Label>
+reset to route" — undo: leave focus on the panel heading
+**Assumption:** CORE-12.A63 — the no-stop view is headed "Every stop", draws no
+Pause and says "Choose a stop to set its pause." — undo: change the heading or
+show Pause disabled
+**Assumption:** CORE-12.A64 — Pause is entered in seconds, up to three decimals
+(whole ms), 0 to 600 — undo: enter minutes and seconds
+**Assumption:** CORE-12.A65 — the Pause total's refusal reads "Stops' pauses on
+a route add up to at most 24 hours; this would make <h> h <m> min." — undo:
+reword in `PauseSection`
+**Assumption:** CORE-12.A66 — More stop settings is a Carbon accordion item,
+closed on each selection; Marker appearance shows in it only with no stop
+chosen; rotation and angle only with stops — undo: remember it open, or show
+route-only fields disabled
+**Assumption:** CORE-12.A67 — Marker colour with no stop chosen offers "Line's
+colour" first (`colourFrom` = line) on the Head colour pattern; a stop's colour
+offers swatches only, showing the route's follow as "As route: Line's colour" —
+undo: give stops a follow option once the model holds one
+**Assumption:** CORE-12.A68 — two stages, 5a (panel, Marker, Pause) and 5b
+(Label) — undo: build them as one
+**Assumption:** CORE-12.A69 — a mixed slider rests at the first stop's value,
+valuetext "Mixed" — undo: rest at the route's value
+**Assumption:** CORE-12.A70 — Pause seconds finer than a millisecond are
+refused, not rounded: "A pause is in seconds to at most three decimal places,
+such as 1.5 or 0.25." (`PAUSE_PRECISION`) — undo: round to whole ms
+**Assumption:** CORE-12.A71 — the total's minutes round up, so 24 h and 1 ms
+reads "24 h 1 min", and whole hours print "0 min" — undo: reword in
+`pauseTotalWords`
+**Assumption:** CORE-12.A72 — while a number field is refused, Carbon draws the
+error in place of the helper line, so `aria-describedby` names whichever is
+drawn — undo: draw both and name both
+**Assumption:** CORE-12.A73 — each Reset's accessible name adds its control's
+label, unseen: "Reset to route (Marker)" — undo: the visible words alone
+**Assumption:** CORE-12.A74 — "<Label> reset to route" is said polite and
+routine; a reset's refusal essential — undo: say it as essential
+**Assumption:** CORE-12.A75 — an as-route slider draws its knob faint (a slider
+shows no value text) at rest, not while focused, and not in forced colours —
+undo: the helper words alone
+**Assumption:** CORE-12.A76 — a selected bend is ignored; bends alone selected
+show "Every stop" — undo: show a line saying bends have no stop settings
+**Assumption:** CORE-12.A77 — with no route chosen the stop panel draws an empty
+"Stop settings" group, the route panel already saying to choose a route — undo:
+draw the route panel's line again
+**Assumption:** CORE-12.A78 — Marker angle shows while "Marker turns" is "With
+the route", not Fixed as the design said, since the model reads the turn only
+then (look.ts, `turnOf`) — undo: show it under Fixed
+**Assumption:** CORE-12.A79 — "Your own picture" is listed only while held, as
+in `LeadSection`; over stops "None" is listed only while the stops show no
+picture; pictures are named "Picture 1", "Picture 2" by place — undo: list them
+always, or name pictures once the model holds names
+**Assumption:** CORE-12.A80 — Marker size is refused outside 4 to 16 as "A
+marker is 4 to 16 pixels."; a stop colour showing the route's says "As route:
+Vermillion #D55E00" as its one value line, the name shown once (A84) — undo:
+reword in `SIZE_RANGE` or `asRouteColourWords`
+**Assumption:** CORE-12.A81 — a mixed slider rests at the first stop in
+selection order; focus inside More on a change of selection goes to the More
+button — undo: rest at the route's value, or focus the container
+**Assumption:** CORE-12.A82 — Label appearance's control sits in
+`src/editor/panels/StopLabelSection.tsx` until 5b moves it into the labels
+feature — undo: move it now
+**Assumption:** CORE-12.A83 — a Marker size with a fraction is refused "A
+marker is a whole number of pixels, such as 8." (`SIZE_WHOLE`, through
+`withinRange`), not the model's words, which end "or null" (WALK-291, W-5) —
+undo: drop `SIZE_WHOLE` and show the model's words
+**Assumption:** CORE-12.A84 — a stop colour's "As route" words replace its
+value line, one paragraph, rather than a helper under it (`SettingColour`,
+WALK-291, W-4) — undo: draw both lines, spaced as text blocks
+**Assumption:** CORE-12.A85 — Reset to route is named by its `aria-label`,
+"Reset to route (Marker)", not a visually hidden span, whose clipped text the
+reflow and spacing checks read as clipped (WALK-291, W-3) — undo: a hidden
+span, once those checks pass it
+**Assumption:** CORE-12.A86 — a swatch's radio takes the panels' 8 px scroll
+margin as fields, selects and buttons do (`panelLook.css`), so its focus ring
+is not hidden at the window's foot (WALK-291, W-6); the rule reaches the scene
+and route panels' swatches too — undo: limit it to `.stop-panel`
+**Assumption:** CORE-12.A87 — Reset to route hands focus to its control
+whenever it goes with focus in it, pressed or not (an Undo or Redo, or a change
+of the stops elsewhere), on the control's place for focus (a colour's picked
+swatch), as `HandsBack` does (`handsBackAsItGoes`; REVIEW-291, B1) — undo:
+hand focus over on a press only
 **Supersedes:** none
-**Deferred:** none
+**Deferred:** CORE-12
 
 ## 2026-12-13 — REFACTOR-02 — The review's five staged refactors filed as one item
 **Decision:** The five local `refactor/*` branches of the review of
@@ -797,3 +913,171 @@ review's order with main merged in first; because the owner answered
 first pays wish CORE-04.11, retired with it.
 **Supersedes:** none
 **Deferred:** REFACTOR-02
+
+## 2026-12-13 — CORE-12 — The owner reviews CORE-12.A25 to A58: all stand, A30 gains a wish, A48's objection is met
+**Decision:** CORE-12.A25 to A58 stand as written, reviewed by the owner. A30 (Speed in image widths a second) gains wish CORE-12.30, a friendlier unit over a scale. A48 was objected to, its refusal to be spoken at stage 5; stage 4 as landed (`604a9c5`) already says it (A48 as rewritten, A57), so no wish is written. A43 stands, no check changing.
+**Rationale:** The owner reviewed A25 to A52 by question card in an outside chat on 12 Dec 2026 (about 01:25 UTC), recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-12.md`: on A48, "Object: speak it in stage 5 (Recommended)"; on A30, "Accept, add a wish (Recommended)"; on A43, "Accept (Recommended)"; then, typed, verbatim: "I accept all the changes, bring up the most contensious ones for me to approve with your reccomendation", which covers the other 25. A53 to A58, added by sub-chats 286 to 288 in Codex's rounds 3 and 4, he accepted by card on 13 Dec 2026 (about 01:00 UTC), verbatim: "Accept all six (Recommended)". Written once stage 4 was on main (`604a9c5`), where A25 to A58 first stand, by drive 8, on his answer by card at about 02:50 UTC 13 Dec, verbatim: "Drive 8 does it now (Recommended)".
+**Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-15 — CORE-12 — The owner accepts CORE-12.A59 to A87, DEF-102.A1 to A3
+**Decision:** CORE-12.A59 to A87 (stage 5a's stop panel) and DEF-102.A1 to A3
+stand as written, reviewed by the owner: A78 and A79, the two departures from
+the design, and A86 accepted one by one, the other 29 together; no wish and no
+change follow.
+**Rationale:** Drive 10 asked by question card at about 06:01 UTC on 15 Dec
+2026, while stage 5a's landing ran; the owner answered by about 09:55 UTC,
+recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-15.md`. On
+CORE-12.A78 (Marker angle shows while "Marker turns" is "With the route"):
+"Accept (Recommended)". On CORE-12.A79 ("Your own picture" listed only while
+held): "Accept (Recommended)". On CORE-12.A86 (a swatch's 8 px scroll margin,
+reaching the scene and route panels' swatches): "Accept (Recommended)". On the
+other 29 (CORE-12.A59 to A77, A80 to A85 and A87; DEF-102.A1 to A3): "Accept all
+(Recommended)". Written by sub-chat 292 with Codex round 1's fix to stage 5a,
+the next record change, as the review asked.
+**Reviewed:** CORE-12.A59, CORE-12.A60, CORE-12.A61, CORE-12.A62, CORE-12.A63,
+CORE-12.A64, CORE-12.A65, CORE-12.A66, CORE-12.A67, CORE-12.A68, CORE-12.A69,
+CORE-12.A70, CORE-12.A71, CORE-12.A72, CORE-12.A73, CORE-12.A74, CORE-12.A75,
+CORE-12.A76, CORE-12.A77, CORE-12.A78, CORE-12.A79, CORE-12.A80, CORE-12.A81,
+CORE-12.A82, CORE-12.A83, CORE-12.A84, CORE-12.A85, CORE-12.A86, CORE-12.A87,
+DEF-102.A1, DEF-102.A2, DEF-102.A3
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-16 — CORE-12 — Stage 5b: Label in the stop panel
+**Decision:** The stop panel's Label is the labels' own editor part
+(`src/features/labels/editor/LabelSection.tsx`): Label in the first view and
+its seven in More stop settings, on 5a's rules ("As route" faint, Reset to
+route while own or mixed, "Mixed", several stops in one step); with no stop
+chosen they set the route's own label values; because Joe answered "Yes, same
+as Marker (Recommended)". A new route still counts 15 of M5's 15.
+**Rationale:** Built by sub-chat 293 on design 289 (the lane's
+`DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5b` over `47c447f`:
+`1fb59a3` (5a's Codex limits as wish lines, folded), `52cc816` (#261's plain
+faults), `53f0095` (Label and the stop panel's save-and-open proof),
+`2b5a4c1` (Label's accessibility states, journey and the kit slider's line)
+and the cold review's mends (REVIEW-293). The owner, asked by drive 10 on 15
+Dec 2026, handed stage 5b on, verbatim: "Hand 5b to a drive 11
+(Recommended)". Stage 5a's record, first #262, did not land: Codex's round 1
+there found the 6 Dec grant does not cover a record-only change to an open
+item; the owner chose "Fold it into 5b's landing (Recommended)", so `1fb59a3`
+lands here. CORE-12.A82 is undone as it said: Label appearance left
+`src/editor/panels/StopLabelSection.tsx`, which is removed. Label's 16 colour
+targets are measured across two states, the background's in stop-panel-more
+and the text colour's in stop-panel-label-more, since all sixteen in one state
+took 59.7 s of its 60 s forced-colours test; none is measured less. The size
+refusal has its own journey, `stop-panel-label-size-refused` (3.3.1, 4.1.3).
+Plants pa to pe and the faults' red tests m1 to m3 are in the lane's
+`PROBE-293/plants/`. CORE-12.39 — retired — paid by `52cc816`, a Reset that
+works takes a choice's and a colour's refusal away. CORE-12.40 — retired —
+paid by `52cc816`, a Reset that changes nothing counts none. CORE-12.41 —
+retired — paid by `52cc816`, Pause refuses seconds finer than a millisecond.
+CORE-12.45 — retired — paid by criterion 5's round trip at the limits,
+`src/editor/panels/stop.authorable.test.ts`, authoring only offered values.
+CORE-12.46 — retired — paid by this entry's §16.1 assessment below.
+CORE-12.47 — retired — paid by `52cc816`'s wraps and the review's three
+more. CORE-12.38, .42, .43 and .44 stay wish lines, not mended here. The cold
+review (the lane's `PROBE-293/REVIEW-293.md`) found nothing blocking; its
+mends: a test pins the slider's new line, red on the old band
+(`settingSliderLook.test.ts`); the round trip authors only offered swatches;
+5a's last three long lines wrapped; Label size's faint value measured hovered
+too; `useHeld` subscribes once. Its question on white label text is wish
+CORE-12.48.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1,
+so, for 5a's and 5b's: `ResetToRoute` (`src/editor/kit/ResetToRoute.tsx`,
+drawn by `StopReset`) is one concept, a stop's own value emptied on every
+chosen stop; it changes for one reason, how a reset hands focus and speaks;
+its contract is its header's first three lines; a section draws it with one
+line and no focus code; it reaches the store only through `reset()`; tested
+alone (`ResetToRoute.test.ts`); two consumers, Marker and Label; no flags;
+named for its words. The `asRoute` look (`rp-as-route`, `asRouteOf`) is one
+concept, a value shown as the route's, faint, with the words "As route"; one
+reason, the faint colour at 7:1; a boolean and a line; a section passes
+`asRouteOf(whose)`; tested in `asRoute.test.ts`; consumers the field, choice,
+colour and slider in Marker and Label; its one flag is the state it draws, not
+a caller's mode. The `resets()` count (`src/editor/shell/settings.ts`) is one
+concept, how many Resets worked; one reason, what a Reset empties; one method;
+a control drops typed text or a refusal without knowing of stops; read by the
+field, choice and colour through `refusalUnder` and `refusalShown`
+(`choices.ts`, 5b's, the same concept); tested in `settings.test.ts`; no
+flags. `stopFittedOf` (`src/editor/panels/stopSections.ts`) is one concept,
+the settings for one selection kept for the store's life; one reason, which
+settings a stop section is handed; three lines; sections get settings, never
+the store; it couples them to `StopFitted` alone; tested on a real store
+(`stopSections.test.ts`); one consumer, `StopPanel`, justified by cohesion
+(the header says so); no flags; named for what it fits. 5b's slider line is
+a change of look in the kit, not an abstraction; `LABEL_SIZE_WHOLE` has one
+consumer, Label. None has two "no" answers; §16.4's review after one wave
+falls to stage 6.
+**Assumption:** CORE-12.A88 — Label text colour and Label background offer the
+route's default first, named "Near black" and "White", then the Okabe-Ito
+eight; the text colour offers no white — undo: change `TEXT_SWATCHES` or
+`BACKGROUND_SWATCHES` in `LabelSection.tsx`
+**Assumption:** CORE-12.A89 — a Label size is refused outside 16 to 48 ("A
+label is 16 to 48 pixels.") or with a fraction ("A label is a whole number of
+pixels, such as 20."), never clamped, as Marker size is (A83) — undo: drop
+`LABEL_SIZE_WHOLE` and round
+**Assumption:** CORE-12.A90 — the kit slider's 2 px line is the track's own
+box, the thumb centred by a negative margin, in every slider of the app: a band
+inside a 44 px track blurred to 3.00:1 (1.4.11) where Label's sliders sat 0.19
+px off a pixel — undo: restore the band in `settingSliderLook.css`
+**Assumption:** CORE-12.A91 — Label's sliders read "15% of the picture’s
+width", "10% right" or "left", "10% down" or "up", their ends bare percents;
+opacity is held 0 to 1 and moved in whole percents — undo: reword or rescale
+in `LabelSection.tsx`
+**Supersedes:** none
+**Deferred:** CORE-12
+
+## 2026-12-16 — PROG-03 — The progress page counts an item's stages built
+**Decision:** An item built in stages lists them in its file's `## Stages`
+section, each ticked in the commit that lands it, and the progress page's bar
+for it counts the stages built in place of the criteria met; because the owner
+found the criteria too high a bar, CORE-12 reading 0 of 10 with five of its
+seven stages on main.
+**Rationale:** The owner's words, typed on 2026-12-16: "create a prompt for
+https://djdaojones.github.io/route-plotter/progress/ to be improved to count the
+work more usefully (acceptance is too high bar), then change this chat agent to
+opus high with codex checking, then execute the task". The measure, stages
+built, is this chat's reading of "more usefully", not his choice, listed for his
+review and standing unless he objects: a stage is the unit the lanes already
+land one at a time (CORE-12's and CORE-09's stage plans), so the bar moves as
+work merges, where a criterion often waits on several stages. It changes D314
+for an item with stages only: such an item's bar counts stages, its criteria are
+listed under "Done when", ticked as before; an item without stages is counted by
+its criteria, as D314 has it. A Done item counts every stage built, as it counts
+every criterion met. An item marked to do with a stage built shows in progress,
+as one with its own branch does, so CORE-09 reads "3 of 3 stages built", in
+progress, until its close. The stage titles are plain English for a client; the
+stage plans stay in the lane. It supersedes D314's entry for the bar of an item
+with stages alone; the rest of D314 stands.
+**Supersedes:** 2026-12-03 — PROG-02 — The progress page shows each item's
+code, its criteria ticked, a bar and a drop-down; criteria become tick boxes
+**Deferred:** none
+
+## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A88 to A91
+**Decision:** CORE-12.A88 to A91 (stage 5b's Label) stand as written, reviewed
+by the owner; for A88, Label's text colour gains White after "Near black" in
+stage 6 (wish CORE-12.48).
+**Rationale:** Drive 11 asked by question card at about 05:15 UTC on 16 Dec
+2026, after stage 5b landed as `75037a3` (#263); the owner answered by 07:33
+UTC, recorded word for word in the lane's `DRIVE-11-QUESTIONS-2026-12-16.md`.
+On CORE-12.A90 (the kit slider's 2 px line): "Accept (Recommended)". On
+CORE-12.A88 with wish CORE-12.48 (Label's swatches, no white text): "Accept,
+White in next stage (Recommended)". On CORE-12.A89 and A91 (the size refusals;
+the sliders' words and opacity's scale): "Accept both (Recommended)". On
+#263's named limits (Codex gpt-6-astra's round 1, the lane's
+`DRIVE-11-PROBE/land-5b-r1.log`): "Fold into stage 6 (Recommended)"; the new
+ones are wishes CORE-12.49 to .57, written in stage 6's first commit, one line
+each, their detail in CORE-12's Notes; the rest extend CORE-12.8, .9, .18,
+.22, .23, .32 to .38 and .48, with no new line. CORE-12.51 — retired — paid
+by this change, which mends CORE-12.48's Note: it overstated, since light
+swatches are offered and v4 opens no v3 project. On the decisions archive:
+"Fold into stage 6 (Recommended)"; `node tools/archive.mjs` runs once in that
+commit, 51 live entries to 45. DEF-102.1 — retired — paid by that archive
+run, which brings the live decisions to the budget of 45. Both folds land on
+stage 6's branch, since the 6 Dec grant covers no record-only change to the
+open CORE-12.
+**Reviewed:** CORE-12.A88, CORE-12.A89, CORE-12.A90, CORE-12.A91
+**Supersedes:** none
+**Deferred:** CORE-12

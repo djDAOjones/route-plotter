@@ -90,6 +90,7 @@ export function heardPage() {
       announce,
       withdraw,
       canPlay: () => true,
+      enterDraft: () => true,
       run: () => new Promise((resolve) => { end = resolve; }),
       download: () => undefined,
       now: () => new Date(0),
