@@ -7,6 +7,13 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-05, 1rem);
 }
 .export-html__controls > :is(.cds--form-item, .cds--text-input-wrapper) { flex: 0 0 auto; align-self: stretch; }
+/* 1.4.10, 1.4.4: the language chosen wraps in its box, which grows, where one line cuts it: at 320 px with text at 200%
+   even "English" was cut. Its arrow keeps to the edge, so that the words have the room. */
+.export-html .cds--select-input {
+  block-size: auto; min-block-size: 3rem; padding-block: 0.5rem; padding-inline: 0.5rem 1.75rem;
+  white-space: normal; overflow-wrap: anywhere;
+}
+.export-html .cds--select__arrow { inset-inline-end: 0.5rem; }
 /* The refusal's wrapper hands focus back as the notice goes; the notice lays out as if it were not there. */
 .export-html__refusal { display: contents; }
 /* 1.4.10: a file's name is one long word with hyphens, and what a browser says went wrong may have none. */

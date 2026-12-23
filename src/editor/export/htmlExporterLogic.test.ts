@@ -1,6 +1,6 @@
 // CORE-10 stage 4: what one press of Export HTML makes, or says instead (htmlExporterLogic.ts), on the real store, the
 // real builder and the real check of what a page may hold; the player's text, the download and the clock are stand-ins.
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { partOf, tagsOf } from '../../adapters/html/standins';
 import { png } from '../../adapters/io/fixtures';
 import type { Project } from '../../adapters/io/format';
@@ -143,6 +143,24 @@ describe('one press, the player come', () => {
 });
 
 describe('the language of the title and labels', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('names are the same in a browser that knows no language by name', async () => {
+    // Chrome has no name for some languages, and gives back the tag it was asked for.
+    vi.stubGlobal('Intl', { ...Intl, DisplayNames: class { of(tag: string): string { return tag; } } });
+    vi.resetModules();
+    const { PAGE_LANGUAGES: listed } = await import('./pageLanguages');
+    expect(listed.map(({ tag, name }) => `${tag} ${name}`)).toEqual([
+      'en English', 'bn Bangla', 'zh Chinese', 'kw Cornish', 'nl Dutch', 'fr French', 'de German', 'el Greek',
+      'gu Gujarati', 'hi Hindi', 'ga Irish', 'it Italian', 'ja Japanese', 'la Latin', 'gv Manx', 'pl Polish',
+      'pt Portuguese', 'pa Punjabi', 'ro Romanian', 'sco Scots', 'gd Scottish Gaelic', 'so Somali', 'es Spanish',
+      'tr Turkish', 'uk Ukrainian', 'cy Welsh', ' Another, or several',
+    ]);
+  });
+
   it('English is first and is exactly the page’s own; the last is not known; every one makes a page the player takes', () => {
     expect(PAGE_LANGUAGES[0]).toEqual({ tag: 'en', name: 'English' });
     expect(PAGE_LANGUAGES.at(-1)).toEqual({ tag: '', name: 'Another, or several' });

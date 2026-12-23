@@ -89,6 +89,22 @@ describe('Export HTML beside a text the page refused', () => {
     expect(focused.now).toBe('export-html');
   });
 
+  it('a stop takes away the line of the page made before it', () => {
+    const { store, made, exporter, press, hold, field } = page();
+    press();
+    expect(made).toHaveLength(1);
+    expect(exporter.read().status.kind).toBe('done');
+    field.type('9999999');
+    field.commit();
+    hold('width', () => field.commit().ok);
+    press();
+    expect(exporter.read().status).toEqual({ kind: 'idle' });
+    field.type('800');
+    press();
+    expect(exporter.read().status.kind).toBe('done');
+    expect(store.getState().project.scene.settings.export.width).toBe(800);
+  });
+
   it('a value typed in Width and not entered is in the page', () => {
     const { made, press, field } = page();
     held.push(holdDraft(() => field.commit().ok));

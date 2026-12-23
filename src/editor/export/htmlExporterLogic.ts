@@ -7,8 +7,9 @@
 // 1. `start()` while a page is waiting for the player starts nothing and changes nothing: it is said
 //    (`HTML_WORDS.alreadyRunning`), and the page being made goes on.
 // 2. Otherwise it asks the kit's `enterDraft` first, as Export video does (exporterLogic.ts point 13): while a field
-//    shows a text it refused nothing starts, focus is in that field, and `HTML_WORDS.stopped` is said. The state does
-//    not change, since the field shows why.
+//    shows a text it refused nothing starts, focus is in that field, and `HTML_WORDS.stopped` is said. What the press
+//    before left showing goes at each press, so no "HTML export complete" stands beside a stop; the state is then at
+//    rest, since the field shows why.
 // 3. With nothing to play (`canPlay()`, the Play button's rule), or a scene that lasts no time (the video job's rule,
 //    exportJob.ts point 4), it is refused in words, and no player is waited for.
 // 4. The project, the title and the language are read once, before anything is waited for. The store's project is never
@@ -233,6 +234,7 @@ export function createHtmlExporter({
       tell(HTML_WORDS.alreadyRunning, NEWS);
       return;
     }
+    hold({ status: IDLE });
     try {
       if (!enterDraft()) {
         tell(HTML_WORDS.stopped, NEWS);
