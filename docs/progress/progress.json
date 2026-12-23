@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-23T01:49:57Z",
- "commit": "e037112",
+ "asOf": "2026-12-23T03:40:00Z",
+ "commit": "3ddde9d",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
@@ -1561,7 +1561,7 @@
       }
      },
      "stages": {
-      "built": 2,
+      "built": 3,
       "total": 6,
       "list": [
        {
@@ -1574,10 +1574,10 @@
        },
        {
         "text": "Stage 3: Export video on the page",
-        "built": false
+        "built": true
        },
        {
-        "text": "Stage 4: aspect presets and what to include",
+        "text": "Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture",
         "built": false
        },
        {
