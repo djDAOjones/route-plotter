@@ -25,6 +25,71 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — Two more browser journeys hold what they wait for
+**Decision:** `save-heard-past-an-export` holds its export and the status
+region's turns, and `outline-buttons-go`, a journey of CORE-07, opens each
+project only once that region is empty, because each could go red with nothing
+wrong in the app; `export-a-video` now fails unless frames are left to draw. No
+app code changes.
+**Rationale:** Codex named the first (round 1 on what became 4cd5d15), and four
+more limits. GitHub showed the second: red there on 23 Dec 2026, "the project of
+150 stops was not opened by the chord", on a branch that changes nothing under
+`tests/a11y` or `src/editor`.
+`save-heard-past-an-export`. It refuses a text in Height while an export runs,
+then presses Escape on "Cancel". The export ran free, so one that ended first
+took "Cancel" away. Shown on purpose: with Escape 40 s late, or 15 s late on an
+eighth of the video, the old journey waits for a "Cancel" that has gone until
+the test's 60 s are up. Now the export is held after its first frame until
+Escape has cancelled it (`exportHeld`), and the region's turns from before the
+export to the last press (`turnsHeld`), so all that follows its start waits, as
+the journey says. A hold that took nothing fails it. It takes 11.5 s, 13.1 s
+with the page slowed four times, and is green with 15 s put before each of its
+28 steps in turn. Red with each of nine faults planted in a copy: a stopped save
+never said, an older "Project saved" heard last, an export the refusal cancels,
+"Cancel" missing or gone at the refusal, Escape ignored, the cancel never said,
+and two that leave a hold nothing to hold.
+`outline-buttons-go`. Its own Undo and Redo are each said for 2 s, and "Project
+opened" waits behind up to three such messages, 6 s; the journey gave it 6 s
+from the choice of the file. Here it came after 4.5 s, and 4.9 s with the page
+slowed six times. With a file that takes 1 s to read it was red in GitHub's
+words, the project open all the same. It now waits for the region to be empty
+before each project, and reads from a record of all that is said, so a late look
+misses nothing. It takes 16.4 s, 27.7 s slowed four times, and is green with a
+file that takes 10 s to read and with 15 s before each of 40 steps in turn. Red
+with five faults planted: "Project opened" never said, the chord dead, focus
+lost when a button goes or when it is turned off, and focus taken back from
+where the user put it (with both of the app's guards against that out; with one
+out it holds, and is green).
+`export-a-video`. Its check passed an export held at its last frame, too late
+for the edits to show. Held there on purpose it was green, and is now red.
+The other limits. The drawn walks of `saveAndExportHeard.test.ts` picked from
+5,040 numbers, which do not go evenly into thirteen choices as their comment
+said; they now pick from 720,720, which do, and 40,000 walks find no fault. Two
+assertions have their indentation back. Criterion 5's paths are the owner's
+(CORE-08.8).
+What is left to the machine's speed is time limits: the 60 s of every browser
+test, and inside it a shorter wait at each step, of 3 to 24 s, for one thing the
+page does. A page so slow that it runs into one is red with nothing wrong in the
+app. Other checks still run an export free (CORE-08.23) or wait 6 s for "Project
+opened" (CORE-07.38).
+The abstraction plan's §16.1 and §16.4: no new abstraction. `exportHeld` and
+`turnsHeld` gain a second and a third consumer, which is the look back §16.4
+asks: each does the same thing for it with no flag, and `exportHeld` no longer
+rests on side-effect isolation alone. Neither shows a sign of §16.2.
+Digest rules applied, each digest in `project/digests/`:
+- WCAG 2.2 AAA (`wcag-2.2-aaa.md`): none is newly met or claimed; the journeys
+  prove what they did, 4.1.3 and 2.4.3, which are WCAG's own, on the same page.
+- The app opinion (`app-opinion.md`), Carbon (`carbon.md`) and Nielsen
+  (`nielsen.md`): none applies. No screen, control or word of the app changes.
+- JSDoc (`jsdoc.md`): rule 2, the comments say why; no export is added.
+- House conventions (`house-conventions.md`): Code style, 2-space indentation,
+  120 characters for code and 80 for Markdown (a wish is one line by its own
+  grammar); Naming, UPPER_SNAKE_CASE for a constant; Minimal change, the two
+  holds used and no new one; Testing, a fault planted for each claim.
+- Node (`node.md`): none applies. No version, dependency or script is touched.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for
 **Decision:** `export-a-video` holds its export while its edits are made, and
 `rename-refusal-heard` and `sessions-last-answer-heard` hold the status region's
@@ -2498,32 +2563,5 @@ undo: allow the swap beside a branch
 **Assumption:** CORE-12.A95 — touch drags a point only by its grip (⋮⋮) so a
 swipe still scrolls the list; mouse and pen drag from the row — undo: drag the
 row on touch after a long press
-**Supersedes:** none
-**Deferred:** CORE-12
-
-## 2026-12-16 — CORE-12 — The owner accepts CORE-12.A88 to A91
-**Decision:** CORE-12.A88 to A91 (stage 5b's Label) stand as written, reviewed
-by the owner; for A88, Label's text colour gains White after "Near black" in
-stage 6 (wish CORE-12.48).
-**Rationale:** Drive 11 asked by question card at about 05:15 UTC on 16 Dec
-2026, after stage 5b landed as `75037a3` (#263); the owner answered by 07:33
-UTC, recorded word for word in the lane's `DRIVE-11-QUESTIONS-2026-12-16.md`.
-On CORE-12.A90 (the kit slider's 2 px line): "Accept (Recommended)". On
-CORE-12.A88 with wish CORE-12.48 (Label's swatches, no white text): "Accept,
-White in next stage (Recommended)". On CORE-12.A89 and A91 (the size refusals;
-the sliders' words and opacity's scale): "Accept both (Recommended)". On
-#263's named limits (Codex gpt-6-astra's round 1, the lane's
-`DRIVE-11-PROBE/land-5b-r1.log`): "Fold into stage 6 (Recommended)"; the new
-ones are wishes CORE-12.49 to .57, written in stage 6's first commit, one line
-each, their detail in CORE-12's Notes; the rest extend CORE-12.8, .9, .18,
-.22, .23, .32 to .38 and .48, with no new line. CORE-12.51 — retired — paid
-by this change, which mends CORE-12.48's Note: it overstated, since light
-swatches are offered and v4 opens no v3 project. On the decisions archive:
-"Fold into stage 6 (Recommended)"; `node tools/archive.mjs` runs once in that
-commit, 51 live entries to 45. DEF-102.1 — retired — paid by that archive
-run, which brings the live decisions to the budget of 45. Both folds land on
-stage 6's branch, since the 6 Dec grant covers no record-only change to the
-open CORE-12.
-**Reviewed:** CORE-12.A88, CORE-12.A89, CORE-12.A90, CORE-12.A91
 **Supersedes:** none
 **Deferred:** CORE-12

@@ -498,3 +498,10 @@ drawn and encoded at 1920 by 1080.
   60 s of every browser test. The first now also proves that a running export
   keeps the scene it started with, which its Width edit alone did not. Wishes
   CORE-08.9, .10 and .16 are paid; no app code changed.
+- 2026-12-23 — Codex's five limits on Export video's stop (round 1 on what
+  became 4cd5d15), tests and records only (the decision "Two more browser
+  journeys hold what they wait for"): save-heard-past-an-export holds its export
+  and the region's turns, export-a-video fails unless frames are left to draw,
+  the drawn walks pick from 720,720 numbers, and two assertions have their
+  indentation back. The fifth, criterion 5's paths, is the owner's (wish
+  CORE-08.8). What is left is wish CORE-08.23.
