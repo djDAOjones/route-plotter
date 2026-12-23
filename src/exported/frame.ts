@@ -11,6 +11,8 @@
 // 4. A page with no area (a hidden one) draws nothing, playing or not, and keeps the canvas it had; its clock goes on,
 //    and it draws the moment it has come to once it has an area again.
 // 5. It never starts by itself.
+// 6. It tells once of each playing that reaches the end by itself, after the last frame is drawn, and of no other stop:
+//    the transport's own ends are seen here alone, so no listener has to tell one from a Pause, a skip or a move.
 import type { DrawContext } from '../adapters/render/context';
 import type { Size } from '../core/geometry/transform';
 import { checkScene, type Scene } from '../core/model/scene';
@@ -92,6 +94,8 @@ interface Screen<H> {
 export interface Player {
   readonly transport: Transport;
   readonly playback: Pick<ReturnType<typeof heldPlayback>, 'playback' | 'subscribe'>;
+  /** Calls `listener` each time a playing has reached the end by itself: never for Pause, a skip or a move. */
+  whenComplete(listener: () => void): void;
   /** Fits the canvas to a box in CSS pixels, at the device's pixel ratio, and draws the moment it is at. */
   fit(box: Size, ratio: number): void;
 }
@@ -120,11 +124,15 @@ export function createPlayer<H>({ scene, background }: Page, { canvas, context, 
   };
   held.subscribe(draw);
 
-  const transport = createTransport({ frames, holder: held, inputs: () => ({ scene, seed: SEED, size: size ?? shape, image }), report });
+  const completed: (() => void)[] = [];
+  const ended = () => { completed.forEach((listener) => { listener(); }); };
+  const inputs = () => ({ scene, seed: SEED, size: size ?? shape, image });
+  const transport = createTransport({ frames, holder: held, inputs, report, ended });
 
   return {
     transport,
     playback: held,
+    whenComplete: (listener) => { completed.push(listener); },
     fit: (box, ratio) => {
       const fitted = fitFrame(shape, box, ratio);
       shown = fitted !== null;

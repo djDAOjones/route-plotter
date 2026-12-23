@@ -9,6 +9,7 @@
 // line width (FINDING-272), which the owner kept from the page and the video: the last test holds it the only one.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Recorder } from '../adapters/render/recorder';
+import { renderScale } from '../adapters/render/scale';
 import { sceneTime } from '../core/clock/clock';
 import type { Size } from '../core/geometry/transform';
 import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../core/model/scene';
@@ -228,16 +229,31 @@ describe('the page’s frames are the playing preview’s', () => {
     expect(preview.over.flat(), 'no editing mark is drawn while it plays').toEqual([]);
   });
 
-  test('in a narrow page only a thin line’s width differs, the preview’s held to its least (FINDING-272)', async () => {
+  test('in a narrow page only a route’s line differs, only by the preview’s least width (FINDING-272)', async () => {
     const scene = sceneOf();
-    const { preview, page } = await sides(scene, { width: 320, height: 180 });
+    const box = { width: 320, height: 180 };
+    const { preview, page } = await sides(scene, box);
     const { waiting } = momentsOf(scene);
     for (const { transport } of [preview, page]) transport.seek(waiting);
     preview.run(0);
     const [theirs] = preview.take();
     const [ours] = page.take();
-    const unsized = (calls: readonly string[] = []) => calls.map((call) => call.replace(/ lineWidth=\S+/, ''));
+    // A route's line is the stroke in its colour; no other stroke here has it. A width of 1 is a canvas's own, so the
+    // recorder leaves it out.
+    const lines = scene.routes.map(({ settings: { line } }) => ({
+      starts: `stroke | @ 1 0 0 1 0 0 | strokeStyle=${line.colour}`,
+      width: line.thickness * renderScale(canvasSize(box, RATIO), scene.settings.graphics.scale),
+    }));
+    let held = 0;
+    const asThePage = theirs?.calls.map((call) => {
+      const line = lines.find(({ starts }) => call.startsWith(`${starts} lineWidth=3 `));
+      if (line === undefined) return call;
+      held += 1;
+      const width = Number(line.width.toFixed(3));
+      return call.replace(' lineWidth=3', width === 1 ? '' : ` lineWidth=${String(width)}`);
+    });
+    expect(held, 'each route’s line, once').toBe(scene.routes.length);
+    expect(ours?.calls).toEqual(asThePage);
     expect(ours?.calls).not.toEqual(theirs?.calls);
-    expect(unsized(ours?.calls)).toEqual(unsized(theirs?.calls));
   });
 });
