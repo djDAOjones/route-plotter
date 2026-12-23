@@ -25,6 +25,143 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-10 — Stage 3: the exported page itself, built from a title, a scene and its picture
+**Decision:** One pure function writes Export HTML's whole page, with the player
+in it, and refuses by name what cannot stand in one; it holds only what the page
+needs, since the page is made to be shared.
+**Rationale:** `src/adapters/html/page.ts` (`buildPage`) takes the title, the
+scene, the background's bytes, the ids of the project's pictures and the
+player's script as text, and gives the page's HTML, or one of three reasons:
+`scene`, `background` or `player`. It fetches nothing, reads no page and asks no
+time; loading the player, the button, the file's name and the words for each
+refusal are stage 4's. The look is `src/adapters/html/styles.ts`.
+The owner's answers it builds on, word for word: 22 Dec, the title, "A Page
+title box (Recommended)", which stage 4 adds; the hidden picture, "Leave it out
+(Recommended)" (UI-08); own pictures and the drone, "Dots for now (Recommended)"
+(CORE-10.A3).
+Safety: the title is escaped; the data is JSON with no `<` in it, v3's rule; a
+player whose text could end its own script element is refused, never edited; the
+security policy is v3's, whole. The picture's exact bytes go in, checked by the
+same readers Save uses. With Show image off its bytes stay out and its size
+stays in, or the scene would be measured as a square.
+The builder and the player may not import each other, so each keeps its own ids
+and words; `src/exported/page.test.ts`, the one place that may read both, holds
+them equal, with each part's kind, state and place, and holds the page's data to
+draw and say what the scene handed in does, over 150 made scenes.
+If the script never runs: with scripting off a line stands in the summary's
+place, where it also describes the canvas; if the browser cannot read the
+player's script, the page's last script, in ES5, fills in the reason and then
+shows the failure part.
+Wishes: CORE-10.6 and CORE-10.7 — retired — paid by this stage: the parts' test
+names `failure` and `failureReason`, and the four promises are in the head of
+`src/exported/parts.ts` and in the page. CORE-10.2 is paid in part and says what
+is left. CORE-10.9 records the one limit Codex named when it approved stage 2;
+it is not mended here, and nothing in this stage depends on it: the page only
+gives the player its empty status region.
+Proved in Node: 74 new tests in the two folders, and three over the real built
+player (`tests/bundle/page.test.mjs`); a page without a picture is about 75 KB,
+67,759 bytes of it the player. 66 planted faults each turned a test red.
+Proved by hand, in Chromium alone, on pages opened from their files: 29 checks,
+each also red on a page with its fault planted. It plays with a picture and
+without; the keys; no request and nothing in the console; axe with no finding at
+A, AA or AAA; names, roles and states; no loss at 320 by 256, with text at 200%,
+with WCAG 1.4.12's spacing and with both, under a 200-letter label; targets,
+contrast, focus ring and forced colours by their pixels; Play as wide as Pause;
+scripting off; a broken player; damaged data; a hostile title and label.
+Unproved until stage 5 puts an exported page in the gate: all of that try-out,
+which is not in the gate. Tried by nobody: a real screen reader, touch, Firefox
+and Safari.
+The abstraction plan's §16.1, its eleven questions, for each new module or
+export:
+- `src/adapters/html/page.ts` (`buildPage`, with `PageContent` and `BuiltPage`,
+  what goes in and what comes out). (1) One concept, the exported page. (2) One
+  reason to change, what the page holds. (3) Its contract is its types and the
+  four points at its head. (4) Its caller need know nothing of escaping, of
+  which labels or pictures stay out, nor of the parts. (5) It touches no page,
+  clock or network. (6) Tested alone in `page.test.ts` beside it. (7) One
+  consumer to come, stage 4's button: it stands on a trust boundary, the
+  author's text and bytes going into a page others open, as its head says. (8)
+  The ids and words are written twice, since the boundary rules part the two
+  sides; a test holds them equal. (9) One function over all of it. (10) No
+  flags. (11) Named for what it makes.
+- `src/adapters/html/styles.ts` (`STYLES`). (1) One concept, the page's look.
+  (2) One reason to change, the look. (3) A constant; its head says what each
+  choice is for. (4) `page.ts` need know only its class names. (5) It imports
+  nothing. (6) Its effect needs a browser, so it is tried by hand now and tested
+  in stage 5: the one "no". (7) One consumer: it stands on cohesion, the look
+  apart from the safety. (8) The theme's colours are written again, since an
+  adapter may not reach them, and the page's look may part from the editor's.
+  (9) One constant. (10) No flags. (11) Named for what it is.
+- `src/adapters/html/standins.ts` (`tagsOf`, `partOf`, `Tag`), for tests alone.
+  (1) One concept, reading a built page. (2) One reason to change, what a page
+  may hold. (3) HTML in, its elements out; it throws at what it does not know.
+  (4) and (5) A test need not know how tags are written. (6) It is pure. (7) Two
+  consumers, the page's two tests. (8) Two readers could differ in what they
+  miss. (9) Two functions. (10) No flags. (11) Named for tags and parts.
+- `anyPage` (`src/exported/standins.ts`), moved there unchanged in what it makes
+  from `words.test.ts`. (1) One concept, a made scene of any kind. (2) One
+  reason to change, the kinds made. (3) A seed in, a checked page out. (4) and
+  (5) A test need know only its seed. (6) It is pure but for its count of ids.
+  (7) Two consumers, `words.test.ts` and `page.test.ts`. (8) Two makers would
+  drift. (9) One function. (10) No flags. (11) Named for what it gives.
+None has two answers of "no", nor a sign of §16.2. §16.4's look back falls to
+stage 5, the first to open a page in the gate.
+Standards applied, each digest by its rule:
+- WCAG 2.2, by its digest: 1.4.6, 1.4.8, 1.4.9, 2.1.3, 2.4.10, 2.4.12, 2.4.13,
+  2.5.5, 2.5.8 and 2.3.3 (nothing moves but the scene, on Play). From WCAG 2.2
+  itself, as the digest does not list them: 1.1.1, 1.3.1, 1.3.2, 1.4.3, 1.4.4,
+  1.4.10, 1.4.11, 1.4.12, 2.4.2, 3.1.1, 4.1.2 and 4.1.3. No exception is taken.
+- Carbon: "Component first": the controls are the browser's own, since the app
+  opinion keeps Carbon out of the player; the timeline's track and thumb are
+  drawn again, as Chromium's own track measured 1.93:1 against the 3:1 the page
+  promises. "Spacing": 4, 8 and 16 px. "Tokens, not literals" cannot apply: the
+  page can reach no token, so its colours are copied, their sources named in the
+  head of `styles.ts`. "Type": IBM Plex is not used, as the page loads no font.
+- Nielsen: 1, status visible (the page says when it cannot play, and why); 2 and
+  4, the glossary's words, one for each concept; 5, a page that could not play
+  is refused at export; 8, nothing on the page but the picture, its controls and
+  its summary; 9, each failure gives the cause and what to do next.
+- The app opinion: Level (AAA aim; an AA failure blocks); Both kinds, 44 px
+  targets and contrast measured, and nothing fetched; The editor's player line
+  (no React, no Carbon, no network); Line 3, the builder being an adapter that
+  reaches the core and adapters alone.
+- House conventions: Code style, Naming, Minimal change, Documentation (the ties
+  to WCAG) and Testing (what stays unproved is named).
+- JSDoc: rules 1 and 2, a doc comment that says why on each export; rules 3 to 6
+  by the recorded exception.
+- Node: none applies. The line, `engines` and the packages are unchanged.
+**Assumption:** CORE-10.A12 — a label that can never show (its stop's or route's
+labels `off`, or on a bend) is left blank in the page's data, as a hidden
+picture is left out, since the page is made to be shared — undo: keep every
+label
+**Assumption:** CORE-10.A13 — a blank title becomes "Route animation"; spaces at
+its ends are dropped — undo: refuse a blank title in stage 4
+**Assumption:** CORE-10.A14 — the title is on the tab, in the canvas's name as
+v3 had it ("Animated route map: …"), and in a level 1 heading kept from sight,
+as v3's page showed none — undo: show the heading
+**Assumption:** CORE-10.A15 — with scripting off the page reads "This page needs
+JavaScript to play the route. Open it in a browser with JavaScript turned on." —
+undo: other words
+**Assumption:** CORE-10.A16 — a picture that is not a real PNG, JPEG or WebP is
+refused, as v3 did, not exported without it — undo: export without it
+**Assumption:** CORE-10.A17 — white lies behind the route where nothing is
+drawn, forced colours included, as in the video — undo: the browser's own colour
+**Assumption:** CORE-10.A18 — the page is marked as English, the language of its
+own words; the author's labels and title are not marked, as the project does not
+say their language — undo: ask the author in stage 4
+**Assumption:** CORE-10.A19 — one light look, whatever the device prefers —
+undo: add a dark one
+**Assumption:** CORE-10.A20 — a page that cannot play says why at its top, and
+its empty picture is not shown — undo: keep the empty picture above the reason
+**Assumption:** CORE-10.A21 — the picture's box is never under 60% of the
+window's height, so a long list of labels is scrolled to and does not shrink the
+picture — undo: a least height of 12 rem alone
+**Assumption:** CORE-10.A22 — a scene that its own check would refuse is refused
+at export, not written into a page that could only say it is damaged — undo:
+write the page
+**Supersedes:** none
+**Deferred:** CORE-10
+
 ## 2026-12-23 — CORE-10 — Stage 2: the exported page's controls, keys and words
 **Decision:** The exported page plays, pauses, skips, moves and changes speed by
 button, timeline and key, says what it did, and describes its scene by the
@@ -2513,14 +2650,3 @@ swatch), as `HandsBack` does (`handsBackAsItGoes`; REVIEW-291, B1) — undo:
 hand focus over on a press only
 **Supersedes:** none
 **Deferred:** CORE-12
-
-## 2026-12-13 — REFACTOR-02 — The review's five staged refactors filed as one item
-**Decision:** The five local `refactor/*` branches of the review of
-8 December are one small item, REFACTOR-02, each landed singly in the
-review's order with main merged in first; because the owner answered
-"One small item (Recommended)" on 2026-12-09, and "After stage 4
-(Recommended)" for when.
-**Rationale:** No branch changes behaviour or a test assertion; the
-first pays wish CORE-04.11, retired with it.
-**Supersedes:** none
-**Deferred:** REFACTOR-02

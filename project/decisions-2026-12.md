@@ -786,3 +786,14 @@ another way to give the notice its class, or widens criterion 3 by that line
 **Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-13 — REFACTOR-02 — The review's five staged refactors filed as one item
+**Decision:** The five local `refactor/*` branches of the review of
+8 December are one small item, REFACTOR-02, each landed singly in the
+review's order with main merged in first; because the owner answered
+"One small item (Recommended)" on 2026-12-09, and "After stage 4
+(Recommended)" for when.
+**Rationale:** No branch changes behaviour or a test assertion; the
+first pays wish CORE-04.11, retired with it.
+**Supersedes:** none
+**Deferred:** REFACTOR-02
