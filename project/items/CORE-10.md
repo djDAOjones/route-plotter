@@ -20,7 +20,7 @@ v4's HTML export carries its own player, free of React and Carbon (Q21). This it
 - [x] Stage 1b: the player's frames are the playing preview's, held by a test; and playing on works out no route again, held by a test
 - [x] Stage 2: the page's controls, keys and words
 - [x] Stage 3: the page builder
-- [ ] Stage 4: Export HTML in the editor
+- [x] Stage 4: Export HTML in the editor
 - [ ] Stage 5: the exported page in a real browser, its access and its sizing
 - [ ] Stage 6: the close: editor, video and page agree, held lines, records
 
@@ -32,10 +32,11 @@ Updated: 2026-12-23
 
 Next step: Stage 5, the exported page in a real browser, its access and its
 sizing: open the pages Export HTML makes in the gate's browser run. The dated
-notes for stage 5 below say what it is to cover. Stage 4 is built and waits for
-its review and its landing, which ticks it.
+notes for stage 5 below say what it is to cover. Stage 4 is on main.
 
-Open question: None.
+Open question: Owner: do CORE-10.A23 to A35 stand, as the decisions of
+2026-12-23 on stage 3's round 1 and on stage 4 record them? First CORE-10.A28,
+the sentence on sharing, whose exact words were to come with stage 4.
 
 ## Context and sources
 

@@ -39,19 +39,21 @@ page and hands it to the download Export video uses; it refuses in words; and it
 says each piece of news once, through the queue. `playerText.ts` and
 `playerFile.ts` load the player's script as the editor opens, keep it, and try
 again at a press if that failed. `pageLanguages.ts` is the list.
-`ExportHtml.tsx` and `exportHtmlLook.css` draw it. `session.ts` makes the
-exporter and `App.tsx` places it (+3 lines), outside Export video's controls,
-whose Escape cancels a video.
+`ExportHtml.tsx` and `exportHtmlLook.css` draw it.
+`src/editor/shell/session.ts` makes the exporter and `src/editor/App.tsx` places
+it (+3 lines), outside Export video's controls, whose Escape cancels a video.
 The owner's answers it builds on, word for word: the sharing sentence, "Sentence
 by the button (Recommended)"; the title, "A Page title box (Recommended)"; the
 language, "Ask, in stage 4 (Recommended)"; and, of what stays in the file,
 "Accept, and tell author (Recommended)".
-What a shared page holds that the sentence does not name: the width and height
-of a background that Show image leaves out, and the ids of pictures chosen but
-not drawn, which are random and name no file. The sentence at first said that
-picture file names are left out. The project holds none, but a picture's own
-stored details can (a review put one in and read it back from the page), so that
-clause is gone (CORE-10.A28).
+What a shared page holds that the sentence does not name, and an author might
+not expect: the width and height of a background that Show image leaves out, and
+the ids of pictures chosen but not drawn, which are random and name no file. It
+also holds the scene's other settings: colours, sizes, and the video's width,
+height and frame rate. The sentence at first said that picture file names are
+left out. The project holds none, but a picture's own stored details can (a
+review put one in and read it back from the page), so that clause is gone
+(CORE-10.A28).
 Two reviews of the first half, Claude's, changing nothing. Logic (three
 blockers), each mended:
 - An editor the browser had kept could take a newer player and say "complete"
@@ -61,7 +63,7 @@ blockers), each mended:
   in words, and the player refuses a page without its own.
 - The clause on file names, above.
 - A comment of `exporterLogic.ts`, point 11, was made false by this stage's news
-  in the same queue.
+  in the same queue, and two of `pageParts.ts` by the page it now hands over.
 Accessibility (one blocker), mended: Manx, Cornish and Scots were listed as
 "gv", "kw" and "sco", since Chrome has no names for them (WCAG 2.4.6, AA). Every
 name is now written in the module. Its two wishes are mended too: the language
@@ -71,15 +73,21 @@ A third review read those mends and found two faults in tests and comments, none
 that an author or viewer meets: the test that holds the mark beside the shape
 stayed green when a field of a mark was added or renamed, or an empty field
 changed its kind (its scene now has something in every field, and its name says
-to give `PAGE_SHAPE` the next number), and two comments were false. It played
-ten scenes in Chromium in this player and in the published one, the same in
-pixels and words, and gave `buildPage` 4,000 misshapen scenes: none throws. That
-last is one of Codex's limits on stage 3 (`routes: null` threw): the scene is
-now checked before it is read.
+to give `PAGE_SHAPE` the next number), and two comments were false. It moved
+through ten scenes in Chromium by the timeline and the keys, never left to play
+on, in this player and in the published one, the same in pixels and words, and
+gave `buildPage` 4,000 misshapen scenes: none throws. That last is one of
+Codex's limits on stage 3 (`routes: null` threw): the scene is now checked
+before it is read.
+Two last reviews read the browser run's entries and these records, and found no
+fault in the app. Each fault they named is mended: false or incomplete sentences
+here, in the accessibility coverage's evidence and in one journey's, and two
+journeys whose list of the panel's fields left out all of "HTML page", where
+only its title box is no part of them.
 The mark is written in two files, `src/adapters/html/page.ts` and
 `src/exported/frame.ts`, held equal by a test, as the parts' ids are. Neither
-may import the other, and the one folder both may read, `src/core/`, is not in
-criterion 4. Lead 5 accepts this.
+may import the other, and of the folders both may read, `src/core/` and
+`src/adapters/render/`, criterion 4 names neither. Lead 5 accepts this.
 Codex's other limits on stage 3 (round 2, approve). Mended: a title of invisible
 characters (CORE-10.A35). Met by the list, which passes exactly `en` for
 English: `EN` and `en-GB`. Missing Supersedes line: this entry's own, below. In
@@ -101,7 +109,7 @@ took over 20 s. The export is now held after its first frame (`exportHeld`).
 Narrowed, three runs each on the same busy Mac: 57.8 s and twice past 60 before;
 27.5, 26.5 and 26.5 s after. It checks what it checked before, but for a percent
 that no test read moving. Wish CORE-08.23 is paid in part; its three other
-checks are another branch's.
+checks still run free, and stay in it.
 Proved in Node: the exporter, its words, its waits and the queue's order, the
 keeping of the player, the list, the markup of each state, and the language
 going back on Open. 57 faults planted in the first half, 57 red.
@@ -115,8 +123,9 @@ journey, three on each new state and two on each of the two changed journeys
 the line under the button, went through the browser run and every unit test, and
 a unit test now sees it. Two more would have gone through and are now asked for:
 a page that holds another version's player, and a button that is off while the
-page waits. Each new journey, and the states that wait, stay green with a step
-15 s late.
+page waits. An old line left beside the last one, which a reviewer planted and
+no journey saw, is asked for too. Each new journey, and the states that wait,
+stay green with a step 15 s late.
 Proved by hand in Chromium, on the built editor, and in no gate: 56 checks: a
 page made by keyboard and opened from disk with no network, its title and
 language, its playing, what it leaves out, each refusal, the title's keys, axe,
@@ -134,10 +143,10 @@ export:
   change, what makes a script the right one. (3) A loader in, the text or a wait
   for it out; a response in, its text or a named error out. (4) and (5) The
   exporter need not know of loads, statuses or marks. (6) Tested alone, with no
-  browser. (7) One consumer each, the exporter and the loader: it stands on a
-  trust boundary, a text from outside going into a page others open. (8) Nothing
-  is written twice. (9) Two functions. (10) No flags. (11) Named for what they
-  do.
+  browser. (7) One consumer each of its two functions, `session.ts` and the
+  loader: they stand on a trust boundary, a text from outside going into a page
+  others open, as the module's head says. (8) Nothing is written twice. (9) Two
+  functions. (10) No flags. (11) Named for what they do.
 - `playerFile.ts` (`loadPlayer`). (1) One concept, the browser's request for it.
   (2) One reason to change, how it is asked for. (3) Nothing in, the text out.
   (4) and (5) The address, the cache and the 30 s limit are its own. (6) It
@@ -149,8 +158,10 @@ export:
   Its points, 1 to 11. (4) and (5) The controls need not know of the store, the
   queue or the page's builder. (6) Tested alone, every part handed in. (7) One
   consumer, the session, as Export video's has: it stands on logic kept apart
-  from the page. (8) Its words are in one table, one of them Export video's own.
-  (9) Five calls and a read. (10) No flags. (11) Named as Export video's is.
+  from the page. (8) Its words are in one table, but for the refusal of another
+  version's player, written beside it; three of Export video's are used, not
+  copied. (9) Five calls and a read. (10) No flags. (11) Named as Export video's
+  is.
 - `pageLanguages.ts` (`PAGE_LANGUAGES`, `ENGLISH`). (1) One concept, the
   languages offered. (2) One reason to change, which they are. (3) Two
   constants. (4) and (5) A tag's owner need not know its name. (6) Tested alone.
@@ -159,9 +170,10 @@ export:
 - `ExportHtml.tsx` (`ExportHtml`). (1) One concept, the section. (2) One reason
   to change, what it shows. (3) The exporter in. (4) and (5) It reads the
   exporter's state and nothing else. (6) Its markup in Node, its acts in the
-  browser run. (7) One consumer, `App.tsx`, as each section has. (8) The
-  notice's look is Export video's, shared and not copied. (9) One component.
-  (10) No flags. (11) Named as its button is.
+  browser run. (7) One consumer, `App.tsx`: it stands on cohesion, the section's
+  markup apart from its rule, as its head says. (8) The notice's look is Export
+  video's, shared and not copied. (9) One component. (10) No flags. (11) Named
+  as its button is.
 - `stampedName` and `whatOf` (`exporterLogic.ts`), the first taken out of
   `fileName`, the second only exported. (1) One concept each, a file's dated
   name and an error's words. (2) One reason each. (3) A time and an ending in, a
@@ -179,9 +191,9 @@ exporting nothing: `playerHeld` holds the player's request and its limit, for
 two journeys and a state, and each fails if it held nothing.
 Standards applied, each digest in `project/digests/` by its rule:
 - WCAG 2.2, by its digest: 1.4.6, 1.4.8, 2.1.3, 2.4.10, 2.4.12, 2.4.13, 2.5.5,
-  2.5.8, 3.2.5 and 3.3.5. From WCAG 2.2 itself, as the digest does not list
-  them: 1.3.1, 1.3.2, 1.3.5, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.12, 2.1.1, 2.4.3,
-  2.4.6, 3.1.2, 3.2.2, 3.3.1, 3.3.2, 3.3.3, 4.1.2 and 4.1.3. No exception is
+  2.5.8, 3.2.5, 3.3.1, 3.3.3 and 3.3.5. From WCAG 2.2 itself, as the digest does
+  not list them: 1.3.1, 1.3.2, 1.3.5, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.12,
+  2.1.1, 2.4.3, 2.4.6, 3.1.2, 3.2.2, 3.3.2, 4.1.2 and 4.1.3. No exception is
   taken.
 - Carbon: "Component first": its text input, select, button and inline
   notification. "Spacing" and "Tokens, not literals": its steps and tokens, but
@@ -194,7 +206,8 @@ Standards applied, each digest in `project/digests/` by its rule:
 - The app opinion: Level (an AA failure blocks, so all were mended); Both kinds,
   44 px targets, and nothing fetched but the app's own file; The editor (Carbon
   and React, and a logic part with no page); Line 1, the store the one owner of
-  the project; Line 3, the player still importing the core alone.
+  the project; Line 3, as its recorded exception reads it: the player still
+  holds no editor part, React or Carbon.
 - House conventions: Code style (120 characters in code, 80 in Markdown),
   Naming, Minimal change, Documentation (the ties to WCAG) and Testing (what is
   unproved is named).
