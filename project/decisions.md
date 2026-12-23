@@ -36,8 +36,9 @@ small job. It is CORE-08's, since that wish names them and CORE-08.A24 is the
 rule that mends them. It touches `src/editor/recovery/` and `src/editor/lists/`,
 which the item's fifth criterion does not list; his order names both features.
 Only how the messages are keyed, told and taken back changes: what Restore,
-Keep for later, Discard and a rename do, their words, focus and dialogs are as
-they were, and `src/editor/kit/announce.ts` is unchanged.
+Keep for later, Discard and a rename do, their focus and dialogs, and their
+words but for CORE-08.A28's two sentences, are as they were, and
+`src/editor/kit/announce.ts` is unchanged.
 The sessions (`offerLogic.ts`, point 11). Before: discard, keep, discard ended
 on "kept for later"; keep, discard, keep on "discarded"; one that would not
 restore on "restored"; the same failure twice within 2 s was said once, so
@@ -71,8 +72,8 @@ each way a result is told; the other seven are failures told as those are, in
 other words, and the drawn walks take all fourteen. Run once by hand with all
 fourteen: 93,098 states by 1,761,053 runs, no fault, but a minute long. The
 rename's (21,514 by 231,403 runs) leaves out a bend's words and Save's, which
-its other walks take. No fault, no exception. With the code before, every named sequence and every walk of the
-sessions fails; so do the rename's walks and all but one of its named
+its other walks take. No fault, no exception. With the code before, every named
+sequence and every walk of the sessions fails; so do the rename's walks and all but one of its named
 sequences, with the messages told as they were. Three planted faults in the
 sessions' code and two in the rename's each turn their walks red. The
 journeys `sessions-last-answer-heard` and `rename-refusal-heard` hold the page's
