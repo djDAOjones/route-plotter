@@ -72,7 +72,7 @@ function realQueue() {
   };
   const drain = () => { while (holds.length > 0) holds.shift()?.(); };
   const times = (words: string) => heard.filter((each) => each === words).length;
-  return { queue, heard, edit, drain, times };
+  return { queue, heard, holds, edit, drain, times };
 }
 
 /** Lets the exporter read the job's answer. */
@@ -208,6 +208,30 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
     edit();
     drain();
     expect(heard).toContain('Video export complete: route-animation-2026-12-21T14-05-09.mp4 downloaded.');
+  });
+
+  it('4. an export that ends at any point of the queue: progress heard stands, none is heard after', async () => {
+    // As many holds let go after the start and after each line told as `goes` says, then the end: every way there is.
+    const heardOf = new Set<number>();
+    for (let way = 0; way < 4 ** 4; way += 1) {
+      const goes = [0, 1, 2, 3].map((place) => Math.floor(way / 4 ** place) % 4);
+      const { queue, heard, holds, drain } = realQueue();
+      const { exporter, job } = exporterOf({ announce: queue.announce, withdraw: queue.withdraw });
+      const started = exporter.start('webm');
+      for (const [index, times] of goes.entries()) {
+        if (index > 0) job.last().request.onProgress?.(index * 25);
+        for (let gone = 0; gone < times; gone += 1) holds.shift()?.();
+      }
+      const before = [...heard];
+      job.last().end(done('video/webm'));
+      await started;
+      drain();
+      const lines = [25, 50, 75].slice(0, before.length - 1).map((at) => EXPORTER_WORDS.progress('WebM', at));
+      expect(before).toEqual([EXPORTER_WORDS.started('WebM'), ...lines]);
+      expect(heard).toEqual([...before, EXPORTER_WORDS.done(fileName(AT, 'video/webm'))]);
+      heardOf.add(lines.length);
+    }
+    expect([...heardOf].sort()).toEqual([0, 1, 2, 3]); // from none of it heard to all, as the export's speed has it
   });
 
   it('5. the size notice is heard once on the real queue, another message showing and edits after it', async () => {

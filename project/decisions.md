@@ -25,6 +25,44 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
+**Decision:** The browser journey `export-a-video` holds its export from ending
+until "Exporting WebM 75%" has been said, and reads the status region only once
+it is empty again, because main's Verify went red by chance when a fast machine
+ended the export sooner; no app code changes.
+**Rationale:** Verify on main at 3df1899 (run 51257915519, 06:02 UTC on 23 Dec
+2026) failed on this one test of 611, and the publish was skipped. The region
+said the start, 25%, 50% and the end; the test wanted 75% too. The app was
+right. Each message keeps the region 2 s, so 75% is said 6 s after the start at
+the soonest; an export that ends sooner takes back the lines still waiting, so
+none is read after its end: `exporterLogic.ts` point 4, "withdrawn at the end"
+in the item's table of messages, and in line with CORE-08.A24, reviewed by the
+owner, where the newest result takes back "the older still unheard". The test's comment had it that a busier machine only exports more slowly;
+the hazard was a faster one. The test took 9.0 s in the red run, and 10.9 and
+13.1 s in two green ones on GitHub. Codex had named it in round 2 of stage 3's
+review, among the limits: "a faster encoder can correctly finish and withdraw
+progress before the test hears all three". Proved here with the test as it was
+and its scene cut from 480 s to 220: red in the same words; cut to 150 and to
+100, red with 50% missing too.
+The hold is in the test alone: in the page it makes the browser's own
+`VideoEncoder` answer its one flush, after the last frame, only once the line has
+been said, or after 20 s, as a slow encoder would. So the journey still asks for
+the start, 25, 50 and 75% and the end, each once, in turn and nothing else, and
+its edit during the export no longer races the export's end either. Accepting
+fewer lines was not chosen: it would have asked less of the page. The old journey read the region as soon as the end was said, and passed
+with a progress line planted after it; the new one fails.
+What the journey no longer meets by chance, an export that ends with lines
+waiting, has a unit test on the real queue (`exporterLogic.test.ts`): 256 ways
+for an export to end, with none, one, two or all three lines heard; what was
+heard stands, then the end, then nothing. `exporterHeard.test.ts` could not
+prove that: it leaves the progress lines out of what it judges.
+Planted in the app, one at a time, each red in the journey: a line said twice, a
+line after the end, no end, no progress, no 75%; and with the taking back left
+out, the unit test is red and `exporterHeard.test.ts` is not.
+Digest rule applied: WCAG 4.1.3, status messages.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-23 — CORE-07 — Stage 4: the outline on the page, read and choose
 **Decision:** The page has an Outline region above the lists: at rest one closed
 row, "Scene", that opens to every route and each route's points, read there and
@@ -2492,38 +2530,3 @@ own refusals, still routine, beyond stage 4's paths (CORE-12.28); three added li
 characters are wrapped — undo: mend each in its own item
 **Supersedes:** none
 **Deferred:** CORE-12
-
-## 2026-12-11 — TRIAL-01 — The trial is read and closed two days early, on the owner's word: 4 shipped items, 3.5 owner stops and 4.0 chats an item
-
-**Decision:** TRIAL-01 closes on 2026-12-11, its two measures counted
-as registered for 6 to 11 December and put to the owner: 4 shipped
-items, below the count of ten; 14 owner stops (3.5 an item, against
-1.6 for the fortnight before); 16 chats he started (4.0 an item, no
-baseline). Because he ended the trial that day and asked for the
-reading.
-**Rationale:** The owner's words, typed in chat on 2026-12-11: "I
-ended the trial today, 2026-12-11, two days early. Close TRIAL-01 now:
-count the two measures as registered for 2026-12-06 to 2026-12-11, say
-what could not be counted, and put the figures to me. Canon has taken
-its own reading from GitHub (4 shipped items, 15 pull requests merged
-from my account)." The figures were then put to him, and he was asked
-whether to record the close and land it by the landing tool. His
-answer: "Yes, record it". The counts, each source and what could not
-be counted are in the item's Notes of 2026-12-11. In short: canon's 15
-counts #227, merged at 01:12 UTC, a minute before the first drive's
-first run, which is where the registered week starts. Sessions merge
-from his account too, so Measure 1 cannot tell their merges from his.
-Questions he answered in a chat are not counted. Landed stages ship
-no item. Readings before and after 2026-12-08 are not one series. Chats
-outside this Mac are not in its stores. The session's readings, for
-the owner to confirm: 14 rather than 15; the closing chat counted;
-five chats tidying the Mac left out; his ending the trial early taken
-as his choice to read it below the count rather than run on. Nothing
-in his words withdraws the advance grant (2026-12-05, widened
-2026-12-06), so sessions still land their own closed items and
-stages. Wish TRIAL-01.1 waits on his word that the grant outlives the
-trial. New wish TRIAL-01.3 holds Measure 2's baseline, now readable
-on this Mac but not yet sorted. Canon's item AUTO-FIELD was waiting
-for this reading.
-**Supersedes:** none
-**Deferred:** none

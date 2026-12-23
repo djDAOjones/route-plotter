@@ -292,3 +292,8 @@ drawn and encoded at 1920 by 1080.
   just after (Recommended)", so wish CORE-08.4 is the follow-up straight after
   this landing; the other five, "Accept all five (Recommended)". The two defects
   on main in wish CORE-08.5, "After the work in hand (Recommended)".
+- 2026-12-23 — Main's Verify went red by chance on export-a-video at 3df1899: a
+  fast machine ended the export before "Exporting WebM 75%" had its turn, and
+  the line was taken back, by design. The journey now holds the export's end
+  until that line is said (the decision "The export journey no longer passes or
+  fails by the machine's speed"); no app code changed.

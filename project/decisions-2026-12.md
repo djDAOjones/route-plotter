@@ -445,3 +445,38 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Reviewed:** CORE-09.A1, CORE-09.A2, CORE-09.A9, CORE-09.A10, CORE-09.A11, CORE-09.A12, CORE-09.A13, CORE-09.A14, CORE-09.A15, CORE-09.A16, CORE-09.A17, CORE-09.A18, CORE-09.A19, CORE-09.A20, CORE-09.A21, CORE-09.A22, CORE-09.A23, CORE-09.A24, CORE-09.A25, CORE-09.A26, CORE-09.A27, CORE-09.A28, CORE-09.A29, CORE-09.A30, CORE-12.A6, CORE-12.A7, CORE-12.A8, CORE-12.A9, CORE-12.A10, CORE-12.A11, CORE-12.A12, CORE-12.A13, CORE-12.A14, CORE-12.A15, CORE-12.A16, CORE-12.A17, CORE-12.A18, CORE-12.A19, CORE-12.A20, CORE-12.A21, CORE-12.A22, CORE-12.A23, CORE-12.A24
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-11 — TRIAL-01 — The trial is read and closed two days early, on the owner's word: 4 shipped items, 3.5 owner stops and 4.0 chats an item
+
+**Decision:** TRIAL-01 closes on 2026-12-11, its two measures counted
+as registered for 6 to 11 December and put to the owner: 4 shipped
+items, below the count of ten; 14 owner stops (3.5 an item, against
+1.6 for the fortnight before); 16 chats he started (4.0 an item, no
+baseline). Because he ended the trial that day and asked for the
+reading.
+**Rationale:** The owner's words, typed in chat on 2026-12-11: "I
+ended the trial today, 2026-12-11, two days early. Close TRIAL-01 now:
+count the two measures as registered for 2026-12-06 to 2026-12-11, say
+what could not be counted, and put the figures to me. Canon has taken
+its own reading from GitHub (4 shipped items, 15 pull requests merged
+from my account)." The figures were then put to him, and he was asked
+whether to record the close and land it by the landing tool. His
+answer: "Yes, record it". The counts, each source and what could not
+be counted are in the item's Notes of 2026-12-11. In short: canon's 15
+counts #227, merged at 01:12 UTC, a minute before the first drive's
+first run, which is where the registered week starts. Sessions merge
+from his account too, so Measure 1 cannot tell their merges from his.
+Questions he answered in a chat are not counted. Landed stages ship
+no item. Readings before and after 2026-12-08 are not one series. Chats
+outside this Mac are not in its stores. The session's readings, for
+the owner to confirm: 14 rather than 15; the closing chat counted;
+five chats tidying the Mac left out; his ending the trial early taken
+as his choice to read it below the count rather than run on. Nothing
+in his words withdraws the advance grant (2026-12-05, widened
+2026-12-06), so sessions still land their own closed items and
+stages. Wish TRIAL-01.1 waits on his word that the grant outlives the
+trial. New wish TRIAL-01.3 holds Measure 2's baseline, now readable
+on this Mac but not yet sorted. Canon's item AUTO-FIELD was waiting
+for this reading.
+**Supersedes:** none
+**Deferred:** none
