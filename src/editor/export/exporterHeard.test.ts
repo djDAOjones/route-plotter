@@ -63,7 +63,8 @@ const WAYS: readonly Way[] = EITHER.flatMap((showing) => [0, 700, HOLD_MS, Infin
 
 /**
  * The most the walk's last news waits (d), 16 s: the message showing, the edits that may wait, then the start, the size
- * notice, the second press and one older ending. An older ending in other words, still unheard, would add its hold.
+ * notice, the second press and one older ending. It is the walk's, not a bound on every sequence: an older ending in
+ * other words, still unheard, adds its hold, and each video finished has a name of its own (the last test).
  */
 const BOUND_MS = HOLD_MS * (1 + MAX_WAITING + 4);
 
@@ -74,8 +75,13 @@ const ROUNDING = { from: FROM, to: TO, words: EXPORT_WORDS.rounded(FROM, TO) };
 /** One thing that happened to an export, or was heard of one. */
 interface News { readonly words: string; readonly at: number }
 
-/** Takes a new exporter on a new queue through `steps`; what happened, what was heard, and where it ended. */
-async function walk(steps: readonly Step[], edits: readonly number[], way: Way) {
+/**
+ * Takes a new exporter on a new queue through `steps`, `pauseAfter` each; what happened, what was heard, and where it
+ * ended.
+ */
+async function walk(
+  steps: readonly Step[], edits: readonly number[], way: Way, pauseAfter: (step: Step) => number = () => way.pause,
+) {
   let clock = 0;
   let due: { readonly at: number; readonly callback: () => void } | null = null;
   let shown = '';
@@ -167,7 +173,7 @@ async function walk(steps: readonly Step[], edits: readonly number[], way: Way) 
     const at = clock;
     happened.push({ words: await take(step), at });
     for (let edit = 0; edit < (edits[index] ?? 0); edit += 1) queue.announce(edit % 2 === 0 ? 'Undo' : 'Redo');
-    pass(way.pause);
+    pass(pauseAfter(step));
   }
   pass(Infinity);
   const others = ['Skipped to start', 'Undo', 'Redo', ROUNDING.words];
@@ -262,4 +268,20 @@ expect(walks).toBe(542880);
 expect(walks).toBe(368640);
     expect(longest).toBe(BOUND_MS); // reached, so the bound is no looser than it need be
   }, 60000);
+
+  it.each([
+    [30, 1000, 33000],
+    [60, 1000, 63000],
+    [30, 2000, 6000],
+    [60, 2000, 6000],
+  ])('%i videos finished %i ms apart: every end is heard, in order, the last %i ms late', async (count, apart, late) => {
+    const steps = new Array<readonly Step[]>(count).fill(['start', 'finish']).flat();
+    const way: Way = { showing: false, pause: apart, otherFormat: false, talkative: false };
+    const walked = await walk(steps, [], way, (step) => (step === 'start' ? 0 : apart));
+    const { wrong, waited } = judge(walked, steps, way);
+    expect(wrong).toEqual([]);
+    expect(waited).toBe(late);
+    const ends = walked.ofExports.filter(({ words }) => words.startsWith('Video export complete: '));
+    expect(ends).toHaveLength(count); // none gives way: each has a name of its own, so the wait has no fixed bound
+  });
 });

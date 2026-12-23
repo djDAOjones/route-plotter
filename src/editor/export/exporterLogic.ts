@@ -50,8 +50,10 @@
 //    export running. News told again before it was heard is therefore heard once, the later telling, and what waits
 //    stays short however fast the author presses. Once it is told, a message waits at most 2 s for the one showing and
 //    2 s for each ahead of it: 14 s for one export's end with all it can have ahead (three edits, its start, its size
-//    and a second press), and 2 s more for an older ending in other words still unheard, or for what Save last said.
-//    exporterHeard.test.ts walks every way from each state to the next.
+//    and a second press), and 2 s more for each older ending in other words still unheard, or for what Save last said.
+//    That has no fixed bound, since each video finished has a name of its own: 30 finished a second apart are all heard,
+//    in order, the last 33 s late. Finished 2 s apart or slower they do not add up. The same news again while its words
+//    still show (their 2 s) is said once. exporterHeard.test.ts walks every way from each state to the next.
 // 12. Held for stage 4: v3's dialog offering a smaller MP4 or a WebM when H.264 cannot take the size
 //    (v3/src/controllers/UIController.js:1100-1160, 720-760). An MP4 refused for its size is refused in the probe's
 //    own words (`VIDEO_WORDS.noEncoder`), which say to choose a smaller size or the other format.
