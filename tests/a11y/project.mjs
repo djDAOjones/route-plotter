@@ -3910,10 +3910,30 @@ const EXPORT_NAME = /^route-animation-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.webm$
 // The export journeys' videos are 640 by 360 (a quarter of the golden's 1920 by 1080 each way, so an export of the
 // golden's six seconds takes a few seconds in the run's headless Chromium, not a minute).
 const EXPORT_SIZE = { width: 640, height: 360 };
-// export-a-video's scene: a fixed eight minutes, 12001 frames, which this Mac's headless Chromium exports at 640 by 360
-// in about 10 s (measured 21 Dec 2026: about 1,150 frames a second; 1920 by 1080 about 160), past the announcer's
-// three holds of 2 s (HOLD_MS) before its 75 % line; a busier machine only exports more slowly.
+// export-a-video's scene: a fixed eight minutes, 12001 frames, a real export of some seconds. How many depends on the
+// machine, and a FASTER one is the hazard: each message keeps the status region 2 s (HOLD_MS), so the 75 % line is said
+// 6 s after the start at the soonest, and an export that ends sooner takes it back, by design (exporterLogic.ts point
+// 4). GitHub's did, on 23 Dec 2026. So the journey leaves nothing to the length: exportHeldUntil, below.
 const EXPORT_HEARD_MS = 480000;
+// The export running cannot end until the status region has said `words` (hear's record, so call `hear` first), on any
+// machine: the browser's own VideoEncoder, which the export flushes once, after its last frame (encode.ts), answers
+// that flush only then, as a slow encoder would. Nothing of the app is changed. If the words never come the flush
+// answers after EXPORT_HELD_MS, so the export ends and the journey reads what was said instead. Gives back a call that
+// says whether an export has been so held: false would mean its end was left to the machine's speed again.
+const EXPORT_HELD_MS = 20000;
+const exportHeldUntil = async (page, words) => {
+  await page.evaluate(([w, ms]) => {
+    const { flush } = VideoEncoder.prototype;
+    window.__exportHeld = false;
+    VideoEncoder.prototype.flush = async function () {
+      await flush.call(this);
+      window.__exportHeld = true;
+      const end = Date.now() + ms;
+      while (!window.__heard.includes(w) && Date.now() < end) await new Promise((r) => { setTimeout(r, 20); });
+    };
+  }, [words, EXPORT_HELD_MS]);
+  return () => page.evaluate(() => window.__exportHeld);
+};
 // How far two exports' frames may differ, a channel, as decoded: none. The same scene encoded twice by the run's
 // Chromium (VP9, software) decodes to the same pixels (measured 21 Dec 2026: 0 values differ at each of the three
 // frames), so any difference is a change in what was drawn, not decoder noise; a browser whose encoder proves not to
@@ -14651,9 +14671,10 @@ const PROJECT = {
     },
     {
       // 4.1.3 (CORE-08 stage 3): an export's status said, and the video it makes, while the author goes on editing. In
-      // the shell, the golden opened with its export size EXPORT_SIZE and its clock a fixed EXPORT_HEARD_MS (its export
-      // lasts about 10 s in the run's headless Chromium, longer than the announcer's holds: each progress line is written
-      // before the export ends; a quicker export withdraws those still waiting, by design, exporterLogic.ts point 4);
+      // the shell, the golden opened with its export size EXPORT_SIZE and its clock a fixed EXPORT_HEARD_MS; the
+      // export is held from ending until "Exporting WebM 75%" has been said (exportHeldUntil), so what is said does not
+      // hang on the machine's speed. What an export that ends sooner says (the lines still waiting are taken back, none
+      // is said after its end) is not read here: exporterLogic.test.ts proves it, the end at any point of the queue;
       // WebM selected by the keyboard (pickWebm); a press on "Export video" with Playwright's download waiter set first.
       // Focus goes to "Cancel" as the progress shows. While it runs, Width is typed over as 320 and entered: "Cancel"
       // still shows after it (the edit was made during the run) and the field reads 320; focus is then put back on
@@ -14677,6 +14698,7 @@ const PROJECT = {
         if (!(await openForExport(page, { fixedMs: EXPORT_HEARD_MS }))) { record('4.1.3', false, 'the golden for export did not open'); return; }
         if (!(await pickWebm(page))) wrong.push('the keyboard on "Format" did not select "WebM" and leave focus on it');
         const heard = await hear(page);
+        const held = await exportHeldUntil(page, EXPORT_SAYS.progress('WebM', 75));
         const waiter = page.waitForEvent('download', { timeout: 45000 }).then((d) => d, () => null);
         await page.locator(EXPORT_VIDEO).click();
         let edited = '';
@@ -14698,6 +14720,9 @@ const PROJECT = {
         else if (!EXPORT_NAME.test(name)) wrong.push(`the download is named ${JSON.stringify(name)}, not route-animation-YYYY-MM-DDTHH-MM-SS.webm`);
         const doneWords = EXPORT_SAYS.done(name);
         if (got && !(await heardAt(heard, doneWords))) wrong.push(`the status region never said ${JSON.stringify(doneWords)}`);
+        if (!(await held())) wrong.push('the encoder was never flushed, so the export was not held');
+        // Read once the region is empty again: a line said after the end's would else be missed.
+        if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the export');
         const texts = await heard();
         const want = [EXPORT_SAYS.started('WebM'), ...[25, 50, 75].map((p) => EXPORT_SAYS.progress('WebM', p)), doneWords];
         if (JSON.stringify(texts) !== JSON.stringify(want)) wrong.push(`the status region said ${JSON.stringify(texts)}, not ${JSON.stringify(want)}, each once, in turn and nothing else`);
