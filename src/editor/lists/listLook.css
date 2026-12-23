@@ -13,7 +13,10 @@
 }
 /* 1.4.10 (Codex round 2): a row's name wraps anywhere, so a stop's label with no space in it (up to 100,000 characters)
    stays inside the Points column at 320 px; min-width 0 lets the flex item shrink below its longest word. */
-.rp-list-name { min-width: 0; overflow-wrap: anywhere; }
+/* CORE-07 stage 4: with no space above and below it, a name of three lines or more filled its row and its letters stood
+   2 px over the row above, which then read as partly hidden while it had focus (2.4.12). A name of one or two lines
+   leaves its row at 44 px, as before. */
+.rp-list-name { min-width: 0; overflow-wrap: anywhere; padding-block: var(--cds-spacing-02, 0.25rem); }
 /* A route row is the drag's handle: the browser sends a touch's moves to the page only where it pans nothing, so touch
    panning is off there alone (the Move buttons reorder without dragging). A point row drags too (stage 6), but by a
    finger only from its grip, so a swipe that starts elsewhere on it scrolls the page (Codex round 2, finding 3); a
@@ -62,6 +65,9 @@
 .rp-lists .cds--text-area__wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
 .rp-list-grip { color: var(--cds-icon-secondary); cursor: grab; }
 .rp-list-count { margin-left: auto; color: var(--cds-text-secondary); }
+/* A line of help may quote a stop's label ("Stop 2, … cannot move down"), so it wraps anywhere as the row does: a label
+   with no space in it made the page 677 px wide in a window of 320 (1.4.10, CORE-07 stage 4). */
+.rp-list-help { overflow-wrap: anywhere; }
 .rp-list-help, .rp-list-empty p {
   color: var(--cds-text-secondary);
   font-size: var(--cds-helper-text-01-font-size, 0.75rem);
