@@ -1,5 +1,6 @@
-// CORE-10 stage 4: the languages Export HTML offers for the author's title and labels, so that the page can mark them
-// (WCAG 3.1.2). The page's own words are English whatever is chosen (src/adapters/html/page.ts, point 5).
+// CORE-10 stage 4: the languages Export HTML offers for the author's title and labels, so that the page can mark them,
+// and the editor the title in its box (WCAG 3.1.2). The page's own words are English whatever is chosen
+// (src/adapters/html/page.ts, point 5).
 //
 // Its claim:
 // 1. English is first and is exactly `en`, the page's own tag: with any other spelling of it (`en-GB`, `EN`) the page

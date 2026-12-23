@@ -9,6 +9,9 @@
 //    language, what a shared page holds, the button, and the last press's news.
 // 2. "Page title": Carbon's text field at its large size, holding each keystroke. It refuses nothing, so it holds no
 //    draft for `enterDraft`; and it is an ordinary text field, so the editor's own keys stand down in it (keydown.ts).
+//    Its text, and not its label or help, is marked with the language chosen, at once (WCAG 3.1.2): an empty mark, for
+//    the last choice, says that the language is not known. "Route animation" is the page's own words, whoever typed
+//    it, so it is marked English whatever is chosen, as it is in the file (src/adapters/html/page.ts, point 5).
 // 3. "Language of title and labels": Carbon's select at its large size, English first. Each has its help under it and
 //    is described by it.
 // 4. What the page tells whoever is given it, as text, always there (the owner's "Sentence by the button
@@ -28,7 +31,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { handFocusOn } from '../kit/handFocus';
 import { EXPORTER_WORDS } from './exporterLogic';
 import { HTML_WORDS, type HtmlExporter } from './htmlExporterLogic';
-import { PAGE_LANGUAGES } from './pageLanguages';
+import { ENGLISH, PAGE_LANGUAGES } from './pageLanguages';
 import './exportVideoLook.css';
 import './exportHtmlLook.css';
 
@@ -91,6 +94,7 @@ export function ExportHtml({ exporter }: ExportHtmlProps) {
           aria-describedby={`${TITLE_ID}-helper-text`}
           size="lg"
           type="text"
+          lang={title.trim() === HTML_WORDS.untitled ? ENGLISH : language}
           value={title}
           onChange={(event) => {
             exporter.retitle(event.target.value);

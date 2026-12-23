@@ -4278,6 +4278,14 @@ const pickLanguage = async (page, letter, tag) => {
   await page.keyboard.press(letter);
   return (await page.locator(HTML_LANGUAGE).inputValue()) === tag && focusOn(page, HTML_LANGUAGE);
 };
+// What is wrong, in words, or nothing, when the title box's own text is to be marked with `tag` (3.1.2): the box has it
+// as its own `lang`, an empty one for a language not known; its label and help are read as the page's English.
+const titleNotMarked = (page, tag) => page.locator(HTML_TITLE).evaluate((e, want) => {
+  const read = (part) => part?.closest('[lang]')?.getAttribute('lang');
+  const got = [e.getAttribute('lang'), read(e.labels[0]), read(document.getElementById(`${e.id}-helper-text`))];
+  return JSON.stringify(got) === JSON.stringify([want, 'en-GB', 'en-GB']) ? null
+    : `the title box, its label and its help are marked ${JSON.stringify(got)}, not "${want}" and the page's "en-GB"`;
+}, tag);
 // What an exported page holds, read from its bytes: its title and the language that is marked with, the page's own
 // language, the scene in its data, and whether the player's script is in it and is one that reads that data: the mark
 // for the data's shape (playerText.ts point 5), which the data carries, is in the script too.
@@ -12443,8 +12451,8 @@ const PROJECT = {
             + `least one and four`);
         else for (const h of panel) if (h.look !== lists[0].look) wrong.push(`"${h.text}" is drawn ${h.look} (size, weight, line height, top margin), and "${lists[0].text}" ${lists[0].look}`);
         record('3.2.4', !wrong.length, wrong.length ? wrong.join('; ')
-          : `the scene panel's four section headings are drawn as the lists' headings are (${lists[0].look}: size, weight, `
-          + `line height, top margin)`);
+          : `the scene panel's four section headings are drawn as the lists' headings are (${lists[0].look}: size, `
+          + `weight, line height, top margin)`);
       },
     },
     {
@@ -15593,7 +15601,8 @@ const PROJECT = {
     },
     {
       // 4.1.3 (CORE-10 stage 4): a page's making said while it waits, and what it is made from. In the shell, loaded
-      // with the player held (playerHeld), the golden opened and Route 1 chosen; a title typed and Welsh picked. Enter
+      // with the player held (playerHeld), the golden opened and Route 1 chosen; a title typed, which its box marks
+      // with each language as it is picked (3.1.2, titleNotMarked): the last choice, not known, then Welsh. Enter
       // on "Export HTML": the line "Exporting HTML…" shows and focus stays on the button. Enter again starts nothing:
       // it is said to be running, and the line stays. While it waits, EXPORT_EDITS are entered, another title typed
       // and English picked; only then is the player let go, so the edits come before the page however slow the steps
@@ -15611,9 +15620,16 @@ const PROJECT = {
         const downloads = countDownloads(page);
         if (!(await openForExport(page))) { record('4.1.3', false, 'the golden for export did not open'); return; }
         await page.locator(ROUTE_OPTION).first().click(); // its panel, for "Starts at", before anything is listened to
+        const marks = async (tag) => { const not = await titleNotMarked(page, tag); if (not) wrong.push(not); };
+        await marks('en');
         await typeOver(page, HTML_TITLE.slice(1), 'Taith yr afon');
+        await marks('en');
+        if (!(await pickLanguage(page, 'a', '')))
+          wrong.push('the keyboard on the list of languages did not pick "Another, or several"');
+        await marks('');
         if (!(await pickLanguage(page, 'w', 'cy')))
           wrong.push('the keyboard on the list of languages did not pick Welsh');
+        await marks('cy');
         if (!(await quiet(page))) wrong.push('the status region was not quiet before the export');
         const heard = await hear(page);
         await page.locator(EXPORT_HTML).focus();
@@ -15634,6 +15650,7 @@ const PROJECT = {
         }
         if (!(await pickLanguage(page, 'e', 'en')))
           wrong.push('the keyboard on the list of languages did not pick English');
+        await marks('en');
         await typeOver(page, HTML_TITLE.slice(1), 'Another walk');
         const not = await playerNotHeld(held);
         if (not) wrong.push(not);
@@ -15671,7 +15688,8 @@ const PROJECT = {
           : `with the player held, the status region said ${want.map((w) => JSON.stringify(w)).join(', ')}, in turn `
           + `and nothing else, focus moved by none of them; the line under the button `
           + `read "${HTML_SAYS.making}", then the end; ${name} holds the player, the title and language of the press `
-          + `("Taith yr afon", marked cy) and its scene, with none of the edits made while it waited`);
+          + `("Taith yr afon", marked cy) and its scene, with none of the edits made while it waited; the title box `
+          + `marked its text with each language as it was picked, its label and help left in the page's English`);
       },
     },
     {

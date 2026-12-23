@@ -71,6 +71,8 @@ export const HTML_WORDS = Object.freeze({
   heading: 'HTML page',
   /** The title box, and its help. */
   title: 'Page title',
+  /** The title at first and after each Open, in English: what a blank one becomes on the page. */
+  untitled: 'Route animation',
   titleHelp: 'Shown on the page’s browser tab and read out as its name. Left blank, it is Route animation.',
   /** The list of languages, and its help. */
   language: 'Language of title and labels',
@@ -99,9 +101,6 @@ export const HTML_WORDS = Object.freeze({
     `The page could not be made (${what}). Export again. If it fails again, try a smaller picture.`,
   notDownloaded: (what: string) => `The page was made but could not be downloaded (${what}). Export again.`,
 });
-
-/** The title at first and after each Open: what a blank one becomes on the page. */
-const FIRST_TITLE = 'Route animation';
 
 /** Where the exporter is: at rest, waiting for the player, or the last press's ending, shown until the next. */
 type HtmlStatus =
@@ -170,7 +169,7 @@ function lasts(project: ReturnType<Store['getState']>['project']): boolean {
 export function createHtmlExporter({
   store, announce, withdraw, canPlay, enterDraft, player, download, now, build = buildPage,
 }: HtmlExporterOptions): HtmlExporter {
-  let state: HtmlExporterState = Object.freeze({ title: FIRST_TITLE, language: ENGLISH, status: IDLE });
+  let state: HtmlExporterState = Object.freeze({ title: HTML_WORDS.untitled, language: ENGLISH, status: IDLE });
   const listeners = new Set<() => void>();
 
   const hold = (next: Partial<HtmlExporterState>): void => {
@@ -187,7 +186,7 @@ export function createHtmlExporter({
   };
 
   store.heed((heard) => {
-    if (heard.kind === 'open') hold({ title: FIRST_TITLE, language: ENGLISH });
+    if (heard.kind === 'open') hold({ title: HTML_WORDS.untitled, language: ENGLISH });
   });
 
   const { takeBack, tell } = createTeller(announce, withdraw);
