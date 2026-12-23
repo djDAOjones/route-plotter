@@ -70,6 +70,17 @@ added and the transport's "nothing to play", are now in wish CORE-08.5, which is
 rewritten to what is left.
 Digest rules applied: the app opinion's Level ("an AA failure blocks");
 Nielsen 1; house conventions.
+**Assumption:** CORE-08.A28 — two sentences are new, for the owner to see. A
+Restore refused because another change is held says "This saved session was not
+restored. Another change is in progress. Finish it, then try again.", on its row
+and aloud: the last two sentences alone are a field's refusal too, and said
+while the field's copy showed they were never heard, so "Restoring the saved
+session..." was the last heard with nothing restored. And "Look again" that
+finds none says "No saved sessions were found.", aloud only, since the offer
+goes from the page and an earlier "could not be read" stayed the last heard —
+undo: for the first, in `offerLogic.ts` give `held` back `WORDS.gestureOpen`
+alone, which brings that fault back; for the second, take out `look`'s line that
+says `noneFound`; each has its own test to take out with it
 **Supersedes:** none
 **Deferred:** CORE-08
 
