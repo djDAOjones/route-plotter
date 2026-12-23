@@ -1,0 +1,51 @@
+/* CORE-08 stage 3: Export video's look on Carbon's tokens. The controls stand in a column, spaced as the sections'
+   controls are. The Format choice is Carbon's large select (48 px, over the house's 44 px), as "Scene length" is. */
+.export-video { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-05, 1rem); }
+/* 2.4.12: the section "Video export" ends flush with its last control, the 44 px range "Frames a second", and Export
+   video stood on that very edge, so the label "Format" began on the range's last pixel row and the browser's hit test
+   (which snaps to whole pixels) found the label over the range's lower-left corner: focus "partly hidden by author
+   content" (CORE-08 stage 3's walk). The column's own gap, above it too, keeps them apart. */
+.export-video { margin-block-start: var(--cds-spacing-05, 1rem); }
+.export-video .cds--select { align-self: stretch; }
+/* 1.4.11: while an export runs the select is disabled, and Carbon then draws its lower edge transparent, leaving only
+   its field (#f4f4f4) on the white layer, 1.10:1. Disabled controls are exempt from 1.4.11, but the pack measures every
+   select's boundary, and the field is still where the format chosen is read, so its lower edge keeps the theme's strong
+   border (#8d8d8d on white, 3.3:1); its words stay in the disabled colour, and the select stays disabled. */
+.export-video .cds--select-input:disabled { border-block-end-color: var(--cds-border-strong-01, #8d8d8d); }
+.export-video__running {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-03, 0.5rem);
+  align-self: stretch;
+}
+.export-video__running .cds--progress-bar { inline-size: 100%; }
+.export-video__line { margin: 0; color: var(--cds-text-primary); }
+/* 2.4.12: a control brought into view by focus keeps 8 px between it and the window's edge, as the panel's controls
+   do (panelLook.css, hand-over 266's finding 4): the browser scrolls by whole pixels. */
+.export-video :is(select, button) { scroll-margin-block: 0.5rem; }
+/* 2.4.13: the refusal's Close keeps the theme's ring drawn inside the button in Carbon's focus colour for an inverse
+   surface, as Open's notice's does (frameLook.css, brief 81): the theme's #0f62fe outside it on the dark notice changed
+   351 of the 368 px a 2 px perimeter asks (CORE-08 stage 3's export-refused); --cds-focus-inverse (#fff) on #393939 is
+   11.7:1. */
+.export-video__notice .cds--inline-notification__close-button:focus-visible {
+  outline-color: var(--cds-focus-inverse) !important;
+  outline-offset: -3px !important;
+}
+/* With colours forced, drawn as Open's refusal is (frameLook.css, DEF-102): the box Canvas, its words, left edge, icon
+   and Close's cross CanvasText, the Close ring Highlight. */
+@media (forced-colors: active) {
+  .export-video__notice .cds--inline-notification__close-button:focus-visible {
+    outline-color: Highlight !important;
+  }
+  .export-video__notice.cds--inline-notification--error {
+    background: Canvas;
+    border-inline-start-color: CanvasText;
+    color: CanvasText;
+  }
+  .export-video__notice.cds--inline-notification--error .cds--inline-notification__title,
+  .export-video__notice.cds--inline-notification--error .cds--inline-notification__subtitle {
+    color: CanvasText;
+  }
+  .export-video__notice.cds--inline-notification--error .cds--inline-notification__icon,
+  .export-video__notice.cds--inline-notification--error .cds--inline-notification__close-icon {
+    fill: CanvasText;
+  }
+}

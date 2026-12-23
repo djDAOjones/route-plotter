@@ -127,3 +127,7 @@ Open question: None.
   nothing until fixed (Recommended)" and "Accept both (Recommended)" (the
   decision on Save's limits). What the reviews of that change left is wish
   CORE-07.20.
+- 2026-12-22 — How Save's words queue in the status region changed under
+  CORE-08 (its decision "the last result heard of each is the last that
+  happened", CORE-08.A24 and A26): the newest result takes back the older ones
+  still unheard. Nothing else of Save changed.

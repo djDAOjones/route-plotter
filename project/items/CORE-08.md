@@ -27,8 +27,8 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 
 - [x] Stage 1: the frame plan and the encoder, nothing on the page
 - [x] Stage 2: a frozen scene into frames, nothing on the page
-- [ ] Stage 3: Export video on the page
-- [ ] Stage 4: aspect presets and what to include
+- [x] Stage 3: Export video on the page
+- [ ] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
 - [ ] Stage 5: Save project, if the owner places it here
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
 
@@ -36,11 +36,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-18
+Updated: 2026-12-23
 
-Next step: stage 3, Export video on the page (the lane's
-`PLAN-LEAD-core-08-stages.md`), in a worktree cut from main; it writes the
-browser's parts for `runExport` and must see a real video encoded.
+Next step: the owner's follow-up, Export video stopping beside a refused text as
+Save does (wish CORE-08.4). Then stage 4, aspect presets and what to include,
+with the held MP4 size offer (wish CORE-08.1), in a worktree cut from main.
 
 Open question: None.
 
@@ -162,3 +162,133 @@ drawn and encoded at 1920 by 1080.
   paths, disclosed; no committed test forces the chooser's race; the planted
   faults are in the lane; and the decision entry's heading is 116 characters, as
   headings there run to one line.
+- 2026-12-21 — Stage 3 puts Export video on the page, after the Video export
+  section: Format (a Select, MP4 or WebM), Export video, a progress bar and
+  Cancel while it runs, the download (v3's `route-animation-<time>` name), and
+  refusals in words (`src/editor/export/exporterLogic.ts`, `ExportVideo.tsx`,
+  `pageParts.ts`; one exporter in `session.ts`). Criteria evidence: 1, a real
+  WebM encoded in Chromium through stage 1's loop and stage 2's job and played
+  back in a `<video>` at the export's size and length (journey
+  export-a-video); MP4 is not proved there, as Playwright's Chromium has no
+  H.264 encoder or decoder (`isConfigSupported` false for every H.264 setting),
+  so MP4 is Chrome's by hand. 2, in a browser: Width changed during an export
+  leaves the video at the size it started with (DEF-58, export-a-video); two
+  exports straight after opening a project with a picture give the same
+  first, middle and last frame, 0 values differing, the first frame's centre
+  the picture's colour (REL-725.2, export-twice-same-frames); DEF-99.1 stays
+  stage 2's Node proof. 4, the panel fills the shell's export slot (`App.tsx`).
+  7, three states (export-running, export-refused, export-cancelled) with axe
+  and reviewed snapshots, journeys export-cancel and
+  export-refused-nothing-to-play, the snapshots that now hold Export video
+  re-reviewed, and `exports` present in `coverage.json`. Progress is said at
+  25, 50 and 75% once each, in v3's words ("Exporting WebM 25%"). Held to stage
+  4 by the stage's size line: v3's "MP4 resolution too large" dialog (wish
+  CORE-08.1); an MP4 refused for its size gives the probe's words, which name a
+  smaller size or the other format. Mended from stage 2's limits: a Cancel
+  while the muxer is cleaned up no longer hides an encoder's failure;
+  `probeCodec` stops trying candidates after Cancel; the picture's failure
+  words give a way out.
+- 2026-12-22 — Mended after the review of stage 3, which found two blockers. A
+  scene with no picture exported on black, where the editor shows pale grey: the
+  job now asks the composer for white behind every frame (CORE-08.A19, A20; a
+  new optional `behind` in `compose.ts`, which the preview does not pass), so Show
+  image off is white in the video too; the preview's white stays stage 4's.
+  Laid under each finished frame, as the review drafted it, the white cost a
+  software canvas a quarter of its speed (about 175 to 133 frames a second at
+  1920 by 1080) and took two of export-running's browser tests past their 60 s;
+  laid first it costs about 5%, and it is laid under only where a mask would
+  cut it. An
+  export's end could go unsaid when edits said straight after it pushed it out
+  of the announcement queue (4.1.3): it is now marked essential. Each has a Node
+  test, red without its mend, and export-a-video reads the first frame's corner.
+  The review's smaller gaps are wish CORE-08.2.
+- 2026-12-22 — The owner reviewed CORE-08.A19 and A20 by card: "White, as with
+  Show image off (Recommended)" and "Accept as built (Recommended)". The preview
+  stays a very pale grey (#f4f4f4) where no picture is drawn until stage 4 turns
+  it white, with Show image off and for a project with no picture alike.
+- 2026-12-22 — Main merged in, with Choose image (CORE-20), Save project and the
+  chosen route (CORE-07), older files (CORE-21) and the exported page's player
+  (CORE-10). Save and Export video each keep their own download: `session.ts`
+  imports the video's as `downloadVideo`, since Save's always makes a zip and
+  would typecheck in its place; export-a-video, which reads the downloaded
+  file's name and plays it, fails if they are swapped.
+- 2026-12-22 — Codex gpt-6-astra, round 1 on stage 3 (#282), revise, Floor: no:
+  "Cancellation and size-rounding notices can disappear unheard." Both are now
+  essential in the announcement queue, as the end is (the decision entry of this
+  date, CORE-08.A21); the unit tests use the real queue, and the journey
+  export-notices-past-edits edits straight after each. Of its 19 named limits,
+  nine are in wish CORE-08.2 already. The other ten, in wish CORE-08.3: Escape
+  "bypasses the composing-key and already-prevented-event guards used by the
+  shell"; "cancellation coinciding with rejection of the final candidate returns
+  “no encoder”"; "seeking resolves successfully on timeout, so frame comparisons
+  can use stale frames"; "comparing two exports establishes repeatability, but
+  does not establish correct animation"; "no completed Chrome MP4 playback result
+  is recorded"; the `announce.ts` change, comments only, "falls outside criterion
+  5’s permitted source paths" (this mend changes that comment again); "the
+  abstraction justification does not answer all eleven questions required by
+  §16.1"; `ExportVideoProps` "lacks its own purpose doc comment despite the
+  recorded “every export” claim"; "new lines exceed the adopted code and Markdown
+  length limits"; "the new “page’s one download” statement overlooks Save
+  project’s download fallback".
+- 2026-12-22 — The review of that mend found the export's start could still go
+  unheard after a cancel. Mended with its whole class (the decision entry
+  "every start, end and refusal of an export is heard, in order", CORE-08.A22
+  and A23). The exporter's states are at rest (nothing yet, done, cancelled,
+  refused) and running; at rest it starts or is refused with nothing to play;
+  running, it is cancelled, finishes, fails, cannot download, or is asked for
+  again and goes on. Every message, and how it is told:
+
+  | Message | How it is told |
+  |---|---|
+  | "Starting <format> video export. ..." | essential, in its place |
+  | "A video export is already running." | essential, in its place |
+  | The size was rounded | essential; taken back if its export is refused (A21) |
+  | "Exporting <format> 25%", 50, 75 | routine; withdrawn at the end |
+  | "Video export cancelled" | essential, in its place |
+  | "Video export complete: <name> downloaded." | essential, in its place |
+  | "Video not exported. <what and what next>" | essential, in its place; no alert |
+
+  "In its place": its own words still waiting are taken back first, so it is
+  heard after everything that came before it. Of the limits above, a repeated
+  refusal is now said again (it left CORE-08.2), and the test line past 120
+  characters is gone (it left CORE-08.3).
+- 2026-12-22 — Main merged in again, with Save stopped by a refused text
+  (CORE-07). Where the two meet, the last heard of Save could be false: mended
+  by one rule for both, now in the kit (`createTeller`, `announce.ts`; the
+  decision entry "the last result heard of each is the last that happened",
+  CORE-08.A24 to A26). Save's messages, and how each is told:
+
+  | Message | How it is told |
+  |---|---|
+  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing |
+  | "Project saved" | essential; takes back Save's older results |
+  | "Project file saved; newer changes remain unsaved." | the same |
+  | "Save cancelled" | the same |
+  | "Project not saved. Correct the value ..." | the same |
+  | "Could not save the project" and why | its alert, as before; takes them back, the one showing too, but for the words of a stop pressed after that save |
+
+  `saveAndExportHeard.test.ts` walks the two together, and the journey
+  save-heard-past-an-export holds the page's. What other features tell through
+  the region is wish CORE-08.5.
+- 2026-12-22 — The reviews of that mend: its logic holds; one blocker, a save
+  that works within 2 s of an older one and a failed one between them was never
+  said. Mended (the decision "a save that works straight after one that failed
+  is heard"), and the walk has no exception left. The two defects on main the
+  reviews named are in wish CORE-08.5, for the owner to order.
+- 2026-12-23 — The review of that mend: one blocker, the same fault by a rarer
+  way, a stop and then the older save's failure between the two good saves.
+  Mended by giving the stop its own key. The walk now takes Save's every step
+  from every state it can reach; it found two more, a stop merging into one from
+  before the alert, mended by a new save clearing the stop's words (the decision
+  "a stop has its own key, and a new save clears it").
+- 2026-12-23 — The review of that mend: it holds. Its one wish was ruled in
+  scope: the same result twice within 2 s was said once, so "Saving project..."
+  could be the last heard of a save that had ended. Mended by a new save
+  clearing the older result too (the decision "a new save clears the older
+  result too, so its own is heard"). The walk now counts the busy line among
+  what is heard of Save, and found no other fault.
+- 2026-12-23 — The owner reviewed CORE-08.A21 to A26 by card (the decision "The
+  owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4"): A25, "Match Save,
+  just after (Recommended)", so wish CORE-08.4 is the follow-up straight after
+  this landing; the other five, "Accept all five (Recommended)". The two defects
+  on main in wish CORE-08.5, "After the work in hand (Recommended)".

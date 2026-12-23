@@ -3,7 +3,7 @@
 // whose setter for markup throws; the timer is the test's own, run by hand a hold at a time: no test waits or reads a
 // clock, and a second timer booked while one is pending fails the test (one timer at a time).
 import { describe, expect, it } from 'vitest';
-import { createAnnouncementQueue, HOLD_MS, MAX_WAITING, type Announce, type Priority } from './announce';
+import { createAnnouncementQueue, createTeller, HOLD_MS, MAX_WAITING, type Announce, type Priority } from './announce';
 
 function rig() {
   const due: (() => void)[] = [];
@@ -250,6 +250,26 @@ describe('the announcement queue', () => {
     expect(drain().heard).toEqual(['Exporting, 10 percent', 'Saved', 'A tip']);
   });
 
+  it('withdraws the one showing too when asked: the region is cleared, its hold goes on, the same words are said again', () => {
+    const { announce, withdraw, text, timers, written, drain } = rig();
+    const saving = {};
+    announce('Saved', 'polite', { key: saving });
+    withdraw({}, true);
+    expect(text()).toBe('Saved');
+    withdraw(saving, true);
+    expect(text()).toBe('');
+    expect(timers()).toBe(1);
+    announce('Saved', 'polite', { essential: true, key: saving });
+    expect(text()).toBe('');
+    expect(drain()).toEqual({ heard: ['Saved', 'Saved'], holds: 2 });
+    expect(written()).toEqual(['Saved', '', 'Saved', '']);
+    // One another request merged into is that request's too, showing as waiting.
+    announce('Saved', 'polite', { key: saving });
+    announce('Saved');
+    withdraw(saving, true);
+    expect(text()).toBe('Saved');
+  });
+
   it('does not withdraw one that another request merged into: it is that request’s too', () => {
     const { announce, withdraw, drain } = rig();
     const exporting = {};
@@ -275,5 +295,31 @@ describe('the announcement queue', () => {
     const { announce, text } = rig();
     announce('<b>Route</b> & <img src=x onerror=alert(1)> added');
     expect(text()).toBe('<b>Route</b> & <img src=x onerror=alert(1)> added');
+  });
+
+  it('a teller’s result joins the end of the queue, is never pushed out, and takes back its key’s older ones', () => {
+    const { announce, withdraw, drain } = rig();
+    const { tell } = createTeller(announce, withdraw);
+    const result = {};
+    announce('Showing');
+    tell('Not saved', result);
+    tell('Export cancelled');
+    tell('Saved', result);
+    tell('Export started');
+    tell('Export cancelled');
+    tell('Not saved', result);
+    for (const edit of ['Undo', 'Redo', 'Undo', 'Redo']) announce(edit);
+    expect(drain().heard).toEqual([
+      'Showing', 'Export started', 'Export cancelled', 'Not saved', 'Redo', 'Undo', 'Redo',
+    ]);
+  });
+
+  it('a teller drops what the queue throws, and still tells when nothing can be taken back', () => {
+    const throws = () => { throw new Error('the queue broke'); };
+    const said: string[] = [];
+    createTeller((words) => said.push(words), throws).tell('Saved');
+    createTeller((words) => said.push(words)).tell('Saved');
+    expect(said).toEqual(['Saved', 'Saved']);
+    expect(() => { createTeller(throws).tell('Saved'); }).not.toThrow();
   });
 });

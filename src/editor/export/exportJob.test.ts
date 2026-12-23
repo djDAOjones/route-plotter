@@ -15,7 +15,7 @@ import type { LoadPicture, Picture } from '../shell/previewLogic';
 import { setSceneSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import {
-  EXPORT_WORDS, runExport, type ExportAnswer, type ExportParts, type ExportRequest, type Rounding,
+  EXPORT_WORDS, ExportRefusal, runExport, type ExportAnswer, type ExportParts, type ExportRequest, type Rounding,
 } from './exportJob';
 
 function counter(prefix: string): IdSource {
@@ -137,7 +137,7 @@ function harness({ store = storeOf(), load, between, catalogue }: Options = {}) 
   const canvases: TestCanvas[] = [];
   const encoders: FakeEncoder[] = [];
   const frameSizes: Size[] = [];
-  const probes: { width: number; height: number; frameRate: number }[] = [];
+  const probes: { width: number; height: number; frameRate: number; signal?: AbortSignal }[] = [];
   const muxer = {
     add: vi.fn(() => Promise.resolve()),
     finalize: vi.fn(() => Promise.resolve(new Uint8Array([7, 7]))),
@@ -176,6 +176,13 @@ function harness({ store = storeOf(), load, between, catalogue }: Options = {}) 
     runExport({ store, format: 'webm', onReports: (i, r) => reports.push([i, r]), ...more }, parts);
   return { store, run, drawn, pictures, canvases, encoders, frameSizes, probes, muxer, loadMuxer, loads, reports };
 }
+
+/** Whether a frame's first mark after its clear is the white laid behind it (point 5). */
+const onWhite = (frame: readonly string[]): boolean => {
+  const marks = frame.filter((line) => line.includes(' | @ '));
+  return marks[0]?.startsWith('clearRect 0 0 1920 1080') === true
+    && marks[1] === 'fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff';
+};
 
 const errorOf = (answer: ExportAnswer): string =>
   answer.kind === 'failed' && answer.error instanceof Error ? answer.error.message : `not failed: ${answer.kind}`;
@@ -246,6 +253,11 @@ describe('the export job (CORE-08 stage 2)', () => {
   });
 
   it('4. a picture that cannot be loaded answers failed in words; no canvas, encoder or muxer is made', async () => {
+    // Nielsen 9: the words say what happened and what to do (CORE-08 stage 3).
+    expect(EXPORT_WORDS.pictureFailed).toBe(
+      'The background picture could not be decoded, so the video was not started. Open the project again and export ' +
+        'once more.',
+    );
     const ways: LoadPicture[] = [
       () => Promise.resolve(null),
       () => Promise.reject(new Error('undecodable')),
@@ -255,6 +267,7 @@ describe('the export job (CORE-08 stage 2)', () => {
       const job = harness({ load });
       const answer = await job.run();
       expect(errorOf(answer)).toBe(EXPORT_WORDS.pictureFailed);
+      expect(answer.kind === 'failed' && answer.error instanceof ExportRefusal).toBe(true);
       expect(job.canvases).toHaveLength(0);
       expect(job.loadMuxer).not.toHaveBeenCalled();
       expect(job.encoders).toHaveLength(0);
@@ -326,6 +339,30 @@ describe('the export job (CORE-08 stage 2)', () => {
     }
   });
 
+  it('7. CORE-08 stage 3: Cancel as the loop cancels its muxer after an encoder error keeps the failure', async () => {
+    const broke = new DOMException('the encoder broke');
+    const cleaning = held<undefined>();
+    const stop = new AbortController();
+    let encoders: FakeEncoder[] = [];
+    const job = harness({ between: (i) => { if (i === 3) encoders[0]?.init.error(broke); } });
+    encoders = job.encoders;
+    job.muxer.cancel.mockImplementation(() => cleaning.work);
+    const answer = job.run({ signal: stop.signal });
+    await turns();
+    expect(job.muxer.cancel).toHaveBeenCalledOnce();
+    stop.abort();
+    cleaning.end(undefined);
+    expect(await answer).toEqual({ kind: 'failed', error: broke });
+    expect(job.canvases.map((c) => c.released)).toEqual([1]);
+  });
+
+  it('7. CORE-08 stage 3: the probe is handed the job’s signal, so it can stop trying settings', async () => {
+    const stop = new AbortController();
+    const job = harness();
+    await job.run({ signal: stop.signal });
+    expect(job.probes.map((asked) => asked.signal)).toEqual([stop.signal]);
+  });
+
   it('5. INTAKE.17: Show image off keeps every place; only the background’s own drawing goes', async () => {
     const shown = harness();
     await shown.run();
@@ -334,18 +371,33 @@ describe('the export job (CORE-08 stage 2)', () => {
     const hidden = harness({ store });
     expect(await hidden.run()).toMatchObject({ kind: 'done' });
     const picture = (line: string) => line.startsWith('drawImage image(200x100)');
-    const background = (line: string) => picture(line) || line.startsWith('fillRect 0 0 1920 1080');
-    expect(shown.drawn.every((frame) => frame.some(background))).toBe(true);
-    expect(hidden.drawn.some((frame) => frame.some(background))).toBe(false);
+    const fills = (frame: readonly string[]) => frame.filter((line) => line.startsWith('fillRect 0 0 1920 1080')).length;
+    // The white behind every frame (point 5) is one fill; the background's margin, a second, is its own drawing.
+    expect([...shown.drawn, ...hidden.drawn].every(onWhite)).toBe(true);
+    expect(shown.drawn.every((frame) => frame.some(picture) && fills(frame) === 2)).toBe(true);
+    expect(hidden.drawn.some((frame) => frame.some(picture) || fills(frame) !== 1)).toBe(false);
     /** A frame less the background module's drawing: its white margin (saved, unmoved, restored) and the picture. */
     const withoutBackground = (frame: readonly string[]) => {
-      const margin = frame.findIndex((line) => line.startsWith('fillRect 0 0 1920 1080'));
+      const margin = frame.map((line) => line.startsWith('fillRect 0 0 1920 1080')).lastIndexOf(true);
       expect(frame.slice(margin - 2, margin + 2).map((line) => line.split(' ')[0])).toEqual(
         ['save', 'resetTransform', 'fillRect', 'restore'],
       );
       return frame.filter((line, i) => (i < margin - 2 || i > margin + 1) && !picture(line));
     };
     expect(hidden.drawn).toEqual(shown.drawn.map(withoutBackground));
+  });
+
+  it('5. a frame no picture covers is white behind what is drawn, never the black a video gives clear pixels', async () => {
+    const bare = harness({ store: storeOf(upTheMiddle()) });
+    expect(await bare.run()).toMatchObject({ kind: 'done', frames: bare.drawn.length });
+    expect(bare.drawn.length).toBeGreaterThan(0);
+    const store = storeOf();
+    store.dispatch(setSceneSetting('background', 'showImage', false));
+    const hidden = harness({ store });
+    expect(await hidden.run()).toMatchObject({ kind: 'done', frames: 20 });
+    expect(hidden.drawn).toHaveLength(20);
+    for (const { drawn } of [bare, hidden]) expect(drawn.every(onWhite)).toBe(true);
+    expect(bare.canvases[0]?.context.state()).toMatchObject({ depth: 0, styles: {} }); // nothing left for the next frame
   });
 
   it('6. an odd size is rounded down to even: canvas, probe and frames are 1920 by 1080, and it is said', async () => {
