@@ -49,3 +49,10 @@ Open question: None.
 - 2026-12-22 — Stage 1b also takes the review's one mend to stage 1 (wish CORE-10.2's first part): freeze the scene `checkPage` returns (`src/exported/frame.ts`) all the way down, since `routeTimeline` (`src/core/timing/timeline.ts`) keeps only frozen routes; and test it in `src/exported/frame.test.ts` by counting `routeShape`, as `src/player/composeOnce.test.ts` does: after the first frame, playing on builds none.
 - 2026-12-23 — Stage 1b built (its decision). `src/exported/previewFrames.test.ts` compares draw calls, not pixels: Node has no canvas to draw on, so the page's own pixels wait for stage 5, and the video's frames for stage 6. `checkPage` freezes the copy its check makes and gives that back; the scene it is handed is neither frozen nor shared, so a caller may still change its own. A page with no area draws nothing, even while it plays; it was not needed, since the moment is drawn at once when the page has an area again.
 - 2026-12-23 — What the frames test (`src/exported/previewFrames.test.ts`) cannot see, named by stage 1b's review: a fault in the drawing code both sides share, which would be the same on each; the background mask's own calls, which neither side keeps (no module draws in the mask today, so the first reveal effect should keep them); which picture is drawn, beyond its size; real pixels in a browser, which are stage 5's; and the video's frames, which are stage 6's.
+- 2026-12-23 — Stage 2 built (its decision): the page's words, controls and
+  keys, and `player.ts`'s binding of them. For stage 3: the markup's words are
+  in `src/exported/words.ts` (`MARKUP`, `PLAY_BUTTON`, `SPEEDS`), and what each
+  part must be is in the head of `src/exported/parts.ts`; a test in
+  `src/exported/` is to hold the builder's own copies equal to both. For stage
+  5: `player.ts`, real focus and keys, and what a screen reader says of a
+  focused timeline while the scene plays.

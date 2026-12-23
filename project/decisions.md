@@ -25,6 +25,77 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-10 — Stage 2: the exported page answers buttons and keys, and gives the counts and the labels that show
+**Decision:** The exported page plays, pauses, skips, moves and changes speed by
+button, timeline and key, says what it did, and describes its scene by the
+counts and the labels that show, in route order, which overrides v3's rule that
+no label is given.
+**Rationale:** The owner, 22 Dec 2026, 01:16 UTC, word for word: "Counts and
+labels (Recommended)", the card saying "The counts, plus the labels of stops
+that show one, in route order. This overrides v3's choice to leave labels out"
+(v3's rule: `v3/src/player/playerAccessibility.js`).
+`src/exported/words.ts` holds every word, the summary as data;
+`src/exported/controls.ts` all of the behaviour, the page handed in, so it is
+tested in Node on the real player; `src/exported/player.ts` finds the page's
+parts, fills them in and binds them, and shows the controls last. The words are
+the editor's own where it says the same thing, held equal by a test, and the
+glossary's (UI-06.7: no polygon, no vertex). The keys:
+
+| Key | On the page | On the timeline |
+| --- | --- | --- |
+| Space | play or pause | the same |
+| Home | Skip to start | to the start |
+| End | pause, skip to end | to the end |
+| Left, Right | 1 s | 5 s |
+| Down, Up | none | 5 s |
+| Page Down, Page Up | none | 10 s |
+
+The owner left K out (CORE-10.A5). A press with a modifier, or already taken, is
+left alone. Held, only the arrows and the Page keys repeat, a focused button's
+Enter included, which a browser would repeat into play, pause, play.
+A start that fails names one of two causes and what to do next. The words the
+page's markup needs are in `words.ts` and what the markup promises the player is
+in the head of `src/exported/parts.ts`, both for stage 3.
+What no test reaches until stage 5 opens a page: `src/exported/player.ts`, real
+focus, real keys and speech. No accessibility entry is added yet, as there is no
+page to run one on. How a screen reader speaks a focused timeline while the
+scene plays is not confirmed.
+Codex's four limits on stage 1b are in wish CORE-10.3; the first is mended here:
+`src/exported/previewFrames.test.ts` lets only a route's own line differ in
+width in a narrow page, by the preview's least. A marker's outline planted at
+99 px passed the old test and fails the new one.
+Digest rules applied: WCAG 2.2's checklist for controls (2.1.3, 2.5.7) and
+2.1.1, 2.1.4, 4.1.2 and 4.1.3; Nielsen's status visible, errors that say what
+next and one word for each concept; the app opinion's player line (no React, no
+Carbon, no network) and keys standing down in widgets; JSDoc's rules 1 and 2;
+and house conventions, 120 characters for JavaScript and 80 for Markdown.
+**Assumption:** CORE-10.A6 — a route with no points is neither counted nor
+numbered; v3's crowds, networks and areas are not counted, since v4 has none
+yet; and a label that fades in is not counted on a stop the lead does not reach
+before the scene ends, the first stop's apart, which shows from the start —
+undo: count them all
+**Assumption:** CORE-10.A7 — nothing is said when the page is ready, and nothing
+more is said for the timeline and the speeds than their own values, where v3
+said a message for each — undo: v3's messages
+**Assumption:** CORE-10.A8 — the timeline follows the playing while it has
+focus, as the editor's own does (`src/editor/kit/SettingSlider.tsx` never asks
+about focus), a departure from v3's page, which froze it
+(`v3/src/player/playerEntry.js:102-104`); a frozen one would show and say a
+moment the scene has left. Its value in words changes at most once a second by
+the clock while the scene plays, at any speed, and at once for what the person
+does or when the playing stops; the keys count from the moment playing now. The
+editor's own words change at each second of the scene, with no such limit —
+undo: freeze it while focused
+**Assumption:** CORE-10.A9 — a focused button keeps only Space and Enter, as in
+the editor, so the other keys work after a click on Play, where v3's button kept
+every key; the list of speeds keeps all — undo: a button keeps every key
+**Assumption:** CORE-10.A10 — a person who asks for less motion still sees the
+scene play, since only their own Play starts it — undo: open the page at the end
+**Assumption:** CORE-10.A11 — an arrow pressed at an end, which moves nothing,
+says nothing — undo: say where the page is
+**Supersedes:** none
+**Deferred:** CORE-10
+
 ## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
 **Decision:** The browser journey `export-a-video` holds its export from ending
 until "Exporting WebM 75%" has been said, and reads the status region only once
