@@ -63,6 +63,11 @@ seven lines "a" to "g" give five items: it held the rule this entry replaces,
 and the most is held by a new test.
 Found on the way: no page draws the list. It stands in the address's
 `version.json` and in the publish's commit message alone (wish PUB-01.7).
+Seen in Chromium on a copy of the build, with the eight steps drafted for
+CORE-10's stage 4: `version.json` opened by itself at 320 px, text at 100% and
+200%, shows all eight whole and does not scroll sideways, but as plain data, not
+as a list a screen reader could count; the editor and the progress page neither
+ask for that file nor show a step.
 Digest rules applied, each digest in `project/digests/`:
 - WCAG 2.2 AAA (`wcag-2.2-aaa.md`), the app opinion (`app-opinion.md`), Carbon
   (`carbon.md`) and Nielsen (`nielsen.md`): none applies. No screen, control or
