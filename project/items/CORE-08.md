@@ -243,12 +243,15 @@ drawn and encoded at 1920 by 1080.
   |---|---|
   | "Starting <format> video export. ..." | essential, in its place |
   | "A video export is already running." | essential, in its place |
-  | "Video not exported. Correct the value ..." (23 Dec) | essential, under its own key; the next press not stopped takes it back |
+  | "Video not exported. Correct the value ..." | essential, its own key (a) |
   | The size was rounded | essential; taken back if its export is refused (A21) |
   | "Exporting <format> 25%", 50, 75 | routine; withdrawn at the end |
   | "Video export cancelled" | essential, in its place |
   | "Video export complete: <name> downloaded." | essential, in its place |
   | "Video not exported. <what and what next>" | essential, in its place; no alert |
+
+  (a) Added on 23 December, with the stop: the next press that is not stopped
+  takes it back.
 
   "In its place": its own words still waiting are taken back first, so it is
   heard after everything that came before it. Of the limits above, a repeated
@@ -262,12 +265,15 @@ drawn and encoded at 1920 by 1080.
 
   | Message | How it is told |
   |---|---|
-  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing; pressed after a stop, that save still being made, it is said through the queue too, essential (23 Dec) |
+  | "Saving project..." | the busy line's own polite region, as before; a new press of Save clears both an older stop's words and an older result, waiting or still showing (b) |
   | "Project saved" | essential; takes back Save's older results |
   | "Project file saved; newer changes remain unsaved." | the same |
   | "Save cancelled" | the same |
   | "Project not saved. Correct the value ..." | the same |
   | "Could not save the project" and why | its alert, as before; takes them back, the one showing too, but for the words of a stop pressed after that save |
+
+  (b) Since 23 December, pressed after a stop while that save is still being
+  made, it is said through the queue too, essential.
 
   `saveAndExportHeard.test.ts` walks the two together, and the journey
   save-heard-past-an-export holds the page's. What other features tell through
@@ -299,7 +305,7 @@ drawn and encoded at 1920 by 1080.
   video" beside a text the page refused exports nothing, takes the author to the
   box and says "Video not exported. Correct the value in the field, then export
   again." It asks the kit's `enterDraft`, as Save does (the decision "Export
-  video stops beside a refused text, as Save does", CORE-08.A27). To try: open a
+  video stops at a refused text, as Save does", CORE-08.A27). To try: open a
   project, type 9999999 in the Width under Video export, press "Export video":
   the box has the focus and its message, and no video is made. Type 800 and
   press it again: the video is 800 wide. The same with a stop's rename too long
@@ -356,7 +362,7 @@ drawn and encoded at 1920 by 1080.
      CORE-08.7).
   20. `project.mjs:3693`: the progress journey needs an encoding slow enough for
      three lines to be said, so a faster machine can fail it (mended on main,
-     fbbdb29; what that mend left is CORE-08.9 and CORE-08.10).
+     fbbdb29; what that mend left, CORE-08.9 and CORE-08.10, is since paid).
   21. `CORE-08.md:174`: no MP4 played back and no real screen reader is recorded
      (CORE-08.3 for the MP4; the screen reader, CORE-08.7).
   22. `exporterHeard.test.ts:84`: the walk moves an unchanged message's time
@@ -384,28 +390,28 @@ drawn and encoded at 1920 by 1080.
      each way; it is a third (CORE-08.8).
 
   Three things the records say of this stage are not so, and are put right here
-  (the decision "What the records said of how late and how often an export is
-  heard is put right"). A message can wait longer than the "22 s at worst" of
-  the landing's message: there is no fixed bound, and with videos finished
-  faster than one every 2 s the wait grows by 2 s less the time between them for
-  each: 33 s after 30 a second apart, 63 s after 60; at 2 s apart or slower it
-  does not grow (6 s in the same test), but only for videos with no size notice.
-  Every end is still said, in order (`exporterHeard.test.ts`). Notices of
-  different odd sizes add up as well: 30 finished videos with one each are 93 s
-  late a second apart and 64 s at 2 s apart, and stop adding up only at 4 s
-  apart; 30 cancelled ones are 35 s late a second apart. The owner accepted
-  CORE-08.A21 to A24 and A26 on a card that said "up to about 16 seconds late,
-  or 22 in the worst case"; he looked at them again on 23 December 2026, by
-  09:45 UTC, with the true figures and no fixed worst case, and kept them: "Keep
-  as accepted (Recommended)" (the decision "The owner reviews CORE-07.A22,
-  CORE-08.A27 and A28 ..."). A repeated refusal, which the note of 22 December
-  says "is now said again", is said again once the first has shown for its 2 s;
-  pressed sooner, while the words still show, it is said once. And an export's
-  refusal is no alert, as coverage.json still had it.
-- 2026-12-23 — Six of the 30 weighed, each reproduced first (the decision "After
-  a stop, a press of Save that joins the save being made is heard"). Mended: 4,
-  an untrue message by a strict reading of 4.1.3. Not failures, and left as
-  wishes: 1, 2, 3 and 6. For 20, see the mend named there.
+  (the decision "How late and how often an export is heard, put right"). A
+  message can wait longer than the "22 s at worst" of the landing's message:
+  there is no fixed bound, and with videos finished faster than one every 2 s
+  the wait grows by 2 s less the time between them for each: 33 s after 30 a
+  second apart, 63 s after 60; at 2 s apart or slower it does not grow (6 s in
+  the same test), but only for videos with no size notice. Every end is still
+  said, in order (`exporterHeard.test.ts`). Notices of different odd sizes add
+  up as well: 30 finished videos with one each are 93 s late a second apart and
+  64 s at 2 s apart, and stop adding up only at 4 s apart; 30 cancelled ones are
+  35 s late a second apart. The owner accepted CORE-08.A21 to A24 and A26 on a
+  card that said "up to about 16 seconds late, or 22 in the worst case"; he
+  looked at them again on 23 December 2026, by 09:45 UTC, with the true figures
+  and no fixed worst case, and kept them: "Keep as accepted (Recommended)" (the
+  decision "The owner reviews CORE-07.A22, CORE-08.A27 and A28"). A repeated
+  refusal, which the note of 22 December says "is now said again", is said again
+  once the first has shown for its 2 s; pressed sooner, while the words still
+  show, it is said once. And an export's refusal is no alert, as coverage.json
+  still had it.
+- 2026-12-23 — Six of the 30 weighed, each reproduced first (the decision "A
+  press of Save after a stop is heard"). Mended: 4, an untrue message by a
+  strict reading of 4.1.3. Not failures, and left as wishes: 1, 2, 3 and 6. For
+  20, see the mend named there.
 - 2026-12-23 — Main's Verify went red by chance on export-a-video at 3df1899: a
   fast machine ended the export before "Exporting WebM 75%" had its turn, and
   the line was taken back, by design. The journey now holds the export's end
@@ -463,7 +469,7 @@ drawn and encoded at 1920 by 1080.
      rename-refusal-heard and sessions-last-answer-heard: "the new journeys
      depend on completing actions before real announcement timers advance; slow
      execution can fail their “had to wait” assertions despite correct delivery"
-     (CORE-08.16).
+     (CORE-08.16, since paid).
   5. `src/editor/shell/heardStandins.ts`, line 178: "exported `PAUSES` lacks its
      own doc comment, contrary to the profile’s “every export” requirement"
      (CORE-08.17).

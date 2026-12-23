@@ -65,11 +65,34 @@ in 55.1 s (15.9 s at full speed); slowed eight times it is red, "Test timeout of
 it.
 Wish CORE-08.9 — retired — paid by this entry. Wish CORE-08.10 — retired — paid
 by this entry. Wish CORE-08.16 — retired — paid by this entry.
-Digest rule applied: WCAG 4.1.3, status messages.
+The abstraction plan's §16.1, for the two holds, both in
+`tests/a11y/project.mjs` and neither exported:
+- `turnsHeld`. (1) One concept, the status region's turns kept from starting.
+  (2) One reason to change, how the queue times a turn. (3) A page in; a call
+  out that starts what was kept and says how many. (4) and (5) A journey need
+  not know of the timer, and the page's own code is untouched. (6) It needs no
+  app, only a page with a timer; no test of its own is kept, but a hold that
+  kept nothing says 0, which fails the journey. (7) Two consumers, the
+  two journeys above. (8) Two copies would have to agree on the queue's 2 s. (9)
+  Two calls. (10) No flags. (11) Named for what it holds.
+- `exportHeld`. (1) One concept, one export held after its first frame and at
+  its end. (2) One reason to change, what an export waits for. (3) A page and
+  the words that let the end go in; `comes`, `now` and `edited` out. (4) and (5)
+  The journey need not know of the encoder or the scheduler. (6) As `turnsHeld`,
+  on a page that encodes a video; `now` says whether it held. (7) One consumer,
+  `export-a-video`: it stands on side-effect isolation, the browser calls it
+  replaces kept in one place, as its comment says. (8) No copy is kept. (9)
+  Three calls. (10) No flags. (11) Named for what it holds.
+Neither has two answers of "no", nor a sign of §16.2. The helper `videosRead`
+now takes its choices by name, with one more, the last frame's pixel; it is no
+new abstraction. §16.4's look back at these two falls to stage 4, the next to
+add an export's journey.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
 **Supersedes:** none
 **Deferred:** none
 
-## 2026-12-23 — CORE-08 — The owner reviews CORE-07.A22, CORE-08.A27 and A28, and keeps CORE-08.A21 to A24 and A26 with the true delay
+## 2026-12-23 — CORE-08 — The owner reviews CORE-07.A22, CORE-08.A27 and A28
 **Decision:** CORE-07.A22, CORE-08.A27 and CORE-08.A28 stand as built, and
 CORE-08.A21 to A24 and A26 stay as accepted now that the delay is told truly,
 with no fixed worst case; because the owner answered so by card.
@@ -96,12 +119,13 @@ export is heard, run on the real exporter and queue.
 The first card also said that "a quick double-click on a closed route would open
 it and shut it again, unless the fix guards against that". Nothing does: wish
 CORE-07.37.
-Digest rule applied: house conventions, 80 characters for Markdown.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
 **Supersedes:** none
 **Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
 **Deferred:** CORE-07
 
-## 2026-12-23 — CORE-08 — After a stop, a press of Save that joins the save being made is heard
+## 2026-12-23 — CORE-08 — A press of Save after a stop is heard
 **Decision:** Save, pressed after a stop while the older save is still being
 made, now takes back the stop's words and says "Saving project...", because
 "Correct the value in the field, then save again." could be said, and stay the
@@ -119,8 +143,9 @@ it still says nothing. CORE-08.A24 and A26 stand: a stop is still the last said
 until Save is pressed again. The walks take that press with a pause after it:
 every state Save and the queue can reach is now 20,018 by 253,353 runs, with no
 fault; the same walk of the code before finds 12,474.
-2. `project.mjs:3693`, a test that can fail by chance: mended on main by a job of
-its own (fbbdb29), whose own two limits are wishes CORE-08.9 and CORE-08.10.
+2. `project.mjs:3693`, a test that can fail by chance: mended on main by a job
+of its own (fbbdb29), whose own two limits, wishes CORE-08.9 and CORE-08.10, are
+paid by the entry "Three browser journeys hold what they wait for".
 3. `announce.ts:207`, not a failure, left (CORE-08.2, 5 and 6): the message
 waits only while the presses go on, and is said in its turn once they stop (4 s
 in the run of 60 presses); a refused box has the focus and shows its error at
@@ -134,12 +159,12 @@ showing and being read. Clearing them to say them again would cut them short.
 6. `exporterLogic.ts:300`, not a failure, left (CORE-08.6): late, never lost, as
 the entry below has it. A newer end taking the older back would bound the wait
 and lose a true result.
-Digest rules applied: the app opinion's Level ("an AA failure blocks"); Nielsen
-1; house conventions.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
 **Supersedes:** none
 **Deferred:** CORE-08
 
-## 2026-12-23 — CORE-08 — What the records said of how late and how often an export is heard is put right
+## 2026-12-23 — CORE-08 — How late and how often an export is heard, put right
 **Decision:** Codex's 30 named limits on stage 3 are recorded one by one, and
 three statements of the records are put right, the first being that a message is
 heard 22 s late at worst: there is no fixed bound, because each finished video
@@ -186,14 +211,15 @@ again". It is, once the first has shown for its 2 s. Pressed again sooner, as
 Codex did 500 ms apart, it merges into the words still showing and is said once:
 they are true, and being read.
 The comments in `exporterLogic.ts` (point 11) and `announce.ts` say so now too.
-No behaviour changes here. Digest rules applied: Nielsen 1; house conventions.
+No behaviour changes here. Digest rules applied: in the entry "Export video
+stops at a refused text", for all five of this branch.
 **Supersedes:** none
 **Deferred:** CORE-08
 
-## 2026-12-23 — CORE-08 — Export video stops beside a refused text, as Save does
-**Decision:** "Export video", pressed while a field or a rename on the page shows
-a text it refused, exports nothing, puts focus in that box and says why, because
-the owner chose for CORE-08.A25 "Match Save, just after (Recommended)".
+## 2026-12-23 — CORE-08 — Export video stops at a refused text, as Save does
+**Decision:** "Export video", pressed while a field or a rename on the page
+shows a text it refused, exports nothing, puts focus in that box and says why,
+because the owner chose for CORE-08.A25 "Match Save, just after (Recommended)".
 **Rationale:** The card he answered on 23 Dec 2026 said: "Export video lands as
 it is, so nothing is held up. A small follow-up then makes it stop and take you
 to the box, as Save does. Until then a video could use an old value without
@@ -228,14 +254,45 @@ two videos were made beside the refused text. One journey rested on what the
 owner has changed: save-heard-past-an-export started its export with Height
 already refused. It now refuses Height once the export runs; what it asks is the
 same. No screen reader was used.
-Digest rules applied: the app opinion's Level (AA floor: 3.3.1, 4.1.3); Nielsen
-1, 4 and 9; house conventions.
-**Assumption:** CORE-08.A27 — while an export runs, "Export video" pressed beside
-a refused text says "A video export is already running.", as before, and moves
-no focus: none could start whatever the box holds, and "Video not exported"
-would be the last heard with one running; Save, pressed while a save is being
-made, does stop — undo: in `exporterLogic.ts`, ask `enterDraft` before the check
-that an export runs
+The abstraction plan's §16.1 and §16.4. This branch adds no module and no export
+to `src/`, but for one test file, `exportDraft.test.ts`, which exports nothing;
+so there is no new abstraction there to answer for. It gives two that stood one
+more use each, which is the look back §16.4 asks. `enterDraft` (`draft.ts`) now
+stops Export video as well as Save: the same concept, the same answer (false,
+focus moved) and no flag for either, so it stays as it is. `createTeller`
+(`announce.ts`) tells Export video's stop, and "Saving project..." after one, by
+the rule it had, with a key and no flag; it stays too. Neither shows a sign of
+§16.2. The two holds this branch adds to the browser tests are answered for in
+the entry "Three browser journeys hold what they wait for".
+Digest rules applied, for the five entries of this branch, each digest by its
+rule:
+- WCAG 2.2: 3.3.1, in the digest's checklist for forms (the box says what is
+  wrong); 2.1.3, in its list for controls (the stop is reached by keyboard as by
+  pointer); and, from WCAG 2.2 itself, as the digest does not list it, 4.1.3.
+- The app opinion: Level ("an AA failure blocks"), by which one of Codex's
+  limits was mended and the rest, none an AA failure, were left as wishes; and
+  The editor, whose export stays plain TypeScript.
+- Carbon: "Component first". No control, colour, space or type is added or
+  changed: the button and the field that shows its refusal are the Carbon ones
+  that stood, so its other rules have nothing here to apply to.
+- Nielsen: 1, status visible (the stop is said); 4, consistency (Save's way and
+  Save's words); 9, errors (what is wrong, and what to do next).
+- JSDoc: rule 1, a doc comment on what an exported shape gains (`enterDraft` and
+  `EXPORTER_WORDS.stopped`), no export being new; rule 2, the comments say why.
+- House conventions: Code style, 120 characters for code and 80 for Markdown (a
+  wish, a Reviewed field, a table's row and a string in `coverage.json` are one
+  line by their own grammar, so they may run on); Naming, camelCase for
+  functions and UPPER_SNAKE_CASE for constants; Minimal change, Save's mechanism
+  used and not a second one; Documentation, the ties to WCAG written where the
+  code meets them; Testing, a focused test for the stop, and what stays unproved
+  named.
+- Node: none applies. No version, dependency or script is touched.
+**Assumption:** CORE-08.A27 — while an export runs, "Export video" pressed
+beside a refused text says "A video export is already running.", as before, and
+moves no focus: none could start whatever the box holds, and "Video not
+exported" would be the last heard with one running; Save, pressed while a save
+is being made, does stop — undo: in `exporterLogic.ts`, ask `enterDraft` before
+the check that an export runs
 **Supersedes:** none
 **Deferred:** none
 
