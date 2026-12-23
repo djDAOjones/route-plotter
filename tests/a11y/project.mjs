@@ -4035,9 +4035,10 @@ const STOP_1_COLOUR = [213, 94, 0]; // the golden's marker, #d55e00
 // (hear's record, so call `hear` first), so the export cannot end before. Were they never to come, the region falls
 // silent, since nothing more is told until the end: it answers then, and the journey reads what was said instead.
 // `now` reads where the export is: the frames given to the encoder, the count at which it was held (null: never), and
-// whether it was held at its end. An export not held leaves the journey to the machine's speed, which the journey
-// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Two
-// journeys use it, export-a-video and save-heard-past-an-export.
+// whether it was held at its end. An export not held leaves the check to the machine's speed, which each user of it
+// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Four
+// journeys use it, export-a-video, save-heard-past-an-export, export-html-beside-a-video and
+// video-started-while-a-page-waits, and one state, export-running, which is held at the first place alone.
 const exportHeld = async (page, words) => {
   await page.evaluate(([w, status]) => {
     const held = { frames: 0, at: null, edited: false, end: false };
@@ -5592,13 +5593,14 @@ const PROJECT = {
         run: ({ page }) => longWayKept(page) }]),
     {
       // CORE-08 stage 3: an export running. From the settled page, long.zip opened (the golden on a fixed twenty-minute
-      // clock, at its own 1920 by 1080: an export of it runs for minutes in the run's headless Chromium, so it is still
-      // running through every test of this state, each of which opens the state afresh); WebM selected by the keyboard
-      // (pickWebm: the run's Chromium has no H.264 encoder, so MP4 would be refused); "Export video" pressed; the
-      // progress and "Cancel" shown; the status region quiet again after "Starting WebM video export…"; a press on the
-      // banner's blank corner puts the Tab starting point at the document's start, as project-open's does. How it is held
-      // steady: by the scene's length alone, nothing of the page's stubbed; the percent moves (about 1 % in 2 s here), so
-      // the snapshot pins the progress bar's name by its form (a regular expression), as playing pins its time.
+      // clock, at its own 1920 by 1080); WebM selected by the keyboard (pickWebm: the run's Chromium has no H.264
+      // encoder, so MP4 would be refused); "Export video" pressed; the progress and "Cancel" shown; the status region
+      // quiet again after "Starting WebM video export…"; a press on the banner's blank corner puts the Tab starting
+      // point at the document's start, as project-open's does. How it is held steady: after its first frame, by
+      // exportHeld, whose `edited` is never called, so it runs until "Cancel" on any machine and draws nothing more.
+      // Left to run (until CORE-10 stage 4), its frames kept the page's every answer to the test waiting: with colours
+      // forced, the walk of 40 Tabs alone took over 20 s of the test's 60 on a busy machine. One frame of 30,000 is 0 %; the snapshot
+      // pins the progress bar's name by its form (a regular expression), so it does not turn on that.
       name: 'export-running',
       path: '/',
       setAside: PREVIEW_ASIDE,
@@ -5608,8 +5610,11 @@ const PROJECT = {
         if (!(await saysOpened(page))) throw new Error(`the status region never said "${OPENED}"`);
         if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OPENED}"`);
         if (!(await pickWebm(page))) throw new Error('the keyboard on "Format" did not select "WebM"');
+        await hear(page); // the record exportHeld reads
+        const held = await exportHeld(page, EXPORT_SAYS.cancelled);
         await page.locator(EXPORT_VIDEO).click();
         if (!(await exportRunning(page))) throw new Error('no progress and "Cancel" showed after a press on "Export video"');
+        if (!(await held.comes())) throw new Error('no frame was held, so the export was left to the machine\'s speed');
         if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the export started');
         if (!(await page.locator(EXPORT_CANCEL).isVisible())) throw new Error('the export had ended as the setup ended');
         await page.evaluate(() => window.scrollTo(0, 0));
