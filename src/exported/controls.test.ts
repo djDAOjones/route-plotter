@@ -510,13 +510,12 @@ describe('what is said', () => {
     expect(page.heard()).toEqual(['Moved to 0:00 of 0:12']);
   });
 
-  test('whatever is done next takes back a move not yet said', () => {
+  test('whatever is said next, or a move of the timeline, takes back a move not yet said', () => {
     const next: Readonly<Record<string, (page: ReturnType<typeof setUp>) => void>> = {
       'Playing animation': (page) => { page.press(' '); },
       'Skipped to start': (page) => { page.press('Home'); },
       'a key on the timeline': (page) => { page.press('ArrowLeft', page.parts.timeline); },
       'a drag': (page) => { page.drag(10); },
-      'a speed': (page) => { page.choose(2); },
     };
     for (const [name, act] of Object.entries(next)) {
       const page = midway();
@@ -525,6 +524,24 @@ describe('what is said', () => {
       act(page);
       page.pass(1000);
       expect(page.heard(), name).toEqual(/^[A-Z]/.test(name) ? [name] : []);
+    }
+  });
+
+  test('a speed chosen takes back nothing not yet said: it makes none of it untrue', () => {
+    const said: Readonly<Record<string, (page: ReturnType<typeof setUp>) => void>> = {
+      'Moved to 0:07 of 0:12': (page) => { page.press('ArrowRight'); },
+      'Playing animation': (page) => { page.press(' '); },
+      'Skipped to start': (page) => { page.press('Home'); },
+    };
+    for (const [words, act] of Object.entries(said)) {
+      for (const afterMs of [0, 80, 280, 320]) {
+        const page = midway();
+        act(page);
+        page.pass(afterMs);
+        page.choose(2);
+        page.pass(1000);
+        expect(page.heard(), `${words}, a speed ${String(afterMs)} ms after`).toEqual([words]);
+      }
     }
   });
 
@@ -591,6 +608,9 @@ interface Happening {
 
 type Bound = ReturnType<typeof setUp>;
 
+/** How long after it happened something is said: a move by the arrows waits for them to rest first. */
+const saidAfterMs = (words: string) => (words.startsWith('Moved') ? 400 : 100);
+
 /** Every way to work the page, each giving what may be said for it, by the state of the page before it. */
 const ACTS: readonly ((page: Bound) => Omit<Happening, 'atMs'>)[] = [
   ...(['page', 'play'] as const).map((on) => (page: Bound) => {
@@ -629,7 +649,7 @@ const ACTS: readonly ((page: Bound) => Omit<Happening, 'atMs'>)[] = [
 describe('however fast one control follows another', () => {
   test.each([
     ['0 to 80 ms', [0, 20, 40, 60, 80]], ['0 ms to 2.2 s', [0, 60, 100, 160, 300, 420, 1000, 2200]],
-  ])('%s apart, the last words are true, and nothing is said twice or for what did not happen', (_name, gaps) => {
+  ])('%s apart, the last words are true, and nothing is said twice, for nothing, or left unsaid', (_name, gaps) => {
     const heardInAll = new Set<string>();
     for (let seed = 1; seed <= 1000; seed += 1) {
       const next = numbersFrom(seed);
@@ -654,6 +674,15 @@ describe('however fast one control follows another', () => {
       const lastOfPlaying = changes.map(({ words }) => words).filter((words) => !words.startsWith('Moved')).at(-1);
       expect(quietMs(), `the region is cleared in the end, ${where}`).toBeGreaterThanOrEqual(500);
       expect(lastOfPlaying === 'Playing animation', where).toBe(page.at().playing);
+      happened.forEach(({ atMs, may: [words] }, i) => {
+        if (words === undefined) return;
+        const byMs = atMs + saidAfterMs(words);
+        // Only something newer to say, or a move of the timeline, may take it back; a speed chosen is neither.
+        const newer = happened.slice(i + 1).find(({ may, moved }) => moved || may.length > 0);
+        if (newer !== undefined && newer.atMs < byMs) return;
+        const said = changes.some((change) => change.atMs === byMs && change.words === words);
+        expect(said, `“${words}” of ${String(atMs)} ms is said, ${where}`).toBe(true);
+      });
       let answered = -1;
       for (const { atMs, words } of changes) {
         heardInAll.add(words.replace(/0:.*/, ''));

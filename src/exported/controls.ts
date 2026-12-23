@@ -11,9 +11,10 @@
 // 4. The speed chosen is the speed played at. The transport goes back to normal at each stop (DEF-15), so it is set
 //    again after each start, read from the page's list, which cannot then show another.
 // 5. Something is said only for what happened, once, and the newest wins. The timeline and the speeds say their own
-//    values, so nothing more is said for them. A move by the page's arrows is said once they rest; anything done
-//    before then takes it back. A skip not yet said is taken back by a move of the timeline; if the playing had
-//    stopped too, that is said in its place, so the last words heard never have a stopped scene playing.
+//    values, so nothing more is said for them. A move by the page's arrows is said once they rest; anything said, or a
+//    move of the timeline, before then takes it back. A speed chosen does not: the move is still true. A skip not yet
+//    said is taken back by a move of the timeline; if the playing had stopped too, that is said in its place, so the
+//    last words heard never have a stopped scene playing.
 // 6. A key that the focused control uses itself is left to it, as is one pressed with a modifier or already taken.
 //    Held down, only the arrows and the Page keys repeat; a held Enter would play and pause at the keyboard's rate.
 // 7. The controls are shown last, once every one of them answers.
@@ -115,7 +116,6 @@ function createVoice(region: Text, after: PageClock['after']) {
   };
   return {
     say,
-    dropMove,
     /** Says where a skip went; `stopped` when it also paused a playing scene, which those words tell as well. */
     saySkipped: (words: string, stopped: boolean) => {
       if (stopped) news = SPOKEN.paused;
@@ -255,10 +255,7 @@ export function bindControls({ player, parts, clock, keys }: Controlled): void {
 
   play.addEventListener('click', playPause);
   parts.skipToStart.addEventListener('click', skipToStart);
-  speed.addEventListener('change', () => {
-    voice.dropMove();
-    setSpeed();
-  });
+  speed.addEventListener('change', setSpeed);
   keys(press);
   playback.subscribe(() => { show(false); });
   player.whenComplete(() => { voice.say(SPOKEN.complete); });

@@ -11,7 +11,8 @@
 // 4. A page with no area (a hidden one) draws nothing, playing or not, and keeps the canvas it had; its clock goes on,
 //    and it draws the moment it has come to once it has an area again.
 // 5. It never starts by itself.
-// 6. It tells once of each playing that reaches the end by itself, after the last frame is drawn, and of no other stop.
+// 6. It tells once of each playing that reaches the end by itself, after the last frame is drawn, and of no other stop:
+//    the transport's own ends are seen here alone, so no listener has to tell one from a Pause, a skip or a move.
 import type { DrawContext } from '../adapters/render/context';
 import type { Size } from '../core/geometry/transform';
 import { checkScene, type Scene } from '../core/model/scene';

@@ -1,8 +1,8 @@
 // CORE-10 stage 1: the parts of the exported page, by the id each has in the page's markup. The page builder (stage 3)
 // writes every part; the player only finds them, since it may make no element that loads and write no markup (the
 // network check, tests/bundle/no-network.test.mjs). The builder and the player may not import each other (the boundary
-// rules), so the builder keeps ids of its own and a test in this folder, the one place that may read both, holds the
-// two lists equal.
+// rules), so the builder is to keep ids of its own, and stage 3 is to add the test in this folder, the one place that
+// may read both, that holds the two lists equal: there is none yet.
 //
 // What the page promises the player:
 // - `data` is a script element of type application/json holding the page's data (frame.ts's `checkPage`).

@@ -25,7 +25,7 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-23 — CORE-10 — Stage 2: the exported page answers buttons and keys, and gives the counts and the labels that show
+## 2026-12-23 — CORE-10 — Stage 2: the exported page's controls, keys and words
 **Decision:** The exported page plays, pauses, skips, moves and changes speed by
 button, timeline and key, says what it did, and describes its scene by the
 counts and the labels that show, in route order, which overrides v3's rule that
@@ -51,8 +51,9 @@ glossary's (UI-06.7: no polygon, no vertex). The keys:
 | Page Down, Page Up | none | 10 s |
 
 The owner left K out (CORE-10.A5). A press with a modifier, or already taken, is
-left alone. Held, only the arrows and the Page keys repeat, a focused button's
-Enter included, which a browser would repeat into play, pause, play.
+left alone. Held, only the arrows and the Page keys repeat. A held Enter on a
+focused button does not, though a browser would repeat it into play, pause,
+play.
 A start that fails names one of two causes and what to do next. The words the
 page's markup needs are in `words.ts` and what the markup promises the player is
 in the head of `src/exported/parts.ts`, both for stage 3.
@@ -72,21 +73,97 @@ animation" could be the last words heard on a stopped scene, when a skip was
 followed within 100 ms by a move of the timeline: how the playing stopped is now
 said in the skip's place, and a test walks 2,000 runs of controls used from 0 ms
 apart.
-Digest rules applied: from the WCAG 2.2 digest, 2.1.3, in its checklist for
-controls, and 2.5.7, in its list of criteria; from WCAG 2.2 itself, as the
-digest does not list them, 1.1.1, 2.1.1, 2.1.4, 4.1.2 and 4.1.3; Nielsen's
-status visible, errors that say what next and one word for each concept; the app
-opinion's player line (no React, no Carbon, no network) and keys standing down
-in widgets; JSDoc's rules 1 and 2; and house conventions, 120 characters for
-JavaScript and 80 for Markdown.
+A review of those mends found two more, mended here. A speed chosen within
+300 ms of an arrow on the page took back a "Moved to" that was still true, and
+nothing ever said it (WCAG 4.1.3, AA). The stage's brief had asked for that, in
+its line "later actions drop it"; this departs from the line, knowingly: only
+something newer said, or a move of the timeline, now takes back a move not yet
+said, since a speed changes no place. The choice of a speed itself still says
+nothing in the status region, so CORE-10.A7 means what the owner reviewed. The
+walk now also asks that nothing still true goes unsaid, and was red on the code
+before. And the head of `src/exported/parts.ts` said a test holds the builder's
+ids equal to the player's: there is no builder and no such test until stage 3,
+and it now says so. What that review left is wish CORE-10.8.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1's
+eleven questions, so, for this stage's four:
+- `src/exported/controls.ts` (`bindControls`, with its parts, its key press and
+  its clock handed in). (1) One concept, what the page's controls do and say.
+  (2) One reason to change, a control's behaviour. (3) Its contract is the seven
+  points at its head: the player, the parts, the clock and the keys go in, and
+  nothing comes out. (4) Its caller, `player.ts`, need know only the parts'
+  names, not the rules of focus, speech or held thumbs. (5) It touches no
+  `document`, window or timer, only what it is handed. (6) Tested alone in
+  `controls.test.ts`. (7) One consumer in the page: it stands on side-effect
+  isolation, as its head says, and its test is the second caller. (8) Its
+  nearest like, the editor's transport and its announcements, may not be
+  reached from here (the boundary rules) and differs on purpose: the editor
+  queues messages, the page keeps the newest; so the two stay apart. (9) One
+  function over all of the behaviour. (10) No flags or modes from its caller.
+  (11) Named for the page's controls. `createVoice`, inside it and not
+  exported, is the region's one writer.
+- `src/exported/words.ts` (`summaryOf` and the words). (1) One concept, what the
+  page shows or says in words. (2) One reason to change, the wording. (3) A
+  checked page and its length in, blocks of text out; the rest are constants and
+  three formats of a time. (4) No caller need know which labels show. (5) It
+  makes no element, and asks the labels' own module through the catalogue. (6)
+  Tested alone in `words.test.ts`. (7) Two consumers today, `controls.ts` and
+  `player.ts`; stage 3's test will be a third. (8) The words the editor says too
+  are written twice, since the page may not reach the editor: safer than
+  coupling them, with a test holding them equal. (9) Smaller than what it hides,
+  the walk and the labels' fades. (10) No flags. (11) Named for what it holds.
+- `whenComplete` (`src/exported/frame.ts`). (1) One concept, a playing that
+  reached its end by itself. (2) One reason to change, what counts as an end.
+  (3) A listener in; one call at each such end, after its last frame. (4) and
+  (5) The caller need not tell an end from a Pause, a skip or a move, nor know
+  the transport's `ended`. (6) Tested in `frame.test.ts`. (7) One consumer,
+  `controls.ts`: it stands on cohesion, since only the player sees the
+  transport's own ends; the reason is point 6 of its file's head. (8) No copy is
+  kept. (9) One method. (10) No flags. (11) Named for what the page says,
+  "Animation complete".
+- `src/exported/standins.ts` (`numbersFrom`), for tests alone. (1) One concept,
+  numbers that look random and are the same at every run. (2) One reason to
+  change, how they are made. (3) A seed in, a function out. (4) and (5) A test
+  need know only its seed. (6) It is pure. (7) Two consumers, `words.test.ts`
+  and `controls.test.ts`. (8) `src/core/geometry/lineShape.ts` has the same sum
+  inside it for a line's shape, which saved scenes depend on; a test's numbers
+  must be free to change, so the two stay apart. (9) One function. (10) No
+  flags. (11) Named for what it gives. The stand-in elements themselves are not
+  in it: `controls.test.ts` alone uses them, so they stay there.
+None has two answers of "no", nor a sign of §16.2. §16.4's look back after one
+wave falls to stage 5, the first to open a page with them.
+Standards applied, each digest by its rule:
+- WCAG 2.2: 2.1.3, in the digest's checklist for controls, and 2.5.7, in its
+  list of criteria; from WCAG 2.2 itself, as the digest does not list them,
+  1.1.1, 2.1.1, 2.1.4, 4.1.2 and 4.1.3.
+- Carbon: "Component first", whose custom control "needs a reason": the page's
+  are the browser's own button, range and select, since the app opinion keeps
+  Carbon out of the player; and "Accessibility", which leaves keyboard paths and
+  no autoplay to the product: every control has its keys, and the page never
+  starts by itself. Its type, spacing and tokens wait for stage 3's look.
+- Nielsen: 1, status visible (what happened is said; Play reads Pause); 3,
+  control and freedom (each move can be moved back); 4, consistency (one word
+  for each concept, the editor's); 7, efficiency (the keys); 9, errors (the
+  cause and what to do next).
+- The app opinion: Level (an AA failure blocks); The editor, whose last line is
+  the player's (no React, no Carbon, no network) and whose keys stand down in
+  widgets that own them; and Line 3, by its recorded exception (the labels'
+  module is reached through the player-safe catalogue).
+- JSDoc: rule 1, a doc comment on each export the stage adds, and rule 2, the
+  comments say why.
+- House conventions: Code style, 120 characters for code and 80 for Markdown
+  (a wish is one line by its own list's rule, so it runs on); Naming, files and
+  functions in camelCase and constants in UPPER_SNAKE_CASE; Minimal change, an
+  abstraction only where it isolates fragile logic or is reused, as answered
+  above; Documentation, the ties to WCAG written where the code meets them;
+  Testing, a focused test for each regression, and what stays unproved named.
 The owner reviewed A7, A8, A9, A10 and A11 by card in the chat "Questions
 walkthrough 4", by 09:45 UTC on 23 Dec 2026, word for word: "Accept all five
 (Recommended)"; the option said: "All stay as built, including the three
 differences from v3 (A7, A8, A9), and are recorded as reviewed by you. Each has
 a written way to undo it." The card described each in a sentence and said no
-real screen reader has been tried (not chosen: "Step through them"). He read
-them as they stood before the mends above, which change none of the five. A6 was
-not put to him, as its words were changing, so it is not reviewed.
+real screen reader has been tried (not chosen: "Step through them"). The owner
+read them as they stood before the mends above, which change none of the five.
+A6 was not put to the owner, as its words were changing, so it is not reviewed.
 **Assumption:** CORE-10.A6 — a route with no points is neither counted nor
 numbered; v3's crowds, networks and areas are not counted, since v4 has none
 yet; and a stop counts as showing a label only if the page draws that label at
