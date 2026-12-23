@@ -292,3 +292,19 @@ drawn and encoded at 1920 by 1080.
   just after (Recommended)", so wish CORE-08.4 is the follow-up straight after
   this landing; the other five, "Accept all five (Recommended)". The two defects
   on main in wish CORE-08.5, "After the work in hand (Recommended)".
+- 2026-12-23 — The two defects of wish CORE-08.5 mended, as the owner ordered
+  (the decision "The last heard of the saved sessions and of a stop's rename is
+  what the last answer did"), under CORE-08.A24's rule, with no new assumption.
+  How each message is told now:
+
+  | Message | How it is told |
+  |---|---|
+  | "Saved session restored", "kept for later", "discarded", "Discard cancelled", "... sessions were found." | essential, in its place |
+  | Why a session was not restored or discarded, or the listing failed | assertive, as before; takes back every older one waiting |
+  | "Restoring the saved session...", "Discarding ..." | the busy line's own polite region, as before; as it starts, every older one waiting is taken back; "Look again" does the same |
+  | "Stop renamed", "A bend has no label. ..." | essential, in its place |
+  | A rename's refusal, "Finish renaming ... first: ..." | essential, in its place; taken back once that rename is entered, refused again or closed |
+
+  "In its place": its own words still waiting, or still showing, are taken back
+  first. Wish CORE-12.28 is paid for the rename; what it named besides is in
+  wish CORE-08.5.

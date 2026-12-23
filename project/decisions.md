@@ -25,6 +25,54 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — CORE-08 — The last heard of the saved sessions and of a stop's rename is what the last answer did
+**Decision:** Every result of answering a saved session and of renaming a stop
+is told by the kit's `createTeller`, because the last heard of the sessions
+could be untrue and a refused rename could go unheard (WCAG 4.1.3, an AA
+failure, which blocks).
+**Rationale:** The owner's order by card, "After the work in hand
+(Recommended)": the two defects of wish CORE-08.5, fixed together as the next
+small job. It is CORE-08's, since that wish names them and CORE-08.A24 is the
+rule that mends them. It touches `src/editor/recovery/` and `src/editor/lists/`,
+which the item's fifth criterion does not list; his order names both features.
+Only how the messages are keyed, told and taken back changes: what Restore,
+Keep for later, Discard and a rename do, their words, focus and dialogs are as
+they were, and `src/editor/kit/announce.ts` is unchanged.
+The sessions (`offerLogic.ts`, point 11). Before: discard, keep, discard ended
+on "kept for later"; keep, discard, keep on "discarded"; one that would not
+restore on "restored"; the same failure twice within 2 s was said once, so
+"Restoring the saved session..." was last; and "Discard cancelled", a routine
+message, could be pushed out. Now each result is keyed by its own words, since
+each is of another session and an older one stays true; so discard, keep,
+discard is heard as "kept for later", then "discarded". An older one still
+waiting is taken back only where it would be heard late: when an answer fails
+(failures are assertive, so they go ahead of it), when a Restore or a Discard
+starts (its busy line is read at once) and at "Look again". That is
+CORE-08.A24's cost, a newer result replacing an older one unheard.
+A stop's rename (`renameSaid.ts`, new, called by `Lists.tsx`). A refusal,
+"Finish renaming ... first", a bend's "has no label" and "Stop renamed" are
+must-hear. A refusal still waiting is taken back once its rename is entered,
+refused again or closed, since it says to shorten a text that has gone.
+Tests: `offerHeard.test.ts` and `renameHeard.test.ts` walk each feature on the
+real queue beside Save's and an export's messages: 281,342 walks of the
+sessions and every state they and the queue can reach (38,848, by 463,515
+runs); 172,748 of the rename, and 21,514 states by 231,403 runs. No fault, no
+exception. With the code before, every named sequence and every walk of the
+sessions fails; so do the rename's walks and all but one of its named
+sequences, with the messages told as they were. Three planted faults in the
+sessions' code and two in the rename's each turn their walks red. The
+journeys `sessions-last-answer-heard` and `rename-refusal-heard` hold the page's
+own part, and both fail on the page built from main. No screen reader was used:
+"heard" means written to the status region.
+Wish CORE-12.28 — retired — paid by this entry for the rename and "Finish
+renaming ... first"; its other refusals, a route or a point not moved or not
+added and the transport's "nothing to play", are now in wish CORE-08.5, which is
+rewritten to what is left.
+Digest rules applied: the app opinion's Level ("an AA failure blocks");
+Nielsen 1; house conventions.
+**Supersedes:** none
+**Deferred:** CORE-08
+
 ## 2026-12-23 — CORE-08 — The owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4: all kept, Export video to match Save next
 **Decision:** CORE-08.A21 to A24 and A26, and GATE-08.A2 to A4, stand as built;
 CORE-08.A25 stands for this landing only, and a small follow-up straight after

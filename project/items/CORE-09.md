@@ -96,3 +96,6 @@ Open question: None.
   one origin and finds the second tab neither offers, restores, discards nor
   writes the session the first holds, and offers it once the first closes
   (the close of CORE-09, criterion 2's limit).
+- 2026-12-23 — How the offer's results are told changed under CORE-08
+  (`offerLogic.ts`, point 11; that item's note of this date): "Discard
+  cancelled" is must-hear now, and none is left the last heard once untrue.
