@@ -43,8 +43,8 @@ it still says nothing. CORE-08.A24 and A26 stand: a stop is still the last said
 until Save is pressed again. The walks take that press with a pause after it:
 every state Save and the queue can reach is now 20,018 by 253,353 runs, with no
 fault; the same walk of the code before finds 12,474.
-2. `project.mjs:3693`, a test that can fail by chance: being mended on main by a
-job of its own (branch core-08/export-journey-not-by-chance), not here.
+2. `project.mjs:3693`, a test that can fail by chance: mended on main by a job of
+its own (fbbdb29), whose own two limits are wishes CORE-08.9 and CORE-08.10.
 3. `announce.ts:207`, not a failure, left (CORE-08.2, 5 and 6): the message
 waits only while the presses go on, and is said in its turn once they stop (4 s
 in the run of 60 presses); a refused box has the focus and shows its error at
@@ -82,11 +82,27 @@ for each ahead of it, and every video finished and not yet said is ahead of it
 under its own name. Codex's case, 30 exports each finished as it started, a
 second apart, is heard 33 s late, reproduced on the real exporter and queue;
 60 are 63 s late. At one a second each adds 1 s, at 1.5 s apart each adds half a
-second, and at 2 s apart or slower nothing adds up (the last 6 s late).
+second, and at 2 s apart or slower these add up to nothing (the last 6 s late).
 Two finished in one second share a name and are said once. A test of
 `exporterHeard.test.ts` holds these figures, and that every end is heard, in
-order. So a result is late only while videos are finished faster than they can
-be said, and never lost. It would take about 20 in 20 seconds to pass 22 s.
+order. That is of videos finished with nothing else to say, and it would take
+about 20 in 20 seconds to pass 22 s.
+When a result is late. It is late by 2 s for each message still unsaid ahead of
+it. News told again in the same words takes its older copy back, so starts,
+cancels, second presses and refusals in one wording never add up. What has words
+of its own does, whenever it comes faster than it can be said: the end of each
+video finished; the notice of each different odd size, which a cancelled export
+leaves waiting (CORE-08.A21) as a finished one does; each failure that says
+something new; and other features' must-hear messages. So thirty exports of
+different odd sizes, each cancelled, a second apart, leave the last "Video
+export cancelled" 35 s late, and 60 leave it 65 s; at 2 s apart it is 8 s for
+either. Finished instead, each leaves a notice and an end: thirty leave the last
+end 93 s late a second apart and 64 s at 2 s apart, and only from 4 s apart does
+nothing add up (10 s). And a refusal or a stop pressed again and again with an
+edit between goes back to the end each time, so it is first said once the
+presses stop (118 s in one run, CORE-08.6). Late is not lost: whatever is not
+taken back by the same news told again is said in its turn. Run on the real
+exporter and queue.
 How often. The item's note of 22 Dec says a repeated refusal "is now said
 again". It is, once the first has shown for its 2 s. Pressed again sooner, as
 Codex did 500 ms apart, it merges into the words still showing and is said once:
@@ -124,7 +140,7 @@ store, `enterDraft` and exporter, was red on main in seven of its eight tests:
 the job was run with Width 1920 while the field showed 9999999. The walks take
 the stop at every position: among the export's own events, 542,880 and 368,640
 walks (they were 177,600 and 69,984), a second press beside a refused text among
-them; beside Save's, 144,288 new ones and the 40,000 drawn. No fault. They now
+them; beside Save's, 144,864 new ones and the 40,000 drawn. No fault. They now
 also hold that a stop is not said after a press that was not stopped, that no
 progress is the last heard with none running, and that the job runs once for
 each start. Two planted faults, the stop's words not taken back and the stop
