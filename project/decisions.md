@@ -149,6 +149,43 @@ listing, the drawn one, and every state); and in the browser the journey
 `the-offer-says-each-answer-once`, which fails too
 **Supersedes:** none
 **Deferred:** CORE-08
+## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
+**Decision:** The browser journey `export-a-video` holds its export from ending
+until "Exporting WebM 75%" has been said, and reads the status region only once
+it is empty again, because main's Verify went red by chance when a fast machine
+ended the export sooner; no app code changes.
+**Rationale:** Verify on main at 3df1899 (run 51257915519, 06:02 UTC on 23 Dec
+2026) failed on this one test of 611, and the publish was skipped. The region
+said the start, 25%, 50% and the end; the test wanted 75% too. The app was
+right. Each message keeps the region 2 s, so 75% is said 6 s after the start at
+the soonest; an export that ends sooner takes back the lines still waiting, so
+none is read after its end: `exporterLogic.ts` point 4, "withdrawn at the end"
+in the item's table of messages, and in line with CORE-08.A24, reviewed by the
+owner, where the newest result takes back "the older still unheard". The test's comment had it that a busier machine only exports more slowly;
+the hazard was a faster one. The test took 9.0 s in the red run, and 10.9 and
+13.1 s in two green ones on GitHub. Codex had named it in round 2 of stage 3's
+review, among the limits: "a faster encoder can correctly finish and withdraw
+progress before the test hears all three". Proved here with the test as it was
+and its scene cut from 480 s to 220: red in the same words; cut to 150 and to
+100, red with 50% missing too.
+The hold is in the test alone: in the page it makes the browser's own
+`VideoEncoder` answer its one flush, after the last frame, only once the line has
+been said, or after 20 s, as a slow encoder would. So the journey still asks for
+the start, 25, 50 and 75% and the end, each once, in turn and nothing else, and
+its edit during the export no longer races the export's end either. Accepting
+fewer lines was not chosen: it would have asked less of the page. The old journey read the region as soon as the end was said, and passed
+with a progress line planted after it; the new one fails.
+What the journey no longer meets by chance, an export that ends with lines
+waiting, has a unit test on the real queue (`exporterLogic.test.ts`): 256 ways
+for an export to end, with none, one, two or all three lines heard; what was
+heard stands, then the end, then nothing. `exporterHeard.test.ts` could not
+prove that: it leaves the progress lines out of what it judges.
+Planted in the app, one at a time, each red in the journey: a line said twice, a
+line after the end, no end, no progress, no 75%; and with the taking back left
+out, the unit test is red and `exporterHeard.test.ts` is not.
+Digest rule applied: WCAG 4.1.3, status messages.
+**Supersedes:** none
+**Deferred:** none
 
 ## 2026-12-23 — CORE-07 — Stage 4: the outline on the page, read and choose
 **Decision:** The page has an Outline region above the lists: at rest one closed
@@ -2316,36 +2353,5 @@ first pays wish CORE-04.11, retired with it.
 **Decision:** CORE-12.A25 to A58 stand as written, reviewed by the owner. A30 (Speed in image widths a second) gains wish CORE-12.30, a friendlier unit over a scale. A48 was objected to, its refusal to be spoken at stage 5; stage 4 as landed (`604a9c5`) already says it (A48 as rewritten, A57), so no wish is written. A43 stands, no check changing.
 **Rationale:** The owner reviewed A25 to A52 by question card in an outside chat on 12 Dec 2026 (about 01:25 UTC), recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-12.md`: on A48, "Object: speak it in stage 5 (Recommended)"; on A30, "Accept, add a wish (Recommended)"; on A43, "Accept (Recommended)"; then, typed, verbatim: "I accept all the changes, bring up the most contensious ones for me to approve with your reccomendation", which covers the other 25. A53 to A58, added by sub-chats 286 to 288 in Codex's rounds 3 and 4, he accepted by card on 13 Dec 2026 (about 01:00 UTC), verbatim: "Accept all six (Recommended)". Written once stage 4 was on main (`604a9c5`), where A25 to A58 first stand, by drive 8, on his answer by card at about 02:50 UTC 13 Dec, verbatim: "Drive 8 does it now (Recommended)".
 **Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-12 — DEF-102 — Open's refusal drawn in paired system colours when colours are forced, as autosave's notice is
-**Decision:** `OpenNotice` (`src/editor/shell/Open.tsx`) carries the class
-`open-notice`, and the shell's look (`src/editor/shell/frameLook.css`) draws it,
-with colours forced, in Canvas with its words, left edge, icon and Close's cross
-in CanvasText; because Carbon's forced theme left its words at 1.49:1 and its
-Close ring at 1.04:1 in a dark scheme (FINDING-275), and the owner chose the
-finding's option 1, autosave's mend (2026-12-10).
-**Rationale:** Built by sub-chat 281 after CORE-12 stage 4 landed (`604a9c5`).
-The keep function `openNoticeInk` (`tests/a11y/project.mjs`, in the state
-refused-long-name, before the notice is closed) reads the notice by `noticeInk`
-and its Close, reached by Tab from Help, plain and with colours forced in a
-light and a dark scheme; a planted fault, the forced-colours rule taken away,
-turns it red alone (the lane's `PROBE-281/`). Coverage: the feature user-input,
-beside autosave's notice.
-**Assumption:** DEF-102.A1 — The Close ring keeps the notice place's own forced
-rule, Highlight (`frameLook.css`), now drawn on a Canvas box, the pair the
-browser draws every focus ring on, not a new colour — undo: a ring colour of its
-own for `.open-notice`'s Close in `frameLook.css`
-**Assumption:** DEF-102.A2 — Close's cross is also drawn in CanvasText, beyond
-the criteria's list, as Carbon's forced cross is dark in both schemes and would
-vanish on a Canvas box in a dark one — undo: drop
-`.cds--inline-notification__close-icon` from the rule in `frameLook.css`
-**Assumption:** DEF-102.A3 — One line of `src/editor/shell/Open.test.ts`,
-beyond criterion 3's paths, now expects the class: it pinned the alert's whole
-class attribute, so any class of its own (criterion 1) broke it; the assertion
-asks more, not less; the owner's answer by question card, about 01:55 UTC 13
-Dec 2026, verbatim: "Allow the one line (Recommended)" — undo: the owner names
-another way to give the notice its class, or widens criterion 3 by that line
 **Supersedes:** none
 **Deferred:** none
