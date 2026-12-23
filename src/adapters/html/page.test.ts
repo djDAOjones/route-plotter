@@ -1,6 +1,6 @@
-// CORE-10 stage 3: the exported page is safe from what the author wrote, holds the picture's exact bytes and no more
-// of the project than it needs, and is refused when a part of it cannot stand in a page. That its parts and words are
-// the player's own is held by src/exported/page.test.ts.
+// CORE-10 stage 3: the exported page is safe from what the author wrote, holds the picture's exact bytes, leaves out
+// what page.ts says it does, says its own words and may be read and zoomed by anyone, and is refused when a part of it
+// cannot stand in a page. That its parts and words are the player's own is held by src/exported/page.test.ts.
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { checkScene, newPoint, newRoute, newScene, type Route, type Scene } from '../../core/model/scene';
@@ -105,6 +105,30 @@ describe('what the author wrote', () => {
   });
 });
 
+describe('what the page says of itself, whoever opens it', () => {
+  const PAGE = tagsOf(htmlOf());
+
+  test('with scripting off, that it needs JavaScript and what to do, in the summary’s place', () => {
+    const at = PAGE.findIndex(({ name }) => name === 'noscript');
+    expect(PAGE.filter(({ name }) => name === 'noscript')).toHaveLength(1);
+    expect(PAGE.slice(at, at + 2).map(({ name, text, inside }) => [name, text, inside.at(-1)])).toEqual([
+      ['noscript', '', 'player-summary'],
+      ['p', 'This page needs JavaScript to play the route. Open it in a browser with JavaScript turned on.',
+        'player-summary'],
+    ]);
+  });
+
+  test('that it is in English, on its outermost element (WCAG 3.1.1)', () => {
+    expect([PAGE[0]?.name, PAGE[0]?.attributes.get('lang')]).toEqual(['html', 'en']);
+  });
+
+  test('that it fits the window and may be zoomed without a limit (WCAG 1.4.4)', () => {
+    const viewports = PAGE.filter(({ attributes }) => attributes.get('name') === 'viewport')
+      .map(({ attributes }) => attributes.get('content')?.split(',').map((rule) => rule.trim()).sort());
+    expect(viewports).toEqual([['initial-scale=1', 'width=device-width']]);
+  });
+});
+
 describe('what the page may reach', () => {
   test("the security policy is v3's, whole, and stands before anything it governs", () => {
     const tags = tagsOf(htmlOf());
@@ -192,7 +216,7 @@ describe('the picture', () => {
   });
 });
 
-describe('no more of the project than the page needs', () => {
+describe('what is left out of a page made to be shared', () => {
   test("a picture's id is in the page only when the scene names it, in any of the three places it may", () => {
     const scene = sceneOf(['Start', 'End'], ({ settings, points, ...route }) => ({
       ...route,
@@ -207,7 +231,7 @@ describe('no more of the project than the page needs', () => {
     expect(html).not.toContain('unused');
   });
 
-  test('a label that can never show is left blank: under labels set off, on a stop set off, and on a bend', () => {
+  test('a label the map never draws is left blank: under labels set off, on a stop set off, and on a bend', () => {
     const labelled = (route: Route, appearance: Route['settings']['labels']['appearance']): Route => ({
       ...route, settings: { ...route.settings, labels: { ...route.settings.labels, appearance } },
       points: route.points.map((point, i) => ({

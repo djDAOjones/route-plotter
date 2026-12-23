@@ -72,6 +72,12 @@ describe("the page's parts", () => {
     expect([...ids].sort()).toEqual(Object.values(PARTS).sort());
   });
 
+  test('are read in order: why it could not start before the picture, then the controls, then the summary', () => {
+    const parts: readonly string[] = [PARTS.failure, PARTS.box, PARTS.controls, PARTS.summary];
+    const found = PAGE.map(({ attributes }) => attributes.get('id') ?? '').filter((id) => parts.includes(id));
+    expect(found).toEqual(parts);
+  });
+
   test('that the player writes in are empty until it does, but for what a page without scripting shows', () => {
     for (const name of ['failureReason', 'timeNow', 'timeInAll', 'spoken', 'box'] as const) {
       expect(part(name).text.trim(), name).toBe('');
