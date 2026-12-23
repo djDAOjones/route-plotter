@@ -375,19 +375,96 @@ export function whatIsNew(before, after, limit = 8) {
   return [...items.slice(-limit), `And ${items.length - limit} earlier item(s).`];
 }
 
-/** The "What to try" section of a pull request's description, as lines; empty when there is none. */
-export function prSection(body) {
-  const lines = (body ?? '').replace(/\r/g, '').split('\n');
+/** The most items "What to try" gives, and the longest one: a step is shown whole or not at all, never cut. */
+export const TRY_MOST = 10;
+export const TRY_LONGEST = 600;
+
+/** What ends the section where no heading does: a landing's lines on its review, proof and standards, and trailers. */
+const SECTION_END =
+  /^(?:Codex reviews this change\b|(?:Verify|Checked|Standards): |🤖 Generated with |[A-Z][a-z]+(?:-[A-Za-z]+)*-by: )/iu;
+
+/**
+ * The "What to try" section of a landing's message or a pull request's description.
+ * @param {string|null|undefined} text
+ * @returns {string[]} its lines, blank ones between them kept; empty when there is none
+ */
+export function trySection(text) {
+  const lines = (text ?? '').replace(/\r\n?/g, '\n').split('\n');
   const start = lines.findIndex(line => /^#{1,6}\s*What to try\s*:?\s*$/i.test(line.trim()));
   if (start === -1) return [];
-  const end = lines.findIndex((line, index) => index > start && /^#{1,6}\s/.test(line.trim()));
-  return lines.slice(start + 1, end === -1 ? undefined : end).join('\n').trim().split('\n').filter(line => line.trim());
+  const ends = line => /^#{1,6}\s/.test(line.trim()) || SECTION_END.test(line);
+  const end = lines.findIndex((line, index) => index > start && ends(line));
+  const section = lines.slice(start + 1, end === -1 ? undefined : end);
+  const first = section.findIndex(line => line.trim());
+  return first === -1 ? [] : section.slice(first, section.findLastIndex(line => line.trim()) + 1);
 }
 
-/** What to try, from free text: one item a line, bullets removed, at most five; a plain default otherwise. */
+/**
+ * The items in free text wrapped at any width: a numbered or bulleted line with
+ * the lines that carry it on, or a paragraph. A blank line ends an item, unless
+ * an indented line follows one that has a number or a bullet. A bullet goes, a
+ * number stays, since other words may name the step by it.
+ */
+function tryItems(text) {
+  const items = [];
+  let open = false; // whether the next plain line carries the last item on
+  let listed = false; // whether the last item has a number or a bullet
+  for (const line of (text ?? '').split(/\r\n?|\n/)) {
+    const words = line.trim();
+    if (!words) {
+      open = false;
+    } else if (/^(?:[-*+•]|\d{1,3}[.)])\s/.test(words)) {
+      items.push(words.replace(/^[-*+•]\s+/, ''));
+      open = listed = true;
+    } else if (open || (listed && /^\s/.test(line))) {
+      items[items.length - 1] += ` ${words}`;
+      open = true;
+    } else {
+      items.push(words);
+      open = true;
+      listed = false;
+    }
+  }
+  return items;
+}
+
+/** One line of plain text: every kind of space is a space, and control, format and broken characters go. */
+const plain = text => text.replace(/[\s\u0085]+/g, ' ').replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, '')
+  .replace(/ {2,}/g, ' ').trim();
+
+/**
+ * What reads as a path outside the repository, which a public page must not
+ * show: from a home folder, a disk's root, a drive, a share, a variable or a
+ * parent folder; a file: address; the folders the lane works in beside the
+ * clone; and a lane file, named in capitals with a number (a repository path
+ * to such a name, project/items/CORE-10.md, is not one). An address on a site
+ * is not a path; a bare "/progress/" cannot be told from one, so it counts.
+ */
+const OUTSIDE = [
+  /~[\w.-]*[\\/]/,
+  /(?<![\w/.:<~-])\/[\w.@-]/,
+  /:\/(?!\/)/,
+  /\/(?:Users|home|private|Volumes)\//i,
+  /(?<![A-Za-z])[A-Za-z]:[\\/]/,
+  /\\\\\w/,
+  /\bfile:/i,
+  /\$(?:\w+|\{\w+\})[\\/]/,
+  /\.\.[\\/]/,
+  /\broute-plotter-(?:lane|wt|codex)\b/i,
+  /\bside-session-notes\b/i,
+  /(?<![\w/.-])[A-Z][A-Z0-9]*(?:-[A-Z]+)*-\d[\w-]*(?:\/|\.(?:md|txt|json|m?js|html|png|log|patch)\b)/
+];
+
+/**
+ * What to try, from free text: its first TRY_MOST items, each whole on one
+ * line, leaving out any that is too long or names a path outside the
+ * repository; a plain default when that leaves none.
+ * @param {string|null|undefined} text
+ * @returns {string[]}
+ */
 export function whatToTry(text) {
-  const items = (text ?? '').replace(/\r/g, '').split('\n')
-    .map(line => line.trim().replace(/^[-*•]\s*/, '').trim()).filter(Boolean).slice(0, 5);
+  const items = tryItems(text).map(plain)
+    .filter(item => item && item.length <= TRY_LONGEST && !OUTSIDE.some(path => path.test(item))).slice(0, TRY_MOST);
   return items.length ? items : [`Open ${ADDRESS} and check that the page loads and says what this preview holds.`];
 }
 
@@ -647,15 +724,22 @@ async function api(env, fetchImpl, path, { method = 'GET' } = {}) {
 const APP = path => !['record', 'v3', 'pages'].includes(classify(path));
 
 /**
- * "What to try", from the pull requests merged since the last publish, newest
- * first: the first "What to try" section found, among at most five.
+ * "What to try", from what has landed since the last publish, newest first:
+ * the first section found, among at most five commits. A commit's own message
+ * is read first: tools/land.mjs pushes each squash itself and closes the pull
+ * request unmerged, so GitHub ties none to the commit. The description of a
+ * pull request GitHub did merge stands in where the message has no section.
  */
-async function tryFromPulls(env, fetchImpl, cwd, from, to) {
-  const commits = (git(['rev-list', '--first-parent', '--max-count=5', from ? `${from}..${to}` : to], cwd) ?? '').split('\n').filter(Boolean);
+async function tryFromLandings(env, fetchImpl, cwd, from, to) {
+  const range = from ? `${from}..${to}` : to;
+  const commits = (git(['rev-list', '--first-parent', '--max-count=5', range], cwd) ?? '').split('\n').filter(Boolean);
   for (const sha of commits) {
-    const pulls = await api(env, fetchImpl, `/repos/${REPOSITORY}/commits/${sha}/pulls`);
-    const pull = Array.isArray(pulls) ? pulls.find(item => item.merge_commit_sha === sha) ?? pulls[0] : null;
-    const lines = prSection(pull?.body);
+    let lines = trySection(git(['log', '-1', '--format=%B', sha], cwd));
+    if (!lines.length) {
+      const pulls = await api(env, fetchImpl, `/repos/${REPOSITORY}/commits/${sha}/pulls`);
+      const pull = Array.isArray(pulls) ? pulls.find(item => item.merge_commit_sha === sha) ?? pulls[0] : null;
+      lines = trySection(pull?.body);
+    }
     if (lines.length) return lines.join('\n');
   }
   return '';
@@ -729,7 +813,8 @@ export async function decide({ env, event = {}, cwd = ROOT, fetchImpl = globalTh
       return no(`nothing that changes v4 has landed since ${short(last)}, the last publish's source or take-back: a record-only or v3-only change publishes nothing`);
     }
   }
-  const tryText = byHand && env.WHAT_TO_TRY?.trim() ? env.WHAT_TO_TRY : await tryFromPulls(env, fetchImpl, cwd, last, verified);
+  const tryText = byHand && env.WHAT_TO_TRY?.trim() ? env.WHAT_TO_TRY
+    : await tryFromLandings(env, fetchImpl, cwd, last, verified);
   return { publish: true, source: tip, verified, tryText,
     reason: `Verify passed on ${short(verified)}, main's tip ${short(tip)} holds the same v4, ` +
       (byHand ? 'and the step was run by hand' : last ? `and v4 has changed since ${short(last)}, the last publish's source or take-back` : 'and v4 has never been published') };

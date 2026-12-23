@@ -25,6 +25,63 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-23 — PUB-01 — What to try is read from the landing's own message
+**Decision:** The publishing step takes "What to try" from each landing's own
+commit message, and from its pull request only where the message has no such
+section, because GitHub ties no pull request to a squash that `tools/land.mjs`
+pushes, so previews lost their steps.
+**Rationale:** The criterion: "Each published preview comes with a short list of
+what is new and what to try." The step asked GitHub for the pull requests of
+each commit. `tools/land.mjs` pushes the squash itself and closes the pull
+request unmerged, and GitHub's answer for such a commit is an empty list: read
+for b329203, aaae16d and 4cd5d15, and for every other landing by the tool that
+was looked at. The first published landing made so was f110ba4 (preview.27, 8
+December), whose pull request, #222, had the section. From preview.27 to
+preview.65 all but three, 31, 42 and 48, show only the plain default; those
+three came through pull requests GitHub merged. Of the other 36, 25 had the
+section in the landing's message too, which the step now reads, and four (27,
+28, 30 and 34) in the pull request alone; 29, 45 and 54 had none to lose, and
+four (32, 33, 40 and 51) were not traced.
+The section now ends at the next heading, at the lines on Codex's review, the
+proof or the standards, or at a trailer, since the messages often have no
+heading after it. An item is a numbered or bulleted line with its wrapped lines,
+or a paragraph; before, each line was one item and five the most, so a wrapped
+step would have come out in pieces. The newest landing with a section still
+wins, and one that says only that nothing is new is an answer.
+The list is public, so an item is left out whole when it names what reads as a
+path outside the repository or a lane file, or is over 600 characters; control
+and hidden characters go; markup stays the words it is. A plain name with no
+folder and no number, such as notes.md, cannot be told from a repository file
+and would pass.
+When and whether it publishes is unchanged. The old and the new code, replayed
+read-only on GitHub's own records at the last eight landings and at main's tip,
+gave the same decision, reason and commits nine times out of nine; the old gave
+no steps for any of the eight, the new gives 3, 1, 3, 3, 7, 1, 6 and 6 items.
+Tests: eleven new. Ten were red on the old code first; the other holds that an
+address, a repository path or a time is not left out. One assertion went, that
+seven lines "a" to "g" give five items: it held the rule this entry replaces,
+and the most is held by a new test.
+Found on the way: no page draws the list. It stands in the address's
+`version.json` and in the publish's commit message alone (wish PUB-01.7).
+Digest rules applied, each digest in `project/digests/`:
+- WCAG 2.2 AAA (`wcag-2.2-aaa.md`), the app opinion (`app-opinion.md`), Carbon
+  (`carbon.md`) and Nielsen (`nielsen.md`): none applies. No screen, control or
+  word of the app changes.
+- JSDoc (`jsdoc.md`): rules 1 and 2, on the two exported functions.
+- House conventions (`house-conventions.md`): Code style, 120 characters for
+  code and 80 for Markdown; Naming, UPPER_SNAKE_CASE for a constant; Minimal
+  change; Testing, a focused test for the regression.
+- Node (`node.md`): none applies. No version, dependency or script is touched.
+**Assumption:** PUB-01.A1 — a preview's list has at most ten items, each whole
+and of at most 600 characters: the longest real lists have eight steps, a line
+may lead into them, and the longest real step has 417 characters — undo:
+`TRY_MOST` and `TRY_LONGEST` in `scripts/publish.mjs`
+**Assumption:** PUB-01.A2 — where a landing's message and its pull request both
+have the section, the message's is shown, as it is what was checked and landed —
+undo: in `tryFromLandings`, ask for the pull request first
+**Supersedes:** none
+**Deferred:** PUB-01
+
 ## 2026-12-23 — CORE-10 — Stage 3, Codex round 1: language and timeline width
 **Decision:** The exported page marks the author's title and labels with the
 language `buildPage` is told they are in, and gives its timeline a row to itself
@@ -2769,22 +2826,3 @@ speed with the point
 **Reviewed:** CORE-12.A96, CORE-12.A97
 **Supersedes:** none
 **Deferred:** CORE-12
-
-## 2026-12-17 — CORE-09 — store.test.ts added to criterion 4; the item closes
-**Decision:** CORE-09's paths criterion also admits
-`src/editor/store/store.test.ts`, and the item closes in the record, record
-only; because the owner answered "Add it and close (Recommended)" on
-2026-12-17.
-**Rationale:** The lead chat's card, by 01:40 UTC 17 Dec 2026 (the lane's
-`JOE-ANSWERS-2026-12-17-0138-next-lanes.md`, point 3); the option said the
-close is record only and lands after #266 with Codex's review. The four
-landings (`898663e`, `449bc5c`, `f4c5381`, `6365d64`) touch one file outside
-the list: stage 3's tests of an Open as changed, 43 lines in `6365d64`, wish
-CORE-09.4, now retired. The other criteria were read against the code and
-tests at `bb4a30a`, the evidence in the item's Notes of 2026-12-17. Held
-lines DEF-66, INTAKE.13, TST-05.1 and DEF-28.1 passed; DEF-28.1's two tabs are
-proved in Node on stand-in locks, and a real two-tab check is wish
-CORE-09.10. Digest rule applied: house conventions, 80 characters for
-Markdown, to this entry.
-**Supersedes:** none
-**Deferred:** none
