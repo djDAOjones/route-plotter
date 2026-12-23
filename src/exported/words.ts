@@ -1,7 +1,8 @@
-// CORE-10 stage 2: every word the exported page's player shows or says, and the words its markup is to show. Stage 3
-// writes those in the page; the two may not import each other, so stage 3 is to add the test that holds the page's
-// words to these: there is none yet. The words the editor also says are the editor's own; a test holds them equal, as
-// this may not reach the editor. The glossary's words alone: scene, route, stop, bend, start, end.
+// CORE-10 stage 2: every word the exported page's player shows or says, and the words of the parts it works. The page
+// builder (src/adapters/html/page.ts) writes those in the page; the two may not import each other, so page.test.ts
+// holds the page's to these. The page's own words, which the player never touches, are the builder's alone: its title, the
+// canvas's name and what it says with scripting off. The words the editor also says are the editor's own; a test holds
+// them equal, as this may not reach the editor. The glossary's words alone: scene, route, stop, bend, start, end.
 //
 // The summary describes the scene to someone who cannot see the map. Joe's choice of 22 December 2026: the counts, and
 // the labels of the stops that show one, in route order. v3 gave counts alone and said so was deliberate; this
@@ -26,7 +27,10 @@ export const SPOKEN = Object.freeze({
 /** The Play button's text: what a press does next. */
 export const PLAY_BUTTON = Object.freeze({ play: 'Play', pause: 'Pause' });
 
-/** The words of the page's markup, in the order the page shows them; the Play button comes after the group's name. */
+/**
+ * The words of the parts the player works, in the order the page shows them: the Play button comes after the group's
+ * name, and the failure line, when it shows, stands before them all.
+ */
 export const MARKUP = Object.freeze({
   /** The name of the group the controls stand in. */
   group: 'Playback',

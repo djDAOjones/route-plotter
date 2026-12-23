@@ -12,8 +12,8 @@ import { formatTime as editorsTime } from '../editor/shell/timelineLogic';
 import { WORDS as EDITORS } from '../editor/transport/transport';
 import { CATALOGUE } from '../features/catalogue';
 import { compose, contentEnd } from '../player/compose';
-import { checkPage, SEED, type Page } from './frame';
-import { numbersFrom } from './standins';
+import { SEED, type Page } from './frame';
+import { anyPage } from './standins';
 import { FAILURES, formatTime, MARKUP, movedTo, NO_SUMMARY, PLAY_BUTTON, SPEEDS, SPOKEN, summaryOf } from './words';
 
 let n = 0;
@@ -40,48 +40,6 @@ const withLabels = (route: Route, appearance: Route['settings']['labels']['appea
   ({ ...route, settings: { ...route.settings, labels: { ...route.settings.labels, appearance } } });
 
 const SIZE = { width: 1920, height: 1080 };
-const APPEARANCES = ['on', 'off', 'fade in', 'fade in and out'] as const;
-
-/** A page of up to three routes, some forked, looped, cut or empty, whose labels, pauses, holds and length all vary. */
-function anyPage(seed: number): Page {
-  const next = numbersFrom(seed);
-  const oneOf = <T,>(first: T, ...others: readonly T[]): T =>
-    others[Math.floor(next() * (others.length + 1)) - 1] ?? first;
-  const anyRoute = (): Route => {
-    const points = Array.from({ length: Math.floor(next() * 7) }, (_, i) => ({
-      ...newPoint(nextId, {
-        x: 0.1 + 0.8 * next(), y: 0.1 + 0.8 * next(), kind: oneOf('stop', 'stop', 'stop', 'bend'),
-      }),
-      // One word, unlike every other, and not in the alphabet's order.
-      label: oneOf('', ' ', ...Array<string>(8).fill(`${oneOf('a', 'm', 'z')}-${nextId()}-${String(i)}`)),
-      labelAppearance: oneOf(null, null, null, null, ...APPEARANCES),
-      pauseMs: oneOf(0, 0, 300, 1500),
-    }));
-    const lines = points.slice(1).flatMap((point, i) => {
-      const from = points[next() < 0.7 ? i : Math.floor(next() * (i + 1))];
-      return from === undefined || next() < 0.15 ? [] : [newLine(nextId, from.id, point.id)];
-    });
-    const route = newRoute(nextId);
-    const { settings } = route;
-    const labels = { ...settings.labels, appearance: oneOf(...APPEARANCES) };
-    const lead = {
-      ...settings.lead, startsAtMs: oneOf(0, 0, 400, 3000),
-      timing: oneOf<'speed' | 'total time'>('speed', 'total time'),
-      totalTimeMs: oneOf(500, 4000, 10_000), speed: oneOf(0.05, 0.2, 2),
-    };
-    const leadStart = (next() < 0.8 ? points[0] : points.at(-1))?.id ?? null;
-    const saved = next() < 0.5 ? [...points].reverse() : points;
-    return { ...route, points: saved, lines, leadStart, settings: { ...settings, labels, lead } };
-  };
-  const scene = sceneOf(Array.from({ length: oneOf(1, 2, 3) }, anyRoute), {
-    length: oneOf<'fixed' | 'from content'>('fixed', 'from content'), fixedLengthMs: oneOf(700, 2500, 6000, 20_000),
-    holdAtStartMs: oneOf(0, 500, 1000, 3000), holdAtEndMs: oneOf(0, 0, 2000),
-  });
-  const checked = checkPage({ scene, background: oneOf(null, { width: 800, height: 500 }), pictures: [] });
-  if (!checked.ok) throw new Error(checked.problems.join('; '));
-  return checked.page;
-}
-
 /** What a page's frames are drawn by, with only the labels drawn: the rest is not looked at, and takes the time. */
 const LABELS_ALONE = {
   ...CATALOGUE,

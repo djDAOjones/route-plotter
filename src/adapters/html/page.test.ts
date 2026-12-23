@@ -56,8 +56,8 @@ const shapeOf = (html: string) =>
 
 const HOSTILE = [
   '</script>', '</SCRIPT >', '<!--<script>', '<!--', '-->', '</title>', '"><img onerror=alert(1) src=x>',
-  "' onfocus='", '&amp;', '&', '&#x3c;', '$&', '$`', "$'", '\u2028', '\u2029', '\\', '\\u003c', '`${1}`', ']]>', '</main>',
-  'é 地 🗺',
+  "' onfocus='", '&amp;', '&', '&#x3c;', '$&', '$`', "$'", '\u2028', '\u2029', '\\', '\\u003c', '`${1}`', ']]>',
+  '</main>', 'é 地 🗺',
 ];
 
 describe('what the author wrote', () => {

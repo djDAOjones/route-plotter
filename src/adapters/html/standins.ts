@@ -6,6 +6,8 @@ export interface Tag {
   readonly name: string;
   readonly attributes: ReadonlyMap<string, string>;
   readonly text: string;
+  /** The ids of the elements it stands in that have one, outermost first. */
+  readonly inside: readonly string[];
 }
 
 const CHARACTERS: Readonly<Record<string, string>> = {
@@ -16,38 +18,48 @@ const read = (text: string) => text.replace(/&(amp|lt|gt|quot|#39);/g, (entity) 
 /** What stands in these is text to its own end tag, never markup; a title's entities are read, the others' are not. */
 const RAW = ['script', 'style', 'title'];
 
-/** A page's elements, in order. */
+/** These have no end tag. */
+const EMPTY = ['meta', 'img', 'input'];
+
+/** A page's elements, in order; throws when one is not ended where it should be. */
 export function tagsOf(html: string): Tag[] {
   const start = /<([a-z][a-z0-9]*)((?:\s+[^\s"'<>/=]+(?:="[^"]*")?)*)\s*>/y;
+  const end = /<\/([a-z][a-z0-9]*)>/y;
   const tags: Tag[] = [];
-  let at = html.indexOf('<');
+  const open: { readonly name: string; readonly id: string | undefined }[] = [];
+  let at = html.startsWith('<!DOCTYPE html>') ? html.indexOf('<', 1) : 0;
   while (at !== -1) {
     start.lastIndex = at;
-    const found = start.exec(html);
-    if (found === null) {
-      if (!/^<(\/[a-z][a-z0-9]*|!DOCTYPE html)>/.test(html.slice(at, at + 40))) {
-        throw new Error(`not a tag the page may hold: ${html.slice(at, at + 40)}`);
-      }
+    end.lastIndex = at;
+    const ended = end.exec(html)?.[1];
+    if (ended !== undefined) {
+      const { name } = open.pop() ?? {};
+      if (name !== ended) throw new Error(`a ${ended} ends where a ${name ?? 'nothing'} is open`);
       at = html.indexOf('<', at + 1);
       continue;
     }
+    const found = start.exec(html);
+    if (found === null) throw new Error(`not a tag the page may hold: ${html.slice(at, at + 40)}`);
     const [whole, name = '', written = ''] = found;
     const attributes = new Map([...written.matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)]
       .map(([, key = '', value = '']) => [key, read(value)]));
+    const inside = open.flatMap(({ id }) => (id === undefined ? [] : [id]));
     const from = at + whole.length;
+    if (!EMPTY.includes(name)) open.push({ name, id: attributes.get('id') });
     if (RAW.includes(name)) {
-      const end = html.slice(from).search(new RegExp(`</${name}`, 'i'));
-      if (end === -1) throw new Error(`the page's ${name} never ends`);
-      const text = html.slice(from, from + end);
+      const length = html.slice(from).search(new RegExp(`</${name}`, 'i'));
+      if (length === -1) throw new Error(`the page's ${name} never ends`);
+      const text = html.slice(from, from + length);
       // Past either, a browser no longer takes the next end tag for the script's end.
       if (name === 'script' && /<!--|<script/i.test(text)) throw new Error('a browser would read past the script');
-      tags.push({ name, attributes, text: name === 'title' ? read(text) : text });
-      at = html.indexOf('<', from + end);
+      tags.push({ name, attributes, text: name === 'title' ? read(text) : text, inside });
+      at = from + length;
     } else {
       at = html.indexOf('<', from);
-      tags.push({ name, attributes, text: read(html.slice(from, at === -1 ? undefined : at)) });
+      tags.push({ name, attributes, text: read(html.slice(from, at === -1 ? undefined : at)), inside });
     }
   }
+  if (open.length > 0) throw new Error(`the page ends with a ${open.at(-1)?.name ?? ''} open`);
   return tags;
 }
 
