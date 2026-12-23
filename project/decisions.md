@@ -43,21 +43,35 @@ on "kept for later"; keep, discard, keep on "discarded"; one that would not
 restore on "restored"; the same failure twice within 2 s was said once, so
 "Restoring the saved session..." was last; and "Discard cancelled", a routine
 message, could be pushed out. Now each result is keyed by its own words, since
-each is of another session and an older one stays true; so discard, keep,
-discard is heard as "kept for later", then "discarded". An older one still
+each is of another session and an older one stays true. An older one still
 waiting is taken back only where it would be heard late: when an answer fails
 (failures are assertive, so they go ahead of it), when a Restore or a Discard
-starts (its busy line is read at once) and at "Look again". That is
-CORE-08.A24's cost, a newer result replacing an older one unheard.
+starts (its busy line is read at once) and at "Look again". So of discard, keep,
+discard with messages waiting, only "discarded" is heard, once: the second
+Discard takes back the "kept for later" still waiting, which is heard only if it
+was said before that press. That is CORE-08.A24's cost, a newer result replacing
+an older one unheard.
+Found by the review, and mended here: a Restore refused beside another change
+spoke a field's very words, so while the field's copy showed it was never heard
+(this branch's own fault); and "Look again" that finds none said nothing. Both
+have words of their own now (CORE-08.A28).
 A stop's rename (`renameSaid.ts`, new, called by `Lists.tsx`). A refusal,
 "Finish renaming ... first", a bend's "has no label" and "Stop renamed" are
 must-hear. A refusal still waiting is taken back once its rename is entered,
 refused again or closed, since it says to shorten a text that has gone.
 Tests: `offerHeard.test.ts` and `renameHeard.test.ts` walk each feature on the
-real queue beside Save's and an export's messages: 281,342 walks of the
-sessions and every state they and the queue can reach (38,848, by 463,515
-runs); 172,748 of the rename, and 21,514 states by 231,403 runs. No fault, no
-exception. With the code before, every named sequence and every walk of the
+real queue beside Save's and an export's messages: 358,952 walks of the
+sessions, 71,688 of them with a field refused among the answers, and 172,748 of
+the rename. Each also takes every state its answers and the queue can reach,
+among routine messages alone, by fewer answers than there are. The sessions'
+(38,937 states by 463,782 runs) takes seven of the fourteen ways an answer ends:
+restored and not (its read failed), kept for later, Discard cancelled, discarded
+and not (the delete failed), and refused beside another change. Those are one of
+each way a result is told; the other seven are failures told as those are, in
+other words, and the drawn walks take all fourteen. Run once by hand with all
+fourteen: 93,098 states by 1,761,053 runs, no fault, but a minute long. The
+rename's (21,514 by 231,403 runs) leaves out a bend's words and Save's, which
+its other walks take. No fault, no exception. With the code before, every named sequence and every walk of the
 sessions fails; so do the rename's walks and all but one of its named
 sequences, with the messages told as they were. Three planted faults in the
 sessions' code and two in the rename's each turn their walks red. The

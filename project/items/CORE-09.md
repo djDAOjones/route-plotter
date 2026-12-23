@@ -98,4 +98,8 @@ Open question: None.
   (the close of CORE-09, criterion 2's limit).
 - 2026-12-23 — How the offer's results are told changed under CORE-08
   (`offerLogic.ts`, point 11; that item's note of this date): "Discard
-  cancelled" is must-hear now, and none is left the last heard once untrue.
+  cancelled" is must-hear now, and none is left the last heard once untrue,
+  "could not be read" among them: "Look again" that finds none, which said
+  nothing, now says "No saved sessions were found." A Restore refused while
+  another change is held has words of its own, on its row and aloud
+  (CORE-08.A28).
