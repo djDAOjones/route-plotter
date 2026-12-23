@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-23T03:40:00Z",
- "commit": "3ddde9d",
+ "asOf": "2026-12-23T07:49:24Z",
+ "commit": "fbbdb29",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
@@ -1494,7 +1494,7 @@
       }
      },
      "stages": {
-      "built": 3,
+      "built": 4,
       "total": 7,
       "list": [
        {
@@ -1511,7 +1511,7 @@
        },
        {
         "text": "Stage 4: the outline on the page: read and choose",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route",

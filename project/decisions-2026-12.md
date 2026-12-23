@@ -438,3 +438,485 @@ Fewer generated cases would weaken it (rules.md); nothing else changes.
 **Rationale:** The run, his own after drive 3's hand-over, left both files changed and uncommitted in ~/Code/route-plotter; drive 4 was archived before committing them, and the outside chat put the question to him again. Committed byte for byte from his working tree, nothing regenerated; in both files the read-only `gh` calls, the landing's and drive's gate commands and `node scripts/gate.mjs` are allowed and run outside the sandbox (the profile's Sandbox line), `EnterWorktree` and `ExitWorktree` are no longer denied and local binding is allowed; the sessions' file adds `cdn.playwright.dev` to the sandbox's hosts, the intake file lets `codex` out. The commit was written without a checkout, since a session inside the sandbox cannot write these files.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-10 — CORE-09 — The owner reviews 43 assumptions: all stand but CORE-12.A13, whose switch refusal is spoken next, and CORE-12.A6 gains a wish
+**Decision:** CORE-09.A1, A2 and A9 to A30, and CORE-12.A6 to A24, stand as written, reviewed by the owner, but for two: CORE-12.A13 is objected to, so CORE-12's next stage speaks the switch's refusal through the announcer (`SettingSwitch.tsx`), the rest of A13 standing (CORE-12's Next step); CORE-12.A6 stands and gains wish CORE-12.12, Fixed length as a seconds field.
+**Rationale:** The owner reviewed them by question card in an outside chat on 10 Dec 2026, recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-10.md`: eight by card, among them A13, "Object: speak it (Recommended)", and A6, "Accept, add a wish (Recommended)"; then, typed, verbatim: "accept your reccomendation on all assumptions", which was Accept for each of the rest; and CORE-09.A30, added by drive 5 at `1e2833e`, by card: "Accept (Recommended)". Written once CORE-09 stage 3 was on main (`6365d64`), where A9 to A30 first stand.
+**Reviewed:** CORE-09.A1, CORE-09.A2, CORE-09.A9, CORE-09.A10, CORE-09.A11, CORE-09.A12, CORE-09.A13, CORE-09.A14, CORE-09.A15, CORE-09.A16, CORE-09.A17, CORE-09.A18, CORE-09.A19, CORE-09.A20, CORE-09.A21, CORE-09.A22, CORE-09.A23, CORE-09.A24, CORE-09.A25, CORE-09.A26, CORE-09.A27, CORE-09.A28, CORE-09.A29, CORE-09.A30, CORE-12.A6, CORE-12.A7, CORE-12.A8, CORE-12.A9, CORE-12.A10, CORE-12.A11, CORE-12.A12, CORE-12.A13, CORE-12.A14, CORE-12.A15, CORE-12.A16, CORE-12.A17, CORE-12.A18, CORE-12.A19, CORE-12.A20, CORE-12.A21, CORE-12.A22, CORE-12.A23, CORE-12.A24
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-11 — TRIAL-01 — The trial is read and closed two days early, on the owner's word: 4 shipped items, 3.5 owner stops and 4.0 chats an item
+
+**Decision:** TRIAL-01 closes on 2026-12-11, its two measures counted
+as registered for 6 to 11 December and put to the owner: 4 shipped
+items, below the count of ten; 14 owner stops (3.5 an item, against
+1.6 for the fortnight before); 16 chats he started (4.0 an item, no
+baseline). Because he ended the trial that day and asked for the
+reading.
+**Rationale:** The owner's words, typed in chat on 2026-12-11: "I
+ended the trial today, 2026-12-11, two days early. Close TRIAL-01 now:
+count the two measures as registered for 2026-12-06 to 2026-12-11, say
+what could not be counted, and put the figures to me. Canon has taken
+its own reading from GitHub (4 shipped items, 15 pull requests merged
+from my account)." The figures were then put to him, and he was asked
+whether to record the close and land it by the landing tool. His
+answer: "Yes, record it". The counts, each source and what could not
+be counted are in the item's Notes of 2026-12-11. In short: canon's 15
+counts #227, merged at 01:12 UTC, a minute before the first drive's
+first run, which is where the registered week starts. Sessions merge
+from his account too, so Measure 1 cannot tell their merges from his.
+Questions he answered in a chat are not counted. Landed stages ship
+no item. Readings before and after 2026-12-08 are not one series. Chats
+outside this Mac are not in its stores. The session's readings, for
+the owner to confirm: 14 rather than 15; the closing chat counted;
+five chats tidying the Mac left out; his ending the trial early taken
+as his choice to read it below the count rather than run on. Nothing
+in his words withdraws the advance grant (2026-12-05, widened
+2026-12-06), so sessions still land their own closed items and
+stages. Wish TRIAL-01.1 waits on his word that the grant outlives the
+trial. New wish TRIAL-01.3 holds Measure 2's baseline, now readable
+on this Mac but not yet sorted. Canon's item AUTO-FIELD was waiting
+for this reading.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-11 — CORE-12 — Stage 4: the route panel's Line and Lead, mounted
+**Decision:** The route panel (`src/editor/panels/RoutePanel.tsx`) draws the
+catalogue's Line and Lead for the selected route above the scene's panel, ten
+controls on a new route, the head's colour one swatch group whose first option
+is "Line's colour", one undo step over two fields (the heading's "Line's
+colour"); and a switch says its refusal once through the panel's announcer, as a
+number field does; because the plan's §9 lists Line and Lead for the route
+panel, criterion 4 asks that the head's colour read the line's, and the owner
+objected to CORE-12.A13 ("Object: speak it (Recommended)"). A colour's refusal
+is drawn under its swatches, so wish CORE-12.7 — retired — paid by sub-chat
+284's fix (Codex's round 1 of stage 4, blocking).
+**Rationale:** Built unmounted by sub-chat 279 on 278's design (`0dc889f`, the
+lane's `HANDOVER-279-core-12-s4.md`) and mounted by sub-chat 280 once CORE-09
+stage 3 was on main: `RoutePanel` in App.tsx's `panels` slot with
+`EDITOR_SECTIONS.route` (`src/features/line/editor/LineSection.tsx`,
+`src/features/lead/editor/LeadSection.tsx`) and the page's announcer; the head's
+colour over `headColourFrom` and `headColour` keeps the hidden own colour (the
+kit's `FOLLOW`, additive); the route's settings share the scene's Open count
+(`withOpening`, factored out of `fittedOf`), so FINDING-269's rule covers route
+fields too. The owner's answers to 279's question and walk, by question card in
+an outside chat on 10 Dec 2026 at about 20:35 UTC (the lane's `questions.md`),
+verbatim: on the count, "Keep 10, settle at stage 5 (Recommended)", so A39
+stands as built and stage 5's design settles it; on W-3, "Wish, as drafted
+(Recommended)", wish CORE-12.16. The switch presses through `pressSwitch`
+(`src/editor/kit/choices.ts`) with `FieldAnnouncer`; the rest of A13 stands.
+279's five wish drafts, numbered CORE-12.12 to 16 in the lane's `PROBE-279/`,
+are CORE-12.13 to 17 here, CORE-12.12 being taken on main. Accessibility: seven
+states, ten journeys and five plants in `tests/a11y/project.mjs` (the lane's
+`PROBE-280/PLANTS-a11y.md`), the eighth journey, `route-panel-colour-refusal`,
+sub-chat 284's with its plant P11 (`PROBE-284/`), the ninth,
+`route-panel-colour-refusal-said`, sub-chat 286's with its plants P12 and P13
+(`PROBE-286/`), the tenth, `route-panel-choice-refusal-said`, sub-chat 287's
+with its plants P14 and P15 (`PROBE-287/`); the switch's three plants in
+`PROBE-280/PLANTS-switch.md`. Codex's round 1 of stage 4 was mended by sub-chats
+284 and 285, on the owner's answers by question card in an outside chat on 11
+Dec 2026, verbatim: "This chat starts 284 now (Recommended)", "This chat starts
+285 now (Recommended)" and, for Width's export note, "Wish line (Recommended)":
+the colour's refusal drawn (A48), `radioKey` leaving composing keys alone (A49),
+`RoutePanel.tsx`'s header saying App.tsx mounts it, Width's note wish CORE-12.20
+(A50) and the 46th live decision wish CORE-12.21 (A51). The abstraction plan's
+§16.4 asks each new abstraction to answer its §16.1, so: `withOpening`
+(`src/editor/panels/sections.ts`, factored out of `fittedOf`) is one concept, a
+setting over a store that also says the store's Opens, the same for scene and
+route fields; it changes for one reason, how an Open reaches a field
+(FINDING-269); its contract is its three-line comment; a section makes a setting
+without knowing of Opens, so callers need less; the panels share the store's
+count, not each other; it is tested without the app (`routeSections.test.ts`,
+`ScenePanel.test.ts`); it has two consumers, the scene's and the route's
+sections; a second count would be less safe, one panel keeping text typed for a
+project since replaced; one function of two arguments, no flags, named for the
+Open. `handFocusOn` (`src/editor/kit/handFocus.ts`, moved from the Line section)
+is one concept, focus handed back as a control shown only while another allows
+it goes; it changes for one reason, how React's commit and StrictMode run a
+cleanup (walk W-1); its contract is three lines; Line and Lead need not know
+that timing; it sits in the kit so Lead does not reach Line's feature (the
+boundaries' rule 4); it is tested on stand-ins (`handFocus.test.ts`); it has two
+consumers, Line and Lead, the Timing section keeping its own copy (wish
+CORE-12.15); one function, no flags, its `later` only the tests' seam, named for
+what it does. Neither has a "no"; §16.4's review after one wave falls to stage
+5.
+**Assumption:** CORE-12.A25 — Speed and Total time are one choice, Timed by, and
+one field, the one chosen; focus held in the field that goes is handed to Timed
+by — undo: one control that holds both, or both fields shown in
+`LeadSection.tsx`
+**Assumption:** CORE-12.A26 — "Your own picture" is listed under Head only while
+a route holds it, since no command adds a picture — undo: list it always once a
+command adds a picture (`HEAD_CHOICES` in `LeadSection.tsx`)
+**Assumption:** CORE-12.A27 — The head's size, rotation, turn and picture, and
+the line's shape, amplitude and frequency, have no control in this stage (wishes
+CORE-12.13, CORE-12.14) — undo: add the controls to `LeadSection.tsx` and
+`LineSection.tsx`
+**Assumption:** CORE-12.A28 — Trail length shows only while Appearance is Trail;
+focus held in it as it goes is handed to Appearance — undo: draw it always in
+`LineSection.tsx`
+**Assumption:** CORE-12.A29 — Head and Head colour show only while the lead
+shows; focus held in either as they go is handed to Show lead — undo: draw them
+always in `LeadSection.tsx`
+**Assumption:** CORE-12.A30 — Speed is entered in image widths a second, the
+model's unit (A6's reason) — undo: a field in another unit over a scale
+**Assumption:** CORE-12.A31 — The head's colour is one swatch group whose first
+option is "Line's colour" (the kit's `FOLLOW`, the word `follow`); a swatch
+picked while following is one undo step setting `headColourFrom` and
+`headColour`, named "Change the lead settings", and picking "Line's colour" sets
+`headColourFrom` alone, so the own colour is kept; without a `follow`, `FOLLOW`
+is refused as no colour, so the scene's colours are unchanged; the words under
+it say "Line's colour" alone — undo: a choice (own, line's colour) and a colour
+control, two steps, in `LeadSection.tsx`, and `headColourSetting` removed from
+`src/editor/shell/settings.ts`
+**Assumption:** CORE-12.A32 — The Okabe-Ito eight and the words "Line’s colour"
+live in the kit (`src/editor/kit/swatches.ts`), shared by the line and the head,
+since a feature's editor part may not reach another feature or the shell — undo:
+each feature its own list, the words handed in by the catalogue
+**Assumption:** CORE-12.A33 — The head's swatches are "Near black" #111111 (v3's
+head default) and then the Okabe-Ito eight; the "Line's colour" chip shows the
+route's line colour, where a following head takes a stretch's own colour if it
+has one (wish CORE-12.17) — undo: edit `HEAD_SWATCHES`; fill the chip otherwise
+**Assumption:** CORE-12.A34 — Width reads "N pixels" in whole pixels; Trail
+length reads as a share of the route in percent, the thumb "20% of the route"
+and the ends "4%" and "400%", short so the track keeps its width at 320 px (walk
+W-2) — undo: change `pixelsWords`, `trailWords` or `TRAIL_WORDS` in
+`LineSection.tsx`
+**Assumption:** CORE-12.A35 — A route's settings are made once for each store
+and route id and kept for the store's life, so an Undo that brings a route back
+finds the same ones — undo: drop a route's entry from `routeFittedOf`'s map when
+the route goes
+**Assumption:** CORE-12.A36 — `RouteFitted` fits every line and lead field,
+shown or not, and the head's colour over two fields as `headColourOrLine` beside
+them — undo: narrow the type to the fields shown, or rename
+**Assumption:** CORE-12.A37 — The route panel is one group named "Route
+settings" (tabIndex -1) holding the no-route line or the sections; on a change
+of route focus goes to the control with the same id, else to the group — undo:
+separate containers, or no name
+**Assumption:** CORE-12.A38 — A control's hand-over of focus (`handFocusOn`,
+`src/editor/kit/handFocus.ts`) waits a microtask and moves focus only if it fell
+to the body, so StrictMode's second mount and a change of route keep it where it
+is (walk W-1) — undo: hand over at once in the cleanup
+**Assumption:** CORE-12.A39 — Line and Lead spend ten of M5's fifteen controls
+on a new route, leaving five for stage 5's Marker, Label and Pause (the owner's
+answer, 10 Dec 2026: "Keep 10, settle at stage 5 (Recommended)"; stage 5's
+design settles the count) — undo: fold the head's and the timing's details
+behind the head's choice
+**Assumption:** CORE-12.A40 — a switch's refusal is said as a number field's is:
+its words once in the shell's one status region as the refusal begins
+(`pressSwitch`, `src/editor/kit/choices.ts`), a press refused again with the
+same words still showing saying nothing; the rest of A13 stands (the switch's
+state said, its refusal drawn) — undo: drop the `announce` call in
+`pressSwitch`, A13 as first written
+**Assumption:** CORE-12.A41 — the switch takes the announcer the panel hands its
+number fields (`FieldAnnouncer`, `src/editor/kit/SettingField.tsx`), polite and
+routine as a field's, not a context of its own, so neither panel changes — undo:
+a context of the switch's own in `SettingSwitch.tsx`, set by both panels
+**Assumption:** CORE-12.A42 — the switch's refusal is reached on the page while
+a slider's drag is held, and the accessibility suite's existing journey
+`panel-switch-refusal-shown` now checks it is said as well as shown; unit tests
+with three plants prove the once-only rule (`choices.test.ts`,
+`choiceControls.test.ts`) — undo: the journey back to checking it drawn alone,
+with A40
+**Assumption:** CORE-12.A43 — a colour's swatches are the APG radio group:
+`role="radio"` spans with a roving tabindex in
+`src/editor/kit/SettingColour.tsx`, one Tab stop a group (the checked swatch,
+else the first), the arrows moving and picking, Space picking, the fieldset no
+role of its own and its legend naming the row's `role="radiogroup"`; because the
+suite counts every enabled `input` as a Tab stop (`tests/a11y/helpers.ts`),
+which a native radio group never passes (2.1.1) — undo: native radios back, with
+a check that counts a named radio group as one Tab stop, a check change on the
+owner's word
+**Assumption:** CORE-12.A44 — a refused number field shows no warning icon
+inside its box (Carbon's in-box icon `display: none`,
+`src/editor/kit/settingFieldLook.css`): the words under the field and its
+invalid edge carry the refusal (1.4.1), and the focused field is no longer
+partly hidden by the icon (2.4.12) — undo: drop the rule, the icon back
+**Assumption:** CORE-12.A45 — "Add point" and "Add route", stage 1's button in
+an empty list, newly measured at 5.00:1 in `route-panel-new-route`, take a
+colour scoped to `.rp-list-empty` in `src/editor/lists/listLook.css`: blue 70
+#0043ce at rest, 7.79:1, and filled blue 80 #002d9c under white on hover, focus
+and press, 11.32:1, for the AAA 7:1 (1.4.6), the theme untouched; a CORE-12 path
+but stage 1's file, accepted by the owner, "Accept (Recommended)", 11 Dec 2026 —
+undo: drop the rule
+**Assumption:** CORE-12.A46 — the accessibility journey
+`panel-switch-refusal-shown` again checks the result of `quiet(page)`, wrong if
+the status region still holds words after 5 s; sub-chat 280's narrowing had
+dropped that result, which a cold review found measured less (before stage 4 the
+journey asked that the words leave the whole page) — undo: none wanted, as
+dropping it would weaken a check
+**Assumption:** CORE-12.A47 — each swatch's 44 px radio is drawn as the swatch,
+with its own 2 px edge in border-inverse (3:1 or more on Carbon's surfaces), the
+chip filling it inside with no edge of its own, the picked ring inside the chip
+and the focus ring outside the radio; "Line's colour" is a bordered option round
+its 28 px chip and its words (`src/editor/kit/swatchLook.css`); so the box
+pressed, focused and seen are one and the suite measures the radio's own edge
+(1.4.11), no check changed; the owner's answer, "Chip fills the 44 px target
+(Recommended)", 11 Dec 2026 — undo: the 32 px chip with its edge inside a
+transparent radio, with a check that measures an ARIA radio by its pixels
+**Assumption:** CORE-12.A48 — a colour's refusal is shown and said: its words
+are drawn under the swatches (`.rp-swatches > .cds--form-requirement` in
+`src/editor/kit/swatchLook.css`, as `switchLook.css` draws the switch's), red 70
+#a2191f at 7.79:1, tied by the group's `aria-describedby`, and said once in the
+shell's status region through the panel's announcer (`pickColour`,
+`src/editor/kit/choices.ts`, called in `SettingColour`'s `pick`), under A40's
+rule: the same words refused again while shown are not said again, and focus
+stays on the radio. Codex's round 2 found the silence fails WCAG 4.1.3, Status
+Messages (AA), which blocks. The owner, on A48's review card, 12 Dec 2026:
+"Object: speak it in stage 5 (Recommended)"; then, on drive 7's card for round
+2: "Speak it now, lane chat (Recommended)"; and to drive 7 at 09:57 UTC: "please
+check we are proceeding and fix if not then proceed", so it is said in stage 4
+(sub-chat 286; journey `route-panel-colour-refusal-said`, plants P12 and P13) —
+undo:
+drop the announcer's call in `pickColour`, on the owner's word
+**Assumption:** CORE-12.A49 — the swatches' keys leave a composing key alone:
+`radioKey` (`src/editor/kit/choices.ts`) returns nothing on `isComposing`,
+`nativeEvent.isComposing` or key code 229, so an input method's keys never move
+or pick a swatch — undo: drop the early return in `radioKey`
+**Assumption:** CORE-12.A50 — Width's note that exports scale its size
+(UI-STANDARDS.md's map-bound sizes) is wish CORE-12.20, not a mend, as it needs
+help on the kit's shared slider, every slider's look and the reviewed snapshots,
+which CORE-12.8 left to the owner; the owner's answer, "Wish line
+(Recommended)", 11 Dec 2026 — undo: give `SettingSlider` a help line and Width
+the house's words, on the owner's word
+**Assumption:** CORE-12.A51 — the live decisions stay at 46 of 45: this entry is
+one decision and cannot shrink to remove an entry without losing one, and the
+archive file is the owner's to run, so the next archive run takes the count to
+budget (wish CORE-12.21) — undo: run `tools/archive.mjs` on the owner's word
+**Assumption:** CORE-12.A52 — stage 4's Markdown is wrapped to 80 but its wish
+lines stay one line each, since the wish list's format and the checker
+(`WISH_LINE`, `tools/ledger.mjs`) read a wish as one line; its heading is
+shortened to 80, its words kept in the Decision; eight added test lines stay
+past 120, each one regex literal that cannot be split without changing it
+(`LeadSection.test.ts`, `LineSection.test.ts`, `followColour.test.ts`,
+`choiceControls.test.ts`) — undo: rewrap the wish lines once the checker reads a
+wrapped wish
+**Assumption:** CORE-12.A53 — the scene panel's first section, Background,
+takes the sections' 2rem above it after the route panel's wrapper
+(`.route-panel + .panel__section` in `src/editor/panels/panelLook.css`), as
+Codex's round 2 named Background sat against Lead, the wrapper keeping them from
+being siblings; mended, not wished, as one rule on the panels' own sheet with no
+snapshot of pixels to change — undo: drop the rule
+**Assumption:** CORE-12.A54 — a choice's refusal is shown and said: the kit's
+SettingChoice (Dash, Appearance, Head and Timed by, and the scene panel's Scene
+length) shows its words as Carbon's error text and says them once in the shell's
+status region through the panel's announcer (`pickChoice`,
+`src/editor/kit/choices.ts`), under A40's rule: the same words refused again
+while shown are not said again, and focus stays on the select. Codex's round 3
+found the silence fails WCAG 4.1.3, Status Messages (AA), which blocks. The
+owner, on drive 7's card for round 2: "Speak it now, lane chat (Recommended)";
+to drive 7 at 09:57 UTC 12 Dec 2026: "please check we are proceeding and fix if
+not then proceed"; drive 7's reading, for the owner to correct, that round 3's
+finding is the same kind and covered; and the owner's answer by question card in
+an outside chat about 14:15 UTC, "This chat starts 287 now (Recommended)", which
+confirmed that reading (sub-chat 287; journey `route-panel-choice-refusal-said`,
+plants P14 and P15) — undo: drop the announcer's call in `pickChoice`, on the
+owner's word
+**Assumption:** CORE-12.A55 — stage 4's sweep of its controls finds every
+refusal shown and said (the colours A48, the switch A40, the choices A54, the
+number fields `controls.ts`'s `refused`) but the two sliders', Width and Trail
+length, which discard a refusal, neither shown nor said: that is the shared
+slider and stays wish CORE-12.9, on the owner's answer by question card about
+14:15 UTC 12 Dec 2026, "Leave it as the wish (Recommended)" — undo: show and say
+the slider's refusal in `SettingSlider`, on the owner's word
+**Assumption:** CORE-12.A56 — two of Codex's round 3 limits are wished, not
+mended: the slider's keys ignoring composition flags (`SettingSlider.tsx`, the
+shared slider, which CORE-12.8 left to the owner) is wish CORE-12.22, and a
+route edit pushing a project past Save's size limit (`routeSections.ts`, D304's
+text-size basis) is wish CORE-12.23, as each reaches beyond stage 4's own files
+— undo: mend either in its own item
+**Assumption:** CORE-12.A57 — a kit control's refusal is said as essential, so the
+announcement queue never lets it give way to routine messages (Codex round 4,
+blocking, WCAG 4.1.3: an Undo showing, Width held, a colour refused, Width let
+go, then Undo, Redo, Undo dropped the refusal as the oldest routine message and
+the helper, remembering its words as shown, stayed silent on a retry). The
+colour's, choice's and switch's helpers say through `sayRefusal` and a number
+field through `fieldRefusal` (`choices.ts`), so words remembered as shown are
+words delivered and A40's once-only rule holds only for those; the test
+`refusalQueue.test.ts` walks Codex's sequence on the real store, helpers and
+queue for all four kinds, and plant P16 (no `essential`) turns it alone red
+with Codex's own log. On the owner's "Speak it now, lane chat (Recommended)",
+read by drive 7 as covering this finding too and confirmed by the owner's card
+about 20:50 UTC 12 Dec 2026, "This chat starts 288 now (Recommended)" — undo:
+drop `essential` in `sayRefusal`
+**Assumption:** CORE-12.A58 — Codex's round 4 limits are wished, not mended,
+as each changes behaviour or an existing check: a route picked during a held
+slider drag (CORE-12.24), Trail length's range words (CORE-12.25), Head colour
+for picture heads (CORE-12.26) and the follow option's colour in text
+(CORE-12.27, pinned by `headColour.test.ts`); the lists' and the transport's
+own refusals, still routine, beyond stage 4's paths (CORE-12.28); three added lines over 120
+characters are wrapped — undo: mend each in its own item
+**Supersedes:** none
+**Deferred:** CORE-12
+
+## 2026-12-12 — DEF-102 — Open's refusal drawn in paired system colours when colours are forced, as autosave's notice is
+**Decision:** `OpenNotice` (`src/editor/shell/Open.tsx`) carries the class
+`open-notice`, and the shell's look (`src/editor/shell/frameLook.css`) draws it,
+with colours forced, in Canvas with its words, left edge, icon and Close's cross
+in CanvasText; because Carbon's forced theme left its words at 1.49:1 and its
+Close ring at 1.04:1 in a dark scheme (FINDING-275), and the owner chose the
+finding's option 1, autosave's mend (2026-12-10).
+**Rationale:** Built by sub-chat 281 after CORE-12 stage 4 landed (`604a9c5`).
+The keep function `openNoticeInk` (`tests/a11y/project.mjs`, in the state
+refused-long-name, before the notice is closed) reads the notice by `noticeInk`
+and its Close, reached by Tab from Help, plain and with colours forced in a
+light and a dark scheme; a planted fault, the forced-colours rule taken away,
+turns it red alone (the lane's `PROBE-281/`). Coverage: the feature user-input,
+beside autosave's notice.
+**Assumption:** DEF-102.A1 — The Close ring keeps the notice place's own forced
+rule, Highlight (`frameLook.css`), now drawn on a Canvas box, the pair the
+browser draws every focus ring on, not a new colour — undo: a ring colour of its
+own for `.open-notice`'s Close in `frameLook.css`
+**Assumption:** DEF-102.A2 — Close's cross is also drawn in CanvasText, beyond
+the criteria's list, as Carbon's forced cross is dark in both schemes and would
+vanish on a Canvas box in a dark one — undo: drop
+`.cds--inline-notification__close-icon` from the rule in `frameLook.css`
+**Assumption:** DEF-102.A3 — One line of `src/editor/shell/Open.test.ts`,
+beyond criterion 3's paths, now expects the class: it pinned the alert's whole
+class attribute, so any class of its own (criterion 1) broke it; the assertion
+asks more, not less; the owner's answer by question card, about 01:55 UTC 13
+Dec 2026, verbatim: "Allow the one line (Recommended)" — undo: the owner names
+another way to give the notice its class, or widens criterion 3 by that line
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-14 — CORE-12 — Stage 5a: the stop panel's Marker and Pause
+**Decision:** The stop panel (`src/editor/panels/StopPanel.tsx`) draws Marker,
+Label appearance and Pause for the chosen stops, each stop control saying "As
+route" and drawn faint while it shows the route's value, with Reset to route
+while the stops hold their own value or a mix; with no stop chosen, headed
+"Every stop", it sets the route's own marker and label values; a new route's
+stops view shows 5 controls, 15 of M5's 15 with the route panel, so CORE-12.A39
+keeps 10; because Joe answered "Stop panel, no stop chosen (Recommended)" and
+"Marker, colour, label, pause, More (Recommended)". Label's further controls are
+stage 5b's.
+**Rationale:** Built by sub-chat 291 on design 289 (finished by sub-chat 290;
+the lane's `DESIGN-289-core-12-stage-5.md`) on branch `core-12/stage-5` over
+`8cc4585`: `c4997f5` (the pause command `setStopPauses` and `pauseSetting`,
+`markerColourSetting`, the kit's helper line for a number field, the faint
+`rp-as-route` look and `ResetToRoute`) and `ca13adf` (`StopPanel`, the Marker
+and Pause sections, the catalogue's `stop` list, the mount in App.tsx after
+`RoutePanel`). Joe's four answers, by card from the Questions walkthrough chat
+at about 17:29 UTC 14 Dec 2026, verbatim: where the route's own marker and label
+values are set, "Stop panel, no stop chosen (Recommended)"; the count (A39),
+"Marker, colour, label, pause, More (Recommended)"; Label's half of D301, "Yes,
+same as Marker (Recommended)"; Pause, "Several stops and total only
+(Recommended)". The faint value is `$text-secondary` (#393939), measured 10.50:1
+on the field and 9.43:1 hovered (the design's section 3), never the cue alone
+(WCAG 1.4.1). Pause has no route value, so the no-stop view draws none; it is
+set on several stops as one undo step and refused past 600 s a stop or 24 h a
+route. `StopPanel.test.ts` pins the count, 5 in the stops view and 15 with the
+route panel. A59 to A69 are the design's; A70 to A87 are the build's own
+choices, A83 to A87 from the walk (WALK-291) and its review (REVIEW-291).
+Two depart from the design: A78 (Marker angle under "With the route", not
+Fixed; A66) and A79 ("Your own picture" listed only while held, where the
+design's table lists it always); A76 and A77 cover what the design did not.
+**Assumption:** CORE-12.A59 — the faint value is `$text-secondary` (#393939),
+measured 10.50:1 on the field and 9.43:1 hovered; the words "As route" carry the
+meaning — undo: change `.rp-as-route`'s colour, re-measuring at 7:1 hovered
+**Assumption:** CORE-12.A60 — "As route" is the control's helper line, the kit's
+existing `help` slot (with a new `help` for `SettingField`) — undo: move the
+words into the value text
+**Assumption:** CORE-12.A61 — Reset to route is a ghost button under the
+control, drawn only while the stops hold their own value or a mix, so a new
+route spends none of M5 — undo: draw it always, disabled, and refold the count
+**Assumption:** CORE-12.A62 — Reset hands focus to its control and says "<Label>
+reset to route" — undo: leave focus on the panel heading
+**Assumption:** CORE-12.A63 — the no-stop view is headed "Every stop", draws no
+Pause and says "Choose a stop to set its pause." — undo: change the heading or
+show Pause disabled
+**Assumption:** CORE-12.A64 — Pause is entered in seconds, up to three decimals
+(whole ms), 0 to 600 — undo: enter minutes and seconds
+**Assumption:** CORE-12.A65 — the Pause total's refusal reads "Stops' pauses on
+a route add up to at most 24 hours; this would make <h> h <m> min." — undo:
+reword in `PauseSection`
+**Assumption:** CORE-12.A66 — More stop settings is a Carbon accordion item,
+closed on each selection; Marker appearance shows in it only with no stop
+chosen; rotation and angle only with stops — undo: remember it open, or show
+route-only fields disabled
+**Assumption:** CORE-12.A67 — Marker colour with no stop chosen offers "Line's
+colour" first (`colourFrom` = line) on the Head colour pattern; a stop's colour
+offers swatches only, showing the route's follow as "As route: Line's colour" —
+undo: give stops a follow option once the model holds one
+**Assumption:** CORE-12.A68 — two stages, 5a (panel, Marker, Pause) and 5b
+(Label) — undo: build them as one
+**Assumption:** CORE-12.A69 — a mixed slider rests at the first stop's value,
+valuetext "Mixed" — undo: rest at the route's value
+**Assumption:** CORE-12.A70 — Pause seconds finer than a millisecond are
+refused, not rounded: "A pause is in seconds to at most three decimal places,
+such as 1.5 or 0.25." (`PAUSE_PRECISION`) — undo: round to whole ms
+**Assumption:** CORE-12.A71 — the total's minutes round up, so 24 h and 1 ms
+reads "24 h 1 min", and whole hours print "0 min" — undo: reword in
+`pauseTotalWords`
+**Assumption:** CORE-12.A72 — while a number field is refused, Carbon draws the
+error in place of the helper line, so `aria-describedby` names whichever is
+drawn — undo: draw both and name both
+**Assumption:** CORE-12.A73 — each Reset's accessible name adds its control's
+label, unseen: "Reset to route (Marker)" — undo: the visible words alone
+**Assumption:** CORE-12.A74 — "<Label> reset to route" is said polite and
+routine; a reset's refusal essential — undo: say it as essential
+**Assumption:** CORE-12.A75 — an as-route slider draws its knob faint (a slider
+shows no value text) at rest, not while focused, and not in forced colours —
+undo: the helper words alone
+**Assumption:** CORE-12.A76 — a selected bend is ignored; bends alone selected
+show "Every stop" — undo: show a line saying bends have no stop settings
+**Assumption:** CORE-12.A77 — with no route chosen the stop panel draws an empty
+"Stop settings" group, the route panel already saying to choose a route — undo:
+draw the route panel's line again
+**Assumption:** CORE-12.A78 — Marker angle shows while "Marker turns" is "With
+the route", not Fixed as the design said, since the model reads the turn only
+then (look.ts, `turnOf`) — undo: show it under Fixed
+**Assumption:** CORE-12.A79 — "Your own picture" is listed only while held, as
+in `LeadSection`; over stops "None" is listed only while the stops show no
+picture; pictures are named "Picture 1", "Picture 2" by place — undo: list them
+always, or name pictures once the model holds names
+**Assumption:** CORE-12.A80 — Marker size is refused outside 4 to 16 as "A
+marker is 4 to 16 pixels."; a stop colour showing the route's says "As route:
+Vermillion #D55E00" as its one value line, the name shown once (A84) — undo:
+reword in `SIZE_RANGE` or `asRouteColourWords`
+**Assumption:** CORE-12.A81 — a mixed slider rests at the first stop in
+selection order; focus inside More on a change of selection goes to the More
+button — undo: rest at the route's value, or focus the container
+**Assumption:** CORE-12.A82 — Label appearance's control sits in
+`src/editor/panels/StopLabelSection.tsx` until 5b moves it into the labels
+feature — undo: move it now
+**Assumption:** CORE-12.A83 — a Marker size with a fraction is refused "A
+marker is a whole number of pixels, such as 8." (`SIZE_WHOLE`, through
+`withinRange`), not the model's words, which end "or null" (WALK-291, W-5) —
+undo: drop `SIZE_WHOLE` and show the model's words
+**Assumption:** CORE-12.A84 — a stop colour's "As route" words replace its
+value line, one paragraph, rather than a helper under it (`SettingColour`,
+WALK-291, W-4) — undo: draw both lines, spaced as text blocks
+**Assumption:** CORE-12.A85 — Reset to route is named by its `aria-label`,
+"Reset to route (Marker)", not a visually hidden span, whose clipped text the
+reflow and spacing checks read as clipped (WALK-291, W-3) — undo: a hidden
+span, once those checks pass it
+**Assumption:** CORE-12.A86 — a swatch's radio takes the panels' 8 px scroll
+margin as fields, selects and buttons do (`panelLook.css`), so its focus ring
+is not hidden at the window's foot (WALK-291, W-6); the rule reaches the scene
+and route panels' swatches too — undo: limit it to `.stop-panel`
+**Assumption:** CORE-12.A87 — Reset to route hands focus to its control
+whenever it goes with focus in it, pressed or not (an Undo or Redo, or a change
+of the stops elsewhere), on the control's place for focus (a colour's picked
+swatch), as `HandsBack` does (`handsBackAsItGoes`; REVIEW-291, B1) — undo:
+hand focus over on a press only
+**Supersedes:** none
+**Deferred:** CORE-12
+
+## 2026-12-13 — REFACTOR-02 — The review's five staged refactors filed as one item
+**Decision:** The five local `refactor/*` branches of the review of
+8 December are one small item, REFACTOR-02, each landed singly in the
+review's order with main merged in first; because the owner answered
+"One small item (Recommended)" on 2026-12-09, and "After stage 4
+(Recommended)" for when.
+**Rationale:** No branch changes behaviour or a test assertion; the
+first pays wish CORE-04.11, retired with it.
+**Supersedes:** none
+**Deferred:** REFACTOR-02
+
+## 2026-12-13 — CORE-12 — The owner reviews CORE-12.A25 to A58: all stand, A30 gains a wish, A48's objection is met
+**Decision:** CORE-12.A25 to A58 stand as written, reviewed by the owner. A30 (Speed in image widths a second) gains wish CORE-12.30, a friendlier unit over a scale. A48 was objected to, its refusal to be spoken at stage 5; stage 4 as landed (`604a9c5`) already says it (A48 as rewritten, A57), so no wish is written. A43 stands, no check changing.
+**Rationale:** The owner reviewed A25 to A52 by question card in an outside chat on 12 Dec 2026 (about 01:25 UTC), recorded word for word in the lane's `ASSUMPTION-REVIEW-2026-12-12.md`: on A48, "Object: speak it in stage 5 (Recommended)"; on A30, "Accept, add a wish (Recommended)"; on A43, "Accept (Recommended)"; then, typed, verbatim: "I accept all the changes, bring up the most contensious ones for me to approve with your reccomendation", which covers the other 25. A53 to A58, added by sub-chats 286 to 288 in Codex's rounds 3 and 4, he accepted by card on 13 Dec 2026 (about 01:00 UTC), verbatim: "Accept all six (Recommended)". Written once stage 4 was on main (`604a9c5`), where A25 to A58 first stand, by drive 8, on his answer by card at about 02:50 UTC 13 Dec, verbatim: "Drive 8 does it now (Recommended)".
+**Reviewed:** CORE-12.A25, CORE-12.A26, CORE-12.A27, CORE-12.A28, CORE-12.A29, CORE-12.A30, CORE-12.A31, CORE-12.A32, CORE-12.A33, CORE-12.A34, CORE-12.A35, CORE-12.A36, CORE-12.A37, CORE-12.A38, CORE-12.A39, CORE-12.A40, CORE-12.A41, CORE-12.A42, CORE-12.A43, CORE-12.A44, CORE-12.A45, CORE-12.A46, CORE-12.A47, CORE-12.A48, CORE-12.A49, CORE-12.A50, CORE-12.A51, CORE-12.A52, CORE-12.A53, CORE-12.A54, CORE-12.A55, CORE-12.A56, CORE-12.A57, CORE-12.A58
+**Supersedes:** none
+**Deferred:** none

@@ -43,6 +43,7 @@
 // after Open's notice and before the preview in reading and Tab order: autosave's problem (AutosaveNotice), then the
 // offer of saved sessions (RecoveryOffer), whose focus goes to "Open project" once the last offer has gone. The
 // changed mark is still drawn nowhere.
+// CORE-07 stage 4: the outline (Outline) in the frame's `outline` slot, above the lists: one closed row at rest.
 // CORE-08 stage 3: Export video (ExportVideo) in the `exportPanel` slot after the scene panel's Video export section:
 // its Format choice, "Export video", and while it runs its progress and Cancel, drawn from the session's one exporter.
 import { Button } from '@carbon/react';
@@ -51,6 +52,7 @@ import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { ExportVideo } from './export/ExportVideo';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
+import { Outline } from './outline/Outline';
 import { RoutePanel } from './panels/RoutePanel';
 import { StopPanel } from './panels/StopPanel';
 import { ScenePanel } from './panels/ScenePanel';
@@ -142,6 +144,7 @@ const recoveryOfPage = () =>
       id: crypto.randomUUID(),
       take: takeInto({ store: pageSession().store, player: seekThrough(pageSession().transport) }),
       announce: pageSession().announce,
+      withdraw: pageSession().withdraw,
       now: () => Date.now(),
       timer: TIMER,
     }),
@@ -191,7 +194,8 @@ export function App() {
           <RecoveryOffer offer={offer} fallback={openProject} />
         </>
       }
-      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} mac={MAC} />}
+      outline={<Outline store={pageSession().store} subscribe={toldOfChange} />}
+      pointsList={<Lists store={pageSession().store} subscribe={toldOfChange} announce={pageSession().announce} withdraw={pageSession().withdraw} mac={MAC} />}
       panels={
         <>
           <RoutePanel store={pageSession().store} sections={EDITOR_SECTIONS.route} announce={pageSession().announce} />

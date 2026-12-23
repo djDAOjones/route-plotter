@@ -5,8 +5,8 @@
 // records. The help for each list is a visible line under it, never a title (UI-06 B-07); words in sentence case
 // (B-15).
 import { Button, TextArea } from '@carbon/react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { Announce } from '../kit/announce';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { Announce, Withdraw } from '../kit/announce';
 import { holdRefused } from '../kit/draft';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
@@ -49,16 +49,19 @@ import {
   type Press,
   type OpenRename,
 } from './listLogic';
+import { createRenameTeller } from './renameSaid';
 import { useRowPress } from './rowPress';
 import './listLook.css';
 
 /** What the lists are given: the editor's store, its subscription (the shell's, so the lists read the same moments as
- *  the rest of the page), the announcer that speaks into the shell's one status region, and whether the platform's
+ *  the rest of the page), the announcer that speaks into the shell's one status region, with its withdrawal of what
+ *  still waits there (the rename's results: renameSaid.ts), and whether the platform's
  *  command key is Command (a Mac) or Ctrl, for the points list's help and keys. */
 export interface ListsProps {
   readonly store: Store;
   readonly subscribe: (listener: () => void) => () => void;
   readonly announce: Announce;
+  readonly withdraw?: Withdraw;
   readonly mac: boolean;
 }
 
@@ -352,7 +355,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
   );
 }
 
-function PointsList({ store, subscribe, announce, mac }: ListsProps) {
+function PointsList({ store, subscribe, announce, withdraw, mac }: ListsProps) {
   // Astra's check after round 8, finding 1: the project and the selection alone, each kept by the store from one change
   // to the next, so a playback frame, which changes neither, draws no list again.
   const state = {
@@ -435,6 +438,16 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   // kept to come back with its old draft.
   const stands = renameStands(rename?.on ?? null, opening, route);
   if (rename !== null && !stands) setRename(null);
+  // CORE-08 (wish CORE-08.5): what renaming a stop came to, said by one rule (renameSaid.ts); as the open rename goes,
+  // by whatever way, a refusal of it still waiting to be heard is taken back.
+  const renameSaid = useMemo(() => createRenameTeller(announce, withdraw), [announce, withdraw]);
+  const renameOn = stands && rename !== null ? rename.on : null;
+  useLayoutEffect(() => {
+    if (renameOn === null) return undefined;
+    return () => {
+      renameSaid.closed();
+    };
+  }, [renameOn, renameSaid]);
   // Focus moves into the rename field once, as it opens; a stable callback, so a redraw while it is open never pulls
   // focus back from wherever the user has moved it.
   const field = useRef<HTMLTextAreaElement | null>(null);
@@ -456,14 +469,9 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
   const commitRename = (again: boolean): boolean => {
     if (rename === null || !stands) return true;
     const entered = enterRename(store, rename);
-    if (!entered.ok) {
-      const { problem } = entered.rename;
-      setRename(entered.rename);
-      if (!again || problem === null || problem !== rename.problem) announce(problem ?? refused('rename the stop'));
-      return false;
-    }
-    if (entered.changed) announce('Stop renamed');
-    return true;
+    renameSaid.entered(entered, rename, again);
+    if (!entered.ok) setRename(entered.rename);
+    return entered.ok;
   };
   // CORE-07: a rename once refused is held (kit/draft.ts, point 4) until it is entered or closed, its text corrected or
   // not, so Save's chord and button enter it first, or stop with focus back in it. A label typed and never refused is
@@ -526,7 +534,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     const point = ordered[index];
     if (point === undefined) return;
     if (point.kind !== 'stop') {
-      announce('A bend has no label. Make it a stop to give it one.');
+      renameSaid.noLabel();
       return;
     }
     // Codex round 8, finding 3: F2 again on the stop being renamed goes back to its field, the draft kept; the field is
@@ -540,8 +548,7 @@ function PointsList({ store, subscribe, announce, mac }: ListsProps) {
     const open = rename !== null && stands ? ordered.findIndex((each) => each.id === rename.on.point) : -1;
     if (rename !== null && open >= 0 && rename.draft !== flatBreaks(ordered[open]?.label ?? '')) {
       field.current?.focus();
-      const name = pointName('stop', open, '');
-      announce(`Finish renaming ${name} first: Enter saves it; Escape or Cancel rename leaves it as it was.`);
+      renameSaid.unfinished(pointName('stop', open, ''));
       return;
     }
     // Round 5 of the count begun again, finding 1: the draft holds LF endings only, as the text area does, so a caret's
