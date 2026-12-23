@@ -31,9 +31,10 @@ Tick a stage in the commit that lands it on main.
 Updated: 2026-12-23
 
 Next step: Stage 4, Export HTML in the editor, which calls `buildPage`
-(`src/adapters/html/page.ts`): the button, the Page title box, the sentence on
-sharing, the player loaded, the words for the three refusals, the file's name
-and saving. The dated notes for stage 4 below say what else it is to settle.
+(`src/adapters/html/page.ts`): the button, the Page title box, the list of
+languages beside it, the sentence on sharing, the player loaded, the words for
+the refusals, the file's name and saving. The dated notes for stage 4 below say
+what else it is to settle.
 
 Open question: None.
 
@@ -89,3 +90,14 @@ Open question: None.
   canvas; the title's heading kept from sight; and that the look is there at
   all. A test must wait two frames before it reads the picture, which is not
   drawn at the instant the controls show.
+- 2026-12-23 — Codex round 1 on stage 3 mended (its decision). For stage 4: the
+  page's side of the language is built, so stage 4 adds only the list, English
+  first, beside the Page title box, as the owner chose (CORE-10.A18), and passes
+  its tag to `buildPage` as `language`: `en`, another tag such as `cy`, or an
+  empty one for a language not known. A tag that is not well formed gives a
+  fourth refusal, `language`, which a fixed list never meets. The page then
+  marks the title and every label, and leaves both out of the canvas's name and
+  description (CORE-10.A23 to A25); nothing in `src/exported/` or
+  `src/adapters/html/` is left to do for it, but for a language written from
+  right to left (wish CORE-10.10). The next free assumption is CORE-10.A27.
+  CORE-10.A12's sentence on sharing is still stage 4's.
