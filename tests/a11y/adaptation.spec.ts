@@ -4,6 +4,8 @@
 // also telling each stateful control's two states apart; and reduced motion, sampled through each declared interaction.
 import { AAA, SPACING, clipping, details, focusStep, keepRow, kept, motionRows, open, project, settle, stateCues, tab, test, verdict } from './helpers';
 
+const ORIENTATIONS: [string, { width: number; height: number }][] = [['portrait', { width: 800, height: 1280 }], ['landscape', { width: 1280, height: 800 }]];
+
 for (const state of project.states) {
   const at = { state: state.name };
   test(`reflow: ${state.name}`, details('reflow', ['1.4.10'], at), async ({ page }, testInfo) => {
@@ -46,18 +48,23 @@ for (const state of project.states) {
     const v = k.state === 'pass' && cues.unresolved.length ? { state: 'not_run' as const, reason: `unresolved with colours forced: ${cues.unresolved.slice(0, 3).join('; ')}` } : k;
     await settle(testInfo, AAA ? { '1.4.1': v, '1.4.8': v } : { '1.4.1': v });
   });
-  test(`orientation: ${state.name}`, details('orientation', ['1.3.4'], at), async ({ page }, testInfo) => {
-    const problems: string[] = [], lost: string[] = [];
-    let declared = true;
-    for (const [where, size] of [['portrait', { width: 800, height: 1280 }], ['landscape', { width: 1280, height: 800 }]] as const) {
-      await page.setViewportSize(size);
-      await open(page, state);
-      if (!(await page.evaluate(() => document.body.innerText.trim().length))) problems.push(`${where}: no content shown`);
-      const found = await kept(page, state, () => open(page, state), where, true);
-      if (found === null) declared = false; else lost.push(...found);
-    }
-    await settle(testInfo, { '1.3.4': keepRow(problems, declared ? lost : null, 'content, cues and functions kept in portrait and landscape', state) });
-  });
+  // Both orientations in one test, or each in its own where the state asks for it (GATE-08.1, `orientationsApart`).
+  const turns = state.orientationsApart ? ORIENTATIONS.map((each) => [each]) : [ORIENTATIONS];
+  for (const [i, turn] of turns.entries()) {
+    const part = turns.length > 1 ? ` (${i + 1} of ${turns.length}: ${turn.map(([where]) => where).join(', ')})` : '';
+    test(`orientation: ${state.name}${part}`, details('orientation', ['1.3.4'], at), async ({ page }, testInfo) => {
+      const problems: string[] = [], lost: string[] = [];
+      let declared = true;
+      for (const [where, size] of turn) {
+        await page.setViewportSize(size);
+        await open(page, state);
+        if (!(await page.evaluate(() => document.body.innerText.trim().length))) problems.push(`${where}: no content shown`);
+        const found = await kept(page, state, () => open(page, state), where, true);
+        if (found === null) declared = false; else lost.push(...found);
+      }
+      await settle(testInfo, { '1.3.4': keepRow(problems, declared ? lost : null, `content, cues and functions kept in ${turn.map(([where]) => where).join(' and ')}`, state) });
+    });
+  }
   test(`reduced motion: ${state.name}`, details('reduced-motion', AAA ? ['2.3.3', 'SUP02'] : ['SUP02'], at), async ({ page }, testInfo) => {
     await settle(testInfo, await motionRows(page, state, AAA));
   });
