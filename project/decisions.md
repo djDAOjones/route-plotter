@@ -177,9 +177,10 @@ either. Finished instead, each leaves a notice and an end: thirty leave the last
 end 93 s late a second apart and 64 s at 2 s apart, and only from 4 s apart does
 nothing add up (10 s). And a refusal or a stop pressed again and again with an
 edit between goes back to the end each time, so it is first said once the
-presses stop (118 s in one run, CORE-08.6). Late is not lost: whatever is not
-taken back by the same news told again is said in its turn. Run on the real
-exporter and queue.
+presses stop (118 s in one run, CORE-08.6). Late is not lost: whatever must be
+heard and is not taken back, by the same news told again or by news that makes
+it out of date (an export started after a stop, one failed after its size
+notice), is said in its turn. Run on the real exporter and queue.
 How often. The item's note of 22 Dec says a repeated refusal "is now said
 again". It is, once the first has shown for its 2 s. Pressed again sooner, as
 Codex did 500 ms apart, it merges into the words still showing and is said once:
