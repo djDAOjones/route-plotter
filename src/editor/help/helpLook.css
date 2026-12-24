@@ -17,3 +17,14 @@
 }
 /* 2.4.12: a link brought into view by focus keeps 8 px between it and the edge of Help's scrolled content. */
 .help-section :is(a, button) { scroll-margin-block: 0.5rem; }
+/* CORE-11 stage 3: the report. Its buttons wrap in a narrow window; its text keeps its lines, the long ones wrapped. */
+.help-report { margin-block-start: 0; }
+.help-report__buttons { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
+.help-report p:has(+ .cds--form-item) { margin-block-end: 1.5rem; }
+/* 1.4.11: Carbon draws a box that is only read with its faintest line, under 3:1 on a dialog. */
+.help-report .cds--text-area__wrapper--readonly .cds--text-area {
+  border: 1px solid var(--cds-border-inverse, #161616);
+  overflow-wrap: anywhere;
+}
+.help-section > .cds--btn { margin-block-start: 1rem; }
+.help-report #report-outcome { scroll-margin-block: 4rem; }
