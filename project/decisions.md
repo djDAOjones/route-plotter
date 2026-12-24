@@ -25,6 +25,42 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
+**Decision:** What of a line shows is worked out in the core, and the edge is
+drawn from it as one thing with one softness, which fades the edge inside its
+width and never widens it, so that width and softness stay two plain settings.
+**Rationale:** The working-out moved unchanged to
+`src/core/timing/drawnLine.ts`, the trail's own end with it, as it reads the
+same course; no test or recorded frame changed.
+
+What the edge keeps of v3 and what it does not:
+- Kept: the casing's white and its 1 reference pixel each side, where a new
+  edge starts; the glow's most, 14 each side; strokes widest first; solid under
+  a dashed line; nothing under a hidden one.
+- Not kept: v3's intensity widened the glow; its glow took each stretch's
+  colour, while this edge has one; and its strokes were laid with `lighter`,
+  which here would brighten the map itself, as v4 draws lines straight on the
+  frame, and could never show a dark edge.
+- A fade is at most 12 strokes of one path (v3 had 4), its last one solid
+  beside the line. All lines of one width are one path, so a soft edge is not
+  doubled where they meet. Where lines of different widths meet, their fades
+  do overlap for the width of the join; drawn on a canvas it did not show.
+
+Not yet proved: the edge through the composer, its recorded scenes, and its
+two catalogue lines, which wait for FEAT-08's next commit.
+
+For the owner, asked in this session's chat and holding nothing up: its name
+in the app. The saved key, `line-glow`, is never shown and does not change.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Assumption:** FEAT-09.A1 — a new edge is v3's casing (white, 1 pixel each
+side, clean), it reaches 14 at most, and it is solid under a dashed line —
+undo: change the default or the range in
+`src/features/line-glow/model/lineGlow.ts`, free until a saved file holds one.
+**Supersedes:** none
+**Deferred:** FEAT-09
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
