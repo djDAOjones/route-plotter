@@ -42,19 +42,30 @@
 //    goes on meanwhile.
 // 10. Only the export running may change the state: anything its job tells after it has ended is dropped. The state is
 //    one frozen object until something changes; each listener is called in its own `try`, as the opener's are.
-// 11. So the last thing heard of exports never contradicts what the exporter is doing (WCAG 4.1.3). Each start,
-//    second press, cancel, end and refusal is told by the kit's `tell` (announce.ts, `createTeller`): polite and
-//    essential, so edits said after it cannot push it out of the queue unheard, and after its own words still
+// 11. So the last thing heard of exports never contradicts what the exporter is doing (WCAG 4.1.3). Each start, second
+//    press, cancel, end, refusal and stop (point 13) is told by the kit's `tell` (announce.ts, `createTeller`): polite
+//    and essential, so edits said after it cannot push it out of the queue unheard, and after its own words still
 //    waiting are taken back, so it is heard in the place it happened. Left to the queue it would merge into them,
 //    ahead of what came between: "Starting..." last with nothing running, or "Video export cancelled" last with an
 //    export running. News told again before it was heard is therefore heard once, the later telling, and what waits
-//    stays short however fast the author presses. Once it is told, a message waits at most 2 s for the one showing
-//    and 2 s for each ahead of it: 14 s for one export's end with all it can have ahead (three edits, its start, its
-//    size and a second press), and 2 s more for an older ending in other words still unheard, or for what Save last
-//    said. exporterHeard.test.ts walks every way from each state to the next.
+//    stays short however fast the author presses. Once it is told, a message waits at most 2 s for the one showing and
+//    2 s for each ahead of it: 14 s for one export's end with all it can have ahead (three edits, its start, its size
+//    and a second press), and 2 s more for each older ending in other words still unheard, or for what Save or Export
+//    HTML last said. That has no fixed bound, since each video finished has a name of its own: 30 finished a second
+//    apart are all heard, in order, the last 33 s late. Finished 2 s apart or slower they do not add up, unless each
+//    also has a size notice of its own: then they do until they are 4 s apart (64 s late after 30 at 2 s apart). The
+//    same news again while its words still show (their 2 s) is said once. exporterHeard.test.ts walks every way from
+//    each state to the next.
 // 12. Held for stage 4: v3's dialog offering a smaller MP4 or a WebM when H.264 cannot take the size
 //    (v3/src/controllers/UIController.js:1100-1160, 720-760). An MP4 refused for its size is refused in the probe's
 //    own words (`VIDEO_WORDS.noEncoder`), which say to choose a smaller size or the other format.
+// 13. A press at rest first asks the kit's `enterDraft`, as Save does (kit/draft.ts; dispatch.ts point 3): text typed
+//    and corrected is entered, so the video has the value shown; while any field shows a text it refused, nothing
+//    starts, `enterDraft` has put focus in that field, and `EXPORTER_WORDS.stopped` is said. The state does not change:
+//    the field shows why, as at Save's stop. It comes before point 1's check, and is not asked while an export runs
+//    (point 2: none could start whatever the field holds, and "Video not exported" would then be the last heard with
+//    one running). The words are told under a key of their own, which the next press that is not stopped takes back:
+//    "Correct the value" is not heard after the corrected value has been taken.
 import type { VideoFormat } from '../../adapters/video/codecs';
 import type { FrameReport } from '../../player/compose';
 import { createTeller, type Announce } from '../kit/announce';
@@ -81,6 +92,8 @@ export const EXPORTER_WORDS = Object.freeze({
   nothingToPlay: 'There is nothing to export yet. Add at least two points to a route, or open a project, then export.',
   /** Said when a second export is asked for while one runs: v3's words (point 2). */
   alreadyRunning: 'A video export is already running.',
+  /** Said, beside the field's own refusal, when a text it refused stopped an export: Save's words, of a video. */
+  stopped: `${REFUSED_TITLE}. Correct the value in the field, then export again.`,
   /** Said as an export starts. */
   started: (label: string) => `Starting ${label} video export. Press Cancel to stop it.`,
   /** The progress bar's label, and the line said at 25, 50 and 75: v3's "Exporting MP4 25%". */
@@ -121,14 +134,14 @@ interface ExporterState {
   readonly status: ExportStatus;
 }
 
-/** Export video's rule (the claim's points 1 to 11). */
+/** Export video's rule (the claim's points 1 to 13). */
 export interface Exporter {
   read(): ExporterState;
   /** Calls `listener` when the state changes; gives back the call that stops it. */
   subscribe(listener: () => void): () => void;
   /** Chooses the format the next export makes; ignored while one runs. */
   choose(format: VideoFormat): void;
-  /** Starts one export, in `format` or the one chosen (points 1 to 3); never rejects. */
+  /** Starts one export, in `format` or the one chosen, unless a refused text stops it (points 1 to 3, 13). */
   start(format?: VideoFormat): Promise<void>;
   /** Stops the export running (point 6). */
   cancel(): void;
@@ -145,6 +158,11 @@ export interface ExporterOptions {
   readonly withdraw?: (key: unknown) => void;
   /** Whether the scene has anything to play: the session's `canPlay`. */
   readonly canPlay: () => boolean;
+  /**
+   * The kit's `enterDraft`: enters what is typed; false, with focus put in the field, while one shows a refused text
+   * (point 13).
+   */
+  readonly enterDraft: () => boolean;
   /** The job, on the page's parts: `runExport(request, parts)`. */
   readonly run: (request: ExportRequest) => Promise<ExportAnswer>;
   /** Hands the file to the author. */
@@ -157,14 +175,19 @@ export interface ExporterOptions {
   readonly format?: VideoFormat;
 }
 
-/** The file's name: v3's (point 7). */
-export function fileName(now: Date, mimeType: string): string {
+/** An exported file's name, stamped with the time as v3's were (point 7); Export HTML's page is named by it too. */
+export function stampedName(now: Date, extension: string): string {
   const stamp = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  return `route-animation-${stamp}.${mimeType.includes('mp4') ? 'mp4' : 'webm'}`;
+  return `route-animation-${stamp}.${extension}`;
+}
+
+/** The video's file name (point 7). */
+export function fileName(now: Date, mimeType: string): string {
+  return stampedName(now, mimeType.includes('mp4') ? 'mp4' : 'webm');
 }
 
 /** An error's own words, for the refusal's. */
-function whatOf(error: unknown): string {
+export function whatOf(error: unknown): string {
   if (error instanceof Error && error.message.trim() !== '') return error.message;
   const said = String(error);
   return said.trim() === '' ? 'no reason was given' : said;
@@ -176,12 +199,14 @@ const reportLine = ({ routeId, featureId, reason }: FrameReport): string =>
 
 /** The key every export's start is said under, whichever its format (point 3). */
 const STARTED = Symbol('an export’s start');
+/** The key a stop is said under, so the next press that is not stopped takes it back (point 13). */
+const STOPPED = Symbol('an export stopped');
 
 const IDLE: ExportStatus = Object.freeze({ kind: 'idle' });
 
 /** Export video's rule over the job: one export at a time, its progress told, its ending held in words. */
 export function createExporter({
-  store, announce, withdraw, canPlay, run, download, now, report, format: first = 'mp4',
+  store, announce, withdraw, canPlay, enterDraft, run, download, now, report, format: first = 'mp4',
 }: ExporterOptions): Exporter {
   let state: ExporterState = Object.freeze({ format: first, status: IDLE });
   /** The export running, or null. */
@@ -215,6 +240,11 @@ export function createExporter({
       tell(EXPORTER_WORDS.alreadyRunning);
       return;
     }
+    if (!enterDraft()) {
+      tell(EXPORTER_WORDS.stopped, STOPPED);
+      return;
+    }
+    takeBack(STOPPED);
     if (!canPlay()) {
       refuse(EXPORTER_WORDS.nothingToPlay);
       return;

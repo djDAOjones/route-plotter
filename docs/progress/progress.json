@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-23T09:27:35Z",
- "commit": "8e7536a",
+ "asOf": "2026-12-23T23:29:26Z",
+ "commit": "2ebd8e2",
  "summary": {
   "v4Items": 54,
   "v4Done": 34,
@@ -1620,7 +1620,7 @@
       }
      },
      "stages": {
-      "built": 2,
+      "built": 5,
       "total": 7,
       "list": [
        {
@@ -1633,15 +1633,15 @@
        },
        {
         "text": "Stage 2: the page's controls, keys and words",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the page builder",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 4: Export HTML in the editor",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 5: the exported page in a real browser, its access and its sizing",

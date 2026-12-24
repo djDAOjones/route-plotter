@@ -13,6 +13,7 @@ function exporterOf(canPlay = true) {
     store: { getState: () => { throw new Error('not read'); } },
     announce: () => undefined,
     canPlay: () => canPlay,
+    enterDraft: () => true,
     run: (request) => new Promise((resolve) => { requests.push({ request, end: resolve }); }),
     download: () => undefined,
     now: () => new Date('2026-12-21T14:05:09.123Z'),

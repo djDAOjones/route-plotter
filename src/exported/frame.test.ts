@@ -8,7 +8,7 @@ import { newLine, newPoint, newRoute, newScene, type Scene } from '../core/model
 import { SEED as EDITORS_SEED } from '../editor/shell/previewLogic';
 import { compose, contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
-import { checkPage, createPlayer, SEED, type Page } from './frame';
+import { checkPage, createPlayer, type Page, PAGE_SHAPE, SEED } from './frame';
 
 // What playing on may not work out again is counted: each route's timeline, by `routeShape`, which a build calls once,
 // and what the markers and the labels set up from it. Only the catalogues import a feature, so those are mocked.
@@ -62,7 +62,7 @@ function setUp(page: Partial<Page> = {}, picture: CanvasImageSource | null = PIC
   const canvas = { width: 300, height: 150, style: { width: '', height: '' } };
   const frames = handMade();
   const reported: unknown[] = [];
-  const whole: Page = { scene: sceneOf(), background: BACKGROUND, ...page };
+  const whole: Page = { scene: sceneOf(), background: BACKGROUND, language: 'en', ...page };
   const report = (problem: unknown) => { reported.push(problem); };
   const player = createPlayer(whole, { canvas, context: recorder, surface, frames: frames.source, picture, report });
   /** The composer's own frame of the page at a moment and a size: what the player should have drawn. */
@@ -76,22 +76,26 @@ function setUp(page: Partial<Page> = {}, picture: CanvasImageSource | null = PIC
 }
 
 describe('what a page may hold', () => {
-  const data = (more: object = {}) => ({ scene: sceneOf(), background: BACKGROUND, pictures: [], ...more });
+  const data = (more: object = {}) =>
+    ({ shape: PAGE_SHAPE, scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en', ...more });
 
   test("a page's data survives being written out and read back", () => {
-    expect(checkPage(JSON.parse(JSON.stringify(data())))).toEqual({ ok: true, page: { scene: sceneOf(), background: BACKGROUND } });
+    expect(checkPage(JSON.parse(JSON.stringify(data()))))
+      .toEqual({ ok: true, page: { scene: sceneOf(), background: BACKGROUND, language: 'en' } });
     expect(checkPage(data({ background: null }))).toMatchObject({ ok: true, page: { background: null } });
   });
 
   test.each([
     ['nothing', null], ['a list', []], ['a word', 'scene'],
-    ['no scene', { background: null, pictures: [] }],
+    ['no scene', data({ scene: undefined })],
     ['a scene with a field nobody declared', data({ scene: { ...sceneOf(), extra: 1 } })],
-    ['no word on the background', { scene: sceneOf(), pictures: [] }],
+    ['no word on the background', data({ background: undefined })],
     ['a background of no width', data({ background: { width: 0, height: 900 } })],
     ['a background whose height is a word', data({ background: { width: 1600, height: '900' } })],
-    ['no list of pictures', { scene: sceneOf(), background: null }],
+    ['no list of pictures', data({ pictures: undefined })],
     ['a picture that is not an id', data({ pictures: [1] })],
+    ['no language', data({ language: undefined })],
+    ['a language that is no tag', data({ language: 'fr"' })],
   ])('refuses %s, saying what is wrong', (_name, value) => {
     const checked = checkPage(value);
     expect(checked.ok).toBe(false);
@@ -99,9 +103,9 @@ describe('what a page may hold', () => {
   });
 
   test('says every problem at once', () => {
-    const checked = checkPage({ scene: null, background: 1, pictures: 1 });
+    const checked = checkPage({ shape: 1, scene: null, background: 1, pictures: 1, language: 1 });
     const told = checked.ok ? [] : checked.problems.map((problem) => problem.split(':')[0]);
-    expect(told).toEqual(['background', 'pictures', 'scene']);
+    expect(told).toEqual(['shape', 'background', 'pictures', 'language', 'scene']);
   });
 });
 
@@ -173,7 +177,8 @@ describe('how it plays', () => {
   });
 
   test('playing on works out no route again: each is worked out for the first frame, once (CORE-10.2)', () => {
-    const checked = checkPage(JSON.parse(JSON.stringify({ scene: sceneOf(), background: BACKGROUND, pictures: [] })));
+    const data = { shape: PAGE_SHAPE, scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en' };
+    const checked = checkPage(JSON.parse(JSON.stringify(data)));
     if (!checked.ok) throw new Error(checked.problems.join('; '));
     const { player, frames } = setUp(checked.page);
     player.fit(BOX, 1);
@@ -197,6 +202,37 @@ describe('how it plays', () => {
     stop();
     player.transport.seek(200);
     expect(heard).toBe(1);
+  });
+
+  test('it tells of each end a playing reaches by itself, once, its last frame drawn, and of no other stop', () => {
+    const { player, recorder, frames } = setUp();
+    player.fit(BOX, 1);
+    const length = player.transport.length();
+    let told = 0;
+    player.whenComplete(() => {
+      told += 1;
+      expect(player.playback.playback()).toMatchObject({ playing: false, atMs: length });
+      expect(recorder.take(), 'drawn before it is told').not.toEqual([]);
+    });
+    player.transport.play();
+    frames.run(0);
+    player.transport.pause();
+    player.transport.seek(length);
+    player.transport.seek(length - 50);
+    expect(told).toBe(0);
+    player.transport.play();
+    recorder.take();
+    for (let timeMs = 0; frames.booked() > 0 && timeMs < 1000; timeMs += 40) {
+      recorder.take();
+      frames.run(timeMs);
+    }
+    expect(told).toBe(1);
+    player.transport.play();
+    for (let timeMs = 0; frames.booked() > 0 && timeMs < length + 1000; timeMs += 40) {
+      recorder.take();
+      frames.run(timeMs);
+    }
+    expect(told, 'played again, it tells of that end too').toBe(2);
   });
 
   test.each([['longer', 3], ['shorter', 0.5]])('a total time the author set, %s than the content, is the time it plays (DEF-80)', (_name, times) => {
