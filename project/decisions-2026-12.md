@@ -1319,3 +1319,31 @@ characters for Markdown, to this entry and the item files.
 **Supersedes:** 2026-12-16 — CORE-12 — Stage 6: a point moves along its own run
 (D324)
 **Deferred:** CORE-19
+
+## 2026-12-17 — GATE-07 — The full check takes six browser tests at once on the Mac
+**Decision:** The accessibility run and its planted faults take six browser
+tests at once on a person's machine, the 60 s limit, no retry and every test as
+before; GitHub, which sets `CI`, and the extended and sample runs keep one at a
+time; because the owner answered by card at 17:03 UTC on 17 Dec 2026, "Yes,
+change and land it (Recommended)".
+**Rationale:** The card named six at once on this Mac, the 60 s limit kept and
+GitHub at one until it is tried there. Three whole runs at six gave the
+one-at-a-time run's results, and v4's whole gate at six and 60 s took 1,044 s
+against 73 minutes at one (the item's Notes).
+`tests/architecture/a11y-workers.test.mjs` holds each case. Written with it, the
+record points Codex gpt-6-astra named when it approved CORE-12's close (#269,
+landed as `3413154`): v3's "None" line colour comes with CORE-19, on the owner's
+"Add it to CORE-19 (Recommended)", no longer with CORE-12's line panel, which
+supersedes D308's entry for that place alone, its wish CORE-13.8 reworded to
+match; CORE-12's Now and its line on stage 5a mended; CORE-19's question marked
+as the owner's; the checker's warnings that had no follow-up given wishes
+GATE-07.2 and GATE-07.3, and six on GitHub GATE-07.1. This entry makes 46 live
+decisions against the guide of 45; archiving waits for the owner's word. Digest
+rule applied: house conventions, 80 characters for Markdown and 120 for code;
+the test beside the architecture's others.
+**Assumption:** GATE-07.A1 — six whatever the machine's size, though only this
+Mac was tried — undo: `CI=1` in the environment gives one at a time, or change
+`AT_ONCE` in the configuration.
+**Supersedes:** 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg)
+comes later, with CORE-12, not in #203
+**Deferred:** none

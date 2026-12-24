@@ -9,14 +9,38 @@ The document reveal preset uncovers "an image of a document ... step by step as 
 - [ ] Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.
 - [ ] The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).
 - [ ] One folder and one line in each catalogue (M1).
-- [ ] It changes only these paths: src/features/reveal-background/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
+- [ ] It changes only these paths: src/features/reveal-background/**; one line
+  each in `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`,
+  the lists of what the app holds; and `src/exported/previewFrames.test.ts`,
+  for the frame test above. CORE-10's stage 5 edits that test too: the second
+  to land merges main.
+- [ ] Its controls cover v3's six: the spotlight's size, its soft edge and how
+  long its trail stays; the view's angle, distance and drop-off, each over v3's
+  range.
+- [ ] The exported page's frame test keeps the background mask's own calls,
+  which no module drew into before (CORE-10's note of 2026-12-23).
+- [ ] Until something is uncovered the background is hidden; the lines, markers
+  and labels still show.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever
+  screen or control it adds is covered by its own entries in `tests/a11y/` and
+  `project/a11y/coverage.json`, shared files where it may add beyond its own
+  paths; and its merge, which publishes, leaves the published page working
+  (PLAN-7's line, wish PLAN-7.2).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Stages
+
+- [ ] Stage 1: spotlight and angle of view at the lead
+- [ ] Stage 2: their reveal forms, what was uncovered staying so, and the intro
+- [ ] Stage 3, on FEAT-08's stage 3: the route's section, the journeys
+
+Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-11-19
+Updated: 2026-12-24
 
-Next step: Start once FEAT-01 has merged; it may run beside FEAT-02, FEAT-04 and CORE-11.
+Next step: stage 1, on top of FEAT-08's stage 1.
 
 Open question: None.
 
@@ -29,3 +53,8 @@ Open question: None.
 
 - 2026-11-18 — Filed by PLAN-6 from the architecture plan (`reviews/v4-architecture-plan-2026-11-18.md`, §19). The owner's instructions in force, verbatim: "do what makes intuitive sense from a user point of view for a given case" (Q10); the meaning of "document reveal" he ticked in Q24. Under the owner's overnight grant G3, "Proceed on recommendations (Recommended)" (word for word in the plan's Appendix A), this item builds on the plan's recommended options, each provisional until he rules; those bearing on it: A4 (the plan's §18; the night's decisions list).
 - 2026-11-19 — The owner answered the plan's round 2, Q5 (where features live, A3 and A4; `reviews/v4-plan-question-round-answers-2026-11-19.md`), verbatim: "q5) as recommended". Read by PLAN-6 of 2026-11-19, a reading his to correct, as ruling A4 as recommended: a background reveal belongs to a route.
+- 2026-12-24 — PLAN-10 opens Phase 8. The owner's instruction in force, word
+  for word: "I open Phase 8, features as modules, today." It may be built from
+  FEAT-08's stage 1. That following "the camera's view" is proved with a
+  made-up view until FEAT-06 lands; whichever lands second proves the two
+  together.

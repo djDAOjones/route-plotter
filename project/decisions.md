@@ -25,6 +25,119 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
+**Decision:** Phase 8 opens under Current with thirteen items, each one
+builder's own folder; one new item, FEAT-08, makes the place added features are
+kept, checked and drawn, and edits the save, the player and the panels once for
+all of them, so the rest can be built side by side. Because the owner opened
+the phase today and main cannot hold an added feature yet.
+**Rationale:** The owner's words, typed to lead 5 at about 01:45 UTC on
+2026-12-24 (the lane's `JOE-MESSAGE-2026-12-24-0145-turbo.md`): "I open Phase
+8, features as modules, today. Write PLAN-8, have Codex check it, and start
+every Phase 8 item that does not depend on an unfinished Phase 7 stage. Phase 7
+keeps first call on the drive. Phase 9 stays closed." That is the instruction
+to plan and execute which `verbs/plan.md` step 5 names.
+
+The ID. His "Write PLAN-8" is the plan of Phase 8. The IDs PLAN-8 and PLAN-9
+are spent: both name decisions of November 2026 and shipped lines in
+`project/trajectory.md`. So this entry takes the next free number, PLAN-10. It
+supersedes no list: no earlier entry listed Phase 8's items as a phase's.
+
+What the review found, each at dec3530:
+- `src/core/model/scene.ts` (`ROUTE_SETTINGS`, `SCENE_SETTINGS`) names each
+  core module, so a file can hold no other; Open would refuse one as unknown.
+- `src/core/feature/contract.ts` has `group: 'core'` alone, and
+  `stopSettings`, `lineSettings` and `startSettings` that nothing composes or
+  hands to a module.
+- `src/player/compose.ts` runs every module on every route; none can be absent.
+- `src/editor/panels/sections.ts`, `routeSections.ts` and `stopSections.ts`
+  fit settings field by field for the core's modules.
+- Two features need what another module works out, and none may import another:
+  Line glow needs the part of the line drawn at a moment
+  (`src/features/line/model/line.ts`), and pop, grow and pulse change the size
+  of a marker only `src/features/markers/draw/markers.ts` draws.
+- The architecture plan's §8 counted all this as already there ("The core is
+  not edited") and its §19 gave FEAT-01 no core path. So "one folder and one
+  line in each catalogue" becomes true only once FEAT-08 is built.
+- v3's features that v4 saves and draws with no control: the line's shape, the
+  head's size and turn, the size of everything, one line's speed; and with no
+  port at all: Auto-position, choosing a picture for a head or a marker, and
+  Clear all.
+- `src/adapters/render/context.ts` has no radial gradient, which v3's arrival
+  glow, reveal and soft edges are drawn with.
+
+The cut. FEAT-01 is cut in four, so that each has one builder: FEAT-08, FEAT-09
+(Line glow, with D161), FEAT-10 (Arrival effects) and FEAT-01 (the Add list).
+CORE-22 and CORE-23 give the v3 controls above a home. The other seven are the
+architecture plan's own. Each item's file names its paths, its stages, and each
+shared file with the reason it is touched.
+
+The order, and what waits. CORE-11 and FEAT-04's first two stages need nothing
+that is not on main. FEAT-08 starts on the branch core-08/stage-4, not on main:
+both write `src/adapters/io/format.ts`, `src/adapters/html/page.ts` and
+`src/exported/frame.ts`. It needs nothing that stage does, but it lands after
+it, and so does all that stands on it. FEAT-09, FEAT-10, FEAT-03, FEAT-06 and
+FEAT-02 start from FEAT-08's first commit; their panels, FEAT-04's too, and all
+of FEAT-01 stand on its third stage. CORE-22 and CORE-23 wait for the owner's
+word, and CORE-23 lands after CORE-22, since both edit the Lead section. On
+unfinished Phase 7 stages wait: FEAT-01's stage 3 (CORE-07's stages 5 and 6),
+FEAT-02's stage 4 (CORE-07's stage 5), CORE-11's stage 4 (CORE-07's stage 5,
+whose keys and gestures it describes) and CORE-23 (CORE-08's stage 4, CORE-07's
+stage 5). FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for
+FEAT-02's stage 4 too. CORE-11 lands before FEAT-01, as both edit
+`src/editor/App.tsx`. No item needs CORE-10's stages 5 or 6, or DEF-103 to
+DEF-106. CORE-07's stage 6 will edit the stop panel (`src/editor/panels/`) that
+FEAT-08's stage 3, FEAT-01 and CORE-22 also edit: whichever is built second
+starts from the first one's branch.
+
+Landing. FEAT-08 lands before any item that adds a catalogue line. Two such
+items never land at once: the second merges main first, and each adds its line
+as it merges. A feature may land before the Add list does; its journeys open a
+project that already holds it.
+
+Assumptions, each with its undo:
+- A1: this plan's ID is PLAN-10. Undo: a new entry under another ID.
+- A2: CORE-22 and CORE-23 join the phase, though he did not name them, since v3
+  is the measure of what is missing. Neither is built before his word. Undo:
+  move their lines to Next.
+- A3: FEAT-01 is cut in four. Undo: fold FEAT-08 to FEAT-10 back into it.
+- A4: the save format's version goes up once, in FEAT-08, and not again for
+  each feature: an older preview meets either the newer version or a feature it
+  does not know, and refuses both whole. Undo: raise it with each feature.
+- A5: an item may be built on another's branch before that lands, so FEAT-04
+  and FEAT-06 start earlier than §19 has them. Undo: hold them to §19's order.
+
+Wishes. PLAN-7.2 — promoted to FEAT-01 — its criterion line is now in every
+item of the phase. CORE-12.13 — promoted to CORE-22 — the line's shape.
+CORE-12.14 — promoted to CORE-22 — the head's controls; its picture half to
+CORE-23. CORE-04.14 — promoted to CORE-22 — Auto-position. CORE-13.4 — promoted
+to CORE-23 — pictures drawn everywhere. PUB-01.2 — promoted to CORE-11 — the
+version shown. CORE-04.16 — promoted to FEAT-10 — sampling inside an effect's
+window. CORE-02.1 — promoted to FEAT-04 — how long a crowd repeats. New:
+PLAN-10.1, what v3 lets an author do that no item holds. PLAN-6.1 (laps that
+vary) stays a wish by his own words. No guarded file needs a change.
+
+Codex (gpt-6-astra, read-only, 2026-12-24) checked commit 88eaacc in two runs.
+Its verdict there was CHANGES NEEDED: FEAT-04's first two stages could start as
+cut, FEAT-08 and CORE-11 could not. Each of its fourteen findings was checked
+against the code, held, and is mended in the items: FEAT-08's paths (autosave's
+own check, the panels that draw a section) and its contract (the picture's
+shape, less motion passed in, the followed route's whole timeline); CORE-11's
+paths, its version and its privacy words; FEAT-03's test file; CORE-23's
+background and its catalogue line; FEAT-07's first stage; the stages that wait
+for FEAT-08's third; the two pairs that share a file. On the version it asked
+for a mark built into the page and the publish paths to go with it; the item
+leaves the way to its builder, since the commit built in and compared with
+version.json's own needs no change to publishing. Its walk through v3's
+controls found ten things with no home. Four joined items (one line's own look,
+the reveal's six controls, an area's fill, a hidden crowd); five are wish
+PLAN-10.1; a casing and a glow at once is not taken up, since the owner's words
+in D161 ask for one edge that softens. The mended items have not been checked
+again. Standards: record-only; no digest rule applies.
+**Supersedes:** none
+**Items:** FEAT-08, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03, FEAT-06, FEAT-02, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
+**Deferred:** none
+
 ## 2026-12-24 — REFRESH-517 — The project takes pm-skills 5.1.8 by the refresh
 **Decision:** The project goes from pm-skills 5.1.4 to 5.1.8, build fbc7483, by
 the releases' refresh route, because the owner ordered every project upgraded
@@ -3104,32 +3217,4 @@ smaller than what it hides and is named for what it does; none takes a flag (the
 format is the author's choice, not a mode), and none replaces a copy elsewhere,
 so question 8 does not arise.
 **Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — GATE-07 — The full check takes six browser tests at once on the Mac
-**Decision:** The accessibility run and its planted faults take six browser
-tests at once on a person's machine, the 60 s limit, no retry and every test as
-before; GitHub, which sets `CI`, and the extended and sample runs keep one at a
-time; because the owner answered by card at 17:03 UTC on 17 Dec 2026, "Yes,
-change and land it (Recommended)".
-**Rationale:** The card named six at once on this Mac, the 60 s limit kept and
-GitHub at one until it is tried there. Three whole runs at six gave the
-one-at-a-time run's results, and v4's whole gate at six and 60 s took 1,044 s
-against 73 minutes at one (the item's Notes).
-`tests/architecture/a11y-workers.test.mjs` holds each case. Written with it, the
-record points Codex gpt-6-astra named when it approved CORE-12's close (#269,
-landed as `3413154`): v3's "None" line colour comes with CORE-19, on the owner's
-"Add it to CORE-19 (Recommended)", no longer with CORE-12's line panel, which
-supersedes D308's entry for that place alone, its wish CORE-13.8 reworded to
-match; CORE-12's Now and its line on stage 5a mended; CORE-19's question marked
-as the owner's; the checker's warnings that had no follow-up given wishes
-GATE-07.2 and GATE-07.3, and six on GitHub GATE-07.1. This entry makes 46 live
-decisions against the guide of 45; archiving waits for the owner's word. Digest
-rule applied: house conventions, 80 characters for Markdown and 120 for code;
-the test beside the architecture's others.
-**Assumption:** GATE-07.A1 — six whatever the machine's size, though only this
-Mac was tried — undo: `CI=1` in the environment gives one at a time, or change
-`AT_ONCE` in the configuration.
-**Supersedes:** 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg)
-comes later, with CORE-12, not in #203
 **Deferred:** none
