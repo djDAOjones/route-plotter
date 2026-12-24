@@ -29,7 +29,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 - [x] Stage 2: a frozen scene into frames, nothing on the page
 - [x] Stage 3: Export video on the page
 - [x] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
-- [ ] Stage 5: Save project, if the owner places it here
+- Stage 5: struck by the owner on 24 December 2026; CORE-07 built Save project
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
 
 Tick a stage in the commit that lands it on main.
@@ -38,12 +38,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 5, Save project, if the owner places it here; else stage 6, the
-close: one scripted run to export, held lines, records.
+Next step: stage 6, the close: one scripted run to export, held lines, records.
+Stage 5 is struck.
 
-Open question: Owner: is stage 5 struck, Save project being in the editor
-already (recommended: strike it)? And do CORE-08.A29 to A35 stand (recommended:
-accept all seven)?
+Open question: None.
 
 ## Context and sources
 
@@ -530,3 +528,7 @@ drawn and encoded at 1920 by 1080.
   none of the words, to `src/adapters/html/page.test.ts`.
   `exportSizeDuringExport.test.js`: to `exportJob.test.ts`, "1. DEF-53"; putting
   the display back after an export is not ported, as v4's never leaves it.
+- 2026-12-24 — The owner, by card, word for word: to stage 5, Save project,
+  "Strike it (Recommended)"; to CORE-08.A30, "Hide everywhere (Recommended)"; to
+  A31, "Accept as built (Recommended)"; to A29 and A32 to A35, "Accept all five
+  (Recommended)". The decision of that day holds the whole.

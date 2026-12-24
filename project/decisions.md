@@ -25,6 +25,44 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews CORE-08.A29 to A35 and CORE-07.A23 to A29
+**Decision:** CORE-08's stage 5, Save project, is struck, because CORE-07 built
+it and it is in the editor; CORE-08.A29 to A35 and CORE-07.A24 to A29 stand as
+built; and CORE-07.A23 is changed, so that "Add route" always shows, all as the
+owner answered.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, as that chat wrote them down (the lane's
+JOE-ANSWERS-2026-12-24-questions-walkthrough.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- By 20:51: to whether stage 5 is struck, "Strike it (Recommended)" (not chosen:
+  "Keep stage 5").
+- By 21:52: to CORE-08.A30, "Hide everywhere (Recommended)" (not chosen: "Hide
+  in exports only"); to A31, "Accept as built (Recommended)", the card saying
+  "The size never changes without you choosing it. The wish is closed as done."
+  (not chosen: "Set size from the image"; "Accept, but keep the wish"), so wish
+  CORE-20.2 stays retired; to A29, A32, A33, A34 and A35, "Accept all five
+  (Recommended)", the card saying "All five stay as built and are recorded as
+  reviewed by you, including the wider set of files in A34." (not chosen: "Step
+  through them").
+- By 21:51: to CORE-07.A25 and A27, "Accept both (Recommended)" (not chosen:
+  "Ask before deleting"; "Choose nothing after"); to A24, A26, A28 and A29,
+  "Accept all four (Recommended)", the card saying "All four stay as built and
+  are recorded as reviewed by you. Each has a written way to undo it." (not
+  chosen: "Step through them"); to A23, "Always show Add route (Recommended)",
+  the card saying "A small change in the next CORE-07 stage. The other add and
+  delete buttons stay inside "Scene", so the panel stays short." (not chosen:
+  "Accept as built"; "Always show all four").
+CORE-07's are recorded here because this lands before CORE-07's next stage, and
+the drive starts no new item while so many wait. A23 is the one change to an
+earlier entry, CORE-07's stage 5, and the rest of that entry stands; the change
+is wish CORE-08.26, for CORE-07's next stage. No code changes with this entry.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
+**Reviewed:** CORE-07.A23, CORE-07.A24, CORE-07.A25, CORE-07.A26, CORE-07.A27,
+CORE-07.A28, CORE-07.A29, CORE-08.A29, CORE-08.A30, CORE-08.A31, CORE-08.A32,
+CORE-08.A33, CORE-08.A34, CORE-08.A35
+**Deferred:** CORE-07, CORE-08
+
 ## 2026-12-24 — CORE-08 — Stage 4: the video's size and what is in it
 **Decision:** Video export gains "Video size" presets, a "Text labels" switch
 and, when an MP4 is refused for its size, a smaller MP4 or a WebM to press for;
@@ -143,7 +181,7 @@ Standards applied, each digest in `project/digests/` by its rule:
 
 **Assumption:** CORE-08.A29 — Text labels goes in now: the item's first
 criterion asks for "what to include", wish CORE-04.15 gave the switch to this
-item, and the lead's note of 17 December names it; the owner has not ruled on it
+item, and the lead's note of 17 December names it; he had not ruled on it then
 — undo: take the switch out; a label can still be Off stop by stop.
 **Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
 video and an HTML page, as Show image does — undo: in exports alone.
@@ -3365,25 +3403,4 @@ them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
 words to the caller. Each is tested, smaller than what it hides and named for
 what it does; none takes a flag, and none replaces a copy elsewhere.
 **Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
-**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
-faults take four browser tests at once, the 60 s limit, no retry and every test
-as before, because a whole run there at four passed in 20 minutes against about
-70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
-trial again, land if clean (Recommended)".
-**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
-the check `panelSeen` looked at a section while it was still opening, and now
-waits for the page's finite animations. The second, with that mend, passed 454
-of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
-six, the Mac's, was not. The extended and sample runs keep one. This entry
-replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
-`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
-house conventions, 80 characters for Markdown and 120 for code.
-**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
-tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
-`AT_ONCE` in `tests/a11y/playwright.config.ts`.
-**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
-once on the Mac
 **Deferred:** none
