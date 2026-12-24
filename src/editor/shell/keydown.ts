@@ -8,11 +8,11 @@
 // open drag, then the selection. On this page only the dialog exists: Carbon's `Modal` closes on Escape by its own
 // listener on `document` (on its Close button the kit's dialog takes the key first, D206) and focus goes back to its
 // opener (kit/Dialog.tsx). CORE-06 (brief 112): the selection's branch, last, is this listener's (`escapeClears`,
-// src/editor/canvas/dom.ts): Escape with something selected, and no drag open, no typed text and no dialog, clears the
-// selection, so the pen's next tap starts afresh. Brief 115 (ruling U): Escape has one path, the key table's entry,
+// src/editor/canvas/dom.ts): Escape with a point selected, and no drag open, no typed text and no dialog, lets go of
+// the points and keeps their route (CORE-07 stage 5), so the pen's next tap starts afresh on it. Brief 115 (ruling U): Escape has one path, the key table's entry,
 // through the dispatch (which keeps typed text and a dialog's Escape out first): this listener hands it
 // `cancelDrag() || escapeClears(…)`, so an open drag is cancelled (its places and selection put back, nothing to undo)
-// and otherwise the selection cleared; the key is taken only when one of them did something.
+// and otherwise the selected points let go; the key is taken only when one of them did something.
 //
 // Brief 123 (ruling AN): the Editing keys, Delete or Backspace, Cmd or Ctrl+D and Cmd or Ctrl+A, go through the
 // dispatch (which keeps typed text and a dialog's keys out first) to `editKey` (src/editor/canvas/dom.ts, point 7),

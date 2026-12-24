@@ -97,7 +97,7 @@ export const KEYS = Object.freeze([
   entry('undo', ['z'], 'Undo', 'General', ['command'], true),
   entry('redo', ['z'], 'Redo', 'General', ['command', 'shift'], true),
   entry('help', ['?'], 'Open help', 'General'),
-  entry('escape', ['Escape'], 'Cancel a point drag, or clear the selection', 'General'),
+  entry('escape', ['Escape'], 'Cancel a point drag, or let go of the selected points', 'General'),
   entry('deleteSelection', ['Delete', 'Backspace'], 'Delete the selected points', 'Editing'),
   entry('duplicate', ['d'], 'Duplicate the selected points', 'Editing', ['command']),
   entry('selectAll', ['a'], 'Select all points', 'Editing', ['command']),

@@ -58,7 +58,7 @@
 // by Tab, Enter, Space and Escape. The preview stays set aside from the contrast check, its count now what the probe
 // finds once the box is no image: the canvas alone.
 // CORE-06, chat E1c (2026-11-25, brief 112): the canvas takes the pointer; the pen's tap places a point on the up and
-// joins it from the selected one, and Escape clears the selection. pointer-cancellation reads the preview while a press
+// joins it from the selected one, and Escape lets go of the selected points. pointer-cancellation reads the preview while a press
 // is held, after a press moved off and after a whole press (2.5.2).
 
 // GATE-04 (D317): the run's port, 4173 unless ACCESSIBILITY_PORT names another, so two runs can pass side by side on
@@ -9514,7 +9514,7 @@ const PROJECT = {
     {
       // 2.5.2 (CORE-06, brief 122, ruling AJ): a group's drag, reached on the page by Cmd+click (Ctrl+click elsewhere,
       // ruling AH's toggle), is done on the up, aborted by Escape before it, and undone in one step. In pen-drawn's set-up,
-      // skipped to the route's end, Escape clears the selection (a plain tap on a point with the pen on another would
+      // skipped to the route's end, Escape lets go of the points (a plain tap on a point with the pen on another would
       // join them, so the points are picked with the command key only). The mouse is off the preview at every reading
       // where it can be (a resting mouse draws the hover, HANDOVER-121).
       // (1) The selection's ring, read where only it draws: round each tap, the pixels drawn (alpha over 60) and not the
@@ -9609,7 +9609,7 @@ const PROJECT = {
       // 2.1.1 (CORE-06, brief 123 ruling AR, built by brief 124): the three Editing keys (Delete, Cmd+D and Cmd+A; Ctrl
       // elsewhere) do their edits from the keyboard alone. In pen-drawn (two points joined by a line; the mouse rests at
       // the banner's corner, off the preview, since the setup's last press), Tab reaches the preview box (at most eight
-      // presses), End skips the route to its end there and Escape clears the selection: no ring at either tap. Every key
+      // presses), End skips the route to its end there and Escape lets go of the points: no ring at either tap. Every key
       // after that is pressed with focus on the box, and it is still there at the end.
       // (1) Cmd+A: both taps ringed (ringsAt, group-drag's reading: over 50 ringed, under 10 not; probed, PROBE-124: 147
       // and 146 after, 0 before).
@@ -9887,7 +9887,8 @@ const PROJECT = {
       // pixels (nudge-keys' RINGED), and Route 1's markers are still drawn at both its places; one Undo takes the ring
       // back. (3) Cmd/Ctrl+D copies it: Route 2 has two points, the copy the selection. (4) Cmd/Ctrl+A picks both, and
       // Delete leaves Route 2 with none; one Undo gives both back. Route 1 reads two points throughout. (5) Escape
-      // leaves no route chosen, and Cmd/Ctrl+A then picks the first route's points, as before.
+      // lets go of the points and keeps Route 2 (CORE-07 stage 5, the owner's answer of 2026-12-24), so Cmd/Ctrl+A picks
+      // Route 2's again; the project opened afresh, with no route chosen, it picks the first route's, as before.
       name: 'edit-keys-on-the-chosen-route',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -9932,18 +9933,25 @@ const PROJECT = {
         await lists('Delete', [one, 'Route 2 (0 points) [selected]'], []);
         await press(UNDO);
         await lists('one Undo after Delete', [one, 'Route 2 (2 points) [selected]'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
-        // (5) No route chosen.
+        // (5) Escape, which keeps the route; then no route chosen.
         await press('Escape');
-        await lists('Escape', [one, 'Route 2 (2 points)'], []);
+        await lists('Escape', [one, 'Route 2 (2 points) [selected]'], ['Stop 1', 'Stop 2']);
         await press(`${COMMAND}+a`);
-        await lists('Select all with no route chosen', [`${one} [selected]`, 'Route 2 (2 points)'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        await lists('Select all after Escape', [one, 'Route 2 (2 points) [selected]'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        if (!(await focusOn(page, PREVIEW))) wrong.push('focus was not on the preview box after Escape and Select all');
+        await open('shell');
+        if (!(await openTwoRoutes(page))) wrong.push('the project was not opened afresh');
+        for (let n = 0; !(await focusOn(page, PREVIEW)) && n < 12; n += 1) await page.keyboard.press('Tab');
+        await lists('the project opened afresh', TWO_ROUTES, []);
+        await press(`${COMMAND}+a`);
+        await lists('Select all with no route chosen', [`${one} [selected]`, 'Route 2 (1 point)'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
         if (!(await focusOn(page, PREVIEW))) wrong.push('focus was not on the preview box at the end');
         record('2.1.1', !wrong.length, wrong.join('; ') || `with Route 2 chosen by Enter on its row and focus moved to `
           + `the preview box by Tab (${tabs} presses), keys alone: Select all picks Route 2's stop and none of Route 1's; `
           + `Shift+ArrowDown five times moves it 10% of the picture down, Route 1's markers staying, and one Undo takes `
           + `it back; Duplicate gives Route 2 a second point; Select all and Delete leave it none and one Undo gives `
-          + `both back; Route 1 has its two points throughout; after Escape, with no route chosen, Select all picks `
-          + `Route 1's; focus stays on the box`);
+          + `both back; Route 1 has its two points throughout; after Escape Route 2 stays chosen and Select all picks `
+          + `its two again; opened afresh, with no route chosen, it picks Route 1's; focus stays on the box`);
       },
     },
     {
@@ -10808,7 +10816,7 @@ const PROJECT = {
       // line 20: the canvas alone cannot see an empty step): before (2), one Undo and one Redo, the canvas read after
       // each; after each cancel the same Undo and Redo must read the same two canvases, so one Undo takes back the step
       // before "Move" (a step the cancel left would be undone first, and the Undo would draw the canvas unchanged).
-      // (3) The group: Escape clears the selection, a command-click on each point selects both (as group-drag does,
+      // (3) The group: Escape lets go of the points, a command-click on each point selects both (as group-drag does,
       // before the right-click); a right-click on the second, "Move" clicked: the group's prompt; a click at DRAG_TO:
       // both markers read at their places moved by the same offset (the second at DRAG_TO), neither at its tap, and "2
       // points moved" among the status's changes.
@@ -11694,8 +11702,8 @@ const PROJECT = {
         await press(rows.nth(0));
         if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row, before the drag of Route 2, read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
         // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection. The
-        // drag takes no Escape of its own (round 5, finding 5): the shell's clears the selection, and the drag stays
-        // held until the release outside the list abandons it.
+        // drag takes no Escape of its own (round 5, finding 5): the shell's leaves Route 1 chosen (CORE-07 stage 5), and
+        // the drag stays held until the release outside the list abandons it.
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the project opened');
         const route1 = await rows.nth(0).boundingBox();
         await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
@@ -11705,7 +11713,7 @@ const PROJECT = {
         const escapedSaid = await comesToWords(page, NOT_MOVED);
         await page.waitForTimeout(400);
         const escaped = await routeRows(page);
-        if (!same(escaped, TWO_ROUTES) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(TWO_ROUTES)} and "${NOT_MOVED}"`);
+        if (!same(escaped, chosen(TWO_ROUTES, 0)) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and "${NOT_MOVED}"`);
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the abandoned drag');
         await press(rows.nth(0));
         if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
@@ -11957,9 +11965,11 @@ const PROJECT = {
     },
     {
       // 2.4.3 (CORE-12 stage 1, round 9, finding 1): a Move button turned off under focus. In the shell, the journeys'
-      // project with a second route opened (TWO_ROUTES); Route 2 chosen by Space on its row; Tab meets "Move route up";
-      // Escape there clears the selection (the shell's), which turns the button off. Focus goes to a route's row within
-      // two seconds, never to the page. A planted fault (the lists' keeper blind to a button turned off) turns it red.
+      // project with a second route opened (TWO_ROUTES). (1) Route 1 chosen by Space on its row and moved down by Alt+Down;
+      // Tab meets "Move route up"; Escape there keeps the route, the button and its focus (CORE-07 stage 5); one Undo puts
+      // the route back at the top, which turns the button off. Focus goes to a route's row within two seconds, never to
+      // the page. (2) Route 1's Stop 2 chosen by Space; Tab meets "Move point up"; Escape there lets go of the point,
+      // which turns that button off, and focus goes to a stop's row the same way. A planted fault (the lists' keeper blind to a button turned off) turns it red.
       name: 'move-button-escape-focus',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -11968,19 +11978,34 @@ const PROJECT = {
         const rows = page.locator(ROUTE_OPTION);
         await open('shell');
         if (!(await openTwoRoutes(page))) { record('2.4.3', false, 'the journeys\' project with a second route was not opened'); return; }
-        await rows.nth(1).focus();
-        await page.keyboard.press('Space');
-        await page.keyboard.press('Tab');
-        if (!(await focusOn(page, MOVE_UP))) wrong.push('Tab from Route 2\'s row, chosen, did not meet "Move route up"');
+        // `key` on `button`, named `name`: the button turned off, and focus on one of `row`s.
+        const turnedOff = async (key, how, button, name, row) => {
+          await page.keyboard.press(key);
+          const back = await page.waitForFunction((r) => !!document.activeElement?.matches(r), row, { timeout: 2000 }).then(() => true, () => false);
+          const off = await page.locator(button).isDisabled();
+          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
+          if (!off) wrong.push(`${how} on "${name}" did not turn the button off`);
+          if (!back) wrong.push(`${how} on "${name}" left focus on ${JSON.stringify(at)}, not a row of its list`);
+        };
+        // (1) A route's button, by Undo.
+        await rows.nth(0).focus();
+        for (const key of ['Space', 'Alt+ArrowDown', 'Tab']) { await page.keyboard.press(key); await twoFrames(page); }
+        if (!(await focusOn(page, MOVE_UP))) wrong.push('Tab from the row of Route 1, chosen and moved down, did not meet "Move route up"');
         else {
           await page.keyboard.press('Escape');
-          const off = await page.locator(MOVE_UP).isDisabled();
-          const back = await page.waitForFunction((r) => !!document.activeElement?.matches(r), ROUTE_OPTION, { timeout: 2000 }).then(() => true, () => false);
-          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
-          if (!off) wrong.push('Escape on "Move route up", Route 2 chosen, did not turn the button off');
-          if (!back) wrong.push(`Escape on "Move route up" turned it off and left focus on ${JSON.stringify(at)}, not a route's row`);
+          await twoFrames(page);
+          if ((await page.locator(MOVE_UP).isDisabled()) || !(await focusOn(page, MOVE_UP))) wrong.push('Escape on "Move route up" turned it off or took its focus: the route was not kept');
+          await turnedOff(UNDO, 'Undo', MOVE_UP, 'Move route up', ROUTE_OPTION);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Escape on "Move route up", Route 2 chosen, clears the selection and turns the button off; focus goes to a route\'s row, never the page');
+        // (2) A point's, by Escape.
+        await rows.nth(0).focus();
+        await page.keyboard.press('Space');
+        await twoFrames(page);
+        await page.locator(POINT_OPTION).nth(1).focus();
+        for (const key of ['Space', 'Tab']) { await page.keyboard.press(key); await twoFrames(page); }
+        if (!(await focusOn(page, MOVE_POINT_UP))) wrong.push('Tab from Stop 2\'s row, chosen, did not meet "Move point up"');
+        else await turnedOff('Escape', 'Escape', MOVE_POINT_UP, 'Move point up', POINT_OPTION);
+        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Escape on "Move route up" keeps the route, the button and its focus; one Undo there turns it off, and focus goes to a route\'s row; Escape on "Move point up" lets go of the point and turns it off, and focus goes to a stop\'s row; never the page');
       },
     },
     {
@@ -15484,12 +15509,17 @@ const PROJECT = {
               + `${JSON.stringify(await said(page))}, not as before and "${want}"`);
           await quiet(page);
         }
-        // (5) The cold review of stage 6, finding 1: a press held on Stop 2's row, then Escape, which clears the
-        // selection and takes the rows away under it, and the release; with Route 1 and Stop 2 chosen again (Stop 2
+        // (5) The cold review of stage 6, finding 1: a press held on Stop 2's row, then Route 2 (added here, with
+        // no points) chosen by Space on its row, which takes the rows away under it (Escape did, until CORE-07 stage 5
+        // had it keep the route), and the release; with Route 1 and Stop 2 chosen again (Stop 2
         // by Space, so no press of its own gives the old one up), both buttons are on: the press went with its row.
+        await listsAdd(page, 'Add route').click();
+        await quiet(page);
+        await page.locator(ROUTE_OPTION).first().click();
         const row2 = await at(rows.nth(1));
         await pointer.down(row2.x, row2.y);
-        await page.keyboard.press('Escape');
+        await page.locator(ROUTE_OPTION).nth(1).focus();
+        await page.keyboard.press(' ');
         const gone = await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, POINT_OPTION,
           { timeout: 3000 }).then(() => true, () => false);
         await pointer.up();
@@ -15498,7 +15528,7 @@ const PROJECT = {
         await page.keyboard.press(' ');
         const back = await pointButtons(page), both = { up: { off: false, why: '' }, down: { off: false, why: '' } };
         if (!gone || !same(back, both))
-          cancel.push(`a press on Stop 2's row ${gone ? '' : 'not '}taken away by Escape, then Route 1 and Stop 2 `
+          cancel.push(`a press on Stop 2's row ${gone ? '' : 'not '}taken away by Route 2 chosen, then Route 1 and Stop 2 `
             + `chosen again, left the buttons reading ${JSON.stringify(back)}, not both on`);
         await quiet(page);
         record('2.5.7', !wrong.length, wrong.join('; ') || 'the points list\'s drag has a single-pointer way with the '
@@ -15509,7 +15539,7 @@ const PROJECT = {
           ? `not reached cleanly: ${wrong[0]}`
           : '"Move point down" does nothing on the down-event or on a press moved off before release, and moves the '
           + `point on the up-event; Stop 2's row dropped off its run says "${offRun}" and dropped outside the list `
-          + `says "${outside}", each changing nothing; a press whose row Escape took away is given up with it, the `
+          + `says "${outside}", each changing nothing; a press whose row another route chosen took away is given up with it, the `
           + 'buttons on again once the point is chosen again'));
       },
     },
