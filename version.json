@@ -1,16 +1,19 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.67",
-  "preview": 67,
-  "source": "d3496716febe8f14f8ab920e2070c482a55351e8",
-  "published": "2026-12-24T02:35:58Z",
+  "version": "4.0.0-preview.68",
+  "preview": 68,
+  "source": "c510cea172b71384d5f792512a64f51c071169ec",
+  "published": "2026-12-24T20:52:42Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "REFRESH-517 — the project runs pm-skills 5.1.8, canon's build fbc7483, from 5.1.4: the stamp, seven tools and four verbs replaced and canon's model policy added; a close records its run of the gate and the landing reads that record again before it publishes; the accessibility pack's four tools kept by decision; no settings file changed (2026-12-24)",
-    "RECALL — 7/8 (2026-12-24) — scores: 2,2,2,1 — local"
+    "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "1. Once this is published, open https://djdaojones.github.io/route-plotter/version.json and find \"whatToTry\", near the end. It lists these two steps, where preview 66 had one line that began \"Open\" and named no step.",
-    "2. After the next change to the app is published, open the same address again. \"preview\" is a higher number, and \"whatToTry\" has that change's own steps, or says that there is nothing new to try."
+    "1. Open \"Scene\" in the outline and press \"Add route\". A new route appears, chosen.",
+    "2. Press \"Add point\" three times. Each new stop appears on the picture, chosen.",
+    "3. Type 25 in \"Horizontal position (%)\" and press Enter. The chosen stop moves. Undo puts it back.",
+    "4. On a stop's row, press Alt+Up. It moves up one.",
+    "5. With Route 2 chosen, press Escape, then click an empty place on the picture. The new point is on Route 2, not Route 1.",
+    "6. Press \"Delete route\". The route goes and its neighbour is chosen. Undo brings it back."
   ]
 }
