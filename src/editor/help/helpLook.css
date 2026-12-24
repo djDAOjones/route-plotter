@@ -1,0 +1,19 @@
+/* CORE-11 stage 2: Help's sections of text, on Carbon's tokens. A heading looks as the panels' do (panelLook.css). */
+.help-section { margin-block-start: 2rem; }
+.help-section h3 {
+  font-size: var(--cds-heading-compact-01-font-size, 0.875rem);
+  font-weight: 600;
+  margin-block-end: 1rem;
+}
+/* 1.4.8: at most 80 characters a line, lines a line and a half apart and paragraphs one and a half times that. The
+   width is the recovery offer's, measured there in six typefaces (offerLook.css). Carbon keeps a dialog's paragraphs
+   clear of its right edge by a fifth of its width, which with text at 200% leaves a narrow window too little. */
+.help-section p { max-inline-size: 45ch; padding-inline-end: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.help-section p:has(+ p) { margin-block-end: 1.5lh; }
+/* 2.5.5: a full target, on a line of its own, underlined so that it is seen to be a link. Its words wrap in a narrow
+   window. */
+.help-link.cds--link {
+  display: flex; align-items: center; inline-size: fit-content; min-block-size: 2.75rem; text-decoration: underline;
+}
+/* 2.4.12: a link brought into view by focus keeps 8 px between it and the edge of Help's scrolled content. */
+.help-section :is(a, button) { scroll-margin-block: 0.5rem; }

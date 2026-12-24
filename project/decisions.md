@@ -25,6 +25,49 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — CORE-11 — Stage 2: About and the privacy notice, in Help
+**Decision:** Help ends with two sections of text, About and Privacy, readable
+with no project open: the open page's version, the licence and two links to
+GitHub, each opening a new tab and saying so; and what a saved project, a shared
+HTML page and this browser hold, with nothing uploaded.
+**Rationale:** The words (`src/editor/help/words.ts`) are each a fact of the
+code named beside them. Two of v3's are not carried: that nothing is kept in the
+browser, false since autosave; and that a project holds its pictures' names. The
+criterion says v4's holds none; the notice says less, that Route Plotter does
+not add them, since a picture's own details can hold a name. What a shared page
+holds is Export HTML's own sentence, imported, so one promise is written once.
+The version is asked for as the page opens, not as Help does: a version
+published in between is not this page's. No answer, or another build's, leaves
+the build named, with why and what to do.
+The sentence on a saved project is true of this version: once crowds are saved
+it needs their word, and FEAT-04's paths do not hold it (CORE-11.2).
+What proves the notice: a saved project, `src/adapters/io/save.test.ts`, by the
+tests `words.ts` names; the browser's copy, `src/editor/recovery/` and
+`src/adapters/storage/`'s own tests, one session a tab, gone by Discard alone;
+nothing uploaded, the journey below. That a browser may remove what a page keeps
+is a fact of browsers: no test here holds it.
+Proved: unit tests of the words, the version held and the drawing; the journey
+`help-about-and-privacy`, by the keyboard, answers `version.json` with this
+build's record and another's, opens both links, and hears every request while a
+project is opened, exported as HTML and saved: each only reads a file of the
+page's own site. Not proved: a published page's own number, seen once it is out.
+A video's export is not in that journey. Help open has no scanned state of its
+own: the pack reads the shortcut tables' spoken key names, one pixel wide by
+design, as cut; the journey holds the new text's contrast, targets, lines and
+focus.
+Standards: wcag-2.2-aaa (1.4.6, 1.4.8, 2.5.5, 3.2.5); carbon, its Link and type
+tokens; nielsen, errors say what next; house-conventions, one source for a fact.
+**Assumption:** CORE-11.A3 — the notice adds that a copy of the work is kept
+in this browser, a thing v3 never did, and each way it can go: discarded,
+cleared, written over by another project in the same tab, or removed by the
+browser — undo: its last paragraph.
+**Assumption:** CORE-11.A4 — the parts' licences are linked on GitHub, since
+the site does not ship their notices (CORE-11.1) — undo: ship and link them.
+**Assumption:** CORE-11.A5 — `version.json` is read once, at each opening of
+the page, with no wait shown — undo: read it as Help opens.
+**Supersedes:** none
+**Deferred:** CORE-11
+
 ## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
 **Decision:** The editor gains, with nothing on the page yet, a diagnostics
 report that can hold ten listed technical facts, the time it was made and the
