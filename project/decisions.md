@@ -88,6 +88,124 @@ app-opinion, the core and adapters free of React.
 **Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
 **Deferred:** none
 
+## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
+**Decision:** From the outline a person adds and deletes routes and points,
+moves both in their order and types a point's place, by keyboard or pointer; and
+Escape lets go of the chosen points but keeps their route, because the owner
+answered "Keep the route".
+**Rationale:** The owner sent Escape to this stage's design (22 Dec 2026, "In
+stage 5's design (Recommended)"). Asked on 24 Dec 2026 "What should Escape do to
+the chosen route?", he answered, word for word, "Keep the route". Before, the
+next click, or Select all then Delete, worked on Route 1 even while Route 2 was
+being drawn. Now Escape, and Cmd or Ctrl+click on the only chosen point, leave
+the route chosen (`editKeys.ts`, `pen.ts`). The cost, told to him: no key gets
+back to "no route chosen", so the grey dots on a chosen route's bends stay on
+the picture during Play, never in an export; wish CORE-07.39.
+Under the tree, while "Scene" is open or there are no routes, stand a line that
+says what is chosen, four buttons ("Add route", "Add point", "Delete point",
+"Delete route") and, with one point chosen, "Horizontal position (%)" and
+"Vertical position (%)" (`OutlineEdit.tsx`; what they decide is `editNow.ts` and
+`placeSetting.ts`, proved without the page). The buttons act on the store's one
+selection, never on the row that last had focus, so Delete on a row still does
+nothing (CORE-07.A20). On a row Alt with Up or Down moves the route or the
+point, in the lists' own words. Each is one undo step.
+Wish CORE-07.6's two smaller points are settled too: where points of two routes
+lie equally near a click the chosen route's is taken (`hit.ts`), and Select all
+names the route where there are several (`words.ts`).
+Escape's change uncovered a fault, mended here: on "Move point up" it now only
+turns the button off, and the browser takes focus from such a button a frame
+later, when the lists' keeper had already looked, so focus was left on the page
+(2.4.3). The keeper now looks in the frame, and in the one after (`Lists.tsx`).
+Proof on the page, in `tests/a11y/project.mjs`: the state
+`outline-place-refused`; the journeys `outline-edit-by-keys` (2.1.1, one Undo
+for each edit among it, and 2.4.3), `outline-moves-heard` (4.1.3) and
+`outline-edit-by-pointer` (2.5.2); the outline's rows in `list-keys-compose`
+(wish CORE-07.29) and the arrows across row 200 in the state
+`outline-long-route` (wish CORE-07.30). Four journeys that used Escape to choose
+no route reach it another way, each assertion kept:
+`edit-keys-on-the-chosen-route`, `move-button-escape-focus`,
+`route-order-by-pointer-2-of-2-given-up-and-owed-clicks` and
+`point-order-by-pointer`. No fault was planted to see the new journeys red.
+Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
+`sceneOutlineApp.test.js`, by line), on v4's controls: where a new point goes
+follows what is chosen (308), in `editNow.test.ts`; a refused number changes
+nothing and is said (App 161), a place off the picture is taken as far as a
+project can store one and refused past it (596; App 253, 333), and two decimals
+are shown while the exact value stands (App 1245, 1255), in
+`placeSetting.test.ts`; deleting what is not chosen keeps the choice (App 759),
+in `command.test.ts`. The rest wait for stage 6 or v4's crowds.
+The held input UI-06, weighed: J-06, an empty state names the keyboard's way, is
+met by the line and "Add route" shown with no routes; C-2, a refused field keeps
+its red mark, is met by the kit's own field; the rest are v3's stylesheet and
+its crowd fields, not on v4's page.
+The abstraction plan's §16.1, for `stepPoint` (`lists/stepPoint.ts`, moved out
+of `Lists.tsx`): one concept, a point moved along its run and what happened
+said; one reason to change, those words; its contract is a store, an announcer,
+a point and a number of places in, its new row out; the caller need know nothing
+of runs or refusals; it couples the outline to the lists' words, which is the
+point; it is tested without the page; its two consumers are the lists and the
+outline; two copies would let the words drift; it is smaller than what it holds;
+it takes no flag; it is named for what an author does. `addPointAfter`
+(`canvas/commands.ts`) has one consumer and stands on cohesion with the canvas's
+other commands. `placeSetting` repeats the small fitting `shell/settings.ts`
+keeps private, as that file was another writer's; duplication is the safer here.
+Paths beyond criterion 4's `src/editor/outline/**`, named as widened (wish
+CORE-07.16): `src/editor/App.tsx` (one line, the announcer, lent by the
+orchestrator); in `src/editor/canvas/`, `commands.ts`, `dom.ts`, `editKeys.ts`,
+`hit.ts`, `pen.ts`, `words.ts`; in `src/editor/lists/`, `Lists.tsx`,
+`stepPoint.ts`, `listLogic.ts`, `rowPress.ts`; in `src/editor/shell/`,
+`keys.ts`, `dispatch.ts`, `keydown.ts`; `src/editor/store/command.ts`; their
+tests; `tests/a11y/project.mjs` and `project/a11y/coverage.json`; and
+`project/decisions-2026-12.md` and `project/archive-index.md`, as
+`tools/archive.mjs` moved the log's oldest entry there, which the owner asked
+for at each landing (21 Dec 2026, CORE-20).
+An Opus review of c381e58 (24 Dec 2026) gave nine findings, each true at source
+and each mended: a step in `point-order-by-pointer` that pressed a button no
+longer drawn; a refused place's words at 5.0:1, now 7.8:1; the outline's words
+heard by no test, so its announcer is now required and `outline-moves-heard`
+hears it; Undo proved for the moves and deletes alone, now for each add and a
+typed place; "Add point" landing on earlier stops from the eleventh press, now
+the nearest free place; a walk of the route at each choice, now kept; five
+sentences that still said Escape clears the selection; long lines; and two paths
+unnamed here. The first two were also all that CI's run on c381e58 found
+(51643211818: 675 browser tests passed, 3 failed, the words measured at 5.00:1).
+Its two doubts are met too: `scroll-margin-block` for a control met at the
+window's foot, and more space over the editing's first line. A second look at
+the mends gave four more, true and mended: two journeys claimed criteria the
+catalogue does not let a keyboard journey claim, so the browser run would not
+have started; "Add point" after a point far off the picture stacked stops; two
+places still said Escape clears the selection; and A26 said "free" too broadly.
+The lines over 120 characters this stage did not write are left as they were.
+No earlier decision ruled what Escape does to the route, so none is superseded;
+two of CORE-12's entries (7 Dec 2026) mention it clearing the selection.
+Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.2, 2.5.7, 3.3.1, 4.1.3; 44 px
+targets; 7:1 text); Nielsen 1 (the line), 3 (Undo for each) and 9 (a refusal
+gives the range), and 5 by Undo in place of a question; house conventions, 80
+characters for Markdown and 120 for code; JSDoc on each export; Carbon's Button
+and number field on its tokens.
+Not confirmed: a real screen reader, touch, Safari and Firefox (A11Y-03).
+**Assumption:** CORE-07.A23 — the editing shows only while "Scene" is open, or
+with no routes — undo: one condition in `Outline.tsx`
+**Assumption:** CORE-07.A24 — the two adds keep focus on their button, and the
+new row becomes the tree's tab stop; the two deletes give focus to the next row,
+else the one before, else the parent — undo: `showAdded` and `gone`,
+`Outline.tsx`
+**Assumption:** CORE-07.A25 — the deletes ask nothing first, as Delete on the
+picture asks nothing; Undo restores — undo: ask in a dialog
+**Assumption:** CORE-07.A26 — "Add point" goes halfway along the line the lead
+walks first from the chosen point; with no line onward, 5% right and down of it,
+or the nearest place on the picture free of its own route's points; in an empty
+route, the middle of the picture — undo: `addPointAfter`, `canvas/commands.ts`
+**Assumption:** CORE-07.A27 — "Delete route" on the chosen route chooses the
+next, else the one before — undo: `removeRoute`, `store/command.ts`
+**Assumption:** CORE-07.A28 — a click equally near points of two routes takes
+the chosen route's — undo: the tie in `hitTest`, `canvas/hit.ts`
+**Assumption:** CORE-07.A29 — the outline has no Move buttons, which the lists
+have; a route already first or last does not move and nothing is said, as in the
+route list — undo: add them; announce it in `move`, `Outline.tsx`
+**Supersedes:** none
+**Deferred:** CORE-07
+
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
 builder's own folder; one new item, FEAT-08, makes the place added features are
@@ -3186,38 +3304,4 @@ tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
 `AT_ONCE` in `tests/a11y/playwright.config.ts`.
 **Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
 once on the Mac
-**Deferred:** none
-
-## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
-**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
-stops and bends, nothing on the page) is built now on a local branch and lands
-once CORE-12 closes, because the owner chose "Start both (Recommended)" for
-CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
-`src/editor/outline/` with no file of another lane.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 needs `travelOrder` from CORE-12's stage 6
-(`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The
-stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the
-code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1,
-the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's
-id and its own, never its kind, label or place, so a stop made a bend, a rename
-or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
-hands focus to the nearest row shown above it, and a key the project no longer
-holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
-route is chosen, as in the route list.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
-stable name; it changes for one reason, what may be in an id; its contract is
-its doc comment's two lines; a caller joins and escapes nothing; it is used by
-every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
-(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
-stands among them; one reason, what the outline lists; a caller hands in the
-project, the selection and the open keys and reads no model. Their one consumer
-is stage 4's page: they stand on cohesion, kept apart from the page so Node
-proves them, as the header says. Both are tested without the page, are smaller
-than what they hide, take no flag and are named for the outline; the names and
-the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
-shared and not copied.
-**Supersedes:** none
 **Deferred:** none

@@ -58,8 +58,8 @@
 // by Tab, Enter, Space and Escape. The preview stays set aside from the contrast check, its count now what the probe
 // finds once the box is no image: the canvas alone.
 // CORE-06, chat E1c (2026-11-25, brief 112): the canvas takes the pointer; the pen's tap places a point on the up and
-// joins it from the selected one, and Escape clears the selection. pointer-cancellation reads the preview while a press
-// is held, after a press moved off and after a whole press (2.5.2).
+// joins it from the selected one, and Escape lets go of the selected points. pointer-cancellation reads the preview
+// while a press is held, after a press moved off and after a whole press (2.5.2).
 
 // GATE-04 (D317): the run's port, 4173 unless ACCESSIBILITY_PORT names another, so two runs can pass side by side on
 // one machine. Not an A11Y_ name: tools/a11y-run.mjs's childEnv drops those, and the run's workers read this file too.
@@ -3754,7 +3754,19 @@ const OUTLINE_MORE = '.rp-outline-more';
 const EARLIER_ROWS = `${OUTLINE_MORE} button:text-is("Show earlier rows")`;
 const LATER_ROWS = `${OUTLINE_MORE} button:text-is("Show later rows")`;
 const OUTLINE_WORDS = 'Click a route or a point, or press Space or Enter on it, to choose it; do so again on a route '
-  + 'to close it. The arrow on a row opens and closes it, as the Right and Left arrow keys do.';
+  + 'to close it. The arrow on a row opens and closes it, as the Right and Left arrow keys do. Alt with the Up or Down '
+  + 'arrow key moves the route or the point.';
+// CORE-07 stage 5: what stands under the tree while "Scene" is open: the line that says what is chosen, the four
+// buttons that act on it, and a chosen point's two place fields; and the words of a place refused.
+const OUTLINE_NOW = '#outline-edit-now';
+const OUTLINE_BUTTONS = ['add-route', 'add-point', 'delete-point', 'delete-route'].map((id) => `outline-${id}`);
+const [OUTLINE_ADD_ROUTE, OUTLINE_ADD_POINT, OUTLINE_DELETE_POINT, OUTLINE_DELETE_ROUTE] =
+  OUTLINE_BUTTONS.map((id) => `#${id}`);
+const OUTLINE_PLACE = ['outline-place-x', 'outline-place-y'];
+const PLACE_REFUSED = 'Enter a number from −1,000 to 1,100. 0 to 100 is on the picture.';
+// The lists' own "Add route" and "Add point", in the Points region, apart from the outline's of the same names.
+const listsAdd = (page, name) =>
+  page.locator('section[aria-labelledby="points-heading"]').getByRole('button', { name, exact: true });
 // The rows the tree draws, as they are exposed: each its level, its name up to a label, then "open" or "closed" where
 // it says which, "chosen" where it says so, and "focused" where focus is.
 const outlineReads = (page) => page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) => [
@@ -3918,12 +3930,33 @@ const outlineOpened = async ({ page }) => {
   if (off) throw new Error(off);
   await outlineRests(page);
 };
+// That state with 2000 entered as the chosen stop's horizontal position, which is refused.
+const outlineRefused = async ({ page }) => {
+  await outlineOpened({ page });
+  await typeOver(page, OUTLINE_PLACE[0], '2000');
+  await page.keyboard.press('Enter');
+  const read = await fieldReads(page, OUTLINE_PLACE[0]);
+  if (!read?.invalid || read.error !== PLACE_REFUSED) throw new Error(`2000 entered read ${JSON.stringify(read)}`);
+  await outlineRests(page);
+};
 const outlineTree = (rows, more = []) => [
   '- region "Outline":', '  - heading "Outline" [level=2]', '  - tree "Outline":',
   ...rows.map((r) => `    - treeitem ${r}`), ...more].join('\n');
 const OUTLINE_STOP_1 = '"Stop 1 (25% across, 50% down, pause 1.5 seconds)" [level=3]';
 const OUTLINE_STOP_2 = `"Stop 2, ${OUTLINE_LONG} (75% across, 50% down, pause 1.5 seconds)" [level=3]`;
 const OUTLINE_HELPED = [`  - paragraph: ${OUTLINE_WORDS}`];
+// The help and, under it, the editing: its line `now`, its buttons (`off`, the names of those off) and, with one point
+// chosen, its place (`place`, the two numbers; `refused`, the words under the first, which its next label follows).
+const outlineEditing = (now, off = [], place = null, refused = '') => [...OUTLINE_HELPED, `  - paragraph: ${now}`,
+  ...['Add route', 'Add point', 'Delete point', 'Delete route']
+    .map((name) => `  - button "${name}"${off.includes(name) ? ' [disabled]' : ''}`),
+  ...(place === null ? [] : ['  - text: Horizontal position (%)',
+    `  - textbox "Horizontal position (%)": "${place[0]}"`, '  - alert',
+    `  - text: ${refused === '' ? '' : `${refused} `}Vertical position (%)`,
+    `  - textbox "Vertical position (%)": "${place[1]}"`, '  - alert'])];
+const CHOSEN_STOP_2 = 'Stop 2 of Route 1 is chosen. Add point puts a stop after it.';
+const chosenRoute = (route, last) =>
+  `Route ${route} is chosen. Add point puts a stop after Stop ${last}. Choose a point to delete it.`;
 // The second state: Route 1 made OUTLINE_STOPS stops long, so the tree holds more rows than it draws, 200 at a time.
 // "Scene" and Route 1 opened by keys, "Show later rows" pressed, which brings rows 201 to 400 with focus on the first,
 // Stop 199, and Enter there chooses it: both buttons are on, and rows not drawn stand each way.
@@ -3978,6 +4011,17 @@ const outlinePaged = async (page) => {
       if ((await page.locator(each).isDisabled()) !== (each === off))
         throw new Error(`${each} is ${each === off ? 'on' : 'off'}`);
     }
+  }
+  // Down from the last row drawn draws the next run, and Up from its first the one before (wish CORE-07.30).
+  for (const [key, name, count] of [['ArrowDown', 'Stop 199', 200], ['ArrowUp', 'Stop 198', 200]]) {
+    await page.locator(`${OUTLINE_ROW}[tabindex="0"]`).focus();
+    await page.keyboard.press(key);
+    await twoFrames(page);
+    const rows = await outlineReads(page), seen = await focusedRowSeen(page);
+    const at = rows.find((r) => r.endsWith('focused'));
+    if (rows.length !== count || !at?.startsWith(`3 ${name}`))
+      throw new Error(`${key} across row 200: ${rows.length} rows, focus on ${at}, not ${name}`);
+    if (seen) throw new Error(seen);
   }
   return true;
 };
@@ -5329,7 +5373,8 @@ const PROJECT = {
       cuesRoot: OUTLINE,
       snapshotRoot: OUTLINE,
       snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2] [selected]',
-        OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'], OUTLINE_HELPED),
+        OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'],
+      outlineEditing(CHOSEN_STOP_2, [], [75, 50])),
       dialogs: [],
       interactions: [
         {
@@ -5340,7 +5385,7 @@ const PROJECT = {
           },
           snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2]',
             OUTLINE_STOP_1, OUTLINE_STOP_2, '"Route 2 (1 point)" [expanded] [level=2] [selected]', OUTLINE_STOP_1],
-          OUTLINE_HELPED),
+          outlineEditing(chosenRoute(2, 1), ['Delete point'])),
         },
         {
           name: 'close Route 1 by its row: one press chooses it alone, letting go of its stop, the next closes it',
@@ -5353,7 +5398,7 @@ const PROJECT = {
             await name.click();
           },
           snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [level=2] [selected]',
-            '"Route 2 (1 point)" [level=2]'], OUTLINE_HELPED),
+            '"Route 2 (1 point)" [level=2]'], outlineEditing(chosenRoute(1, 2), ['Delete point'])),
         },
         {
           name: 'close "Scene" by a press on its arrow',
@@ -5364,12 +5409,50 @@ const PROJECT = {
       keeps: {
         content: ['#outline-heading',
           ...[1, 2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-name`),
-          ...[2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-detail`), '#outline-help'],
+          ...[2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-detail`), '#outline-help',
+          OUTLINE_NOW],
         cues: ['true', 'false'].map((open) => `${OUTLINE_ROW}[aria-expanded="${open}"] .rp-outline-arrow`),
         functions: [
           { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
           { name: 'rows: walked by the arrows, each seen', run: ({ page }) => outlineWalked(page) },
+          {
+            name: 'the buttons and the place fields: each seen',
+            run: ({ page }) => panelSeenOk(page, [...OUTLINE_BUTTONS, ...OUTLINE_PLACE]),
+          },
           { name: 'the lists: a chosen row told by its edge, with focus too', run: ({ page }) => listMarksSeen(page) },
+        ],
+      },
+    },
+    {
+      // CORE-07 stage 5: the outline's editing with a place refused (outlineRefused): the last state's, 2000 entered as
+      // the chosen stop's horizontal position, so its field is marked and says the range in percent, the stop where it
+      // was; then a route added by the button, chosen, with nothing of the refusal left.
+      name: 'outline-place-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: outlineRefused,
+      cuesRoot: OUTLINE_MORE,
+      snapshotRoot: OUTLINE,
+      snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2] [selected]',
+        OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'],
+      outlineEditing(CHOSEN_STOP_2, [], [2000, 50], PLACE_REFUSED)),
+      dialogs: [],
+      interactions: [{
+        name: 'add a route by "Add route"',
+        run: ({ page }) => page.locator(OUTLINE_ADD_ROUTE).click(),
+        snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2]',
+          OUTLINE_STOP_1, OUTLINE_STOP_2, '"Route 2 (1 point)" [level=2]', '"Route 3 (0 points)" [level=2] [selected]'],
+        outlineEditing('Route 3 is chosen and has no points. Add point puts a stop in the middle of the picture.',
+          ['Delete point'])),
+      }],
+      keeps: {
+        content: [OUTLINE_NOW, ...OUTLINE_BUTTONS.map((id) => `#${id}`), ...OUTLINE_PLACE.map((id) => `#${id}`),
+          '#outline-place-x-error-msg'],
+        functions: [
+          {
+            name: 'the buttons and the place fields: each seen',
+            run: ({ page }) => panelSeenOk(page, [...OUTLINE_BUTTONS, ...OUTLINE_PLACE]),
+          },
         ],
       },
     },
@@ -5384,14 +5467,16 @@ const PROJECT = {
       cuesRoot: OUTLINE_MORE,
       snapshotRoot: OUTLINE,
       snapshot: outlineTree(longRows(199, 398, 199), ['  - paragraph: Showing rows 201 to 400 of 453.',
-        '  - button "Show earlier rows"', '  - button "Show later rows"', ...OUTLINE_HELPED]),
+        '  - button "Show earlier rows"', '  - button "Show later rows"',
+        ...outlineEditing('Stop 199 of Route 1 is chosen. Add point puts a stop after it.', [], [10, 50])]),
       dialogs: [],
       interactions: [{
         name: 'bring the last rows by "Show later rows"',
         run: ({ page }) => page.locator(LATER_ROWS).click(),
         snapshot: outlineTree([...longRows(399, OUTLINE_STOPS), '"Route 2 (1 point)" [level=2]'], [
           '  - paragraph: Showing rows 401 to 453 of 453. There are no later rows.', '  - button "Show earlier rows"',
-          '  - button "Show later rows" [disabled]', ...OUTLINE_HELPED]),
+          '  - button "Show later rows" [disabled]',
+          ...outlineEditing('Stop 199 of Route 1 is chosen. Add point puts a stop after it.', [], [10, 50])]),
       }],
       keeps: {
         content: [`${OUTLINE_ROW}[aria-selected="true"]`, EARLIER_ROWS, LATER_ROWS, '#outline-drawn', '#outline-help'],
@@ -6070,8 +6155,9 @@ const PROJECT = {
         const opens = await page.locator(OPENS).evaluateAll((all, s) => all.filter((e) => !e.matches(s)).length, SCENE_ROW);
         if (opens) focus.push(`${opens} element(s) open or are opened content at rest; Help's dialog, drawn only while open, and the outline's row "Scene" are checked below: write the check for any other`);
         // CORE-07 stage 4: the outline's row "Scene" opens content in place, right under it: focus stays on the row, the
-        // next Down meets the first row it brought, the outline stays one tab stop, so Tab from "Scene", with a row under
-        // it, goes on to the route list, and closed again the page is as it was.
+        // next Down meets the first row it brought, the tree stays one tab stop, so Tab from "Scene", with a row under
+        // it, goes on to "Add route" under the tree (stage 5: with no route chosen the only button there that is on),
+        // then to the route list, and closed again the page is as it was.
         const scene = page.locator(SCENE_ROW);
         const outline = async () => page.locator(OUTLINE_ROW).evaluateAll((all) => all.map((e) => `${e.querySelector('.rp-outline-name')?.textContent ?? ''}${e.getAttribute('aria-expanded') === 'true' ? ' open' : ''}${e === document.activeElement ? ' focused' : ''}`).join(', '));
         const expectOutline = async (what, want) => { const now = await outline(); if (now !== want) focus.push(`${what} the outline read "${now}", not "${want}"`); };
@@ -6084,7 +6170,12 @@ const PROJECT = {
         await page.keyboard.press('ArrowUp');
         await expectOutline('then Up:', 'Scene open focused, Route 1');
         await tab();
-        if (!(await page.locator(ROUTE_OPTION).first().evaluate((e) => e === document.activeElement))) focus.push('Tab from "Scene", open, did not go on to the route list: the outline is more than one tab stop');
+        if (!(await focusOn(page, OUTLINE_ADD_ROUTE))) {
+          focus.push('Tab from "Scene", open, did not go on to "Add route": the tree is more than one tab stop');
+        }
+        await tab();
+        if (!(await page.locator(ROUTE_OPTION).first().evaluate((e) => e === document.activeElement)))
+          focus.push('Tab from "Add route" in the outline did not go on to the route list');
         await scene.focus();
         await page.keyboard.press('Enter');
         await expectOutline('Enter on "Scene" again:', 'Scene focused');
@@ -6119,7 +6210,12 @@ const PROJECT = {
           else if (await helpDialog(page).isVisible()) focus.push('on "Close", one Escape left Help open (D206: one Escape closes it wherever focus is)');
           if (!(await backOnHelp(page))) focus.push('focus did not return to "Help" when one Escape on "Close" closed it');
         }
-        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `Tab meets the ${order.length} reviewed control(s) in order, top to bottom (${order.join(', ')}); the outline's "Scene" opens its rows right under it with focus kept, Down meets the first of them, Tab goes on to the route list, and it closes again; "Help" opens its dialog with focus inside, Tab and Shift+Tab keep it there, and it returns to "Help" on one Escape, from where focus lands, from the switch and from "Close" (D206)`);
+        record('2.4.3', !focus.length, focus.length ? focus.join('; ') : `Tab meets the ${order.length} reviewed `
+          + `control(s) in order, top to bottom (${order.join(', ')}); the outline's "Scene" opens its rows right `
+          + 'under it with focus kept, Down meets the first of them, Tab goes on to "Add route" under them and then '
+          + 'to the route list, and it closes again; "Help" opens its dialog with focus inside, Tab and Shift+Tab '
+          + 'keep it there, and it returns to "Help" on one Escape, from where focus lands, from the switch and from '
+          + '"Close" (D206)');
       },
     },
     {
@@ -9426,7 +9522,7 @@ const PROJECT = {
     {
       // 2.5.2 (CORE-06, brief 122, ruling AJ): a group's drag, reached on the page by Cmd+click (Ctrl+click elsewhere,
       // ruling AH's toggle), is done on the up, aborted by Escape before it, and undone in one step. In pen-drawn's set-up,
-      // skipped to the route's end, Escape clears the selection (a plain tap on a point with the pen on another would
+      // skipped to the route's end, Escape lets go of the points (a plain tap on a point with the pen on another would
       // join them, so the points are picked with the command key only). The mouse is off the preview at every reading
       // where it can be (a resting mouse draws the hover, HANDOVER-121).
       // (1) The selection's ring, read where only it draws: round each tap, the pixels drawn (alpha over 60) and not the
@@ -9521,8 +9617,8 @@ const PROJECT = {
       // 2.1.1 (CORE-06, brief 123 ruling AR, built by brief 124): the three Editing keys (Delete, Cmd+D and Cmd+A; Ctrl
       // elsewhere) do their edits from the keyboard alone. In pen-drawn (two points joined by a line; the mouse rests at
       // the banner's corner, off the preview, since the setup's last press), Tab reaches the preview box (at most eight
-      // presses), End skips the route to its end there and Escape clears the selection: no ring at either tap. Every key
-      // after that is pressed with focus on the box, and it is still there at the end.
+      // presses), End skips the route to its end there and Escape lets go of the points: no ring at either tap. Every
+      // key after that is pressed with focus on the box, and it is still there at the end.
       // (1) Cmd+A: both taps ringed (ringsAt, group-drag's reading: over 50 ringed, under 10 not; probed, PROBE-124: 147
       // and 146 after, 0 before).
       // (2) Cmd+D: each copy stands 2% of the picture right and down of its point (no picture: the scene is a square
@@ -9583,7 +9679,12 @@ const PROJECT = {
         await press(UNDO);
         if ((await hash()) !== beforeDelete) wrong.push('after one Undo the canvas was not as before Delete');
         if (!(await focusOn(page, PREVIEW))) wrong.push('focus was not on the preview box at the end');
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `in pen-drawn, with focus moved to the preview box by Tab (${tabs} presses), the route skipped to its end by End and the selection cleared by Escape, keys alone: Cmd+A rings both points; Cmd+D rings a copy 2% of the picture right and down of each (the copies the selection; the copies draw no marker of their own), the originals still drawn; one Undo draws the whole canvas as before it; Cmd+A then Delete leaves neither marker nor the line; one Undo draws the whole canvas as before it; focus stays on the box`);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || `in pen-drawn, with focus moved to the preview box by Tab (${tabs} presses), the route skipped to its end`
+          + ` by End and the points let go by Escape, keys alone: Cmd+A rings both points; Cmd+D rings a copy 2% of `
+          + `the picture right and down of each (the copies the selection; the copies draw no marker of their own), `
+          + `the originals still drawn; one Undo draws the whole canvas as before it; Cmd+A then Delete leaves `
+          + `neither marker nor the line; one Undo draws the whole canvas as before it; focus stays on the box`);
       },
     },
     {
@@ -9799,7 +9900,8 @@ const PROJECT = {
       // pixels (nudge-keys' RINGED), and Route 1's markers are still drawn at both its places; one Undo takes the ring
       // back. (3) Cmd/Ctrl+D copies it: Route 2 has two points, the copy the selection. (4) Cmd/Ctrl+A picks both, and
       // Delete leaves Route 2 with none; one Undo gives both back. Route 1 reads two points throughout. (5) Escape
-      // leaves no route chosen, and Cmd/Ctrl+A then picks the first route's points, as before.
+      // lets go of the points and keeps Route 2 (CORE-07 stage 5, the owner's answer of 2026-12-24), so Cmd/Ctrl+A
+      // picks Route 2's again; the project opened afresh, with no route chosen, it picks the first route's, as before.
       name: 'edit-keys-on-the-chosen-route',
       method: 'keyboard',
       rows: ['2.1.1'],
@@ -9844,18 +9946,27 @@ const PROJECT = {
         await lists('Delete', [one, 'Route 2 (0 points) [selected]'], []);
         await press(UNDO);
         await lists('one Undo after Delete', [one, 'Route 2 (2 points) [selected]'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
-        // (5) No route chosen.
+        // (5) Escape, which keeps the route; then no route chosen.
         await press('Escape');
-        await lists('Escape', [one, 'Route 2 (2 points)'], []);
+        await lists('Escape', [one, 'Route 2 (2 points) [selected]'], ['Stop 1', 'Stop 2']);
         await press(`${COMMAND}+a`);
-        await lists('Select all with no route chosen', [`${one} [selected]`, 'Route 2 (2 points)'], ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        await lists('Select all after Escape', [one, 'Route 2 (2 points) [selected]'],
+          ['Stop 1 [selected]', 'Stop 2 [selected]']);
+        if (!(await focusOn(page, PREVIEW))) wrong.push('focus was not on the preview box after Escape and Select all');
+        await open('shell');
+        if (!(await openTwoRoutes(page))) wrong.push('the project was not opened afresh');
+        for (let n = 0; !(await focusOn(page, PREVIEW)) && n < 12; n += 1) await page.keyboard.press('Tab');
+        await lists('the project opened afresh', TWO_ROUTES, []);
+        await press(`${COMMAND}+a`);
+        await lists('Select all with no route chosen', [`${one} [selected]`, 'Route 2 (1 point)'],
+          ['Stop 1 [selected]', 'Stop 2 [selected]']);
         if (!(await focusOn(page, PREVIEW))) wrong.push('focus was not on the preview box at the end');
         record('2.1.1', !wrong.length, wrong.join('; ') || `with Route 2 chosen by Enter on its row and focus moved to `
           + `the preview box by Tab (${tabs} presses), keys alone: Select all picks Route 2's stop and none of Route 1's; `
           + `Shift+ArrowDown five times moves it 10% of the picture down, Route 1's markers staying, and one Undo takes `
           + `it back; Duplicate gives Route 2 a second point; Select all and Delete leave it none and one Undo gives `
-          + `both back; Route 1 has its two points throughout; after Escape, with no route chosen, Select all picks `
-          + `Route 1's; focus stays on the box`);
+          + `both back; Route 1 has its two points throughout; after Escape Route 2 stays chosen and Select all picks `
+          + `its two again; opened afresh, with no route chosen, it picks Route 1's; focus stays on the box`);
       },
     },
     {
@@ -9872,7 +9983,8 @@ const PROJECT = {
       // off as on a menu's item (keydown.ts). The timeline stands where it did, whatever Space, Home and End did here.
       // (6) Cmd or Ctrl+S on the row downloads the project, focus kept. (7) A copy of the stop made on the preview
       // shows as a row; with focus on it, Undo takes it away, and focus goes to its route's row, every row still open.
-      // (8) Tab goes on to the route list, Shift+Tab comes back to the same row and then to "Help": one tab stop. (9)
+      // (8) Tab goes on through the buttons and the place fields under the tree (stage 5) to the route list, Shift+Tab
+      // comes back through them to the same row and then to "Help": the tree is one tab stop. (9)
       // Enter on "Scene" closes it. Faults that fail it (the lane's PROBE-339): the [role="treeitem"] left out of
       // keydown.ts, and Left on a point going to the row above.
       name: 'outline-by-keys',
@@ -9990,11 +10102,19 @@ const PROJECT = {
         const undone = await outlineComes(page, route);
         if (undone) focus.push(`Undo of the row with focus: ${undone}`);
         // (8) Out, and back.
-        await tab();
-        if (!(await focusOn(page, ROUTE_OPTION))) focus.push('Tab from a row did not go on to the route list');
+        const under = [...OUTLINE_BUTTONS, ...OUTLINE_PLACE].map((id) => `#${id}`);
+        for (const stop of [...under, ROUTE_OPTION]) {
+          await tab();
+          if (!(await focusOn(page, stop))) focus.push(`Tab from a row on did not come to ${stop} in its turn`);
+        }
+        for (const stop of under.toReversed()) {
+          await tab(true);
+          if (!(await focusOn(page, stop)))
+            focus.push(`Shift+Tab from the route list did not come to ${stop} in its turn`);
+        }
         await tab(true);
         const back = await outlineComes(page, route);
-        if (back) focus.push(`Shift+Tab from the route list: ${back}`);
+        if (back) focus.push(`Shift+Tab from the buttons: ${back}`);
         await tab(true);
         if (!(await focusOn(page, HELP))) focus.push('Shift+Tab from a row did not go back to "Help"');
         // (9) Closed.
@@ -10008,8 +10128,9 @@ const PROJECT = {
           + 'Space chooses its stop, the lists and the stop panel following; Delete, Backspace, Cmd or Ctrl+D, '
           + `Shift with an arrow and Shift+Space change nothing, and "${SAVED}" answers Save's chord on a row`);
         record('2.4.3', !focus.length, focus.join('; ')
-          || 'the outline is one tab stop between "Help" and the route list, and Shift+Tab comes back to the row '
-          + 'left; each row met by the arrows is whole in the window with its ring; Undo of the row that has '
+          || 'the tree is one tab stop after "Help", its buttons and place fields come next and then the route list, '
+          + 'and Shift+Tab comes back the same way to the row left; each row met by the arrows is whole in the window '
+          + 'with its ring; Undo of the row that has '
           + `focus moves focus to its route's row, the rows that were open still open`);
       },
     },
@@ -10129,6 +10250,248 @@ const PROJECT = {
           + 'Redo, a Delete, an Open or a route closed that takes it away, each give focus to the row of the '
           + 'outline that takes Tab, seen whole with its ring; focus the user had moved off the button is left '
           + 'where it is');
+      },
+    },
+    {
+      // CORE-07 stage 5 (2.1.1, 2.4.3): the outline edited by the keyboard alone. The journeys' project with a second
+      // route. (1) "Scene" opened and Route 2 chosen. (2) "Add route", met by Tab, adds Route 3, chosen, focus kept;
+      // "Add point", next, adds three stops to it, each after the last and chosen, focus kept. (3) The chosen stop's
+      // horizontal position: 2000 is refused, marked and worded, the stop where it was; 25 moves it. (4) On its row Alt
+      // with Up moves the stop along its route, and Undo puts it back; on Route 3's row it moves the route, the row
+      // keeping focus. (5) "Delete point" takes the chosen stop, focus going to the stop before it, the last; Undo
+      // brings it back. (6) "Delete route" takes Route 3, focus going to Route 2's row, now chosen; Undo brings it back
+      // with its stops. Each add and the position entered are undone once and done again too.
+      name: 'outline-edit-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          for (const id of ['2.1.1', '2.4.3'])
+            record(id, false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const reads = async (what, want, into = wrong) => {
+          const off = await outlineComes(page, want);
+          if (off) into.push(`${what}: ${off}`);
+        };
+        const lists = async (what, routes, points) => {
+          const off = await listsCome(page, routes, points);
+          if (off) wrong.push(`${what}: ${off}`);
+        };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const onto = async (stop, back = false) => {
+          for (let n = 0; n < 8 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        const kept = async (what, stop) => {
+          if (!(await focusOn(page, stop))) focus.push(`${what} did not leave focus on ${stop}`);
+        };
+        const seen = async (what) => {
+          const off = await focusedRowSeen(page);
+          if (off) focus.push(`${what}: ${off}`);
+        };
+        const place = async (what, stop, want) => {
+          const words = await page.locator(OUTLINE_ROW).filter({ hasText: stop }).last()
+            .locator('.rp-outline-detail').textContent();
+          if (!words?.startsWith(`(${want}`)) wrong.push(`${what}: ${stop} reads ${words}, not (${want}`);
+        };
+        const [one, two] = TWO_ROUTES;
+        // (1) Route 2 chosen.
+        await page.locator(SCENE_ROW).focus();
+        await press('Enter', 'End', 'Enter');
+        const before = ['1 Scene open', '2 Route 1 closed'];
+        await reads('Route 2 chosen', [...before, '2 Route 2 open chosen focused', '3 Stop 1']);
+        // (2) The adds.
+        await onto(OUTLINE_ADD_ROUTE);
+        await press('Enter');
+        const others = [...before, '2 Route 2 open', '3 Stop 1'];
+        await reads('"Add route"', [...others, '2 Route 3 chosen']);
+        await lists('"Add route"', [one, two, 'Route 3 (0 points) [selected]'], []);
+        await kept('"Add route"', OUTLINE_ADD_ROUTE);
+        await press(UNDO);
+        await lists('one Undo of "Add route"', [one, `${two} [selected]`], ['Stop 1']);
+        await press(REDO);
+        await lists('Redo of "Add route"', [one, two, 'Route 3 (0 points) [selected]'], []);
+        await kept('Undo and Redo of "Add route"', OUTLINE_ADD_ROUTE);
+        await onto(OUTLINE_ADD_POINT);
+        await press('Enter', 'Enter', 'Enter');
+        const three = [...others, '2 Route 3 open chosen', '3 Stop 1', '3 Stop 2', '3 Stop 3 chosen'];
+        await reads('"Add point" three times', three);
+        await lists('"Add point" three times', [one, two, 'Route 3 (3 points) [selected]'],
+          ['Stop 1', 'Stop 2', 'Stop 3 [selected]']);
+        await kept('"Add point"', OUTLINE_ADD_POINT);
+        await place('"Add point"', 'Stop 3', '60% across, 60% down');
+        await press(UNDO);
+        await lists('one Undo of "Add point"', [one, two, 'Route 3 (2 points) [selected]'],
+          ['Stop 1', 'Stop 2 [selected]']);
+        await press(REDO);
+        await reads('Redo of "Add point"', three);
+        await kept('Undo and Redo of "Add point"', OUTLINE_ADD_POINT);
+        // (3) Its place typed.
+        await onto(`#${OUTLINE_PLACE[0]}`);
+        await typeOver(page, OUTLINE_PLACE[0], '2000');
+        await press('Enter');
+        const refused = await fieldReads(page, OUTLINE_PLACE[0]);
+        if (!refused?.invalid || refused.error !== PLACE_REFUSED || refused.value !== '2000')
+          wrong.push(`2000 entered read ${JSON.stringify(refused)}: not kept, marked and worded "${PLACE_REFUSED}"`);
+        await place('2000 refused', 'Stop 3', '60% across, 60% down');
+        await typeOver(page, OUTLINE_PLACE[0], '25');
+        await press('Enter');
+        const taken = await fieldReads(page, OUTLINE_PLACE[0]);
+        if (taken?.value !== '25' || taken.invalid) wrong.push(`25 entered read ${JSON.stringify(taken)}`);
+        await place('25 entered', 'Stop 3', '25% across, 60% down');
+        // (4) Alt with an arrow key.
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, true);
+        await press(UNDO);
+        await reads('one Undo of 25 entered', [...three.slice(0, -1), '3 Stop 3 chosen focused']);
+        await place('one Undo of 25 entered', 'Stop 3', '60% across, 60% down');
+        await press(REDO);
+        await reads('Redo of 25 entered', [...three.slice(0, -1), '3 Stop 3 chosen focused']);
+        await place('Redo of 25 entered', 'Stop 3', '25% across, 60% down');
+        await press('Alt+ArrowUp');
+        await reads('Alt+Up on Stop 3',
+          [...others, '2 Route 3 open chosen', '3 Stop 1', '3 Stop 2 chosen focused', '3 Stop 3'], focus);
+        await place('Alt+Up on Stop 3', 'Stop 2', '25% across, 60% down');
+        await press(UNDO);
+        await reads('one Undo of the stop\'s move', [...three.slice(0, -1), '3 Stop 3 chosen focused']);
+        await press('ArrowLeft', 'Alt+ArrowUp');
+        await reads('Alt+Up on Route 3', [...before, '2 Route 2 open chosen focused', '3 Stop 1', '3 Stop 2',
+          '3 Stop 3 chosen', '2 Route 3 open', '3 Stop 1'], focus);
+        await seen('Alt+Up on Route 3');
+        await press(UNDO);
+        const back = [...others, '2 Route 3 open chosen focused', '3 Stop 1', '3 Stop 2', '3 Stop 3 chosen'];
+        await reads('one Undo of the route\'s move', back);
+        // (5) "Delete point".
+        await onto(OUTLINE_DELETE_POINT);
+        await press('Enter');
+        await reads('"Delete point"',
+          [...others, '2 Route 3 open chosen', '3 Stop 1', '3 Stop 2 focused'], focus);
+        await seen('"Delete point"');
+        await press(UNDO);
+        await reads('one Undo of "Delete point"',
+          [...others, '2 Route 3 open chosen', '3 Stop 1', '3 Stop 2 focused', '3 Stop 3 chosen']);
+        await place('one Undo of "Delete point"', 'Stop 3', '25% across, 60% down');
+        // (6) "Delete route".
+        await onto(OUTLINE_DELETE_ROUTE);
+        await press('Enter');
+        await reads('"Delete route"', [...before, '2 Route 2 open chosen focused', '3 Stop 1'], focus);
+        await seen('"Delete route"');
+        await lists('"Delete route"', [one, `${two} [selected]`], ['Stop 1']);
+        await press(UNDO);
+        await lists('one Undo of "Delete route"', [one, two, 'Route 3 (3 points) [selected]'],
+          ['Stop 1', 'Stop 2', 'Stop 3 [selected]']);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, in the outline: "Add route" adds Route 3, chosen; "Add point" three times gives it three '
+          + 'stops, each after the last; a horizontal position of 2000 is refused in words, the stop unmoved, and 25 '
+          + 'moves it; Alt with Up moves the stop along its route and the route in the drawing order; "Delete point" '
+          + 'and "Delete route" take what is chosen; one Undo takes back "Add route", "Add point", a position '
+          + 'entered, a stop\'s move, a route\'s move, "Delete point" and "Delete route", each as it was; '
+          + 'Redo does the adds and the position again');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || 'the buttons and the place fields are met by Tab from the tree in order; the adds keep focus; a row moved '
+          + 'by Alt with Up keeps it; "Delete point" gives it to the stop before the last, "Delete route" to the route '
+          + 'before, each seen whole with its ring');
+      },
+    },
+    {
+      // CORE-07 stage 5 (4.1.3): what the outline itself says, in the status region, which the outline is given by the
+      // page (App.tsx); without it every word here is lost and nothing else shows it. The journeys' project with a
+      // second route, every text the region is given kept. The region is let empty before each step, so no word waits
+      // behind others: (1) Alt with Up on Stop 2's row; (2) Alt with Down on Route 1's; (3) 2000 entered as the chosen
+      // stop's horizontal position, said as well as shown.
+      name: 'outline-moves-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          record('4.1.3', false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        await page.locator(STATUS).evaluate((region) => {
+          window.__said = [];
+          new MutationObserver(() => { window.__said.push(region.textContent ?? ''); })
+            .observe(region, { childList: true, characterData: true, subtree: true });
+        });
+        const wrong = [];
+        const hears = async (what, words, act) => {
+          const empty = await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS,
+            { timeout: 9000 }).then(() => true, () => false);
+          if (!empty) wrong.push(`${what}: the status region did not come to empty before it`);
+          const from = await page.evaluate(() => window.__said.length);
+          await act();
+          const heard = await page.waitForFunction(([n, w]) => window.__said.slice(n).includes(w), [from, words],
+            { timeout: 6000 }).then(() => true, () => false);
+          if (!heard) {
+            const all = await page.evaluate((n) => window.__said.slice(n), from);
+            wrong.push(`${what} said ${JSON.stringify(all)}, not "${words}"`);
+          }
+        };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        await page.locator(SCENE_ROW).focus();
+        await press('Enter', 'ArrowDown', 'Enter', 'ArrowDown', 'ArrowDown', 'Enter');
+        const off = await outlineComes(page,
+          ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1', '3 Stop 2 chosen focused', '2 Route 2 closed']);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        const stop = 'Stop 2 moved up: now Stop 1.';
+        await hears('Alt+Up on Stop 2', stop, () => press('Alt+ArrowUp'));
+        await hears('Alt+Down on Route 1', MOVED_LAST, () => press('ArrowLeft', 'Alt+ArrowDown'));
+        await hears('2000 entered as a position', PLACE_REFUSED, async () => {
+          await typeOver(page, OUTLINE_PLACE[0], '2000');
+          await press('Enter');
+        });
+        record('4.1.3', !wrong.length, wrong.join('; ')
+          || `the outline's own words reach the status region: Alt+Up on a stop says "${stop}", Alt+Down on a route `
+          + `"${MOVED_LAST}", and a position out of range "${PLACE_REFUSED}"`);
+      },
+    },
+    {
+      // CORE-07 stage 5 (2.5.2): the outline's buttons by the pointer. The journeys' project, "Scene" opened by its
+      // arrow. Each acts when let go on it, never while held nor when let go elsewhere: "Add route", then "Add point",
+      // then "Delete point" and "Delete route", which leave the project as it was found.
+      name: 'outline-edit-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          record('2.5.2', false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const wrong = [];
+        const at = async (locator) => { await locator.scrollIntoViewIfNeeded(); return centreOf(locator); };
+        const [one, two] = TWO_ROUTES;
+        const arrow = await at(page.locator(`${SCENE_ROW} .rp-outline-arrow`));
+        await pointer.tap(arrow.x, arrow.y);
+        let was = [TWO_ROUTES, []];
+        const steps = [
+          ['Add route', OUTLINE_ADD_ROUTE, [one, two, 'Route 3 (0 points) [selected]'], []],
+          ['Add point', OUTLINE_ADD_POINT, [one, two, 'Route 3 (1 point) [selected]'], ['Stop 1 [selected]']],
+          ['Delete point', OUTLINE_DELETE_POINT, [one, two, 'Route 3 (0 points) [selected]'], []],
+          ['Delete route', OUTLINE_DELETE_ROUTE, [one, `${two} [selected]`], ['Stop 1']],
+        ];
+        for (const [name, button, routes, points] of steps) {
+          const on = await at(page.locator(button)), off = await centreOf(page.locator(OUTLINE_NOW));
+          await pointer.down(on.x, on.y);
+          await page.waitForTimeout(250);
+          const held = await listsCome(page, ...was);
+          if (held) wrong.push(`"${name}" held: ${held}`);
+          await pointer.move(off.x, off.y);
+          await pointer.up();
+          await page.waitForTimeout(250);
+          const left = await listsCome(page, ...was);
+          if (left) wrong.push(`"${name}" let go elsewhere: ${left}`);
+          const { x, y } = await at(page.locator(button));
+          await pointer.tap(x, y);
+          const done = await listsCome(page, routes, points);
+          if (done) wrong.push(`"${name}": ${done}`);
+          was = [routes, points];
+        }
+        record('2.5.2', !wrong.length, wrong.join('; ')
+          || '"Add route", "Add point", "Delete point" and "Delete route" in the outline each act when let go on, and '
+          + 'neither while held nor when let go elsewhere');
       },
     },
     {
@@ -10541,7 +10904,7 @@ const PROJECT = {
       // line 20: the canvas alone cannot see an empty step): before (2), one Undo and one Redo, the canvas read after
       // each; after each cancel the same Undo and Redo must read the same two canvases, so one Undo takes back the step
       // before "Move" (a step the cancel left would be undone first, and the Undo would draw the canvas unchanged).
-      // (3) The group: Escape clears the selection, a command-click on each point selects both (as group-drag does,
+      // (3) The group: Escape lets go of the points, a command-click on each point selects both (as group-drag does,
       // before the right-click); a right-click on the second, "Move" clicked: the group's prompt; a click at DRAG_TO:
       // both markers read at their places moved by the same offset (the second at DRAG_TO), neither at its tap, and "2
       // points moved" among the status's changes.
@@ -11392,9 +11755,9 @@ const PROJECT = {
       // 2.5.2: the rest of route-order-by-pointer's steps (GATE-08.1), on a page of its own, with the journeys'
       // project and its second route opened (TWO_ROUTES): the presses given up, and the clicks they owe. (5) Codex
       // round 2, finding 1, as round 5's finding 5 leaves it (the drag takes no Escape of its own, CORE-12.A5): with
-      // Route 1 chosen, Route 2's row pressed and dragged onto Route 1's, Escape pressed (the shell's: it clears the
-      // selection) and the press released outside the list reads TWO_ROUTES with none chosen and says NOT_MOVED: the
-      // release neither moves nor selects. Route 1 is chosen again by a press.
+      // Route 1 chosen, Route 2's row pressed and dragged onto Route 1's, Escape pressed (the shell's: it keeps the
+      // route chosen, CORE-07 stage 5) and the press released outside the list reads TWO_ROUTES with Route 1 chosen and
+      // says NOT_MOVED: the release neither moves nor selects. Route 1 is pressed again.
       // Codex round 6, in Chromium by its own touch events (CDP): (9) on a fresh page, a drag held across an Open of
       // the same project, and one across an Undo, moves nothing when lifted over the list and says LIST_CHANGED
       // (finding 1), and one whose capture is lost is given up; (10) a cancelled touch owes no click, an owed click is
@@ -11427,8 +11790,8 @@ const PROJECT = {
         await press(rows.nth(0));
         if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row, before the drag of Route 2, read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
         // (5) Escape during a drag of Route 2, not chosen, then a release outside the list: no move and no selection. The
-        // drag takes no Escape of its own (round 5, finding 5): the shell's clears the selection, and the drag stays
-        // held until the release outside the list abandons it.
+        // drag takes no Escape of its own (round 5, finding 5): the shell's leaves Route 1 chosen (CORE-07 stage 5),
+        // and the drag stays held until the release outside the list abandons it.
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the project opened');
         const route1 = await rows.nth(0).boundingBox();
         await dragBy(pointer, await centreOf(rows.nth(1)), { x: from.x, y: route1.y + route1.height / 4 }, 6);
@@ -11438,7 +11801,10 @@ const PROJECT = {
         const escapedSaid = await comesToWords(page, NOT_MOVED);
         await page.waitForTimeout(400);
         const escaped = await routeRows(page);
-        if (!same(escaped, TWO_ROUTES) || !escapedSaid) cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(TWO_ROUTES)} and "${NOT_MOVED}"`);
+        if (!same(escaped, chosen(TWO_ROUTES, 0)) || !escapedSaid)
+          cancel.push(`Escape during a drag of Route 2, released outside the list, read ${JSON.stringify(escaped)} and `
+            + `said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))} and `
+            + `"${NOT_MOVED}"`);
         if (!(await quiet(page))) wrong.push('the status region did not come back to empty after the abandoned drag');
         await press(rows.nth(0));
         if (!same(await routeRows(page), chosen(TWO_ROUTES, 0))) wrong.push(`a press on Route 1's row read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 0))}`);
@@ -11575,7 +11941,10 @@ const PROJECT = {
             changed = `on a fresh page, a finger's drag of Route 1 held over Route 2 while the same project was opened again, and one held while an Undo put the order back, each lifted over the list, moved nothing and said "${LIST_CHANGED}"; a drag whose capture was lost no longer showed, turned the buttons back on and moved nothing when lifted; a touch on Route 1's row cancelled, then Route 1's and Route 2's rows activated with no pointer, each was chosen; just after a touch drag of Route 2 out of the list, Route 1's row so activated was chosen, and after another and a press of Shift, Route 2's; a drag held across an Undo of a stop's rename, the routes' order kept, lifted over the list moved nothing and said "${LIST_CHANGED}"; just after a touch drag of Route 1 lifted on its own row, Route 1's row activated with no pointer was chosen`;
           }
         }
-        record('2.5.2', !cancel.length && !wrong.length, cancel.length ? cancel.join('; ') : wrong.length ? `not reached cleanly: ${wrong[0]}` : `a drag of Route 2, not chosen, held through the shell's Escape (which cleared the selection) and released outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${changed}`);
+        record('2.5.2', !cancel.length && !wrong.length, cancel.join('; ') || (wrong.length
+          ? `not reached cleanly: ${wrong[0]}`
+          : 'a drag of Route 2, not chosen, held through the shell\'s Escape (which kept Route 1 chosen) and released '
+            + `outside the list says "${NOT_MOVED}", moves nothing and chooses nothing; ${changed}`));
       },
     },
     {
@@ -11690,9 +12059,12 @@ const PROJECT = {
     },
     {
       // 2.4.3 (CORE-12 stage 1, round 9, finding 1): a Move button turned off under focus. In the shell, the journeys'
-      // project with a second route opened (TWO_ROUTES); Route 2 chosen by Space on its row; Tab meets "Move route up";
-      // Escape there clears the selection (the shell's), which turns the button off. Focus goes to a route's row within
-      // two seconds, never to the page. A planted fault (the lists' keeper blind to a button turned off) turns it red.
+      // project with a second route opened (TWO_ROUTES). (1) Route 1 chosen by Space on its row and moved down by
+      // Alt+Down; Tab meets "Move route up"; Escape there keeps the route, the button and its focus (CORE-07 stage 5);
+      // one Undo puts the route back at the top, which turns the button off. Focus goes to a route's row within two
+      // seconds, never to the page. (2) Route 1's Stop 2 chosen by Space; Tab meets "Move point up"; Escape there lets
+      // go of the point, which turns that button off, and focus goes to a stop's row the same way. A planted fault
+      // (the lists' keeper blind to a button turned off) turns it red.
       name: 'move-button-escape-focus',
       method: 'keyboard',
       rows: ['2.4.3'],
@@ -11701,19 +12073,42 @@ const PROJECT = {
         const rows = page.locator(ROUTE_OPTION);
         await open('shell');
         if (!(await openTwoRoutes(page))) { record('2.4.3', false, 'the journeys\' project with a second route was not opened'); return; }
-        await rows.nth(1).focus();
-        await page.keyboard.press('Space');
-        await page.keyboard.press('Tab');
-        if (!(await focusOn(page, MOVE_UP))) wrong.push('Tab from Route 2\'s row, chosen, did not meet "Move route up"');
+        // `key` on `button`, named `name`: the button turned off, and focus on one of `row`s.
+        const turnedOff = async (key, how, button, name, row) => {
+          await page.keyboard.press(key);
+          const back = await page.waitForFunction((r) => !!document.activeElement?.matches(r), row, { timeout: 2000 })
+            .then(() => true, () => false);
+          const off = await page.locator(button).isDisabled();
+          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page'
+            : document.activeElement?.textContent ?? 'nothing'));
+          if (!off) wrong.push(`${how} on "${name}" did not turn the button off`);
+          if (!back) wrong.push(`${how} on "${name}" left focus on ${JSON.stringify(at)}, not a row of its list`);
+        };
+        // (1) A route's button, by Undo.
+        await rows.nth(0).focus();
+        for (const key of ['Space', 'Alt+ArrowDown', 'Tab']) { await page.keyboard.press(key); await twoFrames(page); }
+        if (!(await focusOn(page, MOVE_UP)))
+          wrong.push('Tab from the row of Route 1, chosen and moved down, did not meet "Move route up"');
         else {
           await page.keyboard.press('Escape');
-          const off = await page.locator(MOVE_UP).isDisabled();
-          const back = await page.waitForFunction((r) => !!document.activeElement?.matches(r), ROUTE_OPTION, { timeout: 2000 }).then(() => true, () => false);
-          const at = await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'));
-          if (!off) wrong.push('Escape on "Move route up", Route 2 chosen, did not turn the button off');
-          if (!back) wrong.push(`Escape on "Move route up" turned it off and left focus on ${JSON.stringify(at)}, not a route's row`);
+          await twoFrames(page);
+          if ((await page.locator(MOVE_UP).isDisabled()) || !(await focusOn(page, MOVE_UP)))
+            wrong.push('Escape on "Move route up" turned it off or took its focus: the route was not kept');
+          await turnedOff(UNDO, 'Undo', MOVE_UP, 'Move route up', ROUTE_OPTION);
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Escape on "Move route up", Route 2 chosen, clears the selection and turns the button off; focus goes to a route\'s row, never the page');
+        // (2) A point's, by Escape.
+        await rows.nth(0).focus();
+        await page.keyboard.press('Space');
+        await twoFrames(page);
+        await page.locator(POINT_OPTION).nth(1).focus();
+        for (const key of ['Space', 'Tab']) { await page.keyboard.press(key); await twoFrames(page); }
+        if (!(await focusOn(page, MOVE_POINT_UP)))
+          wrong.push('Tab from Stop 2\'s row, chosen, did not meet "Move point up"');
+        else await turnedOff('Escape', 'Escape', MOVE_POINT_UP, 'Move point up', POINT_OPTION);
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'Escape on "Move route up" keeps the route, the button and its focus; one Undo there turns it off, and '
+          + 'focus goes to a route\'s row; Escape on "Move point up" lets go of the point and turns it off, and focus '
+          + 'goes to a stop\'s row; never the page');
       },
     },
     {
@@ -11744,7 +12139,28 @@ const PROJECT = {
             if (prevented || JSON.stringify(after) !== JSON.stringify(before) || !still) wrong.push(`${what} on ${state === 'shell' ? 'Route 1' : 'Stop 1'}'s row acted while composing: ${prevented ? 'prevented, ' : ''}the list read ${JSON.stringify(after)}, not ${JSON.stringify(before)}${still ? '' : ', focus moved'}`);
           }
         }
-        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : 'on a route\'s row and a stop\'s, Enter, Space and ArrowDown carrying isComposing, and Enter with key code 229, are the input method\'s: no selection or focus changes and none is prevented');
+        // The outline's rows too (wish CORE-07.29): on Route 1's, "Scene" open, nothing opens, is chosen or moves.
+        await open('shell');
+        if (!(await openTwoRoutes(page))) wrong.push('the journeys\' project was not opened for the outline');
+        else {
+          await page.locator(SCENE_ROW).focus();
+          for (const key of ['Enter', 'ArrowDown']) await page.keyboard.press(key);
+          const rest = ['1 Scene open', '2 Route 1 closed focused', '2 Route 2 closed'];
+          const alt = ['Alt with ArrowDown carrying isComposing',
+            { key: 'ArrowDown', altKey: true, isComposing: true }];
+          for (const [what, init] of [...keys, alt]) {
+            const prevented = await press(page.locator(OUTLINE_ROW).nth(1), init);
+            await page.waitForTimeout(150);
+            const off = await outlineComes(page, rest);
+            if (prevented || off)
+              wrong.push(`${what} on Route 1's row of the outline acted while composing: `
+                + `${prevented ? 'prevented, ' : ''}${off ?? ''}`);
+          }
+        }
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'on a route\'s row and a stop\'s in the lists, and a route\'s in the outline, Enter, Space and ArrowDown '
+          + 'carrying isComposing, and Enter with key code 229, are the input method\'s: no selection or focus changes '
+          + 'and none is prevented');
       },
     },
     {
@@ -12376,7 +12792,7 @@ const PROJECT = {
         await page.locator(ROUTE_OPTION).first().focus();
         await page.keyboard.press('Space');
         await page.keyboard.press('Tab');
-        const add = page.getByRole('button', { name: 'Add point', exact: true });
+        const add = listsAdd(page, 'Add point');
         if (!(await add.evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push(`Tab from the chosen route met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Add point"`);
         else {
           await page.keyboard.press('Enter');
@@ -12409,7 +12825,7 @@ const PROJECT = {
       run: async ({ page, open, record }) => {
         const wrong = [];
         await open('shell');
-        const add = page.getByRole('button', { name: 'Add route', exact: true });
+        const add = listsAdd(page, 'Add route');
         if (!(await openNoRoutes(page)) || !(await add.isVisible())) wrong.push('the journeys\' project with no route did not open to "Add route"');
         else {
           await add.focus();
@@ -12419,7 +12835,9 @@ const PROJECT = {
           if (!onRoute || JSON.stringify(await routeRows(page)) !== JSON.stringify(['Route 1 (0 points) [selected]'])) wrong.push(`after Enter on "Add route" focus was on ${JSON.stringify(at)} and the list read ${JSON.stringify(await routeRows(page))}, not on the new route's row, chosen`);
           else {
             await page.keyboard.press('Tab');
-            if (!(await page.getByRole('button', { name: 'Add point', exact: true }).evaluate((e) => e === document.activeElement).catch(() => false))) wrong.push(`Tab from the new route's row met ${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Add point"`);
+            if (!(await listsAdd(page, 'Add point').evaluate((e) => e === document.activeElement).catch(() => false)))
+              wrong.push('Tab from the new route\'s row met '
+                + `${await named(page.locator(':focus')).catch(() => 'nothing')}, not "Add point"`);
             // The extra check after round 8, finding 4: back on the new route's row, an Undo takes the row away; focus goes
             // to "Add route" again, never to the page.
             await page.locator(ROUTE_OPTION).first().focus();
@@ -14171,7 +14589,7 @@ const PROJECT = {
               + `Speed read ${JSON.stringify(other)}: not Route 2's own 0.2, unmarked, with no words`);
         }
         await open('shell');
-        const add = page.getByRole('button', { name: 'Add route', exact: true });
+        const add = listsAdd(page, 'Add route');
         if (!(await openNoRoutes(page)) || !(await add.isVisible()))
           wrong.push('the journeys\' project with no route did not open to "Add route"');
         else {
@@ -15203,13 +15621,16 @@ const PROJECT = {
               + `${JSON.stringify(await said(page))}, not as before and "${want}"`);
           await quiet(page);
         }
-        // (5) The cold review of stage 6, finding 1: a press held on Stop 2's row, then Escape, which clears the
-        // selection and takes the rows away under it, and the release; with Route 1 and Stop 2 chosen again (Stop 2
+        // (5) The cold review of stage 6, finding 1: a press held on Stop 2's row, then Route 2 (of one stop)
+        // chosen by Space on its row, which takes that row away under it (Escape did, until CORE-07 stage 5 had it keep
+        // the route), and the release; with Route 1 and Stop 2 chosen again (Stop 2
         // by Space, so no press of its own gives the old one up), both buttons are on: the press went with its row.
+        await page.locator(ROUTE_OPTION).first().click();
         const row2 = await at(rows.nth(1));
         await pointer.down(row2.x, row2.y);
-        await page.keyboard.press('Escape');
-        const gone = await page.waitForFunction((s) => document.querySelectorAll(s).length === 0, POINT_OPTION,
+        await page.locator(ROUTE_OPTION).nth(1).focus();
+        await page.keyboard.press(' ');
+        const gone = await page.waitForFunction((s) => document.querySelectorAll(s).length === 1, POINT_OPTION,
           { timeout: 3000 }).then(() => true, () => false);
         await pointer.up();
         await page.locator(ROUTE_OPTION).first().click();
@@ -15217,8 +15638,8 @@ const PROJECT = {
         await page.keyboard.press(' ');
         const back = await pointButtons(page), both = { up: { off: false, why: '' }, down: { off: false, why: '' } };
         if (!gone || !same(back, both))
-          cancel.push(`a press on Stop 2's row ${gone ? '' : 'not '}taken away by Escape, then Route 1 and Stop 2 `
-            + `chosen again, left the buttons reading ${JSON.stringify(back)}, not both on`);
+          cancel.push(`a press on Stop 2's row ${gone ? '' : 'not '}taken away by Route 2 chosen, then Route 1 and `
+            + `Stop 2 chosen again, left the buttons reading ${JSON.stringify(back)}, not both on`);
         await quiet(page);
         record('2.5.7', !wrong.length, wrong.join('; ') || 'the points list\'s drag has a single-pointer way with the '
           + `same result: Stop 2's row dragged onto Stop 3's read ${JSON.stringify(dragged)} and said "${words}"; one `
@@ -15228,8 +15649,8 @@ const PROJECT = {
           ? `not reached cleanly: ${wrong[0]}`
           : '"Move point down" does nothing on the down-event or on a press moved off before release, and moves the '
           + `point on the up-event; Stop 2's row dropped off its run says "${offRun}" and dropped outside the list `
-          + `says "${outside}", each changing nothing; a press whose row Escape took away is given up with it, the `
-          + 'buttons on again once the point is chosen again'));
+          + `says "${outside}", each changing nothing; a press whose row another route chosen took away is given up `
+          + 'with it, the buttons on again once the point is chosen again'));
       },
     },
     {

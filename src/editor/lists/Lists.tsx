@@ -11,7 +11,7 @@ import { holdRefused } from '../kit/draft';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
-import { moveRoute, reorderPoint } from './commands';
+import { moveRoute } from './commands';
 import { runSpan, travelOrder, type Span } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import {
@@ -28,13 +28,11 @@ import {
   listChanged,
   moveOff,
   movedWords,
-  notMovedWords,
   offRunWords,
   pointHeldSaid,
   pointKey,
   pointMoveKey,
   pointMoveOff,
-  pointMovedWords,
   pointName,
   pointsChanged,
   pointTabStop,
@@ -51,6 +49,7 @@ import {
 } from './listLogic';
 import { createRenameTeller } from './renameSaid';
 import { useRowPress } from './rowPress';
+import { refused, rowName, stepPoint } from './stepPoint';
 import './listLook.css';
 
 /** What the lists are given: the editor's store, its subscription (the shell's, so the lists read the same moments as
@@ -83,44 +82,11 @@ const pressOf = (event: Held, mac: boolean): Press => ({
 /** The routes' ids in the store's order now. */
 const orderOf = (store: Store): string[] => store.getState().project.scene.routes.map((route) => route.id);
 
-/** A refusal's words for the announcer. */
-const refused = (what: string): string => `Could not ${what}: try again, or press Undo if something changed.`;
-
 /** The route the selection is on now, as the store holds it. */
 const chosenRoute = (store: Store): Route | undefined => {
   const { project, selection } = store.getState();
   return project.scene.routes.find((each) => each.id === selection.route);
 };
-
-/** Point `id`'s name in the points list, at its row in the travel order `rows` of `route`; "Point" for none. */
-function rowName(route: Route, rows: readonly string[], id: string | undefined): string {
-  const point = route.points.find((each) => each.id === id);
-  return point === undefined ? 'Point' : pointName(point.kind, rows.indexOf(point.id), point.label);
-}
-
-/**
- * Point `pointId` on the chosen route moved `steps` places along its run (D324), through the store, and what happened
- * said: its name before and after, or why it did not move. Gives back its row now, or -1 when it did not move. Apart
- * from the list, so a drop, a key and a button each move by the same way.
- */
-function stepPoint(store: Store, announce: Announce, pointId: string, steps: number): number {
-  const route = chosenRoute(store);
-  if (route === undefined) return -1;
-  const name = rowName(route, travelOrder(route), pointId);
-  const outcome = store.dispatch(reorderPoint(route.id, pointId, steps));
-  if (!outcome.ok) {
-    const refusal = outcome.refusal;
-    announce(refusal.why === 'refused-order' ? notMovedWords(name, refusal.refusal) : refused('move the point'));
-    return -1;
-  }
-  const now = chosenRoute(store);
-  if (!outcome.changed || now === undefined) return -1;
-  const rows = travelOrder(now);
-  const to = rows.indexOf(pointId);
-  const point = now.points.find((each) => each.id === pointId);
-  announce(pointMovedWords(name, steps, point === undefined ? 'Point' : pointName(point.kind, to, '')));
-  return to;
-}
 
 /** A route's points in travel order, by id and in their rows, and each point's run (runSpan) as it is asked for. */
 interface Travel {
@@ -185,7 +151,7 @@ function RouteList({ store, subscribe, announce, mac }: ListsProps) {
     if (next !== null) store.select(next);
   };
   // Codex round 5, finding 5 (the app opinion: one shortcut dispatcher): a held drag takes no key of its own. The
-  // shell's Escape does what it does anywhere (clears the selection), and the drag stays held: a release outside the
+  // shell's Escape does what it does anywhere (lets go of the points), and the drag stays held: a release outside the
   // list abandons it (2.5.2), and only a release on the list moves the route (CORE-12.A5).
   const focusRow = (index: number) => {
     list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
@@ -408,14 +374,14 @@ function PointsList({ store, subscribe, announce, withdraw, mac }: ListsProps) {
         return;
       }
       if (steps === 0) return;
-      const at = stepPoint(store, announce, id, steps);
+      const at = stepPoint(store, announce, now.id, id, steps);
       if (at >= 0) {
         requestAnimationFrame(() => {
           focusRow(at);
         });
       }
     },
-    // The cold review of stage 6, finding 1: another route chosen, or none (Escape), takes the rows away under a held
+    // The cold review of stage 6, finding 1: another route chosen, or none (an Open), takes the rows away under a held
     // press, which is given up then.
     within: state.selection.route,
   });
@@ -608,7 +574,7 @@ function PointsList({ store, subscribe, announce, withdraw, mac }: ListsProps) {
       announce(pointHeldSaid);
       return;
     }
-    const to = stepPoint(store, announce, id, step);
+    const to = stepPoint(store, announce, route.id, id, step);
     if (to < 0) return;
     requestAnimationFrame(() => {
       if (button === undefined || button.current?.disabled !== false) focusRow(to);
@@ -803,7 +769,7 @@ function PointsList({ store, subscribe, announce, withdraw, mac }: ListsProps) {
 }
 
 /** Where focus goes when the element that held it in the lists is taken away (an Undo of Add point or Add route, a
- *  rename's stop gone) or turned off (a Move button, the selection cleared by Escape): in the part it was in, the row
+ *  rename's stop gone) or turned off (a Move button, the points let go by Escape): in the part it was in, the row
  *  that takes Tab, else that part's first row, else its first button on; the points' part falls back to the routes'.
  *  `points` is whether the lost element followed the Points heading. */
 function keepFocus(root: HTMLElement, points: boolean): void {
@@ -842,7 +808,7 @@ export function Lists(props: ListsProps) {
       if (!(element instanceof Element)) return;
       if (event.relatedTarget instanceof Node && !at.contains(event.relatedTarget)) held = null;
       else queueMicrotask(() => {
-        // Round 9, finding 1: a button turned off under focus (Escape clearing the selection under "Move route up") is
+        // Round 9, finding 1: a button turned off under focus (Escape letting go of the point under "Move up") is
         // lost, not left, so it is kept.
         const gone = !element.isConnected || element.hasAttribute('disabled');
         if (held?.element === element && !gone && !at.contains(document.activeElement)) held = null;
@@ -850,14 +816,19 @@ export function Lists(props: ListsProps) {
     };
     // A frame later, after the lists' own moves (Add point's and Add route's, each a frame on): acting at once let a
     // Tab land between this and theirs, which then pulled focus back (add-point-focus in CI's Linux run).
-    const lost = () =>
-      held !== null &&
-      (!held.element.isConnected || held.element.hasAttribute('disabled')) &&
-      (document.activeElement === null || document.activeElement === document.body);
+    // CORE-07 stage 5: a button only turned off (Escape keeps the route, so the points list stays) still has focus when
+    // the change is seen, and the browser takes it away as it next draws; so where focus is, is asked in the frame and,
+    // if it has not gone by then, in the one after.
+    const gone = () => held !== null && (!held.element.isConnected || held.element.hasAttribute('disabled'));
+    const keep = () => {
+      const lost = gone() && (document.activeElement === null || document.activeElement === document.body);
+      if (held !== null && lost) keepFocus(at, held.points);
+      return lost;
+    };
     const watch = new MutationObserver(() => {
-      if (!lost()) return;
+      if (!gone()) return;
       requestAnimationFrame(() => {
-        if (held !== null && lost()) keepFocus(at, held.points);
+        if (!keep()) requestAnimationFrame(keep);
       });
     });
     at.addEventListener('focusin', onIn);

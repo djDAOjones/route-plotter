@@ -25,7 +25,9 @@ function storeOf(routes = 1) {
   return store;
 }
 const draw = (store: ReturnType<typeof storeOf>) =>
-  renderToStaticMarkup(createElement(Outline, { store, subscribe: (listener) => store.subscribe(listener) }));
+  renderToStaticMarkup(
+    createElement(Outline, { store, subscribe: (listener) => store.subscribe(listener), announce: () => undefined }),
+  );
 const tagOf = (html: string, role: string) => new RegExp(`<div[^>]*role="${role}"[^>]*>`).exec(html)?.[0] ?? '';
 const nothing = () => undefined;
 
@@ -51,7 +53,11 @@ describe('the outline, as it draws', () => {
     const html = draw(storeOf(0));
     expect(tagOf(html, 'treeitem')).not.toContain('aria-expanded');
     expect(html).not.toContain('<svg');
-    expect(html.replace(/<[^>]*>/g, '')).toBe('Scene(no routes)');
+    // CORE-07 stage 5: and under it, the way to the first.
+    expect(html.replace(/<[^>]*>/g, '')).toBe(
+      'Scene(no routes)No routes yet. Add a route, then its points.Add route',
+    );
+    expect(html.match(/<button[^>]*>/g)?.join()).not.toContain('disabled');
   });
 
   it('each row says its level, place, state and words; only a row that opens has an arrow, hidden from names', () => {
