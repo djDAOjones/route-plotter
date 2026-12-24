@@ -261,3 +261,4 @@
 - REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.4 — CORE-19's Now is out of date — (from: REFRESH-517, 2026-12-24)
+- PUB-01.7 — No page shows what is new or what to try: the list stands in the address's `version.json` and in the publish's commit message alone, though the default line tells the reader to check that the page "says what this preview holds"; showing the list, as a real list at any width and text size, belongs with the version in the editor's help (PUB-01.2, CORE-11) — (from: PUB-01, 2026-12-23)

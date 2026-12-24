@@ -124,8 +124,91 @@ The log is archived to 45, one entry of 2026-12-17 (CORE-12), as the owner asked
 at each landing (CORE-20, 2026-12-21).
 Digest rules applied: house conventions (80-character Markdown lines; a wish
 line for what lies outside the item).
+Added on 2026-12-24, after the merge: the owner approved it by card, by about
+00:22 UTC that day, "Yes, merge it (Recommended)". It landed as dec3530, so the
+merge no longer waits for him; the three wishes named above still do.
 **Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
 **Deferred:** none
+
+## 2026-12-23 — PUB-01 — What to try is read from the landing's own message
+**Decision:** The publishing step takes "What to try" from each landing's own
+commit message, and from its pull request only where the message has no such
+section, because GitHub ties no pull request to a squash that `tools/land.mjs`
+pushes, so previews lost their steps.
+**Rationale:** The criterion: "Each published preview comes with a short list of
+what is new and what to try." The step asked GitHub for the pull requests of
+each commit. `tools/land.mjs` pushes the squash itself and closes the pull
+request unmerged, and GitHub's answer for such a commit is an empty list: read
+for b329203, aaae16d and 4cd5d15, and for every other landing by the tool that
+was looked at. The first published landing made so was f110ba4 (preview.27, 8
+December), whose pull request, #222, had the section. From preview.27 to
+preview.65 all but three, 31, 42 and 48, show only the plain default; those
+three came through pull requests GitHub merged. Of the other 36, 25 had the
+section in the landing's message too, which the step now reads, and four (27,
+28, 30 and 34) in the pull request alone; 29, 45 and 54 had none to lose, and
+four (32, 33, 40 and 51) were not traced.
+The section now ends at the next heading, at the lines on Codex's review, the
+proof or the standards, or at a trailer, since the messages often have no
+heading after it. An item is a numbered or bulleted line with its wrapped lines,
+or a paragraph; before, each line was one item and five the most, so a wrapped
+step would have come out in pieces. The newest landing with a section still
+wins, and one that says only that nothing is new is an answer.
+The list is public, so an item is left out whole when it names what reads as a
+path outside the repository or a lane file, or is over 600 characters; control
+and hidden characters go; markup stays the words it is. A plain name with no
+folder and no number, such as notes.md, cannot be told from a repository file
+and would pass.
+When and whether it publishes is unchanged. The old and the new code, replayed
+read-only on GitHub's own records at the eight landings up to b329203 and at
+main's tip then, a034220, gave the same decision, reason and commits nine times
+out of nine; the old gave no steps for any of the eight, the new gives 3, 1, 3,
+3, 7, 1, 6 and 6 items, newest first.
+Tests: eleven new. Ten were red on the old code first; the other holds that an
+address, a repository path or a time is not left out. One assertion went, that
+seven lines "a" to "g" give five items: it held the rule this entry replaces,
+and the most is held by a new test.
+Tried again on 24 December, the same way, at the sources of preview.62 to 66,
+the newest five: the same decision, reason and commits five times out of five,
+and the old code gave the one plain line each of them holds. The new gives 3, 3,
+1, 3 and 7 items. At first it gave preview.66 an eighth, the paragraph on who
+had reviewed the change: that message begins it "Codex reviewed this change
+once", and the section ended only at "Codex reviews this change". It now ends at
+either, and at "Codex has not reviewed this"; the test of where it ends was red
+on those words first. Of the 32 landings since 18 November whose message has a
+section, no other let such a line in.
+The owner's review of both assumptions below, by card in the chat "Questions
+walkthrough 5" by about 21:47 UTC on 23 Dec 2026, word for word: "Accept all
+nine (Recommended)" (not chosen: "Name file from the title"), nine with
+CORE-10.A27 and A30 to A35, which the entry on the title box's language records.
+The option said: "Recorded as reviewed by you, each with a written way to undo
+it. A31 follows your earlier choice that the title isn't saved with the
+project."
+Found on the way: no page draws the list. It stands in the address's
+`version.json` and in the publish's commit message alone (wish PUB-01.7).
+Seen in Chromium on a copy of the build, with the eight steps drafted for
+CORE-10's stage 4: `version.json` opened by itself at 320 px, text at 100% and
+200%, shows all eight whole and does not scroll sideways, but as plain data, not
+as a list a screen reader could count; the editor and the progress page neither
+ask for that file nor show a step.
+Digest rules applied, each digest in `project/digests/`:
+- WCAG 2.2 AAA (`wcag-2.2-aaa.md`), the app opinion (`app-opinion.md`), Carbon
+  (`carbon.md`) and Nielsen (`nielsen.md`): none applies. No screen, control or
+  word of the app changes.
+- JSDoc (`jsdoc.md`): rules 1 and 2, on the two exported functions.
+- House conventions (`house-conventions.md`): Code style, 120 characters for
+  code and 80 for Markdown; Naming, UPPER_SNAKE_CASE for a constant; Minimal
+  change; Testing, a focused test for the regression.
+- Node (`node.md`): none applies. No version, dependency or script is touched.
+**Assumption:** PUB-01.A1 — a preview's list has at most ten items, each whole
+and of at most 600 characters: the longest real lists have eight steps, a line
+may lead into them, and the longest real step has 417 characters — undo:
+`TRY_MOST` and `TRY_LONGEST` in `scripts/publish.mjs`
+**Assumption:** PUB-01.A2 — where a landing's message and its pull request both
+have the section, the message's is shown, as it is what was checked and landed —
+undo: in `tryFromLandings`, ask for the pull request first
+**Supersedes:** none
+**Reviewed:** PUB-01.A1, PUB-01.A2
+**Deferred:** PUB-01
 
 ## 2026-12-23 — CORE-10 — Stage 4, Codex round 1: the title box's language
 **Decision:** The "Page title" box marks its own text with the language chosen
@@ -3050,47 +3133,3 @@ Mac was tried — undo: `CI=1` in the environment gives one at a time, or change
 **Supersedes:** 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg)
 comes later, with CORE-12, not in #203
 **Deferred:** none
-
-## 2026-12-17 — CORE-12 — The item closes; D324's branch line corrected
-**Decision:** CORE-12 closes in the record, record only, its criteria read
-against the landed code; criterion 7 also admits stage 7's four files on the
-owner's answer "Accept all and close (Recommended)"; and D324's "or a point
-beside one, does not move" now reads: a point beside a fork or join may move
-away from it, never onto it (CORE-12.A94).
-**Rationale:** Stage 7 landed as `d074b3f` (#268; Codex gpt-6-astra, round 1 of
-7: approve; CI passed on its head `c3b40f0`). The item's Notes of this date give
-each landing's commit and number, the path-by-path check of criterion 7 and each
-held line's evidence. Criterion 7's four files are `src/editor/shell/Frame.tsx`,
-`Frame.test.ts` and `frameLook.css` (D332) and
-`tests/architecture/measures.test.mjs`, the test of `scripts/measures.mjs`.
-Criterion 8 rests on DEF-73 passed by analogy (`order.test.ts`: the travel order
-keeps each run together, and v4 has no Leg card to misname). The owner accepted
-both, and CORE-12.A98 to A101, stage 7's assumptions, on one card that named
-each, answered at 17:03 UTC on 17 Dec 2026, word for word: "Accept all and close
-(Recommended)". Owed and not built in CORE-12: v3's "None" line colour, a hidden
-stretch of line, which his D308 answer of 3 Dec 2026 ("Later, with CORE-12
-(Recommended)", wish CORE-13.8) put with this item's line panel; no stage took
-it up, and on his card of 17 Dec 2026, "Add it to CORE-19 (Recommended)", it is
-now a criterion of CORE-19. Criterion 9's published page was checked by the lead
-on preview 44, built from `d074b3f` (the item's Notes). D324's Decision line
-said a fork or join, or a point beside one, does not move; CORE-12.A94 as
-reworded in stage 7 refuses a step onto a fork, a join or the lead's start, not
-a step away, and the code (`runSpan` in `src/core/model/commands/order.ts`)
-moves such a point away from it, as `order.test.ts` proves (its line 152); this
-entry supersedes D324's entry for that clause alone, the rest of D324 standing
-(Codex's named limit at #268). Codex's other named limits at #268 are in the
-item's Notes: two new wish lines, CORE-12.64 and .65; the v3 count of 50 a dated
-constant, a Note; three test-only points in CORE-19's Notes. The form mends
-Codex named at #267, CORE-09's close: CORE-09's Now holds no status, its Note of
-17 Dec is wrapped to 80, and wish CORE-09.10 stands at the list's end within 80
-characters, its detail in CORE-09's Notes. Not wrapped: trajectory and wish
-lines, each one line by the ledger's grammar, and decision headings, which this
-file's rule keeps as written. The live decisions stood at 49 against the guide
-of 45; on his card of 17 Dec 2026, "Archive the four oldest (Recommended)",
-`tools/archive.mjs` moves stage 1's third to sixth reviews of 6 Dec 2026 to
-`decisions-2026-12.md`, verbatim. Digest rule applied: house conventions, 80
-characters for Markdown, to this entry and the item files.
-**Reviewed:** CORE-12.A98, CORE-12.A99, CORE-12.A100, CORE-12.A101
-**Supersedes:** 2026-12-16 — CORE-12 — Stage 6: a point moves along its own run
-(D324)
-**Deferred:** CORE-19
