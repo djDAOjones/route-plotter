@@ -43,10 +43,11 @@
 // 9. CORE-08 stage 4 (wish CORE-08.1; v3's size dialog, v3/src/controllers/UIController.js:719): when no encoder takes
 //    an MP4 at the size and rate asked, the refusal carries what the browser would take instead (`offers`), each
 //    confirmed by a probe of its own: the largest smaller MP4 of the same shape (`smallerSizes`), then a WebM at the
-//    full size. A browser that takes neither, or that cannot encode at all, offers nothing. Cancel ends these probes as
-//    it does the first. An export of an offer (`request.offer`) is made at the offer's size, and the project's own size
-//    is never changed; if that size has been changed since, the offer is of a video the scene no longer has, so it is
-//    refused in words.
+//    full size. A browser that takes neither, or that cannot encode at all, offers nothing. With only the WebM to offer
+//    the refusal says so (v3's second dialog, UIController.js:743) and advises no smaller size. Cancel ends these
+//    probes as it does the first. An export of an offer (`request.offer`) is made at the offer's size, and the
+//    project's own size is never changed; if that size has been changed since, the offer is of a video the scene no
+//    longer has, so it is refused in words.
 // 10. It does not claim to withstand code written to break it.
 import { sizeOf } from '../../adapters/io/images';
 import type { DrawContext } from '../../adapters/render/context';
@@ -66,7 +67,7 @@ import type { Store } from '../store/store';
  */
 const SMALLER_MP4 = [9_000_000, 3840 * 2160, 2560 * 1440, 1920 * 1080] as const;
 
-/** `size` made smaller to each of SMALLER_MP4 it is over, its shape kept to within a pixel or two and its sides even. */
+/** `size` made smaller to each of SMALLER_MP4 it is over, its shape kept to a pixel or two and its sides even. */
 export function smallerSizes({ width, height }: Size): Size[] {
   const even = (side: number) => Math.max(2, 2 * Math.floor(side / 2));
   return SMALLER_MP4.filter((pixels) => pixels < width * height).map((pixels) => {
@@ -84,7 +85,10 @@ export const EXPORT_WORDS = {
   rounded: (from: Size, to: Size) =>
     `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, ` +
     'which the encoder needs.',
-  sizeChanged: 'The video size has changed since this was offered. Press Export video to export at the size it has now.',
+  /** An MP4 refused with only a WebM to offer: no smaller size is advised, as no smaller MP4 was found. */
+  onlyWebm: 'This browser cannot make an MP4 of this video. Choose WebM instead.',
+  sizeChanged:
+    'The video size has changed since this was offered. Press Export video to export at the size it has now.',
 } as const;
 
 /** A video the browser will take in place of one it refused (point 9): its format and size, and the size refused. */
@@ -239,7 +243,8 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
       return failed(EXPORT_WORDS.sizeChanged);
     }
     const asked = offer?.size ?? shape;
-    const size: Size = { width: asked.width & ~1, height: asked.height & ~1 };
+    const evened = ({ width, height }: Size): Size => ({ width: width & ~1, height: height & ~1 });
+    const size = evened(asked);
     const rounded: Rounding | null = size.width === asked.width && size.height === asked.height
       ? null
       : { from: { width: asked.width, height: asked.height }, to: size, words: EXPORT_WORDS.rounded(asked, size) };
@@ -270,10 +275,11 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
       };
       if (format === 'mp4') {
         for (const smaller of smallerSizes(size)) if (await offered('mp4', smaller)) break;
-        await offered('webm', size);
+        await offered('webm', evened(shape)); // the scene's own size, though what was refused was a smaller offer
       }
       if (signal?.aborted) return { kind: 'cancelled' };
-      return { kind: 'failed', error: new ExportRefusal(probe.reason, { offers }) };
+      const onlyWebm = offers.length > 0 && offers.every((each) => each.format === 'webm');
+      return { kind: 'failed', error: new ExportRefusal(onlyWebm ? EXPORT_WORDS.onlyWebm : probe.reason, { offers }) };
     }
     if (rounded !== null) onRounded?.(rounded);
 

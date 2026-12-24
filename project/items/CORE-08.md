@@ -28,7 +28,7 @@ The owner chose "The core works end to end (Recommended)" as what makes v4 relea
 - [x] Stage 1: the frame plan and the encoder, nothing on the page
 - [x] Stage 2: a frozen scene into frames, nothing on the page
 - [x] Stage 3: Export video on the page
-- [ ] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
+- [x] Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture
 - [ ] Stage 5: Save project, if the owner places it here
 - [ ] Stage 6: the close: one scripted run to export, held lines, records
 
@@ -36,14 +36,14 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-23
+Updated: 2026-12-24
 
-Next step: stage 4, aspect presets and what to include, with the held MP4 size
-offer (wish CORE-08.1), in a worktree cut from main. The owner's follow-up,
-Export video stopping beside a refused text as Save does, is built (the note of
-23 December below).
+Next step: stage 5, Save project, if the owner places it here; else stage 6, the
+close: one scripted run to export, held lines, records.
 
-Open question: None.
+Open question: Owner: is stage 5 struck, Save project being in the editor
+already (recommended: strike it)? And do CORE-08.A29 to A35 stand (recommended:
+accept all seven)?
 
 ## Context and sources
 
@@ -505,3 +505,26 @@ drawn and encoded at 1920 by 1080.
   the drawn walks pick from 720,720 numbers, and two assertions have their
   indentation back. The fifth, criterion 5's paths, is the owner's (wish
   CORE-08.8). What is left is wish CORE-08.23.
+- 2026-12-24 — Stage 4 built from main at 852ab8d (the decision "Stage 4: the
+  video's size and what is in it"). Wishes CORE-08.1 (the size offer), CORE-04.15
+  (Text labels) and CORE-20.2 (the image's size, as a choice, never set unasked)
+  are paid; CORE-08.24 is new. v3's `exportSizeDuringExport.test.js` is in the
+  tree, against the note of 18 December: its case is `exportJob.test.ts`'s, "1.
+  DEF-53". The owner's instructions still in force, verbatim: "The core works end
+  to end (Recommended)" (Q13); "once it's releasable" (Q7); of the sharing words,
+  "Yes, use these words (Recommended)", whose card said that "If the Text labels
+  switch goes in, the "Left out" part will also mention labels when that switch
+  is off", as it now does; of CORE-20.A6, "Accept, keep the wish (Recommended)".
+- 2026-12-24 — Where v3's assertions went (the architecture plan's §15, rule 1),
+  stage 4. `videoExportConcurrency.test.js`, its codec dialog: the offers made,
+  the smaller MP4 and the WebM at the full size, and nothing offered twice, to
+  `exportJob.test.ts` and `exporterLogic.test.ts` ("12."); a late probe, and one
+  export for two presses, to the exporter's points 1 to 3, held since stage 3;
+  its WebM alone, to the refusal that advises no smaller size. Not ported: the
+  dialog's own opening, closing, focus and Escape, since the offers sit in the
+  refusal's notice; and exports asked for through the bus, which v4 has not got.
+  `playerApp.test.js`, `includeText` false: to `labelsModule.test.ts`,
+  `words.test.ts` and `page.test.ts`, whose drawn pages have Text labels off one
+  time in five. `exportSizeDuringExport.test.js`: to `exportJob.test.ts`, "1.
+  DEF-53"; putting the display back after an export is not ported, as v4's never
+  leaves it.

@@ -405,10 +405,11 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
     const again = exporter.start('mp4');
     job.last().end({ kind: 'failed', error: new ExportRefusal('No.') });
     await again;
-    expect([exporter.read().status, words().at(-1)]).toEqual([{ kind: 'refused', words: 'No.' }, 'Video not exported. No.']);
+    expect(exporter.read().status).toEqual({ kind: 'refused', words: 'No.' });
+    expect(words().at(-1)).toBe('Video not exported. No.');
   });
 
-  it('12. an offer accepted is one export of it, a start like any other; an ordinary start hands the job none', async () => {
+  it('12. an offer accepted is one export of it, stopped or refused as a start is; a start hands on none', async () => {
     let entered = true;
     const { exporter, job, words } = exporterOf({ enterDraft: () => entered });
     const offer: Offer = { format: 'webm', size: { width: 640, height: 360 }, insteadOf: { width: 640, height: 360 } };
@@ -426,6 +427,35 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
     expect(exporter.read().status.kind).toBe('done');
     void exporter.start();
     expect(job.last().request).not.toHaveProperty('offer');
+  });
+
+  it('12. an accepted offer that comes to nothing gives back the format chosen before it', async () => {
+    const offer: Offer = { format: 'webm', size: { width: 640, height: 360 }, insteadOf: { width: 640, height: 360 } };
+    for (const error of [new ExportRefusal(EXPORT_WORDS.sizeChanged), new DOMException('the encoder broke')]) {
+      const { exporter, job } = exporterOf();
+      const accepted = exporter.accept(offer);
+      expect(exporter.read().format).toBe('webm');
+      job.last().end({ kind: 'failed', error });
+      await accepted;
+      expect(exporter.read()).toMatchObject({ format: 'mp4', status: { kind: 'refused' } });
+      void exporter.start();
+      expect(job.last().request.format).toBe('mp4');
+    }
+    const lost = exporterOf({ download: () => { throw new Error('blocked'); } });
+    const made = lost.exporter.accept(offer);
+    lost.job.last().end(done('video/webm'));
+    await made;
+    expect(lost.exporter.read()).toMatchObject({ format: 'mp4', status: { kind: 'refused' } });
+    const { exporter, job } = exporterOf();
+    const stopped = exporter.accept(offer);
+    exporter.cancel();
+    job.last().end({ kind: 'cancelled' });
+    await stopped;
+    expect(exporter.read()).toMatchObject({ format: 'mp4', status: { kind: 'cancelled' } });
+    const taken = exporter.accept(offer);
+    job.last().end(done('video/webm'));
+    await taken;
+    expect(exporter.read()).toMatchObject({ format: 'webm', status: { kind: 'done' } });
   });
 
   it('7. a download that throws is a refusal in words, with a way out', async () => {

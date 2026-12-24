@@ -25,6 +25,144 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — CORE-08 — Stage 4: the video's size and what is in it
+**Decision:** Video export gains "Video size" presets, a "Text labels" switch
+and, when an MP4 is refused for its size, a smaller MP4 or a WebM to press for;
+the preview is white behind the route, because an author must see the video they
+will get, and a refusal must lead to one they can have.
+**Rationale:** What was built, by file.
+- `src/features/export/model/export.ts` lists the sizes: 1920 by 1080 (16:9),
+  1080 by 1080 (1:1) and 1080 by 1920 (9:16). `ExportSection.tsx` beside it
+  shows them as one select over Width and Height, with the image's own size
+  while the project has one ("as the image") and a typed size as "custom".
+- `src/editor/shell/settings.ts` (`videoSizeSettings`) makes the two sides one
+  choice: one pick is one undo step, and gives up text refused in either field.
+  `src/editor/panels/sections.ts` reads the image's size, and
+  `src/features/catalogue.editor.ts` hands both in, as a feature may not reach
+  another.
+- Text labels is a scene setting, `export.textLabels`, on at first. Off, the
+  composer (`src/player/compose.ts`) leaves the labels layer out, so the
+  preview, a video and an HTML page all lose them; the words stay in the
+  project. The HTML page's data holds none of them (`src/adapters/html/page.ts`)
+  and its summary lists none (`src/exported/words.ts`).
+- The save format goes to version 3 and the page's shape, `PAGE_SHAPE`, to 2.
+  Version 1 and 2 files open with the switch on; the last version 2 golden is
+  kept as `src/adapters/io/older/v2-87f78d7.project.json`.
+- The preview's box is painted white in its style, with a thin line round it.
+  The canvas stays clear, since the browser pack reads its undrawn pixels.
+- `src/editor/export/exportJob.ts` answers an MP4 refused for its size with
+  offers: the first the browser takes of four smaller sizes of the same shape,
+  and WebM at the full size if it takes that. `exporterLogic.ts` says the
+  refusal and the offers as one message, and `ExportVideo.tsx` shows a button
+  for each. An accepted offer changes that one file, never the project; if the
+  size has changed since, it is refused in words; and an offer that comes to
+  nothing gives Format back to what the author had chosen. When only WebM can
+  be made the refusal says so and advises no smaller size (v3's second dialog).
+
+An offer still shows once the size has changed, and is refused if pressed: it is
+what the refusal above it says, and taking a button away as the author edits
+could take keyboard focus with it.
+The image's size is scaled, its shape kept, where a video cannot be that large
+or small; the choice then reads "(the image's shape)".
+Leaving the image out (v3's path-only) stays under one control, "Show image",
+which Video export now names in a line of help. Labels have their own switch.
+v3's third switch, Camera movement, has nothing to act on until FEAT-06 (wish
+CORE-08.24).
+Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
+two frames is the next video's (`exportJob.test.ts`, with the image and
+without it; v3's `exportSizeDuringExport.test.js` is in the tree, and the
+item's note of 18 December that says it is not is wrong). DEF-99.1 and
+REL-725.2: their tests stand, unchanged. INTAKE.17: with Show image
+off every place is kept, now read at the three sizes (`exportJob.test.ts`).
+Tried by hand in the app's own browser, on the build, on 24 December: the
+presets and the image's size each reshaped the preview; Show image off left it
+white; Text labels off and on took the labels and brought them back; a 7680 by
+4320 MP4 was refused with "Export MP4 at 4000 by 2250" and "Export WebM at 7680
+by 4320", the first of which made an MP4 with the project still at 7680 by 4320.
+That file was not played.
+A review by Claude, read-only, found two blockers, both mended: the offers'
+buttons were Carbon's blue on white, 5.0:1 against 7:1 (1.4.6), and a refused
+offer left Format at WebM, so that the advice shown made the wrong file. It also
+found that an offer refused in its turn offered a WebM at the smaller size, and
+a button wider than a narrow panel with large text: both mended.
+A second, by the lane's Opus helpers, found no blocker and eleven faults. Ten
+are mended: a cancelled offer, or one whose download failed, also left Format
+changed; a smaller size was advised where none could be made; the accessibility
+coverage did not name the two controls; places were compared at one size only;
+the help promised "the routes alone" with labels still drawn; "as the image" was
+said of a scaled size; the forced colours choice was not put to the owner (A35);
+a type was written twice; v3's tests had no account (the item's note); and some
+comments were out of date. The eleventh, an offer that stays after the size
+changes, is kept, as said above. A second look at those mends found no blocker
+and six slips in tests, comments and this record, all mended. The first whole
+browser run was red on one fault of the pack's own: two sizes typed into the
+select within a second were read as one word.
+The abstraction plan's §16.1 for the three new parts with a rule of their own,
+its eleven questions in turn. The other new names are pieces of a module that
+has its answers already: `BEHIND`, one colour the preview and the video share;
+`pictureSizeOf`, a reading beside the panel's others; `smallerSizes` and
+`sizeChoices`, pure steps exported for their tests; and `SizeWord`, the kit's
+type for a size.
+- `videoSizeSettings`. (1) One concept, a video's size as one choice. (2) One
+  reason to change, what a pick does to the two sides. (3) A store in, three
+  settings out. (4) and (5) The controls need not know of undo or refused text.
+  (6) Tested alone. (7) One consumer, `sections.ts`: it stands on cohesion, the
+  three settings sharing one count of picks. (8) No copy. (9) One function. (10)
+  No flags. (11) Named for what it gives.
+- `VIDEO_SIZES` and `videoSizeFor`. (1) One concept, the sizes offered. (2) One
+  reason to change, which they are. (3) A picture's size in, a size within the
+  limits out. (4) and (5) The section need not know the limits. (6) Pure. (7)
+  One consumer, the section: kept from its markup. (8) No copy. (9) Two names.
+  (10) No flags. (11) Named for what they give.
+- `Offer` on `ExportRefusal`, and the exporter's `accept`. (1) One concept, what
+  can be made instead. (2) One reason to change, which are offered. (3) An offer
+  in, an export or a refusal out. (4) and (5) The buttons need not know of
+  codecs. (6) Tested with stand-ins. (7) Two consumers, the exporter and its
+  controls. (8) No copy: it is a start like any other. (9) One call. (10) No
+  flags. (11) Named as the act.
+None has two answers of "no". §16.4's look back: the kit's `resets`, `inTurn`
+and `fitSetting` are each used once more, unchanged and with no flag.
+The log is archived to 45, its oldest entry moved word for word, as the owner
+asked for at each landing (2026-12-21, CORE-20).
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2: 1.4.6, the offers' words at 7.8:1; 1.4.11, the preview's edge at
+  3.3:1 on white; 2.1.3 and 2.5.5, the select, switch and buttons; 3.3.1 and 3.3.3, the refusal and its offers; and
+  from WCAG itself 1.3.1, 2.4.3, 3.2.2, 3.3.2, 4.1.2 and 4.1.3.
+- Carbon: "Component first" (its select, toggle and tertiary button).
+- Nielsen: 1, the preview shows the video; 3, one undo for one pick; 9, a
+  refusal says what can be done and does it.
+- The app opinion: Line 1, the store the one owner of the project.
+- House conventions: Minimal change, Documentation and Testing.
+- JSDoc: rules 1 and 2, a doc comment on each export.
+
+**Assumption:** CORE-08.A29 — Text labels goes in now, as the 17 December choice
+of paths and PLAN-10 place it in this stage — undo: take the switch out; a label
+can still be Off stop by stop.
+**Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
+video and an HTML page, as Show image does — undo: in exports alone.
+**Assumption:** CORE-08.A31 — the sizes are one select, not v3's four buttons,
+and choosing an image does not set the size (CORE-20.A6 stands). The
+owner's wish CORE-20.2, which he kept, is retired as paid: the image's size is a choice there
+— undo: buttons over the same setting; the wish put back.
+**Assumption:** CORE-08.A32 — Show image is the one control for leaving the
+image out, with a line under Video export naming it — undo: a second switch over
+the same setting.
+**Assumption:** CORE-08.A33 — an offer sits in the refusal, not in a dialog, and
+changes that file only, where v3 changed the project's size too — undo: a
+dialog; set Width and Height.
+**Assumption:** CORE-08.A34 — criterion 5 is widened by name to
+`src/editor/shell/settings.ts`, `previewLogic.ts`, `Preview.tsx` and
+`frameLook.css` there, `src/editor/kit/controls.ts`,
+`src/features/export/model/`, `src/features/catalogue.editor.ts`,
+`src/adapters/html/page.ts`, `src/adapters/io/older.ts` and `older/`, and
+`frame.ts`, `words.ts` and `standins.ts` in `src/exported/` — undo: the item
+cannot build this stage without them (wish CORE-08.8).
+**Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
+the video is and as CORE-10.A17 has the exported page — undo: the browser's own
+colour.
+**Supersedes:** none
+**Deferred:** CORE-08
+
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
 builder's own folder; one new item, FEAT-08, makes the place added features are
@@ -3156,65 +3294,5 @@ proves them, as the header says. Both are tested without the page, are smaller
 than what they hide, take no flag and are named for the outline; the names and
 the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
 shared and not copied.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
-**Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
-loop, with mediabunny loaded on demand, nothing on the page) is built now on a
-local branch and lands once CORE-12 closes, because the owner chose "Start both
-(Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead; and criterion 5's
-paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
-unless the owner objects.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
-mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
-`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
-of another lane. The stage plan is the lead's (lane
-`PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
-the agent that finished it). The widened paths are those the stages name
-(`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
-`src/editor/App.tsx`, `src/editor/shell/`, `src/editor/panels/`,
-`src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
-`src/core/config/settings.ts`, `src/adapters/io/format.ts`,
-`project/wish-list.md`, and stage 5's only if the owner places Save project
-there), written into the criterion. Thirty-three plants, each red alone at
-`56aead8`; their logs are the lane's, outside the repository
-(`PROBE-LEAD-core-08-r2/`), so they cannot be checked from it alone.
-Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
-`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
-failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
-loader typed narrowly beside it, as io types jszip, because its own types clash
-with v4's DOM library — undo: read mediabunny's types once v4's library takes
-them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
-does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
-loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
-ambient `declare module`, the shape knip reads as a declaration (a module-shaped
-`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
-jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
-`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
-when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
-archiving the checker asks for (GATE-07.4), which waits for the owner's word as
-this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
-corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
-trajectory and backlog lines, each one line by the ledger's grammar, and
-decision headings. Codex's first two reviews of #271 each asked for a revision,
-as the code stopped on Cancel or an error less completely than the record said;
-what was mended is in the item's Notes.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
-each frame shows and when; it changes for one reason, how a length becomes
-frames; its contract is its header's first three lines; a caller asks for a
-sample and does no arithmetic; its two consumers are the encoder's loop now and
-stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
-will encode for one format or why not; one reason, the browsers' codecs; the
-loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
-(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
-the browser's encoder and a third-party library sit behind them, which is what
-lets Node test every ending, as their headers say. Each is tested alone, is
-smaller than what it hides and is named for what it does; none takes a flag (the
-format is the author's choice, not a mode), and none replaces a copy elsewhere,
-so question 8 does not arise.
 **Supersedes:** none
 **Deferred:** none

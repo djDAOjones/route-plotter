@@ -96,7 +96,9 @@ function Offers({ offers, onAccept }: {
   return (
     <div ref={around} className="export-video__offers">
       {offers.map((offer) => (
-        <Button key={offer.format} id={`export-offer-${offer.format}`} kind="tertiary" onClick={() => { onAccept(offer); }}>
+        <Button
+          key={offer.format} id={`export-offer-${offer.format}`} kind="tertiary" onClick={() => { onAccept(offer); }}
+        >
           {EXPORTER_WORDS.accept(offer)}
         </Button>
       ))}

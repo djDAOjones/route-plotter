@@ -120,9 +120,9 @@ const HTML_SAYS = {
 const HTML_LANGUAGES = ['English', 'Bangla', 'Chinese', 'Cornish', 'Dutch', 'French', 'German', 'Greek', 'Gujarati',
   'Hindi', 'Irish', 'Italian', 'Japanese', 'Latin', 'Manx', 'Polish', 'Portuguese', 'Punjabi', 'Romanian', 'Scots',
   'Scottish Gaelic', 'Somali', 'Spanish', 'Turkish', 'Ukrainian', 'Welsh', 'Another, or several'];
-// CORE-08 stage 4: the words under "Text labels", in "Video export": its help, and how to export the routes alone.
+// CORE-08 stage 4: the words under "Text labels", in "Video export": its help, and how to export without the image.
 const TEXT_LABELS_HELP = 'Off hides every stop’s label while editing, playing and in exports. Their words are kept.';
-const ROUTES_ALONE = 'To export the routes alone, on white, turn off Show image under Background.';
+const WITHOUT_IMAGE = 'To export without the image, on white, turn off Show image under Background.';
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
 // CORE-12 stage 1 (brief 259, decided by orchestrator 103): READING and FOCUS are sequences, read in turn. Each runs top
@@ -144,7 +144,7 @@ const READING = [
     'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length',
     'Hold at start', 'Hold at end', 'Export', 'Video export',
     // CORE-08 stage 4: "Video size" first in the section, and "Text labels" with its two lines last.
-    'Video size', 'Width (pixels)', 'Height (pixels)', 'Frames a second', 'Text labels', TEXT_LABELS_HELP, ROUTES_ALONE,
+    'Video size', 'Width (pixels)', 'Height (pixels)', 'Frames a second', 'Text labels', TEXT_LABELS_HELP, WITHOUT_IMAGE,
     // CORE-08 stage 3: Export video's Format choice after the section, its visible label.
     'Format',
     // CORE-10 stage 4: Export HTML's section last: its heading, its two fields' labels and what a shared page holds.
@@ -2354,7 +2354,7 @@ const sceneColumn = (fixed = false, route = { none: true },
   '      - switch "Text labels" [checked]',
   '      - text: Text labels',
   `      - paragraph: ${TEXT_LABELS_HELP}`,
-  `      - paragraph: ${ROUTES_ALONE}`,
+  `      - paragraph: ${WITHOUT_IMAGE}`,
   ...exportVideoTree(video).map((l) => `    ${l}`),
   ...exportHtmlTree(html).map((l) => `    ${l}`),
 ];
@@ -3199,6 +3199,8 @@ async function panelKept(page, ids) {
     else if (s.kind === 'choice') {
       const [first, second] = s.values.map((v, i) => [i ? 'ArrowDown' : 'ArrowUp', v, s.typed[i]]);
       for (const [arrow, want, typed] of was === second[1] ? [first, second] : [second, first]) {
+        // Left and come back to, as pickFormat does: Chromium reads keys typed into a select within a second as one word.
+        await el.evaluate((e) => e.blur());
         await el.focus();
         await page.keyboard.press(arrow);
         await twoFrames(page);
@@ -4038,10 +4040,10 @@ const EXPORT_SAYS = {
   progress: (format, percent) => `Exporting ${format} ${percent}%`,
   done: (name) => `Video export complete: ${name} downloaded.`,
   cancelled: 'Video export cancelled',
-  // CORE-08 stage 4: an MP4 the browser cannot make at its size (codecs.ts's words), and the WebM offered in its place,
-  // the one offer here: the run's Chromium has no H.264 encoder at any size, so no smaller MP4 is ever offered.
-  tooLargeCause: 'This browser has no MP4 encoder for this video size.',
-  tooLargeChoice: 'Choose a smaller size, or the other format.',
+  // CORE-08 stage 4: an MP4 the browser cannot make at its size (the job's own words, with only a WebM to offer), and
+  // the WebM offered in its place, the one offer here: the run's Chromium has no H.264 encoder at any size, so no smaller MP4 is ever offered.
+  tooLargeCause: 'This browser cannot make an MP4 of this video.',
+  tooLargeChoice: 'Choose WebM instead.',
   webmAt: (width, height) => `WebM at ${width} by ${height}`,
   rounded: (from, to) => `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, which the encoder needs.`,
 };
@@ -4076,8 +4078,8 @@ const STOP_1_COLOUR = [213, 94, 0]; // the golden's marker, #d55e00
 // silent, since nothing more is told until the end: it answers then, and the journey reads what was said instead.
 // `now` reads where the export is: the frames given to the encoder, the count at which it was held (null: never), and
 // whether it was held at its end. An export not held leaves the check to the machine's speed, which each user of it
-// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Four
-// journeys use it, export-a-video, save-heard-past-an-export, export-html-beside-a-video and
+// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Five
+// journeys use it, export-a-video, save-heard-past-an-export, export-offer-taken, export-html-beside-a-video and
 // video-started-while-a-page-waits, and one state, export-running, which is held at the first place alone.
 const exportHeld = async (page, words) => {
   await page.evaluate(([w, status]) => {
@@ -4582,7 +4584,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the twenty-five controls at 320 px with the notice showing, none outside the window or covered '
+            name: 'walk the twenty-seven controls at 320 px with the notice showing, none outside the window or covered '
               + 'in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
@@ -4591,15 +4593,15 @@ const PROJECT = {
                 const key = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'; // the pack's tabKey
                 // CORE-12 (sub-chat 256): the route list's one row joined the walk, after the notice's Close and before the
                 // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
-                // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
+                // CORE-12 stage 3: the scene panel's controls at rest joined the walk, after the timeline, each held to the
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
                 // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
                 // CORE-07 stage 2: "Save project" joined the walk after "Open project", before Help, held to the same tests.
-                // CORE-20: "Choose image" first in the scene panel, before its nine, held to the same tests.
+                // CORE-20: "Choose image" first in the scene panel, before its others, held to the same tests.
                 // CORE-07 stage 4: the outline's row, "Scene", joined the walk before the route's, as the region stands over
                 // the lists, held to the same tests.
-                // CORE-08 stage 3: "Format" and "Export video" after the panel's nine, held to the same tests.
+                // CORE-08 stage 3: "Format" and "Export video" after the panel's, held to the same tests.
                 // CORE-10 stage 4: Export HTML's three, last, held to the same tests.
                 const seven = ['Open project', 'Save project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
                   'Skip to end', 'Timeline', 'Scene', 'Route 1 (0 points)', 'Choose image',
@@ -4842,7 +4844,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
           // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
-          // playing (g4-mid1, of the pack's 60 s). Here the nine controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
+          // playing (g4-mid1, of the pack's 60 s). Here the panel's controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
           // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
           // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
@@ -4944,7 +4946,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
           // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
-          // playing (g4-mid1, of the pack's 60 s). Here the ten controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
+          // playing (g4-mid1, of the pack's 60 s). Here the panel's controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
           // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
           // route is drawn on the canvas as it plays (routePlaying: the playing's first
@@ -6260,7 +6262,7 @@ const PROJECT = {
       // off. The preview (CORE-06, brief 112): the pen's tap, read while held, after a press moved off and after a whole
       // press: a point on the up only, in one undo step. Any other control needs its
       // own journey.
-      // CORE-12 stage 3: the scene panel's nine controls at rest are met here, each by its id, and walked by panel-pointer
+      // CORE-12 stage 3: the scene panel's controls at rest are met here, each by its id, and walked by panel-pointer
       // (2.5.2 for each; 2.5.7 for its five sliders), so this journey's 2.5.7 still checks the timeline's drag alone.
       name: 'pointer-cancellation',
       method: 'j-pointer',
@@ -6505,7 +6507,7 @@ const PROJECT = {
               + `press${exportId === 'export-html-title' ? '' : '; its list the browser\'s own'}`})`);
             continue;
           }
-          // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
+          // CORE-12 stage 3: the scene panel's controls at rest are panel-pointer's, each walked there by its id;
           // here each is noted as met, by its id.
           const panelId = await control.evaluate((e, ids) => (ids.includes(e.id) ? e.id : ''), PANEL_AT_REST);
           if (panelId) { metPanel.add(panelId); continue; }
@@ -6597,7 +6599,7 @@ const PROJECT = {
           if (!(await arrives(page, target))) problems.push(`${name}: a whole press did not follow it to ${target} (at ${page.url()})`);
           else done.push(name);
         }
-        // CORE-12 stage 3: each of the scene panel's nine met among the shell's controls, by its id (walked by panel-pointer).
+        // CORE-12 stage 3: each of the scene panel's controls met among the shell's controls, by its id (walked by panel-pointer).
         for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
         const slid = slider.length > 0;
         record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
@@ -7003,7 +7005,7 @@ const PROJECT = {
       // under it, visible and tied by aria-describedby. 4.1.3: the shell's one status region, role status, is empty
       // and nothing changes in the 2 s after the shell loads; a real key (Home, with the preview focused) raises
       // the editor's message in it, and focus stays on the preview. A further status region needs its own check here.
-      // CORE-12 stage 3 (3.3.5): the scene panel's fields, PANEL. At rest its nine: the switch "Show image", its help
+      // CORE-12 stage 3 (3.3.5): the scene panel's fields, PANEL. At rest, all but one: the switch "Show image", its help
       // under it, visible and tied by aria-describedby; each slider, its visible label tied to it and its own two
       // visible end words, one each side of its track (the timeline's two times are read from its own slider too, no
       // longer from every slider on the page); the choice "Scene length", its visible label and its two choices; the
@@ -7084,7 +7086,7 @@ const PROJECT = {
           const el = document.getElementById(e.getAttribute('aria-describedby') ?? '');
           return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').trim() : '';
         }, undefined, { timeout: 2000 }).catch(() => 'no field');
-        // CORE-12 stage 3: the scene panel's fields (the comment over this journey). The nine at rest, then the tenth
+        // CORE-12 stage 3: the scene panel's fields (the comment over this journey). Those at rest, then the last
         // with a fixed length; then each number field at its limits.
         await open('shell');
         const panelProblems = [];
@@ -7130,8 +7132,8 @@ const PROJECT = {
         const fieldProblems = [
           renameHelp !== RENAME_HELP && `the rename field's help reads ${JSON.stringify(renameHelp)}, not ${JSON.stringify(RENAME_HELP)}, visible and tied to it by aria-describedby`,
           !onlySwitch
-            && `${fields} field(s), at rest ${rest.join(', ')}; the shell has fifteen, the route list, the timeline, `
-            + `the scene panel's nine, Export video's select "Format", Export HTML's title box and list of languages `
+            && `${fields} field(s), at rest ${rest.join(', ')}; the shell has seventeen, the route list, the timeline, `
+            + `the scene panel's eleven, Export video's select "Format", Export HTML's title box and list of languages `
             + `and the switch in Help: write the check that reaches each other one's help`,
           JSON.stringify(formatHelp) !== JSON.stringify({ label: 'Format', choices: ['MP4', 'WebM'] }) && `the select "Format" reads ${JSON.stringify(formatHelp)}, not its visible label "Format" offering MP4 and WebM`,
           JSON.stringify(htmlHelp) !== JSON.stringify({
@@ -7151,7 +7153,7 @@ const PROJECT = {
           ...panelProblems,
         ].filter(Boolean);
         record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ')
-          : `the shell's fifteen fields have their help: Export HTML's "Page title" and "Language of title and `
+          : `the shell's seventeen fields have their help: Export HTML's "Page title" and "Language of title and `
           + `labels", each its visible label and the help under it, visible and tied to it by `
           + `aria-describedby: ${JSON.stringify(HTML_SAYS.titleHelp)} `
           + `and ${JSON.stringify(HTML_SAYS.languageHelp)}; `
@@ -7278,7 +7280,7 @@ const PROJECT = {
       // shell's one task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
       // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
       // opened; CONF03, the shell presents no process (PROCESSES).
-      // CORE-12 stage 3: 3.2.2 takes in the scene panel's nine settings and the Fixed length field its choice shows,
+      // CORE-12 stage 3: 3.2.2 takes in the scene panel's settings and the Fixed length field its choice shows,
       // each changed by the keyboard (the comment at the check says by which keys); the shell's settings are known
       // each by its id, so a further one fails until its check is written.
       name: 'keyboard-task',
@@ -7335,7 +7337,7 @@ const PROJECT = {
           if (page.url() !== start || page.context().pages().length !== pages || (await helpDialog(page).isVisible()) || !(await route.evaluate((e) => e === document.activeElement))) context.push(`${key} on the route list changed the page, opened a window or Help, or moved focus`);
           if ((await route.getAttribute('aria-selected')) !== 'true' || (await page.getByText(NO_ROUTE, { exact: true }).count()) !== 0) context.push(`${key} on the route list did not leave Route 1 chosen with its points shown`);
         }
-        // CORE-12 stage 3: the scene panel's nine settings, and the Fixed length field its choice shows, each changed by
+        // CORE-12 stage 3: the scene panel's settings, and the Fixed length field its choice shows, each changed by
         // the keyboard as walked on the page (PROBE-270): the switch "Show image" by Space, off and on again; each
         // slider by ArrowRight, one step up, and ArrowLeft, back; each number field by a value typed over its own and
         // Enter; the choice "Scene length" by ArrowDown and ArrowUp where a closed select takes the arrows itself, and
@@ -7368,6 +7370,7 @@ const PROJECT = {
         const chosenBy = [];
         const choose2 = async (s, arrow, want) => {
           const typed = s.typed[s.values.indexOf(want)];
+          await page.locator(`#${s.id}`).evaluate((e) => { e.blur(); e.focus(); }); // as panelKept's, and pickFormat's
           await page.keyboard.press(arrow);
           await kept(s, arrow);
           let by = arrow;
@@ -8710,7 +8713,7 @@ const PROJECT = {
       // tables). A further field, or any field inside the dialog, fails both until its check is written here.
       // CORE-12 (Codex round 1): the stop's rename field, opened by F2 in pen-drawn, a text input named by its visible
       // label "Rename Stop 1"; it takes typed text, a stop's label, which is no detail about the user.
-      // CORE-12 stage 3: the scene panel adds ten (PANEL), so the journey reads sixteen fields: nine at rest in the
+      // CORE-12 stage 3: the scene panel adds PANEL's: in stage 3 ten, nine at rest in the
       // shell (the switch "Show image", five sliders, the choice "Scene length" and the number fields "Width" and
       // "Height") and the number field "Fixed length", read with a project of fixed length opened. 3.3.2: each is the
       // kind it is on the page and is named by its visible label, seen (not only present) and tied to it. 1.3.5: the
@@ -8777,7 +8780,7 @@ const PROJECT = {
         await page.keyboard.press('F2');
         const renaming = await page.locator(RENAME).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
         if (renaming) seen.push(['the rename field open', await read()]);
-        // CORE-12 stage 3: the scene panel's tenth field, Fixed length, is shown only while the scene's length is fixed:
+        // CORE-12 stage 3: the scene panel's last field, Fixed length, is shown only while the scene's length is fixed:
         // a project with a fixed length opened in the shell, and every field read again.
         await open('shell');
         const fixedOpened = (await choose(page, await projectFile(undefined, false, true))) && await saysOpened(page);
@@ -8808,7 +8811,7 @@ const PROJECT = {
           // Codex round 1: the rename field, a text input named by its visible label over it.
           // A text area since round 2 of the count begun again (a label may hold line breaks).
           '#stop-rename': (f) => f.tag === 'textarea' && f.labelledBy === 'Rename Stop 1',
-          // CORE-12 stage 3: the scene panel's ten (PANEL), each what its kind is on the page (the switch a button of
+          // CORE-12 stage 3: the scene panel's (PANEL), each what its kind is on the page (the switch a button of
           // role switch, a slider a range input, the choice a select, a number field a text input) and named by its
           // visible label, seen and tied to it (aria-labelledby for the switch, the label's `for` for the rest).
           ...Object.fromEntries(PANEL.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
@@ -8877,7 +8880,7 @@ const PROJECT = {
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
         record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open and with a project of fixed length opened (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file inputs, out of the tab order, each opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open)`);
+        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file inputs, out of the tab order, each opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's, each by its visible label, seen and tied to it: the switches "Show image" and "Text labels" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choices "Scene length" and "Video size" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open)`);
       },
     },
     {
@@ -13114,10 +13117,10 @@ const PROJECT = {
       },
     },
     {
-      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's ten controls by the pointer, each by its id, each walked as
-      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): the nine
-      // at rest on a fresh shell each, then the tenth, Fixed length, with a project whose length is fixed (its open a
-      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets the nine
+      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's controls by the pointer, each by its id, each walked as
+      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): those
+      // at rest on a fresh shell each, then the last, Fixed length, with a project whose length is fixed (its open a
+      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets those
       // among the shell's controls and leaves them to this journey. 2.5.2: the switch acts on the up only and one Undo
       // turns it back; the three number fields change nothing by a press; the choice is reached by a press (focus on
       // it) and changed by none, its list and a choice in it being the browser's own and not driven, so no choice by
@@ -16176,6 +16179,7 @@ const PROJECT = {
         await page.locator(EXPORT_OFFER).click();
         const changed = await page.waitForFunction(([n, w]) => document.querySelector(n)?.textContent?.includes(w), [EXPORT_NOTICE, 'The video size has changed since this was offered.'], { timeout: 5000 }).then(() => true, () => false);
         if (!changed || (await offers()).length || !(await focusOn(page, EXPORT_VIDEO))) wrong.push('with the width changed, the offer was not refused in words with focus on "Export video"');
+        if (!(await formatPicked(page, 'mp4'))) wrong.push('the offer refused left "Format" at WebM, so "Export video" would make that');
         await typeOver(page, 'export-width', String(EXPORT_SIZE.width));
         await page.keyboard.press('Enter');
         await refuses('refused again,');
