@@ -94,6 +94,15 @@ describe('the diagnostics report', () => {
     expect(environmentOf({ userAgent: text }).userAgent).toBe(text);
   });
 
+  it.each([
+    'TestAgent photos/map.png',
+    'TestAgent localhost:5173/plan',
+    'TestAgent 192.168.0.1/plan',
+    'TestAgent clip.3gp',
+  ])('lets through what its header says it does, for the author to see: %s', (text) => {
+    expect(environmentOf({ userAgent: text }).userAgent).toBe(text);
+  });
+
   it('makes no other value into text, and calls none of its methods', () => {
     const called = vi.fn(() => 'SENTINEL');
     const hostile = { toString: called, valueOf: called, toJSON: called };
@@ -120,7 +129,8 @@ describe('the diagnostics report', () => {
   });
 
   it('takes a version or a commit only in its own form', () => {
-    const versions = ['', ' ', 'my project', 'https://private.invalid', 'holiday-map.png', 'main', `${'4'.repeat(61)}.0.0`];
+    const tooLong = `${'4'.repeat(61)}.0.0`;
+    const versions = ['', ' ', 'my project', 'https://private.invalid', 'holiday-map.png', 'main', tooLong];
     expect(versions.map((appVersion) => reportOf({ ...FACTS, appVersion }, NOW).appVersion))
       .toEqual(versions.map(() => 'unavailable'));
     const commits = ['', 'd349671', COMMIT.toUpperCase(), `${COMMIT}0`, 'main'];

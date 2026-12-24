@@ -35,22 +35,27 @@ never claim its number.
 **Rationale:** The report (`src/adapters/diagnostics/report.ts`) is v3's
 `DiagnosticsService`, ported with its tests: facts handed in, listed ones alone
 read, none made into text, a browser's text left out whole when it holds a web
-address, a place on a disk or a file's name. v3 missed such a value inside
-brackets or after a colon, a folder outside six it knew, and an address with no
-scheme; this one leaves each out, and seven ordinary browser texts pass whole.
-Its limit: a name straight after a "/", as "photos/map.png", is kept,
-since Android writes "Build/AP2A.240805.005.A1" so. A version is taken only in
+address, a place on a disk or a file's name in a form its patterns know. They
+know more forms than v3's: one inside brackets or after a colon, any folder
+where v3 knew six, and an address with no scheme whose host ends in letters.
+Seven ordinary browser texts pass whole.
+It is a net, not a proof. It lets through a name straight after a "/", as
+"photos/map.png", since Android writes "Build/AP2A.240805.005.A1" so; and an
+address such as "localhost:5173/plan" or "192.168.0.1/plan", and a file such as
+"clip.3gp", since Firefox writes "rv:133.0". A test holds each. So the author is
+to be shown the whole text before it goes anywhere, which stage 3 does.
+A version is taken only in
 the form the publishing step gives one, where v3 took any single word.
 One thing of v3's is not ported: its one frozen bundle, which gave the preview,
 the copy and the download. Here the types alone say read-only, and the caller
 makes the text once and keeps it, which stage 3 does.
 The version (`src/editor/help/version.ts`). A preview is numbered after it is
 built (`scripts/publish.mjs`), so a page cannot hold its number.
-`vite.config.mjs` builds in the commit, in the editor's build alone, and `version.json` names its
-own as `source`. Only this folder's own repository is asked. PLAN-10 left the
-way to the builder and named this one. A build made with changes of its own
-names the commit they stand on; none is published, since the publishing step
-refuses a checkout that is not clean.
+`vite.config.mjs` builds in the commit, in the editor's build alone, and
+`version.json` names its own as `source`. Only this folder's own repository is
+asked. PLAN-10 left the way to the builder and named this one. A build made with
+changes of its own names the commit they stand on; none is published, since the
+publishing step refuses a checkout that is not clean.
 What it costs, from stage 2, when the page first uses the mark: every commit
 gives other bytes, so the publishing step's "Nothing new" no longer stops a
 publish. A merge that changes only v4's tests or tools publishes a new number,
@@ -66,15 +71,18 @@ with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
 entry, on the owner's standing word (CORE-20, 2026-12-21).
 Assumptions, each with its undo:
 - **Assumption:** CORE-11.A1 — the commit is a second line in
-  `vite.config.mjs`, where the criterion names one for the tests; and its cost is taken: from stage
-  2 each merge of v4's tests or tools publishes a new number — undo: take out
-  `define`; Help then has no version to show, and such a merge publishes nothing.
+  `vite.config.mjs`, where the criterion names one for the tests; and its cost
+  is taken: from stage 2 each merge of v4's tests or tools publishes a new
+  number — undo: take out `define`; Help then has no version to show, and such a
+  merge publishes nothing.
 - **Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
   commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
   MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
-Proved: 44 tests; eighteen faults planted one at a time, eighteen red. Not
-proved: the mark in a published page, which stage 2 shows. No shared abstraction is
-added: each part has one user. Standards: jsdoc rules 1 and 2;
+Proved: 48 tests; eighteen faults planted one at a time, eighteen red, by a
+script run by hand whose output is not kept. A copy with no history, stood
+inside another repository, built in no commit: tried by hand, held by no test.
+Not proved: the mark in a published page, which stage 2 shows. No shared
+abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
 house-conventions, a focused test for each new utility and minimal change;
 app-opinion, the core and adapters free of React.
 **Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails

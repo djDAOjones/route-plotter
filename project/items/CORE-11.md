@@ -57,5 +57,6 @@ Open question: None.
   nothing on the page. The owner's instruction in force is PLAN-10's, quoted
   above; none is added for this stage. The next free assumption is CORE-11.A3.
 - 2026-12-24 — Before stage 1 landed, an Opus review of its first commit,
-  3943a30, gave nine findings, none a blocker; each was checked at source and
+  3943a30, gave nine findings, none a blocker, and a second look at 81e93b9
+  gave five more, of words and line lengths; each was checked at source and
   mended, and its decision says what changed.
