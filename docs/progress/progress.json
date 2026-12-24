@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-24T02:30:34Z",
- "commit": "d349671",
+ "asOf": "2026-12-24T20:21:10Z",
+ "commit": "c510cea",
  "summary": {
   "v4Items": 59,
   "v4Done": 34,
-  "v4InProgress": 6,
+  "v4InProgress": 9,
   "v4SignOff": 3,
-  "v4ToDo": 16,
+  "v4ToDo": 13,
   "shipped": 106,
   "open": 29
  },
@@ -1494,7 +1494,7 @@
       }
      },
      "stages": {
-      "built": 4,
+      "built": 5,
       "total": 7,
       "list": [
        {
@@ -1515,7 +1515,7 @@
        },
        {
         "text": "Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 6: a stop's settings and lines from the outline",
@@ -1663,7 +1663,7 @@
     {
      "id": "FEAT-08",
      "name": "The place added features are kept, checked and drawn",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-24",
      "criteria": {
@@ -1742,7 +1742,7 @@
     {
      "id": "CORE-11",
      "name": "Help, diagnostics and the privacy notice",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -1793,7 +1793,7 @@
     {
      "id": "FEAT-04",
      "name": "The crowd",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
