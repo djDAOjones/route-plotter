@@ -1,0 +1,247 @@
+// FEAT-10 stage 1: when a stop's effect starts and settles, whose settings it takes, and that nothing but the moment
+// and the route decides it. v3's cases: v3/tests/sceneEnd.test.js:257–270 (which stops count) and :272 (the scene
+// waits), v3/tests/goldenFrames.test.js:81–125 and :168 (no order of visits changes a frame). Settings are opened from
+// JSON by the scene's own check, as a file is.
+import { describe, expect, test } from 'vitest';
+import type { AddedRouteInput, NoSettings } from '../../../core/feature/contract';
+import { settingsOn, type Added } from '../../../core/model/added';
+import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
+import { holdsValues, type Fields, type GroupField, type Values } from '../../../core/schema/field';
+import { contentEndMs } from '../../../core/timing/sceneLength';
+import { leadAt, routeTimeline } from '../../../core/timing/timeline';
+import { ARRIVAL_EFFECTS } from './arrivalEffects';
+import { SETTINGS, STOP_SETTINGS } from './settings';
+
+type OnRoute = Values<typeof SETTINGS>;
+type OnStop = Values<typeof STOP_SETTINGS>;
+type Point = Route['points'][number];
+
+const { id } = ARRIVAL_EFFECTS;
+const ADDED: Added = { route: { [id]: ARRIVAL_EFFECTS }, scene: {} };
+const ASPECT = 0.75;
+const PLAIN: OnRoute = { effect: 'none', rippleThickness: 2, rippleSize: 1000 };
+const UNSET: OnStop = { effect: null, rippleThickness: null, rippleSize: null };
+
+interface Made {
+  /** The route's own settings, of any kind, as a file may hold any: the check at Open refuses a wrong one. */
+  readonly route?: object;
+  /** What each stop sets, by its place in the list: the walk is 0, 1, 2 and a branch 1, 3; 4 is on no line. */
+  readonly stops?: Readonly<Record<number, object>>;
+  readonly points?: Readonly<Record<number, Partial<Point>>>;
+  readonly markers?: Partial<Route['settings']['markers']>;
+}
+
+/** A scene of one route, as a file holds it: read back only through the check at Open. */
+function saved({ route: own, stops = {}, points: over = {}, markers }: Made): unknown {
+  let n = 0;
+  const nextId = () => `id${String((n += 1))}`;
+  const places = [[0.1, 0.5], [0.4, 0.5], [0.9, 0.5], [0.4, 0.8], [0.8, 0.1]] as const;
+  const points = places.map(([x, y], i) => ({
+    ...newPoint(nextId, { x, y, kind: 'stop' }),
+    ...over[i],
+    ...(stops[i] && { features: { [id]: { ...UNSET, ...stops[i] } } }),
+  }));
+  const at = (i: number) => points[i]?.id ?? '';
+  const lines = [newLine(nextId, at(0), at(1)), newLine(nextId, at(1), at(2)), newLine(nextId, at(1), at(3))];
+  const plain = newRoute(nextId);
+  const settings = { ...plain.settings, markers: { ...plain.settings.markers, ...markers } };
+  const route = { ...plain, points, lines, leadStart: at(0), settings, features: { [id]: { ...PLAIN, ...own } } };
+  return JSON.parse(JSON.stringify({ ...newScene(nextId), routes: [route] }));
+}
+
+function opened(made: Made): Route {
+  const verdict = checkScene(saved(made), [], ADDED);
+  if (!verdict.ok) throw new Error(JSON.stringify(verdict.problems));
+  const [route] = verdict.value.routes;
+  if (route === undefined) throw new Error('no route opened');
+  return route;
+}
+
+type Input = AddedRouteInput<typeof SETTINGS, typeof STOP_SETTINGS, NoSettings>;
+
+/** A feature's settings as they are held on a route or a stop, proved to be what the feature declares. */
+function heldOn<G extends Fields>(holder: Route | Point | undefined, declared: GroupField<G>): Values<G> {
+  const held = settingsOn(holder, id, declared);
+  if (!holdsValues(declared.of, held)) throw new Error('settings the check at Open let through');
+  return held;
+}
+
+/** What the composer gives the feature on a route at a moment. */
+function inputOf(route: Route, timeMs: number, lessMotion = false): Input {
+  const timeline = routeTimeline(route, ASPECT);
+  const { pointSettings } = ARRIVAL_EFFECTS;
+  if (pointSettings === undefined) throw new Error('the effects keep settings on a stop');
+  return {
+    settings: heldOn(route, ARRIVAL_EFFECTS.settings),
+    core: route.settings,
+    route: { shape: route, timeline },
+    own: {
+      point: (pointId) => heldOn(route.points.find((each) => each.id === pointId), pointSettings),
+      line: () => ({}),
+    },
+    aspect: ASPECT, seed: 1, scale: 1, timeMs, lead: leadAt(timeline, timeMs), lessMotion,
+  };
+}
+
+function drawn(route: Route, timeMs: number, lessMotion = false) {
+  const result = ARRIVAL_EFFECTS.evaluate(inputOf(route, timeMs, lessMotion));
+  if (!result.ok) throw new Error(result.reason);
+  return result.value.effects;
+}
+
+function endOf(route: Route): number | null {
+  const part = ARRIVAL_EFFECTS.end(inputOf(route, 0));
+  if (part === null) return null;
+  if (!('endsAtMs' in part)) throw new Error('an arrival effect settles; it never cycles');
+  return part.endsAtMs;
+}
+
+function arrivalAt(route: Route, stop: number): number {
+  const time = routeTimeline(route, ASPECT).points.get(route.points[stop]?.id ?? '');
+  if (time === undefined) throw new Error(`the lead never reaches stop ${String(stop)}`);
+  return time.arriveMs;
+}
+
+const frozen = <T>(value: T): T => {
+  if (typeof value === 'object' && value !== null) Object.values(Object.freeze(value)).forEach(frozen);
+  return value;
+};
+
+describe('an effect starts when the lead arrives at its stop', () => {
+  test.each([['on the walk', 2], ['on a branch (DEF-57)', 3], ['where the lead starts', 0]])('%s', (_, stop) => {
+    const route = opened({ stops: { [stop]: { effect: 'ripple' } } });
+    const arrives = arrivalAt(route, stop);
+    const { x, y } = route.points[stop] ?? {};
+    expect(drawn(route, arrives - 1)).toEqual([]);
+    expect(drawn(route, arrives + 250)).toMatchObject([{ kind: 'ring', at: { x, y }, radius: 20, opacity: 1 }]);
+    expect(drawn(route, arrives + 3250)).toHaveLength(1);
+    expect(drawn(route, arrives + 4000)).toEqual([]);
+  });
+
+  test('a stop the lead never reaches has none, nor has a bend', () => {
+    const route = opened({ stops: { 1: { effect: 'glow' }, 4: { effect: 'glow' } }, points: { 1: { kind: 'bend' } } });
+    expect(endOf(route)).toBeNull();
+    for (let ms = 0; ms < 60_000; ms += 250) expect(drawn(route, ms)).toEqual([]);
+  });
+
+  test('its timing is there the first time an opened project is asked, with nothing played first (DEF-56)', () => {
+    const made = { stops: { 2: { effect: 'glow' } } } as const;
+    const played = opened(made);
+    const late = arrivalAt(played, 2) + 1500;
+    for (let ms = 0; ms < late; ms += 40) drawn(played, ms);
+    expect(drawn(opened(made), late)).toEqual(drawn(played, late));
+    expect(drawn(opened(made), late)).toHaveLength(1);
+  });
+});
+
+describe('whose settings a stop takes', () => {
+  test('nothing is set at first, on a route or a stop, so a feature just added draws nothing', () => {
+    const route = opened({});
+    expect(endOf(route)).toBeNull();
+    expect(drawn(route, arrivalAt(route, 1) + 250)).toEqual([]);
+  });
+
+  test('a stop’s own where it sets one, the route’s for each it leaves empty', () => {
+    const route = opened({
+      route: { effect: 'ripple', rippleThickness: 5, rippleSize: 2000 },
+      stops: { 1: { rippleSize: 1000 }, 2: { rippleThickness: 3 }, 3: { effect: 'none' } },
+    });
+    // Another stop's ripple may still be playing, so each stop's own is picked out by its place.
+    const round = (stop: number, ms: number) => {
+      const { x, y } = route.points[stop] ?? {};
+      return drawn(route, arrivalAt(route, stop) + ms).filter(({ at }) => at.x === x && at.y === y);
+    };
+    expect(round(1, 250)).toMatchObject([{ radius: 20, thickness: 5 }]);
+    expect(round(2, 500)).toMatchObject([{ radius: 40, thickness: 3 }]);
+    expect(round(0, 500)).toMatchObject([{ radius: 40, thickness: 5 }]);
+    expect(round(3, 500)).toEqual([]);
+  });
+
+  test('its marker’s size and colour: the stop’s own, else the markers’, or the line’s where markers follow it', () => {
+    const effect = { stops: { 2: { effect: 'glow' } } } as const;
+    const look = (made: Made) => {
+      const route = opened({ ...effect, ...made });
+      return drawn(route, arrivalAt(route, 2) + 1000);
+    };
+    expect(look({ markers: { size: 10, colour: '#0072b2' } })).toMatchObject([{ size: 10, colour: '#0072b2' }]);
+    const line = opened({}).settings.line.colour;
+    expect(look({ markers: { colour: '#0072b2', colourFrom: 'line' } })).toMatchObject([{ colour: line }]);
+    const own = { points: { 2: { markerSize: 5, markerColour: '#009e73' } }, markers: { colourFrom: 'line' } } as const;
+    expect(look(own)).toMatchObject([{ size: 5, colour: '#009e73' }]);
+  });
+
+  test.each([
+    ['ripple size', { rippleSize: 400 }], ['ripple size', { rippleSize: 4100 }],
+    ['thickness', { rippleThickness: 0.5 }], ['thickness', { rippleThickness: 10.5 }],
+    ['effect', { effect: 'sparkle' }],
+  ])('a %s its control could not show is refused at Open, on the route and on a stop: %o', (_, bad) => {
+    const [field = ''] = Object.keys(bad);
+    for (const made of [{ route: bad }, { stops: { 1: bad } }]) {
+      const verdict = checkScene(saved(made), [], ADDED);
+      expect(verdict.ok ? [] : verdict.problems.map(({ path }) => path)).toEqual([expect.stringContaining(field)]);
+    }
+  });
+});
+
+describe('the scene waits for the last effect to settle', () => {
+  test.each([['glow', {}, 3000], ['ripple', { rippleSize: 1500 }, 6000]] as const)(
+    'a %s at the last stop (%o) ends %i ms after arrival, when it stops changing',
+    (effect, own, afterMs) => {
+      const route = opened({ stops: { 2: { effect, ...own } }, points: { 2: { pauseMs: 0 } } });
+      const end = arrivalAt(route, 2) + afterMs;
+      expect(endOf(route)).toBe(end);
+      expect(drawn(route, end - 100)).not.toEqual([]);
+      for (const ms of [end, end + 1000]) expect(drawn(route, ms)).toEqual([]);
+      const scene = { routes: [route] };
+      expect(contentEndMs(scene, ASPECT, [{ endsAtMs: end }], [routeTimeline(route, ASPECT)])).toBe(end);
+    },
+  );
+
+  test('every stop counts, not only the last: the latest to settle is the end', () => {
+    const route = opened({ stops: { 1: { effect: 'ripple', rippleSize: 4000 }, 2: { effect: 'glow' } } });
+    expect(endOf(route)).toBe(Math.max(arrivalAt(route, 1) + 16_000, arrivalAt(route, 2) + 3000));
+  });
+
+  test('markers never shown have no effects, and add no time', () => {
+    const route = opened({ route: { effect: 'glow' }, markers: { appearance: 'never' } });
+    expect(endOf(route)).toBeNull();
+    expect(drawn(route, arrivalAt(route, 1) + 500)).toEqual([]);
+  });
+});
+
+describe('a viewer who asks for less motion sees each effect settled', () => {
+  test.each(['ripple', 'glow'] as const)('a %s is never seen moving, and the scene is as long', (effect) => {
+    const route = opened({ route: { effect } });
+    const end = endOf(route) ?? 0;
+    expect(end).toBeGreaterThan(0);
+    for (let ms = 0; ms <= end; ms += 100) expect(drawn(route, ms, true)).toEqual([]);
+    expect(drawn(route, arrivalAt(route, 1) + 250)).not.toEqual([]);
+  });
+});
+
+describe('a frame is its moment’s alone', () => {
+  const made: Made = { route: { effect: 'ripple' }, stops: { 1: { effect: 'glow' }, 3: { rippleSize: 700 } } };
+  const moments = Array.from({ length: 200 }, (_, i) => (i * 48_271) % 20_000);
+
+  test('whatever was drawn before it: forwards, backwards, or on its own, from what is kept or afresh', () => {
+    const kept = frozen(opened(made));
+    const forwards = moments.map((ms) => drawn(kept, ms));
+    const backwards = [...moments].reverse().map((ms) => drawn(kept, ms)).reverse();
+    expect(backwards).toEqual(forwards);
+    expect(moments.map((ms) => drawn(opened(made), ms))).toEqual(forwards);
+    expect(forwards.filter((effects) => effects.length > 0).length).toBeGreaterThan(20);
+  });
+
+  test('after an edit, its timing is a reopened project’s, and undone it is the first again (DEF-42.2)', () => {
+    const seen = (route: Route) => [endOf(route), moments.map((ms) => drawn(route, ms))];
+    const before = frozen(opened(made));
+    const first = seen(before);
+    // The edit as the store makes it: a new route that shares every part it did not change.
+    const reopened = opened({ ...made, stops: { 1: { effect: 'ripple', rippleSize: 3000 }, 3: { rippleSize: 700 } } });
+    const points = before.points.map((point, i) => (i === 1 ? reopened.points[i] ?? point : point));
+    const after = frozen({ ...before, points });
+    expect(seen(after)).toEqual(seen(reopened));
+    expect(endOf(after)).not.toBe(endOf(before));
+    expect(seen(before)).toEqual(first);
+  });
+});

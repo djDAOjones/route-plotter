@@ -25,6 +25,48 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not yet in the catalogue
+**Decision:** The ripple and the glow are a route feature, `arrivalEffects`,
+its timing read from the route's own timeline and its shapes v3's; markers at
+no size now stay in the markers' evaluation and are passed over in the drawing,
+because pop, grow and pulse must give such a stop a size there.
+**Rationale:** Built on FEAT-08's contract as it stands at 4015688, which fits
+with no change. Ported with v3's tests (`v3/tests/sceneEnd.test.js`, the glow
+and ripple rows, which stops count, the scene waiting;
+`v3/tests/goldenFrames.test.js`, no order of visits changes a frame;
+`v3/tests/shortHexGlow.test.js`, the glow's colour stops).
+
+- Settings: the route's `effect`, `rippleThickness` and `rippleSize`, and the
+  same three on a stop, each empty until set. Ranges and defaults are v3's
+  controls'; a value outside them is refused at Open.
+- Flashes (WCAG 2.3.2): a ring lasts as long as it is large, so the least size,
+  500%, starts two a second. That least size is the bound, and a test holds
+  it. It bounds each effect, not several stops' effects at once.
+- Less motion: a settled ripple or glow is gone, so nothing is drawn; the end
+  is the same for every viewer.
+- As v3: no effect while markers are set never to show; an effect still plays
+  at a stop whose marker's style is none.
+- Not built: v3's wait during a ripple, which is the owner's question (asked by
+  FEAT-08). So a default ripple, 4 s, outlasts a default pause, 1.5 s, and the
+  lead goes on while it plays.
+- The marker's size and colour are read a second time here, as no feature may
+  import another's `lookOf`: wish FEAT-10.1.
+
+Waits for FEAT-08's composer: `Frame.markerScales`, which the markers' drawing
+will read at stage 2; the feature's recorded scenes; and the catalogue's lines.
+A trial in a scratch copy, on the composer's draft e36cea6, composed a frame
+with the ripple under the markers and gave the content's end from both effects.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes).
+**Assumption:** FEAT-10.A1 — a route's effect is none until its author chooses
+one, as v3's was, so a feature just added draws nothing yet — undo: another
+default in `src/features/arrival-effects/model/settings.ts`, free until the
+feature is in the catalogue.
+**Assumption:** FEAT-10.A2 — pop, grow and pulse join the list of effects with
+their drawing, in stage 2, so no choice does nothing — undo: list all five.
+**Supersedes:** none
+**Deferred:** none
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
