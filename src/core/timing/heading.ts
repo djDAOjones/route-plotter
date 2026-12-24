@@ -19,7 +19,7 @@ const ARRIVING = 0.001;
 const LOOK_BACK = 3;
 
 /** A direction as two points, from and to: the drawing measures its angle on the canvas, where v3 measured it. */
-export type Course = readonly [ImagePoint, ImagePoint];
+type Course = readonly [ImagePoint, ImagePoint];
 
 /** Which way a head points: along `course`, turned toward `toward` by `weight`, 0 to 1 (v3's blend leaving a stop). */
 export interface Heading {
@@ -120,8 +120,7 @@ function blend(from: number, to: number, weight: number): number {
 
 /**
  * A heading as an angle on the canvas where the picture lies, in radians clockwise from the right: along its course,
- * turned toward its other by its weight. The lead's drawing still holds its own few lines of this
- * (src/features/lead/draw/lead.ts): wish FEAT-03.1.
+ * turned toward its other by its weight. The lead's head and the reveal's view are both drawn by it.
  */
 export function headingAngle({ course, toward, weight }: Heading, bounds: ImageBounds): number {
   const angle = angleOf(bounds, course);

@@ -10,10 +10,8 @@ import type { Evaluation, RouteFeatureModel, RouteInput } from '../../../core/fe
 import type { ImagePoint } from '../../../core/geometry/units';
 import { HIDDEN_LINE } from '../../../core/model/scene';
 import type { Values } from '../../../core/schema/field';
-import { headingOf, walkWidths, type Course, type Heading } from '../../../core/timing/heading';
+import { headingOf, walkWidths, type Heading } from '../../../core/timing/heading';
 import { type HeadLook, lookOf } from './presets';
-
-export type { Course, Heading };
 
 /**
  * What the lead reads: its own settings, and the route's line colour, for a head drawn in "the line's colour" on a

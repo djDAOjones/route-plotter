@@ -15,8 +15,8 @@ The document reveal preset uncovers "an image of a document ... step by step as 
   for the frame test above. CORE-10's stage 5 edits that test too: the second
   to land merges main.
   Widened on the owner's word of 2026-12-24 (Notes) for the lead's heading:
-  `src/features/lead/model/lead.ts`, `src/core/timing/heading.ts` and
-  `src/core/timing/heading.test.ts`.
+  `src/features/lead/model/lead.ts`, `src/features/lead/draw/lead.ts`,
+  `src/core/timing/heading.ts` and `src/core/timing/heading.test.ts`.
 - [ ] Its controls cover v3's six: the spotlight's size, its soft edge and how
   long its trail stays; the view's angle, distance and drop-off, each over v3's
   range.
@@ -67,3 +67,9 @@ Open question: None.
   shared core for this item, by card in another chat, relayed by the
   orchestrator's file of his answers: "Yes, move it (Recommended)". Not chosen:
   "No, keep it apart".
+- 2026-12-24 — The lead's drawing, `src/features/lead/draw/lead.ts`, joins the
+  paths under that same answer, "Yes, move it (Recommended)", as the
+  orchestrator read it: its lines that turn a heading into an angle are part of
+  the move. The drawing now reads `headingAngle` from the core, which retires
+  the wish FEAT-03.1: there is one working-out of the way the lead faces, and
+  one of its angle.
