@@ -69,15 +69,6 @@ Outside the third criterion's paths, by name: `project/architecture.md`, whose
 line on the adapters now names the report; and `project/decisions-2026-12.md`
 with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
 entry, on the owner's standing word (CORE-20, 2026-12-21).
-Assumptions, each with its undo:
-- **Assumption:** CORE-11.A1 — the commit is a second line in
-  `vite.config.mjs`, where the criterion names one for the tests; and its cost
-  is taken: from stage 2 each merge of v4's tests or tools publishes a new
-  number — undo: take out `define`; Help then has no version to show, and such a
-  merge publishes nothing.
-- **Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
-  commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
-  MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
 Proved: 48 tests; eighteen faults planted one at a time, eighteen red, by a
 script run by hand whose output is not kept. A copy with no history, stood
 inside another repository, built in no commit: tried by hand, held by no test.
@@ -85,6 +76,14 @@ Not proved: the mark in a published page, which stage 2 shows. No shared
 abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
 house-conventions, a focused test for each new utility and minimal change;
 app-opinion, the core and adapters free of React.
+**Assumption:** CORE-11.A1 — the commit is a second line in
+`vite.config.mjs`, where the criterion names one for the tests; and its cost
+is taken: from stage 2 each merge of v4's tests or tools publishes a new
+number — undo: take out `define`; Help then has no version to show, and such a
+merge publishes nothing.
+**Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
+commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
+MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
 **Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
 **Deferred:** none
 
