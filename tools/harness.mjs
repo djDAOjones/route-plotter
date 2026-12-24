@@ -83,9 +83,9 @@ const slug = (basename(root) || 'project').toLowerCase().replace(/[^a-z0-9]+/g, 
 const secretRel = ['.ssh', '.aws', '.gnupg', '.config/gcloud', '.claude', '.codex', '.npmrc'];
 const secretDirs = secretRel.map((d) => `${H}/${d}`), claudeSecret = secretRel.map((d) => `~/${d}`);
 // On macOS gh cannot verify TLS inside Claude Code's sandbox (the trust service is denied; Claude Code 2.1.267) and Codex
-// cannot read its own store there (0.155.1). With github.com listed, gh runs outside the sandbox, and so does Codex when the
-// profile's Harness line names it and the network is not closed; each call still goes through the permission flow.
-const ghOutside = network === 'listed' && hosts.includes('github.com');
+// cannot read its own store there (0.155.1). With github.com listed, or the network open, gh runs outside the sandbox, and so
+// does Codex when the profile's Harness line names it and the network is not closed; each call still goes through the permission flow.
+const ghOutside = network === 'open' || (network === 'listed' && hosts.includes('github.com'));
 const excluded = [...(ghOutside ? ['gh *'] : []), ...(network !== 'closed' && /codex/i.test(field(profile, 'Harness')) ? ['codex *'] : [])];
 const badPrefixes = ['curl', 'wget', ...(ghOutside ? [] : ['gh', 'git fetch', 'git pull']), 'git clone', ...(harnessPush ? [] : ['git push']), 'npx -y', 'npx --yes', 'pip install', 'brew'];
 // The landing (3.30). `check` runs the project's gate and stays inside the sandbox, unless the profile's Sandbox line lets the
@@ -124,14 +124,17 @@ const gateCmds = [...gateTools, ...(gateBare ? [gateBare] : [])];
 // gh calls that only read are allowed where gh runs outside the sandbox: each one otherwise waits for an answer (seen in
 // 2.1.300, default mode: `gh repo view` "requires approval"). A call that writes, a merge among them, has no rule.
 const ghReads = ghOutside ? ['pr view', 'pr list', 'pr checks', 'pr diff', 'pr status', 'run view', 'run list', 'run watch', 'repo view', 'issue view', 'issue list', 'release view', 'release list'].map((c) => `Bash(gh ${c} *)`) : [];
-const excludedNote = excluded.length ? ` ${excluded.map((c) => c.split(' ')[0]).join(' and ')} run outside the sandbox (excludedCommands), so its filesystem denies and host list do not bind them; each call goes through the permission flow${ghReads.length ? ', but a gh call that only reads (view, list, checks, diff, status, watch) is allowed without a prompt' : ''}. On macOS gh cannot verify TLS inside it, and Codex cannot read its own store.${landing.length ? ` The landing's second step, \`${LAND} land\`, starts them, so it runs outside the sandbox too and is allowed without a prompt, as \`${LAND} setup\` is not${gateOut ? '' : `; \`${LAND} check\`, which runs the gate, stays inside`}.` : ''}` : '';
+// Said where `land` may run outside the sandbox unasked, and in its place where a kept file's own lines leave that out (PUSH-OPEN).
+const landOut = `starts them, so it runs outside the sandbox too and is allowed without a prompt, as \`${LAND} setup\` is not`;
+const landHeld = `starts them, and this file's own kept lines leave out its exemption or its allow entry, so it does not run outside the sandbox unasked until the owner runs \`${SELF} --widen\``;
+const excludedNote = excluded.length ? ` ${excluded.map((c) => c.split(' ')[0]).join(' and ')} run outside the sandbox (excludedCommands), so its filesystem denies and host list do not bind them; each call goes through the permission flow${ghReads.length ? ', but a gh call that only reads (view, list, checks, diff, status, watch) is allowed without a prompt' : ''}. On macOS gh cannot verify TLS inside it, and Codex cannot read its own store.${landing.length ? ` The landing's second step, \`${LAND} land\`, ${landOut}${gateOut ? '' : `; \`${LAND} check\`, which runs the gate, stays inside`}.` : ''}` : '';
 // The floor (3.30): what only the owner does. A rule matches the command as typed and another spelling walks past it, so
 // these stop a slip and are no boundary; what holds is the landing's own reading of the change. No rule ends `:*`, which
 // Claude Code reads as its older prefix form (2.1.300), so a deletion written as an empty source, `:branch`, has no rule. Git itself must write the
 // rulebook's files at a checkout or a merge, so no sandbox write denial is put on them: an edit asks, and nothing firmer.
 // Denied: the destructive Git only. To 5.1.2 `gh pr merge` and a package manager's add were denied too; since then a merge
-// has no rule where gh runs outside the sandbox, which is where the Network line is listed hosts with github.com among
-// them (there a gh call that does more than read goes through the permission flow); with any other Network line every
+// has no rule where gh runs outside the sandbox, which is where the Network line is open or is listed hosts with github.com
+// among them (there a gh call that does more than read goes through the permission flow); with any other Network line every
 // gh command stays denied as typed, a merge with the rest. An add asks first, so the owner can say yes where he is present. An ask rule on a command holds for a sandboxed command that is otherwise run without
 // a prompt, and with no one to answer it is a refusal (docs, and seen in 2.1.300); `npm install *` also matches the bare
 // `npm install`, so a restore from a lock is `npm ci`, which no rule names.
@@ -189,10 +192,12 @@ const readJson = (rel) => {
 // terminal, or edits or removes the file. `--widen` writes Claude Code's two files as the profile and this build print
 // them, plus what only the file holds: its further denials and ask rules, its own allow entries, its own keys and
 // hooks. It takes the print's hosts, sandbox exemptions and switches, adds the print's allow entries, and removes the
-// denials earlier builds wrote and this one does not (RETIRED), naming each line it changed.
+// denials the generator wrote before and does not write for this profile and build (RETIRED), naming each line it changed.
 const kept = [], refuse = [], widened = [];
-// Denials the generator wrote to 5.1.3 and no longer writes: a merge and a package's add (FLOOR-ASK), the worktree tools.
-const RETIRED = new Set(['Bash(gh pr merge *)', 'EnterWorktree', 'ExitWorktree', ...packageAdds]);
+// Denials the generator wrote to 5.1.3 and no longer writes: a merge and a package's add (FLOOR-ASK), the worktree tools. And
+// the four it writes only under some Push and Network lines (PUSH-OPEN): a file made under a narrower line keeps them, and
+// --widen takes out the ones the print no longer has. One the owner typed himself in the same words goes too, and is named.
+const RETIRED = new Set(['Bash(gh pr merge *)', 'EnterWorktree', 'ExitWorktree', ...packageAdds, 'Bash(gh *)', 'Bash(git fetch *)', 'Bash(git pull *)', 'Bash(git push *)']);
 // A TOML subset, line by line: comments, [table], [[array]] and key = value on one line. Anything else refuses.
 function parseToml(text) {
   const lines = text.split('\n'), root = { id: '[]', display: '', array: false, header: -1, last: -1, keys: new Map() }, sections = [root];
@@ -343,7 +348,7 @@ function keepClaude(e, g, file, path = '') {
     if (UNION.has(p) && Array.isArray(ev) && Array.isArray(gv)) {
       const further = ev.filter((x) => !gv.some((y) => same(x, y)));
       const retired = widen && p === 'permissions.deny' ? further.filter((x) => RETIRED.has(x)) : [], extra = further.filter((x) => !retired.includes(x));
-      for (const x of retired) widened.push(`${file}: ${p} - ${x} (a denial earlier builds wrote and this one does not)`);
+      for (const x of retired) widened.push(`${file}: ${p} - ${x} (a denial the generator wrote before and does not write for this profile and build)`);
       out[k] = [...gv, ...extra]; for (const x of extra) kept.push(`${file}: ${p} ${typeof x === 'string' ? x : JSON.stringify(x)}`); continue;
     }
     if (NARROW.has(p) && Array.isArray(ev) && Array.isArray(gv)) {
@@ -456,16 +461,21 @@ if (names.includes('claude')) {
     merged['.claude/settings.json'] = JSON.stringify({ ...existing, hooks: mergeHooks(existing.hooks, claudeHooks) }, null, 2) + '\n';
     notes.push(`claude   hooks merged into ${hookPath('.claude/settings.json')} (existing settings kept); Claude Code loads them from there in every session`);
   } else {
+    let held = false; // the sessions file's own kept lines leave out the landing's exemption or its allow entry
     for (const [rel, generated] of [['.claude/settings.json', sessions], ['.claude/settings.intake.json', intake]]) {
       const existing = readJson(rel);
       if (existing !== null && !plain(existing)) refuse.push(`${rel}: not a JSON object; settle it by hand`);
       const settings = plain(existing) ? keepClaude(existing, generated, rel) : generated;
+      // the sessions note is the print's: where the file's kept lines still hold the landing or gh in, it says so (PUSH-OPEN)
+      const { deny: denies = [], allow: allows = [] } = settings.permissions || {}, outs = settings.sandbox?.excludedCommands || [];
+      if (generated === sessions && landing.length && (landing.some((c) => !outs.includes(c)) || !allows.includes(`Bash(${LAND} land *)`))) { held = true; settings._pm_next_v3 = settings._pm_next_v3.replace(landOut, () => landHeld); }
+      if (generated === sessions && ghOutside && (denies.includes('Bash(gh *)') || !outs.includes('gh *') || ghReads.some((r) => !allows.includes(r)))) settings._pm_next_v3 += ` This file's own kept lines are narrower than that for gh, and they stand until the owner runs \`${SELF} --widen\`.`;
       carry(settings, rel);
       out[rel] = JSON.stringify(settings, null, 2) + '\n';
     }
     notes.push(`claude   sessions: default (.claude/settings.json is picked up automatically)\n         intake:   claude --settings .claude/settings.intake.json`);
     if (!gateOut && fieldLines(profile, A11Y_FIELD).length) notes.push(`sandbox  the profile has an ${A11Y_FIELD} line and no Sandbox line: Chromium cannot start inside Claude Code's sandbox on macOS (tried in 2.1.300), so where this\n         project's gate drives it, the owner adds "- Sandbox: the gate runs outside it" to the profile and runs \`${SELF} --widen\` (3.30).`);
-    if (harnessPush) notes.push(`landing  ${LAND} check <ID>, then ${LAND} land <ID> (3.30): check runs the gate ${gateOut ? 'outside the sandbox, by the profile\'s Sandbox line, and is allowed without a prompt' : 'inside the sandbox'}; land ${landing.length ? 'runs outside it, as gh and the second model\'s client must, and is allowed without a prompt once this folder has been trusted in an interactive session (Claude Code reads no allow entry of a project before that)' : 'needs nothing outside it here'}.\n         GitHub's own settings change only by \`${LAND} setup --apply\`, on the owner's word for that repository.`);
+    if (harnessPush) notes.push(`landing  ${LAND} check <ID>, then ${LAND} land <ID> (3.30): check runs the gate ${gateOut ? 'outside the sandbox, by the profile\'s Sandbox line, and is allowed without a prompt' : 'inside the sandbox'}; land ${held ? `does not run outside it unasked, the sessions file's own kept lines leaving out its exemption or its allow entry, until the owner runs \`${SELF} --widen\`` : landing.length ? 'runs outside it, as gh and the second model\'s client must, and is allowed without a prompt once this folder has been trusted in an interactive session (Claude Code reads no allow entry of a project before that)' : 'needs nothing outside it here'}.\n         GitHub's own settings change only by \`${LAND} setup --apply\`, on the owner's word for that repository.`);
   }
 }
 
@@ -587,6 +597,8 @@ if (widen && !print && existsSync(join(hooksRoot, CLAUDE_FILES[0]))) {
   // first file is opened for writing before either is touched: a session that cannot write it widens neither.
   try { closeSync(openSync(join(hooksRoot, CLAUDE_FILES[0]), 'a')); } catch { console.error(sandboxed(CLAUDE_FILES[0])); process.exit(1); }
 }
+// Named before a file is written: a second file that then cannot be leaves no line gone unsaid (PUSH-OPEN).
+if (widened.length) console.log(`widened to the profile and this build, line by line, in each file said below to be ready:\n${widened.map((k) => `widened  ${k}`).join('\n')}`);
 for (const [rel, body] of Object.entries({ ...out, ...merged }).filter(([rel]) => !widen || CLAUDE_FILES.includes(rel))) {
   if (print) { console.log(`--- ${hookPath(rel)} ---\n${body}`); continue; }
   const p = join(hooksRoot, rel);
@@ -602,7 +614,6 @@ for (const [rel, body] of Object.entries({ ...out, ...merged }).filter(([rel]) =
   if (rel === 'harness/git/post-commit') chmodSync(p, 0o755);
   console.log(`harness: ready ${hookPath(rel)}${merged[rel] ? ' (merged)' : ''}`);
 }
-if (widened.length) console.log(`\nwidened to the profile and this build, line by line:\n${widened.map((k) => `widened  ${k}`).join('\n')}`);
 if (kept.length) console.log(`\nkept from the existing settings, line by line${widen || !kept.some((k) => k.startsWith('.claude/')) ? '' : `; to widen Claude Code's to the profile and this build, the owner runs \`${SELF} --widen\` in a terminal of his own, or edits or removes the file`}:\n${kept.map((k) => `kept     ${k}`).join('\n')}`);
 if (widen) {
   console.log(`\n${print ? 'printed, nothing written' : !rewritten.length ? 'nothing to widen: the two files already hold what the profile and this build print' : `${widened.length ? '' : 'no line was widened, and the files take this build\'s notes, hooks or shapes; '}review ${rewritten.join(' and ')} and commit; a session reads the settings at its next start`}. Codex profiles are untouched: one is widened by editing or removing the file.`);
