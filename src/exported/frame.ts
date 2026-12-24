@@ -40,6 +40,14 @@ export interface Page {
  */
 const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*)?$/i;
 
+/**
+ * The mark for the shape of a page's data: its keys and the kinds of what they hold. The editor looks for it in
+ * the built player's text before it makes a page, so that it never pairs a page with a player that reads data of
+ * another shape; the builder's own copy (src/adapters/html/page.ts) is written into the page.
+ * It is given the next number whenever that shape changes (src/exported/page.test.ts holds the two together).
+ */
+export const PAGE_SHAPE = 'route-plotter-page:1;';
+
 type CheckedPage = { readonly ok: true; readonly page: Page } | { readonly ok: false; readonly problems: readonly string[] };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -56,8 +64,8 @@ function frozen<T>(value: T): T {
 }
 
 /**
- * A page's data, `{ scene, background, pictures, language }`, as a page may hold it, or every problem found. The scene
- * is checked as Open checks a project's. `background` is the picture's own width and height, given even when the
+ * A page's data, `{ shape, scene, background, pictures, language }`, as a page may hold it, or every problem found. The
+ * scene is checked as Open checks a project's. `background` is the picture's own width and height, given even when the
  * picture is left out because it does not show, since the scene is measured by it; null when the scene has none.
  * `pictures` are the ids of the project's pictures, which a scene may name. The scene given back is the check's own
  * copy, frozen through, as the editor's store holds one; the scene handed in is left as it was. Only a frozen route's
@@ -65,8 +73,8 @@ function frozen<T>(value: T): T {
  */
 export function checkPage(value: unknown): CheckedPage {
   if (!isRecord(value)) return { ok: false, problems: ['the page holds no data'] };
-  const { background, pictures, language } = value;
-  const problems: string[] = [];
+  const { shape, background, pictures, language } = value;
+  const problems = shape === PAGE_SHAPE ? [] : ['shape: the page was made for another player'];
   let size: Size | null = null;
   if (isRecord(background) && isLength(background.width) && isLength(background.height)) {
     size = { width: background.width, height: background.height };

@@ -8,7 +8,7 @@ import { newLine, newPoint, newRoute, newScene, type Scene } from '../core/model
 import { SEED as EDITORS_SEED } from '../editor/shell/previewLogic';
 import { compose, contentEnd, type Surface } from '../player/compose';
 import { handMade } from '../player/transport/standins';
-import { checkPage, createPlayer, SEED, type Page } from './frame';
+import { checkPage, createPlayer, type Page, PAGE_SHAPE, SEED } from './frame';
 
 // What playing on may not work out again is counted: each route's timeline, by `routeShape`, which a build calls once,
 // and what the markers and the labels set up from it. Only the catalogues import a feature, so those are mocked.
@@ -77,7 +77,7 @@ function setUp(page: Partial<Page> = {}, picture: CanvasImageSource | null = PIC
 
 describe('what a page may hold', () => {
   const data = (more: object = {}) =>
-    ({ scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en', ...more });
+    ({ shape: PAGE_SHAPE, scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en', ...more });
 
   test("a page's data survives being written out and read back", () => {
     expect(checkPage(JSON.parse(JSON.stringify(data()))))
@@ -103,9 +103,9 @@ describe('what a page may hold', () => {
   });
 
   test('says every problem at once', () => {
-    const checked = checkPage({ scene: null, background: 1, pictures: 1, language: 1 });
+    const checked = checkPage({ shape: 1, scene: null, background: 1, pictures: 1, language: 1 });
     const told = checked.ok ? [] : checked.problems.map((problem) => problem.split(':')[0]);
-    expect(told).toEqual(['background', 'pictures', 'language', 'scene']);
+    expect(told).toEqual(['shape', 'background', 'pictures', 'language', 'scene']);
   });
 });
 
@@ -177,7 +177,7 @@ describe('how it plays', () => {
   });
 
   test('playing on works out no route again: each is worked out for the first frame, once (CORE-10.2)', () => {
-    const data = { scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en' };
+    const data = { shape: PAGE_SHAPE, scene: sceneOf(), background: BACKGROUND, pictures: [], language: 'en' };
     const checked = checkPage(JSON.parse(JSON.stringify(data)));
     if (!checked.ok) throw new Error(checked.problems.join('; '));
     const { player, frames } = setUp(checked.page);

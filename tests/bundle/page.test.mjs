@@ -61,6 +61,19 @@ describe('the page with the built player in it', () => {
     assert.equal(typeof globalOf(player).start, 'function');
   });
 
+  test('is a script that Export HTML takes for the player, as it is', async () => {
+    const { playerIn } = await built('src/editor/export/playerText.ts');
+    assert.equal(await playerIn(new Response(player)), player);
+  });
+
+  test('and is refused with the mark of another version, so no page is made that it could not play', async () => {
+    const { playerIn } = await built('src/editor/export/playerText.ts');
+    const marks = player.match(/route-plotter-page:\d+;/g) ?? [];
+    assert.equal(marks.length, 1, 'the built player does not hold the mark once');
+    const other = player.replace(marks[0], 'route-plotter-page:0;');
+    await assert.rejects(playerIn(new Response(other)), /another version/);
+  });
+
   test('with no player the browser could read, says so: the reason first, and the part that holds it last', () => {
     const said = [
       ['player-failure-reason', 'This browser could not draw the route. Try a newer browser.'],

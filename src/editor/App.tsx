@@ -46,9 +46,11 @@
 // CORE-07 stage 4: the outline (Outline) in the frame's `outline` slot, above the lists: one closed row at rest.
 // CORE-08 stage 3: Export video (ExportVideo) in the `exportPanel` slot after the scene panel's Video export section:
 // its Format choice, "Export video", and while it runs its progress and Cancel, drawn from the session's one exporter.
+// CORE-10 stage 4: Export HTML (ExportHtml) after it, a section of its own, drawn from the session's one HTML exporter.
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
+import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
@@ -219,6 +221,7 @@ export function App() {
             chooser={pageSession().picture}
           />
           <ExportVideo exporter={pageSession().exporter} />
+          <ExportHtml exporter={pageSession().htmlExporter} />
         </>
       }
       help={
