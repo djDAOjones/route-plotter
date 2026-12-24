@@ -2,7 +2,7 @@
 // pm-skills 5 runner (specification 3.15, the runner). Zero dependencies; an add-on outside the core that no rule reads.
 // The owner starts it by hand, in a terminal, for one named backlog phase, with a budget of sessions and hours:
 //   node <installation>/tools/run.mjs --phase "Phase 2" --sessions 4 --hours 3 --usd 5
-//     [--harness claude|codex] [--bin <client>] [--settings <file>] [--profile <name>] [--out <dir>] [--pause <seconds>]
+//     [--drive] [--harness claude|codex] [--bin <client>] [--settings <file>] [--profile <name>] [--out <dir>] [--pause <seconds>]
 // It drives a pm-skills 5 installation, or a v3 one such as the lab's unchanged, at the repository root or below it (--root).
 // Each cycle starts one fresh headless session at the repository root, the session hooks of 3.15 on, in a terminal's
 // environment that carries no login token: Claude Code `-p` in auto permission mode, the session settings passed by
@@ -21,14 +21,26 @@
 // by default under pm-next/runs in Git's common directory, never committed. Every process the runner starts gets an
 // allowlisted environment — a terminal's, never an inherited login or other variable; each deadline is set within the hours
 // left, and a group that outlives its KILL and grace stops the run.
+//
+// With --drive the run is an unattended drive of the phase (3.15 and 3.31, DRIVE-UNATTENDED), Claude Code only, and off unless
+// asked for: the runner, never a session, calls the installation's `tools/drive.mjs` — `start --phase` once, `next` before
+// each session with no --usage, `digest` when the run stops — and each fresh session does the one line `next` gave, to a
+// landing by `tools/land.mjs` or to a park whose notice has landed. The run goes on only for a line that names an item of
+// the named phase, or that phase's close; it ends at `next`'s exit 3 (only the owner's lines remain, or a brake), at the
+// phase's close, and where a line outside the phase finds it closed or holding only the owner's lines; it stops at
+// `next`'s exit 2, 4 or 5, at an item given to two sessions running and still unfinished, at a session whose last message holds
+// a line "RUN ENDS:", and at every budget above. No Session-end line is asked for, and the runner pushes nothing and runs
+// no checker or gate after a session: the landing tool publishes, and `next` checks the default branch before any new
+// item. The run's own budget of sessions, hours and dollars stands in for the drive's pause at 95% of a usage limit, the
+// one pause at a limit error kept.
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, isAbsolute, sep } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { ID, field, networkChoice, pushRoute, sessionEnd, sessionEndLines } from './ledger.mjs';
+import { ID, active, backlogItem, field, networkChoice, pushRoute, sessionEnd, sessionEndLines } from './ledger.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const KEEP = ['HOME', 'PATH', 'USER', 'LOGNAME', 'SHELL', 'TMPDIR', 'LANG', 'CODEX_HOME']; // a terminal's environment (V31-RESPAWN)
@@ -43,11 +55,12 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 let o;
 try {
-  o = parseArgs({ strict: true, options: Object.fromEntries(['phase', 'sessions', 'hours', 'usd', 'harness', 'bin', 'settings', 'profile', 'out', 'pause', 'root'].map((k) => [k, { type: 'string' }])) }).values;
+  o = parseArgs({ strict: true, options: { ...Object.fromEntries(['phase', 'sessions', 'hours', 'usd', 'harness', 'bin', 'settings', 'profile', 'out', 'pause', 'root'].map((k) => [k, { type: 'string' }])), drive: { type: 'boolean' } } }).values;
 } catch (e) { refuse(e.message); }
 if (process.env.PM_NEXT_RUN) refuse('this shell belongs to a runner session, and no run starts another: the owner starts each run by hand.');
 const harness = o.harness || 'claude';
 if (!['claude', 'codex'].includes(harness)) refuse('--harness is claude or codex');
+if (o.drive && harness !== 'claude') refuse('--drive runs with Claude Code only: no dollar cap can be set on a Codex session, and the run\'s budget of sessions, hours and dollars is what stands in for the drive\'s usage pause');
 const num = (k) => { const n = Number(o[k]); if (o[k] === undefined || !(n > 0) || !Number.isFinite(n)) refuse(`--${k} needs a positive number; no budget is defaulted`); return n; };
 if (!o.phase?.trim()) refuse('name one backlog phase: --phase "<its heading, or the heading\'s start before an em dash>"');
 const maxSessions = Math.floor(num('sessions')), hours = num('hours'), pauseDefault = o.pause === undefined ? 3600 : num('pause');
@@ -55,7 +68,7 @@ const deadline = Date.now() + hours * 3600e3, left = () => deadline - Date.now()
 const usd = harness === 'claude' ? num('usd') : null;
 if (harness === 'codex' && !o.profile) refuse('Codex runs with the generated profile: --profile <name>');
 const holders = new Set(), streak = new Set(), sessions = [], pushes = [];
-let current = null, stopped = '', interrupted = false, out = null;
+let current = null, stopped = '', interrupted = false, out = null, driving = false, unchanged = () => true;
 
 const root = resolve(o.root || join(dirname(SELF), '..'));
 const env0 = Object.fromEntries(Object.entries(process.env).filter(([k]) => AUX(k))); // never an inherited Git target, a login or another value
@@ -223,9 +236,9 @@ function phase() { // the named phase's heading and item lines, read from the wo
   for (const item of items) item.owner = item.mark === '!' || /\bblocked:/i.test(item.text);
   return { closed: /— CLOSED\b/.test(lines[at[0]]), items };
 }
-function writer(head) { // '' or why another writer is present
+function writer(head, on = branch) { // '' or why another writer is present; `on`, the branch the checkout must be on
   if (existsSync(lock)) return "Git's index lock is held";
-  if (git(['symbolic-ref', '-q', 'HEAD']) !== branch) return `the checkout left ${branch.replace('refs/heads/', '')}`;
+  if (git(['symbolic-ref', '-q', 'HEAD']) !== on) return `the checkout left ${on.replace('refs/heads/', '')}`;
   if (head && git(['rev-parse', 'HEAD']) !== head) return 'HEAD moved while no runner session was working';
   return '';
 }
@@ -350,14 +363,14 @@ async function launch(n, text, { resume = '', cap = usd, tag = '' } = {}) {
     ? ['-p', text, '--output-format', 'stream-json', '--verbose', '--permission-mode', 'auto', '--max-budget-usd', String(cap), '--settings', settings, ...(resume ? ['--resume', resume] : [])]
     : ['exec', '--json', '-p', o.profile, '-C', top, ...(resume ? ['resume', resume] : []), text]; // Codex 0.160.1 parses this resume form
   const file = join(out, `s${n}${tag}.jsonl`), r = await group(bin, args, { cwd: top, env, file, ms: left() });
-  let sid = resume || '', cost = null, error = r.error || '', budget = false, result = false;
+  let sid = resume || '', cost = null, error = r.error || '', budget = false, result = false, last = '';
   const said = (x) => typeof x === 'string' ? x : x?.message || JSON.stringify(x);
   for (const line of readFileSync(file, 'utf8').split('\n')) {
     let e; try { e = JSON.parse(line); } catch { if ((r.code || r.signal) && line.trim()) error += ` ${line.trim()}`; continue; }
     if (e.type === 'system' && e.subtype === 'init') sid = e.session_id || sid;
     if (e.type === 'thread.started') sid = e.thread_id || sid;
     if (e.type === 'result') {
-      result = true; cost = e.total_cost_usd ?? cost; budget ||= /budget/i.test(e.subtype || '');
+      result = true; cost = e.total_cost_usd ?? cost; budget ||= /budget/i.test(e.subtype || ''); if (typeof e.result === 'string') last = e.result;
       if (e.is_error || e.subtype !== 'success') error += ` ${e.subtype}: ${e.result || ''}`;
       if (Array.isArray(e.errors) && e.errors.length) error += ` ${e.errors.map(said).join(' ')}`;
     }
@@ -369,7 +382,7 @@ async function launch(n, text, { resume = '', cap = usd, tag = '' } = {}) {
   if (r.signal && !r.timedOut) error += ` killed by ${r.signal}`;
   if (!error && !r.timedOut && (r.code || !result)) error = r.code ? `exit ${r.code}` : 'it ended without its result';
   const kind = r.timedOut ? 'hours' : r.signal ? 'error' : budget ? 'cost' : LIMIT.test(error) ? 'limit' : LOGIN.test(error) ? 'login' : error ? 'error' : ''; // a signal outranks what the stream said
-  return { sid, cost, kind, error: error.trim().slice(0, 400) };
+  return { sid, cost, kind, error: error.trim().slice(0, 400), said: last }; // said: the client's last message
 }
 // A well-formed owner or done end in any of these commits, valid close or not: no retry or resume passes over one.
 const stopEnd = (list) => list.flatMap((c) => sessionEndLines(c.body)).map((l) => sessionEnd(l).end).find((e) => e && e.status !== 'continue') || null;
@@ -459,21 +472,192 @@ async function push(n, hash) { // { why } when the push failed or would reach up
 function finish(why, code) {
   if (stopped) return; stopped = why; log(`stop: ${why}`);
   const last = sessions.at(-1);
-  if (last && !last.commits) last.commits = commits(`${last.before}..HEAD`)?.map((c) => c.hash.slice(0, 7)) ?? ['unreadable'];
+  if (last && !last.accounted) {
+    // an attempt the run stopped under — the owner's interrupt — may have written its result already: its dollars are read from its stream
+    if (last.cost === undefined) try { for (const l of readFileSync(join(out, `s${last.n}${last.resumed ? '-resumed' : ''}.jsonl`), 'utf8').split('\n')) { let e; try { e = JSON.parse(l); } catch { continue; } if (e.type === 'result') last.cost = e.total_cost_usd ?? last.cost; } } catch { /* no stream, no figure */ }
+    account(last, commits(`${last.since || last.before}..HEAD`));
+  } // a row the loop did not reach: its commits and its item from one read, null where Git cannot
   const unpushed = git(['rev-list', '--count', `origin/${branch.replace('refs/heads/', '')}..HEAD`]);
   const report = [`# Run ${stamp} — ${o.phase}`, '', `Stopped: ${why}`, `Harness: ${harness}; budget ${maxSessions} sessions, ${hours} h${usd ? `, $${usd} a session` : ''}; HEAD ${git(['rev-parse', '--short', 'HEAD'])}${unpushed && unpushed !== '0' ? `, ${unpushed} commit(s) not on origin` : ''}`, '',
-    '| Session | Ended | Commits | Cost (USD) |', '| --- | --- | --- | --- |', ...sessions.map((s) => `| ${s.n}${s.resumed ? ' (resumed)' : ''} | ${s.ended || `stopped: ${why}`} | ${s.commits?.length ? s.commits.join(', ') : '—'} | ${s.cost ?? '—'} |`), '', 'Pushes:', ...(pushes.length ? pushes.map((p) => `- ${p}`) : ['- none'])];
+    '| Session | Item | Ended | Commits | Cost (USD) |', '| --- | --- | --- | --- | --- |', ...sessions.map((s) => `| ${s.n}${s.resumed ? ' (resumed)' : ''} | ${s.item || '—'} | ${s.ended || `stopped: ${why}`} | ${s.commits?.length ? s.commits.join(', ') : '—'} | ${s.cost ?? '—'} |`), '', 'Pushes:', ...(pushes.length ? pushes.map((p) => `- ${p}`) : [o.drive ? '- none by the runner: in a drive the landing tool publishes' : '- none'])];
+  if (driving) { // the drive this run began ends with its digest, as the drive verb's last step has a chat do; neither the stop nor its code changes
+    const d = !unchanged() ? { why: 'not run' } : spawnSync(process.execPath, [join(root, 'tools/drive.mjs'), 'digest'], { cwd: root, env: env0, encoding: 'utf8', timeout: GIT_MS, killSignal: 'SIGKILL' });
+    report.push('', "The drive's digest:", '', ...(d.status === 0 && d.stdout?.trim() ? d.stdout.trim().split('\n') : [d.why ? "- the drive tool was not run for its digest: the installation's tools or the session settings differ from those the run began with; once the checkout is back on tools the owner trusts, `node tools/drive.mjs digest` gives it" : `- the drive tool gave no digest (${d.error?.code || `exit ${d.status ?? d.signal}`}): \`node tools/drive.mjs digest\`, run in the installation, gives it`]));
+  }
   writeFileSync(join(out, 'report.md'), report.join('\n') + '\n'); console.log(`\n${report.join('\n')}\nrun: log and streams in ${out}`);
   process.exit(code);
 }
 // The same failure is the same kind again with no clean cycle — a valid close by a session that ended without error — between.
+// ITEM-COST: the dollars a client reports for a session, written against the items its own commits' titles name, or, where it
+// made none, the item it was sent to. It reads no Git of its own: the loop hands it the commits it has just read and must read
+// anyway, and a run that stops before that read is accounted in finish(), from the one read its report makes — so a session cut
+// short by a budget, the deadline or a failed resume is costed as one that closed, and a figure never stands against commits
+// the report does not show. A resumed attempt's commits are those since its pause. No figure is claimed where the client gives none.
+function account(s, made) {
+  if (s.accounted) return; s.accounted = true;
+  s.commits = made ? made.map((c) => c.hash.slice(0, 7)) : ['unreadable'];
+  // in a drive the item is the one the drive tool gave the session: a landing can bring other commits in with the base
+  s.item = s.assigned || (made ? [...new Set(made.map((c) => c.body.split('\n')[0].match(new RegExp(`^(${ID}): `))?.[1]).filter(Boolean))].join(', ') || s.sent : 'unknown');
+  if (s.cost !== null && s.cost !== undefined) log(`session ${s.n}${s.resumed ? ' (resumed)' : ''}: ${s.item || 'no item named'} cost USD ${s.cost}`);
+}
 const repeat = (kind, what) => { if (streak.has(kind)) return `the same failure repeats: ${what}`; streak.add(kind); return ''; };
+
+// ---- the unattended drive (--drive): the runner calls the drive tool, and a session does its one line
+// The drive tool, in a process group of its own like the checker and the gate, in their environment and within the hours
+// left: { hours } when they ran out, else { code, line }, the line its last, as the drive verb reads it.
+async function drive(args, tag) {
+  const file = join(out, `drive-${tag}.log`), ms = left();
+  if (ms <= 0) return { hours: true };
+  const r = await wait(group(process.execPath, [join(root, 'tools/drive.mjs'), ...args], { cwd: root, env: env0, file, ms }));
+  if (r.timedOut) return { hours: true };
+  // its last message, whole: from the last line it began with its own name, a question it quotes having perhaps broken the line
+  const all = readFileSync(file, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean), at = all.findLastIndex((l) => l.startsWith('drive: '));
+  return { code: r.code ?? 1, line: (at < 0 ? all.at(-1) || r.error || 'no output' : all.slice(at).join(' ')).replace(/^drive: /, '') };
+}
+// The named phase as the drive tool reads it, for the mode's own boundary: the ledger's active text and its item parser, so
+// that a line inside a comment is no line and a line whose plan is the owner's is his. null where the backlog cannot be read
+// or the heading is not one.
+function ledgerPhase() {
+  let text; try { text = active(readFileSync(join(root, 'project/backlog.md'), 'utf8')).split('\n'); } catch { return null; }
+  const name = o.phase.trim(), at = text.flatMap((l, i) => { const m = l.match(/^### (.+)$/); return m && (m[1] === name || m[1].startsWith(`${name} — `)) ? [i] : []; });
+  if (at.length !== 1) return null;
+  const items = [];
+  for (let i = at[0] + 1; i < text.length && !/^#{1,3} /.test(text[i]); i++) { const it = backlogItem(text[i]); if (it) items.push({ ...it, owner: it.mark === '!' || !!it.blocked || it.plan }); }
+  return { closed: / — CLOSED \d{4}-\d{2}-\d{2}$/.test(text[at[0]]), items };
+}
+// What a line of `next` at exit 0 asks for, where the run may go on with it: the item it names, a line of the named phase,
+// or that phase's close. null for any other line: another phase's item, a phase to open from Next.
+function assigned(line, given) {
+  const p = ledgerPhase(), name = o.phase.trim(), carried = line.match(new RegExp(`^carry on with (${ID})(?= |:)`))?.[1];
+  const id = carried || line.match(new RegExp(`^next is (${ID})(?= |:)`))?.[1] || line.match(new RegExp(`^(${ID}) was parked \\(`))?.[1];
+  // an item this run was given is still the run's to carry on with: closed on its own branch and not yet landed, its line has
+  // left that branch's backlog; a fresh selection, or a notice to land, must be a line of the phase as it stands
+  if (id) return (carried && given.has(id)) || p?.items.some((i) => i.id === id) ? id : null;
+  const close = line.match(/^phase close: (.+?) has no open line\b/)?.[1];
+  return close && (close === name || close.startsWith(`${name} — `)) ? CLOSE : null;
+}
+const CLOSE = 'the phase close';
+function task(n, line, again) {
+  const at0 = (p) => join(installed, p), verb = at0('verbs/drive.md');
+  return `The owner started ${relative(realpathSync(top), realpathSync(SELF))} with --drive for the backlog phase "${o.phase}": an unattended drive; this is runner session ${n} of at most ${maxSessions}, run ${stamp}. Nobody is at this chat, and no question can be asked here. The drive is begun, and the runner called the drive tool, which said: "${line}"${again ? ` Runner session ${n - 1} was given this too and ended with it unfinished: this is the one further session for it.` : ''} Read the rule-1 set (${at0('AGENTS.md')} rule 1) and ${verb}, then do what that one line says, as the verb's steps 3, 4, 5 and 7 say, to its landing (\`node tools/land.mjs land\` at exit 0) or to a park whose notice has landed, and end there, the checkout on the default branch and clean. The runner calls the drive tool's start, next and digest: you never do. Take no second item, start no other chat, skip the verb's step 6 and read no usage. End the Verify line of every commit you write yourself with "— runner session ${n}, run ${stamp}"; the commits the drive tool and the landing tool write stand as they make them. Write no Session-end line and push nothing yourself: the landing tool publishes. After a compaction, re-read the rule-1 set and carry on with this same line. Where the verb says the run ends — a stop of the landing that is the project's own, the landing's exit 5 a second time, a park or a notice that cannot be had — go no further: make your last message one line, "RUN ENDS: " and then the tool's last line.`;
+}
+async function unattended() {
+  if (!ledgerPhase()) finish(`the phase "${o.phase}" is not one phase heading of the backlog (before any session)`, 1);
+  const began = await drive(['start', '--phase', o.phase.trim()], 'start');
+  if (began.hours) spent(', during the drive tool\'s start');
+  if (began.code !== 0) finish(`the drive tool began no run (exit ${began.code}): ${began.line} (before any session)`, 1);
+  driving = true; log(`drive start: ${began.line}`);
+  let n = 0, lastLine = '', lastItem = '';
+  const given = new Set(), name = (ref) => (ref || 'a detached HEAD').replace('refs/heads/', ''), tracked = `origin/${name(branch)}`;
+  // The drive tool is run from the owner's terminal, like the checker and the gate, and a session may leave the checkout on
+  // its item's branch: the installation's tools must then be the ones the run began with, or the run stops before it runs
+  // one a session changed and no landing has passed.
+  // The installed tools as they stand on disk, whatever Git's index says of them: every name, its kind and a file's bytes.
+  // A link is followed, so the file or folder it names is compared as the tool it is installed as.
+  const onDisk = () => { const h = createHash('sha256');
+    const walk = (dir, rel, depth) => { for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      const at = join(dir, e.name), p = `${rel}/${e.name}`, link = e.isSymbolicLink() ? readlinkSync(at) : null, st = statSync(at, { throwIfNoEntry: false });
+      if (!st) throw new Error(`tools${p} is a link to nothing`);
+      const bytes = st.isFile() ? readFileSync(at) : null;
+      h.update(`${p}\0${link === null ? '' : `link ${link}`}\0${bytes ? `file ${bytes.length}` : st.isDirectory() ? 'dir' : 'other'}\0`); if (bytes) h.update(bytes);
+      if (st.isDirectory()) { if (depth > 12) throw new Error('folders more than twelve deep'); walk(at, p, depth + 1); } } };
+    walk(join(root, 'tools'), '', 0); return h.digest('hex'); };
+  // The session settings: the file the runner names, and the project's and the local one that the client reads from the
+  // repository beside it, each there or not; a session that wrote one of them would give the next session its hooks.
+  const set = () => { const h = createHash('sha256');
+    for (const f of new Set([settings, join(top, '.claude/settings.json'), join(top, '.claude/settings.local.json')])) {
+      const st = statSync(f, { throwIfNoEntry: false }); if (st && !st.isFile()) throw new Error(`${f} is not a file`);
+      const bytes = st ? readFileSync(f) : null; h.update(`${f}\0${bytes ? `file ${bytes.length}` : 'absent'}\0`); if (bytes) h.update(bytes); }
+    return h.digest('hex'); };
+  const began0 = must(['rev-parse', 'HEAD'], 'HEAD as the drive begins');
+  let tools0 = null, settings0 = null;
+  try { tools0 = onDisk(); settings0 = set(); } catch (e) { finish(`the installation's tools or the session settings could not be read as the drive begins (${e.code || e.message}), so no later change to them could be seen: for the owner (before any session)`, 1); }
+  unchanged = () => { try { return git(['diff', '--quiet', began0, '--', 'tools']) !== null && onDisk() === tools0 && set() === settings0; } catch { return false; } };
+  const DIFFER = "the installation's tools or the session settings differ from those the run began with";
+  // the checkout as a landing leaves it: on the branch the run started on, nothing uncommitted, nothing origin lacks
+  const home = () => { const at = git(['rev-parse', '--verify', '-q', 'HEAD^{commit}']), tip = git(['rev-parse', '--verify', '-q', `refs/remotes/${tracked}^{commit}`]);
+    return git(['symbolic-ref', '-q', 'HEAD']) === branch && !dirty() && !!at && at === tip; };
+  for (;;) {
+    if (n >= maxSessions) finish(`the budget is spent: ${maxSessions} session(s)`, 1);
+    if (!unchanged()) finish(`${DIFFER}, in the checkout session ${n} left: the runner runs no changed tool from the owner's terminal and starts no session with one, for the owner`, 1);
+    const nx = await drive(['next'], `next-${n + 1}`);
+    if (nx.hours || left() <= 0) finish(`the budget is spent: ${hours} h${nx.hours ? ', during the drive tool\'s next' : ''}`, 1);
+    log(`drive next (exit ${nx.code}): ${nx.line}`);
+    if (nx.code === 3) finish(`the drive ends: ${nx.line}`, 0);
+    if (nx.code !== 0) finish(`the drive tool stops the run, for the owner (exit ${nx.code}): ${nx.line}`, 1);
+    const item = assigned(nx.line, given);
+    if (!item) { // cleanly where the named phase has nothing left for a run: closed, or every line of it the owner's
+      const p = ledgerPhase(), over = !!p && (p.closed || (p.items.length > 0 && p.items.every((i) => i.owner)));
+      finish(`${over ? `the phase "${o.phase}" ${p.closed ? 'is closed' : 'holds only lines that need the owner'}, and ` : ''}the drive tool's next line is outside ${over ? 'it' : `the phase "${o.phase}"`}, the one phase this run was started for: ${nx.line}`, over ? 0 : 1);
+    }
+    // one further session for a line a session left unfinished, never a third
+    const again = nx.line === lastLine || item === lastItem;
+    if (again && streak.has('unfinished')) finish(`the drive does not move: ${item} was given to two sessions running and is still unfinished (${nx.line})`, 1);
+    if (again) streak.add('unfinished'); else streak.delete('unfinished');
+    lastLine = nx.line; lastItem = item; given.add(item);
+    // before a fresh session: the run's ended sessions give up their claims, and no chat outside the run holds the end
+    release();
+    const e = currentEnd();
+    if (e && claimedElsewhere(e.hash)) finish(`another writer is present: a chat outside the run claimed the end at ${e.hash.slice(0, 7)}; if it has finished, the owner's word is the recovery — remove ${join(HANDOVER, `${e.hash}.json`)}`, 1);
+    n += 1; const before = must(['rev-parse', 'HEAD'], 'HEAD before a session'), from = git(['symbolic-ref', '-q', 'HEAD']), base0 = must(['rev-parse', tracked], `${tracked} before a session`);
+    // History intact: on the branch the session started on, its start; across a landing or a park's notice, which leave an
+    // item's branch for the default one, the default branch as origin had it at the start.
+    const rewritten = () => git(['merge-base', '--is-ancestor', git(['symbolic-ref', '-q', 'HEAD']) === from ? before : base0, 'HEAD']) === null;
+    const ended = (x) => x.said.split('\n').map((l) => l.trim()).find((l) => l.startsWith('RUN ENDS:'));
+    if (!unchanged()) finish(`${DIFFER}, after the drive tool's next for ${item}: session ${n} is not started with them, for the owner`, 1);
+    log(`session ${n} starts at ${before.slice(0, 7)}${from === branch ? '' : ` on ${name(from)}`} for ${item}${again ? ' (the one further session)' : ''}`);
+    let s = { n, before, sent: item, assigned: item }; sessions.push(s);
+    let r = await wait(launch(n, task(n, nx.line, again))); s.cost = r.cost;
+    if ((r.kind === 'limit' || r.kind === 'login') && !ended(r)) { // the one pause, then the same session resumed where it stood, on its item's branch or not; never one that ended the run
+      account(s, commits(`${before}..HEAD`, 0, `session ${n}'s commits after its ${r.kind} error`));
+      if (rewritten()) { s.ended = `${r.kind} error, not resumed`; finish(`history before session ${n} was rewritten, or Git could not read it, after its ${r.kind} error: not resumed, for the owner`, 1); }
+      if (r.cost === null || r.cost === undefined) { s.ended = `${r.kind} error, not resumed`; finish(`session ${n}'s ${r.kind} error came with no cost figure, so what is left of its $${usd} cap is not known: not resumed, for the owner`, 1); }
+      const what = `a ${r.kind} error (${r.error})`, twice = repeat(r.kind, what);
+      if (twice) { s.ended = r.kind; finish(twice, 1); }
+      if (!r.sid) { s.ended = r.kind; finish(`${what} left no session to resume`, 1); }
+      if (existsSync(lock)) { s.ended = `${r.kind} error, not resumed`; finish(`another writer is present: Git's index lock is held, after session ${n}'s ${r.kind} error: not resumed, for the owner`, 1); }
+      const on = must(['symbolic-ref', '-q', 'HEAD'], `the branch at session ${n}'s pause`), paused = must(['rev-parse', 'HEAD'], 'HEAD at the pause'), tree = await wait(snapshot('at the pause')), cap = Math.floor((usd - r.cost) * 100 + 1e-6) / 100; // never more than is left
+      const reset = Number((r.error.match(/\|(\d{10})\b/) || [])[1]) * 1000; // a stated reset, then a minute's margin, or the set pause if shorter
+      const ms = reset > Date.now() ? reset - Date.now() + Math.min(60e3, pauseDefault * 1000) : pauseDefault * 1000;
+      if (ms >= left()) { s.ended = r.kind; finish(`the budget is spent: a ${r.kind} error's pause outlasts the hours left`, 1); }
+      s.ended = `${r.kind} error, paused`; log(`session ${n}: a ${r.kind} error on ${on.replace('refs/heads/', '')}; pausing ${Math.round(ms / 1000)} s, then resuming it once`);
+      await wait(sleep(ms));
+      const busy = writer(paused, on);
+      if (busy) finish(`another writer is present: ${busy}, during the pause`, 1);
+      if (await wait(snapshot('after the pause')) !== tree) finish(`files no session committed changed in the work tree during the pause after session ${n}: another writer`, 1);
+      const held = currentEnd();
+      if (held && claimedElsewhere(held.hash)) finish(`another writer is present: a chat outside the run claimed the end at ${held.hash.slice(0, 7)} during the pause after session ${n}: not resumed, for the owner`, 1);
+      const late = writer(paused, on);
+      if (late) finish(`another writer is present: ${late}, during the pause, its snapshot or the checks before the resume`, 1);
+      if (cap <= 0) finish(`the budget is spent: session ${n} spent its $${usd} cap before the pause`, 1);
+      if (left() <= 0) finish(`the budget is spent: ${hours} h, before session ${n}'s resume`, 1);
+      if (!unchanged()) finish(`${DIFFER}, in the checkout session ${n} left at its ${r.kind} error: not resumed, its hooks being among them, for the owner`, 1);
+      sessions.push(s = { n, before, since: paused, sent: item, assigned: item, resumed: true });
+      r = await wait(launch(n, `Harness notice: this session was paused by ${r.kind === 'limit' ? 'a usage limit' : 'a login error'} and has now been resumed. There are no new instructions.`, { resume: r.sid, cap, tag: '-resumed' })); s.cost = r.cost;
+      if (r.kind && r.kind !== 'hours' && r.kind !== 'cost') { const k = r.kind === 'error' ? 'client' : r.kind; s.ended = `a ${k} error after the resume`; finish(`the resumed session ${n} failed too: a ${k} error (${r.error})`, 1); }
+    }
+    if (r.kind === 'hours') { s.ended = 'ended at the deadline'; finish(`the budget is spent: ${hours} h, during session ${n}`, 1); }
+    if (r.kind === 'cost') { s.ended = 'reached its cost cap'; finish(`the budget is spent: session ${n} reached its $${usd} cap`, 1); }
+    if (existsSync(lock)) { s.ended = 'another writer'; finish(`another writer is present: Git's index lock is held, after session ${n}`, 1); }
+    const to = git(['symbolic-ref', '-q', 'HEAD']);
+    if (rewritten()) { s.ended = 'history rewritten'; finish(`history before session ${n} was rewritten, or Git could not read it: another writer or a reset, for the owner`, 1); }
+    account(s, commits(`${s.since || before}..HEAD`, 0, `session ${n}'s commits`));
+    // what became of its line, read from the backlog where the session left the checkout, for the report: `next` is its judge
+    const now = ledgerPhase() || {}, line = now.items?.find((i) => i.id === item);
+    s.ended = `${item === CLOSE ? (now.closed ? 'the phase is marked closed' : 'ended, the phase not marked closed') : !line ? 'its line has left the backlog' : line.owner ? 'its line is marked for the owner' : 'ended, its line still open'}${to === branch ? '' : `, the checkout left on ${name(to)}`}${r.kind ? ', after a client error' : ''}`;
+    const ends = ended(r);
+    if (ends) finish(`session ${n} ended the run, as the drive verb has a session do: ${ends.slice(9).trim() || 'it gave no reason'}`, 1);
+    if (r.kind) { log(`session ${n} ended with an error: ${r.error}`); const twice = repeat('error', `a client error (${r.error})`); if (twice) finish(twice, 1); } else for (const k of ['error', 'limit', 'login']) streak.delete(k); // a clean session between two failures lets the second pause or pass, as in a run without the mode
+    if (item === CLOSE && now.closed && home()) finish(`the phase is closed: session ${n} was given its close, and it is on origin`, 0);
+  }
+}
 
 // ---- the run
 log(`run ${stamp}: ${harness}, phase "${o.phase}", ${maxSessions} session(s), ${hours} h; ${harness === 'codex' ? 'Codex runs the hooks only once their trust is recorded' : `settings ${relative(top, settings) || settings}`}`);
 const startWhy = writer('') || (dirty() ? 'files no session committed are in the work tree' : '') || await red('before the run', 'before');
 if (startWhy === 'hours') spent(', during the checker before any session');
 if (startWhy) finish(`${startWhy} (before any session)`, 1);
+if (o.drive) await unattended(); // never returns: every path of it ends in finish()
 let from = null, n = 0, retry = '';
 { // the owner's start authorises the first session; a continue end at HEAD names where it resumes
   const { end } = sessionEnd(git(['show', '-s', '--format=%B', 'HEAD']) || '');
@@ -486,12 +670,14 @@ for (;;) {
   if (left() <= 0) finish(`the budget is spent: ${hours} h`, 1);
   n += 1; const before = must(['rev-parse', 'HEAD'], 'HEAD before a session');
   log(`session ${n} starts at ${before.slice(0, 7)}${from ? ` from a continue end, next ${from.next}` : ''}${retry ? ' (the one retry)' : ''}`);
-  let s = { n, before }; sessions.push(s);
+  const sent = from?.next && from.next !== 'none' ? from.next : (() => { try { return phase().items?.[0]?.id || ''; } catch { return ''; } })(); // the item the session is sent to, read before it can change the backlog
+  let s = { n, before, sent }; sessions.push(s);
   let r = await wait(launch(n, prompt(n, from, retry))); s.cost = r.cost;
   // A session that wrote an owner or done end has ended, whatever error followed: it is not resumed, and its close is checked.
-  const limited = r.kind === 'limit' || r.kind === 'login', wrote = limited ? stopEnd(commits(`${before}..HEAD`, 0, `session ${n}'s commits after its ${r.kind} error`)) : null;
+  const limited = r.kind === 'limit' || r.kind === 'login', first = limited ? commits(`${before}..HEAD`, 0, `session ${n}'s commits after its ${r.kind} error`) : null, wrote = limited ? stopEnd(first) : null;
   if (wrote) log(`session ${n}: a ${r.kind} error after it wrote ${wrote.status === 'owner' ? 'an owner' : 'a done'} end: not resumed; its close is checked as it stands`);
   if (limited && !wrote) { // the clean-room rule (lab/CLEANROOM-AB.md, Amendment 2): pause, resume the same session
+    account(s, first); // the attempt that hit the limit: its dollars against what it committed, before a resume has a row of its own
     const what = `a ${r.kind} error (${r.error})`, again = repeat(r.kind, what);
     if (again) { s.ended = r.kind; finish(again, 1); }
     if (!r.sid) { s.ended = r.kind; finish(`${what} left no session to resume`, 1); }
@@ -521,7 +707,7 @@ for (;;) {
     if (cap !== null && cap <= 0) finish(`the budget is spent: session ${n} spent its $${usd} cap before the pause`, 1);
     if (left() <= 0) finish(`the budget is spent: ${hours} h, before session ${n}'s resume`, 1);
     const notice = `Harness notice: this session was paused by ${r.kind === 'limit' ? 'a usage limit' : 'a login error'} and has now been resumed. There are no new instructions.`;
-    sessions.push(s = { n, before, resumed: true });
+    sessions.push(s = { n, before, since: paused, sent, resumed: true });
     r = await wait(launch(n, notice, { resume: r.sid, cap, tag: '-resumed' })); s.cost = r.cost;
     if (r.kind && r.kind !== 'hours' && r.kind !== 'cost') { const k = r.kind === 'error' ? 'client' : r.kind; s.ended = `a ${k} error after the resume`; finish(`the resumed session ${n} failed too: a ${k} error (${r.error})`, 1); }
   }
@@ -529,7 +715,7 @@ for (;;) {
   if (r.kind === 'cost') { s.ended = 'reached its cost cap'; finish(`the budget is spent: session ${n} reached its $${usd} cap`, 1); }
   if (r.kind) { log(`session ${n} ended with an error: ${r.error}`); s.ended = 'a client error'; }
   // What the session left, checked whether or not its close is valid: no other writer, a clean tree, its history intact.
-  s.commits = commits(`${before}..HEAD`, 0, `session ${n}'s commits`).map((c) => c.hash.slice(0, 7));
+  account(s, commits(`${s.since || before}..HEAD`, 0, `session ${n}'s commits`)); // a resumed attempt's own commits are those since its pause
   const busy = writer('');
   if (busy) { s.ended = 'another writer'; finish(`another writer is present: ${busy}`, 1); }
   if (dirty()) { s.ended = 'left files uncommitted'; finish(`files no session committed are in the work tree after session ${n}`, 1); }

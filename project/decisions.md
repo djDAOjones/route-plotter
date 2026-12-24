@@ -25,6 +25,111 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — REFRESH-517 — The project takes pm-skills 5.1.8 by the refresh
+**Decision:** The project goes from pm-skills 5.1.4 to 5.1.8, build fbc7483, by
+the releases' refresh route, because the owner ordered every project upgraded
+and 5.1.8 mends the fault for which he held 5.1.7; a close now runs the gate by
+`node tools/land.mjs check <ID> --staged`.
+**Rationale:** The owner's words, all of 2026-12-23. In canon's request to this
+project, which quotes him: "then upgrade all projects". Typed to lead 5, at
+about 10:05 UTC: "The refresh's own writes to tools/ and verbs/ have my word."
+and "sooner is better please". By card, by 12:36 UTC, on 5.1.7: "Hold for the
+mend (Recommended)". By card, by about 23:05 UTC, on 5.1.8: "Yes, between
+landings (Recommended)", the card saying "Your hold was for this mend. Lead 5
+moves the update from 5.1.7 to 5.1.8, and it goes back to Codex. It changes the
+landing tool itself, so it waits for a quiet moment between two landings, and
+you're still asked before it merges." So this entry holds no word of his for the
+merge: it waits for him.
+The refresh ran twice on this branch. The first run took 5.1.7 (canon's tag
+v5.1.7, commit ca80af0). Codex reviewed that on 56ba372 and sent it back, and it
+never reached `main`. The second took 5.1.8 (tag v5.1.8, commit fbc7483, its
+`pm_skills/VERSION` 5.1.8), from a fresh full clone outside the repository, with
+`main` at e306a8b merged in first. The Upgrade actions of 5.1.5 to 5.1.8 were
+read. The second run's lines, word for word:
+"written: 3 replaced (tools/VERSION, tools/brief.mjs, tools/land.mjs)"
+"kept by decision: tools/a11y-coverage.mjs (its own line); tools/a11y-report.mjs
+(its own line); tools/a11y-run.mjs (its own line); tools/a11y-sample.mjs (its
+own line)"
+Against `main` the two runs together replace 12 files (the stamp; the tools
+brief, drive, harness, land, lanes, migrate and run; the verbs close, drive,
+intake and plan) and add `project/model-policy.md`. Each of the 13 is byte-equal
+to 5.1.8's, and so is every other installed tool and verb, `AGENTS.md` and
+`CLAUDE.md`, but for the two accessibility tools named below. One refresh
+straight from 5.1.4, tried on a throwaway copy of `main`, gives the same files.
+No file was refused, no settings file changed, and none was edited by hand.
+Codex's blocker on 5.1.7: `land` read the gate's recorded run once, before its
+waits for the second model and for CI, so a run of the same tree that went red
+meanwhile did not stop it. 5.1.8 mends it. In `tools/land.mjs` the record is
+read before the waits (lines 1009 and 1010) and again, by `stillGreen` (line
+1011), directly before each request that would publish: the arming of a merge
+(line 1218), the merge asked for outright (line 1220) and the tool's own push to
+`main` (line 1252, the push being line 1253). This project's landings take the
+last, since GitHub holds no required checks on `main`. Where the run is gone or
+is another, the call stops before that request. Shown here, beyond the reading:
+canon's own test of it, run from the clone, passes with 5.1.8's tool, and with
+5.1.7's tool put in its place it fails, the item landing; and `land` run with
+Git and GitHub stubbed pushes with 5.1.7's text and stops with 5.1.8's, on both
+of the routes tried, the push and the arming.
+The gap canon leaves, and names in its own wish ONE-GATE.2: a run that removes
+the record after that last read, while the push is made, or once GitHub is armed
+to merge, is not seen by that call. And an older run that ends green can write
+its record back after a newer one failed. The landing under way still stops,
+since it asks for the very run its pass names, but a later `check` would take
+that older run.
+This item's own landing never reaches those reads: a change to `tools/` or
+`verbs/` stops at the floor and is the owner's to merge by hand. So `check` is
+run again just before that merge.
+Codex's eight limits on 5.1.7, in its order. (1) A closed item's brief sent
+readers to a line `main` does not have: gone, `tools/brief.mjs` line 77 now
+names this branch's history too, where this item's line is. (2) The phase closed
+with no recall and no next item: both are below. (3) Archiving put off: done,
+the log is at 45. (4) The policy names gpt-6.3-astra and the rules file
+gpt-6-astra: still so, wish REFRESH-517.3, the owner's. (5) Claude's effort not
+named: named in this close's Verify line. (6) Lines past 80 and 120 characters:
+still so in canon's own files, which nobody edits here, and in the lines whose
+format is one line. (7) Checker warnings with no follow-up named: named in the
+close's message. (8) No tests with the new tools: not this project's to add;
+canon tests them in canon, and the refresh installs no test.
+The accessibility tools, compared by hand with the pack's at v5.1.8 (wish
+REFRESH-503.1), which 5.1.8 does not change: coverage and report are byte-equal;
+run and sample are 5.1.4's. The pack's run reads every file's ESLint
+configuration in one process, where ours starts ESLint once a file, and both of
+the pack's let `A11Y_PORT` through to the run's children: wish REFRESH-517.2.
+The model policy is canon's, signed by the owner in canon; nothing is signed
+here. It was added because the profile's Harness line names both harnesses. The
+checker now warns of a commit that ships an item with no `Checked:` line.
+The digest: this project keeps its earlier JSDoc digest, its profile line, its
+By-task row and its exceptions; the new one is the owner's (REFRESH-517.1).
+The gate's flag is `--staged`, not `--fresh`: `scripts/gate.mjs` reads Git only
+to sort the change, from the merge base with `origin/main` to the working tree,
+staged files included. `--fresh` stays for what the record cannot see: an
+ignored file, an installed package, the browser or the machine.
+For the owner, none of it done here: the merge; REFRESH-517.1; REFRESH-517.2;
+and REFRESH-517.3, whether the rules file gets the policy's By-task row, `|
+briefing a session or second model; any close | project/model-policy.md | 400 |
+the owner |`, and which Codex model is meant. No settings step is due: `node
+tools/harness.mjs --widen --print` lists nothing to widen, and `node
+tools/land.mjs setup`, without `--apply`, says the merge settings are already as
+the landing wants them.
+The phase closes by rule 11: its one item, this one, is done. The next item is
+CORE-19, because it is the first open line of Phase 7, which is already under
+way. Recall, local, 7 of 8, the answers made before the result was written: (1)
+REFRESH-517, GATE-08, GATE-07 and CORE-12, newest first
+(`project/trajectory.md`); (2) this entry, and its why above; (3) three wishes,
+REFRESH-517.1 to .3 (`project/wish-list.md`); (4) CORE-19, in Phase 7
+(`project/backlog.md`), scored 1, because its item file's Now still waits for a
+check and a round that are past: it landed as ffc9255. Repair: wish
+REFRESH-517.4.
+The log is archived to 45, one entry of 2026-12-17 (CORE-12), as the owner asked
+at each landing (CORE-20, 2026-12-21).
+Digest rules applied: house conventions (80-character Markdown lines; a wish
+line for what lies outside the item).
+Added on 2026-12-24, after the merge: the owner approved it by card, by about
+00:22 UTC that day, "Yes, merge it (Recommended)". It landed as dec3530, so the
+merge no longer waits for him; the three wishes named above still do.
+**Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
+**Deferred:** none
+
 ## 2026-12-23 — PUB-01 — What to try is read from the landing's own message
 **Decision:** The publishing step takes "What to try" from each landing's own
 commit message, and from its pull request only where the message has no such
@@ -3028,47 +3133,3 @@ Mac was tried — undo: `CI=1` in the environment gives one at a time, or change
 **Supersedes:** 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg)
 comes later, with CORE-12, not in #203
 **Deferred:** none
-
-## 2026-12-17 — CORE-12 — The item closes; D324's branch line corrected
-**Decision:** CORE-12 closes in the record, record only, its criteria read
-against the landed code; criterion 7 also admits stage 7's four files on the
-owner's answer "Accept all and close (Recommended)"; and D324's "or a point
-beside one, does not move" now reads: a point beside a fork or join may move
-away from it, never onto it (CORE-12.A94).
-**Rationale:** Stage 7 landed as `d074b3f` (#268; Codex gpt-6-astra, round 1 of
-7: approve; CI passed on its head `c3b40f0`). The item's Notes of this date give
-each landing's commit and number, the path-by-path check of criterion 7 and each
-held line's evidence. Criterion 7's four files are `src/editor/shell/Frame.tsx`,
-`Frame.test.ts` and `frameLook.css` (D332) and
-`tests/architecture/measures.test.mjs`, the test of `scripts/measures.mjs`.
-Criterion 8 rests on DEF-73 passed by analogy (`order.test.ts`: the travel order
-keeps each run together, and v4 has no Leg card to misname). The owner accepted
-both, and CORE-12.A98 to A101, stage 7's assumptions, on one card that named
-each, answered at 17:03 UTC on 17 Dec 2026, word for word: "Accept all and close
-(Recommended)". Owed and not built in CORE-12: v3's "None" line colour, a hidden
-stretch of line, which his D308 answer of 3 Dec 2026 ("Later, with CORE-12
-(Recommended)", wish CORE-13.8) put with this item's line panel; no stage took
-it up, and on his card of 17 Dec 2026, "Add it to CORE-19 (Recommended)", it is
-now a criterion of CORE-19. Criterion 9's published page was checked by the lead
-on preview 44, built from `d074b3f` (the item's Notes). D324's Decision line
-said a fork or join, or a point beside one, does not move; CORE-12.A94 as
-reworded in stage 7 refuses a step onto a fork, a join or the lead's start, not
-a step away, and the code (`runSpan` in `src/core/model/commands/order.ts`)
-moves such a point away from it, as `order.test.ts` proves (its line 152); this
-entry supersedes D324's entry for that clause alone, the rest of D324 standing
-(Codex's named limit at #268). Codex's other named limits at #268 are in the
-item's Notes: two new wish lines, CORE-12.64 and .65; the v3 count of 50 a dated
-constant, a Note; three test-only points in CORE-19's Notes. The form mends
-Codex named at #267, CORE-09's close: CORE-09's Now holds no status, its Note of
-17 Dec is wrapped to 80, and wish CORE-09.10 stands at the list's end within 80
-characters, its detail in CORE-09's Notes. Not wrapped: trajectory and wish
-lines, each one line by the ledger's grammar, and decision headings, which this
-file's rule keeps as written. The live decisions stood at 49 against the guide
-of 45; on his card of 17 Dec 2026, "Archive the four oldest (Recommended)",
-`tools/archive.mjs` moves stage 1's third to sixth reviews of 6 Dec 2026 to
-`decisions-2026-12.md`, verbatim. Digest rule applied: house conventions, 80
-characters for Markdown, to this entry and the item files.
-**Reviewed:** CORE-12.A98, CORE-12.A99, CORE-12.A100, CORE-12.A101
-**Supersedes:** 2026-12-16 — CORE-12 — Stage 6: a point moves along its own run
-(D324)
-**Deferred:** CORE-19

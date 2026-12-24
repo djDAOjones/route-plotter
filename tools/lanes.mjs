@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pm-skills 5 parallel writers (specification 3.19, V31-WRITERS). Zero dependencies; an add-on outside the core that no rule reads.
 //   node tools/lanes.mjs [--root <dir>] overlap <brief-file> <brief-file> ...
-//   node tools/lanes.mjs [--root <dir>] union project/decisions.md|project/trajectory.md
+//   node tools/lanes.mjs [--root <dir>] union project/decisions.md|project/trajectory.md [--with <commit>]
 //   node tools/lanes.mjs [--root <dir>] reset-claim <end-commit> --starts-quiet
 // overlap reads each brief's one `Expected paths:` line, comma-separated repository-relative files or directories, and
 // refuses two briefs naming one path or a path inside another's directory, compared case-folded; this installation's own
@@ -13,7 +13,9 @@
 // before it) or conflict markers; an entry or line a side lost, unless each side that lost it holds the entry verbatim in an
 // archive chunk (project/decisions-*.md); a key both sides changed differently; a repeated key; a trajectory phase holding a
 // comment, a fence or text a blank line parts from its line, which is joined by hand; one shipped ID in two phases. Its
-// result is parsed again and held to every kept entry exactly once before it is written.
+// result is parsed again and held to every kept entry exactly once before it is written. With --with, as the landing tool
+// calls it ahead of any merge (RECORD-UNION), the sides are HEAD, that commit and their one merge base, and the union goes
+// to stdout, no file written.
 // reset-claim removes an abandoned partial claim (3.15), so the next chat started claims the end by the usual exclusive
 // create, exactly one chat told it holds it. It is the owner's: --starts-quiet is his statement that no chat is starting in
 // this checkout or any linked worktree and no start is still running, which no tool can prove, a stalled process outliving
@@ -27,7 +29,7 @@ import { closeSync, constants, fstatSync, linkSync, openSync, readFileSync, read
 import { dirname, join, posix, resolve } from 'node:path';
 import { active, decisionEntries } from './ledger.mjs';
 
-const USAGE = 'usage: node tools/lanes.mjs [--root <dir>] overlap <brief-file> <brief-file> ... | union project/decisions.md|project/trajectory.md | reset-claim <end-commit> --starts-quiet';
+const USAGE = 'usage: node tools/lanes.mjs [--root <dir>] overlap <brief-file> <brief-file> ... | union project/decisions.md|project/trajectory.md [--with <commit>] | reset-claim <end-commit> --starts-quiet';
 const NOTICE_DEADLINE_MS = 1900, QUIET_WAIT_MS = 2000, MAX_CLAIM = 4096; // handover.mjs's deadline and claim bound
 const SHARED = ['project/decisions.md', 'project/trajectory.md'];
 const strip = (s) => s.replace(/^\n+|\n+$/g, ''); // framing newlines only, never a block's own bytes
@@ -37,7 +39,7 @@ const refuse = (sentence) => { console.error(`lanes: ${sentence}`); process.exit
 const usage = () => { console.error(`lanes: ${USAGE}`); process.exit(2); };
 const verb = args.shift();
 if (verb === 'overlap' && args.length >= 2) overlap(args);
-else if (verb === 'union' && args.length === 1) union(args[0]);
+else if (verb === 'union' && (args.length === 1 || (args.length === 3 && args[1] === '--with'))) union(args[0], args[2]);
 else if (verb === 'reset-claim' && args.length === 2 && args[1] === '--starts-quiet') resetClaim(args[0]);
 else if (verb === 'reset-claim' && args.length === 1 && !args[0].startsWith('--')) refuse('--starts-quiet is required: it is the owner\'s statement that no chat is starting in this checkout or a linked worktree and no start is still running, which this tool cannot see.');
 else usage();
@@ -126,11 +128,11 @@ function chunks(rev) {
     return text === null ? [] : parts(text, rev, n).blocks.map((b) => b.text);
   });
 }
-function unionDecisions(base, ours, theirs, file) {
+function unionDecisions(base, ours, theirs, file, incoming) {
   const load = (s, side) => { const p = parts(s, side, file); return { lead: p.lead, map: keyed(p.blocks.map((b) => ({ key: b.head, text: b.text })), side, file) }; };
   const B = load(base, 'base'), O = load(ours, 'ours'), T = load(theirs, 'theirs');
   const archived = { ours: null, theirs: null };
-  const lost = (_, text, side) => { archived[side] ??= new Set(chunks(side === 'ours' ? 'HEAD' : 'MERGE_HEAD')); return archived[side].has(text); };
+  const lost = (_, text, side) => { archived[side] ??= new Set(chunks(side === 'ours' ? 'HEAD' : incoming)); return archived[side].has(text); };
   const kept = new Map(), dropped = [];
   for (const key of new Set([...O.map.keys(), ...T.map.keys(), ...B.map.keys()])) {
     const v = pick(key, B.map.get(key), O.map.get(key), T.map.get(key), file, lost);
@@ -213,14 +215,19 @@ function held(keys, values, kept, file) {
     if (at < 0 || keys.lastIndexOf(key) !== at || values[at] !== text) refuse(`the union of ${file} did not keep "${key.slice(0, 80)}" exactly once; nothing was written.`);
   }
 }
-function union(path) {
+function union(path, incoming) {
   const file = posix.normalize(path.replace(/^\.\//, ''));
   if (!SHARED.includes(file)) refuse(`${path} is not a file this tool joins: only ${SHARED.join(' and ')}.`);
+  const join3 = (sides, rev) => (file.endsWith('decisions.md') ? unionDecisions : unionTrajectory)(...sides.map((s) => git(['show', `${s}:./${file}`])), file, rev);
+  if (incoming !== undefined) {
+    const bases = (git(['merge-base', '--all', 'HEAD', incoming], { nullOnFail: true }) || '').split('\n').filter(Boolean);
+    if (bases.length !== 1) refuse(`HEAD and ${incoming} have ${bases.length} merge bases, and the union needs one; nothing was written.`);
+    process.stdout.write(join3([bases[0], 'HEAD', incoming], incoming).result); return;
+  }
   const stages = new Map(git(['ls-files', '-u', '--', file]).split('\n').filter(Boolean).map((l) => [l.split('\t')[0].split(' ')[2], true]));
   if (!stages.size) refuse(`${file} is not in conflict here, so there is nothing to join.`);
   if (!['1', '2', '3'].every((s) => stages.has(s))) refuse(`${file} is missing a side of its conflict (a base, ours and theirs are needed), so nothing was written.`);
-  const [base, ours, theirs] = ['1', '2', '3'].map((s) => git(['show', `:${s}:./${file}`]));
-  const out = (file.endsWith('decisions.md') ? unionDecisions : unionTrajectory)(base, ours, theirs, file);
+  const out = join3([':1', ':2', ':3'], 'MERGE_HEAD');
   const target = join(root, file), tmp = `${target}.lanes-${process.pid}.tmp`;
   writeFileSync(tmp, out.result); renameSync(tmp, target);
   console.log(`lanes: ${file}: union written, ${out.count} ${out.label}${out.dropped ? `, ${out.dropped} archived by one side` : ''}; read the diff, then git add it and run the checker`);

@@ -16,7 +16,10 @@ direction.
    phase, why now), and its items as backlog lines with IDs, ordered,
    under `### Phase N — name` in `## Current`. Items that do not fit
    go to `## Next` or `## Icebox` with the reason in the line. Anything
-   the owner must decide gets the `[!]` mark. An item with criteria or
+   the owner must decide gets the `[!]` mark. Where the project keeps
+   a model policy, each title ends, before `— since`, with the opening
+   words of the policy row its work opens with, enough to name one:
+   `— step: Scoping`, `— step: Routine build`. An item with criteria or
    context worth keeping gets a file under `project/items/`, named by
    its ID, to the schema in `project/items/_schema.md`; a line that came from the wish-list is
    promoted here or retired, never both places: the item takes its
@@ -53,3 +56,10 @@ first line that needs the owner. An owner-started runner,
 each next session only from a close whose one Session-end line is
 continue, or once as a retry after a session that ended without a
 valid close, and stops at the first line that needs the owner.
+
+The exception is a runner he started with `--drive`, an unattended
+drive of the one phase he named. The runner calls the drive tool;
+each fresh session does the one line it is given as the drive verb
+says, landing the item or parking it by a notice, and the run goes on
+past a park. The run's budget of sessions, hours and dollars stands
+in for the drive's usage pause, and the landing's floor is unchanged.

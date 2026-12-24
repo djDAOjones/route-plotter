@@ -59,3 +59,8 @@ holds every choice and count; act on its last line.
 8. **The end.** `node tools/drive.mjs digest`, its output whole in
    your last message. After a compaction: rule 1's re-read, then
    `next`.
+
+**Unattended** (not yet proven), under `node tools/run.mjs --drive`:
+the runner makes steps 1, 2 and 8's calls; each session does the one
+line it is given, by steps 3, 4, 5 and 7, with no sub-chat, and where a
+step ends the run says `RUN ENDS:` and the tool's line.

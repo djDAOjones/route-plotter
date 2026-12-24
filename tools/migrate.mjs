@@ -30,7 +30,8 @@
 // refresh route (V31-UPGRADE-ROUTE, 3.10 amended): a later pm-skills 5 build over an installed pm-skills 5, run from the source's copy:
 //        node <source>/tools/migrate.mjs --root <installation> --refresh --source <pm-skills 5 source dir in a Git checkout> [--installed <rev>] [--build <rev>] [--item <ID>]
 // It writes the candidate into the working tree, tools and verbs replaced as a set from the build's Git objects (and, with the
-// profile's Accessibility testing line, the pack's files), never a byte under project/ nor an inventory; every check runs before
+// profile's Accessibility testing line, the pack's files), no inventory, and nothing under project/ but canon's model policy
+// where it is missing or is an unedited earlier copy (POLICY-REFRESH, 3.31); every check runs before
 // the first write, and it prints the commands that discard the candidate or revert its commit.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, lstatSync, readdirSync, unlinkSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -172,7 +173,7 @@ const censusParse = (text) => [...active(text).matchAll(/^\| (C\d+) \|([^|]*)\|(
 // retired the path. Any other file on a managed path is a local edit, kept only by a decision's `- Migration edit:` line, the
 // newest per path: an adapter as it is; an edit to pm-skills's file merged three ways onto the build's copy, its base the installed
 // build's version of the file, a conflict refused unless the edit is the build's own text with lines added (BUGS-1); a file of the project's own under a carried folder or its own line. Anything else refuses, naming
-// it. Every check runs before the first write, and nothing under project/ is written. With the profile's Accessibility testing
+// it. Every check runs before the first write. One file under project/ may be written, canon's model policy. With the profile's Accessibility testing
 // line the pack's files are managed the same way, each read from a11y/<path> in the source: its depth's files as a11y/install.mjs
 // lists them, but tests/a11y/project.mjs and the pack's files under project/, which are the project's own or the ledger's.
 // The installed build defaults to the tag v<number> of the source where the installation's own tools/VERSION holds <number> (VERSION-STAMP): one line, MAJOR.MINOR.PATCH,
@@ -263,8 +264,20 @@ function refreshRoute() {
     else if (m.out.equals(buf)) kept.push(`${p} (a local edit already holding the build's change)`);
     else plan.push({ p, op: 'merge', bytes: m.out });
   }
+  // POLICY-REFRESH (3.31): canon's signed model policy, added where the Harness line names both harnesses, none is kept and no
+  // decision retires it. A copy whose bytes are a version of pm-skills's is kept current; any other is the project's, never written.
+  // A build before this one ships a template with blanks to fill, which is no policy: nothing is done with it.
+  let own = ''; const policy = 'project/model-policy.md', shipped = lsB.get('model-policy/model-policy.md'), stock = shipped && !cat(shipped.blob).includes('{') ? shipped : null, harness = (active(read('project/profile.md')).match(/^- Harness: .+(?:\n[ \t]+\S.*)*/m) || [''])[0];
+  if (stock && tracked().includes(policy)) {
+    const st = lstatSync(join(root, policy), { throwIfNoEntry: false }), blob = st?.isFile() ? blobOf(readFileSync(join(root, policy))) : '';
+    if (blob !== stock.blob) { if (hist('model-policy/model-policy.md', B).has(blob)) plan.push({ p: policy, op: 'replace', bytes: cat(stock.blob) }); else own = `INFO  ${policy}: the project's own policy, kept as it is`; }
+  } else if (stock && /claude/i.test(harness) && /codex/i.test(harness) && !harness.includes('{')) {
+    const way = inWay(policy);
+    if (said.get(policy)?.kind === 'retired') skipped.push(policy); else if (way) refusals.push(`${policy}: the build adds canon's model policy here, and ${way}; move it aside first, or commit it as the project's own`); else plan.push({ p: policy, op: 'add', bytes: cat(stock.blob) });
+  }
+  const given = plan.find((x) => x.p === policy);
   if (refusals.length) refuse(refusals);
-  const ledger = tracked().filter((p) => p.startsWith('project/')), hashes = new Map(ledger.map((p) => [p, sha(readFileSync(join(root, p)))])); // the ledger and its signed files, held to their bytes
+  const ledger = tracked().filter((p) => p.startsWith('project/') && p !== given?.p), hashes = new Map(ledger.map((p) => [p, sha(readFileSync(join(root, p)))])); // the ledger and its signed files, held to their bytes
   const restore = plan.filter((x) => x.op !== 'add').map((x) => x.p), added = plan.filter((x) => x.op === 'add').map((x) => x.p);
   const discard = [...(restore.length ? [`git -C ${q(root)} restore --source=HEAD --staged --worktree -- ${restore.map(q).join(' ')}`] : []), ...(added.length ? [`rm -f -- ${added.map((p) => q(join(root, p))).join(' ')}`] : [])];
   const done = [];
@@ -281,8 +294,10 @@ function refreshRoute() {
   if (plan.some((x) => x.p === 'AGENTS.md')) console.log(`WARN  AGENTS.md takes the build's text: the contract every session reads at its start changes, which reaches a project on its owner's word`);
   if (depth) console.log(`INFO  the accessibility pack at ${depth}: its files refreshed from ${sp}a11y/ with the set; tests/a11y/project.mjs and the pack's files under project/ are the project's own or the ledger's, never written`);
   const ledgerPack = depth ? [...lsB].filter(([p, e]) => /^a11y\/project\//.test(p) && lsA.get(p)?.blob !== e.blob).map(([p]) => p.slice(5)) : [];
-  if (ledgerPack.length) console.log(`WARN  the build changes the pack's ${ledgerPack.join(', ')}; the refresh writes nothing under project/, so take it by a reviewed migration edit in a commit of its own`);
-  console.log(`INFO  ledger: ${ledger.length} files under project/ byte-equal, the signed files among them; nothing written there and no inventory`);
+  if (own) console.log(own);
+  if (given) console.log(`INFO  ${policy}: canon's model policy, signed by the owner in canon, ${given.op === 'add' ? 'added, the Harness line naming both harnesses' : 'brought up to date, nobody having edited the copy'}; nothing is signed here. A project that wants none removes it and records "- Migration edit: ${policy} — retired — <why>"`);
+  if (ledgerPack.length) console.log(`WARN  the build changes the pack's ${ledgerPack.join(', ')}; the refresh never writes the pack's files under project/, so take it by a reviewed migration edit in a commit of its own`);
+  console.log(`INFO  ledger: ${ledger.length} ${given ? 'other ' : ''}files under project/ byte-equal, the signed files among them; nothing ${given ? 'else ' : ''}written there and no inventory`);
   console.log(`Revert commands for this candidate; the refresh performs none of them:\n  before it is committed, to discard it:\n${discard.length ? discard.map((c) => `    ${c}`).join('\n') : '    nothing to discard'}\n  after it is committed alone as "${args.item || '<ID>'}: refresh to build ${s7(B)}", to undo it:\n    git -C ${q(root)} revert --no-edit <the refresh commit>   — one revert of that one commit, never a reset; later work is reconciled, never discarded`);
   console.log(`Next: review the diff; run node tools/check.mjs and the project's gate on the candidate; open ${args.item || 'the item'} in the backlog and commit that first, since a commit title is ID: summary with the ID open in the ledger; then commit this candidate alone, with no product or record work, and record the decision in a commit of its own.`);
   console.log(`Owner: what the new build needs from him is asked once, as one round and before the next drive, not a question at a time during it: the lines \`node tools/harness.mjs --print\` lists as kept, Claude Code's widened by \`node tools/harness.mjs --widen\` in a terminal of his own and a Codex profile's by his edit; what \`node tools/land.mjs setup\` prints for GitHub and for the profile's Landing checks line; a Second model line where the profile names two harnesses; and any package or host the release's notes name.`);

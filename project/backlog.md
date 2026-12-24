@@ -50,6 +50,8 @@
 
 ### pm-skills 5.1.4 — the owner's word of 2026-12-09 — CLOSED 2026-12-09
 
+### pm-skills 5.1.8 — the owner's word of 2026-12-23 — CLOSED 2026-12-24
+
 ### The full PM-Skills suite on v4 — the owner's word of 2026-11-27
 
 
