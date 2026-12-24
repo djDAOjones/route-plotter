@@ -25,6 +25,58 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead, by itself
+**Decision:** The camera is an added scene feature that keeps a route's id and
+one zoom, and its view is the lead's place averaged over the last 600 ms of
+scene time, because v3's easing by frame and by wall clock drew one instant
+differently. It is in no catalogue yet, so the app does not show it.
+**Rationale:** Built on FEAT-08's contract at 5a662ab, which fits: nothing in
+its files needs changing. The window is thirteen samples, one each 50 ms, both
+ends included, taken through `travellerAt`; the mean is a running one, so a
+place that does not change comes back exactly. The composer keeps the view in
+the frame (FEAT-08.A2).
+
+The followed route is kept by name (FEAT-08.A3). With none chosen, one that is
+gone or one with no points, the view is the whole picture, and not a report: it
+is a state an author can be in, for stage 3's panel to say.
+
+Settling: `end` is the window after the main head's last arrival, and not
+before `followed(ref).endMs` (FEAT-08.A6). A last pause of 600 ms or more so
+adds nothing. At 1 times nothing moves, and no time is added.
+
+v3's tests (`v3/tests/cameraDomain.test.js`): the pins at :273, :305, :324 and
+:350 stand inverted, one view whatever was drawn before and at any frame rate.
+The flat view at 1 times is written new, since v3 has it as a helper and not as
+a test. The pin at :361 (DEF-05) is of zoom at stops, stage 2's. Seven faults
+planted in the module each failed a test.
+
+Cost, in Node, one frame's evaluation: 0.2 ms at 100 stops, 1.8 at 1,000 and 23
+at 10,000, nearly all of it the core's `leadAt`, asked thirteen times
+(FEAT-06.1).
+
+Not proved: the view applied by the composer, a recorded scene, and that a
+still view queues no frame in the app; each waits for FEAT-08's next commit.
+
+Asked of the owner in this session's chat, not holding up the build: what a
+viewer who asked for less motion sees (FEAT-06.A2).
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; app opinion (no React in the model).
+**Assumption:** FEAT-06.A1 — a camera just added looks at 2 times, not v3's 1,
+since at 1 adding it would show nothing — undo: the default in
+`src/features/camera/model/camera.ts`, free until the camera lands.
+**Assumption:** FEAT-06.A2 — a viewer who asked for less motion sees the whole
+picture, still, where v3 moved it all the same — undo: drop the test of
+`lessMotion` in the module.
+**Assumption:** FEAT-06.A3 — a scene lasts until the view has settled, so up to
+600 ms longer where the last stop's pause is shorter than that — undo: `end`
+gives null, and the view stops just short of the last stop.
+**Assumption:** FEAT-06.A4 — the camera has one zoom of its own, which holds
+wherever no stop sets another (stage 2) and for a crowd (stage 4) — undo: keep
+zoom on the stops alone, as v3, and a crowd's apart.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and

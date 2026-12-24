@@ -39,7 +39,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1, following the lead, on top of FEAT-08's stage 1.
+Next step: finish stage 1 once FEAT-08's composer is in: its recorded
+scenes, the two catalogue lines, then the close. The
+module and its tests are built (the decisions, 2026-12-24).
 
 Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
 
@@ -56,3 +58,11 @@ Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the 
   for word: "I open Phase 8, features as modules, today." FEAT-04 is needed for
   stage 4 only: the lead already gives its place at a time
   (`src/features/lead/model/lead.ts`), so stages 1 to 3 stand without a crowd.
+- 2026-12-24 — The held lines after stage 1's module, for the pull request.
+  Passed in its own tests: DEF-07, TST-09.1, UI-06.11 (one instant, one view,
+  whatever came before). Weighed: UI-06.13 (no wall clock is read, so no
+  fixture can be stuck on one) and DEF-44.2 (its tail test is not ported, as
+  there is no tail). Half done: DEF-44.1 (a view at rest is exactly one view;
+  that no frame is queued waits for the composer). To come: DEF-05's camera
+  half, in stage 2 (the main head is followed; zooms at stops are not built),
+  DEF-69 in stages 2 and 3, DEF-19 and DEF-68 in stage 3.

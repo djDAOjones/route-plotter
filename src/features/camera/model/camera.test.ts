@@ -1,0 +1,243 @@
+// FEAT-06 stage 1: the camera's view at a moment. v3's camera tests (v3/tests/cameraDomain.test.js) pin a view that
+// depends on the last frame, the frame rate and the wall clock (DEF-07, TST-09.1, UI-06.11, UI-06.13); here each of
+// those pins stands inverted: one instant, one view. Through the module alone, with a stand-in for the composer's
+// inputs made from the core's own lead, since a feature's tests may reach neither the lead's module nor the player.
+import { describe, expect, test } from 'vitest';
+import type { AddedSceneInput, NoSettings, TravellerRef } from '../../../core/feature/contract';
+import type { ImagePoint } from '../../../core/geometry/units';
+import { newLine, newPoint, newRoute, type Route } from '../../../core/model/scene';
+import { check } from '../../../core/schema/check';
+import { defaultsOf, type Values } from '../../../core/schema/field';
+import { leadAt, routeTimeline } from '../../../core/timing/timeline';
+import { CAMERA } from './camera';
+
+type Settings = Values<(typeof CAMERA)['settings']['of']>;
+type Input = AddedSceneInput<(typeof CAMERA)['settings']['of'], NoSettings>;
+
+/** How long the smoothing looks back, as the module says it (the plan's §5). */
+const WINDOW_MS = 600;
+const WHOLE = { centre: { x: 0.5, y: 0.5 }, zoom: 1 };
+
+interface Stop {
+  readonly at: ImagePoint;
+  readonly pauseMs?: number;
+}
+
+/** A route through `stops`, each joined to the one before it, or to the one `from` names; 0.2 widths a second. */
+function routeOf(stops: readonly (Stop & { readonly from?: number })[], startsAtMs = 0): Route {
+  let n = 0;
+  const id = () => `id${++n}`;
+  const points = stops.map(({ at, pauseMs = 0 }) => ({ ...newPoint(id, { ...at, kind: 'stop' }), pauseMs }));
+  const lines = points.slice(1).map((point, i) => newLine(id, points[stops[i + 1]?.from ?? i]?.id ?? '', point.id));
+  const plain = newRoute(id);
+  const lead = { ...plain.settings.lead, timing: 'speed' as const, speed: 0.2, startsAtMs };
+  return { ...plain, points, lines, leadStart: points[0]?.id ?? null, settings: { ...plain.settings, lead } };
+}
+
+/** Each route's timeline, built once for the tests, as the composer builds it once a frame. */
+const timelines = new Map<Route, ReturnType<typeof routeTimeline>>();
+function timelineOf(route: Route) {
+  const timeline = timelines.get(route) ?? routeTimeline(route, 1);
+  timelines.set(route, timeline);
+  return timeline;
+}
+
+/** What the composer hands the camera: the lead's place at any time, for a traveller the camera names and no other. */
+function inputOf(routes: readonly Route[], settings: Settings, timeMs = 0, lessMotion = false): Input {
+  const owner = (ref: TravellerRef) => {
+    const named = CAMERA.refersTo(settings).some((r) => r.routeId === ref.routeId && r.featureId === ref.featureId);
+    return ref.featureId === 'lead' && named ? routes.find((route) => route.id === ref.routeId) : undefined;
+  };
+  const placeOf = (route: Route, ms: number) => leadAt(timelineOf(route), ms).main?.at ?? null;
+  return {
+    settings,
+    aspect: 1,
+    seed: 1,
+    scale: 1,
+    timeMs,
+    lessMotion,
+    contentEndMs: 0,
+    travellerAt: (ref, ms) => {
+      const route = owner(ref);
+      return route === undefined ? null : placeOf(route, ms);
+    },
+    followed: (ref) => {
+      const route = owner(ref);
+      if (route === undefined || placeOf(route, 0) === null) return null;
+      const timeline = timelineOf(route);
+      return { route: { shape: route, timeline }, point: () => ({}), endMs: timeline.endMs };
+    },
+  };
+}
+
+function viewOf(input: Input) {
+  const result = CAMERA.evaluate(input);
+  const view = result.ok ? CAMERA.view?.(result.value) : undefined;
+  if (view === undefined) throw new Error('a view');
+  return view;
+}
+
+const LEVEL = routeOf([{ at: { x: 0.2, y: 0.5 } }, { at: { x: 0.8, y: 0.5 } }]);
+/** Up, along with a pause at the corner, and down again: a view that moves, rests and turns. */
+const TURNS = routeOf([
+  { at: { x: 0.2, y: 0.8 } },
+  { at: { x: 0.4, y: 0.2 }, pauseMs: 1500 },
+  { at: { x: 0.8, y: 0.6 } },
+]);
+const following = (route: Route, zoom = 4): Settings => ({ routeId: route.id, zoom });
+const viewAt = (route: Route, timeMs: number, zoom = 4) => viewOf(inputOf([route], following(route, zoom), timeMs));
+const placeAt = (route: Route, ms: number) => {
+  const place = leadAt(timelineOf(route), ms).main?.at;
+  if (place === undefined) throw new Error('a lead');
+  return place;
+};
+const arrivalOf = (route: Route, index: number) => {
+  const time = timelineOf(route).points.get(route.points[index]?.id ?? '');
+  if (time === undefined) throw new Error('a point the lead reaches');
+  return time;
+};
+const apart = (a: ImagePoint, b: ImagePoint) => Math.hypot(a.x - b.x, a.y - b.y);
+
+describe('the settings', () => {
+  test('a new camera follows nothing yet, and its zoom keeps v3’s range, 1 to 16 times', () => {
+    expect(defaultsOf(CAMERA.settings.of)).toEqual({ routeId: '', zoom: 2 });
+    const zoomed = (zoom: unknown) => check(CAMERA.settings, { routeId: 'r', zoom }, 'camera').ok;
+    expect([1, 1.5, 16].map(zoomed)).toEqual([true, true, true]);
+    // v3 loaded up to 64 (v3/tests/rangeConstants.test.js:843); v4 opens only what its control can show.
+    expect([0.99, 16.01, 64, '2'].map(zoomed)).toEqual([false, false, false, false]);
+  });
+
+  test('it names the lead it follows, so a removal can name the camera first; with no route, nothing', () => {
+    expect(CAMERA.refersTo({ routeId: 'r1', zoom: 1 })).toEqual([{ routeId: 'r1', featureId: 'lead' }]);
+    expect(CAMERA.refersTo({ routeId: '', zoom: 4 })).toEqual([]);
+  });
+});
+
+describe('the view, following a lead', () => {
+  test('at the zoom set, centred on the lead’s place averaged over the last 600 ms', () => {
+    const timeMs = 1500;
+    const view = viewAt(LEVEL, timeMs, 4);
+    expect(view.zoom).toBe(4);
+    // Worked out apart from the module, far more finely: the integral of the lead's place over the window.
+    const fine = Array.from({ length: 6000 }, (_, i) => placeAt(LEVEL, timeMs - ((i + 0.5) * WINDOW_MS) / 6000));
+    expect(view.centre.x).toBeCloseTo(fine.reduce((sum, at) => sum + at.x, 0) / fine.length, 3);
+    expect(view.centre.y).toBeCloseTo(0.5, 6);
+    expect(view.centre.x).toBeLessThan(placeAt(LEVEL, timeMs).x);
+    expect(view.centre.x).toBeGreaterThan(placeAt(LEVEL, timeMs - WINDOW_MS).x);
+  });
+
+  test('before the lead sets off, and once it has rested for the window, exactly on the lead', () => {
+    const late = routeOf([{ at: { x: 0.2, y: 0.3 } }, { at: { x: 0.8, y: 0.7 } }], 2000);
+    expect(viewAt(late, 0).centre).toEqual({ x: 0.2, y: 0.3 });
+    expect(viewAt(late, 2000).centre).toEqual({ x: 0.2, y: 0.3 });
+    const { arriveMs, departMs } = arrivalOf(TURNS, 1);
+    expect(viewAt(TURNS, arriveMs).centre).not.toEqual({ x: 0.4, y: 0.2 });
+    expect(viewAt(TURNS, arriveMs + WINDOW_MS + 1).centre).toEqual({ x: 0.4, y: 0.2 });
+    expect(viewAt(TURNS, departMs).centre).toEqual({ x: 0.4, y: 0.2 });
+  });
+
+  test('it never jumps: in a 60th of a second it moves no further than the lead can', () => {
+    const { endMs } = timelineOf(TURNS);
+    const frame = 1000 / 60;
+    const furthest = (at: (ms: number) => ImagePoint) => {
+      let most = 0;
+      for (let ms = 0; ms < endMs + 1000; ms += frame) most = Math.max(most, apart(at(ms), at(ms + frame)));
+      return most;
+    };
+    const lead = furthest((ms) => placeAt(TURNS, ms));
+    const camera = furthest((ms) => viewAt(TURNS, ms).centre);
+    expect(camera).toBeGreaterThan(0);
+    expect(camera).toBeLessThanOrEqual(lead + 1e-9);
+  });
+
+  test('where the lead forks, it follows the main head, on the branch first in the lines’ order', () => {
+    const forked = routeOf([
+      { at: { x: 0.5, y: 0.9 } },
+      { at: { x: 0.5, y: 0.5 } },
+      { at: { x: 0.2, y: 0.2 } },
+      { at: { x: 0.8, y: 0.2 }, from: 1 },
+    ]);
+    expect(viewAt(forked, 60_000).centre).toEqual({ x: 0.2, y: 0.2 });
+  });
+});
+
+describe('DEF-07, TST-09.1, UI-06.11, UI-06.13, inverted: one instant, one view', () => {
+  const { endMs } = timelineOf(TURNS);
+  const instants = [0, 700, endMs / 2, endMs - 40, endMs + 300];
+
+  test('whatever was drawn before it: after a far seek, a near one, a seek to 1×, or nothing', () => {
+    const alone = instants.map((ms) => viewAt(TURNS, ms));
+    const priors = [
+      () => viewAt(TURNS, 0),
+      () => viewAt(TURNS, endMs),
+      () => viewAt(TURNS, 900, 1),
+      () => viewAt(LEVEL, 1200, 16),
+    ];
+    for (const prior of priors) {
+      expect(instants.map((ms) => (prior(), viewAt(TURNS, ms)))).toEqual(alone);
+    }
+  });
+
+  test('played at 25 or 50 frames a second, or exported at 30, as a seek shows it', () => {
+    for (const rate of [25, 30, 50]) {
+      const { settings, ...input } = inputOf([TURNS], following(TURNS));
+      let playedTo = 0;
+      for (const ms of instants) {
+        for (; playedTo < ms; playedTo += 1000 / rate) viewOf({ ...input, settings, timeMs: playedTo });
+        expect(viewOf({ ...input, settings, timeMs: ms })).toEqual(viewAt(TURNS, ms));
+      }
+    }
+  });
+});
+
+describe('the whole picture', () => {
+  test('at 1×, v3’s flat view: the zoom that shows everything has nowhere to move', () => {
+    expect([0, 1000, 2000].map((ms) => viewAt(LEVEL, ms, 1))).toEqual([WHOLE, WHOLE, WHOLE]);
+  });
+
+  test('with no route chosen, one no longer there, or one with no points: never a report', () => {
+    const empty = newRoute(() => 'empty');
+    expect(viewOf(inputOf([LEVEL], { routeId: '', zoom: 4 }, 1000))).toEqual(WHOLE);
+    expect(viewOf(inputOf([LEVEL], { routeId: 'gone', zoom: 4 }, 1000))).toEqual(WHOLE);
+    expect(viewOf(inputOf([empty], following(empty), 1000))).toEqual(WHOLE);
+  });
+
+  test('for a viewer who asked for less motion, at every moment', () => {
+    const at = (ms: number) => viewOf(inputOf([LEVEL], following(LEVEL), ms, true));
+    expect([0, 1000, 2000].map(at)).toEqual([WHOLE, WHOLE, WHOLE]);
+  });
+});
+
+describe('when it has settled', () => {
+  const endOf = (route: Route, settings = following(route)) => CAMERA.end(inputOf([route], settings));
+
+  test('600 ms after the lead’s last arrival, when the view rests on it: Hold at end shows it settled', () => {
+    const { arriveMs } = arrivalOf(LEVEL, 1);
+    expect(endOf(LEVEL)).toEqual({ endsAtMs: arriveMs + WINDOW_MS });
+    expect(viewAt(LEVEL, arriveMs + WINDOW_MS).centre).toEqual({ x: 0.8, y: 0.5 });
+  });
+
+  test('a last pause as long as the window already holds the settling, so the scene grows no longer', () => {
+    const paused = routeOf([{ at: { x: 0.2, y: 0.5 } }, { at: { x: 0.8, y: 0.5 }, pauseMs: 2000 }]);
+    expect(endOf(paused)).toEqual({ endsAtMs: timelineOf(paused).endMs });
+  });
+
+  test('where the main head’s branch ends early, the scene waits for the lead and no longer', () => {
+    const forked = routeOf([
+      { at: { x: 0.5, y: 0.6 } },
+      { at: { x: 0.5, y: 0.5 } },
+      { at: { x: 0.45, y: 0.45 } },
+      { at: { x: 0.9, y: 0.1 }, from: 1 },
+    ]);
+    expect(endOf(forked)).toEqual({ endsAtMs: timelineOf(forked).endMs });
+  });
+
+  test('no time of its own when the view never moves: 1×, nothing to follow, or a lead with nowhere to go', () => {
+    const still = routeOf([{ at: { x: 0.3, y: 0.3 } }]);
+    expect(viewAt(still, 1000).centre).toEqual({ x: 0.3, y: 0.3 });
+    expect(endOf(still)).toBeNull();
+    expect(endOf(LEVEL, following(LEVEL, 1))).toBeNull();
+    expect(endOf(LEVEL, { routeId: '', zoom: 4 })).toBeNull();
+    expect(endOf(LEVEL, { routeId: 'gone', zoom: 4 })).toBeNull();
+  });
+});
