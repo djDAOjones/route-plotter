@@ -27,10 +27,10 @@
 
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
-builder's own folder; one new item, FEAT-08, makes the place added features
-are kept, checked and drawn, and edits the save, the player and the panels once
-for all of them, so the rest can be built side by side. Because the owner opened the phase today and main cannot
-hold an added feature yet.
+builder's own folder; one new item, FEAT-08, makes the place added features are
+kept, checked and drawn, and edits the save, the player and the panels once for
+all of them, so the rest can be built side by side. Because the owner opened
+the phase today and main cannot hold an added feature yet.
 **Rationale:** The owner's words, typed to lead 5 at about 01:45 UTC on
 2026-12-24 (the lane's `JOE-MESSAGE-2026-12-24-0145-turbo.md`): "I open Phase
 8, features as modules, today. Write PLAN-8, have Codex check it, and start
@@ -63,7 +63,6 @@ What the review found, each at dec3530:
   head's size and turn, the size of everything, one line's speed; and with no
   port at all: Auto-position, choosing a picture for a head or a marker, and
   Clear all.
-
 - `src/adapters/render/context.ts` has no radial gradient, which v3's arrival
   glow, reveal and soft edges are drawn with.
 
@@ -84,11 +83,12 @@ CORE-23 after it, since both edit the Lead section. On unfinished Phase 7
 stages wait: FEAT-01's stage 3 (CORE-07's stages 5 and 6), FEAT-02's stage 4
 (CORE-07's stage 5), CORE-11's stage 4 (CORE-07's stage 5, whose keys and
 gestures it describes) and CORE-23 (CORE-08's stage 4, CORE-07's stage 5).
-FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for FEAT-02's
-stage 4 too. CORE-11 lands before FEAT-01, as both edit `src/editor/App.tsx`. No item needs
-CORE-10's stages 5 or 6, or DEF-103 to DEF-106. CORE-07's stage 6 will edit the stop
-panel (`src/editor/panels/`) that FEAT-08's stage 3, FEAT-01 and CORE-22 also
-edit: whichever is built second starts from the first one's branch.
+FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for FEAT-02's stage
+4 too. CORE-11 lands before FEAT-01, as both edit `src/editor/App.tsx`. No item
+needs CORE-10's stages 5 or 6, or DEF-103 to DEF-106. CORE-07's stage 6 will
+edit the stop panel (`src/editor/panels/`) that FEAT-08's stage 3, FEAT-01 and
+CORE-22 also edit: whichever is built second starts from the first one's
+branch.
 
 Landing. FEAT-08 lands before any item that adds a catalogue line. Two such
 items never land at once: the second merges main first, and each adds its line
@@ -113,8 +113,8 @@ CORE-23. CORE-04.14 — promoted to CORE-22 — Auto-position. CORE-13.4 — pro
 to CORE-23 — pictures drawn everywhere. PUB-01.2 — promoted to CORE-11 — the
 version shown. CORE-04.16 — promoted to FEAT-10 — sampling inside an effect's
 window. CORE-02.1 — promoted to FEAT-04 — how long a crowd repeats. New:
-PLAN-10.1, what v3 lets an author do that no item holds. PLAN-6.1 (laps that vary) stays a wish by his
-own words. No guarded file needs a change.
+PLAN-10.1, what v3 lets an author do that no item holds. PLAN-6.1 (laps that
+vary) stays a wish by his own words. No guarded file needs a change.
 
 Codex (gpt-6-astra, read-only, 2026-12-24) checked commit 88eaacc in two runs.
 Its verdict there was CHANGES NEEDED: FEAT-04's first two stages could start as
