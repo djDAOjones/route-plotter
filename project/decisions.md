@@ -25,6 +25,65 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Decision:** The parts of v3's crowd engine that no clock moves now stand in
+`src/features/crowd/model/`: shares, routes through forks, release and the seed;
+a dot draws a number only where there is something to choose, because a bend is
+a point in v4 and adding one must send no dot another way.
+**Rationale:** Six pure modules, reaching `src/core` alone: `hash.ts` (v3's
+numbers, to the bit), `shares.ts`, `busyness.ts`, `release.ts`, `network.ts`
+(starts, ends, the ways on) and `legs.ts` (runs of lines with nothing to choose
+between, so a dot steps from fork to fork). Nothing uses them yet but their
+tests: stage 2 walks them, and stage 3 makes the module and its settings, on
+FEAT-08's stage 1. So no catalogue line, no setting and nothing on the page.
+v3's release times are kept: four dots' times under seed 11, uneven, biased and
+through a busyness curve, are pinned from v3's own engine. Its routes are not: a
+number was drawn at every point there, so the same seed now gives other ways
+through a network, in the same shares.
+What v3 did and this does not, each held by a test:
+- DEF-77.3: the way back along a two-way line is no choice, in the shares told
+  as in the walk. v3's test of 25 and 75 there (`networkEdit.test.js:997`) is
+  turned round: 100 to the only way on.
+- DEF-12 and DEF-79: a release reads no canvas or export size, so its times are
+  the same at any size of one shape. v3's pins of the fault are turned round.
+- DEF-78: a release is a start and a length, so its two ends cannot cross.
+- DEF-90: a release that starts with the lead follows it to its arrival at a
+  point, its departure from it, or its end.
+- TST-09.4: a weight of any size, or none, gives shares that are numbers.
+- v3 ended a dot's route after 2,048 points; a line of 10,000 is now one step.
+- Whether a journey can end is worked out for each way, not each point, so it is
+  exact where only turning back would lead to the end (DEF-93's condition; its
+  words are stage 4's).
+Proved in Node: 66 tests in the folder, two of them over made networks.
+20 planted faults: 17 turned a test red at once, and tests were added for the
+other three, which now do. Unproved: the walk, its speed and all drawing.
+The abstraction plan's §16.1: nothing here is shared outside the crowd's own
+folder, and each module's consumers are the crowd's stages 2 to 5. (1), (2) One
+concept each, named in its head. (3) Its contract is its types and doc comments.
+(4) The walk need know nothing of forks, weights or curves. (5) Each reaches the
+core and what is under it alone. (6) Tested alone. (7) One consumer: they stand
+on cohesion. (8) v3's code is frozen, so nothing is kept twice. (9) `networkOf`,
+`legsOf` and `releaseTimes` are the whole of it for the walk. (10) No flags.
+(11) Named for a crowd's own things. `standins.ts` is for tests alone.
+Standards applied, each digest by its rule: house conventions, Code style,
+Naming, Minimal change, Documentation and Testing; JSDoc, rules 1 and 2; the app
+opinion, Line 3, a pure core of the feature. WCAG, Carbon and Nielsen: none
+applies, as nothing is shown.
+**Assumption:** FEAT-04.A1 — a point marked as a start or an end is added to
+those worked out from the lines — undo: marks alone, in `startsOf` and `endsOf`
+**Assumption:** FEAT-04.A2 — where lines leave no start (all two-way, or a
+ring), dots set off from the lead's start, or failing a way on there, the first
+point with one; v3 let them out at every point — undo: v3's rule, in `startsOf`
+**Assumption:** FEAT-04.A3 — with no end marked, a point at the end of a single
+line ends journeys, as v3 had it — undo: the `single` rule in `endsOf`
+**Assumption:** FEAT-04.A4 — v3's crowds, brought over with the same seed, take
+other ways at forks than they did, in the same shares — undo: a number drawn at
+every point, in `legs.ts`, and with it a bend that sends dots another way
+**Assumption:** FEAT-04.A5 — a release tied to a point the lead never reaches
+starts at its own set time — undo: `releaseStartMs`
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
 builder's own folder; one new item, FEAT-08, makes the place added features are
@@ -3156,65 +3215,5 @@ proves them, as the header says. Both are tested without the page, are smaller
 than what they hide, take no flag and are named for the outline; the names and
 the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
 shared and not copied.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
-**Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
-loop, with mediabunny loaded on demand, nothing on the page) is built now on a
-local branch and lands once CORE-12 closes, because the owner chose "Start both
-(Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead; and criterion 5's
-paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
-unless the owner objects.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
-mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
-`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
-of another lane. The stage plan is the lead's (lane
-`PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
-the agent that finished it). The widened paths are those the stages name
-(`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
-`src/editor/App.tsx`, `src/editor/shell/`, `src/editor/panels/`,
-`src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
-`src/core/config/settings.ts`, `src/adapters/io/format.ts`,
-`project/wish-list.md`, and stage 5's only if the owner places Save project
-there), written into the criterion. Thirty-three plants, each red alone at
-`56aead8`; their logs are the lane's, outside the repository
-(`PROBE-LEAD-core-08-r2/`), so they cannot be checked from it alone.
-Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
-`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
-failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
-loader typed narrowly beside it, as io types jszip, because its own types clash
-with v4's DOM library — undo: read mediabunny's types once v4's library takes
-them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
-does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
-loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
-ambient `declare module`, the shape knip reads as a declaration (a module-shaped
-`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
-jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
-`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
-when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
-archiving the checker asks for (GATE-07.4), which waits for the owner's word as
-this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
-corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
-trajectory and backlog lines, each one line by the ledger's grammar, and
-decision headings. Codex's first two reviews of #271 each asked for a revision,
-as the code stopped on Cancel or an error less completely than the record said;
-what was mended is in the item's Notes.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
-each frame shows and when; it changes for one reason, how a length becomes
-frames; its contract is its header's first three lines; a caller asks for a
-sample and does no arithmetic; its two consumers are the encoder's loop now and
-stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
-will encode for one format or why not; one reason, the browsers' codecs; the
-loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
-(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
-the browser's encoder and a third-party library sit behind them, which is what
-lets Node test every ending, as their headers say. Each is tested alone, is
-smaller than what it hides and is named for what it does; none takes a flag (the
-format is the author's choice, not a mode), and none replaces a copy elsewhere,
-so question 8 does not arise.
 **Supersedes:** none
 **Deferred:** none

@@ -30,7 +30,7 @@ The owner asked for routes and crowds to become "one thing with options" because
 
 ## Stages
 
-- [ ] Stage 1: the engine's still parts: shares, routes through forks, release,
+- [x] Stage 1: the engine's still parts: shares, routes through forks, release,
   the seed
 - [ ] Stage 2: the walk: each dot's place at a moment, journey ends, laps; a
   5,000-dot crowd's first walk
@@ -45,8 +45,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stages 1 and 2, which need nothing that is not on main; stage 3
-stands on FEAT-08's stage 1.
+Next step: stage 2, the walk: each dot's place at a moment, journey ends, laps
+and a 5,000-dot crowd's first walk. It needs nothing that is not on main; stage
+3 stands on FEAT-08's stage 1.
 
 Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but future feature may include expressions that make it varied", keeps every lap the same at v4.0 (A24), as PLAN-6 of 2026-11-19 reads it; laps that vary are a wish-list line for later.
 
@@ -64,3 +65,12 @@ Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but
   for word: "I open Phase 8, features as modules, today." It may start before
   FEAT-01 and FEAT-08: its first two stages are pure and name no contract
   member main lacks.
+- 2026-12-24 — Stage 1 built (its decision). The owner's instructions in force,
+  word for word: "I open Phase 8, features as modules, today." (24 Dec); "q8) as
+  recommended for now, but future feature may include expressions that make it
+  varied" (19 Nov); "recommendation good" (19 Nov, Q2). For stage 2: `legsOf`
+  gives the legs a dot walks, `releaseTimes` when each sets off, and
+  `Leg.reachesEnd` whether its journey can end; `hash.ts` keeps channel -1 for
+  the release, and `legs.ts` 65,536 from 0 for each journey. For stage 3: the
+  settings that `Weights` and `Release` are read from are not declared yet, nor
+  is a saved busyness curve checked, as v3's `busynessEnvelope.js` did.
