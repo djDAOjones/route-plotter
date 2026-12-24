@@ -260,3 +260,4 @@
 - REFRESH-517.1 — Owner: new doc-comments digest? — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)
+- REFRESH-517.4 — CORE-19's Now is out of date — (from: REFRESH-517, 2026-12-24)
