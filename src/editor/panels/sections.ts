@@ -16,10 +16,12 @@
 // `routeSetting` or `sceneSetting` made outside these panels, keep their typed text across an Open until their panel
 // wraps them as these are.
 import type { ReactNode } from 'react';
+import type { Project } from '../../adapters/io/format';
+import { sizeOf } from '../../adapters/io/images';
 import type { Scene } from '../../core/model/scene';
-import type { Setting } from '../kit/controls';
+import type { Setting, Watched } from '../kit/controls';
 import type { PictureChooser } from '../shell/pictureLogic';
-import { sceneSetting } from '../shell/settings';
+import { sceneSetting, videoSizeSettings, type SizeWord } from '../shell/settings';
 import type { Store } from '../store/store';
 
 type SceneSettings = Scene['settings'];
@@ -34,22 +36,20 @@ export interface Fitted {
   readonly background: SettingsOf<'background'>;
   readonly clock: SettingsOf<'clock'>;
   readonly export: SettingsOf<'export'>;
-}
-
-/** Something read and watched, never edited. */
-interface Watched<T> {
-  read(): T;
-  subscribe(listener: () => void): () => void;
+  /** The export's width and height as one choice (CORE-08 stage 4). */
+  readonly videoSize: Setting<SizeWord>;
 }
 
 /**
  * CORE-20: what a section is handed for the project's picture, never the store: the session's chooser
  * (pictureLogic.ts), which Choose image hands a file and whose state it draws, and whether the project holds a picture
- * now, so an empty project can say what to do first.
+ * now, so an empty project can say what to do first. CORE-08 stage 4: and the background picture's own size, for Video
+ * size to offer; null with no picture, or with one whose header does not say.
  */
 export interface PictureControl {
   readonly chooser: Pick<PictureChooser, 'read' | 'subscribe' | 'chooseFile' | 'dismiss'>;
   readonly pictured: Watched<boolean>;
+  readonly size: Watched<SizeWord | null>;
 }
 
 /** One section of the scene panel, as the editor's catalogue lists it. */
@@ -131,6 +131,32 @@ export function picturedOf(store: Store): Watched<boolean> {
   return pictured;
 }
 
+type ImageRecord = Project['images'][number];
+/** Each picture's size as its header says it, read once for each: a store tells of every frame a scene plays. */
+const HEADERS = new WeakMap<ImageRecord, SizeWord | null>();
+const SIZES = new WeakMap<Store, Watched<SizeWord | null>>();
+
+/** The size of `store`'s background picture (its first, as above), one for the store's life, as `picturedOf`'s is. */
+export function pictureSizeOf(store: Store): Watched<SizeWord | null> {
+  const found = SIZES.get(store);
+  if (found !== undefined) return found;
+  const size: Watched<SizeWord | null> = {
+    read: () => {
+      const record = store.getState().project.images[0];
+      if (record === undefined) return null;
+      const known = HEADERS.get(record);
+      if (known !== undefined) return known;
+      const header = sizeOf(record.bytes, record.type);
+      const word: SizeWord | null = header === null ? null : `${header.width}x${header.height}`;
+      HEADERS.set(record, word);
+      return word;
+    },
+    subscribe: (listener) => store.subscribe(listener),
+  };
+  SIZES.set(store, size);
+  return size;
+}
+
 const FITTED = new WeakMap<Store, Fitted>();
 
 /**
@@ -144,6 +170,7 @@ export function fittedOf(store: Store): Fitted {
     module: M,
     key: K,
   ): Setting<SceneSettings[M][K]> => withOpening(store, sceneSetting(store, module, key));
+  const video = videoSizeSettings(store);
   const fitted: Fitted = {
     background: {
       showImage: fit('background', 'showImage'),
@@ -157,10 +184,12 @@ export function fittedOf(store: Store): Fitted {
       holdAtEndMs: fit('clock', 'holdAtEndMs'),
     },
     export: {
-      width: fit('export', 'width'),
-      height: fit('export', 'height'),
+      width: withOpening(store, video.width),
+      height: withOpening(store, video.height),
       frameRate: fit('export', 'frameRate'),
+      textLabels: fit('export', 'textLabels'),
     },
+    videoSize: withOpening(store, video.size),
   };
   FITTED.set(store, fitted);
   return fitted;

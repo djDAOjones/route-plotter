@@ -13,7 +13,7 @@ import { FieldAnnouncer, NumberFieldView, SettingField } from '../kit/SettingFie
 import { createPictureChooser } from '../shell/pictureLogic';
 import { createStore, type Store } from '../store/store';
 import { ScenePanel } from './ScenePanel';
-import { fittedOf, picturedOf, type PictureControl, type SceneSection } from './sections';
+import { fittedOf, picturedOf, pictureSizeOf, type PictureControl, type SceneSection } from './sections';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -75,15 +75,16 @@ describe('the scene panel’s settings', () => {
     expect(Object.keys(fitted.export).sort()).toEqual(Object.keys(video).sort());
     expect([fitted.background.showImage.read(), fitted.background.tint.read(), fitted.background.zoom.read()]).toEqual([background.showImage, background.tint, background.zoom]);
     expect([fitted.clock.length.read(), fitted.clock.fixedLengthMs.read(), fitted.clock.holdAtStartMs.read(), fitted.clock.holdAtEndMs.read()]).toEqual([clock.length, clock.fixedLengthMs, clock.holdAtStartMs, clock.holdAtEndMs]);
-    expect([fitted.export.width.read(), fitted.export.height.read(), fitted.export.frameRate.read()]).toEqual([video.width, video.height, video.frameRate]);
+    expect([fitted.export.width.read(), fitted.export.height.read(), fitted.export.frameRate.read(), fitted.export.textLabels.read()]).toEqual([video.width, video.height, video.frameRate, video.textLabels]);
+    expect(fitted.videoSize.read()).toBe(`${String(video.width)}x${String(video.height)}`);
   });
 
   it('say which opening of a project they are read from: an Open raises it, and no edit, Undo or Redo does', () => {
     const store = storeOf();
     const fitted = fittedOf(store);
-    const all = [...Object.values(fitted.background), ...Object.values(fitted.clock), ...Object.values(fitted.export)];
+    const all = [...Object.values(fitted.background), ...Object.values(fitted.clock), ...Object.values(fitted.export), fitted.videoSize];
     const openings = () => all.map((setting) => setting.opening?.());
-    expect(all).toHaveLength(10);
+    expect(all).toHaveLength(12);
     const atFirst = openings();
     expect(new Set(atFirst).size).toBe(1);
     expect(atFirst[0]).toBeTypeOf('number');
@@ -215,7 +216,8 @@ describe('a panel number field’s refusal, described and handed the announcer',
     expect(html).toContain('no picture');
     expect(handed[0]?.chooser).toBe(chooser);
     expect(handed[0]?.pictured).toBe(picturedOf(store));
-    expect(Object.keys(handed[0] ?? {})).toEqual(['chooser', 'pictured']);
+    expect(Object.keys(handed[0] ?? {})).toEqual(['chooser', 'pictured', 'size']);
+    expect(handed[0]?.size).toBe(pictureSizeOf(store));
   });
 
   it('says whether the project holds a picture, one watcher for a store’s life (CORE-20)', () => {
@@ -257,5 +259,33 @@ describe('a panel number field’s refusal, described and handed the announcer',
     );
     expect(attribute(html, 'aria-describedby')).toBeUndefined();
     expect(html).not.toContain('export-height-error-msg');
+  });
+});
+
+describe('the picture’s own size, for Video size to offer (CORE-08 stage 4)', () => {
+  /** A PNG's first 33 bytes, declaring `width` by `height`; all `sizeOf` reads. */
+  const png = (id: string, width: number, height: number) => {
+    const bytes = new Uint8Array(33);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const data = new DataView(bytes.buffer);
+    data.setUint32(8, 13);
+    bytes.set([0x49, 0x48, 0x44, 0x52], 12);
+    data.setUint32(16, width);
+    data.setUint32(20, height);
+    return { id, type: 'image/png' as const, bytes };
+  };
+
+  it('is the background’s, the first picture’s, as it is now; none with no picture or a header that cannot be read', () => {
+    const store = storeOf();
+    const size = pictureSizeOf(store);
+    expect(pictureSizeOf(store)).toBe(size);
+    expect(size.read()).toBeNull();
+    const scene = store.getState().project.scene;
+    expect(store.open({ scene, images: [png('a', 1600, 900), png('b', 10, 20)] }).ok).toBe(true);
+    expect([size.read(), size.read()]).toEqual(['1600x900', '1600x900']);
+    expect(store.open({ scene, images: [png('b', 300, 200)] }).ok).toBe(true);
+    expect(size.read()).toBe('300x200');
+    const unread = { ...png('c', 1, 1), bytes: new Uint8Array(4) };
+    expect(pictureSizeOf(createStore({ project: { scene, images: [unread] }, nextId: counter('new') })).read()).toBeNull();
   });
 });

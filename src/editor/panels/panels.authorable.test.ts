@@ -108,7 +108,7 @@ function entry<V>(name: string, setting: Setting<V>, value: V): Entry {
   };
 }
 
-/** The scene panel's ten at `end`. */
+/** The scene panel's eleven at `end`. */
 function sceneAt(store: Store, end: End): Entry[] {
   const { background, clock, export: video } = fittedOf(store);
   const { tint, zoom } = BACKGROUND_SETTINGS;
@@ -125,6 +125,7 @@ function sceneAt(store: Store, end: End): Entry[] {
     entry('Width', video.width, width[end]),
     entry('Height', video.height, height[end]),
     entry('Frame rate', video.frameRate, frameRate[end]),
+    entry('Text labels', video.textLabels, end === 'max'),
   ];
 }
 

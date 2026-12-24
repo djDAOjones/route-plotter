@@ -331,10 +331,10 @@ describe('the mark for the shape of the page’s data', () => {
           "offsetY:number textColour:string backgroundColour:string backgroundOpacity:number}}}] ",
           "settings:{background:{showImage:boolean tint:number zoom:number} graphics:{scale:number} ",
           "clock:{length:string fixedLengthMs:number holdAtStartMs:number holdAtEndMs:number} ",
-          "export:{width:number height:number frameRate:number}}} background:{width:number ",
-          "height:number} pictures:[string] language:string}",
+          "export:{width:number height:number frameRate:number textLabels:boolean}}} ",
+          "background:{width:number height:number} pictures:[string] language:string}",
         ],
-        "mark": "route-plotter-page:1;",
+        "mark": "route-plotter-page:2;",
       }
     `);
   });

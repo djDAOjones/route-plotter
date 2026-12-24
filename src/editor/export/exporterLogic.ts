@@ -56,9 +56,11 @@
 //    also has a size notice of its own: then they do until they are 4 s apart (64 s late after 30 at 2 s apart). The
 //    same news again while its words still show (their 2 s) is said once. exporterHeard.test.ts walks every way from
 //    each state to the next.
-// 12. Held for stage 4: v3's dialog offering a smaller MP4 or a WebM when H.264 cannot take the size
-//    (v3/src/controllers/UIController.js:1100-1160, 720-760). An MP4 refused for its size is refused in the probe's
-//    own words (`VIDEO_WORDS.noEncoder`), which say to choose a smaller size or the other format.
+// 12. CORE-08 stage 4: an MP4 the browser cannot make at its size is refused in the probe's own words, and the refusal
+//    holds the job's `offers` (exportJob.ts, point 9): v3's dialog's smaller MP4 and WebM
+//    (v3/src/controllers/UIController.js:719-757), here in the notice's place, since nothing of an export is modal.
+//    They are said after the refusal's words, in the same message. `accept(offer)` is a start like any other (points 1
+//    to 11 and 13), in the offer's format and at its size; the project's size is not changed.
 // 13. A press at rest first asks the kit's `enterDraft`, as Save does (kit/draft.ts; dispatch.ts point 3): text typed
 //    and corrected is entered, so the video has the value shown; while any field shows a text it refused, nothing
 //    starts, `enterDraft` has put focus in that field, and `EXPORTER_WORDS.stopped` is said. The state does not change:
@@ -69,7 +71,7 @@
 import type { VideoFormat } from '../../adapters/video/codecs';
 import type { FrameReport } from '../../player/compose';
 import { createTeller, type Announce } from '../kit/announce';
-import { ExportRefusal, type ExportAnswer, type ExportRequest } from './exportJob';
+import { ExportRefusal, type ExportAnswer, type ExportRequest, type Offer } from './exportJob';
 
 /** The formats' names as the author reads them: v3's FORMAT_LABELS. */
 export const FORMAT_LABELS: Readonly<Record<VideoFormat, string>> = Object.freeze({ mp4: 'MP4', webm: 'WebM' });
@@ -79,6 +81,10 @@ const SPOKEN_PROGRESS = [25, 50, 75] as const;
 
 /** What a refusal's title says, and the first words said of it. */
 const REFUSED_TITLE = 'Video not exported';
+
+/** An offer as the author reads it: "MP4 at 4000 by 2250". */
+const offerLabel = ({ format, size }: Offer): string =>
+  `${FORMAT_LABELS[format]} at ${String(size.width)} by ${String(size.height)}`;
 
 /** Every word of Export video: the exporter's and its control's (ExportVideo.tsx). */
 export const EXPORTER_WORDS = Object.freeze({
@@ -106,6 +112,10 @@ export const EXPORTER_WORDS = Object.freeze({
   refusedTitle: REFUSED_TITLE,
   /** Said when an export is refused or fails: the refusal's title and its words, as the page shows them (point 8). */
   refused: (words: string) => `${REFUSED_TITLE}. ${words}`,
+  /** The button that takes an offer (point 12). */
+  accept: (offer: Offer) => `Export ${offerLabel(offer)}`,
+  /** Said after a refusal's words when something is offered instead: what the buttons under it say. */
+  offered: (offers: readonly Offer[]) => `You can export ${offers.map(offerLabel).join(', or ')} instead.`,
   /** The words for an error not the job's own (point 8): what it was, and a way out. */
   failed: (what: string) =>
     `The video could not be made (${what}). Export again; if it fails again, choose the other format or a ` +
@@ -126,7 +136,8 @@ type ExportStatus =
     }
   | { readonly kind: 'done'; readonly name: string; readonly words: string; readonly rounded: string | null }
   | { readonly kind: 'cancelled'; readonly words: string }
-  | { readonly kind: 'refused'; readonly words: string };
+  /** `offers` only when there is something to offer (point 12). */
+  | { readonly kind: 'refused'; readonly words: string; readonly offers?: readonly Offer[] };
 
 /** What the page reads: the Format chosen and the status; the same frozen object until either changes. */
 interface ExporterState {
@@ -143,6 +154,8 @@ export interface Exporter {
   choose(format: VideoFormat): void;
   /** Starts one export, in `format` or the one chosen, unless a refused text stops it (points 1 to 3, 13). */
   start(format?: VideoFormat): Promise<void>;
+  /** Starts one export of a video offered in place of one refused (point 12), as `start` does. */
+  accept(offer: Offer): Promise<void>;
   /** Stops the export running (point 6). */
   cancel(): void;
   /** Puts an ending shown back at rest (a Close); does nothing while an export runs. */
@@ -230,12 +243,13 @@ export function createExporter({
   // `tell` says what has happened to an export, in its place and never lost (point 11); its own words are its key.
   const { say, takeBack, tell } = createTeller(announce, withdraw);
 
-  const refuse = (words: string): void => {
-    hold({ status: Object.freeze({ kind: 'refused', words }) });
-    tell(EXPORTER_WORDS.refused(words));
+  const refuse = (words: string, offers: readonly Offer[] = []): void => {
+    const none = offers.length === 0;
+    hold({ status: Object.freeze({ kind: 'refused', words, ...(none ? {} : { offers }) }) });
+    tell(EXPORTER_WORDS.refused(none ? words : `${words} ${EXPORTER_WORDS.offered(offers)}`));
   };
 
-  const start = async (asked: VideoFormat = state.format): Promise<void> => {
+  const begin = async (asked: VideoFormat, offer?: Offer): Promise<void> => {
     if (running !== null) {
       tell(EXPORTER_WORDS.alreadyRunning);
       return;
@@ -280,6 +294,7 @@ export function createExporter({
       answer = await run({
         store,
         format: asked,
+        ...(offer === undefined ? {} : { offer }),
         signal: mine.stop.signal,
         onProgress,
         onRounded: (rounding) => {
@@ -314,7 +329,8 @@ export function createExporter({
     if (answer.kind === 'failed') {
       const { error } = answer;
       takeBack(sizeKey);
-      refuse(error instanceof ExportRefusal ? error.message : EXPORTER_WORDS.failed(whatOf(error)));
+      if (error instanceof ExportRefusal) refuse(error.message, error.offers);
+      else refuse(EXPORTER_WORDS.failed(whatOf(error)));
       return;
     }
     const name = fileName(now(), answer.mimeType);
@@ -341,7 +357,8 @@ export function createExporter({
     choose: (format: VideoFormat) => {
       if (running === null) hold({ format });
     },
-    start,
+    start: (format: VideoFormat = state.format) => begin(format),
+    accept: (offer: Offer) => begin(offer.format, offer),
     cancel: () => {
       running?.stop.abort();
     },

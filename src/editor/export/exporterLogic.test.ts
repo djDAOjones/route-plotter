@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { VIDEO_WORDS } from '../../adapters/video/codecs';
 import { createAnnouncementQueue, MAX_WAITING, type Priority } from '../kit/announce';
-import { EXPORT_WORDS, ExportRefusal, type ExportAnswer, type ExportRequest } from './exportJob';
+import { EXPORT_WORDS, ExportRefusal, type ExportAnswer, type ExportRequest, type Offer } from './exportJob';
 import { createExporter, EXPORTER_WORDS, fileName, type ExporterOptions } from './exporterLogic';
 
 /** A job the test ends when it likes, keeping each request it was handed. */
@@ -385,6 +385,47 @@ describe('Export video’s exporter (CORE-08 stage 3)', () => {
       expect(exporter.read().status.kind).toBe('refused');
       expect(times(ROUNDING.words)).toBe(finishedFirst ? 1 : 0);
     }
+  });
+
+  it('12. a refusal with offers holds them and says them after its words, as one message', async () => {
+    const { exporter, job, words } = exporterOf();
+    const insteadOf = { width: 7680, height: 4320 };
+    const smaller: Offer = { format: 'mp4', size: { width: 4000, height: 2250 }, insteadOf };
+    const offers: readonly Offer[] = [smaller, { format: 'webm', size: insteadOf, insteadOf }];
+    const refused = exporter.start('mp4');
+    job.last().end({ kind: 'failed', error: new ExportRefusal(VIDEO_WORDS.noEncoder('MP4'), { offers }) });
+    await refused;
+    expect(exporter.read().status).toEqual({ kind: 'refused', words: VIDEO_WORDS.noEncoder('MP4'), offers });
+    expect(words().at(-1)).toBe(
+      'Video not exported. This browser has no MP4 encoder for this video size. Choose a smaller size, or the other ' +
+        'format. You can export MP4 at 4000 by 2250, or WebM at 7680 by 4320 instead.',
+    );
+    expect(offers.map(EXPORTER_WORDS.accept)).toEqual(['Export MP4 at 4000 by 2250', 'Export WebM at 7680 by 4320']);
+    // Said as the words alone when there is nothing to offer, and none is then held.
+    const again = exporter.start('mp4');
+    job.last().end({ kind: 'failed', error: new ExportRefusal('No.') });
+    await again;
+    expect([exporter.read().status, words().at(-1)]).toEqual([{ kind: 'refused', words: 'No.' }, 'Video not exported. No.']);
+  });
+
+  it('12. an offer accepted is one export of it, a start like any other; an ordinary start hands the job none', async () => {
+    let entered = true;
+    const { exporter, job, words } = exporterOf({ enterDraft: () => entered });
+    const offer: Offer = { format: 'webm', size: { width: 640, height: 360 }, insteadOf: { width: 640, height: 360 } };
+    entered = false;
+    await exporter.accept(offer);
+    expect([job.asked.length, words().at(-1)]).toEqual([0, EXPORTER_WORDS.stopped]);
+    entered = true;
+    const accepted = exporter.accept(offer);
+    expect(job.last().request).toMatchObject({ format: 'webm', offer });
+    expect(exporter.read()).toMatchObject({ format: 'webm', status: { kind: 'running', format: 'webm' } });
+    await exporter.accept(offer);
+    expect([job.asked.length, words().at(-1)]).toEqual([1, EXPORTER_WORDS.alreadyRunning]);
+    job.last().end(done('video/webm'));
+    await accepted;
+    expect(exporter.read().status.kind).toBe('done');
+    void exporter.start();
+    expect(job.last().request).not.toHaveProperty('offer');
   });
 
   it('7. a download that throws is a refusal in words, with a way out', async () => {

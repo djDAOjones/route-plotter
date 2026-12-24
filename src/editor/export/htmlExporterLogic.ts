@@ -81,8 +81,8 @@ export const HTML_WORDS = Object.freeze({
   sharing:
     'The HTML file holds your routes, timings and labels, including lines and markers you have hidden and labels ' +
     'that are never reached, and your whole background picture, with any details stored inside it, such as where a ' +
-    'photo was taken and on which camera. Left out: labels set to Off, and the background picture when Show image ' +
-    'is off. Nothing is uploaded: this leaves your browser only if you share the file.',
+    'photo was taken and on which camera. Left out: labels set to Off, every label when Text labels is ' +
+    'off, and the background picture when Show image is off. Nothing is uploaded: this leaves your browser only if you share the file.',
   button: 'Export HTML',
   /** Said as a press begins to wait for the player, and shown while it waits. */
   started: 'Starting HTML export',

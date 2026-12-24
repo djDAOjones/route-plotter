@@ -29,8 +29,9 @@
 //    tenths of the window's height (brief 111: two fifths, 288 px at 720, pushed the play bar out of sight under Open's
 //    notice; three tenths leaves it in sight). The composer fits the picture (or, with none, the square the scene
 //    measures as) inside the frame. The bands about a picture are the background's white margin, drawn over the whole
-//    frame before the picture as the export draws it (background.ts); with no picture shown the canvas holds nothing
-//    there and the box's own background shows.
+//    frame before the picture as the export draws it (background.ts). With no picture shown the canvas is clear there
+//    and the box shows through, drawn in the white the video lays behind its frames (`BEHIND`, CORE-08 stage 4), so
+//    the preview is white behind the route as the video is; the frame's edge is the box's thin line (frameLook.css).
 // 6. CORE-06 (brief 112): the canvas takes the pointer (src/editor/canvas/dom.ts, `bindCanvas`), bound at mount and
 //    unbound at unmount with the drawer, by the canvas's owner (mountCanvas.ts, since STACK-06). `paint` adds one overlay to each request, which draws nothing and keeps what the
 //    frame was drawn with (the image's bounds as the frame's transform places them, each route's shape and timeline);
@@ -73,7 +74,7 @@ import type { Store } from '../store/store';
 import { MAC } from './keydown';
 import { passesMenu } from './keys';
 import { mountCanvas } from './mountCanvas';
-import { frameShape, type Drawer, type FrameInputs } from './previewLogic';
+import { BEHIND, frameShape, type Drawer, type FrameInputs } from './previewLogic';
 
 /** Save project's chord, pressed in an open menu, is the editor's (kit/ContextMenu.tsx point 6). */
 const passes = (event: KeyboardEvent): boolean => passesMenu(event, MAC);
@@ -255,7 +256,7 @@ export function Preview({ drawer, inputs, subscribe, store, announce, pause }: P
   return (
     <>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- D245: the owner chose `application` for this one box, a canvas the pointer draws on with one tab stop; the strict set counts that role as not interactive. */}
-    <div ref={boxRef} className="preview" role="application" aria-label={PREVIEW_NAME} tabIndex={0} style={{ aspectRatio: aspect, width }}>
+    <div ref={boxRef} className="preview" role="application" aria-label={PREVIEW_NAME} tabIndex={0} style={{ aspectRatio: aspect, width, background: BEHIND }}>
       <canvas ref={canvas} className="preview__canvas" style={moving ? { touchAction: 'none', cursor: 'crosshair' } : { touchAction: 'none' }} />
     </div>
     {menu && (

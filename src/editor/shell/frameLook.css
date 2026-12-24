@@ -126,13 +126,17 @@
   }
 }
 /* The preview's canvas (brief 84, Preview.tsx's point 5): its shape and width are set on it from the video's shape
-   (D202) and, since CORE-06 (D209), the room its column leaves; here it stands on a line of its own, never wider than its slot, centred in it, on Carbon's first layer so
-   the frame's edges show where nothing is drawn (no picture shown; about a picture the background draws its white
-   margin). The canvas fills it. */
+   (D202) and, since CORE-06 (D209), the room its column leaves; here it stands on a line of its own, never wider than
+   its slot, centred in it. The canvas fills it. CORE-08 stage 4: it is white where nothing is drawn, as the video is,
+   and so is the page, so a line 1 px wide just outside it shows where the video's frame ends: Carbon's border-strong,
+   #8d8d8d, 3.3:1 on white (1.4.11). An outline, not a border, takes no room from the canvas; the focus ring takes its
+   place while the box has focus (theme.scss). With colours forced the frame is still drawn as the video is, white, as
+   the exported page's is (src/adapters/html/styles.ts), not in the system's Canvas, which may be black. */
 .preview {
   max-width: 100%;
   margin-inline: auto;
-  background: var(--cds-layer-01, #f4f4f4);
+  outline: 1px solid var(--cds-border-strong-01, #8d8d8d);
+  forced-color-adjust: none;
 }
 .preview__canvas {
   display: block;

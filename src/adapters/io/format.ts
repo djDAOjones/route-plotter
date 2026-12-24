@@ -7,7 +7,7 @@
 // FORMAT_VERSION whenever what project.json may hold changes, the scene's declarations included. A range narrowed with
 // its saved values lowered at open (lower.ts, CORE-19) is no such change: every file that opened before still opens.
 // Nor is a line's own colour taking `none`, which hides it (CORE-13.8, D308): a file saved before opens unchanged, and
-// an older preview refuses a file holding a hidden line by its colour check, so the version stays 2.
+// an older preview refuses a file holding a hidden line by its colour check, so it raised no version.
 import { LIMITS } from '../../core/config/limits';
 import { SCENE } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
@@ -21,9 +21,9 @@ export const PROJECT_FILE_NAME = 'project.json';
 /**
  * The save format's version, which Save writes: a file of an earlier one opens as this one, a newer one is refused
  * whole (CORE-21; PLAN-7 and D82 as amended). 2 from CORE-13 (D292), whose stages add the line's, the head's, the
- * markers' and the labels' looks; raised once for the item.
+ * markers' and the labels' looks; raised once for the item. 3 from CORE-08 stage 4, which adds the export's Text labels.
  */
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 /** The image types a project may hold (v3/src/models/ImageAsset.js:5–12, ALLOWED_MIME_TYPES). */
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;

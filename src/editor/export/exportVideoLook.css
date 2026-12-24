@@ -17,6 +17,8 @@
   align-self: stretch;
 }
 .export-video__running .cds--progress-bar { inline-size: 100%; }
+/* CORE-08 stage 4: the videos offered in place of one refused, one under another, each the panel's width at most. */
+.export-video__offers { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cds-spacing-03, 0.5rem); }
 .export-video__line { margin: 0; color: var(--cds-text-primary); }
 /* 2.4.12: a control brought into view by focus keeps 8 px between it and the window's edge, as the panel's controls
    do (panelLook.css, hand-over 266's finding 4): the browser scrolls by whole pixels. */
