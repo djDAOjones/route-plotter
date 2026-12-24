@@ -24,6 +24,12 @@
 //   is unmounted (below), so Carbon's call does not run: the kit closes it synchronously (`flushSync`; the unmount
 //   takes Carbon's blur trap, Modal.js 135, with it) and then focuses the opener at once, never leaving focus on a
 //   control that has gone.
+// - A press outside it closes it, but only one that began outside (CORE-11 stage 3). Text dragged out of a dialog and
+//   let go beyond its edge ends in a click on the backdrop, the nearest box that holds both ends, and Carbon's Modal
+//   reads only that click's target (Modal.js 127 to 130), so it closed and lost the selection. Its ComposedModal does
+//   ask where the press began. So the dialog notes that, in the capture phase, and cancels such a click before Carbon's
+//   own handler, which skips a cancelled one (events.js). A click that ends inside is never touched: its link or button
+//   is its own;
 // - It does not fade: Carbon's `.cds--modal` fades out over 240 ms with `visibility 0s linear 0.24s`, so for that time
 //   after Escape it is still visible to a reader and to the accessibility run's dialog check. Its own transition is
 //   switched off here (one rule, `NO_FADE`, on the element Carbon spreads the rest of its props onto, Modal.js 481), so
@@ -39,6 +45,7 @@
 // fieldset that cannot take it. A control that is off carries `disabled` itself. Dialog.test.ts holds this for the kit's own
 // drawing (a fixture's content); Help's content is held by Help.test.ts.
 import { FeatureFlags, Modal } from '@carbon/react';
+import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 
@@ -48,7 +55,7 @@ export interface DialogProps {
   /** The short heading it shows and is named by. */
   readonly heading: string;
   readonly open: boolean;
-  /** Asked to close: by Escape, its close button or a press outside it. */
+  /** Asked to close: by Escape, its close button or a press that begins and ends outside it. */
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
@@ -78,8 +85,25 @@ export function takeEscape(
   close();
 }
 
+/** Whether an event's target is in the dialog's own box, not on the backdrop round it (see the header). */
+export function isInside(target: { closest(selector: string): unknown } | null): boolean {
+  return target !== null && target.closest('.cds--modal-container') !== null;
+}
+
+/**
+ * A click that ends on the backdrop though its press began inside, cancelled so that Carbon does not close the dialog
+ * for it (see the header). Any other click goes on as before.
+ */
+export function keepOpen(
+  beganInside: boolean,
+  click: { readonly target: { closest(selector: string): unknown } | null; preventDefault(): void },
+): void {
+  if (beganInside && !isInside(click.target)) click.preventDefault();
+}
+
 /** A dialog with a heading, a close button and its content; no buttons of its own beyond closing. */
 export function Dialog({ opener, heading, open, onClose, children }: DialogProps) {
+  const beganInside = useRef(false);
   if (!open) return null;
   const close = () => {
     flushSync(onClose);
@@ -94,6 +118,18 @@ export function Dialog({ opener, heading, open, onClose, children }: DialogProps
         modalHeading={heading}
         launcherButtonRef={opener}
         onRequestClose={close}
+        onMouseDownCapture={(event) => {
+          beganInside.current = isInside(event.target instanceof Element ? event.target : null);
+        }}
+        onClick={(event) => {
+          keepOpen(beganInside.current, {
+            target: event.target instanceof Element ? event.target : null,
+            preventDefault: () => {
+              event.preventDefault();
+            },
+          });
+          beganInside.current = false;
+        }}
         onKeyDownCapture={(event) => {
           takeEscape(
             {

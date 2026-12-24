@@ -19,7 +19,7 @@ const RECORD = { version: '4.0.0-preview.67', source: OPEN };
 const nothing = (): void => undefined;
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const about = (version: PageVersion) =>
-  renderToStaticMarkup(createElement(About, { version: holdForVisit(version) }));
+  renderToStaticMarkup(createElement(About, { version: holdForVisit(version), onReport: nothing }));
 
 describe('which version is open, in words', () => {
   it('gives the number and the build when the number is known', () => {

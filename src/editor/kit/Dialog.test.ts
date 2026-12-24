@@ -4,7 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Dialog, takeEscape } from './Dialog';
+import { Dialog, isInside, keepOpen, takeEscape } from './Dialog';
 import { Switch } from './Switch';
 
 const opener = { current: null };
@@ -72,6 +72,34 @@ describe('the kit’s dialog takes Escape on Close (D206)', () => {
   it('another key on Close, or an Escape already taken, does nothing', () => {
     for (const key of ['Enter', ' ', 'Tab', 'Esc']) expect(press(key, true)).toEqual({ prevented: false, stopped: false, closed: 0 });
     expect(press('Escape', true, true)).toEqual({ prevented: false, stopped: false, closed: 0 });
+  });
+});
+
+// CORE-11 stage 3: text dragged out of a dialog closed it. Proved here on stand-in events; on the page, with a real
+// mouse, by the accessibility run (report-a-bug-said).
+describe('the kit’s dialog and a press outside it', () => {
+  const inside = { closest: (selector: string) => (selector === '.cds--modal-container' ? {} : null) };
+  const backdrop = { closest: () => null };
+  const cancelled = (beganInside: boolean, target: typeof inside | typeof backdrop | null) => {
+    let prevented = false;
+    keepOpen(beganInside, { target, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+
+  it('tells its own box from the backdrop', () => {
+    expect([inside, backdrop, null].map(isInside)).toEqual([true, false, false]);
+  });
+
+  it('takes no close from a press that began inside and ended on the backdrop', () => {
+    expect(cancelled(true, backdrop)).toBe(true);
+  });
+
+  it('leaves a press that began outside to Carbon, which closes the dialog', () => {
+    expect(cancelled(false, backdrop)).toBe(false);
+  });
+
+  it('never cancels a click that ends inside: a link still opens, a switch still turns', () => {
+    for (const began of [true, false]) expect(cancelled(began, inside)).toBe(false);
   });
 });
 

@@ -13,7 +13,9 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 - [ ] It changes only these paths: src/editor/help/**,
   src/adapters/diagnostics/**; and `src/editor/shell/Help.tsx` and
   `src/editor/App.tsx` for the wiring, because Help is mounted there; and
-  `vite.config.mjs`, for the line that lets the diagnostics' tests run.
+  `vite.config.mjs`, for the line that lets the diagnostics' tests run; and
+  `src/editor/kit/Dialog.tsx`, for one fix, that a press begun inside a dialog
+  does not close it (the owner, 2026-12-24: "Yes, that fix only (Recommended)").
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] Help shows the version of the page that is open (wish PUB-01.2), not of a
   newer one published since; and the privacy notice can be read without opening
@@ -24,7 +26,7 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 
 - [x] Stage 1: the report and the version, with nothing on the page
 - [x] Stage 2: About and the privacy notice, in Help
-- [ ] Stage 3: Report a bug: preview, copy, download
+- [x] Stage 3: Report a bug: preview, copy, download
 - [ ] Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes
   what it describes
 
@@ -34,10 +36,8 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 3, "Report a bug": a button in About opens the report in Help's
-place, with its text shown, Copy and Download. Stage 1 left it the report
-(`src/adapters/diagnostics/report.ts`), stage 2 the page's version
-(`src/editor/help/siteRecord.ts`).
+Next step: stage 4, how to draw, in Help. CORE-07's stage 5, which it waited
+for, is on main (c510cea). Stages 1 to 3 are built.
 
 Open question: None.
 
@@ -65,3 +65,9 @@ Open question: None.
   owner's instruction in force is PLAN-10's, quoted above; his word in this
   chat, "Linked, carry on", answered how this Mac finds node, and re-scopes
   nothing. The next free assumption is CORE-11.A6.
+- 2026-12-24 — Stage 3 built (its decision): Report a bug, in Help. The owner's
+  instruction in force is PLAN-10's, quoted above; none is added for this
+  stage. The next free assumption is CORE-11.A9.
+- 2026-12-24 — A review of the drafts of stages 2 and 3 gave 15 findings, two of
+  them blockers; each was checked at source and mended before their closes, the
+  shared dialog's too, once the owner had answered by card.
