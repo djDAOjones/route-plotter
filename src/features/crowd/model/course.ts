@@ -133,13 +133,20 @@ function along(samples: readonly ImagePoint[], progress: number, axis: 'x' | 'y'
   return from + (item(samples, i + 1)[axis] - from) * (at - i);
 }
 
-/** The first of some lengths laid end to end that ends no nearer than `into`, or the last; `ends` never go down. */
+/**
+ * Nearer than this to the end of a line, in image widths, a dot is on the next. A swaying dot turns there, to the other
+ * side of the way it goes, and a place is summed in more ways than one: so where the turn is must not hang on the last
+ * bit of a sum. It is a ten-thousandth of a pixel on a picture 1,000 wide, and far more than any sum strays in a day.
+ */
+export const CLOSE = 1e-7;
+
+/** The first of some lengths laid end to end whose end is still ahead at `into`, or the last; `ends` never go down. */
 function firstTo(ends: Float64Array, into: number): number {
   let low = 0;
   let high = ends.length - 1;
   while (low < high) {
     const mid = (low + high) >> 1;
-    if (item(ends, mid) >= into) high = mid;
+    if (item(ends, mid) - CLOSE > into) high = mid;
     else low = mid + 1;
   }
   return low;
@@ -182,7 +189,7 @@ export function putOnRing(course: Course, leg: number, into: number, aside: numb
   const { legs, ends, from } = ring;
   const whole = item(course.rings, leg);
   const past = from + into;
-  const on = past > whole ? past - whole : past;
+  const on = past > whole - CLOSE ? Math.max(0, past - whole) : past;
   const at = firstTo(ends, on);
   putOnLeg(course, item(legs, at), on - (at > 0 ? item(ends, at - 1) : 0), aside, place);
 }

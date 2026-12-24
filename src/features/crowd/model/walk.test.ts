@@ -229,6 +229,15 @@ describe('when a journey ends', () => {
     }
   });
 
+  it('DEF-95: at a corner a swaying dot is on the same line in every lap, wherever rounding puts the corner', () => {
+    // Codex's case, its third dot's lap 506 laps on.
+    const [a, b, c] = [[0.379, 0.539], [0.003, 0.174], [0.714, 0.653]] as const;
+    const chain = routeOf('a>b b>c c>d d>e', { places: { a, b, c, d: [0.004, 0.216], e: [0.565, 0.781] } });
+    const laps = crowd(chain, { count: 4, speed: 2, paceVariation: 0.5, sway: 1, journeyEnd: 'repeat' });
+    const once = seen(laps, 1515.6788975805596)[3]?.map((n): unknown => expect.closeTo(n, 6));
+    expect(seen(laps, 527373.3087566745)[3]).toEqual(once);
+  });
+
   it('DEF-95: round a ring each round is a lap, sway included, and none begins with a jump aside', () => {
     // 0.4 round at a tenth a second, so 4,000 ms.
     const places = { b: [0.1, 0.5], c: [0.3, 0.5] } as const;

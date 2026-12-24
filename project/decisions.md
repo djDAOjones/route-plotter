@@ -25,6 +25,33 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 4: where one line meets the next
+**Decision:** A dot nearer than a ten-millionth of the picture's width to the
+end of a line is on the next one, wherever lines meet: along a leg, from leg to
+leg, at a fork and round a ring; because Codex found a swaying dot on one side
+of a corner in one lap and on the other 506 laps on, 40 pixels apart.
+**Rationale:** One blocking finding, reproduced in a test before it was mended.
+A dot turns its sway only where one line gives way to another, and there a
+rounded distance was held against one not rounded. Rounds 2 and 3 moved where
+the flip fell; this puts it where no corner is, wider than any sum strays in a
+day.
+So the test asks for the whole class, not the case: over made routes, each dot
+at each corner, fork and end it comes to, in its first lap and its 506th and
+9,999th, a hair to either side, must be in one place. 40,000 routes by hand
+passed; the code before failed after six. A fault planted in each use of the
+rule turns it or another test red. 112 tests; frames take as long as before.
+The gate was red once on this, on one browser test of 679, the route-change
+journey of wish CORE-12.57, known to fail by chance: nothing outside the crowd's
+folder imports it. It was run again whole, the test untouched.
+Its limit: some moment must divide the two, now a hair before the corner, so
+points nearer to each other than that may still show it; none can be so placed
+by hand.
+The smaller limits: the owner's review names what it supersedes, lines over 80
+characters are wrapped, and the close names the builder's model and effort. A1,
+A8 and wish FEAT-04.1 stand as they are.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — FEAT-04 — The owner reviews FEAT-04.A1 to A10
 **Decision:** FEAT-04.A2 to A10 stand as built; A1 is changed for starts: with
 any start marked, dots are to set off from marked starts alone, while journeys
@@ -45,9 +72,11 @@ Asked too whether authors should set how much of a crowd starts at a bend: "Not
 for now (Recommended)"; "It stays on the wish list." (not chosen: "Yes, add
 it"). No line there said so: it is FEAT-04.2 now.
 A1's change is not made here: it is stage 3's first step, in `startsOf` in
-`network.ts`, and leaves `endsOf` alone, which A1's own undo named as well.
-**Supersedes:** none
-**Reviewed:** FEAT-04.A1, FEAT-04.A2, FEAT-04.A3, FEAT-04.A4, FEAT-04.A5, FEAT-04.A6, FEAT-04.A7, FEAT-04.A8, FEAT-04.A9, FEAT-04.A10
+`network.ts`, and leaves `endsOf` alone, which A1's own undo named as well. Of
+stage 1's entry only A1 is superseded.
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Reviewed:** FEAT-04.A1, FEAT-04.A2, FEAT-04.A3, FEAT-04.A4, FEAT-04.A5,
+FEAT-04.A6, FEAT-04.A7, FEAT-04.A8, FEAT-04.A9, FEAT-04.A10
 **Deferred:** FEAT-04
 
 ## 2026-12-24 — FEAT-04 — Stage 2, Codex round 3: the very moment a journey ends
@@ -93,7 +122,7 @@ stand.
 **Supersedes:** none
 **Deferred:** FEAT-04
 
-## 2026-12-24 — FEAT-04 — Stage 2, Codex round 1: a ring's frames, and small limits
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 1: a ring's frames, small limits
 **Decision:** A dot's place on a ring with no way off is looked up, not reached
 leg by leg, because Codex measured 172 ms a frame for 5,000 dots on a ring that
 4,000 lines join; it approved the two stages with six limits, and main had moved
@@ -101,8 +130,9 @@ under them, so the gate and its next round were owed anyway.
 **Rationale:** What was done with each limit:
 1. The ring: `putOnRing` halves the ring's legs. The same frames take 3.5 ms in
    Node, and a test holds it by counting reads.
-2. The first look at a respawning crowd late in the scene works out up to 64 more
-   journeys a dot, once: 323 ms by Codex, 68 here. Not mended: wish FEAT-04.1.
+2. The first look at a respawning crowd late in the scene works out up to 64
+   more journeys a dot, once: 323 ms by Codex, 68 here. Not mended: wish
+   FEAT-04.1.
 3. The test of moments in any order meant to ask for the very moments journeys
    end, and left out when dots set off: it adds that now, and passes.
 4. A frame made one object, the place it writes over: that is in `roomFor` now.
@@ -110,9 +140,9 @@ under them, so the gate and its next round were owed anyway.
 6. The landing's message said one entry was archived where two were: mended.
 Five more planted faults each turned a test red at once, 55 in all; 105 tests.
 GitHub's run of the pull request failed once, on `export-twice-same-frames`, a
-journey of CORE-08's: the last frames of two exports differed by up to 10 of 255.
-Its other run of the same commit passed, as did the gate here, and nothing the
-page loads imports the crowd. Not touched here.
+journey of CORE-08's: the last frames of two exports differed by up to 10 of
+255. Its other run of the same commit passed, as did the gate here, and nothing
+the page loads imports the crowd. Not touched here: wish FEAT-04.3.
 **Supersedes:** none
 **Deferred:** FEAT-04
 
@@ -174,8 +204,9 @@ Where v3's crowd tests went (the plan's §15, rule 1), under `v3/tests/`:
 - Left in v3: `crowdArrival` :70-166 and :395, waits, by the stock-take's word
   on CROWD-06.1; crowds of several emitters (A30); tests of caches
   (`swarmEngine` :437, `crowdRelease` :303, `entryWeightEngine` :124, :144 and
-  :178); and in `routeAnchors` :48-220 and :317 (points are the route's own), :259 (a
-  reason told, where v4 falls back) and :292 (shares of a scene of no length).
+  :178); and in `routeAnchors` :48-220 and :317 (points are the route's own),
+  :259 (a reason told, where v4 falls back) and :292 (shares of a scene of no
+  length).
 For stage 3: the core's `aspect` is height over width; FEAT-08's draft says
 width to height, so the two must be matched where they meet.
 Proved in Node: 104 tests in the folder; one holds the walk to a plain one,
@@ -190,7 +221,8 @@ them right. The right ones:
   read the route's time as the engine's. It has nothing to do with canvas size.
 - DEF-78: a comet trail, or a longer route, moves no release.
 - DEF-90: the length set is the length used, as no end of the scene cuts it
-  short. What the author is shown of it, the finding's own subject, is stage 4's.
+  short. What the author is shown of it, the finding's own subject, is stage
+  4's.
 - TST-09.4 (A25): a crowd may set off before the lead does, by its own time.
 Only those lines of it are superseded: the rest of that entry stands, with its
 five assumptions. So the two stages land together, and not stage 1 alone.
@@ -3103,35 +3135,3 @@ time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
 time added, so each save is a new dated file — undo: v3's name
 **Supersedes:** none
 **Deferred:** none
-
-## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
-**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
-each item's last commit archives the log's oldest entries down to 45; because he
-answered by card "Accept all three (Recommended)" and "Yes, at each landing
-(Recommended)".
-**Rationale:** The owner's answers by card in the chat "Questions walkthrough 2"
-at 19:45 and 19:46 UTC on 21 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-21-1946-core-19-20-assumptions.md), word for word: to
-CORE-19.A18, A19 and A20, "Accept all three (Recommended)"; to how to review
-CORE-20.A1 to A24, "Step through here now (Recommended)", the card saying the
-less obvious ones come by card and the rest are accepted on the recommendation;
-to the control's name (CORE-20.A7), "Choose image (Recommended)"; to CORE-20.A4
-and A18, "Accept, I'll look in preview 51 (Recommended)"; to CORE-20.A6,
-"Accept, keep the wish (Recommended)"; to CORE-20.A2 and A14, "Accept 80 MB
-(Recommended)"; so the other 18 are accepted on the recommendation. To the log
-over 45 entries, "Yes, at each landing (Recommended)", the card saying each
-item's last commit moves the oldest entries to the archive word for word so main
-stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
-verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
-To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
-"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
-UTC on 22 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
-CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
-CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
-CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
-CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
-CORE-20.A27

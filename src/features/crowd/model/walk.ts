@@ -11,7 +11,7 @@
 import { LIMITS } from '../../../core/config/limits';
 import { item } from '../../../core/geometry/item';
 import type { Timeline } from '../../../core/timing/timeline';
-import { putOnLeg, putOnPoint, putOnRing, type Course, type Place } from './course';
+import { CLOSE, putOnLeg, putOnPoint, putOnRing, type Course, type Place } from './course';
 import { draw } from './hash';
 import { ENDS, firstLeg, FORKS, legAfter, startFor } from './legs';
 import { releaseTimes, type Release } from './release';
@@ -109,14 +109,13 @@ const inGrains = (widths: number) => Math.round(widths / GRAIN) * GRAIN;
 
 /**
  * How far into a lap a dot is that has `gone` so far, by whole grains. The same moment of two laps is summed otherwise,
- * and by the last bit could fall at one's end and the other's beginning, or on either side of a corner, where a dot
- * sways the other way: so what is within half a grain of the end, or `HAIR_MS` at the dot's `rate`, is the beginning,
- * and laps are alike (A24): to the bit, but where a place falls on the very half of a grain, and there by one grain, or
- * by a few for the fastest dots after hours.
+ * and by the last bit could fall at one's end and the other's beginning: so what is `CLOSE` to the end is the
+ * beginning, and laps are alike (A24): to the bit, but where a place falls on the very half of a grain, and there by
+ * one grain, or by a few for the fastest dots after hours.
  */
-function lapped(gone: number, lap: number, rate: number): number {
+function lapped(gone: number, lap: number): number {
   const into = inGrains(gone % lap);
-  return lap - into < Math.max(GRAIN / 2, HAIR_MS * rate) ? 0 : into;
+  return lap - into < CLOSE ? 0 : into;
 }
 
 /** A dot's speed on a journey, in image widths a millisecond. */
@@ -211,15 +210,15 @@ function setOff({ course: { map }, walking: { seed }, lastOn }: Crowd, dot: numb
 }
 
 /**
- * The leg a dot is on with `left` image widths to go to the end of its run: the first that ends no further on. It looks
- * from the leg it was last on, where that is not too far on already, or from the run's first.
+ * The leg a dot is on with `left` image widths to go to the end of its run: the last it has come to, or is `CLOSE` to.
+ * It looks from the leg it was last on, where that is not too far on already, or from the run's first.
  */
 function legOnRun({ course: { map, toGo, lasts }, lastOn }: Crowd, dot: number, left: number): number {
   const run = item(lastOn.run, dot);
   const last = item(lasts, run);
   let at = item(lastOn.leg, dot);
   if (left >= item(toGo, at)) at = run;
-  while (at !== last && left < item(toGo, item(map.follows, at))) at = item(map.follows, at);
+  while (at !== last && left < item(toGo, item(map.follows, at)) + CLOSE) at = item(map.follows, at);
   lastOn.leg[dot] = at;
   return at;
 }
@@ -230,12 +229,11 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, sinceMs: numbe
   const { map, rings, lasts, toGo } = course;
   const { seed } = walking;
   const ways = alike(journey);
-  const rate = rateOf(walking, dot, ways);
-  const since = sinceMs * rate;
+  const since = sinceMs * rateOf(walking, dot, ways);
   let lap = item(lastOn.lap, dot);
-  let gone = lap > 0 ? lapped(since, lap, rate) : inGrains(since);
+  let gone = lap > 0 ? lapped(since, lap) : inGrains(since);
   // A dot asked about a later moment of the same journey walks on; about an earlier one, from its start again. Which
-  // run it is on is judged by where the next begins, both here and below, so either way it is on the same one.
+  // run it is on is judged below alone, by where the next begins, so either way it is on the same one.
   const walksOn = item(lastOn.journey, dot) === ways && gone > item(lastOn.begins, dot);
   if (!walksOn && !setOff(crowd, dot, ways)) {
     putOnPoint(course, item(map.network.starts, startFor(map, seed, dot, ways)), place);
@@ -247,7 +245,7 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, sinceMs: numbe
     const ring = item(rings, run);
     if (ring >= 0) {
       // By `since`, not `gone`: rounded before whole rounds are taken off, each round would fall on grains of its own.
-      const into = ring > 0 ? lapped(Math.max(0, since - begins), ring, rate) : 0;
+      const into = ring > 0 ? lapped(Math.max(0, since - begins), ring) : 0;
       putOnRing(course, run, into, swayAt(walking, dot, journey, begins, into, ring), place);
       return;
     }
@@ -259,17 +257,18 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, sinceMs: numbe
     if (lost && walking.journeyEnd === 'repeat' && ends > 0 && !(lap > 0)) {
       lap = ends;
       lastOn.lap[dot] = lap;
-      gone = lapped(since, lap, rate);
+      gone = lapped(since, lap);
       if (gone <= begins) setOff(crowd, dot, ways);
       continue;
     }
-    if (gone <= ends) {
+    const over = lost || follows === ENDS;
+    if (gone <= (over ? ends : ends - CLOSE)) {
       const at = legOnRun(crowd, dot, ends - gone);
       putOnLeg(course, at, item(toGo, at) - (ends - gone), swayAt(walking, dot, journey, gone), place);
       return;
     }
     const leg = item(map.legs, last);
-    if (lost || follows === ENDS) {
+    if (over) {
       putOnPoint(course, leg.to, place);
       return;
     }

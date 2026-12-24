@@ -6,9 +6,10 @@ import { pointAt } from '../../../core/geometry/path';
 import type { Route } from '../../../core/model/scene';
 import { composeTimeline } from '../../../core/timing/timeline';
 import { draw } from './hash';
+import { ENDS, firstLeg, FORKS, legAfter, startFor } from './legs';
 import { networkOf } from './network';
 import { CALM, crowd, EVEN, OVER_1_S, routeOf, seen } from './standins';
-import { ROUND, roomFor, type JourneyEnd, type Walking } from './walk';
+import { ROUND, roomFor, type Crowd, type JourneyEnd, type Walking } from './walk';
 
 /**
  * The walk done the plain way: every point, every time, every journey from the first, with nothing kept. `gone` for a
@@ -126,6 +127,67 @@ describe('over made networks', () => {
         }
       }),
       { numRuns: 100 },
+    );
+  });
+
+  /** How far into its first journey a dot comes to the end of each line, up to twenty legs on. */
+  const cornersOf = ({ course, walking: { seed } }: Crowd, dot: number): number[] => {
+    const { map, ends, widths } = course;
+    const corners: number[] = [];
+    let leg = firstLeg(map, startFor(map, seed, dot, 0), seed, dot, 0);
+    let [begins, fork] = [0, 2];
+    for (let on = 0; on < 20 && leg >= 0; on += 1) {
+      for (const end of ends[leg] ?? []) corners.push(begins + end);
+      begins += widths[leg] ?? NaN;
+      const [from, follows] = [map.legs[leg], map.follows[leg] ?? ENDS];
+      leg = follows === FORKS && from ? legAfter(map, from, seed, dot, 0, fork++) : follows;
+    }
+    return corners;
+  };
+
+  it('no moment is a matter of rounding: at each corner, fork and end, moments a hair apart show one place', () => {
+    // Two points stand in one place or a thousandth apart: nearer, a corner could fall on the hair itself.
+    const side = fc.integer({ min: 0, max: 1000 }).map((n) => n / 1000);
+    const place = fc.tuple(side, side);
+    const spots = fc.tuple(place, place, place, place, place, place);
+    // Points in a row; with lines that join it, a way off at each, or both; a ring, joined, and with ways in to it.
+    const chain = 'a>b b>c c>d d>e';
+    const nets = fc.constantFrom(
+      ...['', 'x>b x>c x>d', 'b>x c>x d>x', 'x>b x>c b>e', 'e>a', 'e>a x>b x>d', 'e>b', 'e>b x>c x>e'].map((more) =>
+        `${chain} ${more}`.trim(),
+      ),
+    );
+    const own = fc.record({
+      seed: fc.integer({ min: 0, max: 1000 }),
+      speed: fc.double({ min: 0.02, max: 5, noNaN: true }),
+      journeyEnd: fc.constantFrom<JourneyEnd>('repeat', 'respawn', 'collect', 'disappear'),
+    });
+    fc.assert(
+      fc.property(nets, spots, own, (specs, [a, b, c, d, e, x], set) => {
+        const route = routeOf(specs, { places: { a, b, c, d, e, x } });
+        const made = crowd(route, { ...set, count: 3, paceVariation: 0.5, sway: 1 });
+        for (let dot = 0; dot < 3; dot += 1) {
+          const strays = 2 * draw(set.seed, dot, -2) - 1;
+          const rate = (set.speed * (1 + 0.5 * strays)) / 1000;
+          const journeyMs = made.journeysMs[dot * (ROUND + 1)] ?? NaN;
+          const lapMs = Number.isFinite(journeyMs) ? journeyMs : Math.max(...made.course.rings) / rate;
+          for (const lap of [0, 1, 506, 9999]) {
+            for (const corner of cornersOf(made, dot)) {
+              const atMs = corner / rate + lap * lapMs;
+              // A scene's times go no further than a day.
+              if (atMs > 86_400_000) continue;
+              const at = (ms: number) => seen(made, ms).find((each) => each[0] === dot);
+              const [first, ...others] = [at(atMs), at(atMs - 3e-8), at(atMs + 3e-8)];
+              for (const other of others) {
+                expect(other?.length).toBe(first?.length);
+                if (first === undefined || other === undefined) continue;
+                expect(Math.hypot(other[1] - first[1], other[2] - first[2])).toBeLessThan(1e-5);
+              }
+            }
+          }
+        }
+      }),
+      { numRuns: 400 },
     );
   });
 

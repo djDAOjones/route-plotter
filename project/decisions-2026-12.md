@@ -1805,3 +1805,35 @@ first" branch, as not wanted now; the wish stands as written.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-19.A1, CORE-19.A2, CORE-19.A3, CORE-19.A4, CORE-19.A5, CORE-19.A6, CORE-19.A7, CORE-19.A8, CORE-19.A9, CORE-19.A10, CORE-19.A11, CORE-19.A12, CORE-19.A13, CORE-19.A14, CORE-19.A15, CORE-19.A16, CORE-19.A17, GATE-07.A1, GATE-08.A1
+
+## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
+**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
+each item's last commit archives the log's oldest entries down to 45; because he
+answered by card "Accept all three (Recommended)" and "Yes, at each landing
+(Recommended)".
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 2"
+at 19:45 and 19:46 UTC on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1946-core-19-20-assumptions.md), word for word: to
+CORE-19.A18, A19 and A20, "Accept all three (Recommended)"; to how to review
+CORE-20.A1 to A24, "Step through here now (Recommended)", the card saying the
+less obvious ones come by card and the rest are accepted on the recommendation;
+to the control's name (CORE-20.A7), "Choose image (Recommended)"; to CORE-20.A4
+and A18, "Accept, I'll look in preview 51 (Recommended)"; to CORE-20.A6,
+"Accept, keep the wish (Recommended)"; to CORE-20.A2 and A14, "Accept 80 MB
+(Recommended)"; so the other 18 are accepted on the recommendation. To the log
+over 45 entries, "Yes, at each landing (Recommended)", the card saying each
+item's last commit moves the oldest entries to the archive word for word so main
+stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
+verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
+To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
+"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
+UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
+CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
+CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
+CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
+CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
+CORE-20.A27
