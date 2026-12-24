@@ -55,6 +55,8 @@ import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
 import { About, Privacy } from './help/About';
+import { BugReport } from './help/BugReport';
+import { pageReport } from './help/pageReport';
 import { pageVersion } from './help/siteRecord';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
@@ -166,6 +168,7 @@ const openProject: RefObject<HTMLElement | null> = {
 /** The editor's page, mounted once by main.tsx: the frame and its controls, around the page's one session. */
 export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
   const { autosave, offer } = recoveryOfPage();
   const version = pageVersion();
@@ -262,9 +265,23 @@ export function App() {
         mac={MAC}
         singleKeys={pageSession().singleKeys}
       >
-        <About version={version} />
+        <About
+          version={version}
+          onReport={() => {
+            setHelpOpen(false);
+            setReportOpen(true);
+          }}
+        />
         <Privacy />
       </Help>
+      <BugReport
+        opener={helpButton}
+        open={reportOpen}
+        onClose={() => {
+          setReportOpen(false);
+        }}
+        parts={pageReport}
+      />
     </Frame>
   );
 }
