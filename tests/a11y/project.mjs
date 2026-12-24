@@ -2709,12 +2709,51 @@ const helpSections = () => [
   '  - paragraph: /This is build [0-9a-f]{7}\\. Its version number is not known/',
   '  - paragraph: /Route Plotter is open source under the MIT licence/',
   ...HELP_LINKS.flatMap(([words, address]) => [`  - link ${JSON.stringify(words)}:`, `    - /url: ${address}`]),
+  '  - button "Report a bug"',
   '- region "Privacy":',
   '  - heading "Privacy" [level=3]',
   '  - paragraph: /Nothing you draw, open, save or export is uploaded/',
   '  - paragraph: /A saved project holds your routes, labels, timings and settings/',
   '  - paragraph: /The HTML file holds your routes, timings and labels/',
   '  - paragraph: /this browser keeps a copy of your project and its pictures/',
+];
+// CORE-11 stage 3: the report Help's button opens in Help's place (src/editor/help/BugReport.tsx), its box holding the
+// report's one text, with what came of the last press in `outcome`.
+const REPORT = '#report-a-bug';
+const REPORT_TEXT = '#report-text';
+const REPORT_COPY = '#report-copy';
+const REPORT_DOWNLOAD = '#report-download';
+const REPORT_OUTCOME = '#report-outcome';
+const REPORT_LINKS = [
+  ['Report a bug on GitHub Issues (opens in a new tab)', `${GITHUB}/issues/new`],
+  ['Report a security problem privately on GitHub (opens in a new tab)', `${GITHUB}/security/advisories/new`],
+];
+const REPORT_SAYS = {
+  copied: 'Copied. Nothing has been sent.',
+  notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
+  downloaded: (name) => `Report downloaded: ${name}. Nothing has been sent.`,
+};
+const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
+const reportDialog = (page) => page.getByRole('dialog', { name: 'Report a bug', exact: true });
+const openReport = async (page) => {
+  await helpButton(page).click();
+  await page.locator(REPORT).click();
+  await reportDialog(page).waitFor();
+};
+const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
+  [REPORT_OUTCOME, words], { timeout: 5000 }).then(() => true, () => false);
+const reportTree = (outcome = '') => [
+  '- dialog "Report a bug":',
+  '  - button "Close"',
+  '  - heading "Report a bug" [level=2]',
+  '  - region "Report a bug":',
+  '    - paragraph: /Nothing is sent from here/',
+  '    - paragraph: /Reports on GitHub Issues are public/',
+  '    - textbox "Technical information": /schemaVersion/',
+  '    - button "Copy"',
+  '    - button "Download"',
+  outcome ? `    - status: ${outcome}` : '    - status',
+  ...REPORT_LINKS.flatMap(([words, address]) => [`    - link ${JSON.stringify(words)}:`, `      - /url: ${address}`]),
 ];
 const helpOpen = (checked) => [
   // CORE-07 stage 4: the outline's closed row, behind the dialog.
@@ -4532,6 +4571,38 @@ const PROJECT = {
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return (await said(page)) === SKIPPED_TO_START; } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await said(page)) === SKIPPED_TO_END; } },
           { name: 'move the timeline by a key', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(TIMELINE).focus(); await page.keyboard.press('Shift+ArrowRight'); return (await atNow(page)).now === 4; } },
+        ],
+      },
+    },
+    {
+      // CORE-11 stage 3: the report open from Help's button, nothing pressed in it yet. Its snapshot is the dialog alone.
+      name: 'report-open',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => { await settled({ page }); await openReport(page); await animationsDone(page); },
+      snapshotRoot: '[role=dialog]',
+      snapshot: reportTree().join('\n'),
+      dialogs: [],
+      interactions: [
+        { name: 'download the report', run: async ({ page }) => {
+          await page.locator(REPORT_DOWNLOAD).click();
+          await page.waitForFunction((o) => document.querySelector(o)?.textContent !== '', REPORT_OUTCOME);
+        }, snapshot: reportTree('/Report downloaded/').join('\n') },
+      ],
+      keeps: {
+        content: [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
+          ...REPORT_LINKS.map(([, address]) => `[role=dialog] a[href="${address}"]`)],
+        functions: [
+          { name: 'download the report', run: async ({ page }) => {
+            const downloads = countDownloads(page);
+            await page.locator(REPORT_DOWNLOAD).click();
+            const got = await downloadArrives(downloads, 5000);
+            return got !== null && reportSays(page, REPORT_SAYS.downloaded(got.suggestedFilename()));
+          } },
+          { name: 'close the report', run: async ({ page }) => {
+            await page.keyboard.press('Escape');
+            return backOnHelp(page);
+          } },
         ],
       },
     },
@@ -7415,6 +7486,162 @@ const PROJECT = {
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
             + 'page, Help and focus stay as they were; no other link opens one');
+      },
+    },
+    {
+      // CORE-11 stage 3. 2.1.1, 2.4.3 and 3.2.5: a bug reported by the keyboard. Enter on Help's "Report a bug" puts the
+      // report in Help's place with focus inside; Tab meets the box, "Copy", "Download" and the two links, in the order
+      // drawn; Copy puts the very text shown on the clipboard, and Download gives a file of the very text shown; Enter
+      // on each link opens its address in a new tab, which its words say, answered here by the stand-in; and from Copy
+      // and from the box one Escape closes the report with focus back on "Help". From the opening to the last download
+      // the page asks nothing of any site: nothing is sent. The text holds only the fields the report has.
+      name: 'report-a-bug',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', '3.2.5'],
+      run: async ({ page, open, record, expect }) => {
+        const context = page.context(), keys = [], order = [], change = [];
+        await context.route((url) => url.origin !== ORIGIN,
+          (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        await open('shell');
+        await helpButton(page).focus();
+        await page.keyboard.press('Enter');
+        await helpDialog(page).waitFor();
+        const asked = [];
+        page.on('request', (r) => { if (/^https?:/.test(r.url())) asked.push(`${r.method()} ${r.url()}`); });
+        const openByKey = async () => {
+          await page.locator(REPORT).focus();
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+          if (await helpDialog(page).count()) order.push('Help stayed open under the report');
+          if (!(await reportDialog(page).evaluate((e) => e.contains(document.activeElement))))
+            order.push('focus did not move into the report');
+        };
+        await openByKey();
+        const shown = await page.locator(REPORT_TEXT).inputValue();
+        const report = JSON.parse(shown);
+        expect(Object.keys(report)).toEqual(
+          ['schemaVersion', 'appVersion', 'builtFrom', 'generatedAt', 'environment', 'capabilities']);
+        expect(report.builtFrom).toMatch(/^[0-9a-f]{40}$/);
+
+        const stops = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
+          ...REPORT_LINKS.map(([, address]) => `[role=dialog] a[href="${address}"]`)];
+        await page.keyboard.press('Tab');
+        if (await focusIs(page, HELP_REGION)) await page.keyboard.press('Tab');
+        for (const [n, stop] of stops.entries()) {
+          if (n) await page.keyboard.press('Tab');
+          if (!(await focusIs(page, stop))) order.push(`Tab ${n + 1} in the report did not meet ${stop}`);
+        }
+
+        await page.locator(REPORT_COPY).focus();
+        await page.keyboard.press('Enter');
+        if (!(await reportSays(page, REPORT_SAYS.copied))) keys.push(`Copy never said "${REPORT_SAYS.copied}"`);
+        if ((await page.evaluate(() => navigator.clipboard.readText())) !== shown)
+          keys.push('the clipboard does not hold the text shown');
+        const downloads = countDownloads(page);
+        await page.locator(REPORT_DOWNLOAD).focus();
+        await page.keyboard.press('Space');
+        const got = await downloadArrives(downloads, 5000);
+        const name = got?.suggestedFilename() ?? '';
+        if (!REPORT_NAME.test(name)) keys.push(`Download gave ${name ? `"${name}"` : 'no file'}`);
+        else if (process.getBuiltinModule('node:fs').readFileSync(await got.path(), 'utf8') !== shown)
+          keys.push('the file downloaded does not hold the text shown');
+        expect(asked, 'the report asked something of a site').toEqual([]);
+
+        const start = page.url(), before = context.pages().length;
+        for (const [words, address] of REPORT_LINKS) {
+          const link = reportDialog(page).getByRole('link', { name: words, exact: true });
+          await link.focus();
+          await twoFrames(page);
+          if (context.pages().length !== before) change.push(`focus on "${words}" opened a page`);
+          const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+          await page.keyboard.press('Enter');
+          const tab = await came;
+          if (!tab) keys.push(`Enter on "${words}" opened no new tab`);
+          else {
+            await tab.waitForLoadState();
+            if (tab.url() !== address) change.push(`"${words}" opened ${tab.url()}`);
+            await tab.close();
+          }
+          await page.bringToFront();
+          if (page.url() !== start || !(await link.evaluate((e) => e === document.activeElement)))
+            change.push(`after "${words}" the editor's page or focus was not as it was`);
+        }
+
+        for (const from of [REPORT_COPY, REPORT_TEXT]) {
+          await page.locator(from).focus();
+          await page.keyboard.press('Escape');
+          if ((await reportDialog(page).count()) || !(await backOnHelp(page)))
+            order.push(`one Escape from ${from} did not close the report with focus back on "Help"`);
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          await openByKey();
+        }
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ')
+          : 'by the keyboard: the report opened from Help, its text copied and downloaded, each the very text shown, '
+            + 'nothing asked of any site, and its two links opened');
+        record('2.4.3', !order.length, order.length ? order.join('; ')
+          : 'the report takes Help\'s place with focus inside; Tab meets its box, "Copy", "Download" and its two links '
+            + 'in the order drawn; one Escape, from the box or a button, closes it with focus back on "Help"');
+        record('3.2.5', !change.length, change.length ? change.join('; ')
+          : 'each link opens a new tab on Enter alone, its own words saying so, and the report and focus stay as they were');
+      },
+    },
+    {
+      // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label, tied
+      // to it, and its help. 3.3.3 and 4.1.3: what a press comes to is said in the report's own status, which stands
+      // empty until then, with focus kept on the button: "Copy" done; "Copy" refused by the browser, which says what to
+      // do instead, and the text can then be selected in the box by the keyboard; and "Download".
+      name: 'report-a-bug-said',
+      method: 'j-forms',
+      rows: ['3.3.2', '3.3.3', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        const label = [], choice = [], status = [];
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        await open('report-open');
+        const field = await page.locator(REPORT_TEXT).evaluate((e) => {
+          const seen = (x) => { const r = x?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1
+            ? (x.textContent ?? '').trim() : ''; };
+          const by = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((i) => document.getElementById(i));
+          return { label: seen(e.labels?.[0]), help: by.map(seen).join(' '), fixed: e.readOnly };
+        });
+        if (field.label !== 'Technical information') label.push(`the box is labelled ${JSON.stringify(field.label)}`);
+        if (!field.help.startsWith('About your browser')) label.push(`its help reads ${JSON.stringify(field.help)}`);
+        if (!field.fixed) label.push('the box can be typed in');
+        const others = await reportDialog(page).locator(FIELDS).count() - 1;
+        if (others) label.push(`${others} other field(s) in the report: write the check for each`);
+
+        const outcome = page.locator(REPORT_OUTCOME);
+        if ((await outcome.getAttribute('role')) !== 'status' || (await outcome.textContent()) !== '')
+          status.push('the report\'s status is not there, empty, before a press');
+        const press = async (button, words) => {
+          await page.locator(button).focus();
+          await page.keyboard.press('Enter');
+          if (!(await reportSays(page, words))) status.push(`${button} never said "${words}"`);
+          if (!(await focusIs(page, button))) status.push(`${button} lost focus`);
+        };
+        await press(REPORT_COPY, REPORT_SAYS.copied);
+        const downloads = countDownloads(page);
+        await page.locator(REPORT_DOWNLOAD).click();
+        const got = await downloadArrives(downloads, 5000);
+        if (!got || !(await reportSays(page, REPORT_SAYS.downloaded(got.suggestedFilename()))))
+          status.push('Download did not name its file in the status');
+        await page.evaluate(() => {
+          navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'));
+        });
+        await press(REPORT_COPY, REPORT_SAYS.notCopied);
+        await page.locator(REPORT_TEXT).focus();
+        await page.keyboard.press('ControlOrMeta+a');
+        const whole = await page.locator(REPORT_TEXT).evaluate((e) =>
+          e.selectionStart === 0 && e.selectionEnd === e.value.length && e.value.length > 0);
+        if (!whole) choice.push('the text could not be selected in the box by the keyboard after a refused copy');
+        if (!(await outcome.textContent()).includes('Select the text in the box')) choice.push('the refusal names no way on');
+        record('3.3.2', !label.length, label.length ? label.join('; ')
+          : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
+        record('3.3.3', !choice.length, choice.length ? choice.join('; ')
+          : 'a refused copy says to select the text in the box or download it, and Select all in the box takes all of it');
+        record('4.1.3', !status.length, status.length ? status.join('; ')
+          : 'the report\'s status, empty at first, says "Copied", the file downloaded and a refused copy, focus kept');
       },
     },
     {
