@@ -23,7 +23,7 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 ## Stages
 
 - [x] Stage 1: the report and the version, with nothing on the page
-- [ ] Stage 2: About and the privacy notice, in Help
+- [x] Stage 2: About and the privacy notice, in Help
 - [ ] Stage 3: Report a bug: preview, copy, download
 - [ ] Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes
   what it describes
@@ -34,9 +34,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 2, About and the privacy notice in Help. Stage 1 left it the
-version's rule (`src/editor/help/version.ts`), which still needs the page file
-that reads `version.json`.
+Next step: stage 3, "Report a bug": a button in About opens the report in Help's
+place, with its text shown, Copy and Download. Stage 1 left it the report
+(`src/adapters/diagnostics/report.ts`), stage 2 the page's version
+(`src/editor/help/siteRecord.ts`).
 
 Open question: None.
 
@@ -59,3 +60,7 @@ Open question: None.
 - 2026-12-24 — Before stage 1 landed, an Opus review of its first commit,
   3943a30, gave nine findings, none a blocker; each was checked at source and
   mended, and its decision says what changed.
+- 2026-12-24 — Stage 2 built (its decision): About and Privacy, in Help. The
+  owner's instruction in force is PLAN-10's, quoted above; his word in this
+  chat, "Linked, carry on", answered how this Mac finds node, and re-scopes
+  nothing. The next free assumption is CORE-11.A6.
