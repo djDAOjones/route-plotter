@@ -79,6 +79,31 @@ describe('every change is a command, checked by the declarations', () => {
     expect(store.dispatch(removeRoute('nope'))).toEqual(missing('route nope'));
   });
 
+  it('deleting the chosen route chooses the next, else the one before; one not chosen leaves the choice (CORE-07 stage 5)', () => {
+    const { project, route } = oneStop();
+    const store = storeOf(project, counter('fresh'));
+    store.dispatch(addRoute());
+    store.dispatch(addRoute());
+    const [, second = '', third = ''] = store.getState().project.scene.routes.map((each) => each.id);
+    const chosen = () => store.getState().selection;
+    store.select({ route: second, points: [] });
+    store.dispatch(removeRoute(second));
+    expect(chosen()).toEqual({ route: third, points: [] });
+    expect(store.getState().undo).toBe('Delete route');
+    store.undo();
+    expect(chosen()).toEqual({ route: second, points: [] });
+    store.dispatch(removeRoute(third));
+    expect(chosen()).toEqual({ route: second, points: [] });
+    store.dispatch(removeRoute(second));
+    expect(chosen()).toEqual({ route, points: [] });
+    store.dispatch(removeRoute(route));
+    expect(chosen()).toEqual({ route: null, points: [] });
+    store.undo();
+    store.select({ route: null, points: [] });
+    store.dispatch(removeRoute(route));
+    expect(chosen()).toEqual({ route: null, points: [] });
+  });
+
   it('a drawing edit the route cannot take is refused as refused-edit, carrying the core’s refusal (CORE-06)', () => {
     const { project } = oneStop();
     const store = storeOf(project);

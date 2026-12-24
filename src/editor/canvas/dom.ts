@@ -392,7 +392,7 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
       return;
     }
     const now = inCss();
-    hover.set(now === null ? null : hoverOf(hitTest(place, now.bounds, now.routes)));
+    hover.set(now === null ? null : hoverOf(hitTest(place, now.bounds, now.routes, store.getState().selection.route)));
   };
 
   /** A pointer event while "Move" waits (point 10): never the machine's. */
@@ -455,7 +455,7 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
     const now = inCss();
     if (now === null) return;
     const { selection } = store.getState();
-    send({ ...contact, kind, under: hitTest(contact.at, now.bounds, now.routes), selection });
+    send({ ...contact, kind, under: hitTest(contact.at, now.bounds, now.routes, selection.route), selection });
   };
 
   const listeners = (pairs: readonly (readonly [string, Kind | 'blur'])[], where: 'canvas' | 'window') =>
@@ -483,7 +483,7 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
     if (!menuMay() || !refresh()) return;
     const now = inCss();
     if (now === null) return;
-    const under = hitTest(at(event), now.bounds, now.routes);
+    const under = hitTest(at(event), now.bounds, now.routes, store.getState().selection.route);
     const place = { x: event.clientX, y: event.clientY };
     if (under?.kind === 'line' && lineMenu !== undefined) {
       event.preventDefault?.();

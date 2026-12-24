@@ -8,6 +8,7 @@
 import { DUPLICATE_OFFSET } from '../../core/model/commands/editing';
 import { NOTHING_SELECTED } from '../store/selection';
 import type { Store } from '../store/store';
+import { routeName } from '../lists/listLogic';
 import { deletePoints, duplicatePoints, movePoints } from './commands';
 import { silent, zoomNow, type Say } from './live';
 import { holdOnPicture, workedRoute } from './pen';
@@ -98,7 +99,12 @@ export function selectAll(store: EditStore, drag: boolean, repeat = false, say: 
   if (drag || route === undefined || route.points.length === 0) return false;
   if (repeat) return true;
   const done = store.select({ route: route.id, points: route.points.map((point) => point.id) });
-  if (done.ok && done.changed) say(allSelected(store.getState().selection.points.length));
+  if (done.ok && done.changed) {
+    const { project, selection } = store.getState();
+    const { routes } = project.scene;
+    const name = routes.length > 1 ? routeName(routes.findIndex((each) => each.id === route.id)) : null;
+    say(allSelected(selection.points.length, name));
+  }
   return true;
 }
 

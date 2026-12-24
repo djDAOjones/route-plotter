@@ -51,7 +51,11 @@ describe('the outline, as it draws', () => {
     const html = draw(storeOf(0));
     expect(tagOf(html, 'treeitem')).not.toContain('aria-expanded');
     expect(html).not.toContain('<svg');
-    expect(html.replace(/<[^>]*>/g, '')).toBe('Scene(no routes)');
+    // CORE-07 stage 5: and under it, the way to the first.
+    expect(html.replace(/<[^>]*>/g, '')).toBe(
+      'Scene(no routes)No routes yet. Add a route, then its points.Add route',
+    );
+    expect(html.match(/<button[^>]*>/g)?.join()).not.toContain('disabled');
   });
 
   it('each row says its level, place, state and words; only a row that opens has an arrow, hidden from names', () => {

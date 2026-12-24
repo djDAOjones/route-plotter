@@ -8,6 +8,7 @@ import * as editing from '../../core/model/commands/editing';
 import * as graph from '../../core/model/commands/graph';
 import type { EditRefusal, PenTarget, Place } from '../../core/model/commands/graph';
 import type { Route } from '../../core/model/scene';
+import { leadWalk } from '../../core/timing/walk';
 import type { Command, Current, Refusal } from '../store/command';
 
 type Line = Route['lines'][number];
@@ -48,6 +49,47 @@ export function addPoint(routeId: string, place: Place): Command {
       onRoute(current, routeId, (route) => {
         const added = graph.addPoint(route, nextId, place);
         return { route: added.route, select: [added.point] };
+      }),
+  };
+}
+
+/** How far from the last point of a run a new one stands, each way, in image fractions (CORE-07 stage 5). */
+const NEXT_POINT_STEP = 0.05;
+
+/** `at` moved by NEXT_POINT_STEP, back instead of on where that would leave the picture. */
+const stepAside = (at: number): number => (at + NEXT_POINT_STEP <= 1 ? at + NEXT_POINT_STEP : at - NEXT_POINT_STEP);
+
+/**
+ * A stop put in after point `afterId`, and selected, with no place asked for (CORE-07 stage 5, the outline's "Add
+ * point"; v3's outline put one after the waypoint chosen). On the line the lead walks first from that point, else the
+ * first saved line from it, it goes halfway between the line's two ends, so the run goes on through it and never
+ * forks, as the pen would from a point in the middle; with no line onward it is joined from the point and stands
+ * NEXT_POINT_STEP right and down of it. With `afterId` null, the route having no points, it stands in the middle of
+ * the picture.
+ */
+export function addPointAfter(routeId: string, afterId: string | null): Command {
+  return {
+    label: 'Add point',
+    apply: (current, { nextId }) =>
+      onRoute(current, routeId, (route) => {
+        if (afterId === null) {
+          const added = graph.addPoint(route, nextId, { x: 0.5, y: 0.5, kind: 'stop' });
+          return { route: added.route, select: [added.point] };
+        }
+        const placeOf = (id: string) => route.points.find((point) => point.id === id);
+        const after = placeOf(afterId);
+        if (after === undefined) return { refused: 'no-such-point', id: afterId };
+        const onward = leadWalk(route).walked.find((line) => line.from === afterId)?.lineId;
+        const line = route.lines.find((each) => (onward === undefined ? each.from === afterId : each.id === onward));
+        const far = line === undefined ? undefined : placeOf(line.from === afterId ? line.to : line.from);
+        if (line !== undefined && far !== undefined) {
+          const middle = { x: (after.x + far.x) / 2, y: (after.y + far.y) / 2, kind: 'stop' } as const;
+          const split = editing.splitLine(route, nextId, line.id, middle);
+          return graph.isRefusal(split) ? split : { route: split.route, select: [split.point] };
+        }
+        const place = { x: stepAside(after.x), y: stepAside(after.y), kind: 'stop' } as const;
+        const step = graph.penStep(route, nextId, afterId, { place });
+        return graph.isRefusal(step) ? step : { route: step.route, select: [step.pen] };
       }),
   };
 }

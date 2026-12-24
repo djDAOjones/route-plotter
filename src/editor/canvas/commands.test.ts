@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { LIMITS } from '../../core/config/limits';
 import { HIDDEN_LINE, newLine, newPoint, newRoute, newScene, type IdSource, type Route } from '../../core/model/scene';
-import type { Command } from '../store/command';
+import { travelOrder } from '../../core/model/commands/order';
+import { leadWalk } from '../../core/timing/walk';
+import { addRoute, type Command } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import {
   addPoint,
+  addPointAfter,
   deleteLine,
   deletePoints,
   duplicatePoints,
@@ -68,6 +71,8 @@ const routeIn = (store: Store): Route => {
 describe('the drawing commands, each one undo step', () => {
   const cases: [string, (ids: ReturnType<typeof chain>) => Command, string][] = [
     ['addPoint', ({ route }) => addPoint(route, stop(0.3, 0.6)), 'Add point'],
+    ['addPointAfter, on a line', ({ route, a }) => addPointAfter(route, a), 'Add point'],
+    ['addPointAfter, at the end', ({ route, c }) => addPointAfter(route, c), 'Add point'],
     ['joinPoints', ({ route, c, a }) => joinPoints(route, c, a), 'Join points'],
     ['penStep to a place', ({ route, c }) => penStep(route, c, { place: stop(0.9, 0.9) }), 'Add point'],
     ['penStep to a point', ({ route, c, a }) => penStep(route, c, { point: a }), 'Join points'],
@@ -113,6 +118,67 @@ describe('the drawing commands, each one undo step', () => {
     expect(markPoint(ids.route, ids.a, 'start').label).toBe('Mark as start');
     expect(unmarkPoint(ids.route, ids.a, 'end').label).toBe('Remove end mark');
     expect(setKind(ids.route, ids.a, 'stop').label).toBe('Make stop');
+  });
+});
+
+describe('a point added after another, no place asked for (CORE-07 stage 5)', () => {
+  const placesOf = (route: Route) =>
+    travelOrder(route).map((id) => {
+      const point = route.points.find((each) => each.id === id);
+      return point === undefined ? null : [Number(point.x.toFixed(6)), Number(point.y.toFixed(6))];
+    });
+  const chosen = (store: Store) => {
+    const { route, points } = store.getState().selection;
+    return { route, at: travelOrder(routeIn(store)).indexOf(points[0] ?? ''), count: points.length };
+  };
+
+  it('goes halfway along the line onward, chosen, so the run goes through it and never forks', () => {
+    const { store, route, a } = chain();
+    expect(store.dispatch(addPointAfter(route, a)).ok).toBe(true);
+    expect(placesOf(routeIn(store))).toEqual([[0.1, 0.1], [0.3, 0.1], [0.5, 0.1], [0.9, 0.1]]);
+    expect(chosen(store)).toEqual({ route, at: 1, count: 1 });
+    expect(new Set(routeIn(store).lines.map((line) => line.from)).size).toBe(3);
+    expect(leadWalk(routeIn(store)).leftOut).toEqual([]);
+  });
+
+  it('after the last point is joined from it, a step right and down; several in a row stand apart', () => {
+    const { store, route, c } = chain();
+    expect(store.dispatch(addPointAfter(route, c)).ok).toBe(true);
+    const [first] = store.getState().selection.points;
+    expect(store.dispatch(addPointAfter(route, first ?? null)).ok).toBe(true);
+    expect(placesOf(routeIn(store)).slice(2)).toEqual([[0.9, 0.1], [0.95, 0.15], [1, 0.2]]);
+    // At the picture's edge the step turns back, so the point is on it.
+    const [second] = store.getState().selection.points;
+    expect(store.dispatch(addPointAfter(route, second ?? null)).ok).toBe(true);
+    expect(placesOf(routeIn(store)).at(-1)).toEqual([0.95, 0.25]);
+    expect(routeIn(store).lines).toHaveLength(5);
+  });
+
+  it('on a two-way line the lead walks against its drawing still goes on ahead of the lead', () => {
+    const { store, route, ab, bc, a, c } = chain();
+    for (const line of [ab, bc]) store.dispatch(setDirection(route, line, 'both ways'));
+    store.dispatch(setLeadStart(route, c));
+    expect(travelOrder(routeIn(store)).at(-1)).toBe(a);
+    expect(store.dispatch(addPointAfter(route, c)).ok).toBe(true);
+    expect(placesOf(routeIn(store))).toEqual([[0.9, 0.1], [0.7, 0.1], [0.5, 0.1], [0.1, 0.1]]);
+    expect(chosen(store).at).toBe(1);
+  });
+
+  it('an empty route gets its first in the middle of the picture, where the lead starts', () => {
+    const { store } = chain();
+    store.dispatch(addRoute());
+    const route = store.getState().selection.route ?? '';
+    expect(store.dispatch(addPointAfter(route, null)).ok).toBe(true);
+    const made = store.getState().project.scene.routes[1];
+    expect(made?.points).toMatchObject([{ x: 0.5, y: 0.5, kind: 'stop' }]);
+    expect(made?.leadStart).toBe(made?.points[0]?.id);
+  });
+
+  it('after a point the route does not hold is refused, and nothing changes', () => {
+    const { store, route } = chain();
+    const before = store.getState();
+    expect(store.dispatch(addPointAfter(route, 'nope'))).toMatchObject({ ok: false, refusal: { why: 'refused-edit' } });
+    expect(store.getState()).toBe(before);
   });
 });
 

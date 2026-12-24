@@ -11,7 +11,7 @@ import { holdRefused } from '../kit/draft';
 import { addPoint } from '../canvas/commands';
 import { addRoute } from '../store/command';
 import type { Store } from '../store/store';
-import { moveRoute, reorderPoint } from './commands';
+import { moveRoute } from './commands';
 import { runSpan, travelOrder, type Span } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import {
@@ -28,13 +28,11 @@ import {
   listChanged,
   moveOff,
   movedWords,
-  notMovedWords,
   offRunWords,
   pointHeldSaid,
   pointKey,
   pointMoveKey,
   pointMoveOff,
-  pointMovedWords,
   pointName,
   pointsChanged,
   pointTabStop,
@@ -51,6 +49,7 @@ import {
 } from './listLogic';
 import { createRenameTeller } from './renameSaid';
 import { useRowPress } from './rowPress';
+import { refused, rowName, stepPoint } from './stepPoint';
 import './listLook.css';
 
 /** What the lists are given: the editor's store, its subscription (the shell's, so the lists read the same moments as
@@ -83,44 +82,11 @@ const pressOf = (event: Held, mac: boolean): Press => ({
 /** The routes' ids in the store's order now. */
 const orderOf = (store: Store): string[] => store.getState().project.scene.routes.map((route) => route.id);
 
-/** A refusal's words for the announcer. */
-const refused = (what: string): string => `Could not ${what}: try again, or press Undo if something changed.`;
-
 /** The route the selection is on now, as the store holds it. */
 const chosenRoute = (store: Store): Route | undefined => {
   const { project, selection } = store.getState();
   return project.scene.routes.find((each) => each.id === selection.route);
 };
-
-/** Point `id`'s name in the points list, at its row in the travel order `rows` of `route`; "Point" for none. */
-function rowName(route: Route, rows: readonly string[], id: string | undefined): string {
-  const point = route.points.find((each) => each.id === id);
-  return point === undefined ? 'Point' : pointName(point.kind, rows.indexOf(point.id), point.label);
-}
-
-/**
- * Point `pointId` on the chosen route moved `steps` places along its run (D324), through the store, and what happened
- * said: its name before and after, or why it did not move. Gives back its row now, or -1 when it did not move. Apart
- * from the list, so a drop, a key and a button each move by the same way.
- */
-function stepPoint(store: Store, announce: Announce, pointId: string, steps: number): number {
-  const route = chosenRoute(store);
-  if (route === undefined) return -1;
-  const name = rowName(route, travelOrder(route), pointId);
-  const outcome = store.dispatch(reorderPoint(route.id, pointId, steps));
-  if (!outcome.ok) {
-    const refusal = outcome.refusal;
-    announce(refusal.why === 'refused-order' ? notMovedWords(name, refusal.refusal) : refused('move the point'));
-    return -1;
-  }
-  const now = chosenRoute(store);
-  if (!outcome.changed || now === undefined) return -1;
-  const rows = travelOrder(now);
-  const to = rows.indexOf(pointId);
-  const point = now.points.find((each) => each.id === pointId);
-  announce(pointMovedWords(name, steps, point === undefined ? 'Point' : pointName(point.kind, to, '')));
-  return to;
-}
 
 /** A route's points in travel order, by id and in their rows, and each point's run (runSpan) as it is asked for. */
 interface Travel {
@@ -408,7 +374,7 @@ function PointsList({ store, subscribe, announce, withdraw, mac }: ListsProps) {
         return;
       }
       if (steps === 0) return;
-      const at = stepPoint(store, announce, id, steps);
+      const at = stepPoint(store, announce, now.id, id, steps);
       if (at >= 0) {
         requestAnimationFrame(() => {
           focusRow(at);
@@ -608,7 +574,7 @@ function PointsList({ store, subscribe, announce, withdraw, mac }: ListsProps) {
       announce(pointHeldSaid);
       return;
     }
-    const to = stepPoint(store, announce, id, step);
+    const to = stepPoint(store, announce, route.id, id, step);
     if (to < 0) return;
     requestAnimationFrame(() => {
       if (button === undefined || button.current?.disabled !== false) focusRow(to);

@@ -935,12 +935,13 @@ describe('the Editing keys (point 7; brief 123, ruling AO)', () => {
     store.select({ route: route.id, points: [a] });
     const say = vi.fn();
     expect(editKey('selectAll', false, store, false, '', 1, say)).toBe(true);
-    expect(say.mock.calls).toEqual([['All 3 points selected']]);
+    // Which route's, where the project has several (CORE-07 stage 5).
+    expect(say.mock.calls).toEqual([['All 3 points of Route 1 selected']]);
     expect(editKey('selectAll', false, store, false, '', 1, say)).toBe(true);
     expect(say).toHaveBeenCalledTimes(1);
     store.select(NOTHING_SELECTED);
     expect(selectAll(store, false, false, say)).toBe(true);
-    expect(say.mock.calls).toEqual([['All 3 points selected'], ['All 3 points selected']]);
+    expect(say.mock.calls).toEqual([['All 3 points of Route 1 selected'], ['All 3 points of Route 1 selected']]);
   });
 
   it('a held Select all’s repeat says nothing, though it is taken (brief 133, CT)', () => {
