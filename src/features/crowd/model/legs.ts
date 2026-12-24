@@ -8,6 +8,7 @@ import { draw } from './hash';
 import type { Network, WaysOn } from './network';
 import { choose } from './shares';
 
+/** A run of ways with nothing to choose between, so a dot on it needs no number drawn until its far end. */
 export interface Leg {
   /** The ways it runs along, by their numbers in `Network.ways`, in order; never none. */
   readonly ways: readonly number[];
@@ -25,6 +26,7 @@ export interface Leg {
   readonly reachesEnd: boolean;
 }
 
+/** All of a network's legs, which a dot steps along from fork to fork. */
 export interface Legs {
   readonly network: Network;
   readonly legs: readonly Leg[];
@@ -34,8 +36,9 @@ export interface Legs {
   readonly follows: Int32Array;
 }
 
-/** What follows a leg where that is no one leg: nothing, as the journey ends there, or a choice. */
+/** What `follows` has for a leg whose far point ends the journey. */
 export const ENDS = -1;
+/** What `follows` has for a leg whose far point is a fork, where a number is drawn. */
 export const FORKS = -2;
 
 /** What a dot may do on reaching a way's far point: nothing at an end, one way on, or a fork. */

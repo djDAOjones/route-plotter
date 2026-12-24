@@ -25,6 +25,29 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 1: a ring's frames, and small limits
+**Decision:** A dot's place on a ring with no way off is looked up, not reached
+leg by leg, because Codex measured 172 ms a frame for 5,000 dots on a ring that
+4,000 lines join; it approved the two stages with six limits, and main had moved
+under them, so the gate and its next round were owed anyway.
+**Rationale:** What was done with each limit:
+1. The ring: `putOnRing` halves the ring's legs. The same frames take 3.5 ms in
+   Node, and a test holds it by counting reads.
+2. The first look at a respawning crowd late in the scene works out up to 64 more
+   journeys a dot, once: 323 ms by Codex, 68 here. Not mended: wish FEAT-04.1.
+3. The test of moments in any order meant to ask for the very moments journeys
+   end, and left out when dots set off: it adds that now, and passes.
+4. A frame made one object, the place it writes over: that is in `roomFor` now.
+5. Five exported types had no doc comment of their own (JSDoc, rule 1).
+6. The landing's message said one entry was archived where two were: mended.
+Five more planted faults each turned a test red at once, 55 in all; 105 tests.
+GitHub's run of the pull request failed once, on `export-twice-same-frames`, a
+journey of CORE-08's: the last frames of two exports differed by up to 10 of 255.
+Its other run of the same commit passed, as did the gate here, and nothing the
+page loads imports the crowd. Not touched here.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — FEAT-04 — Stage 2: the walk, and a 5,000-dot crowd's first
 **Decision:** Each dot's place is worked out from the moment alone, fork by fork
 on the lines as drawn, with each dot's last leg kept only for speed; because a
@@ -3336,54 +3359,3 @@ the switch is 2 px shorter, the line's gap under the track gone — undo: place
 the words by the label's measured height
 **Supersedes:** none
 **Deferred:** CORE-19
-
-## 2026-12-18 — CORE-08 — Stage 2, the export job: a frozen copy of the scene into video frames, nothing on the page
-**Decision:** `src/editor/export/exportJob.ts` reads the store's project once,
-rounds an odd side down to even and says so, measures the length by `contentEnd`
-and `playLength`, decodes the background picture before frame 0 inside a wait
-Cancel ends, composes each frame synchronously through `compose.ts` with no
-overlays, viewing, pixel ratio or images, and hands the frames to stage 1's
-`encodeVideo`, letting the picture and the canvas go at every ending; because
-the brief (lane `BRIEF-303-core-08-stage-2.md`) and the plan's stage 2 ask for
-exactly that, unmounted.
-**Rationale:** Plain `.ts` under `src/editor/export/`, as the plan found:
-adapters cannot reach the composer and no `.tsx` may draw. DEF-58: the project
-is immutable, so the one reference read at the start is the frozen copy; an
-edit, an Undo and an Open between frames change no recorded call. DEF-99.1: a
-selected stop draws what nothing selected draws. REL-725.2: frame 0 waits for
-the picture and two exports straight after an Open draw the same calls; v3 never
-found that fault's cause, so a picture not yet decoded is the lead's reading,
-not a proven cause. INTAKE.17: Show image off keeps the picture's size, so every
-place stays. Own pictures and the drone stay dots, as in the preview (wish
-CORE-13.4). Eleven tests, each red under its plant first (the lane's
-`PROBE-303/plants/`, outside the repository). With it, two mends from Codex's
-third review of stage 1 (#271): the comment on `Muxer.cancel` no longer claims
-nothing is written, as mediabunny finishes a buffer cancelled while finalizing
-and `encodeVideo` withholds it; and the muxer test checks the warning the last
-`cancel()` gives. knip met the job as it met stage 1: its test imports every
-export, `Rounding` included. Digest rules applied: house conventions (80
-characters for Markdown, 120 for code, single quotes) and JSDoc (a purpose
-comment on every export); Nielsen 9, a way out in the picture's failure words,
-waits for stage 3, which puts the words on the page. Assumptions, each undone
-by a later commit:
-CORE-08.A5, the job probes the encoder itself, as only it knows the rounded size
-— undo: take a ready `Probe` and refuse one of another size; CORE-08.A6, a
-module's reports go to a required `onReports` for each frame with any, and the
-export goes on — undo: collect them into the answer; CORE-08.A7, a picture whose
-header cannot be read is loaded and closed but the frame takes no image, as the
-preview does — undo: refuse in words; CORE-08.A8, only a length of 0 or less is
-refused as nothing to play, so an empty scene with Hold at end exports the
-background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
-export items) — undo: refuse a scene with no line, or leave it to stage 3's
-`hasSomethingToPlay`; CORE-08.A9, the composer's `catalogue` is an optional
-part, handed in only by the report test — undo: drop it for a real failing
-scene. The abstraction plan's §16.1, for the new abstractions: `runExport` is
-one concept, a frozen scene into one video; it changes for one reason, how a
-scene becomes frames; its contract is its header's claim; its one consumer is
-stage 3's panel. `ExportParts` and `ExportCanvas` have that one consumer and
-stand on side-effect isolation, the browser's canvas, decoder and encoder behind
-them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
-words to the caller. Each is tested, smaller than what it hides and named for
-what it does; none takes a flag, and none replaces a copy elsewhere.
-**Supersedes:** none
-**Deferred:** none

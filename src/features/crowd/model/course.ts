@@ -13,6 +13,7 @@ interface Drawn {
   readonly forward: boolean;
 }
 
+/** A crowd's legs laid on the picture and measured, once for all its dots, so a frame only looks places up. */
 export interface Course {
   readonly map: Legs;
   /** The picture's height over its width, by which a distance down the picture is a distance across it. */
@@ -25,6 +26,8 @@ export interface Course {
   readonly ends: readonly Float64Array[];
   /** For a leg that comes round to itself with nothing to choose, once round in image widths; -1 for any other. */
   readonly rings: Float64Array;
+  /** For the same legs, where on its ring each is, by which a place round it is found without going leg by leg. */
+  readonly round: ReadonlyMap<number, OnRing>;
   /**
    * For each leg, the last one before the next fork, end or ring, itself where that is next (-1 for a leg on a ring),
    * and how far it is from this one's beginning to that one's end. So a dot steps from fork to fork, however many lines
@@ -34,13 +37,22 @@ export interface Course {
   readonly toGo: Float64Array;
 }
 
+/** A leg's place on a ring with no way off it. */
+interface OnRing {
+  /** The ring's legs in order from any one, how far from there each ends, and how far this one begins. */
+  readonly legs: readonly number[];
+  readonly ends: Float64Array;
+  readonly from: number;
+}
+
 /** What the course reads of the route's timeline: its lines as drawn, which way the lead walks each, and its points. */
 type Lines = Pick<Timeline, 'shapes' | 'places' | 'walk'>;
 
-/** How far once round is, for each leg on a ring with no way off it; -1 for the rest. Each leg is gone over once. */
-function ringsOf(map: Legs, widths: Float64Array): Float64Array {
+/** `rings` and `round` of a course. Each leg is gone over once. */
+function ringsOf(map: Legs, widths: Float64Array): Pick<Course, 'rings' | 'round'> {
   const { legs } = map;
   const rings = new Float64Array(legs.length).fill(-1);
+  const round = new Map<number, OnRing>();
   const seenFrom = new Int32Array(legs.length).fill(-1);
   for (let from = 0; from < legs.length; from += 1) {
     let leg = from;
@@ -51,10 +63,14 @@ function ringsOf(map: Legs, widths: Float64Array): Float64Array {
     if (leg < 0 || item(seenFrom, leg) !== from) continue;
     const ring = [leg];
     for (let on = item(map.follows, leg); on !== leg; on = item(map.follows, on)) ring.push(on);
-    const round = ring.reduce((sum, each) => sum + item(widths, each), 0);
-    for (const each of ring) rings[each] = round;
+    let sum = 0;
+    const ends = Float64Array.from(ring, (each) => (sum += item(widths, each)));
+    ring.forEach((each, i) => {
+      rings[each] = sum;
+      round.set(each, { legs: ring, ends, from: i > 0 ? item(ends, i - 1) : 0 });
+    });
   }
-  return rings;
+  return { rings, round };
 }
 
 /** `lasts` and `toGo` of a course. Each leg is gone over once, from the far end of its run back. */
@@ -99,8 +115,8 @@ export function courseOf(map: Legs, lines: Lines, aspect: number): Course {
     return Float64Array.from(leg.ways, (way) => (sum += shapeOf(item(ways, way).lineId).lengthWidths));
   });
   const widths = Float64Array.from(ends, (each) => each.at(-1) ?? 0);
-  const rings = ringsOf(map, widths);
-  return { map, aspect, places: lines.places, drawn, widths, ends, rings, ...runsOf(map, widths, rings) };
+  const { rings, round } = ringsOf(map, widths);
+  return { map, aspect, places: lines.places, drawn, widths, ends, rings, round, ...runsOf(map, widths, rings) };
 }
 
 /** Where a dot is put: written over for each dot, so a frame makes no object for one. */
@@ -117,6 +133,18 @@ function along(samples: readonly ImagePoint[], progress: number, axis: 'x' | 'y'
   return from + (item(samples, i + 1)[axis] - from) * (at - i);
 }
 
+/** The first of some lengths laid end to end that ends no nearer than `into`, or the last; `ends` never go down. */
+function firstTo(ends: Float64Array, into: number): number {
+  let low = 0;
+  let high = ends.length - 1;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (item(ends, mid) >= into) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+
 /** How far each side of a dot its line's direction is read, as a share of the line (v3, SwarmEngine.js:1518). */
 const EACH_SIDE = 0.01;
 
@@ -127,13 +155,7 @@ const EACH_SIDE = 0.01;
  */
 export function putOnLeg(course: Course, leg: number, into: number, aside: number, place: Place): void {
   const ends = item(course.ends, leg);
-  let low = 0;
-  let high = ends.length - 1;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if (item(ends, mid) >= into) high = mid;
-    else low = mid + 1;
-  }
+  const low = firstTo(ends, into);
   const { samples, forward } = item(course.drawn, item(item(course.map.legs, leg).ways, low));
   const start = low > 0 ? item(ends, low - 1) : 0;
   const widths = item(ends, low) - start;
@@ -155,15 +177,14 @@ export function putOnLeg(course: Course, leg: number, into: number, aside: numbe
 
 /** The same, `into` image widths round a ring from the beginning of one of its legs, less than once round. */
 export function putOnRing(course: Course, leg: number, into: number, aside: number, place: Place): void {
-  let at = leg;
-  let left = into;
-  for (;;) {
-    const next = item(course.map.follows, at);
-    if (left <= item(course.widths, at) || next === leg) break;
-    left -= item(course.widths, at);
-    at = next;
-  }
-  putOnLeg(course, at, left, aside, place);
+  const ring = course.round.get(leg);
+  if (ring === undefined) throw new RangeError(`Leg ${leg} is on no ring`);
+  const { legs, ends, from } = ring;
+  const whole = item(course.rings, leg);
+  const past = from + into;
+  const on = past > whole ? past - whole : past;
+  const at = firstTo(ends, on);
+  putOnLeg(course, item(legs, at), on - (at > 0 ? item(ends, at - 1) : 0), aside, place);
 }
 
 /** Puts `place` on a point of the route. */

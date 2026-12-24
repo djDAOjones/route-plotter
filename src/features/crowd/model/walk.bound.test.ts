@@ -58,6 +58,19 @@ it('is not walked again for each frame, long after a repeating dot’s lap was e
   expect(draws.count / 20 / 10).toBeLessThan(5);
 });
 
+/** Counts how often the lists it is given are read, item by item. */
+function counter() {
+  let count = 0;
+  const counted = <T extends object>(list: T): T =>
+    new Proxy(list, {
+      get: (from, key) => {
+        if (typeof key === 'string' && /^\d+$/.test(key)) count += 1;
+        return Reflect.get(from, key, from) as unknown;
+      },
+    });
+  return { counted, reads: () => count };
+}
+
 it('steps from fork to fork, however many lines join the way between', () => {
   // A ring of 100 points, a side line into each but the first, whose rare way out most dots never take. Leg by leg, a
   // dot would take 100 steps from fork to fork: 200,000 in all, and 5,000 dots 4 s.
@@ -69,21 +82,30 @@ it('steps from fork to fork, however many lines join the way between', () => {
   ]);
   const ring = routeOf(specs.join(' '), { starts: ['r0'] });
   const { course, walking } = crowd(ring, { count: 1 }, { weights: { ...EVEN, lines } });
-  let steps = 0;
-  const counted = <T extends object>(list: T): T =>
-    new Proxy(list, {
-      get: (from, key) => {
-        if (typeof key === 'string' && /^\d+$/.test(key)) steps += 1;
-        return Reflect.get(from, key, from) as unknown;
-      },
-    });
+  const { counted, reads } = counter();
   const map = { ...course.map, legs: counted(course.map.legs), follows: counted(course.map.follows) };
   const many = crowdOf({ ...walking, count: 20 }, AT_ONCE, { ...course, map }, { points: new Map(), endMs: 0 });
   // Two reads a fork.
-  expect(steps / 20).toBeGreaterThan(2048);
-  expect(steps / 20).toBeLessThan(2048 * 3);
+  const made = reads();
+  expect(made / 20).toBeGreaterThan(2048);
+  expect(made / 20).toBeLessThan(2048 * 3);
   // Nor when first asked where its dots are, long after.
-  steps = 0;
   seen(many, 1e9);
-  expect(steps / 20).toBeLessThan(2048 * 4);
+  expect((reads() - made) / 20).toBeLessThan(2048 * 4);
+});
+
+it('finds a dot on a ring with no way off in few steps, in every frame, however many lines join it', () => {
+  const specs = Array.from({ length: 200 }, (_, i) => `r${i}>r${(i + 1) % 200} s${i}>r${i}`).join(' ');
+  const made = crowd(routeOf(specs), { count: 50, journeyEnd: 'disappear' });
+  const { counted, reads } = counter();
+  const { course } = made;
+  const round = new Map([...course.round].map(([leg, on]) => [leg, { ...on, ends: counted(on.ends) }]));
+  const lists = { widths: counted(course.widths), map: { ...course.map, follows: counted(course.map.follows) } };
+  const ring = { ...made, course: { ...course, ...lists, round } };
+  seen(ring, 60_000);
+  const before = reads();
+  for (let frame = 1; frame <= 10; frame += 1) seen(ring, 60_000 + frame * 16);
+  expect(reads()).toBeGreaterThan(before);
+  // Halving 200 legs takes eight looks.
+  expect((reads() - before) / 50 / 10).toBeLessThan(20);
 });

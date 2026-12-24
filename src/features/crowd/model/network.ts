@@ -37,6 +37,7 @@ export interface WaysOn {
   readonly choice: Choice;
 }
 
+/** A route as a crowd sees it: where dots set off, the ways on from each point, and where journeys end. */
 export interface Network {
   readonly ways: readonly Way[];
   /** The ways on from each point that has any. */

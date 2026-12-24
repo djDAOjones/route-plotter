@@ -1462,3 +1462,54 @@ the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
 shared and not copied.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-18 — CORE-08 — Stage 2, the export job: a frozen copy of the scene into video frames, nothing on the page
+**Decision:** `src/editor/export/exportJob.ts` reads the store's project once,
+rounds an odd side down to even and says so, measures the length by `contentEnd`
+and `playLength`, decodes the background picture before frame 0 inside a wait
+Cancel ends, composes each frame synchronously through `compose.ts` with no
+overlays, viewing, pixel ratio or images, and hands the frames to stage 1's
+`encodeVideo`, letting the picture and the canvas go at every ending; because
+the brief (lane `BRIEF-303-core-08-stage-2.md`) and the plan's stage 2 ask for
+exactly that, unmounted.
+**Rationale:** Plain `.ts` under `src/editor/export/`, as the plan found:
+adapters cannot reach the composer and no `.tsx` may draw. DEF-58: the project
+is immutable, so the one reference read at the start is the frozen copy; an
+edit, an Undo and an Open between frames change no recorded call. DEF-99.1: a
+selected stop draws what nothing selected draws. REL-725.2: frame 0 waits for
+the picture and two exports straight after an Open draw the same calls; v3 never
+found that fault's cause, so a picture not yet decoded is the lead's reading,
+not a proven cause. INTAKE.17: Show image off keeps the picture's size, so every
+place stays. Own pictures and the drone stay dots, as in the preview (wish
+CORE-13.4). Eleven tests, each red under its plant first (the lane's
+`PROBE-303/plants/`, outside the repository). With it, two mends from Codex's
+third review of stage 1 (#271): the comment on `Muxer.cancel` no longer claims
+nothing is written, as mediabunny finishes a buffer cancelled while finalizing
+and `encodeVideo` withholds it; and the muxer test checks the warning the last
+`cancel()` gives. knip met the job as it met stage 1: its test imports every
+export, `Rounding` included. Digest rules applied: house conventions (80
+characters for Markdown, 120 for code, single quotes) and JSDoc (a purpose
+comment on every export); Nielsen 9, a way out in the picture's failure words,
+waits for stage 3, which puts the words on the page. Assumptions, each undone
+by a later commit:
+CORE-08.A5, the job probes the encoder itself, as only it knows the rounded size
+— undo: take a ready `Probe` and refuse one of another size; CORE-08.A6, a
+module's reports go to a required `onReports` for each frame with any, and the
+export goes on — undo: collect them into the answer; CORE-08.A7, a picture whose
+header cannot be read is loaded and closed but the frame takes no image, as the
+preview does — undo: refuse in words; CORE-08.A8, only a length of 0 or less is
+refused as nothing to play, so an empty scene with Hold at end exports the
+background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
+export items) — undo: refuse a scene with no line, or leave it to stage 3's
+`hasSomethingToPlay`; CORE-08.A9, the composer's `catalogue` is an optional
+part, handed in only by the report test — undo: drop it for a real failing
+scene. The abstraction plan's §16.1, for the new abstractions: `runExport` is
+one concept, a frozen scene into one video; it changes for one reason, how a
+scene becomes frames; its contract is its header's claim; its one consumer is
+stage 3's panel. `ExportParts` and `ExportCanvas` have that one consumer and
+stand on side-effect isolation, the browser's canvas, decoder and encoder behind
+them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
+words to the caller. Each is tested, smaller than what it hides and named for
+what it does; none takes a flag, and none replaces a copy elsewhere.
+**Supersedes:** none
+**Deferred:** none

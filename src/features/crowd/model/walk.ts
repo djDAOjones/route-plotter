@@ -62,6 +62,7 @@ export const ROUND = 64;
  */
 const FORKS_MOST = 2048;
 
+/** A crowd on its route: what is fixed until an edit, and what is kept from frame to frame for speed alone. */
 export interface Crowd {
   readonly walking: Walking;
   readonly course: Course;
@@ -284,11 +285,14 @@ export interface Placed {
   readonly dots: Int32Array;
   readonly x: Float64Array;
   readonly y: Float64Array;
+  /** Written over for each dot in turn, so a frame makes no object. */
+  readonly place: Place;
 }
 
 /** Room for all of a crowd's dots, to be used again for every frame. */
 export function roomFor({ releasedMs: { length } }: Crowd): Placed {
-  return { count: 0, dots: new Int32Array(length), x: new Float64Array(length), y: new Float64Array(length) };
+  const [x, y] = [new Float64Array(length), new Float64Array(length)];
+  return { count: 0, dots: new Int32Array(length), x, y, place: { x: 0, y: 0 } };
 }
 
 const held = (at: number) => Math.min(Math.max(at, LIMITS.coordinateMin), LIMITS.coordinateMax);
@@ -297,7 +301,7 @@ const held = (at: number) => Math.min(Math.max(at, LIMITS.coordinateMin), LIMITS
 export function placeDots(crowd: Crowd, atMs: number, placed: Placed): void {
   const { releasedMs, walking } = crowd;
   const { journeyEnd } = walking;
-  const place: Place = { x: 0, y: 0 };
+  const { place } = placed;
   let count = 0;
   for (let dot = 0; dot < releasedMs.length; dot += 1) {
     const releasedAtMs = item(releasedMs, dot);
