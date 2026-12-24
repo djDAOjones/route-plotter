@@ -212,6 +212,19 @@ describe('a point under the pointer', () => {
     });
   });
 
+  it('a tie between routes goes to the chosen one’s point; a nearer point still wins (CORE-07 stage 5)', () => {
+    const first = routeOf({ a: [0.5, 0.5], b: [0.52, 0.5] }, [], 'a');
+    const second = routeOf({ c: [0.5, 0.5], d: [0.5, 0.5] }, [], 'c', 'o');
+    const routes = [edited(first), edited(second)];
+    const at = (x: number, chosen: string | null) => hitTest({ x, y: 400 }, BOUNDS, routes, chosen);
+    expect(at(500, null)).toMatchObject({ id: first.id('a') });
+    expect(at(500, first.route.id)).toMatchObject({ id: first.id('a') });
+    // Of the chosen route's own two at the place, the earlier.
+    expect(at(500, second.route.id)).toEqual({ kind: 'point', route: second.route.id, id: second.id('c') });
+    expect(at(516, second.route.id)).toMatchObject({ id: first.id('b') });
+    expect(at(500, 'gone')).toMatchObject({ id: first.id('a') });
+  });
+
   it('a point is hit before any line, even where a line is nearer', () => {
     // a line from a (100, 400) to b (900, 400); pressed on the line, 12 px from a.
     const made = routeOf({ a: [0.1, 0.5], b: [0.9, 0.5] }, ['a>b'], 'a');
