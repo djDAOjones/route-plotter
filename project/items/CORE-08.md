@@ -506,13 +506,14 @@ drawn and encoded at 1920 by 1080.
   indentation back. The fifth, criterion 5's paths, is the owner's (wish
   CORE-08.8). What is left is wish CORE-08.23.
 - 2026-12-24 — Stage 4 built from main at 852ab8d (the decision "Stage 4: the
-  video's size and what is in it"). Wishes CORE-08.1 (the size offer), CORE-04.15
-  (Text labels) and CORE-20.2 (the image's size, as a choice, never set unasked)
-  are paid; CORE-08.24 is new. v3's `exportSizeDuringExport.test.js` is in the
-  tree, against the note of 18 December: its case is `exportJob.test.ts`'s, "1.
-  DEF-53". The owner's instructions still in force, verbatim: "The core works end
-  to end (Recommended)" (Q13); "once it's releasable" (Q7); of the sharing words,
-  "Yes, use these words (Recommended)", whose card said that "If the Text labels
+  video's size and what is in it"). Wishes CORE-08.1 (the size offer),
+  CORE-04.15 (Text labels) and CORE-20.2 (the image's size, as a choice, never
+  set unasked) are paid; CORE-08.24 is new. v3's
+  `exportSizeDuringExport.test.js` is in the tree, against the note of 18
+  December: its case is `exportJob.test.ts`'s, "1. DEF-53". The owner's
+  instructions still in force, verbatim: "The core works end to end
+  (Recommended)" (Q13); "once it's releasable" (Q7); of the sharing words, "Yes,
+  use these words (Recommended)", whose card said that "If the Text labels
   switch goes in, the "Left out" part will also mention labels when that switch
   is off", as it now does; of CORE-20.A6, "Accept, keep the wish (Recommended)".
 - 2026-12-24 — Where v3's assertions went (the architecture plan's §15, rule 1),
@@ -524,7 +525,8 @@ drawn and encoded at 1920 by 1080.
   dialog's own opening, closing, focus and Escape, since the offers sit in the
   refusal's notice; and exports asked for through the bus, which v4 has not got.
   `playerApp.test.js`, `includeText` false: to `labelsModule.test.ts`,
-  `words.test.ts` and `page.test.ts`, whose drawn pages have Text labels off one
-  time in five. `exportSizeDuringExport.test.js`: to `exportJob.test.ts`, "1.
-  DEF-53"; putting the display back after an export is not ported, as v4's never
-  leaves it.
+  `words.test.ts` and `src/exported/page.test.ts`, whose drawn pages have Text
+  labels off one time in five; v4's own promise, that a page's data then holds
+  none of the words, to `src/adapters/html/page.test.ts`.
+  `exportSizeDuringExport.test.js`: to `exportJob.test.ts`, "1. DEF-53"; putting
+  the display back after an export is not ported, as v4's never leaves it.

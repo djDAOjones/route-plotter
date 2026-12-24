@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { Recorder } from '../../adapters/render/recorder';
-import type { Probe } from '../../adapters/video/codecs';
+import { VIDEO_WORDS, type Probe } from '../../adapters/video/codecs';
 import type { EncoderInit, EncoderLike } from '../../adapters/video/encode';
 import type { ChunkLike, Muxer } from '../../adapters/video/mux';
 import type { Size } from '../../core/geometry/transform';
@@ -134,10 +134,14 @@ interface Options {
   readonly catalogue?: Catalogue;
   /** What the browser can encode; everything, when it is not said. */
   readonly takes?: (asked: { format: string; width: number; height: number; frameRate: number }) => boolean;
+  /** What the probe says of a video the browser does not take. */
+  readonly reason?: string;
 }
 
 /** The store, the parts, and all they saw; `drawn` holds each frame's drawing, taken when the loop reads it. */
-function harness({ store = storeOf(), load, between, catalogue, takes = () => true }: Options = {}) {
+function harness({
+  store = storeOf(), load, between, catalogue, takes = () => true, reason = 'refused',
+}: Options = {}) {
   const recorder = new Recorder();
   const drawn: string[][] = [];
   const pictures: ReturnType<typeof pictureOf>[] = [];
@@ -159,7 +163,7 @@ function harness({ store = storeOf(), load, between, catalogue, takes = () => tr
   const parts: ExportParts<TestCanvas, FakeFrame> = {
     probe: (asked) => {
       probes.push(asked);
-      return Promise.resolve(takes(asked) ? taken(asked) : { ok: false, format: asked.format, reason: 'refused' });
+      return Promise.resolve(takes(asked) ? taken(asked) : { ok: false, format: asked.format, reason });
     },
     loadPicture: loads,
     makeCanvas: (size) => {
@@ -600,7 +604,11 @@ describe('the size offered in place of an MP4 refused (CORE-08 stage 4, point 9)
     const onlyWebm = await noH264.run({ format: 'mp4' });
     expect([offersOf(onlyWebm), errorOf(onlyWebm)]).toEqual([['webm 1920x1080'], EXPORT_WORDS.onlyWebm]);
     const none = harness({ store: storeAt(7680, 4320), takes: () => false });
-    expect(offersOf(await none.run({ format: 'mp4' }))).toEqual([]);
+    const neither = await none.run({ format: 'mp4' });
+    expect([offersOf(neither), errorOf(neither)]).toEqual([[], EXPORT_WORDS.neither]);
+    const { noWebCodecs } = VIDEO_WORDS;
+    const old = await harness({ takes: () => false, reason: noWebCodecs }).run({ format: 'mp4' });
+    expect([offersOf(old), errorOf(old)]).toEqual([[], noWebCodecs]);
     const webmRefused = harness({ takes: () => false });
     expect(offersOf(await webmRefused.run({ format: 'webm' }))).toEqual([]);
     expect(webmRefused.probes).toHaveLength(1);

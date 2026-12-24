@@ -44,14 +44,14 @@
 //    an MP4 at the size and rate asked, the refusal carries what the browser would take instead (`offers`), each
 //    confirmed by a probe of its own: the largest smaller MP4 of the same shape (`smallerSizes`), then a WebM at the
 //    full size. A browser that takes neither, or that cannot encode at all, offers nothing. With only the WebM to offer
-//    the refusal says so (v3's second dialog, UIController.js:743) and advises no smaller size. Cancel ends these
-//    probes as it does the first. An export of an offer (`request.offer`) is made at the offer's size, and the
-//    project's own size is never changed; if that size has been changed since, the offer is of a video the scene no
-//    longer has, so it is refused in words.
+//    the refusal says so (v3's second dialog, UIController.js:743) and advises no smaller size; with nothing to offer
+//    it does not advise the other format. Cancel ends these probes as it does the first. An export of an offer
+//    (`request.offer`) is made at the offer's size, and the project's own size is never changed; if that size has been
+//    changed since, the offer is of a video the scene no longer has, so it is refused in words.
 // 10. It does not claim to withstand code written to break it.
 import { sizeOf } from '../../adapters/io/images';
 import type { DrawContext } from '../../adapters/render/context';
-import type { Probe, VideoFormat } from '../../adapters/video/codecs';
+import { VIDEO_WORDS, type Probe, type VideoFormat } from '../../adapters/video/codecs';
 import { encodeVideo, type EncodeParts, type FrameLike } from '../../adapters/video/encode';
 import { framePlan, type FrameSample } from '../../adapters/video/framePlan';
 import { playLength } from '../../core/clock/clock';
@@ -87,6 +87,8 @@ export const EXPORT_WORDS = {
     'which the encoder needs.',
   /** An MP4 refused with only a WebM to offer: no smaller size is advised, as no smaller MP4 was found. */
   onlyWebm: 'This browser cannot make an MP4 of this video. Choose WebM instead.',
+  /** An MP4 refused with nothing to offer: the other format is not advised, as it was asked for and refused too. */
+  neither: 'This browser cannot make this video as an MP4 or a WebM. Choose a smaller size.',
   sizeChanged:
     'The video size has changed since this was offered. Press Export video to export at the size it has now.',
 } as const;
@@ -278,8 +280,10 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
         await offered('webm', evened(shape)); // the scene's own size, though what was refused was a smaller offer
       }
       if (signal?.aborted) return { kind: 'cancelled' };
-      const onlyWebm = offers.length > 0 && offers.every((each) => each.format === 'webm');
-      return { kind: 'failed', error: new ExportRefusal(onlyWebm ? EXPORT_WORDS.onlyWebm : probe.reason, { offers }) };
+      const reason = format !== 'mp4' || probe.reason === VIDEO_WORDS.noWebCodecs || offers[0]?.format === 'mp4'
+        ? probe.reason
+        : offers.length > 0 ? EXPORT_WORDS.onlyWebm : EXPORT_WORDS.neither;
+      return { kind: 'failed', error: new ExportRefusal(reason, { offers }) };
     }
     if (rounded !== null) onRounded?.(rounded);
 

@@ -4085,7 +4085,8 @@ const EXPORT_SAYS = {
   done: (name) => `Video export complete: ${name} downloaded.`,
   cancelled: 'Video export cancelled',
   // CORE-08 stage 4: an MP4 the browser cannot make at its size (the job's own words, with only a WebM to offer), and
-  // the WebM offered in its place, the one offer here: the run's Chromium has no H.264 encoder at any size, so no smaller MP4 is ever offered.
+  // the WebM offered in its place, the one offer here: the run's Chromium has no H.264 encoder at any size, so no
+  // smaller MP4 is ever offered.
   tooLargeCause: 'This browser cannot make an MP4 of this video.',
   tooLargeChoice: 'Choose WebM instead.',
   webmAt: (width, height) => `WebM at ${width} by ${height}`,

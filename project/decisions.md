@@ -57,7 +57,8 @@ will get, and a refusal must lead to one they can have.
   for each. An accepted offer changes that one file, never the project; if the
   size has changed since, it is refused in words; and an offer that comes to
   nothing gives Format back to what the author had chosen. When only WebM can
-  be made the refusal says so and advises no smaller size (v3's second dialog).
+  be made the refusal says so and advises no smaller size (v3's second dialog);
+  when neither can, it does not advise the other format.
 
 An offer still shows once the size has changed, and is refused if pressed: it is
 what the refusal above it says, and taking a button away as the author edits
@@ -94,9 +95,13 @@ said of a scaled size; the forced colours choice was not put to the owner (A35);
 a type was written twice; v3's tests had no account (the item's note); and some
 comments were out of date. The eleventh, an offer that stays after the size
 changes, is kept, as said above. A second look at those mends found no blocker
-and six slips in tests, comments and this record, all mended. The first whole
-browser run was red on one fault of the pack's own: two sizes typed into the
-select within a second were read as one word.
+and six slips in tests, comments and this record, all mended. A third, on the
+merged tree, found no blocker: no test held that a page's data leaves the labels
+out, and a refusal with nothing to offer advised the other format; both mended.
+The first whole browser run was red on one fault of the pack's own: two sizes
+typed into the select within a second were read as one word. CORE-07's stage 5
+landed first and is merged in, both lanes' lines kept; Escape pressed in the
+export's own controls still cancels it and does nothing else.
 The abstraction plan's §16.1 for the three new parts with a rule of their own,
 its eleven questions in turn. The other new names are pieces of a module that
 has its answers already: `BEHIND`, one colour the preview and the video share;
@@ -136,9 +141,10 @@ Standards applied, each digest in `project/digests/` by its rule:
 - House conventions: Minimal change, Documentation and Testing.
 - JSDoc: rules 1 and 2, a doc comment on each export.
 
-**Assumption:** CORE-08.A29 — Text labels goes in now, as the 17 December choice
-of paths and PLAN-10 place it in this stage — undo: take the switch out; a label
-can still be Off stop by stop.
+**Assumption:** CORE-08.A29 — Text labels goes in now: the item's first
+criterion asks for "what to include", wish CORE-04.15 gave the switch to this
+item, and the lead's note of 17 December names it; the owner has not ruled on it
+— undo: take the switch out; a label can still be Off stop by stop.
 **Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
 video and an HTML page, as Show image does — undo: in exports alone.
 **Assumption:** CORE-08.A31 — the sizes are one select, not v3's four buttons,
