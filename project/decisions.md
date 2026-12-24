@@ -25,6 +25,40 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-02 — Stage 1: circles and rectangles, timed and drawn
+**Decision:** A stop keeps one highlighted area, a circle or a rectangle, in
+the feature's own folder, and v3's looks, ranges and curves are ported but for
+the four points assumed below, because v3's sizes and fades depended on the
+canvas and on the route's length. Not closed: its catalogue line and its
+recorded scenes wait for FEAT-08's composer.
+**Rationale:** Built on FEAT-08's contract as it stands at 5a662ab, which it
+fits with no change; a throwaway run through the draft composer (e36cea6) drew
+areas under the lines, faded as set, with no report. A route keeps no shared
+look, as v3 kept none, so its own group is empty. The modes take the markers'
+words. A value past its control's range is refused at Open, where v3 took a
+wider one. An area with neither fill nor edge is not drawn and adds no time.
+
+Each assumption is free to undo until a file can hold an added feature
+(FEAT-08's stage 2); A1 and A2 are put to the owner in this session's chat.
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; WCAG 2.2: nothing moves, so less motion changes
+nothing here; the controls are stage 2's.
+**Assumption:** FEAT-02.A1 — an area is centred on its stop, and moves with it,
+until the author places it; then it stays where it was put on the picture —
+undo: copy the stop's place when a shape is chosen, as v3 did.
+**Assumption:** FEAT-02.A2 — an area's size is a share of the picture, not of
+the canvas as in v3, so it covers the same part of the picture in every shape
+of video — undo: measure by the frame's size in the drawing.
+**Assumption:** FEAT-02.A3 — a fade is an exact time that runs on through a
+pause, and a fade out after the lead's end lengthens the scene until it is
+over; v3 held it during a pause and cut it at the end — undo: work it in the
+lead's moving time, as the labels do, and give no end.
+**Assumption:** FEAT-02.A4 — a bend keeps its area and shows none, as with its
+label, where v3 showed it — undo: drop the one test of the point's kind.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and

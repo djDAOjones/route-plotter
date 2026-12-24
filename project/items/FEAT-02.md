@@ -41,8 +41,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1, on top of FEAT-08's stage 1. Stage 4 waits for CORE-07's
-stage 5, which rewrites `src/editor/canvas/dom.ts`.
+Next step: close stage 1, whose module is built, not on main: once
+FEAT-08's stage 1 is on main, its recorded scenes, its catalogue line and the
+gate. Stage 4 waits for CORE-07's stage 5, which rewrites
+`src/editor/canvas/dom.ts`.
 
 Open question: None.
 
