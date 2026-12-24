@@ -40,6 +40,11 @@ export interface Frame {
   readonly images: ReadonlyMap<string, CanvasImageSource>;
   /** Canvas pixels to a CSS pixel, set by the editor's preview alone (FINDING-272, Joe: "1, pass pixel ratio"); never in an export or the player. */
   readonly pixelRatio?: number;
+  /**
+   * How large a stop's marker is drawn, a factor of its own size, by point id, where an added feature says (FEAT-08): it
+   * replaces the marker's own scale (v3/src/services/RenderingService.js:2367). None where no feature gives any.
+   */
+  readonly markerScales?: ReadonlyMap<string, number>;
 }
 
 /** One module's drawing in one layer, from its evaluation. Declared as a method, so a list may hold any module's. */
