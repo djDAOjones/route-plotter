@@ -76,6 +76,10 @@ Not proved: the mark in a published page, which stage 2 shows. No shared
 abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
 house-conventions, a focused test for each new utility and minimal change;
 app-opinion, the core and adapters free of React.
+The owner's answers, by card in the chat "Questions walkthrough" on 24 Dec 2026,
+by 21:52 GMT, as that chat wrote them down: to CORE-11.A1, "Accept
+(Recommended)" (not chosen: "Don't mark the build"); to A2, one of six on a
+card, "Accept them all (Recommended)" (not chosen: "Step through them").
 **Assumption:** CORE-11.A1 — the commit is a second line in
 `vite.config.mjs`, where the criterion names one for the tests; and its cost
 is taken: from stage 2 each merge of v4's tests or tools publishes a new
@@ -85,6 +89,7 @@ merge publishes nothing.
 commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
 MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
 **Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
+**Reviewed:** CORE-11.A1, CORE-11.A2
 **Deferred:** none
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
