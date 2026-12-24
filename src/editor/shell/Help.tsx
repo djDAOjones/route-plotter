@@ -1,9 +1,10 @@
 // CORE-05, stage 5: Help, the page's first dialog. It lists the keyboard shortcuts from the key table (`helpRows`),
 // one table for each of the table's groups, a row for each action with its words and its keys; then the switch that
-// turns single-key shortcuts on and off (D183), with the sentence that says what it stops and what keeps working. No
-// other text but its heading. A punctuation key in the tables is read out by its name (comma, full stop, less than,
-// greater than, question mark), what is seen unchanged. Opened by its button or `?`, through the kit's one dialog.
-import { useSyncExternalStore, type RefObject } from 'react';
+// turns single-key shortcuts on and off (D183), with the sentence that says what it stops and what keeps working; then
+// the sections App hands it, About and Privacy (CORE-11, src/editor/help). A punctuation key in the tables is read out
+// by its name (comma, full stop, less than, greater than, question mark), what is seen unchanged.
+// Opened by its button or `?`, through the kit's one dialog.
+import { useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { Dialog } from '../kit/Dialog';
 import { Switch } from '../kit/Switch';
 import type { Held } from './held';
@@ -17,6 +18,8 @@ export interface HelpProps {
   readonly mac: boolean;
   /** Whether single-key shortcuts are on: held for the visit, read by the listener at each key. */
   readonly singleKeys: Held<boolean>;
+  /** The sections of text after the switch. */
+  readonly children?: ReactNode;
 }
 
 /** How the sentence under the switch names a key of one character that a reader could miss. */
@@ -44,7 +47,7 @@ export function switchHelp(mac: boolean): string {
 }
 
 /** Help: the shortcuts, grouped as the key table groups them, and the switch for single-key shortcuts. */
-export function Help({ opener, open, onClose, mac, singleKeys }: HelpProps) {
+export function Help({ opener, open, onClose, mac, singleKeys, children }: HelpProps) {
   const on = useSyncExternalStore(singleKeys.subscribe, singleKeys.read, singleKeys.read);
   const rows = helpRows(mac);
   const groups = [...new Set(rows.map(({ group }) => group))];
@@ -78,6 +81,7 @@ export function Help({ opener, open, onClose, mac, singleKeys }: HelpProps) {
         </table>
       ))}
       <Switch id="single-keys" labelText="Single-key shortcuts" help={switchHelp(mac)} on={on} onChange={singleKeys.set} />
+      {children}
     </Dialog>
   );
 }
