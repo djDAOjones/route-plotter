@@ -53,7 +53,8 @@ describe('the diagnostics report', () => {
   it('never reads a fact that is not listed: no project, picture, storage, console or address', () => {
     const read = vi.fn(() => 'SENTINEL');
     const handed = { ...FACTS };
-    for (const name of ['project', 'scene', 'labels', 'picture', 'fileName', 'localStorage', 'console', 'url', 'stack']) {
+    const unlisted = ['project', 'scene', 'labels', 'picture', 'fileName', 'localStorage', 'console', 'url', 'stack'];
+    for (const name of unlisted) {
       Object.defineProperty(handed, name, { enumerable: true, get: read });
     }
     expect(reportText(reportOf(handed, NOW))).toBe(reportText(reportOf(FACTS, NOW)));
@@ -71,6 +72,11 @@ describe('the diagnostics report', () => {
     ['a Windows share', 'TestAgent \\\\server\\SENTINEL'],
     ['a file’s name', 'TestAgent SENTINEL.zip'],
     ['a file’s name in brackets', 'TestAgent/1.0 (SENTINEL.png; x64)'],
+    ['a folder in square brackets', 'TestAgent/1.0 [/Users/private/SENTINEL]'],
+    ['a folder after a colon', 'TestAgent file:/Users/private/SENTINEL'],
+    ['a folder of no usual root', 'TestAgent /mnt/c/SENTINEL'],
+    ['a web address with no scheme', 'TestAgent www.private.invalid/plan?name=SENTINEL'],
+    ['a file’s name in square brackets', 'TestAgent/1.0 [SENTINEL.png]'],
   ])('leaves out the whole of a browser’s text that holds %s', (_, text) => {
     expect(environmentOf({ userAgent: text }).userAgent).toBe('[redacted]');
     expect(environmentOf({ platform: text }).platform).toBe('[redacted]');
@@ -81,6 +87,9 @@ describe('the diagnostics report', () => {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0',
     'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
     'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+    'Mozilla/5.0 (Linux; Android 14; SM-G991B Build/AP2A.240805.005.A1; wv) AppleWebKit/537.36 (KHTML, like Gecko)',
   ])('keeps an ordinary browser’s own text: %s', (text) => {
     expect(environmentOf({ userAgent: text }).userAgent).toBe(text);
   });
@@ -99,7 +108,10 @@ describe('the diagnostics report', () => {
       builtFrom: 'unavailable',
       generatedAt: '1970-01-01T00:00:00.000Z',
       environment: {
-        userAgent: 'unavailable', platform: 'unavailable', viewport: { width: null, height: null }, devicePixelRatio: null,
+        userAgent: 'unavailable',
+        platform: 'unavailable',
+        viewport: { width: null, height: null },
+        devicePixelRatio: null,
       },
       capabilities: { webCodecs: false, indexedDb: false, webLocks: false },
     });
@@ -108,7 +120,7 @@ describe('the diagnostics report', () => {
   });
 
   it('takes a version or a commit only in its own form', () => {
-    const versions = ['', ' ', 'my project', 'https://private.invalid', '4'.repeat(65)];
+    const versions = ['', ' ', 'my project', 'https://private.invalid', 'holiday-map.png', 'main', `${'4'.repeat(61)}.0.0`];
     expect(versions.map((appVersion) => reportOf({ ...FACTS, appVersion }, NOW).appVersion))
       .toEqual(versions.map(() => 'unavailable'));
     const commits = ['', 'd349671', COMMIT.toUpperCase(), `${COMMIT}0`, 'main'];

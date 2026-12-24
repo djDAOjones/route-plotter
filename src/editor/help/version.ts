@@ -1,8 +1,8 @@
-// CORE-11 stage 1: which version of Route Plotter is open (wish PUB-01.2). The publishing step numbers a build only once
-// it is made (scripts/publish.mjs), so a page cannot hold its own number; it holds the commit it was built from, which
-// vite.config.mjs builds in, and the site's version.json names the commit of the version published now. The two are
-// compared, since the browser or the server can hand out an older page beside a newer version.json: a number is given
-// only when both name one commit, and otherwise the commit is, which is always the open page's own.
+// CORE-11 stage 1: which version of Route Plotter is open (wish PUB-01.2). The publishing step numbers a build only
+// once it is made (scripts/publish.mjs), so a page cannot hold its own number; it holds the commit it was built from,
+// which vite.config.mjs builds in, and the site's version.json names the commit of the version published now. The two
+// are compared, since the browser or the server can hand out an older page beside a newer version.json: a number is
+// given only when both name one commit, and otherwise the commit is, which is always the open page's own.
 
 /** What is known of the open page: its published version, or only its commit, or, where git was not there, neither. */
 export interface PageVersion {
@@ -16,7 +16,8 @@ export interface PageVersion {
 declare const BUILT_FROM: string | undefined;
 
 const COMMIT = /^[0-9a-f]{40}$/;
-const VERSION = /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/i;
+/** The forms the publishing step gives a version (scripts/publish.mjs), as the report takes them. */
+const VERSION = /^\d+\.\d+\.\d+(?:-preview\.\d+)?$/;
 
 /** The commit this page was built from: empty when git could not say as it was built. */
 export const builtFrom = (): string => (typeof BUILT_FROM === 'string' ? BUILT_FROM : '');

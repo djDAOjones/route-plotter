@@ -15,6 +15,7 @@
 //   plants a React and a Carbon import to show the check fails on them.
 import { defineConfig } from 'vite';
 import { execFileSync } from 'node:child_process';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 
@@ -107,12 +108,15 @@ export function playerConfig({ entry = 'src/exported/player.ts', outDir = 'dist/
  * CORE-11 stage 1 (wish PUB-01.2): the commit the editor is built from, which the page compares with the site's
  * version.json to say which version is open (src/editor/help/version.ts). Empty when git cannot say. A build made with
  * changes of its own names the commit they stand on; none is published, since the publishing step refuses a checkout
- * that is not clean (scripts/publish.mjs, requireMain).
+ * that is not clean (scripts/publish.mjs, requireMain). Only this folder's own repository is asked: not one round it,
+ * which a copy with no history can stand in, nor one a hook's GIT_DIR names.
  */
 function builtFrom() {
+  const own = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
+  const env = { ...Object.fromEntries(own), GIT_CEILING_DIRECTORIES: dirname(import.meta.dirname) };
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: import.meta.dirname, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
   } catch {
     return '';

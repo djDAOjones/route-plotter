@@ -1,13 +1,16 @@
-// CORE-11 stage 1: the diagnostics report, ported from v3's DiagnosticsService (v3/src/services/DiagnosticsService.js):
-// the technical facts an author may choose to send with a bug report. It reads nothing itself, no page, storage, project
-// or network: the caller hands in each fact, so Node proves what the report can and cannot hold.
+// CORE-11 stage 1: the diagnostics report, ported from v3's DiagnosticsService
+// (v3/src/services/DiagnosticsService.js): the technical facts an author may choose to send with a bug report. It reads
+// nothing itself, no page, storage, project or network: the caller hands in each fact, so Node proves what the report
+// can and cannot hold.
 //
 // Its claim:
 // 1. Only the fields listed in `TechnicalFacts` are read. Anything else handed in is never looked at, let alone kept.
 // 2. No value is made into text to fit a field: a value of another kind reads as `unavailable`, null or false.
 // 3. The browser's two free texts, its user agent and its platform, are left out whole (`[redacted]`) when they hold a
-//    web address, a place on a disk or a file's name, since a changed browser can put one there.
-// 4. There is one text. What the author is shown, copies and downloads is that text, byte for byte.
+//    web address, a place on a disk or a file's name, since a changed browser can put one there. Its limit: a name
+//    straight after a "/" ("photos/map.png") is kept, since a browser's own "Build/AP2A.240805.005.A1" is written so.
+// 4. There is one text for each report. What the author is shown, copies and downloads is to be that text: the caller
+//    makes it once and keeps it (v3 gave the three from one frozen bundle; here the types alone say read-only).
 //
 // Where it differs from v3's: the version of its shape is 2; it names the commit the page was built from, since a page
 // can be open whose version is not known (src/editor/help/version.ts); and in place of v3's MediaRecorder and
@@ -57,21 +60,24 @@ const LONGEST_VERSION = 64;
 const LONGEST_USER_AGENT = 512;
 const LONGEST_PLATFORM = 128;
 
-// v3's three, each begun and ended by the marks a user agent puts round a value too ("(", ";" and their like), where v3
-// asked for a space: "(/Users/ann/map.png)" passed v3's.
+// v3's three, each begun and ended by the marks a text can put round a value too ("(", "[", ":", ";" and their like),
+// where v3 asked for a space: "(/Users/ann/map.png)" passed v3's. Any folder counts, where v3 knew six.
 const PRIVATE = [
   // A web address, or any other address with a scheme.
   /\b[a-z][a-z0-9+.-]*:\/\/\S+/i,
   // A place on a disk: a home folder, a drive or a share.
-  /(?:^|[\s("'=;,])(?:~?\/(?:Users|home|private|tmp|var|Volumes)\/|~\/|[a-z]:[\\/]|\\\\)\S+/i,
-  // A file's name.
-  /(?:^|[\s("'=;,])[^/\\\s]+\.[a-z][a-z0-9]{0,9}(?=$|[\s)"';,])/i,
+  /(?:^|[\s("'=;,[<{:])(?:~?\/|[a-z]:[\\/]|\\\\)\S+/i,
+  // A file's name, or a web address with no scheme.
+  /(?:^|[\s("'=;,[<{:])[^/\\\s]+\.[a-z][a-z0-9]{0,9}(?=$|[\s)"';,\]>}:?#/])/i,
 ];
+
+/** The forms the publishing step gives a version (scripts/publish.mjs): `4.0.0-preview.67`, and `4.0.0` in time. */
+const VERSION = /^\d+\.\d+\.\d+(?:-preview\.\d+)?$/;
 
 function versionText(value: unknown): string {
   if (typeof value !== 'string') return UNAVAILABLE;
   const text = value.trim();
-  return text.length <= LONGEST_VERSION && /^[0-9a-z][0-9a-z.+_-]*$/i.test(text) ? text : UNAVAILABLE;
+  return text.length <= LONGEST_VERSION && VERSION.test(text) ? text : UNAVAILABLE;
 }
 
 const commitText = (value: unknown): string =>
@@ -111,5 +117,5 @@ export function reportOf(facts: TechnicalFacts, now: Date): Report {
   };
 }
 
-/** The report's one text, for the preview, the copy and the download alike (point 4). */
+/** The report's one text, made once by the caller for the preview, the copy and the download alike (point 4). */
 export const reportText = (report: Report): string => `${JSON.stringify(report, null, 2)}\n`;
