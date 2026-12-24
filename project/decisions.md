@@ -25,6 +25,113 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-04 — Stage 2: the walk, and a 5,000-dot crowd's first
+**Decision:** Each dot's place is worked out from the moment alone, fork by fork
+on the lines as drawn, with each dot's last leg kept only for speed; because a
+frame must be a pure function of (timelineMs, projectState, seed), and v3's
+first walk of a large crowd held the page for over a second (CROWD-05.2).
+**Rationale:** Two more pure modules in `src/features/crowd/model/`: `course.ts`
+lays the legs on the lead's own line samples, and `walk.ts` makes a crowd
+(`crowdOf`) and writes its dots' places into lists used again for each frame
+(`roomFor`, `placeDots`). The centre, drawing, settings and catalogue line are
+stage 3's.
+CROWD-05.2, measured in Node on the owner's Mac, 5,000 dots, first walk alone:
+- round a four-line loop with a way out of weight 0.01: about 10 ms, 30 cold,
+  where v3 takes 1,390 to 1,520; a frame that follows another takes 1 to 7 ms;
+- the slowest cases, where dots hardly find a way out: 120 ms with weights of
+  100 and 0.01 there, 200 on a ring that 100 or 1,000 lines join, 250 on a grid
+  of 400 points joined both ways, and 600 on one of 1,600 (other work was
+  running). These miss A8's 100 ms.
+A dot steps from fork to fork, the lines that join between measured once for the
+whole crowd, and passes 2,048 forks at most; two tests hold that by counting,
+which no slow machine upsets. Walked join by join, that ring took 4 s and 38 s.
+What is kept (`journeysMs`, `lastOn`) is what working it out afresh gives, to
+the bit: a test asks made networks for moments in any order and compares each
+with a crowd just made.
+What v3 did and this does not, each held by a test:
+- DEF-95 (A24): a repeating dot's laps are the same, sway included, and so is
+  each round of a ring. v3's sway ran on, and its test (`swarmEngine` :641) left
+  that open; ours holds it.
+- TST-16.1: a crowd that repeats or respawns, or of which no dot can end, has no
+  last end (`lastEndMs` is Infinity), so stage 3 gives the scene the core's
+  allowance. Where some dots end and others never do, the last end is that of
+  those that do, as in v3 (`crowdFinishMs`).
+- A ring with no way off is walked for ever; v3 stopped its dots after 2,048
+  points. A long route is not cut short either, unless by 2,048 forks.
+- Speed and sway are measured on the picture as it looks, not on a square.
+Kept from v3: a dot's pace and sway draws, journey ends, the round of 64 paces.
+Four dots' places at three moments, the last 5,000 s in, are pinned from v3's
+own engine.
+Where v3's crowd tests went (the plan's §15, rule 1), under `v3/tests/`:
+- Ported in stages 1 and 2: `swarmEngine`, but for the lines below;
+  `busynessEnvelope` :23-43; `crowdArrival` :27-63, :172-262 and :436-531;
+  `entryWeightEngine` :43-106 and :156; `graphRouting`; `routeAnchors` :239-258,
+  :274-291, :328 (at `release.test.ts` alone), :340 and :349; `crowdRelease`
+  :154, :162 and :235; `crowdArrival` :328.
+- Turned round: `crowdArrival` :64, no speed took no time, and now the dot
+  stands; :339 and :354 (DEF-12), and :369 by CORE-02 (`timeline.test.ts`);
+  `dotsDomain` :204 (DEF-79); `networkEdit` :997 (DEF-77.3);
+  `entryWeightEngine` :107, starts nobody marked, which now take weights as the
+  plan's §3 shares them; `swarmEngine` :206 and `routeAnchors` :298, a window
+  cut or held at the scene's end (DEF-90).
+- Stage 3's: `busynessEnvelope` :12, :46 and :62, and `routeAnchors` :229, the
+  checks of a saved curve and of a saved start set by the lead;
+  `swarmEngine` :115 and :167, dots' looks and a saved copy's frames; the rest
+  of `dotsDomain`, dots as drawn.
+- FEAT-05's: the rest of `crowdRelease`, but for its caches: whether a crowd may
+  be released at all.
+- Left in v3: `crowdArrival` :70-166 and :395, waits, by the stock-take's word
+  on CROWD-06.1; crowds of several emitters (A30); tests of caches
+  (`swarmEngine` :437, `crowdRelease` :303, `entryWeightEngine` :124, :144 and
+  :178); and in `routeAnchors` :48-220 and :317 (points are the route's own), :259 (a
+  reason told, where v4 falls back) and :292 (shares of a scene of no length).
+For stage 3: the core's `aspect` is height over width; FEAT-08's draft says
+width to height, so the two must be matched where they meet.
+Proved in Node: 104 tests in the folder; one holds the walk to a plain one,
+point by point, over 250 made networks (20,000 once, by hand). 50 planted
+faults: 35 turned a test red at once; tests were added for nine; six change
+nothing a frame shows. Unproved: drawing, and speed inside the page.
+A second Opus read both stages before this close, twice: seven findings, then
+two in their mends, all mended here.
+Stage 1's entry gives four held lines the wrong meaning; its code and tests have
+them right. The right ones:
+- DEF-12: a release set by the lead is the lead's own moment, on one clock; v3
+  read the route's time as the engine's. It has nothing to do with canvas size.
+- DEF-78: a comet trail, or a longer route, moves no release.
+- DEF-90: the length set is the length used, as no end of the scene cuts it
+  short. What the author is shown of it, the finding's own subject, is stage 4's.
+- TST-09.4 (A25): a crowd may set off before the lead does, by its own time.
+Only those lines of it are superseded: the rest of that entry stands, with its
+five assumptions. So the two stages land together, and not stage 1 alone.
+The abstraction plan's §16.1, for both modules: (1), (2) one concept each, the
+legs as drawn and the walk. (3) Types and doc comments. (4) Stage 3 need know
+three functions. (5) The core and the crowd's own model alone. (6) Tested alone.
+(7) One consumer to come, stage 3: they stand on cohesion. (8) Nothing is kept
+twice. (9) Yes. (10) No flags; a journey's end is the author's choice. (11)
+Named for a crowd's own things.
+Standards applied, each digest by its rule: house conventions, Code style (no
+object made for a dot in a frame), Naming, Minimal change, Documentation and
+Testing; JSDoc, rules 1 and 2; the app opinion, Line 3. WCAG, Carbon and
+Nielsen: none applies, as nothing is shown.
+**Assumption:** FEAT-04.A6 — a respawning dot takes its ways again, as well as
+its paces, after 64 journeys; v3 repeated the paces alone, and stopped the dot
+after 2,048 points — undo: `alike` in `walk.ts`
+**Assumption:** FEAT-04.A7 — a dot that passes 2,048 forks without an end stops
+there, or, repeating, walks those again as its lap, as v3's did after 2,048
+points — undo: `FORKS_MOST` in `walk.ts`
+**Assumption:** FEAT-04.A8 — "does not block editing" is read as at most 100 ms
+for a 5,000-dot crowd's first walk on the owner's Mac where dots find their way
+out, and at most about 600 where they hardly do; stage 3 is to see that a drag
+does not pay it at each step — undo: a lower `FORKS_MOST`, or another bound
+**Assumption:** FEAT-04.A9 — a release is a start and a length, which departs
+from the plan's §4, "a start and an end": an end at a set time could fall before
+a start set by the lead — undo: `lastsMs` in `release.ts` becomes an end
+**Assumption:** FEAT-04.A10 — on a ring a dot sways a whole number of times each
+round, the nearest to its own rate, so rounds are alike and meet with no jump —
+undo: `swayAt` in `walk.ts`
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
 **Decision:** The parts of v3's crowd engine that no clock moves now stand in
 `src/features/crowd/model/`: shares, routes through forks, release and the seed;
@@ -3182,38 +3289,4 @@ tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
 `AT_ONCE` in `tests/a11y/playwright.config.ts`.
 **Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
 once on the Mac
-**Deferred:** none
-
-## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
-**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
-stops and bends, nothing on the page) is built now on a local branch and lands
-once CORE-12 closes, because the owner chose "Start both (Recommended)" for
-CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
-`src/editor/outline/` with no file of another lane.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 needs `travelOrder` from CORE-12's stage 6
-(`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The
-stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the
-code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1,
-the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's
-id and its own, never its kind, label or place, so a stop made a bend, a rename
-or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
-hands focus to the nearest row shown above it, and a key the project no longer
-holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
-route is chosen, as in the route list.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
-stable name; it changes for one reason, what may be in an id; its contract is
-its doc comment's two lines; a caller joins and escapes nothing; it is used by
-every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
-(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
-stands among them; one reason, what the outline lists; a caller hands in the
-project, the selection and the open keys and reads no model. Their one consumer
-is stage 4's page: they stand on cohesion, kept apart from the page so Node
-proves them, as the header says. Both are tested without the page, are smaller
-than what they hide, take no flag and are named for the outline; the names and
-the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
-shared and not copied.
-**Supersedes:** none
 **Deferred:** none

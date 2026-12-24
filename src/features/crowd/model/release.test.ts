@@ -1,7 +1,8 @@
 // FEAT-04 stage 1: when dots set off. v3's numbers (v3/tests/crowdArrival.test.js:27–56, swarmEngine.test.js:191–258,
 // routeAnchors.test.js), in milliseconds, and its pins of DEF-12 and DEF-79 the other way round: v3's tests held a
 // release set by the lead at 500 ms early under an intro and 1,250 ms late under a comet trail
-// (crowdArrival.test.js:339, :354), and moved by an export's size (dotsDomain.test.js:204).
+// (crowdArrival.test.js:339, :354), and moved by an export's size (dotsDomain.test.js:204). v3 also cut a window short
+// at the scene's end (swarmEngine.test.js:206, routeAnchors.test.js:298), which nothing here does (DEF-90).
 import { describe, expect, it } from 'vitest';
 import { aspectOf } from '../../../core/geometry/units';
 import type { Route } from '../../../core/model/scene';

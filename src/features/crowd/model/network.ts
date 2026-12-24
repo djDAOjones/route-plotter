@@ -24,6 +24,8 @@ interface Way {
   readonly lineId: string;
   readonly from: string;
   readonly to: string;
+  /** Whether it goes from the line's saved start to its saved end. */
+  readonly saved: boolean;
   /** The same line the other way, by its number in `Network.ways`, or -1 for a one-way line. */
   readonly back: number;
 }
@@ -114,7 +116,7 @@ function reachingEnd(ways: readonly Way[], on: ReadonlyMap<string, WaysOn>, ends
 /** A route as a network a crowd can walk. A route with no lines has no starts, so lets no dot out. */
 export function networkOf(shape: Shape, weights: Weights): Network {
   const steps = waysOut(shape.lines);
-  const ways: { lineId: string; from: string; to: string; back: number }[] = [];
+  const ways: { lineId: string; from: string; to: string; saved: boolean; back: number }[] = [];
   const first = new Map<string, number>();
   const on = new Map<string, WaysOn>();
   for (const [from, out] of steps) {
@@ -123,7 +125,7 @@ export function networkOf(shape: Shape, weights: Weights): Network {
       const back = first.get(step.lineId) ?? -1;
       if (back >= 0) item(ways, back).back = number;
       else first.set(step.lineId, number);
-      ways.push({ lineId: step.lineId, from, to: step.to, back });
+      ways.push({ lineId: step.lineId, from, to: step.to, saved: step.forward, back });
       return number;
     });
     const own = out.map((step) => weightIn(weights.lines, step.lineId));

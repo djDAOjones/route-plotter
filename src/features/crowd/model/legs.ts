@@ -30,7 +30,13 @@ export interface Legs {
   readonly legs: readonly Leg[];
   /** For each way, the leg that begins with it, or -1 where none does. */
   readonly beginning: Int32Array;
+  /** For each leg, the one that follows it, or `ENDS` or `FORKS`: `Leg.next` in short, for the walk's inner loop. */
+  readonly follows: Int32Array;
 }
+
+/** What follows a leg where that is no one leg: nothing, as the journey ends there, or a choice. */
+export const ENDS = -1;
+export const FORKS = -2;
 
 /** What a dot may do on reaching a way's far point: nothing at an end, one way on, or a fork. */
 type Onward = { readonly fork: WaysOn; readonly without: number } | { readonly way: number } | null;
@@ -81,7 +87,8 @@ export function legsOf(network: Network): Legs {
     const next = then !== null && 'way' in then ? { leg: item(beginning, then.way) } : then;
     return { ways: run, to: item(ways, last).to, next, reachesEnd: item(reachesEnd, head) };
   });
-  return { network, legs, beginning };
+  const follows = Int32Array.from(legs, ({ next }) => (next === null ? ENDS : 'leg' in next ? next.leg : FORKS));
+  return { network, legs, beginning, follows };
 }
 
 /**
@@ -112,5 +119,6 @@ export function legAfter(map: Legs, leg: Leg, seed: number, dot: number, journey
   if ('leg' in next) return next.leg;
   const { ways, choice } = next.fork;
   const at = choose(choice, draw(seed, dot, journey * JOURNEY_CHANNELS + fork), next.without);
-  return item(map.beginning, item(ways, at));
+  // Read here and not by `item`: this is the walk's inner loop, and `item`, which reads every kind of list, is slow.
+  return map.beginning[ways[at] ?? -1] ?? -1;
 }

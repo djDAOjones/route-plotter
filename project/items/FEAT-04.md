@@ -32,7 +32,7 @@ The owner asked for routes and crowds to become "one thing with options" because
 
 - [x] Stage 1: the engine's still parts: shares, routes through forks, release,
   the seed
-- [ ] Stage 2: the walk: each dot's place at a moment, journey ends, laps; a
+- [x] Stage 2: the walk: each dot's place at a moment, journey ends, laps; a
   5,000-dot crowd's first walk
 - [ ] Stage 3: the module: end, centre, dots drawn, its catalogue line
 - [ ] Stage 4, on FEAT-08's stage 3: the route's section, with the busyness
@@ -45,9 +45,8 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 2, the walk: each dot's place at a moment, journey ends, laps
-and a 5,000-dot crowd's first walk. It needs nothing that is not on main; stage
-3 stands on FEAT-08's stage 1.
+Next step: stage 3, the module: its settings, end, centre, dots drawn and
+catalogue line. It stands on FEAT-08's stage 1.
 
 Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but future feature may include expressions that make it varied", keeps every lap the same at v4.0 (A24), as PLAN-6 of 2026-11-19 reads it; laps that vary are a wish-list line for later.
 
@@ -74,3 +73,10 @@ Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but
   the release, and `legs.ts` 65,536 from 0 for each journey. For stage 3: the
   settings that `Weights` and `Release` are read from are not declared yet, nor
   is a saved busyness curve checked, as v3's `busynessEnvelope.js` did.
+- 2026-12-24 — Stage 2 built (its decision). The owner's instructions in force
+  are those of the stage 1 note above. For stage 3: make a crowd once for each
+  edit (`crowdOf`), not for each frame nor each step of a drag (A8), and one
+  `roomFor` each; `lastEndMs` is the part's end where finite, though dots that
+  never end may walk on past it, else use `cycleAllowanceMs`; a "how long to
+  repeat" of its own (CORE-02.1) is recommended against, since the allowance and
+  the scene's fixed length bound it already, and is weighed there.

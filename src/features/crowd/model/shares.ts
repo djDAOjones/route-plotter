@@ -58,12 +58,28 @@ export function choiceOf(weights: readonly number[]): Choice {
   return { count, sums: { before, after } };
 }
 
-/** The first index from `low` to `high` for which `past` holds, or `high`. */
-function firstPast(low: number, high: number, past: (index: number) => boolean): number {
-  let [from, to] = [low, high];
+/** A sum, by an index in range. Not `item`, which reads every kind of list and so is slow in the walk's inner loop. */
+const sumAt = (sums: Float64Array, index: number) => sums[index] ?? 0;
+
+/** The first index from `low` to `high` whose sum in `before` passes `target`, or `high`. */
+function reachedBefore(before: Float64Array, target: number, low: number, high: number): number {
+  let from = low;
+  let to = high;
   while (from < to) {
     const middle = (from + to) >> 1;
-    if (past(middle)) to = middle;
+    if (target < sumAt(before, middle + 1)) to = middle;
+    else from = middle + 1;
+  }
+  return from;
+}
+
+/** The first index from `low` to `high` that leaves less than `rest` in `after`, or `high`. */
+function reachedAfter(after: Float64Array, rest: number, low: number, high: number): number {
+  let from = low;
+  let to = high;
+  while (from < to) {
+    const middle = (from + to) >> 1;
+    if (rest > sumAt(after, middle + 1)) to = middle;
     else from = middle + 1;
   }
   return from;
@@ -71,7 +87,8 @@ function firstPast(low: number, high: number, past: (index: number) => boolean):
 
 /**
  * The option a draw `r` (0 up to 1) falls on, never `without`; -1 when nothing is left to choose. Equal weights are cut
- * into equal parts by multiplying, not by summing, so a draw on a boundary falls where v3's did.
+ * into equal parts by multiplying, not by summing, so a draw on a boundary falls where v3's did. It makes no object, as
+ * a crowd's first walk may ask it ten million times.
  */
 export function choose(choice: Choice, r: number, without = -1): number {
   const { count, sums } = choice;
@@ -83,11 +100,11 @@ export function choose(choice: Choice, r: number, without = -1): number {
   }
   const { before, after } = sums;
   const split = without < 0 ? count : without;
-  const [ahead, behind] = [item(before, split), without < 0 ? 0 : item(after, split + 1)];
+  const ahead = sumAt(before, split);
+  const behind = without < 0 ? 0 : sumAt(after, split + 1);
   const target = r * (ahead + behind);
   if (split > 0 && (target < ahead || split === count - 1 || split === count)) {
-    return firstPast(0, split - 1, (i) => target < item(before, i + 1));
+    return reachedBefore(before, target, 0, split - 1);
   }
-  const rest = behind - (target - ahead);
-  return firstPast(split + 1, count - 1, (i) => rest > item(after, i + 1));
+  return reachedAfter(after, behind - (target - ahead), split + 1, count - 1);
 }

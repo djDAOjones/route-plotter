@@ -27,8 +27,8 @@ describe('releasedAt', () => {
 
   it('finds the span a share falls in, among several', () => {
     // Areas 0.2, 0.05, 0.05 and 0.1: a share of 0.5625 ends half way through the second, 0.6875 through the third.
-    const steps = [handle(0, 0.8, 'step'), handle(0.25, 0.2, 'step'), handle(0.5, 0.2, 'step'), handle(0.75, 0.4, 'step')];
-    const handles = [...steps, handle(1, 0)];
+    const values = [0.8, 0.2, 0.2, 0.4, 0];
+    const handles = values.map((value, i) => handle(i / 4, value, 'step'));
     expect(at(handles, 0.25)).toBeCloseTo(0.125, 12);
     expect(at(handles, 0.5625)).toBeCloseTo(0.375, 12);
     expect(at(handles, 0.6875)).toBeCloseTo(0.625, 12);
