@@ -154,6 +154,36 @@ describe('a point added after another, no place asked for (CORE-07 stage 5)', ()
     expect(routeIn(store).lines).toHaveLength(5);
   });
 
+  it('added thirty times in a row from the middle, each stands on the picture with a place of its own', () => {
+    const { store, route, a, b, c } = chain();
+    store.dispatch(deletePoints(route, [a, b, c]));
+    for (let n = 0; n < 30; n += 1) {
+      const at = store.getState().selection.points.at(-1) ?? null;
+      expect(store.dispatch(addPointAfter(route, at)).ok).toBe(true);
+    }
+    const { points } = routeIn(store);
+    expect(points).toHaveLength(30);
+    const apart = points.flatMap((one, n) =>
+      points.slice(n + 1).map((other) => Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y))),
+    );
+    expect(Math.min(...apart)).toBeGreaterThan(0.02);
+    expect(points.every(({ x, y }) => x >= 0 && x <= 1 && y >= 0 && y <= 1)).toBe(true);
+  });
+
+  it('after a point far off the picture each still has a place of its own, where a project can store it', () => {
+    for (const far of [3, LIMITS.coordinateMax, LIMITS.coordinateMin]) {
+      const { store, route, c } = chain();
+      expect(store.dispatch(movePoints(route, [c], far - 0.9, far - 0.1)).ok).toBe(true);
+      let at: string | null = c;
+      for (let n = 0; n < 5; n += 1) {
+        expect(store.dispatch(addPointAfter(route, at)).ok).toBe(true);
+        at = store.getState().selection.points[0] ?? null;
+      }
+      const places = routeIn(store).points.map(({ x, y }) => `${x.toFixed(3)} ${y.toFixed(3)}`);
+      expect(new Set(places).size).toBe(8);
+    }
+  });
+
   it('on a two-way line the lead walks against its drawing still goes on ahead of the lead', () => {
     const { store, route, ab, bc, a, c } = chain();
     for (const line of [ab, bc]) store.dispatch(setDirection(route, line, 'both ways'));

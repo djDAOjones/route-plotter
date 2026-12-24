@@ -27,6 +27,18 @@ export interface EditNow {
 
 const inWords = (n: number) => n.toLocaleString('en-GB');
 
+/** Each route's travel order, kept while the store keeps the route object, as outlineRows.ts keeps its rows: a choice
+ *  made on 10,000 points walks no route again. */
+const orders = new WeakMap<Route, readonly string[]>();
+
+function orderOf(route: Route): readonly string[] {
+  const known = orders.get(route);
+  if (known !== undefined) return known;
+  const order = travelOrder(route);
+  orders.set(route, order);
+  return order;
+}
+
 /** What is chosen in `project`, for the buttons and their line. */
 export function editNow(project: Project, selection: Selection): EditNow {
   const { routes } = project.scene;
@@ -42,7 +54,7 @@ export function editNow(project: Project, selection: Selection): EditNow {
     return { words, route, points: [], after: null, canAddRoute, canAddPoint: false, deleteWords: 'Delete point' };
   }
   const { points } = selection;
-  const order = travelOrder(route);
+  const order = orderOf(route);
   const after = points.at(-1) ?? order.at(-1) ?? null;
   const canAddPoint = routes.reduce((n, each) => n + each.points.length, 0) < LIMITS.points;
   // Named without a stop's label, which may be long: the row above shows it.
@@ -74,7 +86,7 @@ export function editNow(project: Project, selection: Selection): EditNow {
 /** The key of the row that takes focus once points `gone` of `route` are deleted: the next left after them in the
  *  outline's order, else the one before, else the route's (v3's outline went the same way). */
 export function rowAfterPoints(route: Route, gone: readonly string[]): string {
-  const order = travelOrder(route);
+  const order = orderOf(route);
   const lost = new Set(gone);
   const last = order.reduce((at, id, index) => (lost.has(id) ? index : at), -1);
   const next = order[last + 1] ?? order.filter((id) => !lost.has(id)).at(-1);

@@ -101,7 +101,7 @@ function rig({ escapeDoes = true, editDoes = true, draftEnters = true } = {}) {
   const saveProject = () => {
     ran.push('saveProject');
   };
-  // The page's Escape (keydown.ts): true when it cancelled a drag or cleared the selection.
+  // The page's Escape (keydown.ts): true when it cancelled a drag or let go of the points.
   const escape = () => {
     ran.push('escape');
     return escapeDoes;

@@ -29,8 +29,9 @@
 //    InteractionHandler.js:668-672): a tap on a point of any route with the platform's command key held (Cmd on a
 //    Mac, Ctrl elsewhere) and no Alt and no Shift changes the selection, never a step, never the project. That route
 //    selected, the point in the selection: taken out, the others' order kept, and with none left the route stays
-//    chosen (as Escape leaves it, CORE-07 stage 5); that route selected, the point not in it: added at the end; nothing selected, or another route:
-//    that point alone, its route chosen (CORE-07 stage 3). It says nothing aloud: it is not a step, and D268 (D263's answer) words steps and select all only.
+//    chosen (as Escape leaves it, CORE-07 stage 5); that route selected, the point not in it: added
+//    at the end; nothing selected, or another route: that point alone, its route chosen (CORE-07 stage 3). It says
+//    nothing aloud: it is not a step, and D268 (D263's answer) words steps and select all only.
 //    Every other tap with a modifier held means nothing:
 //    the command key on nothing, on a line or its "+"; any tap with Alt or Shift held (D257
 //    asks the owner whether v3's Shift+click delete comes back; Alt is G's branch); Ctrl on a Mac. A press with a

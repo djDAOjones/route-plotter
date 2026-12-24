@@ -98,8 +98,8 @@ export type OutlineAct =
 
 /** The outline's answer to `press` (its `command` either of Ctrl and Command, its `repeat` a held key's) on the row at
  *  `at` of `rows`: the tree pattern's keys, each without a modifier; Alt with Up or Down, which moves what has focus,
- *  as in the lists, and does nothing on the scene; and the three that would delete or duplicate the points chosen, which
- *  do nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on
+ *  as in the lists, and does nothing on the scene; and the three that would delete or duplicate the points chosen,
+ *  which do nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on
  *  a point not looked at. Space and Enter act once however long they are held, as the editor's own keys do: a held Enter
  *  would open and close a row over and over. */
 export function outlineKeyAct(

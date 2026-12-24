@@ -46,10 +46,8 @@ import './outlineLook.css';
 export interface OutlineProps {
   readonly store: Store;
   readonly subscribe: (listener: () => void) => () => void;
-  readonly announce?: Announce;
+  readonly announce: Announce;
 }
-
-const SILENT: Announce = () => undefined;
 
 /** Nothing open: the outline at rest, and after a project is opened (CORE-07.A17). */
 const CLOSED: ReadonlySet<string> = new Set();
@@ -96,7 +94,7 @@ export function TreeRow({ row, tab, onFocus, onClick, onKeyDown }: TreeRowProps)
 }
 
 /** The Outline region's content: the tree, and under it, once it is open, its help and the way to rows not drawn. */
-export function Outline({ store, subscribe, announce = SILENT }: OutlineProps) {
+export function Outline({ store, subscribe, announce }: OutlineProps) {
   // The project and the selection alone, as the lists read them, so a playback frame draws nothing here.
   const projectNow = () => store.getState().project;
   const selectionNow = () => store.getState().selection;

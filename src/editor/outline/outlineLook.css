@@ -47,11 +47,18 @@
   margin: 0;
 }
 .rp-outline-more { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
-/* CORE-07 stage 5: what is chosen, the buttons that act on it and a point's place, set apart from the tree's help. */
+/* CORE-07 stage 5: what is chosen, the buttons that act on it and a point's place, set apart from the tree's help by
+   more than 1.5 times its line spacing (1.4.8). */
 .rp-outline-edit {
   display: flex; flex-direction: column; gap: var(--cds-spacing-05, 1rem);
-  margin-block-start: var(--cds-spacing-05, 1rem);
+  margin-block-start: var(--cds-spacing-06, 1.5rem);
 }
+/* 2.4.12, 2.4.13: a control brought in by Tab at the window's foot keeps its ring in view, as the panels' do
+   (../panels/panelLook.css, which says why). */
+.rp-outline-edit :is(input, button) { scroll-margin-block: 0.5rem; }
+/* 1.4.6: a refused place's words at 7.8:1 on white, not the theme's 5.0:1, as the panels' and the lists' are
+   (../panels/panelLook.css gives the sum); with colours forced they take the system's. */
+.rp-outline-place .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
 .rp-outline-place { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
 .rp-outline-place > * { flex: 1 1 9rem; min-width: 0; }
 @media (forced-colors: active) {

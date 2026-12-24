@@ -25,7 +25,9 @@ function storeOf(routes = 1) {
   return store;
 }
 const draw = (store: ReturnType<typeof storeOf>) =>
-  renderToStaticMarkup(createElement(Outline, { store, subscribe: (listener) => store.subscribe(listener) }));
+  renderToStaticMarkup(
+    createElement(Outline, { store, subscribe: (listener) => store.subscribe(listener), announce: () => undefined }),
+  );
 const tagOf = (html: string, role: string) => new RegExp(`<div[^>]*role="${role}"[^>]*>`).exec(html)?.[0] ?? '';
 const nothing = () => undefined;
 
