@@ -25,6 +25,55 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-03 — Stage 1, the spotlight half: built, not in the app
+**Decision:** The spotlight at the lead is built in its own folder and proved by
+its own tests, apart from the angle of view, because that needs the lead's
+heading, which only the lead's own model works out until it is moved. The stage
+is not closed: nothing lists the feature yet, so no screen or frame shows it.
+**Rationale:** What `src/features/reveal-background` holds: a model
+(`model/reveal.ts`), its drawing into the background mask (`draw/reveal.ts`),
+and 33 tests.
+
+- Saved under `reveal-background`, the folder's name, since FEAT-08's scenes
+  test looks in `src/features/<id>/`. Two settings: `spotlightSize`, 1 to 25
+  percent of the frame's mean side, 10 by default; `spotlightSoftness`, 0 to
+  100 percent of the radius, 0 by default. v3's ranges and defaults, but that
+  v3's slider began at 1 and so could not show its own default of 0. No rule
+  joins the two, so the group declares none.
+- No choice of shape is saved yet: a choice of one is no choice. The angle of
+  view adds it with its own settings, and the fill gives an older save the
+  spotlight.
+- The half-pixel edge is kept from v3 (BUG-02): a gradient between two equal
+  circles paints nothing.
+- Drawn under the ordinary composite and never cleared, so two branches or two
+  routes uncover the union; under the frame's one transform, so it follows any
+  view. Both are proved on the mask's recorded calls, with a made-up view.
+- Its end is null: the core counts the lead's walk already.
+- Ported from v3's tests: the disc's size, the soft edge, the zero softness
+  that still paints, seek equals play. TST-03.4 is turned round: no moment
+  throws, one that is not a number included, worked out or drawn (the drawing's
+  half added on Codex's one finding). The trail, the intro and the reveal forms
+  are stage 2's.
+
+Not proved here: a frame through the composer, whose code and scenes test are
+FEAT-08's next commit; a browser; the look of it. The contract fitted as
+built; nothing is asked of it.
+
+House conventions applied: tests first, and comments that say why; JSDoc rule
+1 on every export. No new shared abstraction, so §16.1 is not asked.
+
+**Assumption:** FEAT-03.A1 — a spotlight stands at every head where the route
+branches, as the lead is drawn at every one, where v3 followed the first
+branch alone — undo: read `lead.main` in place of `lead.heads`.
+**Assumption:** FEAT-03.A2 — nothing is uncovered until the lead sets off, so a
+lead that starts late leaves the picture hidden until then — undo: drop the
+`setOff` test in `model/reveal.ts`.
+**Assumption:** FEAT-03.A3 — a hidden lead, and a stretch with no colour, still
+uncover, as the document reveal preset hides both — undo: ask the lead's
+`visible` setting and the line's colour in `evaluate`.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
