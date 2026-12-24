@@ -25,6 +25,131 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not yet built
+**Decision:** An added feature's settings live under an optional `features`
+key on the scene, a route, a point and a line, checked by a new schema kind and
+handed in by whoever reads the catalogue; added modules get their own two
+contracts and their own catalogue list, because that leaves every file, frame
+and test of today unchanged. Not yet compiled or run.
+**Rationale:** Settled from two blind drafts of the same sources at d98d6bc:
+Codex's (gpt-6-astra at max, the lane's `DRAFT-feat-08-codex.md`) and three by
+Opus helpers with a judge's paper and a checker's 19 corrections. Each point
+below was checked against the code by this session (Fable 5.2, xhigh). The
+build may still correct it; a correction is a new entry.
+
+Where the drafts differ, and what is taken:
+- No feature added. Codex: an empty `features` on every holder. Taken: no key
+  at all, and an empty one left out by the check. A required key breaks tests
+  outside the paths that build a point by hand
+  (`src/core/timing/timeline.test.ts:31`), changes every saved file, and so
+  would raise the format's version in stage 1, which is ruled out.
+- A point's settings. Codex: `{ stop?, start? }` under each id. Taken: one
+  group for each feature on a point, `pointSettings`; whether it means a stop
+  or a start is the feature's, and when its part shows is stage 3's.
+- A point or line with no key reads as the declared defaults, one shared
+  object, so a default is stated once. A feature's point and line defaults
+  must therefore mean "nothing set".
+- The picture's shape. Codex: a new `widthToHeight`. Taken: `aspect`, height
+  over width, the number every core function a module calls already takes
+  (`src/core/geometry/units.ts:11`); the comment says which way round.
+- Order. The judge: added modules before the core's on a route, so an edge
+  falls under its line. Codex: an underlay slot inside each route's lines.
+  Taken: neither. The plan's order stands (the core's modules, then added, in
+  catalogue order) and two layers are added: `lineEdges` under `lines`, and
+  `arrivalEffects` under `markers`. Every edge then lies under every line, as
+  a map's casing does, and one route's glow never covers another's marker.
+- A marker's size: an added route module may give `markerScales`, by point id,
+  from its evaluation. It replaces the marker's own scale, as v3's did
+  (`v3/src/services/RenderingService.js:2367`); the first given is kept; none
+  given changes nothing. The drawing reads it from the frame.
+- Timing. Codex puts a `timing` offer (an intro, and pauses) in stage 1. Not
+  taken yet: the intro is the lead's "Starts at" already (the plan, line 321),
+  and whether an effect may hold the lead is the owner's, asked below. It
+  would be one optional member, so adding it later changes no builder's code.
+- The version: stage 2 raises it, as PLAN-10's A4 and the brief say. Stage 1
+  writes nothing new into a file with no feature.
+
+The shape:
+- `src/core/schema`: a kind `added`, a map from feature id to a group. The
+  key may be absent; a present id must be declared, else it is reported as
+  unknown by its path; each value is checked and filled as its group, and only
+  inside ids that are present.
+- `src/core/model/added.ts`, new: `Added`, the declarations by id for route
+  and scene features (`settings`, and optional `pointSettings` and
+  `lineSettings`, each a group so it can carry rules), and `NO_ADDED`.
+  `sceneOf(added)` builds the scene's declaration; `SCENE` is
+  `sceneOf(NO_ADDED)`; `checkScene(value, imageIds, added = NO_ADDED)`. One
+  new rule: a point's or line's id needs that feature on its route, or on the
+  scene for a scene feature.
+- `src/core/feature/contract.ts`: `AddedRouteModel<S, P, L, R>` is given its
+  own `settings`; `core`, the route's core settings; `route`, the shape and
+  timeline with `features` hidden by type; `own.point(id)` and `own.line(id)`;
+  `aspect`, `seed`, `scale`; and, for a moment, `timeMs`, `lead` and
+  `lessMotion`. `end` is never told `lessMotion`. Optional: `pointSettings`,
+  `lineSettings`, `traveller`, `markerScales`. `AddedSceneModel<S, P, R>` is
+  given `settings`, `aspect`, `seed`, `scale` and `followed(ref)`, which
+  answers only for what `refersTo` names: that route's shape and timeline,
+  `point(id)` for this feature's settings there, and `endMs`, when what it
+  follows has ended; and, for a moment, `timeMs`, `travellerAt`,
+  `contentEndMs` and `lessMotion`. Optional: `pointSettings`, `view`. The Add
+  list's groups are the plan's §9: travellers, at stops, background, line,
+  view.
+- `src/features/catalogue.ts`: `Catalogue.added?`, two ordered lists, and
+  `declarationsOf(catalogue)`, which refuses a declaration that repeats an id
+  or holds an id or a reference.
+- `src/player/compose.ts`: an added module is bound, ended, evaluated and
+  drawn only where its id is held. `FrameRequest.lessMotion?` and
+  `Frame.markerScales?` are optional, since tests outside the paths build
+  both by hand. A scene module's view is kept inside the picture, as v3's was
+  (`v3/src/services/CameraService.js:165`), and `Frame.view` carries the view
+  as kept.
+- `src/adapters/render`: `createRadialGradient` on `DrawContext`; the
+  recorder writes its circles and stops.
+- `splitLine` copies the line's `features` to both halves.
+- Proof: a feature made for the tests in `src/player`, in no catalogue; and
+  one test there that composes whatever scenes each feature keeps in its own
+  folder, found by a glob, so no feature needs `src/player/goldens.test.ts`.
+
+Assumptions, each with its undo:
+- FEAT-08.A1: the two layers. Undo: drop them and draw added modules first.
+- FEAT-08.A2: the view kept inside the picture by the composer, not by the
+  camera. Undo: remove it, and hand scene modules the frame's shape.
+- FEAT-08.A3: added settings hold no id and no reference, so no picture and
+  no stop by reference; a name is text and its module says what it does when
+  the thing is gone (FEAT-04's release, FEAT-06's route). Undo: allow an
+  optional reference and have the core's delete clear it.
+- FEAT-08.A4: `followed(ref).endMs`, so a camera can settle after a crowd.
+  Undo: drop it; the camera then ends with the lead alone.
+- FEAT-08.A5: the test that finds each feature's scenes. Undo: each feature
+  asks the owner for `src/player/goldens.test.ts`.
+
+§16.1, for the four new shared parts (the `added` kind with `Added`, the two
+added contracts, `markerScales`, the two layers): each answers yes but
+question 7, where the first stands on a trust boundary (Open) and the rest on
+cohesion with the composer, both to be said in their headers. Optional
+members: four on a route model, two on a scene model, two in a declaration,
+and `Catalogue.added`, `FrameRequest.lessMotion`, `Frame.markerScales`.
+
+Not this item's, and said to the orchestrator: FEAT-03's angle of view needs
+the lead's heading, which is in the lead's own model and not the core's
+(FEAT-08.1); the contract hands on the core's own lead moment, so it changes
+with it. The paused preview under a reveal or a camera, FEAT-09's line-width
+rule and CORE-22's place in the phase are those items' questions.
+
+For the owner: should a ripple hold the lead at its stop until its last ring
+has gone, as v3's "Wait during ripple" did? It is asked in this session's
+chat; FEAT-10's criterion names "the ripple's wait", and nothing in v4 lets a
+feature change the lead's times.
+
+Wishes, new: FEAT-08.1, the lead's heading; FEAT-08.2, a start on a bend has
+no stop panel for a crowd's share; FEAT-08.3, an added range narrowed later
+has no home. Stage 2's and stage 3's open questions are in the item's Notes.
+
+Standards: record-only; house conventions (80-character Markdown lines, a
+wish line for what lies outside the item).
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
 builder's own folder; one new item, FEAT-08, makes the place added features are

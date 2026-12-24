@@ -89,12 +89,15 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1, the shape, on top of the branch core-08/stage-4 and not of
-main, since both write the save format, the page's data and the page's check.
-Its own commit, before it lands, is what the other features' builders start
-from.
+Next step: build stage 1 to the shape settled in the decisions (FEAT-08, 24
+Dec), tests first, on the branch feat-08/stage-1: first the schema's `added`
+kind, the model, the contract, the catalogue and the drawing surface; then the
+composer, once CORE-08's stage 4 is on main and merged, since `src/player` is
+that stage's until then. Nothing is built yet: the entry is the design alone.
 
-Open question: None.
+Open question: Owner: should a ripple hold the lead at its stop until its last
+ring has gone, as v3's "Wait during ripple" did? Recommended: yes, the ripple
+alone, by its own switch, and never cutting a longer pause short.
 
 ## Context and sources
 
@@ -118,3 +121,15 @@ Open question: None.
   `src/adapters/storage/recovery.ts` (DEF-103) and `src/adapters/io/save.ts`
   (DEF-104). So it is built on CORE-08 stage 4's branch and lands after it; the
   others are merges, not needs.
+- 2026-12-24 — The owner's words for this item, as the orchestrator's start
+  message gives them, not seen by this session at first hand: "Start FEAT-08",
+  typed in answer to "Shall I start the FEAT-08 scoping session now, on Fable
+  at xhigh as your model policy says for scoping?", and later "Carry on".
+- 2026-12-24 — Stage 1's shape is settled on paper (the decisions) and not
+  built. For stage 2, still to ask the owner: whether
+  `src/editor/shell/goldens/` joins the paths, since its golden is the file
+  Save writes, version included; and what "a full scene always saves" covers
+  once features add values, since the limits in `src/adapters/io/limits.ts`
+  were set for the core alone. For stage 3: FEAT-08.2, and a part of the stop
+  panel for each line out (a crowd's weight) and one shown only on the route
+  a scene feature follows (a camera's zoom).
