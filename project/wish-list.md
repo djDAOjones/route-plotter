@@ -253,4 +253,4 @@
 - REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.4 — CORE-19's Now is out of date — (from: REFRESH-517, 2026-12-24)
-- PLAN-10.1 — v3's Clear all has no match in v4: an author starts afresh only by opening a new page; a "New project" that asks first and can be undone would do it — (from: PLAN-10, 2026-12-24)
+- PLAN-10.1 — Things v3 lets an author do that no item holds (Codex's walk through v3's controls, 2026-12-24): zoom and pan the picture while editing, up to 32 times round the chosen point; copy a stop's or a line's look to every later one ("Apply onward"); copy a whole route with its crowd; choose a built-in background without replacing the project; download a session that would not open; start afresh with Clear all, asked first — (from: PLAN-10, 2026-12-24)

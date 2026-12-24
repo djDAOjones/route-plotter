@@ -12,8 +12,9 @@ The owner chose "An Add feature list (Recommended)" (Q17) and, for removing, "hi
 - [ ] It changes only these paths: src/editor/features/**; and, each because
   the list must stand there,
   src/editor/panels/{RoutePanel,ScenePanel,StopPanel}.tsx, `src/editor/App.tsx`
-  (wiring), `src/editor/store/command.ts` (the add and remove commands) and, in
-  stage 3 only, src/editor/outline/**.
+  (wiring; CORE-11 edits it too, and lands first),
+  `src/editor/store/command.ts` (the add and remove commands) and, in stage 3
+  only, src/editor/outline/**.
 - [ ] Deleting a route that another feature follows names that feature and asks
   first, as removing one does.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever

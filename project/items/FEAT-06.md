@@ -28,7 +28,8 @@ The owner said "crowd paths should be able to act as the camera" (2026-10-13). T
   scene time
 - [ ] Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach
   in time
-- [ ] Stage 3: the scene's section and the zoom in the stop panel
+- [ ] Stage 3, on FEAT-08's stage 3: the scene's section and the zoom in the
+  stop panel
 - [ ] Stage 4: following a crowd's centre, after FEAT-04's stage 3; the reveal
   and the camera together
 

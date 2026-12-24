@@ -17,6 +17,8 @@ The owner asked for routes and crowds to become "one thing with options" because
   `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`, the lists
   of what the app holds.
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] A crowd can be hidden and kept in the project, as v3's switch did;
+  removing it is the other thing.
 - [ ] A crowd that repeats is bounded by the core's allowance; whether it gets
   its own "how long to repeat" is weighed and said (wish CORE-02.1).
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
@@ -33,7 +35,8 @@ The owner asked for routes and crowds to become "one thing with options" because
 - [ ] Stage 2: the walk: each dot's place at a moment, journey ends, laps; a
   5,000-dot crowd's first walk
 - [ ] Stage 3: the module: end, centre, dots drawn, its catalogue line
-- [ ] Stage 4: the route's section, with the busyness curve
+- [ ] Stage 4, on FEAT-08's stage 3: the route's section, with the busyness
+  curve
 - [ ] Stage 5: a line's weight and a start's share, the hints, the journeys
 
 Tick a stage in the commit that lands it on main.

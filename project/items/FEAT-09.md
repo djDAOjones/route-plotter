@@ -18,13 +18,14 @@ clean casing, as printed maps use, that a slider softens into a glow.
 - [ ] It is drawn beneath its own route's line. The line's own drawing, every
   recorded frame included, does not change.
 - [ ] Settings: colour, width beyond the line, softness from none (a clean
-  edge) to a full glow. Its name in the app is the item's to weigh and put to
-  the owner.
+  edge) to a full glow. A casing and a glow at once, which v3 could draw, are
+  one edge with one softness here, as his words ask. Its name in the app is the
+  item's to weigh and put to the owner.
 - [ ] The preview, a video and an exported page show the same edge.
 - [ ] It changes only these paths: src/features/line-glow/**; one line each in
   `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`, the lists
   of what the app holds; and, in stage 1 only,
-  `src/features/line/model/line.ts` and a new file in `src/core/geometry/`,
+  `src/features/line/model/line.ts` and a new file in `src/core/timing/`,
   because one feature may not read another: the working-out of what part of a
   line shows moves, unchanged, to the core, where both read it.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
@@ -39,7 +40,8 @@ clean casing, as printed maps use, that a slider softens into a glow.
 
 - [ ] Stage 1: the drawn line's shape moved to the core, and the casing and
   glow drawn from it
-- [ ] Stage 2: the panel's section, the goldens, the browser journey
+- [ ] Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the
+  browser journey
 
 Tick a stage in the commit that lands it on main.
 

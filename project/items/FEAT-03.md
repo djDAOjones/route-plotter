@@ -9,9 +9,14 @@ The document reveal preset uncovers "an image of a document ... step by step as 
 - [ ] Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.
 - [ ] The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).
 - [ ] One folder and one line in each catalogue (M1).
-- [ ] It changes only these paths: src/features/reveal-background/** and one
-  line each in `src/features/catalogue.ts` and
-  `src/features/catalogue.editor.ts`, the lists of what the app holds.
+- [ ] It changes only these paths: src/features/reveal-background/**; one line
+  each in `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`,
+  the lists of what the app holds; and `src/exported/previewFrames.test.ts`,
+  for the frame test above. CORE-10's stage 5 edits that test too: the second
+  to land merges main.
+- [ ] Its controls cover v3's six: the spotlight's size, its soft edge and how
+  long its trail stays; the view's angle, distance and drop-off, each over v3's
+  range.
 - [ ] The exported page's frame test keeps the background mask's own calls,
   which no module drew into before (CORE-10's note of 2026-12-23).
 - [ ] Until something is uncovered the background is hidden; the lines, markers
@@ -27,7 +32,7 @@ The document reveal preset uncovers "an image of a document ... step by step as 
 
 - [ ] Stage 1: spotlight and angle of view at the lead
 - [ ] Stage 2: their reveal forms, what was uncovered staying so, and the intro
-- [ ] Stage 3: the route's section, the journeys
+- [ ] Stage 3, on FEAT-08's stage 3: the route's section, the journeys
 
 Tick a stage in the commit that lands it on main.
 

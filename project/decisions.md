@@ -28,8 +28,8 @@
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
 builder's own folder; one new item, FEAT-08, makes the place added features
-are kept, checked and drawn, and alone edits the shared files, so the rest can
-be built side by side. Because the owner opened the phase today and main cannot
+are kept, checked and drawn, and edits the save, the player and the panels once
+for all of them, so the rest can be built side by side. Because the owner opened the phase today and main cannot
 hold an added feature yet.
 **Rationale:** The owner's words, typed to lead 5 at about 01:45 UTC on
 2026-12-24 (the lane's `JOE-MESSAGE-2026-12-24-0145-turbo.md`): "I open Phase
@@ -64,6 +64,9 @@ What the review found, each at dec3530:
   port at all: Auto-position, choosing a picture for a head or a marker, and
   Clear all.
 
+- `src/adapters/render/context.ts` has no radial gradient, which v3's arrival
+  glow, reveal and soft edges are drawn with.
+
 The cut. FEAT-01 is cut in four, so that each has one builder: FEAT-08, FEAT-09
 (Line glow, with D161), FEAT-10 (Arrival effects) and FEAT-01 (the Add list).
 CORE-22 and CORE-23 give the v3 controls above a home. The other seven are the
@@ -75,11 +78,14 @@ that is not on main. FEAT-08 starts on the branch core-08/stage-4, not on main:
 both write `src/adapters/io/format.ts`, `src/adapters/html/page.ts` and
 `src/exported/frame.ts`. It needs nothing that stage does, but it lands after
 it, and so does all that stands on it. FEAT-09, FEAT-10, FEAT-03, FEAT-06 and
-FEAT-02's first three stages start from FEAT-08's first commit; FEAT-01 from
-its third stage. CORE-22 starts when a builder is free. On unfinished Phase 7
+FEAT-02 start from FEAT-08's first commit; their panels, FEAT-04's too, and all
+of FEAT-01 stand on its third stage. CORE-22 starts when a builder is free, and
+CORE-23 after it, since both edit the Lead section. On unfinished Phase 7
 stages wait: FEAT-01's stage 3 (CORE-07's stages 5 and 6), FEAT-02's stage 4
-(CORE-07's stage 5) and CORE-23 (CORE-08's stage 4, CORE-07's stage 5). FEAT-05
-waits for FEAT-04; FEAT-07 for FEAT-05 and FEAT-02's stage 4. No item needs
+(CORE-07's stage 5), CORE-11's stage 4 (CORE-07's stage 5, whose keys and
+gestures it describes) and CORE-23 (CORE-08's stage 4, CORE-07's stage 5).
+FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for FEAT-02's
+stage 4 too. CORE-11 lands before FEAT-01, as both edit `src/editor/App.tsx`. No item needs
 CORE-10's stages 5 or 6, or DEF-103 to DEF-106. CORE-07's stage 6 will edit the stop
 panel (`src/editor/panels/`) that FEAT-08's stage 3, FEAT-01 and CORE-22 also
 edit: whichever is built second starts from the first one's branch.
@@ -107,9 +113,25 @@ CORE-23. CORE-04.14 — promoted to CORE-22 — Auto-position. CORE-13.4 — pro
 to CORE-23 — pictures drawn everywhere. PUB-01.2 — promoted to CORE-11 — the
 version shown. CORE-04.16 — promoted to FEAT-10 — sampling inside an effect's
 window. CORE-02.1 — promoted to FEAT-04 — how long a crowd repeats. New:
-PLAN-10.1, for v3's Clear all. PLAN-6.1 (laps that vary) stays a wish by his
-own words. No guarded file needs a change. Standards: record-only; no digest
-rule applies.
+PLAN-10.1, what v3 lets an author do that no item holds. PLAN-6.1 (laps that vary) stays a wish by his
+own words. No guarded file needs a change.
+
+Codex (gpt-6-astra, read-only, 2026-12-24) checked commit 88eaacc in two runs.
+Its verdict there was CHANGES NEEDED: FEAT-04's first two stages could start as
+cut, FEAT-08 and CORE-11 could not. Each of its fourteen findings was checked
+against the code, held, and is mended in the items: FEAT-08's paths (autosave's
+own check, the panels that draw a section) and its contract (the picture's
+shape, less motion passed in, the followed route's whole timeline); CORE-11's
+paths, its version and its privacy words; FEAT-03's test file; CORE-23's
+background and its catalogue line; FEAT-07's first stage; the stages that wait
+for FEAT-08's third; the two pairs that share a file. On the version it asked
+for a number built into the page; the item asks instead that unchanged app code
+still builds the same, since a commit built in would make every merge publish.
+Its walk through v3's controls found ten things with no home. Four joined items
+(one line's own look, the reveal's six controls, an area's fill, a hidden
+crowd); five are wish PLAN-10.1; a casing and a glow at once is not taken up,
+since the owner's words in D161 ask for one edge that softens. The mended items
+have not been checked again. Standards: record-only; no digest rule applies.
 **Supersedes:** none
 **Items:** FEAT-08, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03, FEAT-06, FEAT-02, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
 **Deferred:** none

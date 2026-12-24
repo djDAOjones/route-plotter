@@ -14,6 +14,8 @@ The annotated diagram preset needs areas that appear in sequence at stops (Q24's
   the lists of what the app holds; and, in stage 4 only, src/editor/canvas/**,
   because drawing a shape on the picture needs one place where a feature's tool
   may take the pointer: made there once, for this item and FEAT-07.
+- [ ] Its look covers v3's: the fill's colour and strength, or no fill; the
+  edge's colour, width and style; when it shows, and its fades.
 - [ ] Every shape can be made and changed by keyboard and by number fields as
   well as by drawing (WCAG 2.1.1, 2.5.7).
 - [ ] An area is drawn beneath the lines, follows the picture under the camera,
@@ -28,7 +30,7 @@ The annotated diagram preset needs areas that appear in sequence at stops (Q24's
 ## Stages
 
 - [ ] Stage 1: circle and rectangle: timing and drawing
-- [ ] Stage 2: the stop's section and its fields
+- [ ] Stage 2, on FEAT-08's stage 3: the stop's section and its fields
 - [ ] Stage 3: a drawn shape: kept, drawn, and edited by fields
 - [ ] Stage 4: drawing and dragging shapes on the picture, after CORE-07's
   stage 5

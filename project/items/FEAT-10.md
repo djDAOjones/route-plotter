@@ -21,9 +21,10 @@ and pulse.
 - [ ] The recorded frames sample inside each effect's window, so none is missed
   (wish CORE-04.16, INTAKE.21).
 - [ ] No effect flashes more than three times in any second at any setting
-  (WCAG 2.3.2). v3 stilled its beacons for a viewer who asks for less motion
-  (BeaconRenderer.js:965); how v4 does so, with every frame still a function of
-  the moment, is settled in stage 1 and recorded.
+  (WCAG 2.3.2). A viewer who asks for less motion sees each effect settled,
+  never moving, in the preview and the exported page, as v3 did
+  (BeaconRenderer.js:965); a video never changes with its author's computer.
+  FEAT-08 hands the wish in.
 - [ ] The preview, a video and an exported page show the same effect at the
   same moment.
 - [ ] It changes only these paths: src/features/arrival-effects/**; one line
@@ -43,7 +44,8 @@ and pulse.
 
 - [ ] Stage 1: ripple and glow: timing, end, drawing
 - [ ] Stage 2: pop, grow and pulse through the marker's size
-- [ ] Stage 3: the stop's section, the route's values, the journeys
+- [ ] Stage 3, on FEAT-08's stage 3: the stop's section, the route's values,
+  the journeys
 
 Tick a stage in the commit that lands it on main.
 

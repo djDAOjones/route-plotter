@@ -27,11 +27,18 @@ opens, plays, exports and undoes.
 - [ ] The composer evaluates, draws and times an added module only on a route
   (or scene) that has it, in catalogue order. A project with no added feature
   draws every recorded frame exactly as before.
-- [ ] The contract gives a module what the phase's features need and nothing
-  more: its own settings on each point and line; for a scene module, the
-  followed route's stops with their arrival times and that module's own
-  settings on them; and a way for one route module to say how large a stop's
-  marker is drawn (FEAT-10's pop, grow and pulse).
+- [ ] The contract gives an added module what the phase's features need and
+  nothing more: its own settings on each point and line; the route's core
+  settings, to read (the edge reads the line's, an arrival effect the
+  markers'); the picture's shape, width to height (the crowd's distances);
+  whether the viewer asked for less motion, passed in and never read from the
+  browser; for a scene module, the route it follows with its whole timeline, so
+  it knows the main head's order of stops, when each is reached and when left;
+  and a way for one route module to say how large a stop's marker is drawn
+  (FEAT-10's pop, grow and pulse).
+- [ ] The drawing surface gains a radial gradient, which v3's glow, reveal and
+  soft edges are drawn with and v4's `DrawContext` lacks; the recorder writes
+  it down.
 - [ ] Editing a route keeps the added settings right: a duplicated point takes
   a copy, a split line gives both halves its own, a deleted one takes its
   settings with it; Undo and Redo restore them. Proved as a property over the
@@ -49,12 +56,16 @@ opens, plays, exports and undoes.
 - [ ] It changes only these paths: src/core/schema/**, src/core/model/**,
   `src/core/feature/contract.ts`, src/player/**, `src/features/catalogue.ts`,
   `src/features/catalogue.editor.ts`, src/adapters/io/**,
-  `src/adapters/html/page.ts`, `src/exported/frame.ts`, src/editor/store/**,
-  `src/editor/shell/settings.ts`, `src/editor/shell/session.ts`,
+  src/adapters/render/**, `src/adapters/storage/recovery.ts`,
+  `src/adapters/html/page.ts`, src/exported/{frame,player,words}.ts,
+  src/editor/store/**,
+  src/editor/shell/{settings,session,previewLogic,openLogic,saveLogic,pictureLogic}.ts,
+  src/editor/export/{playerText,htmlExporterLogic}.ts,
   src/editor/panels/{sections,routeSections,stopSections}.ts,
-  src/editor/recovery/** (the declarations handed in only) and their tests. All
-  are shared files: this is the one item that edits them so that the features
-  after it need not.
+  src/editor/panels/{RoutePanel,ScenePanel,StopPanel}.tsx (drawing the added
+  sections), src/editor/recovery/** (the declarations handed in only) and their
+  tests. All
+  are shared files: it edits them once, so that the features after it need not.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
   screen or control it adds is covered by its own entries in `tests/a11y/` and
   `project/a11y/coverage.json`, shared files where it may add beyond its own
@@ -67,9 +78,10 @@ opens, plays, exports and undoes.
 
 - [ ] Stage 1: the shape: the declarations, the contract, the check, the fill
   and the composer; every feature's builder starts from this commit
-- [ ] Stage 2: in and out: Save, Open, autosave, the exported page
-- [ ] Stage 3: the editor's half: commands, scoped settings, the panels' lists
-  of added sections
+- [ ] Stage 2: in and out: Save, Open, autosave, the exported page; the
+  viewer's wish for less motion handed in by the preview and the exported page
+- [ ] Stage 3: the editor's half: commands, scoped settings, the panels drawing
+  an added section where its feature is
 
 Tick a stage in the commit that lands it on main.
 
@@ -102,5 +114,7 @@ Open question: None.
   `src/exported/frame.ts`, `src/editor/shell/settings.ts`,
   `src/editor/panels/sections.ts` and `src/features/catalogue.editor.ts`
   (CORE-08 stage 4), `src/adapters/html/page.ts` (CORE-08 stage 4, CORE-10
-  stage 5) and `src/adapters/io/save.ts` (DEF-104). So it is built on CORE-08
-  stage 4's branch and lands after it; the other two are merges.
+  stage 5), `src/exported/player.ts` (CORE-10 stage 5),
+  `src/adapters/storage/recovery.ts` (DEF-103) and `src/adapters/io/save.ts`
+  (DEF-104). So it is built on CORE-08 stage 4's branch and lands after it; the
+  others are merges, not needs.

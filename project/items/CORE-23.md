@@ -14,13 +14,21 @@ place. This item lets an author choose one, and draws it everywhere.
   built-in drone, where today they draw a dot (wish CORE-13.4).
 - [ ] Marker turns and Marker angle show again over a stop with a picture; Head
   colour and Marker colour show only where they colour something.
+- [ ] A project with a head's or marker's picture and no background opens as
+  that. Today the first picture is the background (`backgroundOf`,
+  `src/editor/shell/previewLogic.ts`), so stage 1 settles how the two are told
+  apart.
 - [ ] A picture nothing uses any more is not saved; Undo still brings it back.
 - [ ] It changes only these paths: src/features/{lead,markers}/editor/**,
   src/editor/shell/{pictureLogic,previewLogic,session}.ts,
   `src/editor/store/command.ts`,
   src/editor/panels/{stopSections,routeSections}.ts, src/editor/export/**,
-  `src/adapters/html/page.ts`, src/exported/**. All but the first are shared,
-  because pictures are handed in by whoever draws.
+  `src/adapters/html/page.ts`, src/exported/**,
+  `src/features/catalogue.editor.ts` (handing the chooser on) and, for the
+  background's own mark, `src/core/model/scene.ts`,
+  `src/core/config/settings.ts` and src/adapters/io/**. All are shared:
+  pictures are handed in by whoever draws. It starts after CORE-22 has landed,
+  which edits the same Lead section.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
   screen or control it adds is covered by its own entries in `tests/a11y/` and
   `project/a11y/coverage.json`, shared files where it may add beyond its own
@@ -31,7 +39,8 @@ place. This item lets an author choose one, and draws it everywhere.
 
 ## Stages
 
-- [ ] Stage 1: the preview, the video and the page draw the project's pictures
+- [ ] Stage 1: which picture is the background; the preview, the video and the
+  page draw the project's pictures
 - [ ] Stage 2: choosing one for the head and for a stop
 
 Tick a stage in the commit that lands it on main.

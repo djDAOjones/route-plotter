@@ -30,7 +30,8 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: start once FEAT-05 is built and FEAT-02's stage 4 has landed.
+Next step: stage 1 once FEAT-05 is built; stage 2 once FEAT-02's stage 4 has
+landed.
 
 Open question: None; his answer to round 2, Q7, "q7) as recommended", is read by PLAN-6 of 2026-11-19 as: the full area feature is areas placed freely, rectangle or ellipse (A23).
 

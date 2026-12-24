@@ -11,8 +11,10 @@ module's folder.
 ## Acceptance criteria
 
 - [ ] Line: shape (plain, wavy, randomised), and the wave's height and
-  frequency only where the shape uses them; one line's own shape where the stop
-  panel shows that line (wish CORE-12.13).
+  frequency only where the shape uses them; where the stop panel shows one
+  line, that line's own shape, colour, width and dash, each "as the route"
+  until set: all four are saved and drawn on main with no control (wish
+  CORE-12.13).
 - [ ] Lead: the head's size, whether it turns along the route, and its further
   turn (wish CORE-12.14, all but the picture, which is CORE-23's).
 - [ ] Scene: the size of everything drawn (`graphics.scale`), and with one stop
