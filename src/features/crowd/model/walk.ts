@@ -96,6 +96,21 @@ interface LastOn {
 /** The journey whose ways and pace a dot's journey has: itself up to the end of one round, then that round's again. */
 const alike = (journey: number) => (journey === 0 ? 0 : ((journey - 1) % ROUND) + 1);
 
+/** A billionth of the picture's width: far finer than a place is drawn, far coarser than the rounding of a sum. */
+const GRAIN = 1e-9;
+const inGrains = (widths: number) => Math.round(widths / GRAIN) * GRAIN;
+
+/**
+ * How far into a lap a dot is that has `gone` so far, by whole grains. The same moment of two laps is summed otherwise,
+ * and by the last bit could fall at one's end and the other's beginning, or on either side of a corner, where a dot
+ * sways the other way: so what is within half a grain of the end is the beginning, and laps are alike (A24): to the bit,
+ * but where a place falls on the very half of a grain, and there by one grain.
+ */
+function lapped(gone: number, lap: number): number {
+  const into = inGrains(gone % lap);
+  return lap - into < GRAIN / 2 ? 0 : into;
+}
+
 /** A dot's speed on a journey, in image widths a millisecond. */
 function rateOf({ speed, paceVariation, seed }: Walking, dot: number, journey: number): number {
   const strays = 2 * draw(seed, dot, channelOf(PACE_CHANNEL, journey)) - 1;
@@ -163,15 +178,15 @@ export function crowdOf(
 }
 
 /**
- * How far a dot is to the right of its line, `gone` image widths into a journey: always 0 without sway. On a `ring`
- * that begins `begins` into it, the dot sways a whole number of times each round, so its rounds are alike, as laps are
- * (A24), and it never jumps aside where one meets the next.
+ * How far a dot is to the right of its line, `gone` image widths into a journey: always 0 without sway. Then `into` a
+ * `ring`, it sways a whole number of times each round, so its rounds are alike, as laps are (A24), and it never jumps
+ * aside where one meets the next.
  */
-function swayAt({ sway, seed }: Walking, dot: number, journey: number, gone: number, begins = 0, ring = 0): number {
+function swayAt({ sway, seed }: Walking, dot: number, journey: number, gone: number, into = 0, ring = 0): number {
   if (sway === 0) return 0;
   const rate = SWAY_LEAST + SWAY_SPAN * draw(seed, dot, channelOf(SWAY_RATE_CHANNEL, journey));
   const start = draw(seed, dot, channelOf(SWAY_START_CHANNEL, journey));
-  const turns = ring > 0 ? begins * rate + (((gone - begins) % ring) / ring) * Math.round(rate * ring) : gone * rate;
+  const turns = gone * rate + (ring > 0 ? (into / ring) * Math.round(rate * ring) : 0);
   return Math.sin(2 * Math.PI * (turns + start)) * sway * SWAY_WIDTHS;
 }
 
@@ -207,8 +222,8 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, since: number,
   const { map, rings, lasts, toGo } = course;
   const { seed } = walking;
   const ways = alike(journey);
-  const lap = item(lastOn.lap, dot);
-  let gone = since > lap ? since % lap : since;
+  let lap = item(lastOn.lap, dot);
+  let gone = lap > 0 ? lapped(since, lap) : inGrains(since);
   // A dot asked about a later moment of the same journey walks on; about an earlier one, from its start again. Which
   // run it is on is judged by where the next begins, both here and below, so either way it is on the same one.
   const walksOn = item(lastOn.journey, dot) === ways && gone > item(lastOn.begins, dot);
@@ -221,27 +236,29 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, since: number,
     const begins = item(lastOn.begins, dot);
     const ring = item(rings, run);
     if (ring >= 0) {
-      const into = ring > 0 ? (gone - begins) % ring : 0;
-      putOnRing(course, run, into, swayAt(walking, dot, journey, gone, begins, ring), place);
+      // By `since`, not `gone`: rounded before whole rounds are taken off, each round would fall on grains of its own.
+      const into = ring > 0 ? lapped(Math.max(0, since - begins), ring) : 0;
+      putOnRing(course, run, into, swayAt(walking, dot, journey, begins, into, ring), place);
       return;
     }
     const ends = begins + item(toGo, run);
+    const last = item(lasts, run);
+    const follows = item(map.follows, last);
+    const fork = item(lastOn.fork, dot);
+    const lost = follows === FORKS && fork > FORKS_MOST;
+    if (lost && walking.journeyEnd === 'repeat' && ends > 0 && !(lap > 0)) {
+      lap = ends;
+      lastOn.lap[dot] = lap;
+      gone = lapped(since, lap);
+      if (gone <= begins) setOff(crowd, dot, ways);
+      continue;
+    }
     if (gone <= ends) {
       const at = legOnRun(crowd, dot, ends - gone);
       putOnLeg(course, at, item(toGo, at) - (ends - gone), swayAt(walking, dot, journey, gone), place);
       return;
     }
-    const last = item(lasts, run);
     const leg = item(map.legs, last);
-    const follows = item(map.follows, last);
-    const fork = item(lastOn.fork, dot);
-    const lost = follows === FORKS && fork > FORKS_MOST;
-    if (lost && walking.journeyEnd === 'repeat' && ends > 0) {
-      lastOn.lap[dot] = ends;
-      gone %= ends;
-      setOff(crowd, dot, ways);
-      continue;
-    }
     if (lost || follows === ENDS) {
       putOnPoint(course, leg.to, place);
       return;
@@ -315,8 +332,10 @@ export function placeDots(crowd: Crowd, atMs: number, placed: Placed): void {
     if (over && journeyEnd === 'collect') putOnJourney(crowd, dot, 0, Number.POSITIVE_INFINITY, place);
     else if (over && journeyEnd === 'respawn') putOnLater(crowd, dot, Math.max(0, outMs - lasts), place);
     else {
-      const lapMs = over ? (lasts > 0 ? outMs % lasts : 0) : outMs;
-      putOnJourney(crowd, dot, 0, lapMs * rateOf(walking, dot, 0), place);
+      const rate = rateOf(walking, dot, 0);
+      const since = outMs * rate;
+      const laps = journeyEnd === 'repeat' && lasts < Number.POSITIVE_INFINITY;
+      putOnJourney(crowd, dot, 0, laps ? (lasts > 0 ? lapped(since, lasts * rate) : 0) : since, place);
     }
     placed.dots[count] = dot;
     placed.x[count] = held(place.x);

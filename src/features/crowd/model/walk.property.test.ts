@@ -115,10 +115,12 @@ describe('over made networks', () => {
         const asked = make();
         const room = roomFor(asked);
         // Every moment there and back, with the very moments that a dot's journeys end among them.
-        const ends = [...asked.releasedMs].flatMap((outMs, dot) => {
-          const first = asked.journeysMs[dot * (ROUND + 1)] ?? NaN;
-          return Number.isFinite(first) ? [outMs + first, outMs + 2 * first] : [];
-        });
+        const lastsMs = (dot: number, journey: number) => asked.journeysMs[dot * (ROUND + 1) + journey] ?? NaN;
+        // A respawning dot's second journey is measured once it is asked for.
+        const firstEnds = [...asked.releasedMs].map((outMs, dot) => outMs + lastsMs(dot, 0));
+        for (const atMs of firstEnds.filter(Number.isFinite)) seen(asked, atMs, room);
+        const next = own.journeyEnd === 'respawn' ? 1 : 0;
+        const ends = firstEnds.flatMap((ms, dot) => [ms, ms + lastsMs(dot, next)]).filter(Number.isFinite);
         for (const atMs of [...at, ...ends, ...[...at].reverse()]) {
           expect(seen(asked, atMs, room)).toEqual(seen(make(), atMs));
         }

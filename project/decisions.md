@@ -25,6 +25,27 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: the very end of a lap
+**Decision:** How far a dot is into a lap, or round a ring, is rounded once to a
+billionth of the picture's width, and the end of a lap is its beginning; because
+Codex found a repeating dot at the end of its line at 950 ms and at the start of
+it one lap later, by the last bit of a sum, against A24's identical laps.
+**Rationale:** Codex asked for changes, with one blocking finding, reproduced in
+a test before it was mended: a lap of 250 ms, dots out at even moments, so the
+end of a lap is an ordinary frame. The same rounding could put a swaying dot on
+either side of a corner, so the mend is one function (`lapped` in `walk.ts`)
+wherever a lap, a ring's round or a lap ended for want of a way out wraps.
+Searched as Codex had, by hand: 7,172 crowds of ordinary settings, 3.35 million
+laps compared at their ends and at every corner. Eight differed, by a billionth
+of the width, 999 laps on, where a line's end falls on the half of a grain.
+Six planted faults each turned a test red at once, 61 in all; 107 tests. The
+20,000 made networks were walked again, and frames take as long as before.
+Its limits: the test of journeys' ends now asks for a respawning dot's second,
+which round 1's mend missed; the other two are A8 and wish FEAT-04.1, as they
+stand.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — FEAT-04 — Stage 2, Codex round 1: a ring's frames, and small limits
 **Decision:** A dot's place on a ring with no way off is looked up, not reached
 leg by leg, because Codex measured 172 ms a frame for 5,000 dots on a ring that
@@ -3217,145 +3238,3 @@ first" branch, as not wanted now; the wish stands as written.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-19.A1, CORE-19.A2, CORE-19.A3, CORE-19.A4, CORE-19.A5, CORE-19.A6, CORE-19.A7, CORE-19.A8, CORE-19.A9, CORE-19.A10, CORE-19.A11, CORE-19.A12, CORE-19.A13, CORE-19.A14, CORE-19.A15, CORE-19.A16, CORE-19.A17, GATE-07.A1, GATE-08.A1
-
-## 2026-12-18 — CORE-19 — The misleading controls made true, every slider's number, and Hide line
-**Decision:** CORE-19 is built on its branch: Marker turns and Marker angle show
-only on a picture stop, at their real value, with no "As route" or Reset, and
-only once the preview draws that picture (until then a line says why); Trail
-length ends at 80% and Tint at 60% either way, a saved value past them lowered
-silently on opening; every setting slider shows its number; and one stretch of
-line may be hidden, v3's "None", from the line's menu or the stop panel; because
-the owner answered "Yes, start it next (Recommended)", "Add it to CORE-19
-(Recommended)" and "Yes, add it that way (Recommended)". This is D333.
-**Rationale:** The owner's answers by card on 17 Dec 2026: at 17:03 UTC "Yes,
-start it next (Recommended)" for the controls and "Add it to CORE-19
-(Recommended)" for v3's "None"; at 17:46 UTC "Yes, add it that way
-(Recommended)" for where it is offered, the card naming "Hide line" and "Show
-line" in a line's right-click menu, a matching switch in the stop panel, and the
-head gone along a hidden stretch, as in v3. The controls' card said: "Saved work
-with a value past the new limit is lowered on opening, or you're asked first if
-it's not small." Lowering is built; asking first is not (CORE-19.A5, wish
-CORE-19.1). Ten commits, each test seen red first (the lane's
-STATUS-302-core-19.md): `46667fc` and `d8d2e9f` (Marker turns and angle),
-`bcfdd94` (open lowers, `src/adapters/io/lower.ts`), `cd534ab` (Trail length),
-`e0186ba` (Tint), `9027f3d` (the sliders' number, UI-06 B-06), `552ab24`
-(Codex's three test points from #268: DEF-88's journey gives the second stop
-other values and failed on a planted fault), `a3ab76f`, `55cd770` and `df4488e`
-(the hidden line: saved, drawn, the menu, the switch). Head colour and Marker
-colour change nothing: they are true of what is drawn, as no caller hands
-pictures in (`src/player/compose.ts` :234 takes none as empty; the preview hands
-none, `src/editor/shell/previewLogic.ts` :34-35), so a drone or own-picture head
-draws as a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and
-a picture marker as a dot in Marker colour
-(`src/features/markers/draw/markers.ts` :53, :94-99). Wishes CORE-12.8,
-CORE-12.10, CORE-12.25, CORE-12.43, CORE-12.44 and CORE-13.8 — retired — paid by
-this item; CORE-12.26 and CORE-12.42 — retired — carried to wish CORE-13.4,
-which looks at both again when pictures are drawn. On a fresh build of
-`df4488e`, two at once, the two slowest browser tests ran 54.0 s (orientation:
-pen-drawn) and 54.5 s (journey: route-order-by-pointer) of their 60 s; GATE-08's
-branch, not yet on main, files their split as its wish GATE-08.1. The owner's
-word to archive came on 18 Dec (the entry above) and the log stands at 45 live
-entries on this branch: wish GATE-07.4 — retired — paid by this item. Digest
-rules applied (AGENTS.md rule 8): house
-conventions, a persisted value's save and reload round-trip test (the hidden
-line's `none`, `src/adapters/io/save.test.ts`), serialisation assumptions
-documented (`src/adapters/io/format.ts`'s header), every import at the top, and
-120 characters for code, 80 for Markdown.
-**Assumption:** CORE-19.A1 — two or more stops chosen whose markers differ show
-no Marker picture, Marker turns or Marker angle, Marker picture's own rule —
-undo: show them for a mix with "Mixed"
-**Assumption:** CORE-19.A2 — a stop made your own picture with no picture chosen
-yet still shows Marker turns — undo: show it only once a picture is chosen
-**Assumption:** CORE-19.A3 — when Marker angle or Marker turns goes from the
-panel with focus in it, focus goes to Marker turns, else to Marker (a new
-optional `orElse` on the hand-back) — undo: hand focus to More's button
-**Assumption:** CORE-19.A4 — Marker turns and Marker angle offer no "As route"
-or Reset in any state, a stop's own value and a mix among them, so an author can
-no longer empty these two fields — undo: give back Reset for a stop's own value
-**Assumption:** CORE-19.A5 — lowering at open is always silent: the card's
-branch "you're asked first if it's not small" is not built (wish CORE-19.1) —
-undo: ask before lowering past a margin the owner names
-**Assumption:** CORE-19.A6 — the lowering table lowers each field to its own
-limit, so a later narrowing of those two ranges lowers silently too — undo: list
-each narrowing's value in the table
-**Assumption:** CORE-19.A7 — FORMAT_VERSION stays 2: the two ranges are lowered
-on reading, so every file that opened before still opens, and `none` is a new
-value of a field files already hold, refused by an older preview's colour check
-(`src/adapters/io/format.ts`'s header) — undo: raise it to 3 with a migration
-**Assumption:** CORE-19.A8 — TST-03.1 now walks a trail of 0.8 and expects an 8
-s fade, and still checks through the model that 1 and 4 draw the same comet —
-undo: walk 4 again
-**Assumption:** CORE-19.A9 — the drawing's own cap on the tint's cover at 60%
-(`TINT_COVER_MAX`) is kept, as `sceneModules.test.ts` feeds it 80 and -100
-directly — undo: take the cap out with that test
-**Assumption:** CORE-19.A10 — a slider's number is the words of its
-`aria-valuetext` ("Mixed" for a mix, nothing when it holds no value) — undo:
-show the bare number
-**Assumption:** CORE-19.A11 — the timeline shows no number
-(`valueShown={false}`), as its two ends show both times — undo: show it there
-too
-**Assumption:** CORE-19.A12 — a slider's label and number share one line that
-wraps, in the end labels' type and `--cds-text-primary` — undo: a line of its
-own under the label
-**Assumption:** CORE-19.A13 — a screen reader hears a slider's value twice, as
-its value and in its description, the lead's choice — undo: leave the number out
-of `aria-describedby`
-**Assumption:** CORE-19.A14 — a hidden line holds `none` as its own colour
-(`HIDDEN_LINE`), and Show line empties its own colour, back to the route's, as
-v3 did; hovered, a hidden line shows in the guide's look — undo: keep the colour
-it held before
-**Assumption:** CORE-19.A15 — a stop's way out runs through its bends to the
-next stop and ends at a bend with two or more other ways out or none, named for
-that bend ("Line to Bend 6"); lines past a fork at a bend have no switch — undo:
-a switch for each line past a fork
-**Assumption:** CORE-19.A16 — the switches stand after Pause in the stop panel's
-first view, ids `stop-line-N`, their help "Off hides this stretch of line and
-the lead along it. The lead keeps its timing." — undo: move them into More
-**Assumption:** CORE-19.A17 — a press naming a line that is gone is refused
-whole, nothing hidden — undo: hide the lines still there
-Codex's round 1 on #275 (verdict revise; the lane's CODEX-CORE-19-round-1.md),
-mended by sub-chat 307: a "Line to …" switch named for a long stop pushed past a
-320 CSS px window (1.4.10), so the kit's switch (`switchLook.css`) now holds its
-cell at most the panel's width and wraps its label, the a11y state
-`stop-panel-line-long` proving it under each adaptation; and the preview, which
-hands in no pictures, draws a picture marker as a dot, so Fixed at 0° and With
-the route at 90° drew alike (`markersModule.test.ts`), and Marker turns and
-Marker angle now wait for wish CORE-13.4 (`stopSections.ts` `PICTURES_DRAWN`),
-which makes criterion 1 and wish CORE-12.43's retirement true. Its named limits:
-a way's switch read the route's lines once for each of its lines at every store
-notification (1.4 to 2.1 s at 5,000 points), now once for each route held;
-`LineWay` and `Watched` are declared once, in the kit's `controls.ts`; an Undo
-that takes a focused switch away hands focus to the first switch left, else
-Pause; the mixed-style test passes a real mix; and the changed lines keep to 120
-characters.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1.
-`lowerPastLimits` (`src/adapters/io/lower.ts`) is one concept, a saved value
-brought inside a narrowed range; it changes for one reason, a range narrowed;
-its contract is its header's table; its one consumer is `judge()`, which files
-and sessions both reach. `lineShownSetting` is one concept, whether a way's
-lines show, as one switch; one reason, how a hidden line is held
-(`HIDDEN_LINE`); its contract is the kit's `Setting`; its one consumer is the
-stop panel's fitting. `waysFrom` with `linesOf` is the stop's ways out and their
-names, read live, for that same consumer. `HandsBack` (the kit) and `LineWay`
-and `Watched` (`controls.ts`) stand on reuse: each has two consumers, the Marker
-section and the line's, which may not reach each other (the boundaries' rule 4).
-Each is tested without the page, is smaller than what it hides, takes no flag
-and is named for what it does; none replaces a copy elsewhere but the two it
-joins.
-**Assumption:** CORE-19.A18 — while the preview draws a picture marker as a
-dot, Marker turns and Marker angle show on no stop, a picture stop's More
-showing the line "The preview shows your own picture as a dot for now, and a
-dot does not turn, so there is no turn to set yet." in their place; A2's case
-(your own picture, none chosen) is one of these — undo: show them, disabled,
-with those words
-**Assumption:** CORE-19.A19 — as an Undo takes a focused "Line to …" switch
-away, focus goes to the first switch left, else to Pause — undo: hand it to
-More stop settings
-**Assumption:** CORE-19.A20 — a switch's words "On" and "Off" stand at the
-foot of its cell, so a wrapped label carries them down with the track; Carbon's
-track row is laid as a block, not on a line of its label, so the track's foot is
-the cell's foot and the words stay on the track's line, 8 px from it, as before;
-the switch is 2 px shorter, the line's gap under the track gone — undo: place
-the words by the label's measured height
-**Supersedes:** none
-**Deferred:** CORE-19

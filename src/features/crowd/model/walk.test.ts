@@ -7,6 +7,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../../../core/config/limits';
 import type { Route } from '../../../core/model/scene';
+import { draw } from './hash';
 import { AT_ONCE, crowd, EVEN, OVER_1_S, routeOf, seen, type Dot } from './standins';
 import { ROUND, type JourneyEnd } from './walk';
 
@@ -145,6 +146,39 @@ describe('when a journey ends', () => {
     const laps = crowd(LINE, { count: 6, sway: 0.6, paceVariation: 0, journeyEnd: 'repeat' });
     for (const atMs of [700, 2300, 7100]) {
       for (const lap of [1, 2, 500]) expect(seen(laps, atMs + lap * 8000)).toEqual(near(seen(laps, atMs)));
+    }
+  });
+
+  it('DEF-95: to the bit, at the very moment a lap ends too, when rounding could fall either way', () => {
+    // Codex's case: a lap of 250 ms, dots out at even moments, so many a frame is the very end of some dot's lap.
+    const short = routeOf('a>b', { places: { a: [0.1, 0.3], b: [0.2, 0.3] } });
+    const release = { ...AT_ONCE, startsAtMs: 100, lastsMs: 5000 };
+    const laps = crowd(short, { count: 50, speed: 0.4, journeyEnd: 'repeat' }, { release });
+    const first = seen(laps, 5100);
+    expect(first[3]).toEqual([3, 0.1 + 0.4 * 0.15, 0.3].map((n): unknown => expect.closeTo(n, 9)));
+    for (let ms = 0; ms < 250; ms += 10) {
+      const once = seen(laps, 5100 + ms);
+      for (const lap of [1, 2, 3, 7, 4000]) expect(seen(laps, 5100 + ms + lap * 250)).toEqual(once);
+    }
+  });
+
+  it('DEF-95: to the bit at a corner, where a swaying dot turns, on a line of its own or a ring', () => {
+    const places = { a: [0.1, 0.1], b: [0.5, 0.1], c: [0.5, 0.4], d: [0.2, 0.7] } as const;
+    for (const specs of ['a>b b>c c>d', 'a>b b>c c>d d>a', 'a>b b>c c>d d>b']) {
+      const laps = crowd(routeOf(specs, { places }), { count: 20, sway: 1, paceVariation: 0.5, journeyEnd: 'repeat' });
+      const { ends, rings, toGo } = laps.course;
+      const round = Math.max(...rings);
+      for (let dot = 0; dot < 20; dot += 1) {
+        const rate = (laps.walking.speed * (1 + 0.5 * (2 * draw(laps.walking.seed, dot, -2) - 1))) / 1000;
+        const before = round < 0 || rings[0] === round ? 0 : (toGo[0] ?? NaN);
+        const lapMs = (round < 0 ? (toGo[0] ?? NaN) : round) / rate;
+        // The first round, then each corner on it.
+        for (const corner of ends.flatMap((each) => [...each])) {
+          const atMs = (before + corner) / rate;
+          const once = seen(laps, atMs + lapMs)[dot];
+          for (const lap of [2, 3, 50, 1001]) expect(seen(laps, atMs + lap * lapMs)[dot]).toEqual(once);
+        }
+      }
     }
   });
 
