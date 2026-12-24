@@ -16,10 +16,8 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
   `vite.config.mjs`, for the line that lets the diagnostics' tests run.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] Help shows the version of the page that is open (wish PUB-01.2), not of a
-  newer one published since; and two
-  builds of unchanged app code stay the same byte for byte, since the publishing step compares them (`sameBuild`,
-  scripts/publish.mjs); and the privacy notice can be read without opening a
-  project.
+  newer one published since; and the privacy notice can be read without opening
+  a project.
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
 
 ## Stages

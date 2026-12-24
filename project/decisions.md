@@ -125,13 +125,14 @@ shape, less motion passed in, the followed route's whole timeline); CORE-11's
 paths, its version and its privacy words; FEAT-03's test file; CORE-23's
 background and its catalogue line; FEAT-07's first stage; the stages that wait
 for FEAT-08's third; the two pairs that share a file. On the version it asked
-for a number built into the page; the item asks instead that unchanged app code
-still builds the same, since a commit built in would make every merge publish.
-Its walk through v3's controls found ten things with no home. Four joined items
-(one line's own look, the reveal's six controls, an area's fill, a hidden
-crowd); five are wish PLAN-10.1; a casing and a glow at once is not taken up,
-since the owner's words in D161 ask for one edge that softens. The mended items
-have not been checked again. Standards: record-only; no digest rule applies.
+for a mark built into the page and the publish paths to go with it; the item
+leaves the way to its builder, since the commit built in and compared with
+version.json's own needs no change to publishing. Its walk through v3's
+controls found ten things with no home. Four joined items (one line's own look,
+the reveal's six controls, an area's fill, a hidden crowd); five are wish
+PLAN-10.1; a casing and a glow at once is not taken up, since the owner's words
+in D161 ask for one edge that softens. The mended items have not been checked
+again. Standards: record-only; no digest rule applies.
 **Supersedes:** none
 **Items:** FEAT-08, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03, FEAT-06, FEAT-02, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
 **Deferred:** none
