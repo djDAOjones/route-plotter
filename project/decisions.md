@@ -54,13 +54,30 @@ and hidden characters go; markup stays the words it is. A plain name with no
 folder and no number, such as notes.md, cannot be told from a repository file
 and would pass.
 When and whether it publishes is unchanged. The old and the new code, replayed
-read-only on GitHub's own records at the last eight landings and at main's tip,
-gave the same decision, reason and commits nine times out of nine; the old gave
-no steps for any of the eight, the new gives 3, 1, 3, 3, 7, 1, 6 and 6 items.
+read-only on GitHub's own records at the eight landings up to b329203 and at
+main's tip then, a034220, gave the same decision, reason and commits nine times
+out of nine; the old gave no steps for any of the eight, the new gives 3, 1, 3,
+3, 7, 1, 6 and 6 items, newest first.
 Tests: eleven new. Ten were red on the old code first; the other holds that an
 address, a repository path or a time is not left out. One assertion went, that
 seven lines "a" to "g" give five items: it held the rule this entry replaces,
 and the most is held by a new test.
+Tried again on 24 December, the same way, at the sources of preview.62 to 66,
+the newest five: the same decision, reason and commits five times out of five,
+and the old code gave the one plain line each of them holds. The new gives 3, 3,
+1, 3 and 7 items. At first it gave preview.66 an eighth, the paragraph on who
+had reviewed the change: that message begins it "Codex reviewed this change
+once", and the section ended only at "Codex reviews this change". It now ends at
+either, and at "Codex has not reviewed this"; the test of where it ends was red
+on those words first. Of the 32 landings since 18 November whose message has a
+section, no other let such a line in.
+The owner's review of both assumptions below, by card in the chat "Questions
+walkthrough 5" by about 21:47 UTC on 23 Dec 2026, word for word: "Accept all
+nine (Recommended)" (not chosen: "Name file from the title"), nine with
+CORE-10.A27 and A30 to A35, which the entry on the title box's language records.
+The option said: "Recorded as reviewed by you, each with a written way to undo
+it. A31 follows your earlier choice that the title isn't saved with the
+project."
 Found on the way: no page draws the list. It stands in the address's
 `version.json` and in the publish's commit message alone (wish PUB-01.7).
 Seen in Chromium on a copy of the build, with the eight steps drafted for
@@ -85,6 +102,7 @@ may lead into them, and the longest real step has 417 characters — undo:
 have the section, the message's is shown, as it is what was checked and landed —
 undo: in `tryFromLandings`, ask for the pull request first
 **Supersedes:** none
+**Reviewed:** PUB-01.A1, PUB-01.A2
 **Deferred:** PUB-01
 
 ## 2026-12-23 — CORE-10 — Stage 4, Codex round 1: the title box's language

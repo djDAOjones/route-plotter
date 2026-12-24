@@ -380,8 +380,12 @@ export const TRY_MOST = 10;
 export const TRY_LONGEST = 600;
 
 /** What ends the section where no heading does: a landing's lines on its review, proof and standards, and trailers. */
-const SECTION_END =
-  /^(?:Codex reviews this change\b|(?:Verify|Checked|Standards): |🤖 Generated with |[A-Z][a-z]+(?:-[A-Za-z]+)*-by: )/iu;
+const SECTION_END = new RegExp([
+  /^Codex (?:reviews|reviewed|has not reviewed) this\b/,
+  /^(?:Verify|Checked|Standards): /,
+  /^🤖 Generated with /,
+  /^[A-Z][a-z]+(?:-[A-Za-z]+)*-by: /
+].map(end => end.source).join('|'), 'iu');
 
 /**
  * The "What to try" section of a landing's message or a pull request's description.

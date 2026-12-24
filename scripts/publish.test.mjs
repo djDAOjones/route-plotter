@@ -348,6 +348,7 @@ ${MESSAGE_END}`), [
 
   test('the section ends at a heading, the review, the proof, the standards or a trailer, whichever is first', () => {
     for (const end of ['## Proof', '### Standards', 'Codex reviews this change at its landing.', 'Verify: green',
+      'Codex reviewed this change once, on e2567d7, and reviews it again.', 'Codex has not reviewed this stage.',
       'Checked: Codex — approve', 'Standards: house conventions, 80 characters for Markdown.',
       'Co-Authored-By: Claude <noreply@anthropic.com>', 'Co-authored-by: C <c@example.com>',
       'Published-by: PUB-01 run 1',
