@@ -2751,12 +2751,60 @@ const helpSections = () => [
   '  - paragraph: /This is build [0-9a-f]{7}\\. Its version number is not known/',
   '  - paragraph: /Route Plotter is open source under the MIT licence/',
   ...HELP_LINKS.flatMap(([words, address]) => [`  - link ${JSON.stringify(words)}:`, `    - /url: ${address}`]),
+  '  - button "Report a bug"',
   '- region "Privacy":',
   '  - heading "Privacy" [level=3]',
   '  - paragraph: /Nothing you draw, open, save or export is uploaded/',
   '  - paragraph: /A saved project holds your routes, labels, timings and settings/',
   '  - paragraph: /The HTML file holds your routes, timings and labels/',
   '  - paragraph: /this browser keeps a copy of your project and its pictures/',
+];
+// CORE-11 stage 3: the report Help's button opens in Help's place (src/editor/help/BugReport.tsx), its box holding the
+// report's one text, with what came of the last press in `outcome`. It has no scanned state of its own: the pack's Tab
+// walk counts the controls behind an open dialog as ones Tab must reach (CORE-09.A24), so the journeys hold what a
+// state would: its tree, contrast, targets, lines, focus and a window of 320 px.
+const REPORT = '#report-a-bug';
+const REPORT_TEXT = '#report-text';
+const REPORT_COPY = '#report-copy';
+const REPORT_DOWNLOAD = '#report-download';
+const REPORT_OUTCOME = '#report-outcome';
+const REPORT_LINKS = [
+  ['Report a bug on GitHub Issues (opens in a new tab)', `${GITHUB}/issues/new`],
+  ['Report a security problem privately on GitHub (opens in a new tab)', `${GITHUB}/security/advisories/new`],
+];
+const REPORT_SAYS = {
+  copied: 'Copied. Nothing has been sent.',
+  notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
+  downloaded: (name) => `Download started: ${name}. If no file appears, choose Copy. Nothing has been sent.`,
+};
+const REPORT_NAME = /^route-plotter-diagnostics-\d{4}-\d{2}-\d{2}-\d{6}\.json$/;
+const reportDialog = (page) => page.getByRole('dialog', { name: 'Report a bug', exact: true });
+const openReport = async (page) => {
+  await helpButton(page).click();
+  await page.locator(REPORT).click();
+  await reportDialog(page).waitFor();
+};
+const reportSays = (page, words) => page.waitForFunction(([o, w]) => document.querySelector(o)?.textContent === w,
+  [REPORT_OUTCOME, words], { timeout: 5000 }).then(() => true, () => false);
+const REPORT_KEYS = {
+  report: ['schemaVersion', 'appVersion', 'builtFrom', 'generatedAt', 'environment', 'capabilities'],
+  environment: ['userAgent', 'platform', 'viewport', 'devicePixelRatio'],
+  capabilities: ['webCodecs', 'indexedDb', 'webLocks'],
+};
+// A stop's label that nothing but the project holds.
+const REPORT_SECRET = 'Zanzibar quayside';
+const reportTree = (outcome = '') => [
+  '- dialog "Report a bug":',
+  '  - button "Close"',
+  '  - heading "Report a bug" [level=2]',
+  '  - region "Report a bug":',
+  '    - paragraph: /Nothing is sent from here/',
+  '    - paragraph: /Reports on GitHub Issues are public/',
+  '    - textbox "Technical information": /schemaVersion/',
+  '    - button "Copy"',
+  '    - button "Download"',
+  outcome ? `    - status: ${outcome}` : '    - status',
+  ...REPORT_LINKS.flatMap(([words, address]) => [`    - link ${JSON.stringify(words)}:`, `      - /url: ${address}`]),
 ];
 const helpOpen = (checked) => [
   // CORE-07 stage 4: the outline's closed row, behind the dialog.
@@ -4193,7 +4241,9 @@ const EXPORT_FRAME_TOLERANCE = 0;
 // The golden (two-stops.project.json) with its export size `width` by `height`, its clock a fixed `fixedMs` when given
 // (else from content: six seconds, LENGTH_MS) and, with `png`, the picture projectFile gives it. Opened as openTwoRoutes
 // opens its project: true once "Project opened" is said and the status region is quiet again.
-const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.height, fixedMs = null, png = null } = {}) => {
+const exportProject = async ({
+  width = EXPORT_SIZE.width, height = EXPORT_SIZE.height, fixedMs = null, png = null, label = null,
+} = {}) => {
   const root = process.env.A11Y_ROOT || process.cwd();
   const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
   const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
@@ -4201,6 +4251,7 @@ const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.h
   if (!settings?.export || !settings?.clock || golden.images?.length !== 0) throw new Error('the golden no longer holds scene.settings.export and .clock and no images');
   settings.export = { ...settings.export, width, height };
   if (fixedMs !== null) settings.clock = { ...settings.clock, length: 'fixed', fixedLengthMs: fixedMs };
+  if (label !== null) golden.scene.routes[0].points[0].label = label;
   if (png) {
     golden.images = [{ id: 'golden-5', type: 'image/png' }]; // as projectFile names it
     zip.file('images/1.png', png, { createFolders: false });
@@ -6851,6 +6902,23 @@ const PROJECT = {
             // content scrolls (brief 123).
             focus: async () => { await shiftTabToClose(page); },
             kept: async () => String(await helpDialog(page).isVisible()),
+            dialog: helpDialog,
+          },
+          {
+            // CORE-11 stage 3 (wish CORE-05.13): the report's heading is longer than Help's: its Close is measured too.
+            name: "the report's Close", trigger: '[role=dialog] .cds--modal-close', words: 'Close', byException: true,
+            setup: async () => {
+              await open('shell');
+              await page.mouse.move(OFF.x, OFF.y);
+              await helpButton(page).focus();
+              await page.keyboard.press('Enter');
+              await page.locator(REPORT).focus();
+              await page.keyboard.press('Enter');
+              await reportDialog(page).waitFor();
+            },
+            focus: async () => { await shiftTabToClose(page); },
+            kept: async () => String(await reportDialog(page).isVisible()),
+            dialog: reportDialog,
           },
           {
             // CORE-16 (Codex line 20): Joe's answer of 30 Nov, "(a) Drop it": the timeline's thumb shows no
@@ -6948,7 +7016,8 @@ const PROJECT = {
             await t.setup(); await t.focus();
             await page.keyboard.press('Escape');
             await rest(400);
-            if (await helpDialog(page).isVisible()) bad('shown by focus: one Escape on "Close" left Help open (D206)');
+            if (await t.dialog(page).isVisible())
+              bad('shown by focus: one Escape on "Close" left its dialog open (D206)');
             if (!(await focusIs(page, HELP))) bad(`shown by focus: after one Escape focus is on ${await focused()}, not "Help" (D206)`);
           } else {
             await page.keyboard.press('Escape');
@@ -7041,7 +7110,8 @@ const PROJECT = {
             // Pinned as Carbon has it: one Escape closes Help, and focus goes back to "Help".
             await page.keyboard.press('Escape');
             await rest(400);
-            if (await helpDialog(page).isVisible()) bad('shown by hover: one Escape left Help open (the pinned behaviour changed: rule again)');
+            if (await t.dialog(page).isVisible())
+              bad('shown by hover: one Escape left its dialog open (the pinned behaviour changed: rule again)');
             if (!(await focusIs(page, HELP))) bad(`shown by hover: after one Escape focus is on ${await focused()}, not "Help" (the pinned behaviour changed: rule again)`);
           } else {
             who = await focused(); kept = await t.kept();
@@ -7439,6 +7509,209 @@ const PROJECT = {
         record('3.2.5', !change.length, change.length ? change.join('; ')
           : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
             + 'page, Help and focus stay as they were; no other link opens one');
+      },
+    },
+    {
+      // CORE-11 stage 3. 2.1.1, 2.4.3 and 3.2.5: a bug reported by the keyboard, with a project open whose label the
+      // report must not hold. Enter on Help's "Report a bug" puts the report in Help's place with focus inside; Tab
+      // meets the box, "Copy", "Download" and the two links, in the order drawn; Copy puts the very text shown on the
+      // clipboard, and Download gives a file of the very text shown; Enter on each link opens its address in a new tab,
+      // which its words say, answered here by the stand-in; and from Copy and from the box one Escape closes the report
+      // with focus back on "Help". From the opening to the last download the page asks nothing of any site: nothing is
+      // sent. The text holds only the fields the report has, with this page's own window size and capabilities.
+      name: 'report-a-bug',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', '3.2.5'],
+      run: async ({ page, open, record, expect }) => {
+        const context = page.context(), keys = [], order = [], change = [];
+        await context.route((url) => url.origin !== ORIGIN,
+          (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        await open('shell');
+        expect(await openForExport(page, { label: REPORT_SECRET }), 'the labelled project did not open').toBe(true);
+        await expect(page.locator(POINT_OPTION).first(), 'the label is not shown').toContainText(REPORT_SECRET);
+        await helpButton(page).focus();
+        await page.keyboard.press('Enter');
+        await helpDialog(page).waitFor();
+        const asked = [];
+        page.on('request', (r) => { if (/^https?:/.test(r.url())) asked.push(`${r.method()} ${r.url()}`); });
+        const openByKey = async () => {
+          await page.locator(REPORT).focus();
+          await page.keyboard.press('Enter');
+          await reportDialog(page).waitFor();
+          if (await helpDialog(page).count()) order.push('Help stayed open under the report');
+          if (!(await reportDialog(page).evaluate((e) => e.contains(document.activeElement))))
+            order.push('focus did not move into the report');
+        };
+        await openByKey();
+        const shown = await page.locator(REPORT_TEXT).inputValue();
+        const report = JSON.parse(shown);
+        expect(Object.keys(report)).toEqual(REPORT_KEYS.report);
+        expect(Object.keys(report.environment)).toEqual(REPORT_KEYS.environment);
+        expect(Object.keys(report.environment.viewport)).toEqual(['width', 'height']);
+        expect(Object.keys(report.capabilities)).toEqual(REPORT_KEYS.capabilities);
+        expect(report.builtFrom).toMatch(/^[0-9a-f]{40}$/);
+        for (const word of REPORT_SECRET.split(' ')) expect(shown, 'the report holds a label').not.toContain(word);
+        const here = await page.evaluate(() => ({
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          can: {
+            webCodecs: 'VideoEncoder' in window, indexedDb: 'indexedDB' in window, webLocks: 'locks' in navigator,
+          },
+        }));
+        expect(report.environment.viewport, "the window's size").toEqual(here.viewport);
+        expect(report.capabilities, "the browser's three capabilities").toEqual(here.can);
+        await expect(reportDialog(page)).toMatchAriaSnapshot(reportTree().join('\n'));
+
+        const stops = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
+          ...REPORT_LINKS.map(([, address]) => `[role=dialog] a[href="${address}"]`)];
+        await page.keyboard.press('Tab');
+        if (await focusIs(page, HELP_REGION)) await page.keyboard.press('Tab');
+        for (const [n, stop] of stops.entries()) {
+          if (n) await page.keyboard.press('Tab');
+          if (!(await focusIs(page, stop))) order.push(`Tab ${n + 1} in the report did not meet ${stop}`);
+          expect(await focusRing(page), `focus on ${stop} is not drawn`).toBe('');
+        }
+
+        await page.locator(REPORT_COPY).focus();
+        await page.keyboard.press('Enter');
+        if (!(await reportSays(page, REPORT_SAYS.copied))) keys.push(`Copy never said "${REPORT_SAYS.copied}"`);
+        if ((await page.evaluate(() => navigator.clipboard.readText())) !== shown)
+          keys.push('the clipboard does not hold the text shown');
+        const downloads = countDownloads(page);
+        await page.locator(REPORT_DOWNLOAD).focus();
+        await page.keyboard.press('Space');
+        const got = await downloadArrives(downloads, 5000);
+        const name = got?.suggestedFilename() ?? '';
+        if (!REPORT_NAME.test(name)) keys.push(`Download gave ${name ? `"${name}"` : 'no file'}`);
+        else if (process.getBuiltinModule('node:fs').readFileSync(await got.path(), 'utf8') !== shown)
+          keys.push('the file downloaded does not hold the text shown');
+        expect(asked, 'the report asked something of a site').toEqual([]);
+
+        const start = page.url(), before = context.pages().length;
+        for (const [words, address] of REPORT_LINKS) {
+          const link = reportDialog(page).getByRole('link', { name: words, exact: true });
+          await link.focus();
+          await twoFrames(page);
+          if (context.pages().length !== before) change.push(`focus on "${words}" opened a page`);
+          const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+          await page.keyboard.press('Enter');
+          const tab = await came;
+          if (!tab) keys.push(`Enter on "${words}" opened no new tab`);
+          else {
+            await tab.waitForLoadState();
+            if (tab.url() !== address) change.push(`"${words}" opened ${tab.url()}`);
+            await tab.close();
+          }
+          await page.bringToFront();
+          if (page.url() !== start || !(await link.evaluate((e) => e === document.activeElement)))
+            change.push(`after "${words}" the editor's page or focus was not as it was`);
+        }
+
+        for (const from of [REPORT_COPY, REPORT_TEXT]) {
+          await page.locator(from).focus();
+          await page.keyboard.press('Escape');
+          if ((await reportDialog(page).count()) || !(await backOnHelp(page)))
+            order.push(`one Escape from ${from} did not close the report with focus back on "Help"`);
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+          await openByKey();
+        }
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ')
+          : 'by the keyboard: the report opened from Help, its text copied and downloaded, each the very text shown, '
+            + 'nothing asked of any site, and its two links opened');
+        record('2.4.3', !order.length, order.length ? order.join('; ')
+          : 'the report takes Help\'s place with focus inside; Tab meets its box, "Copy", "Download" and its two links '
+            + 'in the order drawn; one Escape, from the box or a button, closes it with focus back on "Help"');
+        record('3.2.5', !change.length, change.length ? change.join('; ')
+          : 'each link opens a new tab on Enter alone, its own words saying so, and the report and focus stay as '
+            + 'they were');
+      },
+    },
+    {
+      // CORE-11 stage 3. 3.3.2: the report's one field, a box that is read and not typed in, has its visible label,
+      // tied to it, and its help. 3.3.3 and 4.1.3: what a press comes to is said in the report's own status, which
+      // stands empty until then, with focus kept on the button: "Copy" done; "Copy" refused by the browser, which says
+      // what to do instead, twice over, and the text can then be selected in the box by the keyboard; and "Download".
+      // How the report is drawn is held here too, since no state scans it (REPORT, above).
+      name: 'report-a-bug-said',
+      method: 'j-forms',
+      rows: ['3.3.2', '3.3.3', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        const label = [], choice = [], status = [];
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
+        await open('shell');
+        await openReport(page);
+        // As drawn, at the run's width and at 320 px: words at 7:1, the box's border at 3:1, full targets, short lines,
+        // nothing past the window's side.
+        const size = page.viewportSize();
+        for (const width of [size.width, 320]) {
+          await page.setViewportSize({ width, height: size.height });
+          await animationsDone(page);
+          const at = `the report at ${width} px`;
+          expect(await eachInk(page, [['text', `${HELP_SECTION} p:not(:empty)`], ['link', `${HELP_SECTION} a`],
+            ['button', `${HELP_SECTION} button`], ['label', `${HELP_SECTION} label`],
+            ['help', `${HELP_SECTION} .cds--form__helper-text`], ['box', REPORT_TEXT]]), `${at}: words`).toEqual([]);
+          expect((await inkChecks([['border', page.locator(REPORT_TEXT), 'border-top', 3]])).short, at).toEqual([]);
+          expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), at).toEqual([]);
+        }
+        await page.setViewportSize(size);
+        const field = await page.locator(REPORT_TEXT).evaluate((e) => {
+          const seen = (x) => { const r = x?.getBoundingClientRect(); return r && r.width > 1 && r.height > 1
+            ? (x.textContent ?? '').trim() : ''; };
+          const by = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).map((i) => document.getElementById(i));
+          return { label: seen(e.labels?.[0]), help: by.map(seen).join(' '), fixed: e.readOnly };
+        });
+        if (field.label !== 'Technical information') label.push(`the box is labelled ${JSON.stringify(field.label)}`);
+        if (!field.help.startsWith('About your browser')) label.push(`its help reads ${JSON.stringify(field.help)}`);
+        if (!field.fixed) label.push('the box can be typed in');
+        const others = await reportDialog(page).locator(FIELDS).count() - 1;
+        if (others) label.push(`${others} other field(s) in the report: write the check for each`);
+
+        const outcome = page.locator(REPORT_OUTCOME);
+        if ((await outcome.getAttribute('role')) !== 'status' || (await outcome.textContent()) !== '')
+          status.push('the report\'s status is not there, empty, before a press');
+        const press = async (button, words) => {
+          await page.locator(button).focus();
+          await page.keyboard.press('Enter');
+          if (!(await reportSays(page, words))) status.push(`${button} never said "${words}"`);
+          if (!(await focusIs(page, button))) status.push(`${button} lost focus`);
+        };
+        await press(REPORT_COPY, REPORT_SAYS.copied);
+        const downloads = countDownloads(page);
+        await page.locator(REPORT_DOWNLOAD).click();
+        const got = await downloadArrives(downloads, 5000);
+        if (!got || !(await reportSays(page, REPORT_SAYS.downloaded(got.suggestedFilename()))))
+          status.push('Download did not name its file in the status');
+        await expect(reportDialog(page)).toMatchAriaSnapshot(reportTree('/Download started/').join('\n'));
+        await page.evaluate(() => {
+          navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'));
+        });
+        await press(REPORT_COPY, REPORT_SAYS.notCopied);
+        // The same answer again is a change again: the line empties first.
+        await page.evaluate((o) => {
+          window.__line = [];
+          const line = document.querySelector(o);
+          new MutationObserver(() => window.__line.push(line.textContent)).observe(line,
+            { childList: true, characterData: true, subtree: true });
+        }, REPORT_OUTCOME);
+        await page.keyboard.press('Enter');
+        const again = await page.waitForFunction((w) => window.__line.includes('') && window.__line.at(-1) === w,
+          REPORT_SAYS.notCopied, { timeout: 5000 }).then(() => true, () => false);
+        if (!again) status.push('a second refused copy did not empty the status and say it again');
+        await page.locator(REPORT_TEXT).focus();
+        await page.keyboard.press('ControlOrMeta+a');
+        const whole = await page.locator(REPORT_TEXT).evaluate((e) =>
+          e.selectionStart === 0 && e.selectionEnd === e.value.length && e.value.length > 0);
+        if (!whole) choice.push('the text could not be selected in the box by the keyboard after a refused copy');
+        if (!(await outcome.textContent()).includes('Select the text in the box'))
+          choice.push('the refusal names no way on');
+        record('3.3.2', !label.length, label.length ? label.join('; ')
+          : 'the report\'s one field is labelled "Technical information", seen and tied to it, with its help');
+        record('3.3.3', !choice.length, choice.length ? choice.join('; ')
+          : 'a refused copy says to select the text in the box or download it, and Select all in the box takes all '
+            + 'of it');
+        record('4.1.3', !status.length, status.length ? status.join('; ')
+          : 'the report\'s status, empty at first, says "Copied", the file downloaded and a refused copy, focus kept');
       },
     },
     {

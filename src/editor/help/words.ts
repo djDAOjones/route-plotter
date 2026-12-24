@@ -6,7 +6,7 @@ import { OFFER_WORDS } from '../recovery/offerLogic';
 import type { PageVersion } from './version';
 
 /** The project's home, the one site Help's links lead to. */
-const REPOSITORY = 'https://github.com/djDAOjones/route-plotter';
+export const REPOSITORY = 'https://github.com/djDAOjones/route-plotter';
 
 /**
  * Which version is open, in words: its number when the site says it is this page's, else its build alone. The number
