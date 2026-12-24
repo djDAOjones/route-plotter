@@ -74,7 +74,7 @@ const fixed = [
   `# Brief — ${query}`,
   ...(helper ? [HELPER] : []),
   `${hit.closed ? 'Trajectory' : 'Backlog'}: ${hit.line}`,
-  ...(hit.closed ? [`Phase: ${hit.phase || 'none'}; status: ${state}. Its backlog line, with what was asked of it, is struck here: until the item lands, read it in the default branch's project/backlog.md`] : [
+  ...(hit.closed ? [`Phase: ${hit.phase || 'none'}; status: ${state}. Its backlog line is struck here: until the item lands, one that was committed is in the default branch's project/backlog.md or this branch's history`] : [
   `Milestone: ${hit.milestone || 'none'}; phase: ${hit.phase || 'none'}; status: ${state}`,
   `Blockers: ${hit.blocked || 'none on the backlog line'}${hit.mark === '!' ? '; the [!] mark: the owner decides before it starts' : ''}`]),
   `Gate: ${gate || 'none in project/profile.md'}`,

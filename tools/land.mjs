@@ -22,7 +22,8 @@
 // finds a run on record for the tree, base and command it is to land, the close's or an earlier check's, and does not
 // run the gate again, records its own green run otherwise, and says in its last lines and in the landing commit's own
 // `Verify:` line which run stands. A run that is red or cut short records nothing and takes the record with it, --fresh
-// runs the gate whatever is recorded, and land takes a pass only while the run it stood on is still on record.
+// runs the gate whatever is recorded, and land takes a pass only while the run it stood on is still on record, read
+// before its waits and again directly before each arming, outright merge or push to the default branch (LAND-REREAD).
 // land reads origin and refuses unless the pass names the head and tree it finds and the base origin has now; a moved
 // base sends the session back to check, so no check is carried from one tree to another. Then:
 //   * the Push line owner-operated, or a Network line that does not reach origin: nothing is written, the owner lands;
@@ -1000,8 +1001,14 @@ function land(id) {
   if (crossing.secret) stop(4, SECRET(id, crossing.secret));
   // A pass stands on the run of the gate it names, and only while that run is on record: a later run of that tree, base
   // and command that went red, or was asked for afresh, took the record, and the pass goes with it, whatever run came after.
-  const onRecord = gateRecord(x.shared, x.prefix, T, B, x.gate).read();
-  if (onRecord?.at !== pass.run?.at || !pass.run?.at) stop(2, `the gate's run that ${id}'s pass stood on is no longer on record, a later run of the same tree having failed, been cut short or replaced it: run \`node tools/land.mjs check ${id}${flag}\` again, then land`);
+  // The record is read here, before the waits, and again after them (LAND-REREAD), as near as a read can be to each
+  // request that would publish: the arming of a merge, the merge asked for outright where GitHub answers that nothing is
+  // left to wait for, and the push. The close's form of the check takes no claim, so a linked worktree that holds the
+  // same tree may run the gate again while this landing waits on the second check or on CI: asked for afresh, which
+  // removes the record before the gate runs, or begun before the record was written and ending red.
+  const kept = gateRecord(x.shared, x.prefix, T, B, x.gate), onRecord = kept.read(), gone = `the gate's run that ${id}'s pass stood on is no longer on record, a later run of the same tree having failed, been cut short, been asked for afresh or replaced it: run \`node tools/land.mjs check ${id}${flag}\` again, then land`;
+  if (onRecord?.at !== pass.run?.at || !pass.run?.at) stop(2, gone);
+  const stillGreen = () => { if (kept.read()?.at !== pass.run.at) stop(2, gone); };
   const verify = x.verify(H, T, B, base, pass.run); const unchanged = (when) => { x.clean(when); if (must('read HEAD', 'rev-parse', 'HEAD') !== H) stop(2, `the head moved ${when}: ${again}`); };
 
   // A notice (3.31). The record says what this one is: a notice begun and not yet landed is carried on, its rounds
@@ -1208,8 +1215,9 @@ function land(id) {
     if (!strict) stop(4, `origin's ${base} requires checks, but not, as far as the tool can read, that a branch be up to date before it merges, so GitHub could merge a tree no check ran on: ${id} is checked and ${pr.html_url} is open; the owner makes the protection strict (node tools/land.mjs setup shows it) or lands it himself`);
     const [, ...mb] = M.replace(/\n+$/, '').split('\n'), args = ['pr', 'merge', String(pr.number), method === 'merge' ? '--merge' : '--squash', '--match-head-commit', H, '--subject', c.title, '--body', mb.join('\n').trim(), '-R', slug];
     if (!still().merged) { // one GitHub merged meanwhile, on another clone's arming, is read below as any other merge
+      stillGreen(); // this call's last read of the record where it arms: one removed after it, while the request is made included, does not by itself withdraw the merge
       let a = gh([...args, '--auto']);
-      if (a.status && /clean status/i.test(a.err + a.out)) a = gh(args); // every requirement already met: GitHub merges now
+      if (a.status && /clean status/i.test(a.err + a.out)) { stillGreen(); a = gh(args); } // every requirement already met: GitHub merges now, and nothing is yet armed, so the record is read once more
       if (a.status) stop(5, `GitHub would not arm the merge of ${pr.html_url}: ${first(a.err || a.out)}; nothing weaker is tried`);
     }
     ending = null; // armed by this call, on this head, with every condition met: what follows only watches it
@@ -1241,6 +1249,7 @@ function land(id) {
     if (at !== H) stop(2, `origin's ${branch} is no longer the head that was checked (${at ? `it is at ${short(at)}` : 'it is gone'}), so nothing landed: fetch it, then check and land from the head it holds, or land again to push this one`); }
   const L = x.build(c, M, T, B, H);
   x.checker(['--commit', L], 'the commit check fails on the landing commit');
+  stillGreen();
   const p = git('push', '-q', 'origin', `${L}:refs/heads/${base}`);
   if (p.status && /rejected|non-fast-forward|fetch first/i.test(p.err) && fetchBase() !== B) stop(3, `origin's ${base} moved before the push, which Git refused: ${again}`);
   if (p.status) stop(5, `origin would not take the landing on ${base}: ${first(p.err)}${github ? `; if ${base} is protected without required checks, the owner lands, or runs the tool's setup` : ''}`);
