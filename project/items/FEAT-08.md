@@ -89,15 +89,19 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: build stage 1 to the shape settled in the decisions (FEAT-08, 24
-Dec), tests first, on the branch feat-08/stage-1: first the schema's `added`
-kind, the model, the contract, the catalogue and the drawing surface; then the
-composer, once CORE-08's stage 4 is on main and merged, since `src/player` is
-that stage's until then. Nothing is built yet: the entry is the design alone.
+Next step: stage 1's second half, the composer, once CORE-08's stage 4 is on
+main: merge main, then `src/player/compose.ts` binds, ends, evaluates
+and draws added features, keeps the view inside the frame, and gains the test
+that finds each feature's scenes; `CATALOGUE` gains its empty `added`. The
+first half is built on the branch feat-08/stage-1: the schema's `added` kind,
+`src/core/model/added.ts`, the contracts, the catalogue's `declarationsOf`, two
+layers and the radial gradient (the decisions, 24 Dec).
 
 Open question: Owner: should a ripple hold the lead at its stop until its last
 ring has gone, as v3's "Wait during ripple" did? Recommended: yes, the ripple
-alone, by its own switch, and never cutting a longer pause short.
+alone, by its own switch, and never cutting a longer pause short. Owner: may
+criterion 5's "width to height" read "height over width", as the app measures?
+Recommended: yes.
 
 ## Context and sources
 

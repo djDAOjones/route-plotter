@@ -25,6 +25,90 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
+**Decision:** The shape is built as settled, but for what follows, because a
+review of the paper found four gaps two features would fill differently, and
+building it found one more. The composer waits for CORE-08's stage 4.
+**Rationale:** The review (the lane's `REVIEW-feat-08-design.md`) was checked
+against the code. This entry amends the one below, which otherwise stands. The
+hardest type, `Values` with an optional key, compiles as settled and changes
+no other file.
+
+The review's four points:
+- The camera's limit (its A2). Mended as the review says: the view is kept
+  inside the frame as drawn at zoom 1, in canvas pixels after the picture is
+  placed, not inside the picture, as v3 kept it inside the canvas
+  (`v3/src/services/CameraService.js:165`). An axis whose view is as wide as
+  the frame, or wider, is centred; `Frame.view` carries the kept centre as
+  image fractions. A tall picture and a background zoom prove it.
+- `followed(ref)` (its A4). Null wherever `travellerAt` finds no such
+  traveller, as the review says. Its `endMs` is not the review's "later of the
+  two": it is the followed module's own end when it gives one, else its
+  route's lead's end, which is the lead's own case. The route's timeline is
+  handed over beside it, so a camera wanting the later takes it in one line,
+  while from the later alone it could not tell when a short crowd had ended.
+  A cycling part is turned into a time by `contentEndMs` with that one part,
+  so `src/core/timing` is not edited.
+- The per-feature scenes test (its A5). A feature keeps
+  `src/features/<id>/scenes.ts`, exporting `SCENES`: for each a name, a scene
+  and any further moments in scene milliseconds, typed by `FeatureScene` in
+  the core's contract, which a feature may import. Recordings are
+  `src/features/<id>/goldens/<name>.txt`. The mask surface's calls are
+  recorded with the frame's. It fails for an added feature in the catalogue
+  with no scene or no recording. The type arrives with the test, in the
+  composer's commit, as the dead-code check allows no unused type.
+- The ripple's wait, if the owner says yes, costs more than one optional
+  member. Taken from the review: routes' timelines then come from one function
+  in `src/player`, which `src/exported/words.ts` uses too, or the page's
+  summary could name a label the scene never reaches; and it hands
+  `routeTimeline` a frozen copy kept for each route, or every set-up is built
+  again each frame. `src/core/timing` needs no edit. It is still additive.
+
+Found in building:
+- An empty `features` is refused, not left out: the store keeps the value it
+  checks and not the copy, so the two would differ and an undo step could
+  change nothing. It is refused as unknown, by its place, which is what
+  `src/adapters/io/classify.test.ts` has held since CORE-03; that test is
+  unchanged. A removal therefore drops the key with its last feature.
+
+The review's small points, taken: a scene feature declares no line settings,
+which it could never read; an id is one plain word used once across the core's
+modules and the added, as they share seeds and travellers' names; a rule may
+say `order`; the settings, the core's settings and the shape's lists handed to
+a feature are the scene's own objects; declared defaults must pass their own
+rules. "Every test of today unchanged" was too much: three pins move, in
+`src/adapters/render/scale.test.ts` (the layers, done),
+`src/player/compose.test.ts` (the request's fields) and
+`src/player/pointOverlays.test.ts` (the catalogue's lists, when `CATALOGUE`
+gains its empty `added`). What an editing overlay may read is stage 3's. The
+core contract's `stopSettings`, `lineSettings` and `startSettings` stay: the
+pauses module and its test, outside the paths, use the first.
+
+A3's undo is free only until the first feature that keeps a name lands; after
+that it needs a step of the save format's version.
+
+§16.1, said in words where "yes" misleads: question 8, duplication is not the
+safer choice, since five features would each write the check at Open; question
+10, each part is removed with its key, its contract or its layer, and no saved
+file holds one before stage 2.
+
+Assumptions, each with its undo:
+- FEAT-08.A6: `endMs` as above. Undo: take the later of the two in the
+  composer.
+- FEAT-08.A7: an id is one plain word. Undo: widen the pattern in
+  `src/features/catalogue.ts`.
+
+For the owner, asked in this session's chat, none holding up the build: the
+ripple's wait; whether the lead's heading moves to the core, for FEAT-03
+(FEAT-08.1); whether criterion 5's "width to height" becomes "height over
+width"; whether a crowd's share is set at a start on a bend (FEAT-08.2).
+
+Standards: house conventions (an abstraction only for real reuse; a focused
+test for each new part); JSDoc rules 1 and 2 (every export says why); app
+opinion (the player and the core stay free of React).
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not yet built
 **Decision:** An added feature's settings live under an optional `features`
 key on the scene, a route, a point and a line, checked by a new schema kind and

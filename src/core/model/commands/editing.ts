@@ -87,9 +87,11 @@ export function splitLine(
   const line = route.lines[at];
   if (line === undefined) return { refused: 'no-such-line', id: lineId };
   const point = newPoint(nextId, place);
-  // The second half is the same line onward: its direction, speed and own look (CORE-13's colour, width, dash, shape).
-  const { direction, speedFactor, colour, width, dash, shape } = line;
-  const rest = { ...newLine(nextId, point.id, line.to), direction, speedFactor, colour, width, dash, shape };
+  // The second half is the same line onward: its direction, speed and own look (CORE-13's colour, width, dash, shape),
+  // and its added features' settings, whose key is there only when the line has some (FEAT-08).
+  const { direction, speedFactor, colour, width, dash, shape, features } = line;
+  const own = { direction, speedFactor, colour, width, dash, shape, ...(features === undefined ? {} : { features }) };
+  const rest = { ...newLine(nextId, point.id, line.to), ...own };
   const lines = [...route.lines.slice(0, at), { ...line, to: point.id }, rest, ...route.lines.slice(at + 1)];
   return { route: { ...route, points: [...route.points, point], lines }, point: point.id };
 }

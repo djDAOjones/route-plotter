@@ -9,8 +9,9 @@
 // Each call that marks the surface is written with the state it draws with, after ` | `: `@` and its transform, every
 // style it uses that is away from its default, and each clip in force, as the path it clipped to. A path's points
 // carry their transform alone. Style changes are not lines of their own: two frames are equal when they draw the same
-// way (DEF-39). Numbers are rounded to a thousandth of a pixel. Text is measured as half its font size a character, the
-// same on every machine.
+// way (DEF-39). A radial gradient is a style too: written with its circles and its stops, as they stand when it is
+// drawn with (FEAT-08), and it throws where a browser's does. Numbers are rounded to a thousandth of a pixel. Text is
+// measured as half its font size a character, the same on every machine.
 import type { DrawContext, Style } from './context';
 
 type Matrix = readonly [number, number, number, number, number, number];
@@ -109,9 +110,34 @@ function round(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toFixed(3)) + 0) : String(value);
 }
 
+/** A radial gradient that says what it is; as a browser's, it refuses a circle or a stop that cannot be drawn. */
+class RecordedGradient implements CanvasGradient {
+  readonly #circles: readonly number[];
+  readonly #stops: { readonly offset: number; readonly colour: string }[] = [];
+
+  constructor(circles: readonly [number, number, number, number, number, number]) {
+    if (!circles.every(Number.isFinite)) throw new TypeError('A gradient’s circles are finite numbers.');
+    if (circles[2] < 0 || circles[5] < 0) throw new RangeError('A gradient’s radius is 0 or more.');
+    this.#circles = circles;
+  }
+
+  addColorStop(offset: number, colour: string): void {
+    if (!(offset >= 0 && offset <= 1)) throw new RangeError('A gradient’s stop is from 0 to 1.');
+    this.#stops.push({ offset, colour });
+  }
+
+  /** Its circles, then its stops by offset, those at one offset in the order added, as a browser draws them. */
+  describe(): string {
+    const stops = [...this.#stops].sort((one, other) => one.offset - other.offset);
+    const written = stops.map(({ offset, colour }) => `${round(offset)} ${colour}`).join(', ');
+    return `radial(${this.#circles.map(round).join(' ')}; ${written})`;
+  }
+}
+
 function describeStyle(value: Style | number | boolean): string {
   if (typeof value === 'number') return round(value);
   if (typeof value === 'boolean') return String(value);
+  if (value instanceof RecordedGradient) return value.describe();
   return typeof value === 'string' ? value : 'gradient-or-pattern';
 }
 
@@ -294,6 +320,10 @@ export class Recorder implements DrawContext {
   measureText(text: string): { readonly width: number } {
     const size = /(\d+(?:\.\d+)?)px/.exec(this.#styles.font);
     return { width: text.length * (size ? Number(size[1]) : 10) * 0.5 };
+  }
+
+  createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): CanvasGradient {
+    return new RecordedGradient([x0, y0, r0, x1, y1, r1]);
   }
 
   translate(x: number, y: number): void {
