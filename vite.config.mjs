@@ -14,6 +14,7 @@
 //   package inside, React and Carbon above all (the plan's §8, rule 6). tests/bundle checks the built file again and
 //   plants a React and a Carbon import to show the check fails on them.
 import { defineConfig } from 'vite';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Script } from 'node:vm';
 
@@ -102,6 +103,22 @@ export function playerConfig({ entry = 'src/exported/player.ts', outDir = 'dist/
   };
 }
 
+/**
+ * CORE-11 stage 1 (wish PUB-01.2): the commit the editor is built from, which the page compares with the site's
+ * version.json to say which version is open (src/editor/help/version.ts). Empty when git cannot say. A build made with
+ * changes of its own names the commit they stand on; none is published, since the publishing step refuses a checkout
+ * that is not clean (scripts/publish.mjs, requireMain).
+ */
+function builtFrom() {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
 const editor = {
   base: './',
   resolve: { alias: { '~@ibm/plex': fileURLToPath(new URL('./node_modules/@ibm/plex', import.meta.url)) } },
@@ -124,8 +141,11 @@ const editor = {
     // without it its tests would never run.
     // CORE-10 stage 3: the exported page's builder runs here too, in Node, since it touches no page (text in, text
     // out); without it its tests would never run.
+    // CORE-11 stage 1: the diagnostics report runs here too, in Node, since it is handed all it tells; without it its
+    // tests would never run.
     include: [
       'src/core/**/*.test.ts',
+      'src/adapters/diagnostics/**/*.test.ts',
       'src/adapters/html/**/*.test.ts',
       'src/adapters/io/**/*.test.ts',
       'src/adapters/render/**/*.test.ts',
@@ -146,4 +166,6 @@ const editor = {
   },
 };
 
-export default defineConfig(({ mode }) => (mode === 'player' ? playerConfig() : editor));
+export default defineConfig(({ mode }) => (mode === 'player'
+  ? playerConfig()
+  : { ...editor, define: { BUILT_FROM: JSON.stringify(builtFrom()) } }));

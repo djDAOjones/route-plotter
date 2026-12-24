@@ -22,7 +22,7 @@ The brief's decided foundations keep "previewable redacted diagnostics" for best
 
 ## Stages
 
-- [ ] Stage 1: the report and the version, with nothing on the page
+- [x] Stage 1: the report and the version, with nothing on the page
 - [ ] Stage 2: About and the privacy notice, in Help
 - [ ] Stage 3: Report a bug: preview, copy, download
 - [ ] Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes
@@ -34,7 +34,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1; it needs nothing that is not on main.
+Next step: stage 2, About and the privacy notice in Help. Stage 1 left it the
+version's rule (`src/editor/help/version.ts`), which still needs the page file
+that reads `version.json`.
 
 Open question: None.
 
@@ -51,3 +53,6 @@ Open question: None.
 - 2026-12-24 — PLAN-10 opens Phase 8. The owner's instruction in force, word
   for word: "I open Phase 8, features as modules, today." CORE-11 joins it
   where the architecture plan's §19 places it.
+- 2026-12-24 — Stage 1 built (its decision): the report and the version's rule,
+  nothing on the page. The owner's instruction in force is PLAN-10's, quoted
+  above; none is added for this stage. The next free assumption is CORE-11.A3.

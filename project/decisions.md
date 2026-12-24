@@ -25,6 +25,45 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
+**Decision:** The editor gains, with nothing on the page yet, a diagnostics
+report that can hold ten listed technical facts and nothing else, and a rule
+that names the open page's version only when the site's `version.json` was built
+from the commit built into that page, because a kept page can stand beside a
+newer `version.json` and must never claim its number.
+**Rationale:** The report (`src/adapters/diagnostics/report.ts`) is v3's
+`DiagnosticsService`, ported with its tests: facts handed in, listed ones alone
+read, none made into text, a browser's text left out whole when it holds a web
+address, a place on a disk or a file's name, one text for preview, copy and
+download. v3 missed such a value inside brackets, as "(/Users/ann/map.png)";
+this one does not, and four ordinary Chrome and Edge texts pass whole.
+The version (`src/editor/help/version.ts`). A preview is numbered after it is
+built (`scripts/publish.mjs`), so a page cannot hold its number. `vite.config.mjs`
+builds in the commit, in the editor's build alone, and `version.json` names its
+own as `source`. PLAN-10 left the way to the builder and named this one. A build
+made with changes of its own names the commit they stand on; none is published,
+since the publishing step refuses a checkout that is not clean.
+What it costs, from stage 2, when the page first uses the mark: every commit
+gives other bytes, so the publishing step's "Nothing new" no longer stops a
+publish. A merge that changes only v4's tests or tools publishes a new number,
+and so does a publish asked for by hand twice. A record-only merge still
+publishes nothing. The other way, reading `version.json` alone, costs the
+criterion: the live site lets a page be kept for ten minutes.
+Assumptions, each with its undo:
+- **Assumption:** CORE-11.A1 — the commit is a second line in `vite.config.mjs`,
+  where the criterion names one for the tests — undo: take out `define`; Help
+  then has no version to show.
+- **Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
+  commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
+  MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
+Proved: 35 tests; twelve faults planted one at a time, twelve red. Not proved:
+the mark in a published page, which stage 2 shows. No shared abstraction is
+added: each part has one user. Standards: jsdoc rules 1 and 2;
+house-conventions, a focused test for each new utility and minimal change;
+app-opinion, the core and adapters free of React.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
 builder's own folder; one new item, FEAT-08, makes the place added features are
@@ -3156,65 +3195,5 @@ proves them, as the header says. Both are tested without the page, are smaller
 than what they hide, take no flag and are named for the outline; the names and
 the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
 shared and not copied.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
-**Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
-loop, with mediabunny loaded on demand, nothing on the page) is built now on a
-local branch and lands once CORE-12 closes, because the owner chose "Start both
-(Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead; and criterion 5's
-paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
-unless the owner objects.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
-mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
-`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
-of another lane. The stage plan is the lead's (lane
-`PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
-the agent that finished it). The widened paths are those the stages name
-(`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
-`src/editor/App.tsx`, `src/editor/shell/`, `src/editor/panels/`,
-`src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
-`src/core/config/settings.ts`, `src/adapters/io/format.ts`,
-`project/wish-list.md`, and stage 5's only if the owner places Save project
-there), written into the criterion. Thirty-three plants, each red alone at
-`56aead8`; their logs are the lane's, outside the repository
-(`PROBE-LEAD-core-08-r2/`), so they cannot be checked from it alone.
-Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
-`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
-failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
-loader typed narrowly beside it, as io types jszip, because its own types clash
-with v4's DOM library — undo: read mediabunny's types once v4's library takes
-them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
-does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
-loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
-ambient `declare module`, the shape knip reads as a declaration (a module-shaped
-`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
-jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
-`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
-when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
-archiving the checker asks for (GATE-07.4), which waits for the owner's word as
-this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
-corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
-trajectory and backlog lines, each one line by the ledger's grammar, and
-decision headings. Codex's first two reviews of #271 each asked for a revision,
-as the code stopped on Cancel or an error less completely than the record said;
-what was mended is in the item's Notes.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
-each frame shows and when; it changes for one reason, how a length becomes
-frames; its contract is its header's first three lines; a caller asks for a
-sample and does no arithmetic; its two consumers are the encoder's loop now and
-stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
-will encode for one format or why not; one reason, the browsers' codecs; the
-loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
-(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
-the browser's encoder and a third-party library sit behind them, which is what
-lets Node test every ending, as their headers say. Each is tested alone, is
-smaller than what it hides and is named for what it does; none takes a flag (the
-format is the author's choice, not a mode), and none replaces a copy elsewhere,
-so question 8 does not arise.
 **Supersedes:** none
 **Deferred:** none
