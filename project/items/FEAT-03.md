@@ -14,6 +14,9 @@ The document reveal preset uncovers "an image of a document ... step by step as 
   the lists of what the app holds; and `src/exported/previewFrames.test.ts`,
   for the frame test above. CORE-10's stage 5 edits that test too: the second
   to land merges main.
+  Widened on the owner's word of 2026-12-24 (Notes) for the lead's heading:
+  `src/features/lead/model/lead.ts`, `src/core/timing/heading.ts` and
+  `src/core/timing/heading.test.ts`.
 - [ ] Its controls cover v3's six: the spotlight's size, its soft edge and how
   long its trail stays; the view's angle, distance and drop-off, each over v3's
   range.
@@ -40,7 +43,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1, on top of FEAT-08's stage 1.
+Next step: stage 1's angle of view, on the branch feat-03/stage-1, where its
+spotlight and the lead's heading in the core stand; then a frame through
+FEAT-08's composer and the two catalogue lines, once FEAT-08's stage 1 is on
+main.
 
 Open question: None.
 
@@ -58,3 +64,7 @@ Open question: None.
   FEAT-08's stage 1. That following "the camera's view" is proved with a
   made-up view until FEAT-06 lands; whichever lands second proves the two
   together.
+- 2026-12-24 — The owner answered whether the lead's heading may move into the
+  shared core for this item, by card in another chat, relayed by the
+  orchestrator's file of his answers: "Yes, move it (Recommended)". Not chosen:
+  "No, keep it apart".

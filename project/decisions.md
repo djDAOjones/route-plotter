@@ -25,6 +25,35 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-03 — The lead's heading moves into the core
+**Decision:** Which way the lead faces is worked out in
+`src/core/timing/heading.ts`, moved there unchanged from the lead's own model,
+because the reveal's angle of view needs it and one feature may not read
+another; the owner chose it: "Yes, move it (Recommended)".
+**Rationale:** His answer came by card in the chat "Questions walkthrough",
+written down word for word in the orchestrator's file of his answers and read
+there, not in this chat; not chosen: "No, keep it apart". The item's paths
+gain the lead's model, the new file and its test.
+
+Moved as they stood: `headingOf`, `ownCourse`, `behind`, the four thresholds
+and the types `Course` and `Heading`. The walk's length, one line of the
+lead's `evaluate` that `headingOf` is handed, became `walkWidths`, so its two
+readers cannot measure a share of different wholes. The lead's model hands the
+two types on, since its drawing reads them there.
+
+Proof that nothing changed: 148 tests, the lead's own, the timing's and the
+recorded frames among them, pass before and after with no edit. Five new tests
+ask the core directly.
+
+§16.1, for a shared abstraction in the core: it has two readers, the lead's
+head and the reveal; it is pure, reads the timeline and its moment alone, and
+holds no optional member; a copy in each would be the more dangerous choice,
+as a head could point one way and its view another. Undo: move it back.
+
+Retires the wish FEAT-08.1, which asked for this.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-03 — Stage 1, the spotlight half: built, not in the app
 **Decision:** The spotlight at the lead is built in its own folder and proved by
 its own tests, apart from the angle of view, because that needs the lead's
