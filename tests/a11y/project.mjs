@@ -2633,7 +2633,9 @@ function helpWords() {
 // hold, so a dialog rendered empty, or missing its heading, a caption, the switch's label, the sentence's end or
 // Close, cannot pass. A row lost before both passes is caught by neither this nor the words' own test (it is absent
 // from the collected words too); a fixed per-row inventory would catch it, and there is none (a limit).
-const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close'];
+// CORE-11 stage 2: and About's heading and its links' last word, Privacy's heading and its last sentence's end.
+const HELP_HOLDS = ['Help', 'Playback', 'General', 'Editing', 'Single-key', 'shortcuts', 'working.', 'Close', 'About',
+  'tab)', 'Privacy', 'open', 'it.'];
 // Every finite animation on the page awaited (Carbon's dialog container transform and the switch's slide; Help's fade
 // is off, Dialog.tsx), so opacity and position are judged at rest. Awaited, not finished early: a finite animation
 // paused would hold this until the test's own timeout (none on this page).
@@ -2691,6 +2693,71 @@ async function helpWordsReachable(page) {
   if (lost.length) throw new Error(lost.join('; '));
   return true;
 }
+// CORE-11 stage 2: Help's last two sections (src/editor/help/words.ts), as the gate's build shows them: it is served
+// with no version.json, so About gives the build alone, by the commit's first seven characters, whatever they are.
+const GITHUB = 'https://github.com/djDAOjones/route-plotter';
+const HELP_LINKS = [
+  ['Route Plotter on GitHub (opens in a new tab)', GITHUB],
+  ['Licences of the parts made by others (opens in a new tab)', `${GITHUB}/blob/main/THIRD_PARTY_NOTICES.md`],
+];
+const VERSION_FILE = '**/version.json';
+const HELP_VERSION = '#help-version';
+const BUILD_ALONE = /^This is build ([0-9a-f]{7})\. Its version number is not known: /;
+// How a section of Help, or the report that opens in its place, is drawn. In the page, of its links, buttons and
+// paragraphs: a target under 44 px, a link with no underline, a line of over 80 characters, paragraphs closer than one
+// and a half lines, or anything past the window's side; as words, none when all is well.
+const HELP_SECTION = '[role=dialog] .help-section';
+const HELP_DRAWN = `${HELP_SECTION} :is(a, button, p)`;
+const SECTION_SHAPE = (all) => all.flatMap((e) => {
+  const box = e.getBoundingClientRect(), style = getComputedStyle(e), text = e.textContent ?? '';
+  const what = text.slice(0, 30), found = [];
+  if (!text) return found;
+  if (box.left < 0 || box.right > window.innerWidth + 1) found.push(`${what}: past the window's side`);
+  if (e.tagName !== 'P') {
+    if (box.width < 44 || box.height < 44) found.push(`${what}: ${box.width} by ${box.height} px`);
+    if (e.tagName === 'A' && style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
+    return found;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(e);
+  const wide = [...range.getClientRects()].map((r) => r.width);
+  const most = Math.max(...wide) / (wide.reduce((x, y) => x + y, 0) / text.length);
+  if (most > 80) found.push(`${what}: a line of about ${Math.round(most)} characters`);
+  if (e.nextElementSibling?.tagName === 'P' && parseFloat(style.marginBottom) < 1.5 * parseFloat(style.lineHeight))
+    found.push(`${what}: too close to the next`);
+  return found;
+});
+// Every element each selector finds, its words at 7:1 (inkChecks reads the first of a locator alone); the shortfalls.
+const eachInk = async (page, kinds) => {
+  const checks = [], none = [];
+  for (const [what, selector] of kinds) {
+    const all = await page.locator(selector).all();
+    if (!all.length) none.push(`no ${what} was found to measure`);
+    all.forEach((one, n) => checks.push([`${what} ${n + 1}`, one, null, 7]));
+  }
+  return [...none, ...(await inkChecks(checks)).short];
+};
+// The focused element's own ring, drawn solid and at least 2 px wide once its transition has ended; else what it has.
+const focusRing = async (page) => {
+  await animationsDone(page);
+  return page.evaluate(() => {
+    const s = getComputedStyle(document.activeElement);
+    return s.outlineStyle === 'solid' && parseFloat(s.outlineWidth) >= 2 ? '' : `outline ${s.outline}`;
+  });
+};
+const helpSections = () => [
+  '- region "About":',
+  '  - heading "About" [level=3]',
+  '  - paragraph: /This is build [0-9a-f]{7}\\. Its version number is not known/',
+  '  - paragraph: /Route Plotter is open source under the MIT licence/',
+  ...HELP_LINKS.flatMap(([words, address]) => [`  - link ${JSON.stringify(words)}:`, `    - /url: ${address}`]),
+  '- region "Privacy":',
+  '  - heading "Privacy" [level=3]',
+  '  - paragraph: /Nothing you draw, open, save or export is uploaded/',
+  '  - paragraph: /A saved project holds your routes, labels, timings and settings/',
+  '  - paragraph: /The HTML file holds your routes, timings and labels/',
+  '  - paragraph: /this browser keeps a copy of your project and its pictures/',
+];
 const helpOpen = (checked) => [
   // CORE-07 stage 4: the outline's closed row, behind the dialog.
   ...outlineStated(''),
@@ -2702,6 +2769,9 @@ const helpOpen = (checked) => [
   '  - button "Play" [disabled]',
   // CORE-12 stage 3: the scene panel's stated nodes, behind the dialog.
   ...sceneStated(false, ''),
+  ...helpTree(checked),
+].join('\n');
+const helpTree = (checked) => [
   '- dialog "Help":',
   '  - button "Close"',
   '  - heading "Help" [level=2]',
@@ -2734,9 +2804,10 @@ const helpOpen = (checked) => [
   '        - row "Nudge them further Shift+Left arrow Shift+Right arrow Shift+Up arrow Shift+Down arrow"',
   `    - switch "Single-key shortcuts"${checked ? ' [checked]' : ''}`,
   '    - paragraph: Turned off, K, J, L, <, >, comma, full stop and ? do nothing. Space, Home, End, Delete, Backspace, Open project, Save project, Undo, Redo, Duplicate and Select all keep working.',
-].join('\n');
+  ...helpSections().map((l) => `    ${l}`),
+];
 // The processes the shell presents (CONF03): none. A process is a series of steps toward a goal inside the app; the
-// shell has no form and no link at all (its one link, to a page it did not own, went with D209). The item that adds a
+// shell has no form, and its only links, Help's (CORE-11), lead out of the app, to GitHub. The item that adds a
 // process names it here and writes the journey that runs every step.
 const PROCESSES = [];
 
@@ -7262,6 +7333,115 @@ const PROJECT = {
       },
     },
     {
+      // CORE-11 stage 2. 2.1.1, 2.4.3 and 3.2.5: Help's links by the keyboard: Tab from the switch meets the two in
+      // their drawn order; nothing opens on focus; Enter opens each in a new tab, which its own words say, and the
+      // page left behind is as it was: Help open, focus on the link. The new tab is answered by the local stand-in.
+      // The same run holds what About and Privacy claim. The version: with no version.json, the build alone; with one
+      // that names this build, its number; with one that names another build, never that number. Nothing uploaded: a
+      // project opened, its page exported, saved, and every request the page made only read a file of its own site.
+      name: 'help-about-and-privacy',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3', '3.2.5'],
+      run: async ({ page, open, record, expect }) => {
+        const context = page.context();
+        await context.route((url) => url.origin !== ORIGIN,
+          (route) => route.fulfill({ status: 200, contentType: 'text/html', body: STAND_IN }));
+        const asked = [];
+        page.on('request', (r) => {
+          if (/^https?:/.test(r.url())) asked.push({ how: r.method(), where: r.url(), sent: r.postData() });
+        });
+        const showHelp = async () => {
+          await open('shell');
+          await helpButton(page).focus();
+          await page.keyboard.press('Enter');
+          await helpDialog(page).waitFor();
+        };
+        const says = (words) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent === w,
+          [HELP_VERSION, words], { timeout: 5000 }).then(() => true, () => false);
+
+        await showHelp();
+        const alone = await page.locator(HELP_VERSION).textContent();
+        const build = BUILD_ALONE.exec(alone)?.[1];
+        expect(build, `with no version.json About reads ${JSON.stringify(alone)}`).toBeTruthy();
+        const commit = process.getBuiltinModule('node:child_process').execFileSync('git',
+          ['rev-parse', '--verify', `${build}^{commit}`], { encoding: 'utf8' }).trim();
+        const version = '4.0.0-preview.9999';
+        const answered = async (source) => {
+          await page.unroute(VERSION_FILE);
+          await page.route(VERSION_FILE, (route) => route.fulfill({ json: { version, source } }));
+          const answer = page.waitForResponse(VERSION_FILE);
+          await showHelp();
+          await answer;
+        };
+        await answered(commit);
+        expect(await says(`Version ${version}, build ${build}.`), 'this build\'s own number was not shown').toBe(true);
+        await answered('0'.repeat(40));
+        await page.waitForTimeout(500);
+        expect(await page.locator(HELP_VERSION).textContent(), 'another build\'s record changed the words').toBe(alone);
+        await page.unroute(VERSION_FILE);
+
+        const keys = [], order = [], change = [];
+        const start = page.url(), pages = () => context.pages().length;
+        const before = pages();
+        await singleKeys(page).focus();
+        for (const [words, address] of HELP_LINKS) {
+          const link = helpDialog(page).getByRole('link', { name: words, exact: true });
+          const here = () => link.evaluate((e) => e === document.activeElement);
+          await page.keyboard.press('Tab');
+          if (!(await here())) { order.push(`Tab did not go on to "${words}"`); await link.focus(); }
+          await twoFrames(page);
+          const ring = await focusRing(page);
+          expect(ring, `focus on "${words}" is not drawn`).toBe('');
+          if (pages() !== before || page.url() !== start) change.push(`focus on "${words}" opened or changed a page`);
+          const came = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
+          await page.keyboard.press('Enter');
+          const tab = await came;
+          if (!tab) keys.push(`Enter on "${words}" opened no new tab`);
+          else {
+            await tab.waitForLoadState();
+            if (tab.url() !== address) keys.push(`Enter on "${words}" opened ${tab.url()}`);
+            if (await tab.evaluate(() => window.opener !== null))
+              change.push(`"${words}" can reach back to the editor`);
+            await tab.close();
+          }
+          await page.bringToFront();
+          if (page.url() !== start || !(await helpDialog(page).isVisible()) || !(await here()))
+            change.push(`after "${words}" the editor's page, Help or focus was not as it was`);
+          if (!/\(opens in a new tab\)$/.test(words)) change.push(`"${words}" does not say that it opens a new tab`);
+        }
+        // How Help's new text and links are drawn, held here since no state of its own scans Help open (the pack's
+        // clipping check reads the shortcut tables' spoken key names, one pixel wide by design, as cut): words at 7:1,
+        // links underlined and a full target, lines of at most 80 characters, paragraphs one and a half lines apart.
+        const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
+          ['link', `${HELP_SECTION} a`]]);
+        expect(ink, "Help's sections under 7:1").toEqual([]);
+        expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), "Help's sections as drawn").toEqual([]);
+
+        const others = await page.locator('a[target]').count() - HELP_LINKS.length;
+        if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
+
+        const downloads = countDownloads(page);
+        await open('shell');
+        expect(await openForExport(page), 'the golden for export did not open').toBe(true);
+        await page.locator(EXPORT_HTML).click();
+        expect(await downloadArrives(downloads, 15000), 'no page was exported').toBeTruthy();
+        const saved = await saveDownload(page, () => page.locator(SAVE).click());
+        expect(saved.name, 'no project was saved').toBeTruthy();
+        const out = asked.filter(({ how, where, sent }) => how !== 'GET' || sent !== null
+          || !where.startsWith(`${ORIGIN}/`) || new URL(where).search !== '');
+        expect(asked.length, 'no request was heard, so none was judged').toBeGreaterThan(0);
+        expect(out, 'a request did more than read a file of the page\'s own site').toEqual([]);
+
+        const names = HELP_LINKS.map(([words]) => `"${words}"`).join(' and ');
+        record('2.1.1', !keys.length, keys.length ? keys.join('; ') : `Enter on ${names} opens its own address`);
+        record('2.4.3', !order.length, order.length ? order.join('; ')
+          : `Tab from the switch in Help meets ${names}, in their drawn order`);
+        record('3.2.5', !change.length, change.length ? change.join('; ')
+          : `${names} open a new tab on Enter alone, each saying so in its own words, never on focus; the editor's `
+            + 'page, Help and focus stay as they were; no other link opens one');
+      },
+    },
+    {
       // With real key events: 2.4.3, Tab meets the reviewed controls in order; 3.2.2, the shell's one setting, the switch
       // in Help, turned off and on by Space changes no context (same page, no new window, Help still open, focus still on
       // the switch); 3.2.5, left
@@ -7482,7 +7662,7 @@ const PROJECT = {
         await open('shell');
         const forms = await page.locator('form').count();
         const inApp = await page.evaluate((origin) => [...document.querySelectorAll('a[href]')].filter((a) => a.origin === origin && a.pathname !== location.pathname).length, ORIGIN);
-        record('CONF03', !PROCESSES.length && !forms && !inApp, PROCESSES.length ? `${PROCESSES.length} declared process(es): write the journey that runs every step of each` : forms || inApp ? `${forms} form(s) and ${inApp} link(s) to other pages of the app: declare the process they present in PROCESSES and run every step` : 'the shell presents no process: no form and no link to another of the app\'s pages; its one link leaves Route Plotter, so its destination is no step of a Route Plotter process');
+        record('CONF03', !PROCESSES.length && !forms && !inApp, PROCESSES.length ? `${PROCESSES.length} declared process(es): write the journey that runs every step of each` : forms || inApp ? `${forms} form(s) and ${inApp} link(s) to other pages of the app: declare the process they present in PROCESSES and run every step` : 'the shell presents no process: no form and no link to another of the app\'s pages; its only links, in Help, leave Route Plotter, so their destinations are no step of a Route Plotter process');
       },
     },
     {

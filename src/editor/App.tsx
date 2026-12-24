@@ -47,11 +47,15 @@
 // CORE-08 stage 3: Export video (ExportVideo) in the `exportPanel` slot after the scene panel's Video export section:
 // its Format choice, "Export video", and while it runs its progress and Cancel, drawn from the session's one exporter.
 // CORE-10 stage 4: Export HTML (ExportHtml) after it, a section of its own, drawn from the session's one HTML exporter.
+// CORE-11 stage 2: Help is handed the page's version (help/siteRecord.ts), asked for as App first draws, not as Help
+// opens: a version published in between is not this page's.
 import { Button } from '@carbon/react';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { EDITOR_SECTIONS } from '../features/catalogue.editor';
 import { ExportHtml } from './export/ExportHtml';
 import { ExportVideo } from './export/ExportVideo';
+import { About, Privacy } from './help/About';
+import { pageVersion } from './help/siteRecord';
 import { enterDraft } from './kit/draft';
 import { Lists } from './lists/Lists';
 import { Outline } from './outline/Outline';
@@ -164,6 +168,7 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButton = useRef<HTMLButtonElement>(null);
   const { autosave, offer } = recoveryOfPage();
+  const version = pageVersion();
   useLayoutEffect(
     () =>
       listenForKeys(
@@ -256,7 +261,10 @@ export function App() {
         }}
         mac={MAC}
         singleKeys={pageSession().singleKeys}
-      />
+      >
+        <About version={version} />
+        <Privacy />
+      </Help>
     </Frame>
   );
 }
