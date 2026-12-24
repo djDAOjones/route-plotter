@@ -3,6 +3,7 @@
 // which vite.config.mjs builds in, and the site's version.json names the commit of the version published now. The two
 // are compared, since the browser or the server can hand out an older page beside a newer version.json: a number is
 // given only when both name one commit, and otherwise the commit is, which is always the open page's own.
+import { holdForVisit, type Held } from '../shell/held';
 
 /** What is known of the open page: its published version, or only its commit, or, where git was not there, neither. */
 export interface PageVersion {
@@ -28,4 +29,21 @@ export function versionOf(built: string, record: unknown): PageVersion {
   const same = typeof record === 'object' && record !== null && 'source' in record && record.source === built;
   const version = same && 'version' in record ? record.version : null;
   return { version: typeof version === 'string' && VERSION.test(version) ? version : null, commit: built };
+}
+
+/** The open page's version as Help shows it: read at any moment, and told once if its number becomes known. */
+export type KeptVersion = Pick<Held<PageVersion>, 'read' | 'subscribe'>;
+
+/**
+ * Holds the version of a page built from `built`, asking `load` once, at once, for the site's version.json. A load that
+ * fails, or that names another commit, changes nothing and is not an error: the page still knows its build.
+ */
+export function keepVersion(built: string, load: () => Promise<unknown>): KeptVersion {
+  const held = holdForVisit(versionOf(built, null));
+  const told = (record: unknown): void => {
+    const open = versionOf(built, record);
+    if (open.version !== null) held.set(open);
+  };
+  if (held.read().commit !== null) load().then(told, () => undefined);
+  return { read: held.read, subscribe: held.subscribe };
 }
