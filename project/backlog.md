@@ -66,20 +66,25 @@
 - [~] CORE-08 — Video export: the core works end to end — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [~] CORE-10 — HTML export and the exported player — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 
+### Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
+
+- [ ] FEAT-08 — The place added features are kept, checked and drawn — step: Scoping — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
+- [ ] CORE-11 — Help, diagnostics and the privacy notice — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-04 — The crowd — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-09 — Line glow — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-10 — Arrival effects — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-03 — Reveal background — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-06 — The camera — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-02 — Highlighted areas — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-01 — The Add feature list — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] CORE-22 — The core's missing controls — step: Routine build — since 2026-12-24 — (from: CORE-12, 2026-12-10)
+- [ ] CORE-23 — Your own pictures on heads and markers — step: Routine build — since 2026-12-24 — (from: CORE-13, 2026-12-03)
+- [ ] FEAT-05 — The crowd's extras, as v3 has them — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [ ] FEAT-07 — Crowd areas placed freely — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+
 ## Next
 
 **The v4 programme's later phases, in order (PLAN-6, from the architecture plan); each opens under Current by its own PLAN entry**
-
-**Phase 8, proposed — features as modules**
-
-- [ ] FEAT-01 — The Add feature list, with Arrival effects and Line glow — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-02 — Highlighted areas — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-03 — Reveal background — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-04 — The crowd — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] CORE-11 — Help, diagnostics and the privacy notice — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-05 — The crowd's extras, as v3 has them — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-06 — The camera — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-07 — Crowd areas placed freely — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 
 **Phase 9, proposed — presets and v4.0 (EX-01 from the owner's word of 2026-10-05; REV-03 and REV-05 parked until v4 by his ruling of 2026-11-18)**
 

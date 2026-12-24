@@ -1,0 +1,72 @@
+# FEAT-10 — Arrival effects
+
+## Intent
+
+A viewer's eye should be drawn to a stop as the lead reaches it. This item
+brings v3's five beacons to v4, chosen stop by stop: ripple, glow, pop, grow
+and pulse.
+
+## Acceptance criteria
+
+- [ ] Each stop can have one of ripple, glow, pop, grow or pulse, or none, with
+  the settings v3 gave each; the route holds the values a stop takes when it
+  sets none of its own.
+- [ ] Ripple and glow are drawn round the marker; pop, grow and pulse change
+  the marker's size, through the one contact point FEAT-08 makes for it.
+- [ ] An effect starts when the lead arrives at that stop, on whichever branch
+  the stop stands (DEF-57), and its timing is there as soon as a project opens
+  (DEF-56). The scene waits for the last effect to settle.
+- [ ] Each way of changing an effect's timing is pinned: the ripple's wait, a
+  pulse's cycle over several stops, a reset (DEF-42.2).
+- [ ] The recorded frames sample inside each effect's window, so none is missed
+  (wish CORE-04.16, INTAKE.21).
+- [ ] No effect flashes more than three times in any second at any setting
+  (WCAG 2.3.2). v3 stilled its beacons for a viewer who asks for less motion
+  (BeaconRenderer.js:965); how v4 does so, with every frame still a function of
+  the moment, is settled in stage 1 and recorded.
+- [ ] The preview, a video and an exported page show the same effect at the
+  same moment.
+- [ ] It changes only these paths: src/features/arrival-effects/**; one line
+  each in `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`,
+  the lists of what the app holds; and
+  src/features/markers/{model/markers,draw/markers}.ts for one thing, reading
+  the size FEAT-08's contact point gives, since only the markers draw a marker.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever
+  screen or control it adds is covered by its own entries in `tests/a11y/` and
+  `project/a11y/coverage.json`, shared files where it may add beyond its own
+  paths; and its merge, which publishes, leaves the published page working
+  (PLAN-7's line, wish PLAN-7.2).
+- [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it
+  read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Stages
+
+- [ ] Stage 1: ripple and glow: timing, end, drawing
+- [ ] Stage 2: pop, grow and pulse through the marker's size
+- [ ] Stage 3: the stop's section, the route's values, the journeys
+
+Tick a stage in the commit that lands it on main.
+
+## Now
+
+Updated: 2026-12-24
+
+Next step: stage 1, on top of FEAT-08's stage 1.
+
+Open question: None.
+
+## Context and sources
+
+- [The decisions](../decisions.md): PLAN-10
+- `reviews/v4-architecture-plan-2026-11-18.md`: §7, §8, §15, §16
+- `v3/src/services/BeaconRenderer.js`: the five effects
+
+## Notes
+
+- 2026-12-24 — The owner's instruction in force, word for word: "I open Phase
+  8, features as modules, today." Cut out of FEAT-01 by PLAN-10 so that one
+  builder can own it.
+- 2026-12-24 — v3's effects are closed-form in timeline time
+  (v3/src/services/RenderingService.js:2162-2205), so they port as functions of
+  the moment; the scale of a marker under pop, grow and pulse is read by the
+  marker's own drawing there (`getBeaconScaleOverride`).

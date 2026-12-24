@@ -11,15 +11,34 @@ The owner said "crowd paths should be able to act as the camera" (2026-10-13). T
 - [ ] A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).
 - [ ] Removing what it follows names the camera first (`refersTo`).
 - [ ] One folder and one line in each catalogue (M1).
-- [ ] It changes only these paths: src/features/camera/** and its catalogue lines. Shared files (package.json, the lockfile, ci.yml, the two catalogues) have one writer at a time: running beside another item, it adds its catalogue lines only as it merges, after bringing main in, with CI green and Codex's approval on that exact head.
+- [ ] It changes only these paths: src/features/camera/** and one line each in
+  `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`, the lists
+  of what the app holds.
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
+- [ ] Its pull request has a `## What to try` section for the owner; whatever
+  screen or control it adds is covered by its own entries in `tests/a11y/` and
+  `project/a11y/coverage.json`, shared files where it may add beyond its own
+  paths; and its merge, which publishes, leaves the published page working
+  (PLAN-7's line, wish PLAN-7.2).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Stages
+
+- [ ] Stage 1: the view at a moment, following the lead: pure, smoothed over
+  scene time
+- [ ] Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach
+  in time
+- [ ] Stage 3: the scene's section and the zoom in the stop panel
+- [ ] Stage 4: following a crowd's centre, after FEAT-04's stage 3; the reveal
+  and the camera together
+
+Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-11-19
+Updated: 2026-12-24
 
-Next step: Start once FEAT-04 has merged; it may run beside FEAT-05.
+Next step: stage 1, following the lead, on top of FEAT-08's stage 1.
 
 Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
 
@@ -32,3 +51,7 @@ Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the 
 
 - 2026-11-18 — Filed by PLAN-6 from the architecture plan (`reviews/v4-architecture-plan-2026-11-18.md`, §19). The owner's instructions in force, verbatim: "crowd paths should be able to act as the camera" (PLAN-4); "do what makes intuitive sense from a user point of view for a given case" (Q10). Under the owner's overnight grant G3, "Proceed on recommendations (Recommended)" (word for word in the plan's Appendix A), this item builds on the plan's recommended options, each provisional until he rules; those bearing on it: A3, A4 (the plan's §18; the night's decisions list).
 - 2026-11-19 — The owner answered the plan's round 2, Q5 (where features live, A3 and A4; `reviews/v4-plan-question-round-answers-2026-11-19.md`), verbatim: "q5) as recommended". Read by PLAN-6 of 2026-11-19, a reading his to correct, as ruling A3 and A4 as recommended: the camera is the scene's, following a route's lead or its crowd.
+- 2026-12-24 — PLAN-10 opens Phase 8. The owner's instruction in force, word
+  for word: "I open Phase 8, features as modules, today." FEAT-04 is needed for
+  stage 4 only: the lead already gives its place at a time
+  (`src/features/lead/model/lead.ts`), so stages 1 to 3 stand without a crowd.
