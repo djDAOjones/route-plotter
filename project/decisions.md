@@ -25,6 +25,39 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — CORE-11 — Stage 3: Report a bug
+**Decision:** About gains "Report a bug", which opens the diagnostics report in
+Help's place: its whole text shown, Copy and Download of that very text, and two
+links, to public GitHub Issues and to private vulnerability reporting. Nothing
+is copied, downloaded or sent until its button is pressed.
+**Rationale:** The report is stage 1's, made as it opens; what is shown, copied
+and downloaded is one string (`src/editor/help/BugReport.tsx`,
+`reportLogic.ts`, `pageReport.ts`). A refused copy says so and what to do
+instead, and the text can be selected. What a press comes to is said in a status
+inside the dialog, since the page's own is behind it, and is brought into view.
+Private vulnerability reporting is on for the repository (GitHub's API,
+2026-12-24), so the sentence that names it is true.
+Of v3's tests one is not ported, `v3/tests/privacy.test.js:244`, a failed copy
+of the Issues address: v3 showed that address as text with a button to copy it;
+v4 shows a real link, whose address the browser itself copies.
+Assumptions, each with its undo:
+- **Assumption:** CORE-11.A6 — the way in is Help alone, where
+  `UI-STANDARDS.md` ("Diagnostics affordance") places a button in the header and
+  two items in v3's Export menu, which v4 does not have; the item's paths hold
+  Help and not the header (CORE-11.3) — undo: a button in the header's place.
+- **Assumption:** CORE-11.A7 — the box's border is darker than Carbon's for a
+  field that is only read, which is under 3:1 — undo: the rule in
+  `helpLook.css`.
+Proved: unit tests of the drawing, both presses and both failures; the state
+`report-open`; the journeys `report-a-bug` (by the keyboard: the clipboard and
+the file equal to the text shown, no request made, both links, Escape) and
+`report-a-bug-said` (its label, its status and a refused copy).
+Not proved: what a screen reader says. No shared abstraction is added.
+Standards: wcag-2.2-aaa (1.4.11, 3.3.2, 3.3.3, 4.1.3); carbon, its TextArea,
+Button and Link; nielsen, status visible and errors with a way on.
+**Supersedes:** none
+**Deferred:** CORE-11.3
+
 ## 2026-12-24 — CORE-11 — Stage 2: About and the privacy notice, in Help
 **Decision:** Help ends with two sections of text, About and Privacy, readable
 with no project open: the open page's version, the licence and two links to
