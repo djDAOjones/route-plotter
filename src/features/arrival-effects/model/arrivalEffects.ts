@@ -3,11 +3,11 @@
 //
 // Every time comes from the route's own timeline, which holds every stop the lead reaches, on any branch, as soon as a
 // project opens; so an effect needs no schedule of its own, as v3's did, and nothing is left from an earlier frame
-// (DEF-56, DEF-57). An effect here never changes the lead's times: v3's ripple also held the lead at its stop, and
-// whether v4's does is the owner's question.
+// (DEF-56, DEF-57). One effect changes the lead's times: a ripple may hold it at its stop until the last ring has gone
+// (the owner, 24 Dec 2026, Q6). That is worked out from the settings alone (`rippleWaits`), before there is a timeline.
 import type { AddedRouteBasis, AddedRouteInput, AddedRouteModel, NoSettings } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
-import { group } from '../../../core/schema/field';
+import { group, type Values } from '../../../core/schema/field';
 import { keeper } from '../../../core/timing/timeline';
 import { SETTINGS, STOP_SETTINGS } from './settings';
 import { glowAt, GLOW_MS, rippleAt, rippleMs } from './shapes';
@@ -51,11 +51,42 @@ function markerOf({ markers, line }: Basis['core'], stop: Stop): { readonly size
   return { size: stop.markerSize ?? markers.size, colour: stop.markerColour ?? colour };
 }
 
-function plannedAt({ settings, core, own, route }: Basis, stop: Stop): Planned | null {
-  const startMs = route.timeline.points.get(stop.id)?.arriveMs;
+/** What plays at a stop: each of its own settings where set, else the route's; nothing at a bend. */
+function chosenAt({ settings, own }: Pick<Basis, 'settings' | 'own'>, stop: Stop): Values<typeof SETTINGS> {
   const set = own.point(stop.id);
-  const effect = set.effect ?? settings.effect;
-  if (stop.kind !== 'stop' || startMs === undefined || effect === 'none') return null;
+  return {
+    effect: stop.kind === 'stop' ? set.effect ?? settings.effect : 'none',
+    rippleThickness: set.rippleThickness ?? settings.rippleThickness,
+    rippleSize: set.rippleSize ?? settings.rippleSize,
+    rippleWait: set.rippleWait ?? settings.rippleWait,
+  };
+}
+
+// v3 drew no effect while markers were set never to show (v3/src/services/RenderingService.js:1390–1394).
+const playsNone = (core: Basis['core']): boolean => core.markers.appearance === 'never';
+
+/** What a wait is worked out from: everything the feature is given of a route but its timeline, which waits for it. */
+type BeforeTiming = Pick<Basis, 'settings' | 'core' | 'own'> & { readonly shape: Basis['route']['shape'] };
+
+/**
+ * How long the lead is to pause at each stop its ripple holds it at, by point id: until the last ring has gone. A stop
+ * whose own pause is as long or longer is left out, so whoever puts these in place of the pauses cuts none short. It is
+ * told no viewer's wish for less motion, so the lead keeps the same times for everyone.
+ */
+export function rippleWaits({ settings, core, own, shape }: BeforeTiming): ReadonlyMap<string, number> {
+  if (playsNone(core)) return new Map();
+  return new Map(shape.points.flatMap((stop) => {
+    const { effect, rippleSize, rippleWait } = chosenAt({ settings, own }, stop);
+    const lastsMs = rippleMs(rippleSize);
+    return effect === 'ripple' && rippleWait && lastsMs > stop.pauseMs ? [[stop.id, lastsMs] as const] : [];
+  }));
+}
+
+function plannedAt(basis: Basis, stop: Stop): Planned | null {
+  const { core, route } = basis;
+  const startMs = route.timeline.points.get(stop.id)?.arriveMs;
+  const { effect, rippleThickness: thickness, rippleSize: percent } = chosenAt(basis, stop);
+  if (startMs === undefined || effect === 'none') return null;
   const { size, colour } = markerOf(core, stop);
   const shared = { at: { x: stop.x, y: stop.y }, colour };
   if (effect === 'glow') {
@@ -65,8 +96,6 @@ function plannedAt({ settings, core, own, route }: Basis, stop: Stop): Planned |
     };
     return { startMs, endMs: startMs + GLOW_MS, lookAt };
   }
-  const thickness = set.rippleThickness ?? settings.rippleThickness;
-  const percent = set.rippleSize ?? settings.rippleSize;
   const lookAt = (ms: number): ArrivalEffect | null => {
     const ring = rippleAt(ms, percent);
     return ring && { kind: 'ring', ...shared, thickness, radius: size * ring.radius, opacity: ring.opacity };
@@ -79,8 +108,7 @@ const kept = keeper<readonly Planned[]>();
 
 function planOf(basis: Basis): readonly Planned[] {
   const { settings, core, route } = basis;
-  // v3 drew no effect while markers were set never to show (v3/src/services/RenderingService.js:1390–1394).
-  if (core.markers.appearance === 'never') return [];
+  if (playsNone(core)) return [];
   // What a stop sets itself is held on its point, so the points stand for `own` here too.
   const reads = [settings, core.markers, core.line, route.shape.points];
   return kept(route.timeline, reads, () =>

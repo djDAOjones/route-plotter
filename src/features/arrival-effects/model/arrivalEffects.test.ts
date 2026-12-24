@@ -9,7 +9,7 @@ import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '.
 import { holdsValues, type Fields, type GroupField, type Values } from '../../../core/schema/field';
 import { contentEndMs } from '../../../core/timing/sceneLength';
 import { leadAt, routeTimeline } from '../../../core/timing/timeline';
-import { ARRIVAL_EFFECTS } from './arrivalEffects';
+import { ARRIVAL_EFFECTS, rippleWaits } from './arrivalEffects';
 import { SETTINGS, STOP_SETTINGS } from './settings';
 
 type OnRoute = Values<typeof SETTINGS>;
@@ -19,8 +19,8 @@ type Point = Route['points'][number];
 const { id } = ARRIVAL_EFFECTS;
 const ADDED: Added = { route: { [id]: ARRIVAL_EFFECTS }, scene: {} };
 const ASPECT = 0.75;
-const PLAIN: OnRoute = { effect: 'none', rippleThickness: 2, rippleSize: 1000 };
-const UNSET: OnStop = { effect: null, rippleThickness: null, rippleSize: null };
+const PLAIN: OnRoute = { effect: 'none', rippleThickness: 2, rippleSize: 1000, rippleWait: true };
+const UNSET: OnStop = { effect: null, rippleThickness: null, rippleSize: null, rippleWait: null };
 
 interface Made {
   /** The route's own settings, of any kind, as a file may hold any: the check at Open refuses a wrong one. */
@@ -173,7 +173,7 @@ describe('whose settings a stop takes', () => {
   test.each([
     ['ripple size', { rippleSize: 400 }], ['ripple size', { rippleSize: 4100 }],
     ['thickness', { rippleThickness: 0.5 }], ['thickness', { rippleThickness: 10.5 }],
-    ['effect', { effect: 'sparkle' }],
+    ['effect', { effect: 'sparkle' }], ['wait', { rippleWait: 'yes' }],
   ])('a %s its control could not show is refused at Open, on the route and on a stop: %o', (_, bad) => {
     const [field = ''] = Object.keys(bad);
     for (const made of [{ route: bad }, { stops: { 1: bad } }]) {
@@ -206,6 +206,75 @@ describe('the scene waits for the last effect to settle', () => {
     const route = opened({ route: { effect: 'glow' }, markers: { appearance: 'never' } });
     expect(endOf(route)).toBeNull();
     expect(drawn(route, arrivalAt(route, 1) + 500)).toEqual([]);
+  });
+});
+
+describe('a ripple holds the lead at its stop until its last ring has gone (the owner, 24 Dec 2026, Q6)', () => {
+  /** The pauses the ripples ask for, by the stop's place in the list. */
+  function waitsOf(route: Route): Record<number, number> {
+    const { settings, core, own, route: { shape } } = inputOf(route, 0);
+    const waits = rippleWaits({ settings, core, own, shape });
+    return Object.fromEntries(route.points.flatMap((point, i) => {
+      const ms = waits.get(point.id);
+      return ms === undefined ? [] : [[i, ms]];
+    }));
+  }
+
+  /** The route with those pauses in place, as its timeline is to be built. */
+  function held(route: Route): Route {
+    const waits = waitsOf(route);
+    return { ...route, points: route.points.map((point, i) => ({ ...point, pauseMs: waits[i] ?? point.pauseMs })) };
+  }
+
+  const pauses = (ms: number) => Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, { pauseMs: ms }]));
+
+  test('for as long as its four rings take, at the stops that ripple; a glow asks for nothing', () => {
+    const stops = { 1: { effect: 'ripple' }, 2: { effect: 'ripple', rippleSize: 2500 }, 3: { effect: 'glow' } };
+    expect(waitsOf(opened({ stops, points: pauses(1500) }))).toEqual({ 1: 4000, 2: 10_000 });
+  });
+
+  test('never cutting a longer pause short: a stop whose own pause is as long or longer is left out', () => {
+    const stops = { 1: { effect: 'ripple' }, 2: { effect: 'ripple' }, 3: { effect: 'ripple' } };
+    const points = { 1: { pauseMs: 3999 }, 2: { pauseMs: 4000 }, 3: { pauseMs: 9000 } };
+    expect(waitsOf(opened({ stops, points }))).toEqual({ 1: 4000 });
+  });
+
+  test.each([[0, 'the ripple’s last ring'], [1500, 'the ripple’s last ring'], [6000, 'the pause']])(
+    'so the lead leaves a stop with a pause of %i ms at the end of %s',
+    (pauseMs) => {
+      const route = held(opened({ stops: { 1: { effect: 'ripple' } }, points: pauses(pauseMs) }));
+      const { id: stop } = route.points[1] ?? { id: '' };
+      const { arriveMs = 0, departMs } = routeTimeline(route, ASPECT).points.get(stop) ?? {};
+      expect(departMs).toBe(arriveMs + Math.max(pauseMs, 4000));
+      expect(drawn(route, arriveMs + 3900)).toHaveLength(1);
+      expect(drawn(route, arriveMs + Math.max(pauseMs, 4000))).toEqual([]);
+    },
+  );
+
+  test('by its switch, on at first; a stop’s own wins over the route’s, either way', () => {
+    const points = pauses(0);
+    expect(SETTINGS.rippleWait.default).toBe(true);
+    const off = { effect: 'ripple', rippleWait: false };
+    expect(waitsOf(opened({ route: off, points }))).toEqual({});
+    expect(waitsOf(opened({ route: off, stops: { 2: { rippleWait: true } }, points }))).toEqual({ 2: 4000 });
+    const on = opened({ route: { effect: 'ripple' }, stops: { 1: { rippleWait: false } }, points });
+    expect(waitsOf(on)).not.toHaveProperty('1');
+    expect(waitsOf(on)).toHaveProperty('2', 4000);
+  });
+
+  test('switched off, the ripple still plays, and the scene still waits for it', () => {
+    const made = { points: pauses(0) };
+    const on = opened({ ...made, stops: { 2: { effect: 'ripple' } } });
+    const off = opened({ ...made, stops: { 2: { effect: 'ripple', rippleWait: false } } });
+    expect(endOf(off)).toBe(endOf(on));
+    expect(drawn(off, arrivalAt(off, 2) + 250)).toEqual(drawn(on, arrivalAt(on, 2) + 250));
+  });
+
+  test('no ripple is drawn at a bend, or while markers are set never to show, so neither holds the lead', () => {
+    const route = { effect: 'ripple' };
+    const bend = opened({ route, points: { ...pauses(0), 1: { kind: 'bend', pauseMs: 0 } } });
+    expect(waitsOf(bend)).not.toHaveProperty('1');
+    expect(waitsOf(opened({ route, points: pauses(0), markers: { appearance: 'never' } }))).toEqual({});
   });
 });
 

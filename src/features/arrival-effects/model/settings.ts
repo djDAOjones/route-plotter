@@ -3,7 +3,7 @@
 // mean "nothing set"). v3 kept them on every waypoint with no route value (v3/src/models/Waypoint.js:61–70). The
 // ranges and defaults are v3's controls' (v3/index.html:221–331), and a value outside them is refused at Open. Pop,
 // grow and pulse join the choices with their drawing (stage 2), so no choice here does nothing.
-import { choice, number, optional, type Fields } from '../../../core/schema/field';
+import { boolean, choice, number, optional, type Fields } from '../../../core/schema/field';
 
 /** The route's own settings: the effect every stop has unless it sets its own, and how a ripple looks. */
 export const SETTINGS = {
@@ -29,6 +29,13 @@ export const SETTINGS = {
     integer: true,
     description: 'How far a ripple’s rings grow, as a share of the marker’s size; a larger ripple also lasts longer.',
   }),
+  // The owner's word of 24 Dec 2026 (Q6): the lead waits, by a switch, and a longer pause is never cut short. On at
+  // first as v3's was (v3/index.html:311). v3's added half a second past the last ring; "until its last ring has gone"
+  // adds none.
+  rippleWait: boolean({
+    default: true,
+    description: 'Whether the lead waits at a stop until its ripple’s last ring has gone; a longer pause stays whole.',
+  }),
 } satisfies Fields;
 
 /** What one stop sets of its own; empty, the route's. */
@@ -41,5 +48,9 @@ export const STOP_SETTINGS = {
   rippleSize: optional({
     of: SETTINGS.rippleSize,
     description: 'How far the stop’s ripple grows; empty, as far as the route’s.',
+  }),
+  rippleWait: optional({
+    of: SETTINGS.rippleWait,
+    description: 'Whether the lead waits for the stop’s ripple to finish; empty, as the route’s ripples say.',
   }),
 } satisfies Fields;

@@ -53,14 +53,14 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: finish stage 1 once FEAT-08's composer is on its branch: merge it,
-add the feature's scenes and their recordings, then the two catalogue lines in
+Next step: finish stage 1 once FEAT-08's composer, and its contract's member
+for a wait, are on its branch: merge it, hand `rippleWaits` to that member, add
+the feature's scenes and their recordings, then the two catalogue lines in
 the closing commit, once FEAT-08's stage 1 is on main. The ripple and the glow
 are built and tested on the branch feat-10/stage-1, in no catalogue yet (the
 decisions, 24 Dec).
 
-Open question: Owner: should a ripple hold the lead until its last ring has
-gone? Asked by FEAT-08; nothing here waits on it.
+Open question: None.
 
 ## Context and sources
 

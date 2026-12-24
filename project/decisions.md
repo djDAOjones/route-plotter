@@ -25,6 +25,38 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-10 — A ripple holds the lead, by a switch: the feature's side
+**Decision:** A ripple holds the lead at its stop until its last ring has
+gone, by its own switch, and never cuts a longer pause short, because the owner
+chose it; the feature works the waits out, and nothing applies them until
+FEAT-08's contract has a member that asks for them.
+**Rationale:** The owner's answer to Q6, by card in the chat "Questions
+walkthrough" on 2026-12-24 (the lane's
+`JOE-ANSWERS-2026-12-24-questions-walkthrough.md`, section 10), relayed by the
+orchestrator: "Yes, with a switch (Recommended)". The card said it would have
+its own switch and would never shorten a longer pause. Not chosen: "No wait".
+
+- `rippleWait` is the route's, and a stop's own where it sets one.
+- `rippleWaits` gives the pause each held stop takes, by point id: four rings'
+  time, 4 s at the default size. A stop whose own pause is as long or longer
+  is left out, so putting these in place of the pauses cuts none short.
+- It is worked out before there is a timeline, from the settings and the
+  route's points alone, and is told no viewer's wish for less motion, so the
+  lead keeps the same times for everyone.
+- v3's half second past the last ring is not added: the answer says until the
+  last ring has gone.
+- Where the lead starts, no pause is taken, as in v3 and `src/core/timing`, so
+  a ripple there holds nothing.
+- A glow asks for no wait.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Assumption:** FEAT-10.A3 — the switch is on until an author turns it off, as
+v3's was (`v3/index.html:311`), since the card did not say — undo: another
+default in `src/features/arrival-effects/model/settings.ts`, free until the
+feature is in the catalogue.
+**Supersedes:** none
+**Deferred:** none
 ## 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not yet in the catalogue
 **Decision:** The ripple and the glow are a route feature, `arrivalEffects`,
 its timing read from the route's own timeline and its shapes v3's; markers at
