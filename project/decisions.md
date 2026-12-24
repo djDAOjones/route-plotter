@@ -84,19 +84,14 @@ gains its empty `added`). What an editing overlay may read is stage 3's. The
 core contract's `stopSettings`, `lineSettings` and `startSettings` stay: the
 pauses module and its test, outside the paths, use the first.
 
-A3's undo is free only until the first feature that keeps a name lands; after
-that it needs a step of the save format's version.
-
 §16.1, said in words where "yes" misleads: question 8, duplication is not the
 safer choice, since five features would each write the check at Open; question
 10, each part is removed with its key, its contract or its layer, and no saved
 file holds one before stage 2.
 
-Assumptions, each with its undo:
-- FEAT-08.A6: `endMs` as above. Undo: take the later of the two in the
-  composer.
-- FEAT-08.A7: an id is one plain word. Undo: widen the pattern in
-  `src/features/catalogue.ts`.
+The assumptions stand below as fields, A1 to A5 in place of the list in the
+entry below, which the tools do not count (`tools/ledger.mjs` reads the field
+at a line's start), A2 to A5 as mended here.
 
 For the owner, asked in this session's chat, none holding up the build: the
 ripple's wait; whether the lead's heading moves to the core, for FEAT-03
@@ -106,6 +101,30 @@ width"; whether a crowd's share is set at a start on a bend (FEAT-08.2).
 Standards: house conventions (an abstraction only for real reuse; a focused
 test for each new part); JSDoc rules 1 and 2 (every export says why); app
 opinion (the player and the core stay free of React).
+**Assumption:** FEAT-08.A1 — two layers are added, `lineEdges` under `lines` and
+`arrivalEffects` under `markers`, so that every edge lies under every line and
+no route's glow covers another's marker — undo: drop them and draw added
+modules before the core's.
+**Assumption:** FEAT-08.A2 — the composer, not the camera, keeps a scene
+module's view inside the frame as drawn at zoom 1, not inside the picture —
+undo: remove it, and hand scene modules the frame's shape.
+**Assumption:** FEAT-08.A3 — added settings hold no id and no reference, so no
+picture and no stop by reference; a name is text, and its module says what it
+does when the thing is gone — undo: allow an optional reference and have the
+core's delete clear it, free until the first feature that keeps a name lands,
+and after that a step of the save format's version.
+**Assumption:** FEAT-08.A4 — a scene module is told when what it follows has
+ended (`followed(ref).endMs`), so a camera can settle after a crowd — undo:
+drop it; the camera then ends with the lead alone.
+**Assumption:** FEAT-08.A5 — one test in `src/player` records the scenes each
+feature keeps in its own folder, `src/features/<id>/scenes.ts` — undo: each
+feature asks the owner for `src/player/goldens.test.ts`.
+**Assumption:** FEAT-08.A6 — `endMs` is the followed module's own end when it
+gives one, else its route's lead's end — undo: take the later of the two in
+the composer.
+**Assumption:** FEAT-08.A7 — an added feature's id is one plain word, used by
+no other feature and no core module — undo: widen the pattern in
+`src/features/catalogue.ts`.
 **Supersedes:** none
 **Deferred:** none
 
