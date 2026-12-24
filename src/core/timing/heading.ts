@@ -2,6 +2,7 @@
 // v3's RenderingService.js (getHeadDirection :701, with MotionVisibilityService.js's AOV_DIRECTION :315) by CORE-04 in
 // the lead's own model, and moved here unchanged on the owner's word (24 Dec 2026), so that the lead's head and the
 // background reveal's angle of view, which may not read each other, face one way by one working-out.
+import { imageToCanvas, type ImageBounds } from '../geometry/transform';
 import type { ImagePoint } from '../geometry/units';
 import type { leadAt, Timeline } from './timeline';
 
@@ -97,4 +98,32 @@ export function headingOf(timeline: Timeline, head: LeadHead, moment: Moment, to
     return { course: own, toward: chord(arrived), weight: 1 - distance / DEPARTURE };
   }
   return (1 - progress) * share <= APPROACH ? along(chord(line)) : along(own);
+}
+
+/** An angle in (−π, π]. */
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/** A course's angle on the canvas, where v3 measured it, so a picture wider than tall turns a diagonal flatter. */
+function angleOf(bounds: ImageBounds, [from, to]: Course): number {
+  const [a, b] = [imageToCanvas(bounds, from), imageToCanvas(bounds, to)];
+  return Math.atan2(b.y - a.y, b.x - a.x);
+}
+
+/**
+ * v3's blendAngles (RenderingService.js:752): from one angle toward another the short way round, by a weight from 0 to
+ * 1. Every wrap is v3's and stays: where the lead doubles straight back both ways round are as short, and rounding
+ * alone picks one.
+ */
+function blend(from: number, to: number, weight: number): number {
+  return wrap(wrap(from) + wrap(wrap(to) - wrap(from)) * weight);
+}
+
+/**
+ * A heading as an angle on the canvas where the picture lies, in radians clockwise from the right: along its course,
+ * turned toward its other by its weight. The lead's drawing still holds its own few lines of this
+ * (src/features/lead/draw/lead.ts): wish FEAT-03.1.
+ */
+export function headingAngle({ course, toward, weight }: Heading, bounds: ImageBounds): number {
+  const angle = angleOf(bounds, course);
+  return toward === null ? angle : blend(angle, angleOf(bounds, toward), weight);
 }

@@ -25,6 +25,37 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-03 — Stage 1, the angle of view: built, not in the app
+**Decision:** The angle of view at the lead is built beside the spotlight, one
+`shape` setting choosing between them, and faces the way the core says the lead
+does, so the head and its view agree. The stage is not closed: nothing lists
+the feature yet.
+**Rationale:** Four settings join the two: `shape`, a spotlight by default;
+`viewAngle`, 1 to 180 degrees, 60 by default; `viewDistance`, 1 to 100 percent
+of the frame's diagonal, 25; `viewDropOff`, 0 to 100 percent of the distance,
+50: v3's ranges and defaults, so v3's six controls are met but for the trail,
+which is stage 2's. All are saved whichever shape is chosen, so an author who
+tries the other loses nothing. The reveal forms are stage 2's to declare.
+
+- One drawing serves both: a disc, or a slice of one, whole inside one circle
+  and gone at another. v3's view had no gradient at a drop-off of 0; here it
+  keeps the spotlight's half-pixel edge, which is as hard to the eye.
+- `headingAngle`, in `src/core/timing/heading.ts`, turns a heading into an
+  angle on the canvas, by v3's blend to the letter: a shorter form of it, as
+  first written, let the view part from the drawn head by 135 degrees where
+  the lead doubles straight back (Codex's finding, now a test). The lead's
+  drawing holds the same few lines until the next commit: FEAT-03.1.
+- Ported from v3's tests: the reach and the width, the fade and its start, the
+  aim held through a pause as the head's is. v3's turn of at most 5 degrees a
+  point belongs to its reveal form, not to this one.
+
+Proved on the mask's recorded calls and against the core's heading. Not proved:
+a frame through the composer, a browser, the look of it, and the lead's drawn
+head beside its view, which one feature's test may not compare.
+
+**Supersedes:** none
+**Deferred:** FEAT-03
+
 ## 2026-12-24 — FEAT-03 — The lead's heading moves into the core
 **Decision:** Which way the lead faces is worked out in
 `src/core/timing/heading.ts`, moved there unchanged from the lead's own model,

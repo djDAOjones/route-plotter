@@ -1,15 +1,16 @@
-// FEAT-03, stage 1: what the reveal is at each moment, reached from a saved setting. A route holding the feature is
-// saved as data (JSON), opened by the scene's own check at open with this one declaration handed in, and evaluated by
-// the module's own `evaluate`. The expected numbers are worked out by hand from v3's rules (named by line below), never
-// taken from this code's output. What is drawn from them is in ../draw/reveal.test.ts.
+// FEAT-03, stage 1: what the reveal uncovers at each moment, reached from a saved setting. A route holding the feature
+// is saved as data (JSON), opened by the scene's own check at open with this one declaration handed in, and evaluated
+// by the module's own `evaluate`. The expected numbers are worked out by hand from v3's rules (named by line below),
+// never taken from this code's output. What is drawn from them is in ../draw/reveal.test.ts.
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import type { AddedRouteInput, NoSettings } from '../../../core/feature/contract';
 import type { Added } from '../../../core/model/added';
 import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
 import { defaultsOf, type Values } from '../../../core/schema/field';
+import { headingOf, walkWidths } from '../../../core/timing/heading';
 import { composeTimeline, leadAt } from '../../../core/timing/timeline';
-import { REVEAL_BACKGROUND, spotlightRadii } from './reveal';
+import { REVEAL_BACKGROUND, revealRadii } from './reveal';
 
 const ADDED: Added = { route: { [REVEAL_BACKGROUND.id]: REVEAL_BACKGROUND }, scene: {} };
 type Settings = Values<typeof REVEAL_BACKGROUND.settings.of>;
@@ -21,6 +22,7 @@ interface Plan {
   readonly joins?: readonly (readonly [number, number])[];
   readonly lead?: Partial<Route['settings']['lead']>;
   readonly colour?: string;
+  readonly pauseMs?: number;
 }
 
 const ROW: Plan = { places: [[0.1, 0.5], [0.3, 0.5], [0.5, 0.5]] };
@@ -29,7 +31,8 @@ const ROW: Plan = { places: [[0.1, 0.5], [0.3, 0.5], [0.5, 0.5]] };
 function opening(plan: Plan, settings: unknown) {
   let n = 0;
   const nextId = () => `id${String((n += 1))}`;
-  const points = plan.places.map(([x, y]) => ({ ...newPoint(nextId, { x, y, kind: 'stop' }), pauseMs: 0 }));
+  const pauseMs = plan.pauseMs ?? 0;
+  const points = plan.places.map(([x, y]) => ({ ...newPoint(nextId, { x, y, kind: 'stop' }), pauseMs }));
   const joins = plan.joins ?? plan.places.slice(1).map((_, i) => [i, i + 1] as const);
   const lines = joins.map(([from, to]) => ({
     ...newLine(nextId, points[from]?.id ?? '', points[to]?.id ?? ''),
@@ -74,32 +77,49 @@ function revealAt(route: Route, timeMs: number, own: Partial<Settings> = {}) {
 }
 
 /** Places to three decimals, since a head part way along a line is worked out between two samples. */
-const rounded = (places: readonly { readonly x: number; readonly y: number }[]) =>
-  places.map(({ x, y }) => [Number(x.toFixed(3)), Number(y.toFixed(3))]);
+const rounded = (heads: readonly { readonly at: { readonly x: number; readonly y: number } }[]) =>
+  heads.map(({ at: { x, y } }) => [Number(x.toFixed(3)), Number(y.toFixed(3))]);
 
 describe('what is saved', () => {
-  test('its defaults are v3’s: a spotlight a tenth of the frame’s mean side, with a hard edge', () => {
-    // v3/src/config/constants.js:276 and :283, SPOTLIGHT_SIZE_DEFAULT and SPOTLIGHT_FEATHER_DEFAULT.
-    expect(defaultsOf(REVEAL_BACKGROUND.settings.of)).toEqual({ spotlightSize: 10, spotlightSoftness: 0 });
+  const DEFAULTS = defaultsOf(REVEAL_BACKGROUND.settings.of);
+
+  test('its defaults are v3’s: a hard-edged spotlight; a view 60° wide, a quarter of the diagonal, half fading', () => {
+    // v3/src/config/constants.js:276, :283, :304, :309 and :314, the SPOTLIGHT_ and AOV_ defaults.
+    expect(DEFAULTS).toEqual({
+      shape: 'spotlight',
+      spotlightSize: 10,
+      spotlightSoftness: 0,
+      viewAngle: 60,
+      viewDistance: 25,
+      viewDropOff: 50,
+    });
   });
 
   test.each([
-    [{ spotlightSize: 1, spotlightSoftness: 0 }],
-    [{ spotlightSize: 25, spotlightSoftness: 100 }],
-    [{ spotlightSize: 12.5, spotlightSoftness: 33.3 }],
-  ])('opens %j and holds it as saved', (settings) => {
+    [{ spotlightSize: 1, spotlightSoftness: 0, viewAngle: 1, viewDistance: 1, viewDropOff: 0 }],
+    [{ spotlightSize: 25, spotlightSoftness: 100, viewAngle: 180, viewDistance: 100, viewDropOff: 100 }],
+    [{ shape: 'angle of view', spotlightSize: 12.5, viewAngle: 33.3 }],
+  ])('opens %j and holds it as saved', (some) => {
+    const settings = { ...DEFAULTS, ...some };
     const verdict = opening(ROW, settings);
     expect(verdict.ok && verdict.value.routes[0]?.features).toEqual({ [REVEAL_BACKGROUND.id]: settings });
   });
 
   test.each([
-    ['spotlightSize', { spotlightSize: 0.9, spotlightSoftness: 0 }],
-    ['spotlightSize', { spotlightSize: 25.1, spotlightSoftness: 0 }],
-    ['spotlightSoftness', { spotlightSize: 10, spotlightSoftness: -1 }],
-    ['spotlightSoftness', { spotlightSize: 10, spotlightSoftness: 100.1 }],
-    ['spotlightSoftness', { spotlightSize: 10 }],
-  ])('refuses a %s outside v3’s range, or missing, by its place: %j', (name, settings) => {
-    const verdict = opening(ROW, settings);
+    ['shape', { shape: 'square' }],
+    ['spotlightSize', { spotlightSize: 0.9 }],
+    ['spotlightSize', { spotlightSize: 25.1 }],
+    ['spotlightSoftness', { spotlightSoftness: -1 }],
+    ['spotlightSoftness', { spotlightSoftness: 100.1 }],
+    ['spotlightSoftness', { spotlightSoftness: undefined }],
+    ['viewAngle', { viewAngle: 0.9 }],
+    ['viewAngle', { viewAngle: 180.1 }],
+    ['viewDistance', { viewDistance: 0.9 }],
+    ['viewDistance', { viewDistance: 100.1 }],
+    ['viewDropOff', { viewDropOff: -1 }],
+    ['viewDropOff', { viewDropOff: 100.1 }],
+  ])('refuses a %s outside v3’s range, or missing, by its place: %j', (name, some) => {
+    const verdict = opening(ROW, { ...DEFAULTS, ...some });
     if (verdict.ok) throw new Error('it opened');
     const place = expect.stringContaining(`${REVEAL_BACKGROUND.id}.${name}`) as unknown;
     expect(verdict.problems.map(({ path }) => path)).toEqual([place]);
@@ -110,24 +130,24 @@ describe('where the spotlight is', () => {
   test('at the lead, along the line and at its last stop, where it stays', () => {
     const route = opened(ROW);
     // Two equal lines in 4 s: half way along the first at 1 s, at the middle stop at 2 s, at the last at 4 s.
-    expect(rounded(revealAt(route, 1_000).at)).toEqual([[0.2, 0.5]]);
-    expect(rounded(revealAt(route, 2_000).at)).toEqual([[0.3, 0.5]]);
-    expect(rounded(revealAt(route, 4_000).at)).toEqual([[0.5, 0.5]]);
-    expect(rounded(revealAt(route, 60_000).at)).toEqual([[0.5, 0.5]]);
+    expect(rounded(revealAt(route, 1_000).heads)).toEqual([[0.2, 0.5]]);
+    expect(rounded(revealAt(route, 2_000).heads)).toEqual([[0.3, 0.5]]);
+    expect(rounded(revealAt(route, 4_000).heads)).toEqual([[0.5, 0.5]]);
+    expect(rounded(revealAt(route, 60_000).heads)).toEqual([[0.5, 0.5]]);
   });
 
   test('nowhere until the lead has set off, however late it starts', () => {
     const late = opened({ ...ROW, lead: { startsAtMs: 1_500 } });
-    expect(revealAt(late, 0).at).toEqual([]);
-    expect(revealAt(late, 1_500).at).toEqual([]);
-    expect(revealAt(late, 1_600).at).toHaveLength(1);
+    expect(revealAt(late, 0).heads).toEqual([]);
+    expect(revealAt(late, 1_500).heads).toEqual([]);
+    expect(revealAt(late, 1_600).heads).toHaveLength(1);
   });
 
   test('at every head where the route branches, as the lead is drawn at every one', () => {
     const fork = opened({ places: [[0.1, 0.5], [0.5, 0.5], [0.9, 0.2], [0.9, 0.8]], joins: [[0, 1], [1, 2], [1, 3]] });
-    const { at } = revealAt(fork, 3_900);
-    expect(at).toHaveLength(2);
-    expect(at.map(({ y }) => y < 0.5)).toEqual([true, false]);
+    const { heads } = revealAt(fork, 3_900);
+    expect(heads).toHaveLength(2);
+    expect(heads.map(({ at }) => at.y < 0.5)).toEqual([true, false]);
   });
 
   test('at a lead that is hidden, and along a stretch with no colour: the document reveal hides both', () => {
@@ -137,8 +157,8 @@ describe('where the spotlight is', () => {
   });
 
   test('nowhere on a route with no points, or with one point and nowhere to go', () => {
-    expect(revealAt(opened({ places: [] }), 1_000).at).toEqual([]);
-    expect(revealAt(opened({ places: [[0.5, 0.5]] }), 1_000).at).toEqual([]);
+    expect(revealAt(opened({ places: [] }), 1_000).heads).toEqual([]);
+    expect(revealAt(opened({ places: [[0.5, 0.5]] }), 1_000).heads).toEqual([]);
   });
 
   test('the same at a moment whether played to or jumped to, forwards or back', () => {
@@ -153,21 +173,57 @@ describe('where the spotlight is', () => {
   test('never a throw, whatever the moment and the settings (TST-03.4)', () => {
     const routes = [opened(ROW), opened({ places: [] }), opened({ places: [[0.5, 0.5]] })];
     const moment = fc.oneof(fc.double(), fc.constantFrom(NaN, Infinity, -Infinity, -1, 0));
+    const shape = fc.constantFrom('spotlight' as const, 'angle of view' as const);
     const size = fc.double({ min: 1, max: 25, noNaN: true });
     const softness = fc.double({ min: 0, max: 100, noNaN: true });
     fc.assert(
-      fc.property(fc.constantFrom(...routes), moment, size, softness, (route, ms, spotlightSize, spotlightSoftness) => {
-        const { at } = revealAt(route, ms, { spotlightSize, spotlightSoftness });
-        expect(at.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+      fc.property(fc.constantFrom(...routes), moment, shape, size, softness, (route, ms, form, spotlightSize, soft) => {
+        const own = { shape: form, spotlightSize, spotlightSoftness: soft, viewDropOff: soft };
+        const { heads } = revealAt(route, ms, own);
+        expect(heads.every(({ at: { x, y } }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
       }),
     );
+  });
+});
+
+describe('which way the angle of view looks', () => {
+  const VIEW = { shape: 'angle of view' } as const;
+  /** Right, then down, resting a second at the corner. */
+  const corner = opened({ places: [[0.1, 0.5], [0.5, 0.5], [0.5, 0.9]], pauseMs: 1_000 });
+
+  test('the way the lead faces: along the line, and at a stop the way it came in, through the pause too', () => {
+    const timeline = composeTimeline(corner, 1);
+    const [first] = timeline.lines;
+    if (first === undefined) throw new Error('a line');
+    const { arriveMs } = first;
+    for (const ms of [arriveMs / 2, arriveMs, arriveMs + 500, timeline.endMs, timeline.endMs + 9_000]) {
+      const lead = leadAt(timeline, ms);
+      const faced = lead.heads.map((head) => headingOf(timeline, head, lead, walkWidths(timeline)));
+      expect(revealAt(corner, ms, VIEW).heads.map(({ heading }) => heading)).toEqual(faced);
+    }
+    const [paused] = revealAt(corner, first.arriveMs + 500, VIEW).heads;
+    expect(paused?.heading).toEqual({ course: [{ x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }], toward: null, weight: 0 });
+  });
+
+  test('from where the spotlight would stand, each branch its own way', () => {
+    const fork = opened({ places: [[0.1, 0.5], [0.5, 0.5], [0.9, 0.2], [0.9, 0.8]], joins: [[0, 1], [1, 2], [1, 3]] });
+    const view = revealAt(fork, 3_900, VIEW).heads;
+    expect(view.map(({ at }) => at)).toEqual(revealAt(fork, 3_900).heads.map(({ at }) => at));
+    const down = view.map(({ heading }) => (heading?.course[1].y ?? 0) > (heading?.course[0].y ?? 0));
+    expect(down).toEqual([false, true]);
+  });
+
+  test('half its angle to each side; a spotlight looks no way and is whole', () => {
+    expect(revealAt(corner, 1_000, VIEW).halfAngle).toBeCloseTo(Math.PI / 6, 9);
+    expect(revealAt(corner, 1_000, { ...VIEW, viewAngle: 180 }).halfAngle).toBeCloseTo(Math.PI / 2, 9);
+    expect(revealAt(corner, 1_000).heads.map(({ heading }) => heading)).toEqual([null]);
   });
 });
 
 describe('how large it is', () => {
   /** The two radii on a frame for these settings, read through the module's own evaluation. */
   const radii = (width: number, height: number, own: Partial<Settings> = {}) =>
-    spotlightRadii(revealAt(opened(ROW), 1_000, own), { width, height });
+    revealRadii(revealAt(opened(ROW), 1_000, own), { width, height });
 
   test('its size is a share of the frame’s mean side, whichever way round the frame is', () => {
     // v3/src/services/RenderingService.js:957: (200 + 100) / 2 × 10% = 15.
@@ -191,6 +247,16 @@ describe('how large it is', () => {
 
   test('smaller than half a pixel it is soft to its centre, never inside out', () => {
     expect(radii(4, 4, { spotlightSize: 1 })).toEqual({ inner: 0, outer: 0.04 });
+  });
+
+  test('a view reaches a share of the frame’s diagonal, and fades from its drop-off out', () => {
+    // v3/tests/visibilityRevealMasks.test.js:322: 25% of the diagonal, solid to half way by default.
+    const reach = 0.25 * Math.hypot(200, 100);
+    const byDefault = radii(200, 100, { shape: 'angle of view' });
+    expect(byDefault?.outer).toBeCloseTo(reach, 9);
+    expect(byDefault?.inner).toBeCloseTo(reach / 2, 9);
+    expect(radii(200, 100, { shape: 'angle of view', viewDropOff: 100 })?.inner).toBeCloseTo(0, 9);
+    expect(radii(200, 100, { shape: 'angle of view', viewDropOff: 0 })?.inner).toBeCloseTo(reach - 0.5, 9);
   });
 
   const sizeless = [[0, 0], [NaN, 100], [Infinity, 100], [-10, -10]] as const;

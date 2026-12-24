@@ -43,10 +43,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1's angle of view, on the branch feat-03/stage-1, where its
-spotlight and the lead's heading in the core stand; then a frame through
-FEAT-08's composer and the two catalogue lines, once FEAT-08's stage 1 is on
-main.
+Next step: stage 1's spotlight and angle of view stand on the branch
+feat-03/stage-1; a frame through FEAT-08's composer comes next, then the two
+catalogue lines, once FEAT-08's stage 1 is on main.
 
 Open question: None.
 
