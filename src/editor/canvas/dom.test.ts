@@ -614,10 +614,10 @@ describe('the command key\'s toggle (point 2; brief 122, ruling AH)', () => {
     expect(toggleTap(store.getState(), on(route.id, b))).toEqual({ route: route.id, points: [c, a] });
   });
 
-  it('takes out the last selected point: nothing selected, as Escape leaves it', () => {
+  it('takes out the last selected point: its route stays chosen, as Escape leaves it (CORE-07 stage 5)', () => {
     const { store, route, b } = scene();
     store.select({ route: route.id, points: [b] });
-    expect(toggleTap(store.getState(), on(route.id, b))).toEqual(NOTHING_SELECTED);
+    expect(toggleTap(store.getState(), on(route.id, b))).toEqual({ route: route.id, points: [] });
   });
 
   it('with nothing selected, or another route selected, selects that point alone', () => {
@@ -677,7 +677,7 @@ describe('the command key\'s toggle (point 2; brief 122, ruling AH)', () => {
       tapAt(0.2, 0.2, command);
       expect(store.getState().selection).toEqual({ route: route.id, points: [b] });
       tapAt(0.6, 0.6, command);
-      expect(store.getState().selection).toEqual(NOTHING_SELECTED);
+      expect(store.getState().selection).toEqual({ route: route.id, points: [] });
       expect(store.getState().project).toBe(project);
       expect(store.getState().undo).toBeNull();
       unbind();
@@ -715,11 +715,15 @@ describe('Escape', () => {
   const escape = { key: 'Escape', defaultPrevented: false };
   const free = { typing: false, dialogOpen: false };
 
-  it('with something selected clears the selection and is taken; with nothing selected is not', () => {
-    const { store, route, b } = scene();
-    store.select({ route: route.id, points: [b] });
+  it('lets go of the points, keeps their route and is taken; with no point selected is not (CORE-07 stage 5)', () => {
+    const { store, other } = scene();
+    const kept = { route: other.id, points: [] };
+    store.select({ route: other.id, points: [other.points[0]?.id ?? ''] });
     expect(escapeClears(escape, free, false, store)).toBe(true);
-    expect(store.getState().selection).toEqual(NOTHING_SELECTED);
+    expect(store.getState().selection).toEqual(kept);
+    expect(escapeClears(escape, free, false, store)).toBe(false);
+    expect(store.getState().selection).toEqual(kept);
+    store.select(NOTHING_SELECTED);
     expect(escapeClears(escape, free, false, store)).toBe(false);
   });
 
@@ -733,6 +737,18 @@ describe('Escape', () => {
     expect(escapeClears({ ...escape, defaultPrevented: true }, free, false, store)).toBe(false);
     expect(escapeClears({ ...escape, key: 'Enter' }, free, false, store)).toBe(false);
     expect(store.getState().selection).toEqual(picked);
+  });
+
+  it('after Escape a tap on nothing starts a new point of the route that was chosen (CORE-07 stage 5)', () => {
+    const { store, route, other } = scene();
+    store.select({ route: other.id, points: [other.points[0]?.id ?? ''] });
+    escapeClears(escape, free, false, store);
+    const command = penTap(store.getState(), tap(null, { x: 0.3, y: 0.7 }));
+    expect(command).not.toBeNull();
+    if (command !== null) store.dispatch(command);
+    const { routes } = store.getState().project.scene;
+    expect(routes.map((each) => each.points.length)).toEqual([route.points.length, other.points.length + 1]);
+    expect(store.getState().selection.route).toBe(other.id);
   });
 
   it('after Escape the next tap on nothing starts a new point joined to nothing', () => {
@@ -935,12 +951,13 @@ describe('the Editing keys (point 7; brief 123, ruling AO)', () => {
     store.select({ route: route.id, points: [a] });
     const say = vi.fn();
     expect(editKey('selectAll', false, store, false, '', 1, say)).toBe(true);
-    expect(say.mock.calls).toEqual([['All 3 points selected']]);
+    // Which route's, where the project has several (CORE-07 stage 5).
+    expect(say.mock.calls).toEqual([['All 3 points of Route 1 selected']]);
     expect(editKey('selectAll', false, store, false, '', 1, say)).toBe(true);
     expect(say).toHaveBeenCalledTimes(1);
     store.select(NOTHING_SELECTED);
     expect(selectAll(store, false, false, say)).toBe(true);
-    expect(say.mock.calls).toEqual([['All 3 points selected'], ['All 3 points selected']]);
+    expect(say.mock.calls).toEqual([['All 3 points of Route 1 selected'], ['All 3 points of Route 1 selected']]);
   });
 
   it('a held Select all’s repeat says nothing, though it is taken (brief 133, CT)', () => {

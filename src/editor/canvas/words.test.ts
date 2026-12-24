@@ -45,6 +45,11 @@ describe('the words for each edit (D268)', () => {
     expect(editWords('Insert point', before, after)).toBe('Point inserted');
   });
 
+  it('a route added or deleted is said so, not by its points (CORE-07 stage 5)', () => {
+    expect(editWords('Add route', currentOf(), currentOf(three))).toBe('Route added');
+    expect(editWords('Delete route', currentOf(three), currentOf())).toBe('Route deleted');
+  });
+
   it('a delete counts the points fewer, singular for one, whatever the label says', () => {
     const before = currentOf(three);
     expect(editWords('Delete point', before, currentOf(keeping(three, [0, 2])))).toBe('Point deleted');
@@ -185,6 +190,11 @@ describe('select all’s line (ruling CT)', () => {
     expect(allSelected(5)).toBe('All 5 points selected');
     expect(allSelected(2)).toBe('All 2 points selected');
     expect(allSelected(1)).toBe('Point selected');
+  });
+
+  it('names the route where there are several (CORE-07 stage 5)', () => {
+    expect(allSelected(5, 'Route 2')).toBe('All 5 points of Route 2 selected');
+    expect(allSelected(1, 'Route 2')).toBe('Point of Route 2 selected');
   });
 });
 

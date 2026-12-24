@@ -17,8 +17,14 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import type { Announce } from '../kit/announce';
+import { moveRoute } from '../lists/commands';
+import { movedWords } from '../lists/listLogic';
+import { refused, stepPoint } from '../lists/stepPoint';
 import type { Store } from '../store/store';
-import { outlineRows, type OutlineRow } from './outlineRows';
+import { OutlineEdit } from './OutlineEdit';
+import { outlineKey } from './outlineKeys';
+import { outlineRows, SCENE_KEY, type OutlineRow } from './outlineRows';
 import {
   choiceOf,
   drawnRows,
@@ -35,10 +41,12 @@ import {
 } from './outlineView';
 import './outlineLook.css';
 
-/** What the outline is given: the editor's store and its subscription, the shell's, as the lists are. */
+/** What the outline is given: the editor's store, its subscription, the shell's, as the lists are, and the announcer
+ *  that speaks into the shell's one status region: a move and a refusal are said through it (CORE-07 stage 5). */
 export interface OutlineProps {
   readonly store: Store;
   readonly subscribe: (listener: () => void) => () => void;
+  readonly announce: Announce;
 }
 
 /** Nothing open: the outline at rest, and after a project is opened (CORE-07.A17). */
@@ -86,7 +94,7 @@ export function TreeRow({ row, tab, onFocus, onClick, onKeyDown }: TreeRowProps)
 }
 
 /** The Outline region's content: the tree, and under it, once it is open, its help and the way to rows not drawn. */
-export function Outline({ store, subscribe }: OutlineProps) {
+export function Outline({ store, subscribe, announce }: OutlineProps) {
   // The project and the selection alone, as the lists read them, so a playback frame draws nothing here.
   const projectNow = () => store.getState().project;
   const selectionNow = () => store.getState().selection;
@@ -107,10 +115,10 @@ export function Outline({ store, subscribe }: OutlineProps) {
   const at = tabStop(rows, focusKey);
   const drawn = drawnRows(rows.length, at);
   const tree = useRef<HTMLDivElement>(null);
-  // Whether focus is in the tree, which of the two buttons has it, and whether it is owed to the tab stop's row once
-  // that row is drawn.
+  // Whether focus is in the tree, which button or field under it has it, and whether it is owed to the tab stop's row
+  // once that row is drawn.
   const inside = useRef(false);
-  const button = useRef<HTMLButtonElement | null>(null);
+  const button = useRef<HTMLButtonElement | HTMLInputElement | null>(null);
   const owed = useRef(false);
   const rowAt = (index: number) => tree.current?.children[index - drawn.start];
   const focusRow = (index: number) => {
@@ -151,12 +159,40 @@ export function Outline({ store, subscribe }: OutlineProps) {
     if (next !== null) store.select(next);
     if (opens !== null) setRowOpen(row.key, opens);
   };
-  // Each button's own, so the effect above knows which of them had focus once it is gone.
+  // Alt with an arrow key: the row's route one place on in the drawing order, or its point along its run, in the lists'
+  // words; the row keeps focus, by its key, wherever it goes. A route at the end it is moved towards stays, as there.
+  const move = (row: OutlineRow, step: -1 | 1) => {
+    if (row.routeId === null) return;
+    if (row.pointId !== null) {
+      stepPoint(store, announce, row.routeId, row.pointId, step);
+      return;
+    }
+    const to = row.posInSet - 1 + step;
+    if (to < 0 || to >= row.setSize) return;
+    const outcome = store.dispatch(moveRoute(row.routeId, to));
+    if (!outcome.ok) announce(refused('move the route'));
+    else if (outcome.changed) announce(movedWords(to, row.setSize));
+  };
+  // What was just added is what is chosen: its row is shown, the scene and its route opened, and takes Tab.
+  const showAdded = () => {
+    const { route, points } = store.getState().selection;
+    if (route === null) return;
+    const key = outlineKey('route', route);
+    const [point] = points;
+    setOpen(new Set([...open, SCENE_KEY, key]));
+    setFocusKey(point === undefined ? key : outlineKey('point', route, point));
+  };
+  const focusKeyed = (key: string) => {
+    owed.current = true;
+    setFocusKey(key);
+  };
+  // Round the buttons and the fields, so the effect above knows which of them had focus once it is gone.
   const keeps = {
-    onFocus: ({ currentTarget }: FocusEvent<HTMLButtonElement>) => {
-      button.current = currentTarget;
+    onFocus: ({ target }: FocusEvent) => {
+      if (target instanceof HTMLButtonElement || target instanceof HTMLInputElement) button.current = target;
     },
-    onBlur: ({ currentTarget: held, relatedTarget }: FocusEvent<HTMLButtonElement>) => {
+    onBlur: ({ target: held, relatedTarget }: FocusEvent) => {
+      if (!(held instanceof HTMLButtonElement || held instanceof HTMLInputElement)) return;
       if (relatedTarget !== null) {
         button.current = null;
         return;
@@ -221,6 +257,7 @@ export function Outline({ store, subscribe }: OutlineProps) {
                 if (act.act === 'focus') focusRow(act.to);
                 else if (act.act === 'open') setRowOpen(row.key, act.open);
                 else if (act.act === 'enter') enter(row);
+                else if (act.act === 'move') move(row, act.step);
               }}
             />
           );
@@ -232,12 +269,11 @@ export function Outline({ store, subscribe }: OutlineProps) {
           <p id="outline-drawn" className="rp-outline-help">
             {drawnWords(drawn, rows.length)}
           </p>
-          <div className="rp-outline-more">
+          <div className="rp-outline-more" {...keeps}>
             {/* Each goes to the nearest row it brings, so what was asked for is where reading goes on, and a button
                 turned off at an end by its own press never keeps focus. Gone or turned off by anything else, it gives
                 focus to the tab stop's row (the effect above). */}
             <Button
-              {...keeps}
               kind="secondary"
               disabled={drawn.start === 0}
               aria-describedby="outline-drawn"
@@ -248,7 +284,6 @@ export function Outline({ store, subscribe }: OutlineProps) {
               {EARLIER}
             </Button>
             <Button
-              {...keeps}
               kind="secondary"
               disabled={drawn.end === rows.length}
               aria-describedby="outline-drawn"
@@ -265,6 +300,18 @@ export function Outline({ store, subscribe }: OutlineProps) {
         <p id="outline-help" className="rp-outline-help">
           {OUTLINE_HELP}
         </p>
+      )}
+      {(rows[0]?.open === true || project.scene.routes.length === 0) && (
+        <div className="rp-outline-edit" {...keeps}>
+          <OutlineEdit
+            store={store}
+            project={project}
+            selection={selection}
+            announce={announce}
+            added={showAdded}
+            gone={focusKeyed}
+          />
+        </div>
       )}
     </div>
   );

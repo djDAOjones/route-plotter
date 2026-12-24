@@ -19,8 +19,8 @@
 //    put on Cancel, as v3 put it on its Cancel; as they go, focus held in them is handed back to "Export video" (the
 //    kit's `handFocusOn`), never to the page's body.
 // 4. Escape pressed inside these controls while an export runs cancels it, and goes no further (so it does not also
-//    clear the selection, keydown.ts). Unlike v3's, it is not a listener on the whole page in the capture phase, which
-//    would take Escape from a dialog, a menu or a drag while a video is made.
+//    let go of the chosen points, keydown.ts). Unlike v3's, it is not a listener on the whole page in the capture
+//    phase, which would take Escape from a dialog, a menu or a drag while a video is made.
 // 5. A refusal: Carbon's InlineNotification (`export-video__notice`, drawn as Open's notice is: its Close's ring and
 //    its look with colours forced, exportVideoLook.css), kind "error", its title "Video not exported", its words the
 //    exporter's as held, one close button "Close" that puts focus on "Export video" and puts the exporter at rest;
