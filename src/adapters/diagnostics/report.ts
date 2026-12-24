@@ -7,8 +7,11 @@
 // 1. Only the fields listed in `TechnicalFacts` are read. Anything else handed in is never looked at, let alone kept.
 // 2. No value is made into text to fit a field: a value of another kind reads as `unavailable`, null or false.
 // 3. The browser's two free texts, its user agent and its platform, are left out whole (`[redacted]`) when they hold a
-//    web address, a place on a disk or a file's name, since a changed browser can put one there. Its limit: a name
-//    straight after a "/" ("photos/map.png") is kept, since a browser's own "Build/AP2A.240805.005.A1" is written so.
+//    web address, a place on a disk or a file's name in a form `PRIVATE` knows, since a changed browser can put one
+//    there. It is a net, not a proof. It lets through a name straight after a "/" ("photos/map.png"), since a browser's
+//    own "Build/AP2A.240805.005.A1" is written so; and an address with no scheme whose host has no ending in letters
+//    ("localhost:5173/plan", "192.168.0.1/plan") and a file's ending that begins with a digit ("clip.3gp"), since
+//    Firefox writes "rv:133.0". So the author is shown the text before it goes anywhere (point 4).
 // 4. There is one text for each report. What the author is shown, copies and downloads is to be that text: the caller
 //    makes it once and keeps it (v3 gave the three from one frozen bundle; here the types alone say read-only).
 //
@@ -65,9 +68,9 @@ const LONGEST_PLATFORM = 128;
 const PRIVATE = [
   // A web address, or any other address with a scheme.
   /\b[a-z][a-z0-9+.-]*:\/\/\S+/i,
-  // A place on a disk: a home folder, a drive or a share.
+  // A place on a disk: any folder, a drive or a share.
   /(?:^|[\s("'=;,[<{:])(?:~?\/|[a-z]:[\\/]|\\\\)\S+/i,
-  // A file's name, or a web address with no scheme.
+  // A file's name, or a web address with no scheme, whose ending begins with a letter.
   /(?:^|[\s("'=;,[<{:])[^/\\\s]+\.[a-z][a-z0-9]{0,9}(?=$|[\s)"';,\]>}:?#/])/i,
 ];
 
