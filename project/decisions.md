@@ -25,6 +25,41 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-03 — Stage 1's reviews: what is mended, what is left
+**Decision:** Two reviews of the spotlight and the angle of view found no fault
+left to block; the tests are widened, three choices not yet written down
+become assumptions, and what only the owner can choose is filed, because it
+changes what a viewer sees.
+**Rationale:** Codex (gpt-6-astra, max) approved a837cf6, its drawn heads the
+same as before in 90,048 comparisons. Opus helpers read the same commit for
+the orchestrator: no blocker, nine findings.
+
+- One claim was wrong and is put right here. The entry on the angle of view
+  below, and the comments of e72ef8c, say the blend is v3's to the letter. It
+  is the v4 lead's to the letter; v3 turns the short way too, by another sum,
+  and where the lead doubles straight back the two can pick opposite sides
+  (8.464 degrees in v3, 143.464 in v4, in the test's case).
+- FEAT-03.1 — retired — paid by a837cf6: the lead's drawing reads the core's
+  `headingAngle`, so one working-out is left.
+- Tests: a view part turned past a corner, one facing left, and the
+  never-throws tests over the view's own settings, a bend and a fork.
+- Filed: the flicker on doubling back (FEAT-03.2), the tint over the hidden
+  picture (FEAT-03.3), the brightening at a fork (FEAT-03.4); and, as the
+  item's open question, what an author sees while paused.
+- The exported page's frame test, a criterion no stage named, is stage 2's.
+
+**Assumption:** FEAT-03.A4 — an angle of view, too, stands at every head where
+the route branches, and the soft parts of shapes that overlap add up, so they
+brighten as branches set off together — undo: read `lead.main` in place of
+`lead.heads` (as A1's), which leaves one shape.
+**Assumption:** FEAT-03.A5 — a view with no drop-off keeps a half-pixel soft
+edge, where v3's had none — undo: a plain fill at 0 in `draw/reveal.ts`.
+**Assumption:** FEAT-03.A6 — a reveal on a route with nowhere to walk, one
+point or none, keeps the picture hidden, where v3 showed it whole — undo: have
+such a route uncover the whole frame.
+**Supersedes:** none
+**Deferred:** FEAT-03
+
 ## 2026-12-24 — FEAT-03 — Stage 1, the angle of view: built, not in the app
 **Decision:** The angle of view at the lead is built beside the spotlight, one
 `shape` setting choosing between them, and faces the way the core says the lead

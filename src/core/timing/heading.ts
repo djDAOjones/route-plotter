@@ -110,9 +110,11 @@ function angleOf(bounds: ImageBounds, [from, to]: Course): number {
 }
 
 /**
- * v3's blendAngles (RenderingService.js:752): from one angle toward another the short way round, by a weight from 0 to
- * 1. Every wrap is v3's and stays: where the lead doubles straight back both ways round are as short, and rounding
- * alone picks one.
+ * From one angle toward another the short way round, by a weight from 0 to 1, as v3's blendAngles
+ * (RenderingService.js:752) does by another sum. This one is the v4 lead's, kept to the letter: where the lead doubles
+ * straight back both ways round are as short and rounding alone picks one, so another sum would turn the lead's head
+ * the other way in some frame, or part it from the reveal's view. That the side can change from frame to frame there
+ * is wish FEAT-03.2.
  */
 function blend(from: number, to: number, weight: number): number {
   return wrap(wrap(from) + wrap(wrap(to) - wrap(from)) * weight);

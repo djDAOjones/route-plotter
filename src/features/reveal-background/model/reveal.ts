@@ -5,7 +5,7 @@
 // frame played to. Differences from v3, each meant:
 // - there is one at every head, as the lead is drawn at every one, where v3 followed the first branch alone;
 // - it starts when the lead sets off, as the lead's own head does; how it grows then (v3's one-second intro) is
-//   stage 2's.
+//   stage 2's. So a route with nowhere to walk uncovers nothing, where v3 drew the picture whole.
 import type { AddedRouteInput, AddedRouteModel, Evaluation, NoSettings } from '../../../core/feature/contract';
 import type { Size } from '../../../core/geometry/transform';
 import type { ImagePoint } from '../../../core/geometry/units';

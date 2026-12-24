@@ -34,7 +34,8 @@ The document reveal preset uncovers "an image of a document ... step by step as 
 ## Stages
 
 - [ ] Stage 1: spotlight and angle of view at the lead
-- [ ] Stage 2: their reveal forms, what was uncovered staying so, and the intro
+- [ ] Stage 2: their reveal forms, what was uncovered staying so, and the intro;
+  the exported page's frame test, on FEAT-08's stage 2
 - [ ] Stage 3, on FEAT-08's stage 3: the route's section, the journeys
 
 Tick a stage in the commit that lands it on main.
@@ -47,7 +48,10 @@ Next step: stage 1's spotlight and angle of view stand on the branch
 feat-03/stage-1; a frame through FEAT-08's composer comes next, then the two
 catalogue lines, once FEAT-08's stage 1 is on main.
 
-Open question: None.
+Open question: while paused, what does an author see where the picture is
+hidden? Today the true frame, so stops are placed blind; v3 showed the picture
+whole. To settle before stage 3 gives authors the control, with FEAT-06's
+question about the paused preview.
 
 ## Context and sources
 

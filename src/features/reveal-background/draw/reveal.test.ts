@@ -116,13 +116,15 @@ describe('the spotlight in the background mask', () => {
     const any = fc.oneof(fc.double(), fc.constantFrom(NaN, Infinity, -Infinity, 0));
     const place = fc.record({ x: any, y: any });
     const share = fc.oneof(fc.double({ min: 0, max: 1, noNaN: true }), fc.constantFrom(0, 1));
-    const size = fc.double({ min: 0.01, max: 0.25, noNaN: true });
+    const size = fc.double({ min: 0.01, max: 1, noNaN: true });
+    const opening = fc.double({ min: 0, max: Math.PI / 2, noNaN: true });
     fc.assert(
-      fc.property(fc.array(place, { maxLength: 3 }), size, share, any, any, (places, of, softness, width, height) => {
+      fc.property(fc.array(place, { maxLength: 3 }), size, share, opening, any, any, (places, of, soft, ...rest) => {
+        const [halfAngle, width, height] = rest;
         const frame = { ...FRAME, size: { width, height }, bounds: { ...FRAME.bounds, width, height } };
         const [at = { x: 0.25, y: 0.5 }, to = at] = places;
-        const spotlight = { ...revealed(places, softness), size: of };
-        const view = { ...viewed(at, to, softness), size: of, halfAngle: softness * (Math.PI / 2) };
+        const spotlight = { ...revealed(places, soft), size: of };
+        const view = { ...viewed(at, to, soft), size: of, halfAngle };
         expect(() => drawn([spotlight, view], frame)).not.toThrow();
         expect(() => drawn([spotlight, view])).not.toThrow();
       }),
@@ -153,6 +155,15 @@ describe('the angle of view in the background mask', () => {
   test('turns with the lead, by the angle on the canvas: down the picture is a quarter turn', () => {
     // 90° less 30° and plus 30°: 1.047 and 2.094.
     expect(drawn([viewed(AT, { x: 0.25, y: 0.6 })])[2]).toBe('arc 75 50 55.902 1.047 2.094 clockwise @ 1 0 0 1 0 0');
+  });
+
+  test('faces left across the turn of the circle, and part way round while the lead is turning', () => {
+    // Left is 180°: 150° and 210°, 2.618 and 3.665.
+    expect(drawn([viewed(AT, { x: 0.15, y: 0.5 })])[2]).toBe('arc 75 50 55.902 2.618 3.665 clockwise @ 1 0 0 1 0 0');
+    // Going right, half turned toward down, is 45°: 15° and 75°, 0.262 and 1.309.
+    const [right, down] = [[AT, { x: 0.35, y: 0.5 }], [AT, { x: 0.25, y: 0.6 }]] as const;
+    const turning = { ...viewed(...right), heads: [{ at: AT, heading: { course: right, toward: down, weight: 0.5 } }] };
+    expect(drawn([turning])[2]).toBe('arc 75 50 55.902 0.262 1.309 clockwise @ 1 0 0 1 0 0');
   });
 
   test('stays on the lead under the camera’s view, and beside another route’s spotlight', () => {

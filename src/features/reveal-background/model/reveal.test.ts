@@ -171,17 +171,32 @@ describe('where the spotlight is', () => {
   });
 
   test('never a throw, whatever the moment and the settings (TST-03.4)', () => {
-    const routes = [opened(ROW), opened({ places: [] }), opened({ places: [[0.5, 0.5]] })];
-    const moment = fc.oneof(fc.double(), fc.constantFrom(NaN, Infinity, -Infinity, -1, 0));
+    const bend: Plan = { places: [[0.1, 0.5], [0.5, 0.5], [0.5, 0.9]], pauseMs: 500 };
+    const fork: Plan = { places: [[0.1, 0.5], [0.5, 0.5], [0.9, 0.2], [0.9, 0.8]], joins: [[0, 1], [1, 2], [1, 3]] };
+    const plans: Plan[] = [ROW, bend, fork, { places: [] }, { places: [[0.5, 0.5]] }];
+    const routes = plans.map(opened);
+    const moment = fc.oneof(
+      fc.double({ min: 0, max: 7_000, noNaN: true }),
+      fc.double(),
+      fc.constantFrom(NaN, Infinity, -Infinity, -1, 0),
+    );
     const shape = fc.constantFrom('spotlight' as const, 'angle of view' as const);
-    const size = fc.double({ min: 1, max: 25, noNaN: true });
-    const softness = fc.double({ min: 0, max: 100, noNaN: true });
+    const from = (min: number, max: number) => fc.double({ min, max, noNaN: true });
+    const settings = fc.record({
+      shape,
+      spotlightSize: from(1, 25),
+      spotlightSoftness: from(0, 100),
+      viewAngle: from(1, 180),
+      viewDistance: from(1, 100),
+      viewDropOff: from(0, 100),
+    });
     fc.assert(
-      fc.property(fc.constantFrom(...routes), moment, shape, size, softness, (route, ms, form, spotlightSize, soft) => {
-        const own = { shape: form, spotlightSize, spotlightSoftness: soft, viewDropOff: soft };
-        const { heads } = revealAt(route, ms, own);
+      fc.property(fc.constantFrom(...routes), moment, settings, (route, ms, own) => {
+        const { heads, size, softness, halfAngle } = revealAt(route, ms, own);
         expect(heads.every(({ at: { x, y } }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+        expect([size, softness, halfAngle].every(Number.isFinite)).toBe(true);
       }),
+      { numRuns: 500 },
     );
   });
 });
@@ -203,6 +218,15 @@ describe('which way the angle of view looks', () => {
     }
     const [paused] = revealAt(corner, first.arriveMs + 500, VIEW).heads;
     expect(paused?.heading).toEqual({ course: [{ x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }], toward: null, weight: 0 });
+  });
+
+  test('just past a corner, part turned from the way it came in, as the lead’s head is', () => {
+    // v3's window is 4% of the walk and each line half of it: 4% along the second is half way through, so half turned.
+    const [, second] = composeTimeline(corner, 1).lines;
+    if (second === undefined) throw new Error('a second line');
+    const [head] = revealAt(corner, second.departMs + 0.04 * (second.arriveMs - second.departMs), VIEW).heads;
+    expect(head?.heading?.toward).toEqual([{ x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }]);
+    expect(head?.heading?.weight).toBeCloseTo(0.5, 2);
   });
 
   test('from where the spotlight would stand, each branch its own way', () => {

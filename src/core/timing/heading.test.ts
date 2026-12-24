@@ -93,7 +93,7 @@ describe('a heading as an angle on the canvas', () => {
     expect(headingAngle(diagonal, { ...SQUARE, width: 200 })).toBeCloseTo(Math.atan2(1, 2), 9);
   });
 
-  test('turns by its weight, the short way round (v3’s blendAngles)', () => {
+  test('turns by its weight, the short way round, as v3’s blendAngles does', () => {
     expect(headingAngle({ course: DOWN, toward: RIGHT, weight: 0.5 }, SQUARE)).toBeCloseTo(Math.PI / 4, 9);
     // From 170° to -170° is 20° over the left, not 340° round by the right: half way is due left.
     const [above, below] = [170, -170].map((degrees) => {
@@ -105,10 +105,10 @@ describe('a heading as an angle on the canvas', () => {
     expect(Math.abs(across)).toBeCloseTo(Math.abs(headingAngle({ course: LEFT, ...still }, SQUARE)), 9);
   });
 
-  test('turns the way v3’s blend does where the lead doubles straight back, when either way round is as short', () => {
-    // Out to a stop and back over the same ground: rounding alone picks the side, so the arithmetic is v3's to the
-    // letter, or the lead's head and its view part (Codex's finding: 135° apart). 143.464 is the lead's drawn head,
-    // read from its own drawing before this function stood in for it there.
+  test('turns as the v4 lead’s head always has where it doubles straight back, both ways round being as short', () => {
+    // Out to a stop and back over the same ground: rounding alone picks the side, so the arithmetic is the v4 lead's
+    // to the letter, or its head and the reveal's view part (Codex's finding: 135° apart). 143.464 is the lead's drawn
+    // head, read from its own drawing before this function stood in for it there. v3's own sum gives 8.464 here.
     const [out, back] = [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.5 }];
     const leaving = doubled(out, back, 5_150);
     expect((headingAngle(leaving, SQUARE) * 180) / Math.PI).toBeCloseTo(143.464, 3);
