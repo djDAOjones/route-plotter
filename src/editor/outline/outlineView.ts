@@ -15,8 +15,8 @@ export const LATER = 'Show later rows';
 /** The line under the tree while the scene's row is open: the pointer's way and the keyboard's. */
 export const OUTLINE_HELP =
   'Click a route or a point, or press Space or Enter on it, to choose it; do so again on a route to close it. The ' +
-  'arrow on a row opens and closes it, as the Right and Left arrow keys do. Alt with the Up or Down arrow key moves the ' +
-  'route or the point.';
+  'arrow on a row opens and closes it, as the Right and Left arrow keys do. Alt with the Up or Down arrow key ' +
+  'moves the route or the point.';
 
 /**
  * The place in `rows` of the outline's one tab stop: the row `key` last had focus on, held by its key, so it stands
@@ -32,7 +32,7 @@ export function tabStop(rows: readonly OutlineRow[], key: string | null): number
   return Math.max(0, rows.findIndex((row) => row.key === route));
 }
 
-/** What of the outline last had focus: a row, or one of the buttons or fields under it, as it now stands on the page. */
+/** What of the outline last had focus: a row, or one of the buttons or fields under it, as it stands on the page. */
 export interface Held {
   readonly row: boolean;
   readonly button: Pick<HTMLButtonElement | HTMLInputElement, 'isConnected' | 'disabled'> | null;
@@ -86,8 +86,8 @@ export function rowWords(row: OutlineRow): string | null {
 }
 
 /** What a key does on a row: focus another, open or close this one, act on it (Space, Enter), nothing though the key is
- *  the outline's (`keep`), or null for a key that is not. `move` takes the row's route one place in the drawing order, or
- *  its point one place along its run, up or down (CORE-07 stage 5), as the lists' rows do. */
+ *  the outline's (`keep`), or null for a key that is not. `move` takes the row's route one place in the drawing order,
+ *  or its point one place along its run, up or down (CORE-07 stage 5), as the lists' rows do. */
 export type OutlineAct =
   | { readonly act: 'focus'; readonly to: number }
   | { readonly act: 'open'; readonly open: boolean }
@@ -97,8 +97,9 @@ export type OutlineAct =
   | null;
 
 /** The outline's answer to `press` (its `command` either of Ctrl and Command, its `repeat` a held key's) on the row at
- *  `at` of `rows`: the tree pattern's keys, each without a modifier; Alt with Up or Down, which moves what has focus, as
- *  in the lists, and does nothing on the scene; and the three that would delete or duplicate the points chosen, which do nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on
+ *  `at` of `rows`: the tree pattern's keys, each without a modifier; Alt with Up or Down, which moves what has focus,
+ *  as in the lists, and does nothing on the scene; and the three that would delete or duplicate the points chosen, which
+ *  do nothing here (CORE-07.A20): the row with focus need not be a chosen one, so they could act on
  *  a point not looked at. Space and Enter act once however long they are held, as the editor's own keys do: a held Enter
  *  would open and close a row over and over. */
 export function outlineKeyAct(

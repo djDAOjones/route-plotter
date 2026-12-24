@@ -48,7 +48,10 @@
 }
 .rp-outline-more { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
 /* CORE-07 stage 5: what is chosen, the buttons that act on it and a point's place, set apart from the tree's help. */
-.rp-outline-edit { display: flex; flex-direction: column; gap: var(--cds-spacing-05, 1rem); margin-block-start: var(--cds-spacing-05, 1rem); }
+.rp-outline-edit {
+  display: flex; flex-direction: column; gap: var(--cds-spacing-05, 1rem);
+  margin-block-start: var(--cds-spacing-05, 1rem);
+}
 .rp-outline-place { display: flex; flex-wrap: wrap; gap: var(--cds-spacing-05, 1rem); }
 .rp-outline-place > * { flex: 1 1 9rem; min-width: 0; }
 @media (forced-colors: active) {

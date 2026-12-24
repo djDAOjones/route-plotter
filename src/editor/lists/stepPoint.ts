@@ -1,6 +1,6 @@
-// CORE-07 stage 5: a point moved along its run and what happened said, moved out of ./Lists.tsx so the outline's Alt with
-// an arrow key moves a point by the same way and in the same words as the points list's drag, key and buttons do. It
-// takes the route's id, as the outline moves a point of a route that need not be the one chosen.
+// CORE-07 stage 5: a point moved along its run and what happened said, moved out of ./Lists.tsx so the outline's Alt
+// with an arrow key moves a point by the same way and in the same words as the points list's drag, key and buttons do.
+// It takes the route's id, as the outline moves a point of a route that need not be the one chosen.
 import { travelOrder } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import type { Announce } from '../kit/announce';

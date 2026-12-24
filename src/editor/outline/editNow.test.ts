@@ -25,8 +25,10 @@ const projectOf = (...routes: Route[]) => ({ scene: { ...newScene(ids), routes }
 
 describe('what the buttons act on', () => {
   it('nothing chosen: only Add route is on, and the line says how to start or what to choose', () => {
-    const none = { route: null, points: [], after: null, canAddRoute: true, canAddPoint: false, deleteWords: 'Delete point' };
-    expect(editNow(projectOf(), NOTHING_SELECTED)).toEqual({ ...none, words: 'No routes yet. Add a route, then its points.' });
+    const off = { canAddRoute: true, canAddPoint: false, deleteWords: 'Delete point' };
+    const none = { route: null, points: [], after: null, ...off };
+    const start = 'No routes yet. Add a route, then its points.';
+    expect(editNow(projectOf(), NOTHING_SELECTED)).toEqual({ ...none, words: start });
     expect(editNow(projectOf(abc('R')), NOTHING_SELECTED)).toEqual({
       ...none,
       words: 'No route is chosen. Choose a route or a point above to add to it or delete it.',
@@ -69,7 +71,8 @@ describe('what the buttons act on', () => {
     expect(editNow(projectOf(...routes), { route: 'R0', points: [] }).words).toMatch(/ at most 32 routes\.$/);
     expect(editNow(projectOf(...routes.slice(1)), NOTHING_SELECTED).canAddRoute).toBe(true);
     const point = newPoint(ids, { x: 0, y: 0, kind: 'stop' });
-    const full = { ...empty('F'), points: Array.from({ length: LIMITS.points }, (_, i) => ({ ...point, id: `p${String(i)}` })) };
+    const points = Array.from({ length: LIMITS.points }, (_, i) => ({ ...point, id: `p${String(i)}` }));
+    const full = { ...empty('F'), points };
     // The limit is the project's, all its routes together.
     const now = editNow(projectOf(full, empty('E')), { route: 'E', points: [] });
     expect(now.canAddPoint).toBe(false);

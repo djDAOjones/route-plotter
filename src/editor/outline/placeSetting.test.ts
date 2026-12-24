@@ -53,7 +53,8 @@ describe('a point’s place in percent', () => {
 
   it('refuses words and a place out of range, says why in percent and keeps the text; Escape gives it up', () => {
     const { store, place, x } = made();
-    for (const [text, why] of [['half', NOT_A_NUMBER], ['', NOT_A_NUMBER], ['1100.01', PLACE_RANGE], ['-1001', PLACE_RANGE]] as const) {
+    const refused = [['half', NOT_A_NUMBER], ['', NOT_A_NUMBER], ['1100.01', PLACE_RANGE], ['-1001', PLACE_RANGE]];
+    for (const [text = '', why] of refused) {
       x.type(text);
       expect(x.commit()).toEqual({ ok: false, why });
       expect(x.shown()).toEqual({ text, typing: true, problem: why });

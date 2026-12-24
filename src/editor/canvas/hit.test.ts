@@ -212,7 +212,7 @@ describe('a point under the pointer', () => {
     });
   });
 
-  it('a tie between routes goes to the chosen one’s point; a nearer point is still the one hit (CORE-07 stage 5)', () => {
+  it('a tie between routes goes to the chosen one’s point; a nearer point still wins (CORE-07 stage 5)', () => {
     const first = routeOf({ a: [0.5, 0.5], b: [0.52, 0.5] }, [], 'a');
     const second = routeOf({ c: [0.5, 0.5], d: [0.5, 0.5] }, [], 'c', 'o');
     const routes = [edited(first), edited(second)];

@@ -79,7 +79,7 @@ describe('every change is a command, checked by the declarations', () => {
     expect(store.dispatch(removeRoute('nope'))).toEqual(missing('route nope'));
   });
 
-  it('deleting the chosen route chooses the next, else the one before; one not chosen leaves the choice (CORE-07 stage 5)', () => {
+  it('deleting the chosen route chooses the next, else the one before; another leaves it (CORE-07 stage 5)', () => {
     const { project, route } = oneStop();
     const store = storeOf(project, counter('fresh'));
     store.dispatch(addRoute());

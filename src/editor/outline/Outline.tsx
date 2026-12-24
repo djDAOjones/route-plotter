@@ -41,8 +41,8 @@ import {
 } from './outlineView';
 import './outlineLook.css';
 
-/** What the outline is given: the editor's store, its subscription, the shell's, as the lists are, and the announcer that
- *  speaks into the shell's one status region: a move and a refusal are said through it (CORE-07 stage 5). */
+/** What the outline is given: the editor's store, its subscription, the shell's, as the lists are, and the announcer
+ *  that speaks into the shell's one status region: a move and a refusal are said through it (CORE-07 stage 5). */
 export interface OutlineProps {
   readonly store: Store;
   readonly subscribe: (listener: () => void) => () => void;
@@ -117,8 +117,8 @@ export function Outline({ store, subscribe, announce = SILENT }: OutlineProps) {
   const at = tabStop(rows, focusKey);
   const drawn = drawnRows(rows.length, at);
   const tree = useRef<HTMLDivElement>(null);
-  // Whether focus is in the tree, which button or field under it has it, and whether it is owed to the tab stop's row once
-  // that row is drawn.
+  // Whether focus is in the tree, which button or field under it has it, and whether it is owed to the tab stop's row
+  // once that row is drawn.
   const inside = useRef(false);
   const button = useRef<HTMLButtonElement | HTMLInputElement | null>(null);
   const owed = useRef(false);
