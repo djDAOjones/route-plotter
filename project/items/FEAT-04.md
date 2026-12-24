@@ -45,8 +45,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 3, the module: its settings, end, centre, dots drawn and
-catalogue line. It stands on FEAT-08's stage 1.
+Next step: stage 3, the module: first A1 as the owner changed it (with any start
+marked, dots set off from marked starts alone), then its settings, end, centre,
+dots drawn and catalogue line. It stands on FEAT-08's stage 1.
 
 Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but future feature may include expressions that make it varied", keeps every lap the same at v4.0 (A24), as PLAN-6 of 2026-11-19 reads it; laps that vary are a wish-list line for later.
 
@@ -80,3 +81,6 @@ Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but
   never end may walk on past it, else use `cycleAllowanceMs`; a "how long to
   repeat" of its own (CORE-02.1) is recommended against, since the allowance and
   the scene's fixed length bound it already, and is weighed there.
+- 2026-12-24 — The owner reviewed A1 to A10 (its decision). For stage 3: change
+  `startsOf` in `network.ts` for A1, not `endsOf`; a drag must not pay the first
+  walk's time at each step (A8).

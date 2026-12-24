@@ -25,6 +25,53 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-24 — FEAT-04 — The owner reviews FEAT-04.A1 to A10
+**Decision:** FEAT-04.A2 to A10 stand as built; A1 is changed for starts: with
+any start marked, dots are to set off from marked starts alone, while journeys
+still end at dead ends, marked or not; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, by 21:54, word for word as that chat wrote them down. To A1:
+"Only marked starts (Recommended)"; the card said: "Marking a start gives you
+full control, as in version 3. A small change to make before crowds appear on
+the page. Journeys still end at dead ends, marked or not." (not chosen: "Accept
+as built"). To A2: "The lead's start (Recommended)" (not chosen: "Every point").
+To A4: "Accept (Recommended)" (not chosen: "Match version 3 exactly"). To A8:
+"Accept (Recommended)" (not chosen: "Hold to 100 ms"); the card gave its times,
+and said the next stage must see that a drag does not pay them at each step. To
+A9: "Start and length (Recommended)" (not chosen: "Start and end"). To A3, A5,
+A6, A7 and A10, each described on one card: "Accept all five (Recommended)" (not
+chosen: "Step through them").
+Asked too whether authors should set how much of a crowd starts at a bend: "Not
+for now (Recommended)"; "It stays on the wish list." (not chosen: "Yes, add
+it"). No line there said so: it is FEAT-04.2 now.
+A1's change is not made here: it is stage 3's first step, in `startsOf` in
+`network.ts`, and leaves `endsOf` alone, which A1's own undo named as well.
+**Supersedes:** none
+**Reviewed:** FEAT-04.A1, FEAT-04.A2, FEAT-04.A3, FEAT-04.A4, FEAT-04.A5, FEAT-04.A6, FEAT-04.A7, FEAT-04.A8, FEAT-04.A9, FEAT-04.A10
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 3: the very moment a journey ends
+**Decision:** Two moments within a nanosecond are one, wherever the walk asks
+whether a dot is out, a journey over or a lap begun again; because Codex found a
+respawning dot at the end of its line on an ordinary frame, where it should have
+set off again, by the last bit of a sum.
+**Rationale:** One blocking finding, reproduced in a test before it was mended.
+Round 2 mended the ends of laps alone. The same rounding was in four more
+comparisons: a dot's release, its first journey's end, each later one's, and
+those after a round of 64; each could be a frame late.
+Searched by a script of its own: 295 crowds of ordinary settings, each dot asked
+at the end of 330 journeys, a hundredth of a nanosecond to either side and a
+microsecond before: 2.94 million moments, none wrong, where the code before
+failed the same search widely. Laps were searched again as in round 2, with six
+differing by a billionth of the width. 110 tests; planted faults in each new
+comparison turn one red, two of them once the tests were widened; 20,000 made
+networks walked again; frames take as long as before.
+Its first limit is mended with it: at 1,000 widths a second and 12 hours in, a
+lap's end is its beginning too, though places there agree to a few billionths,
+not to the bit. The others are A1, A8 and wish FEAT-04.1, as they stand.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: the very end of a lap
 **Decision:** How far a dot is into a lap, or round a ring, is rounded once to a
 billionth of the picture's width, and the end of a lap is its beginning; because
@@ -3088,153 +3135,3 @@ CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
 CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
 CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
 CORE-20.A27
-
-## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
-**Decision:** CORE-20 is built on its branch: "Choose image", first in the
-Background section, makes a PNG, JPEG or WebP the project's background as one
-undo step through io's one gate, turning Show image on with it, autosaved and
-recovered as any step; and the pictures only the undo history holds are bounded
-at 80 MB; because the owner answered "Yes, right after CORE-19 (Recommended)".
-**Rationale:** The owner's answer by card in "Questions walkthrough", 20:41 UTC
-on 17 Dec 2026, to a card that said "A small job adding a "Choose picture"
-control.", word for word: "Yes, right after CORE-19 (Recommended)". Everything
-past that is sub-chat 304's reading, built as assumptions. Six commits, each
-test seen red first (the lane's STATUS-304-core-20.md, plants in
-PROBE-304/plants/): `d530f46` the command `choosePicture` (command.test.ts, 5);
-`c5dd344` the history's bound (pictureHistory.test.ts, 3); `985fe30` the
-chooser, `src/editor/shell/pictureLogic.ts`, modelled on Open's
-(pictureLogic.test.ts, 12), and io's words `chosen…`; `ee2fcf3` the control
-(BackgroundSection.test.ts, 11); `0db9e7d` autosave and recovery with a chosen
-picture and Undo to none (pictureRecovery.test.ts, 3); `d39bb83` two states and
-six journeys, and the one-line mend the journeys found (the refusal's Close ring
-2.31:1 on the dark notice: frameLook.css now names `.open-notice`). Undo's
-cost: unbounded, 150 steps each holding a distinct 16 MB picture could keep
-2.4 GB in the tab; now at most 80 MB beyond the project's own 40 MB, the oldest
-steps dropped past it. No change to the saved format: the background stays the
-project's first picture (wish CORE-05.1). v3 set the export size to the
-picture's; v4's is a scene setting (D202), left alone (wish CORE-20.2, for
-CORE-08); dropping a picture on the canvas is wish CORE-20.1. The abstraction
-plan's §16.1: `createPictureChooser` is one concept, a file made the background
-once admitted; it changes for one reason, how a picture is taken; its contract
-is its header's claim; its consumers are the Background section and its tests.
-It stands on side-effect isolation (the decoder handed in, so Node tests every
-ending) and mirrors `createOpener`'s latest-ask-wins rather than sharing it, as
-the two settle different things (a project, a step). `PictureControl` is the
-section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
-store's bound, a policy of one place. Each is tested, smaller than what it
-hides, named for what it does; none takes a flag. Digest rules applied: house
-conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
-characters for code, 80 for Markdown. Written with it, the eight limits Codex
-gpt-6-astra named when it approved CORE-19 in round 2 (`ffc9255`; the lane's
-CODEX-CORE-19-round-2-limits.md) are wishes CORE-19.2 to CORE-19.9, one line
-each; CORE-20.1 and .2 shortened under 80 characters, as the seventh asks. Gate
-mend 308: the check's three red journeys (2.4.3, 3.3.1) counted Choose image's
-file input, the kit's FileButton's, which carries `hidden`; their selectors now
-skip `[hidden]`, and fixed-length-hand-over's known targets gain
-"background-choose-image" first, ten to eleven. This is no weakening: a `hidden`
-element is outside the layout, the tab order and the accessibility tree, so it
-is neither a target nor a field, and a known control that went hidden would
-still turn the whole-list comparison red. Choose image's two states now review
-4.1.2's states after Show image is turned off by a click.
-Codex round 1 (gpt-6-astra) sent it back with three blocking findings, each
-mended by sub-chat 310 with a test seen red first. (1) Choosing a picture could
-leave a project Save and autosave refuse: 128 pictures and one more, or
-project.json eight bytes under 15 MB. Save's measure of project.json is now one
-function, io's `writtenFile` (written.ts), which `saveProject` uses and
-`choosePicture` runs on the project it makes, its new id included; past it the
-store refuses the step, `unsaveable`, said in io's words (`chosenUnsaveable`).
-(2) The 80 MB bound held only at a commit: six 16 MB pictures chosen, then all
-undone, kept 96 MB for Redo. `withinPictures` now runs whenever steps move, a
-step kept, an Undo or a Redo, reading outward from the project held, one undo
-step and one redo step at each distance, dropping every step from the distance
-that passes the bound; the nearest either way is always kept. (3) A file name
-with no spaces overflowed Choose image's busy line and refusal title at 320 px:
-frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
-`file-notice`, beside `.frame__notice`; the state choose-image-refused takes a
-60-character name and a third state, choose-image-loading-long-name, holds the
-busy line. Of its named limits, an Open that ends a refusal while its Close held
-focus now leaves focus on the button (journey choose-image-close-returns-focus),
-and the long lines are wrapped; the baseline's pictures outside the bound and
-the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4. Check r3
-(mend 312): the busy line's spinner track, Carbon's #e0e0e0 at 1.3:1 on the
-panel, is not drawn (frameLook.css, `.file-notice .cds--loading__background`),
-as the offer's in CORE-09 stage 3, so the moving stroke alone meets 1.4.11.
-**Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
-still names it — undo: keep every old picture
-**Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
-project's total, 80 MB — undo: another bound, or none
-**Assumption:** CORE-20.A3 — the chooser is modelled on Open's: the latest ask
-wins and an opened project supersedes it — undo: queue choices
-**Assumption:** CORE-20.A4 — the control is a file button above Show image, its
-refusal an alert whose Close returns focus — undo: move or restyle it
-**Assumption:** CORE-20.A5 — an empty project shows one line of help under the
-button; the canvas is unchanged — undo: invite on the canvas too
-**Assumption:** CORE-20.A6 — the export size does not follow the picture —
-undo: wish CORE-20.2
-**Assumption:** CORE-20.A7 — the word is "Choose image", the owner's card said
-"Choose picture" — undo: "picture" throughout
-**Assumption:** CORE-20.A8 — whether the old background is named is asked of
-the scene's own check; a kept one goes second — undo: list reference fields
-**Assumption:** CORE-20.A9 — "Image chosen" is the step's own words, said once
-by the session; Undo says "Undo" — undo: the chooser says its own
-**Assumption:** CORE-20.A10 — refusals are io's `chosen…` words, each ending
-"Choose … Nothing was changed." — undo: other words
-**Assumption:** CORE-20.A11 — an Open or a restore puts the chooser at rest at
-once, a held refusal cleared — undo: keep the refusal shown
-**Assumption:** CORE-20.A12 — if what the project keeps changes while the gate
-works, the pictures are admitted again — undo: refuse the choice
-**Assumption:** CORE-20.A13 — a step the store refuses (a gesture under way) is
-said in the chooser's own words — undo: wait for the gesture
-**Assumption:** CORE-20.A14 — the bound counts a picture by its bytes' identity,
-only those the project does not hold — undo: count every step's
-**Assumption:** CORE-20.A15 — the refusal carries Open's notice class, so the
-forced-colours and focus rules draw it — undo: its own class
-**Assumption:** CORE-20.A16 — the section is handed the chooser as a second
-argument to `draw`, every scene panel given one — undo: put it in `Fitted`
-**Assumption:** CORE-20.A17 — `FileButton` takes an optional `describedBy` —
-undo: wrap it instead
-**Assumption:** CORE-20.A18 — the button is Carbon's primary kind, as Open's;
-its look in the panel unseen by the owner — undo: a quieter kind
-**Assumption:** CORE-20.A19 — each choice decodes the kept pictures again beside
-the new one — undo: remember sizes admitted
-**Assumption:** CORE-20.A20 — the control at rest is proved by the shell's
-state and one journey, not a state of its own — undo: add a state
-**Assumption:** CORE-20.A21 — only the not-an-image refusal runs on the page;
-size and damage refusals stay in Node — undo: a journey each
-**Assumption:** CORE-20.A22 — Undo to none is claimed under 3.3.6 and Show
-image turned on under 3.2.2 — undo: other rows
-**Assumption:** CORE-20.A23 — the busy line is checked by its words; Carbon's
-spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
-**Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
-its words still say nine — undo: reword it
-**Assumption:** CORE-20.A25 — a picture that would make the project unsaveable
-is refused with "Choose an image once the project holds fewer images or routes."
-— undo: reword `chosenUnsaveable`
-**Assumption:** CORE-20.A26 — through Undo and Redo the bound drops the steps
-farthest from the project held, one undo and one redo step at each distance —
-undo: favour one side in `withinPictures`
-**Assumption:** CORE-20.A27 — an Open ending a refusal whose Close held focus
-puts focus on "Choose image" — undo: drop `Refusal`'s layout effect
-**Supersedes:** none
-**Deferred:** CORE-20
-
-## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
-**Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
-on opening without asking (CORE-19.A5), Show line brings a stretch back in the
-route's colour (A14), and a line past a fork at a bend is hidden by its
-right-click menu alone (A15). The owner reviews and accepts CORE-19.A1 to A17,
-GATE-07.A1 and GATE-08.A1, and the live decisions are archived down to the guide
-of 45.
-**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
-at 15:31 UTC on 18 Dec 2026, each card naming every assumption by number with a
-plain reading, word for word: to the three choices sub-chat 302 built and left
-to him, "Keep all three (Recommended)"; to CORE-19.A1 to A4 and A10 to A13,
-"Accept all eight (Recommended)"; to CORE-19.A6 to A9, A16, A17, GATE-07.A1 and
-GATE-08.A1, "Accept all eight (Recommended)"; and to archiving the oldest
-entries down to 45 when CORE-19 lands, "Archive oldest down to 45
-(Recommended)". The first answer settles wish CORE-19.1, the card's "asked
-first" branch, as not wanted now; the wish stands as written.
-`tools/archive.mjs` moves the oldest entries to the month's archive, verbatim.
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-19.A1, CORE-19.A2, CORE-19.A3, CORE-19.A4, CORE-19.A5, CORE-19.A6, CORE-19.A7, CORE-19.A8, CORE-19.A9, CORE-19.A10, CORE-19.A11, CORE-19.A12, CORE-19.A13, CORE-19.A14, CORE-19.A15, CORE-19.A16, CORE-19.A17, GATE-07.A1, GATE-08.A1

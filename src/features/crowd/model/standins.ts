@@ -1,6 +1,6 @@
 // FEAT-04, stages 1 and 2: for the crowd's tests alone, crowds, and routes written as text. `A>B` is a line one way,
-// `A-B` one both ways, each line's id its text; a mark on a point no line names is left out. Points stand where `places`
-// says, or in a row a tenth of the picture apart.
+// `A-B` one both ways, each line's id its text; a mark on a point no line names is left out. Points stand where
+// `places` says, or in a row a tenth of the picture apart.
 import { newLine, newPoint, newRoute, type Route } from '../../../core/model/scene';
 import { composeTimeline } from '../../../core/timing/timeline';
 import { courseOf } from './course';

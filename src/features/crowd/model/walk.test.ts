@@ -149,6 +149,53 @@ describe('when a journey ends', () => {
     }
   });
 
+  it('Respawn sets off again at the very moment a journey ends, however late, and so where Repeat does', () => {
+    // Codex's case: journeys of two thirds of a second, dots out every 200 ms, so many a frame is some journey's end.
+    const short = routeOf('a>b', { places: { a: [0.1, 0.3], b: [0.2, 0.3] } });
+    const release = { ...AT_ONCE, startsAtMs: 100, lastsMs: 5000 };
+    const walks = (journeyEnd: JourneyEnd, speed: number) =>
+      crowd(short, { count: 25, speed, journeyEnd }, { release });
+    expect(seen(walks('respawn', 0.15), 4200)[0]).toEqual([0, 0.1, 0.3].map((n): unknown => expect.closeTo(n, 8)));
+    for (const speed of [0.15, 0.3, 0.6, 0.7]) {
+      const [again, laps] = [walks('respawn', speed), walks('repeat', speed)];
+      for (const fromMs of [0, 60_000, 43_200_000]) {
+        for (let atMs = fromMs; atMs < fromMs + 12_000; atMs += 100) {
+          const near = seen(laps, atMs).map((dot) => dot.map((n): unknown => expect.closeTo(n, 7)));
+          expect(seen(again, atMs)).toEqual(near);
+        }
+      }
+    }
+  });
+
+  it('a journey is over, and a dot is out, at that very moment, when rounding could fall either way', () => {
+    const short = routeOf('a>b', { places: { a: [0.1, 0.3], b: [0.2, 0.3] } });
+    const walks = (startsAtMs: number, speed: number, journeyEnd: JourneyEnd) =>
+      crowd(short, { count: 1, speed, journeyEnd }, { release: { ...AT_ONCE, startsAtMs } });
+    for (let tenth = 1; tenth < 400; tenth += 1) {
+      for (const speed of [0.1, 0.15, 0.3, 0.7]) {
+        const outMs = tenth / 10;
+        const endMs = (tenth * speed + 1000) / (10 * speed);
+        expect(seen(walks(outMs, speed, 'disappear'), endMs)).toEqual([]);
+        expect(seen(walks(outMs, speed, 'respawn'), endMs)[0]?.[1]).toBeCloseTo(0.1, 8);
+        // The same moment by another sum: a tenth at a time.
+        const summed = Array.from({ length: tenth }).reduce((sum: number) => sum + 0.1, 0);
+        expect(seen(walks(outMs, speed, 'collect'), summed)).toHaveLength(1);
+      }
+    }
+  });
+
+  it('DEF-95: at the greatest speed, half a day in, the end of a lap is its beginning', () => {
+    const short = routeOf('a>b', { places: { a: [0.1, 0.3], b: [0.2, 0.3] } });
+    const laps = crowd(short, { count: 1, speed: 1000, journeyEnd: 'repeat' });
+    for (let lap = 0; lap < 50; lap += 1) expect(seen(laps, 43_200_000 + lap / 10)[0]?.[1]).toBeCloseTo(0.1, 7);
+    // And of a round, where a swaying dot turns from the last line to the first.
+    const places = { a: [0.1, 0.1], b: [0.5, 0.1], c: [0.5, 0.4] } as const;
+    const round = crowd(routeOf('a>b b>c c>a', { places }), { count: 1, sway: 1, speed: 1000, journeyEnd: 'repeat' });
+    const first = seen(round, 0)[0]?.map((n): unknown => expect.closeTo(n, 5));
+    const lapMs = round.course.rings[0] ?? NaN;
+    for (let lap = 36_000_000; lap < 36_000_200; lap += 1) expect(seen(round, lap * lapMs)[0]).toEqual(first);
+  });
+
   it('DEF-95: to the bit, at the very moment a lap ends too, when rounding could fall either way', () => {
     // Codex's case: a lap of 250 ms, dots out at even moments, so many a frame is the very end of some dot's lap.
     const short = routeOf('a>b', { places: { a: [0.1, 0.3], b: [0.2, 0.3] } });

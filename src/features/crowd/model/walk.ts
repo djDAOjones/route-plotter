@@ -96,6 +96,13 @@ interface LastOn {
 /** The journey whose ways and pace a dot's journey has: itself up to the end of one round, then that round's again. */
 const alike = (journey: number) => (journey === 0 ? 0 : ((journey - 1) % ROUND) + 1);
 
+/**
+ * A nanosecond, in milliseconds. A moment is summed in more ways than one, and a day in, the sums differ by some
+ * hundredths of this: so two moments nearer than this are one, and a dot is out, a journey over and a lap begun again
+ * at that very moment, never a frame late.
+ */
+const HAIR_MS = 1e-6;
+
 /** A billionth of the picture's width: far finer than a place is drawn, far coarser than the rounding of a sum. */
 const GRAIN = 1e-9;
 const inGrains = (widths: number) => Math.round(widths / GRAIN) * GRAIN;
@@ -103,12 +110,13 @@ const inGrains = (widths: number) => Math.round(widths / GRAIN) * GRAIN;
 /**
  * How far into a lap a dot is that has `gone` so far, by whole grains. The same moment of two laps is summed otherwise,
  * and by the last bit could fall at one's end and the other's beginning, or on either side of a corner, where a dot
- * sways the other way: so what is within half a grain of the end is the beginning, and laps are alike (A24): to the bit,
- * but where a place falls on the very half of a grain, and there by one grain.
+ * sways the other way: so what is within half a grain of the end, or `HAIR_MS` at the dot's `rate`, is the beginning,
+ * and laps are alike (A24): to the bit, but where a place falls on the very half of a grain, and there by one grain, or
+ * by a few for the fastest dots after hours.
  */
-function lapped(gone: number, lap: number): number {
+function lapped(gone: number, lap: number, rate: number): number {
   const into = inGrains(gone % lap);
-  return lap - into < GRAIN / 2 ? 0 : into;
+  return lap - into < Math.max(GRAIN / 2, HAIR_MS * rate) ? 0 : into;
 }
 
 /** A dot's speed on a journey, in image widths a millisecond. */
@@ -216,14 +224,16 @@ function legOnRun({ course: { map, toGo, lasts }, lastOn }: Crowd, dot: number, 
   return at;
 }
 
-/** Puts a dot where it is `since` image widths into a journey, or on the point it stops at where that is further. */
-function putOnJourney(crowd: Crowd, dot: number, journey: number, since: number, place: Place): void {
+/** Puts a dot where it is `sinceMs` into a journey, or on the point it stops at where that is further. */
+function putOnJourney(crowd: Crowd, dot: number, journey: number, sinceMs: number, place: Place): void {
   const { course, walking, lastOn } = crowd;
   const { map, rings, lasts, toGo } = course;
   const { seed } = walking;
   const ways = alike(journey);
+  const rate = rateOf(walking, dot, ways);
+  const since = sinceMs * rate;
   let lap = item(lastOn.lap, dot);
-  let gone = lap > 0 ? lapped(since, lap) : inGrains(since);
+  let gone = lap > 0 ? lapped(since, lap, rate) : inGrains(since);
   // A dot asked about a later moment of the same journey walks on; about an earlier one, from its start again. Which
   // run it is on is judged by where the next begins, both here and below, so either way it is on the same one.
   const walksOn = item(lastOn.journey, dot) === ways && gone > item(lastOn.begins, dot);
@@ -237,7 +247,7 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, since: number,
     const ring = item(rings, run);
     if (ring >= 0) {
       // By `since`, not `gone`: rounded before whole rounds are taken off, each round would fall on grains of its own.
-      const into = ring > 0 ? lapped(Math.max(0, since - begins), ring) : 0;
+      const into = ring > 0 ? lapped(Math.max(0, since - begins), ring, rate) : 0;
       putOnRing(course, run, into, swayAt(walking, dot, journey, begins, into, ring), place);
       return;
     }
@@ -249,7 +259,7 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, since: number,
     if (lost && walking.journeyEnd === 'repeat' && ends > 0 && !(lap > 0)) {
       lap = ends;
       lastOn.lap[dot] = lap;
-      gone = lapped(since, lap);
+      gone = lapped(since, lap, rate);
       if (gone <= begins) setOff(crowd, dot, ways);
       continue;
     }
@@ -278,21 +288,22 @@ function putOnLater(crowd: Crowd, dot: number, past: number, place: Place): void
   let round = 0;
   for (; journey <= ROUND; journey += 1) {
     const lasts = journeyMs(crowd, dot, journey);
-    if (left < lasts) break;
-    left -= lasts;
+    if (left < lasts - HAIR_MS) break;
+    left = Math.max(0, left - lasts);
     round += lasts;
   }
   if (journey > ROUND && round > 0) {
-    journey += ROUND * Math.floor(left / round);
-    left %= round;
-    // Rounding can leave the round's last journey a hair past its end, so it is never passed over.
-    for (let still = ROUND; still > 1; still -= 1, journey += 1) {
+    const rounds = Math.floor(left / round);
+    journey += ROUND * rounds;
+    left = Math.max(0, left - rounds * round);
+    // At a round's very end it goes on into the next, past any journeys of no length there.
+    for (let still = 2 * ROUND; still > 1; still -= 1, journey += 1) {
       const lasts = journeyMs(crowd, dot, alike(journey));
-      if (left < lasts) break;
-      left -= lasts;
+      if (left < lasts - HAIR_MS) break;
+      left = Math.max(0, left - lasts);
     }
   }
-  putOnJourney(crowd, dot, journey, left * rateOf(crowd.walking, dot, alike(journey)), place);
+  putOnJourney(crowd, dot, journey, left, place);
 }
 
 /** The dots out at a moment: the first `count` entries of each list. */
@@ -322,20 +333,19 @@ export function placeDots(crowd: Crowd, atMs: number, placed: Placed): void {
   let count = 0;
   for (let dot = 0; dot < releasedMs.length; dot += 1) {
     const releasedAtMs = item(releasedMs, dot);
-    if (!(atMs >= releasedAtMs)) continue;
+    if (!(atMs > releasedAtMs - HAIR_MS)) continue;
     const lasts = journeyMs(crowd, dot, 0);
-    // The one test of whether a journey is over, by the sum `lastEndMs` is made of, so no dot whose journey ends
+    // The one test of whether a first journey is over, by the sum `lastEndMs` is made of, so no dot whose journey ends
     // outlives the crowd's end.
-    const over = atMs >= releasedAtMs + lasts;
+    const over = atMs > releasedAtMs + lasts - HAIR_MS;
     if (over && journeyEnd === 'disappear') continue;
-    const outMs = atMs - releasedAtMs;
+    const outMs = Math.max(0, atMs - releasedAtMs);
     if (over && journeyEnd === 'collect') putOnJourney(crowd, dot, 0, Number.POSITIVE_INFINITY, place);
     else if (over && journeyEnd === 'respawn') putOnLater(crowd, dot, Math.max(0, outMs - lasts), place);
     else {
-      const rate = rateOf(walking, dot, 0);
-      const since = outMs * rate;
       const laps = journeyEnd === 'repeat' && lasts < Number.POSITIVE_INFINITY;
-      putOnJourney(crowd, dot, 0, laps ? (lasts > 0 ? lapped(since, lasts * rate) : 0) : since, place);
+      const lapMs = outMs % lasts;
+      putOnJourney(crowd, dot, 0, laps ? (lasts - lapMs > HAIR_MS ? lapMs : 0) : outMs, place);
     }
     placed.dots[count] = dot;
     placed.x[count] = held(place.x);
