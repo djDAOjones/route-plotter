@@ -78,17 +78,17 @@ both write `src/adapters/io/format.ts`, `src/adapters/html/page.ts` and
 `src/exported/frame.ts`. It needs nothing that stage does, but it lands after
 it, and so does all that stands on it. FEAT-09, FEAT-10, FEAT-03, FEAT-06 and
 FEAT-02 start from FEAT-08's first commit; their panels, FEAT-04's too, and all
-of FEAT-01 stand on its third stage. CORE-22 starts when a builder is free, and
-CORE-23 after it, since both edit the Lead section. On unfinished Phase 7
-stages wait: FEAT-01's stage 3 (CORE-07's stages 5 and 6), FEAT-02's stage 4
-(CORE-07's stage 5), CORE-11's stage 4 (CORE-07's stage 5, whose keys and
-gestures it describes) and CORE-23 (CORE-08's stage 4, CORE-07's stage 5).
-FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for FEAT-02's stage
-4 too. CORE-11 lands before FEAT-01, as both edit `src/editor/App.tsx`. No item
-needs CORE-10's stages 5 or 6, or DEF-103 to DEF-106. CORE-07's stage 6 will
-edit the stop panel (`src/editor/panels/`) that FEAT-08's stage 3, FEAT-01 and
-CORE-22 also edit: whichever is built second starts from the first one's
-branch.
+of FEAT-01 stand on its third stage. CORE-22 and CORE-23 wait for the owner's
+word, and CORE-23 lands after CORE-22, since both edit the Lead section. On
+unfinished Phase 7 stages wait: FEAT-01's stage 3 (CORE-07's stages 5 and 6),
+FEAT-02's stage 4 (CORE-07's stage 5), CORE-11's stage 4 (CORE-07's stage 5,
+whose keys and gestures it describes) and CORE-23 (CORE-08's stage 4, CORE-07's
+stage 5). FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for
+FEAT-02's stage 4 too. CORE-11 lands before FEAT-01, as both edit
+`src/editor/App.tsx`. No item needs CORE-10's stages 5 or 6, or DEF-103 to
+DEF-106. CORE-07's stage 6 will edit the stop panel (`src/editor/panels/`) that
+FEAT-08's stage 3, FEAT-01 and CORE-22 also edit: whichever is built second
+starts from the first one's branch.
 
 Landing. FEAT-08 lands before any item that adds a catalogue line. Two such
 items never land at once: the second merges main first, and each adds its line
@@ -98,7 +98,8 @@ project that already holds it.
 Assumptions, each with its undo:
 - A1: this plan's ID is PLAN-10. Undo: a new entry under another ID.
 - A2: CORE-22 and CORE-23 join the phase, though he did not name them, since v3
-  is the measure of what is missing. Undo: move their lines to Next.
+  is the measure of what is missing. Neither is built before his word. Undo:
+  move their lines to Next.
 - A3: FEAT-01 is cut in four. Undo: fold FEAT-08 to FEAT-10 back into it.
 - A4: the save format's version goes up once, in FEAT-08, and not again for
   each feature: an older preview meets either the newer version or a feature it

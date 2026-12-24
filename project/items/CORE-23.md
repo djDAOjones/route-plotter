@@ -49,10 +49,11 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: wait for CORE-08's stage 4 and CORE-07's stage 5, which rewrite the
-same files, then stage 1.
+Next step: wait for the owner's word; then for CORE-22, CORE-08's stage 4 and
+CORE-07's stage 5, which edit the same files; then stage 1.
 
-Open question: None.
+Open question: Owner: should this be in Phase 8? The session proposed it; v3
+had this choice and the plan of 2026-11-18 gave it no item.
 
 ## Context and sources
 

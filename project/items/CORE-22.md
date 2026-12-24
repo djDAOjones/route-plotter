@@ -52,9 +52,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-24
 
-Next step: stage 1, whenever a builder is free.
+Next step: wait for the owner's word, then stage 1.
 
-Open question: None.
+Open question: Owner: should this be in Phase 8? The session proposed it; v3
+had these controls and the plan of 2026-11-18 gave them no item.
 
 ## Context and sources
 
