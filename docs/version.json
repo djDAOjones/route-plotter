@@ -1,14 +1,16 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.66",
-  "preview": 66,
-  "source": "2ebd8e2d3fa6fa17075cb68b4990c72ff5ab315b",
-  "published": "2026-12-24T00:00:56Z",
+  "version": "4.0.0-preview.67",
+  "preview": 67,
+  "source": "d3496716febe8f14f8ab920e2070c482a55351e8",
+  "published": "2026-12-24T02:35:58Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
-    "No item has shipped since the last publish."
+    "REFRESH-517 — the project runs pm-skills 5.1.8, canon's build fbc7483, from 5.1.4: the stamp, seven tools and four verbs replaced and canon's model policy added; a close records its run of the gate and the landing reads that record again before it publishes; the accessibility pack's four tools kept by decision; no settings file changed (2026-12-24)",
+    "RECALL — 7/8 (2026-12-24) — scores: 2,2,2,1 — local"
   ],
   "whatToTry": [
-    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
+    "1. Once this is published, open https://djdaojones.github.io/route-plotter/version.json and find \"whatToTry\", near the end. It lists these two steps, where preview 66 had one line that began \"Open\" and named no step.",
+    "2. After the next change to the app is published, open the same address again. \"preview\" is a higher number, and \"whatToTry\" has that change's own steps, or says that there is nothing new to try."
   ]
 }

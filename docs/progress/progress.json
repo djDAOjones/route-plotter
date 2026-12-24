@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-23T23:29:26Z",
- "commit": "2ebd8e2",
+ "asOf": "2026-12-24T02:30:34Z",
+ "commit": "d349671",
  "summary": {
-  "v4Items": 54,
+  "v4Items": 59,
   "v4Done": 34,
   "v4InProgress": 6,
   "v4SignOff": 3,
-  "v4ToDo": 11,
-  "shipped": 105,
-  "open": 24
+  "v4ToDo": 16,
+  "shipped": 106,
+  "open": 29
  },
  "phases": [
   {
@@ -1661,33 +1661,57 @@
    "name": "Features",
    "items": [
     {
-     "id": "FEAT-01",
-     "name": "The Add feature list, with arrival effects and line glow",
+     "id": "FEAT-08",
+     "name": "The place added features are kept, checked and drawn",
      "status": "To do",
      "done": null,
-     "since": "2026-11-18",
+     "since": "2026-12-24",
      "criteria": {
       "met": 0,
-      "total": 8,
+      "total": 14,
       "shown": [
        {
-        "text": "One Add feature button per route and on the scene opens a searchable list grouped by purpose; an added section takes its catalogue's fixed place, is announced and receives focus; adding is one undo step.",
+        "text": "The scene, a route, a point and a line can each hold settings for added features, keyed by the feature's id. A feature that is not added has no key: the file holds nothing for it.",
         "met": false
        },
        {
-        "text": "Removing hides the feature for the session (Undo or adding it back restores it) and a saved project holds nothing for it; a dependant found through `refersTo` is named and the app asks first.",
+        "text": "A feature declares its own settings in its own `model/`, never in `src/core/config/settings.ts`. The core and the adapters never import a feature: whoever may read the catalogue (the editor, the player, the exported page) hands its declarations in. A caller that hands in none refuses a file holding a feature; it never drops one.",
         "met": false
        },
        {
-        "text": "The outline gains an entry per added feature.",
+        "text": "Open checks every added setting as it checks the core's: a missing field takes its default, a value out of range or a field not known is refused by name, and a feature this build does not know is refused by name. The save format's version goes up once, here, for the whole phase; every file an earlier preview saved still opens.",
         "met": false
        },
        {
-        "text": "Arrival effects (v3's beacons, per stop) and Line glow (casing and glow) are modules of §8's shape, each one folder and one line in each catalogue (M1).",
+        "text": "The composer evaluates, draws and times an added module only on a route (or scene) that has it, in catalogue order. A project with no added feature draws every recorded frame exactly as before.",
         "met": false
        },
        {
-        "text": "Line glow meets the owner's requirement of 2026-11-20 (D161), in his words, typed: \"plain is fine, but the glow effect needs to provide a setting that has clean lines like in \"casing\" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade\"",
+        "text": "The contract gives an added module what the phase's features need and nothing more: its own settings on each point and line; the route's core settings, to read (the edge reads the line's, an arrival effect the markers'); the picture's shape, width to height (the crowd's distances); whether the viewer asked for less motion, passed in and never read from the browser; for a scene module, the route it follows with its whole timeline, so it knows the main head's order of stops, when each is reached and when left; and a way for one route module to say how large a stop's marker is drawn (FEAT-10's pop, grow and pulse).",
+        "met": false
+       },
+       {
+        "text": "The drawing surface gains a radial gradient, which v3's glow, reveal and soft edges are drawn with and v4's `DrawContext` lacks; the recorder writes it down.",
+        "met": false
+       },
+       {
+        "text": "Editing a route keeps the added settings right: a duplicated point takes a copy, a split line gives both halves its own, a deleted one takes its settings with it; Undo and Redo restore them. Proved as a property over the real commands.",
+        "met": false
+       },
+       {
+        "text": "A setting made by the editor for an added feature is scoped to that feature, one gesture one undo step, and is the same object at every draw, as the core's are.",
+        "met": false
+       },
+       {
+        "text": "The exported page plays a scene with an added feature the same as the preview, and refuses one its player does not know in words.",
+        "met": false
+       },
+       {
+        "text": "It is proved with a feature made for the tests alone, never listed in the catalogues; `npm run measures` counts no file beyond the two catalogues that names an added feature (M1) and no feature importing another (M2).",
+        "met": false
+       },
+       {
+        "text": "The abstraction plan's §16 is answered for each new shared part, the optional members counted.",
         "met": false
        }
       ],
@@ -1696,67 +1720,75 @@
        "total": 3
       }
      },
-     "stages": null
+     "stages": {
+      "built": 0,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: the shape: the declarations, the contract, the check, the fill and the composer; every feature's builder starts from this commit",
+        "built": false
+       },
+       {
+        "text": "Stage 2: in and out: Save, Open, autosave, the exported page; the viewer's wish for less motion handed in by the preview and the exported page",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the editor's half: commands, scoped settings, the panels drawing an added section where its feature is",
+        "built": false
+       }
+      ]
+     }
     },
     {
-     "id": "FEAT-02",
-     "name": "Highlighted areas",
+     "id": "CORE-11",
+     "name": "Help, diagnostics and the privacy notice",
      "status": "To do",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 5,
+      "total": 6,
       "shown": [
        {
-        "text": "Per stop: a circle, a rectangle or a drawn shape, with its line style and appearance over time; the drawing and editing tools rewritten as the feature's editor part.",
+        "text": "Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.",
         "met": false
        },
        {
-        "text": "One folder and one line in each catalogue (M1).",
+        "text": "The privacy notice says what v3's did in words true of v4, each sentence proved (v3's says a project holds its pictures' file names; v4's holds none); help uses the glossary's words only (M6).",
         "met": false
        },
        {
-        "text": "Its controls' half of \"what the interface can author, a project can open\" (the plan's §15, rule 6).",
+        "text": "Help shows the version of the page that is open (wish PUB-01.2), not of a newer one published since; and the privacy notice can be read without opening a project.",
         "met": false
        }
       ],
       "process": {
        "met": 0,
-       "total": 2
+       "total": 3
       }
      },
-     "stages": null
-    },
-    {
-     "id": "FEAT-03",
-     "name": "Reveal background",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-18",
-     "criteria": {
-      "met": 0,
-      "total": 5,
-      "shown": [
+     "stages": {
+      "built": 0,
+      "total": 4,
+      "list": [
        {
-        "text": "Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.",
-        "met": false
+        "text": "Stage 1: the report and the version, with nothing on the page",
+        "built": false
        },
        {
-        "text": "The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).",
-        "met": false
+        "text": "Stage 2: About and the privacy notice, in Help",
+        "built": false
        },
        {
-        "text": "One folder and one line in each catalogue (M1).",
-        "met": false
+        "text": "Stage 3: Report a bug: preview, copy, download",
+        "built": false
+       },
+       {
+        "text": "Stage 4: how to draw, in Help, after CORE-07's stage 5, which changes what it describes",
+        "built": false
        }
-      ],
-      "process": {
-       "met": 0,
-       "total": 2
-      }
-     },
-     "stages": null
+      ]
+     }
     },
     {
      "id": "FEAT-04",
@@ -1766,7 +1798,7 @@
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 10,
+      "total": 13,
       "shown": [
        {
         "text": "The ported engine (the plan's §15) on the route's own lines: release, pace, journey end, shares at starts and weights on lines, seeded; a two-way line's way back is not counted as a choice (DEF-77.3).",
@@ -1795,31 +1827,76 @@
        {
         "text": "The DEF-12 and DEF-79 pins of v3's tests are inverted; a 5,000-dot crowd's first walk does not block editing.",
         "met": false
+       },
+       {
+        "text": "A crowd can be hidden and kept in the project, as v3's switch did; removing it is the other thing.",
+        "met": false
+       },
+       {
+        "text": "A crowd that repeats is bounded by the core's allowance; whether it gets its own \"how long to repeat\" is weighed and said (wish CORE-02.1).",
+        "met": false
        }
       ],
       "process": {
        "met": 0,
-       "total": 3
+       "total": 4
       }
      },
-     "stages": null
-    },
-    {
-     "id": "CORE-11",
-     "name": "Help, diagnostics and the privacy notice",
-     "status": "To do",
-     "done": null,
-     "since": "2026-11-18",
-     "criteria": {
-      "met": 0,
+     "stages": {
+      "built": 0,
       "total": 5,
+      "list": [
+       {
+        "text": "Stage 1: the engine's still parts: shares, routes through forks, release, the seed",
+        "built": false
+       },
+       {
+        "text": "Stage 2: the walk: each dot's place at a moment, journey ends, laps; a 5,000-dot crowd's first walk",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the module: end, centre, dots drawn, its catalogue line",
+        "built": false
+       },
+       {
+        "text": "Stage 4, on FEAT-08's stage 3: the route's section, with the busyness curve",
+        "built": false
+       },
+       {
+        "text": "Stage 5: a line's weight and a start's share, the hints, the journeys",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-09",
+     "name": "Line glow",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-24",
+     "criteria": {
+      "met": 0,
+      "total": 8,
       "shown": [
        {
-        "text": "Diagnostics are allowlisted and redacted, previewable before sharing, and carry no project content.",
+        "text": "It meets the owner's requirement of 2026-11-20 (D161), in his words, typed: \"plain is fine, but the glow effect needs to provide a setting that has clean lines like in \"casing\" used it map graphics. perhaps rename glow to casing but allow a parameter to soften into a glow i.e roll-off or gradient or fade\"",
         "met": false
        },
        {
-        "text": "The privacy notice keeps v3's disclosure wording; help uses the glossary's words only (M6).",
+        "text": "The edge follows the line exactly as it is drawn at that moment: revealed, hidden, as a trail, wavy, with each line's own width, and nothing under a line that is hidden.",
+        "met": false
+       },
+       {
+        "text": "It is drawn beneath its own route's line. The line's own drawing, every recorded frame included, does not change.",
+        "met": false
+       },
+       {
+        "text": "Settings: colour, width beyond the line, softness from none (a clean edge) to a full glow. A casing and a glow at once, which v3 could draw, are one edge with one softness here, as his words ask. Its name in the app is the item's to weigh and put to the owner.",
+        "met": false
+       },
+       {
+        "text": "The preview, a video and an exported page show the same edge.",
         "met": false
        }
       ],
@@ -1828,28 +1905,116 @@
        "total": 3
       }
      },
-     "stages": null
+     "stages": {
+      "built": 0,
+      "total": 2,
+      "list": [
+       {
+        "text": "Stage 1: the drawn line's shape moved to the core, and the casing and glow drawn from it",
+        "built": false
+       },
+       {
+        "text": "Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the browser journey",
+        "built": false
+       }
+      ]
+     }
     },
     {
-     "id": "FEAT-05",
-     "name": "The crowd's extras, as v3 has them",
+     "id": "FEAT-10",
+     "name": "Arrival effects",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-24",
+     "criteria": {
+      "met": 0,
+      "total": 10,
+      "shown": [
+       {
+        "text": "Each stop can have one of ripple, glow, pop, grow or pulse, or none, with the settings v3 gave each; the route holds the values a stop takes when it sets none of its own.",
+        "met": false
+       },
+       {
+        "text": "Ripple and glow are drawn round the marker; pop, grow and pulse change the marker's size, through the one contact point FEAT-08 makes for it.",
+        "met": false
+       },
+       {
+        "text": "An effect starts when the lead arrives at that stop, on whichever branch the stop stands (DEF-57), and its timing is there as soon as a project opens (DEF-56). The scene waits for the last effect to settle.",
+        "met": false
+       },
+       {
+        "text": "Each way of changing an effect's timing is pinned: the ripple's wait, a pulse's cycle over several stops, a reset (DEF-42.2).",
+        "met": false
+       },
+       {
+        "text": "The recorded frames sample inside each effect's window, so none is missed (wish CORE-04.16, INTAKE.21).",
+        "met": false
+       },
+       {
+        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did (BeaconRenderer.js:965); a video never changes with its author's computer. FEAT-08 hands the wish in.",
+        "met": false
+       },
+       {
+        "text": "The preview, a video and an exported page show the same effect at the same moment.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: ripple and glow: timing, end, drawing",
+        "built": false
+       },
+       {
+        "text": "Stage 2: pop, grow and pulse through the marker's size",
+        "built": false
+       },
+       {
+        "text": "Stage 3, on FEAT-08's stage 3: the stop's section, the route's values, the journeys",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-03",
+     "name": "Reveal background",
      "status": "To do",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 6,
+      "total": 9,
       "shown": [
        {
-        "text": "The extras are ported into src/features/crowd/ with their tests under the plan's §15 rules, time coming from authored inputs only.",
+        "text": "Spotlight and angle of view and their reveal forms, following the route's lead and the camera's view; two routes' reveals uncover the union of their shapes.",
         "met": false
        },
        {
-        "text": "Areas are centred on their points, as in v3; placing them freely is FEAT-07.",
+        "text": "The spotlight's intro shows (TST-03.3); no throw at any progress (TST-03.4).",
         "met": false
        },
        {
-        "text": "If the item runs long, it splits between the areas and the rest.",
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       },
+       {
+        "text": "Its controls cover v3's six: the spotlight's size, its soft edge and how long its trail stays; the view's angle, distance and drop-off, each over v3's range.",
+        "met": false
+       },
+       {
+        "text": "The exported page's frame test keeps the background mask's own calls, which no module drew into before (CORE-10's note of 2026-12-23).",
+        "met": false
+       },
+       {
+        "text": "Until something is uncovered the background is hidden; the lines, markers and labels still show.",
         "met": false
        }
       ],
@@ -1858,7 +2023,24 @@
        "total": 3
       }
      },
-     "stages": null
+     "stages": {
+      "built": 0,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: spotlight and angle of view at the lead",
+        "built": false
+       },
+       {
+        "text": "Stage 2: their reveal forms, what was uncovered staying so, and the intro",
+        "built": false
+       },
+       {
+        "text": "Stage 3, on FEAT-08's stage 3: the route's section, the journeys",
+        "built": false
+       }
+      ]
+     }
     },
     {
      "id": "FEAT-06",
@@ -1868,7 +2050,7 @@
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 8,
+      "total": 9,
       "shown": [
        {
         "text": "The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).",
@@ -1893,10 +2075,302 @@
       ],
       "process": {
        "met": 0,
+       "total": 4
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 4,
+      "list": [
+       {
+        "text": "Stage 1: the view at a moment, following the lead: pure, smoothed over scene time",
+        "built": false
+       },
+       {
+        "text": "Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach in time",
+        "built": false
+       },
+       {
+        "text": "Stage 3, on FEAT-08's stage 3: the scene's section and the zoom in the stop panel",
+        "built": false
+       },
+       {
+        "text": "Stage 4: following a crowd's centre, after FEAT-04's stage 3; the reveal and the camera together",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-02",
+     "name": "Highlighted areas",
+     "status": "To do",
+     "done": null,
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 9,
+      "shown": [
+       {
+        "text": "Per stop: a circle, a rectangle or a drawn shape, with its line style and appearance over time; the drawing and editing tools rewritten as the feature's editor part.",
+        "met": false
+       },
+       {
+        "text": "One folder and one line in each catalogue (M1).",
+        "met": false
+       },
+       {
+        "text": "Its controls' half of \"what the interface can author, a project can open\" (the plan's §15, rule 6).",
+        "met": false
+       },
+       {
+        "text": "Its look covers v3's: the fill's colour and strength, or no fill; the edge's colour, width and style; when it shows, and its fades.",
+        "met": false
+       },
+       {
+        "text": "Every shape can be made and changed by keyboard and by number fields as well as by drawing (WCAG 2.1.1, 2.5.7).",
+        "met": false
+       },
+       {
+        "text": "An area is drawn beneath the lines, follows the picture under the camera, and shows alike in the preview, a video and an exported page.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
        "total": 3
       }
      },
-     "stages": null
+     "stages": {
+      "built": 0,
+      "total": 4,
+      "list": [
+       {
+        "text": "Stage 1: circle and rectangle: timing and drawing",
+        "built": false
+       },
+       {
+        "text": "Stage 2, on FEAT-08's stage 3: the stop's section and its fields",
+        "built": false
+       },
+       {
+        "text": "Stage 3: a drawn shape: kept, drawn, and edited by fields",
+        "built": false
+       },
+       {
+        "text": "Stage 4: drawing and dragging shapes on the picture, after CORE-07's stage 5",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-01",
+     "name": "The Add feature list, with arrival effects and line glow",
+     "status": "To do",
+     "done": null,
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "One Add feature button per route and on the scene opens a searchable list grouped by purpose; an added section takes its catalogue's fixed place, is announced and receives focus; adding is one undo step.",
+        "met": false
+       },
+       {
+        "text": "Removing hides the feature for the session (Undo or adding it back restores it) and a saved project holds nothing for it; a dependant found through `refersTo` is named and the app asks first.",
+        "met": false
+       },
+       {
+        "text": "The outline gains an entry per added feature.",
+        "met": false
+       },
+       {
+        "text": "Deleting a route that another feature follows names that feature and asks first, as removing one does.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: adding: the button, the searchable list, the section in its fixed place, focus and what is said",
+        "built": false
+       },
+       {
+        "text": "Stage 2: removing: hidden for the session, Undo, adding back, dependants named",
+        "built": false
+       },
+       {
+        "text": "Stage 3: the outline's entry for each added feature, after CORE-07's stages 5 and 6",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "CORE-22",
+     "name": "The core's missing controls",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-24",
+     "criteria": {
+      "met": 0,
+      "total": 9,
+      "shown": [
+       {
+        "text": "Line: shape (plain, wavy, randomised), and the wave's height and frequency only where the shape uses them; where the stop panel shows one line, that line's own shape, colour, width and dash, each \"as the route\" until set: all four are saved and drawn on main with no control (wish CORE-12.13).",
+        "met": false
+       },
+       {
+        "text": "Lead: the head's size, whether it turns along the route, and its further turn (wish CORE-12.14, all but the picture, which is CORE-23's).",
+        "met": false
+       },
+       {
+        "text": "Scene: the size of everything drawn (`graphics.scale`), and with one stop chosen, how fast the lead takes each line out of it (`speedFactor`).",
+        "met": false
+       },
+       {
+        "text": "Labels: Auto-position places the chosen stops' labels clear of the line and of each other, as one undo step, by v3's rule or a better one, named (wish CORE-04.14).",
+        "met": false
+       },
+       {
+        "text": "A new route still shows at most fifteen controls (M5): what an author rarely needs stands under a More, closed at first, as the stop panel's does.",
+        "met": false
+       },
+       {
+        "text": "Every new control at its limits saves and opens again (the architecture plan's §15, rule 6).",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: the line's shape and the head's size and turn",
+        "built": false
+       },
+       {
+        "text": "Stage 2: the size of everything and a line's own speed",
+        "built": false
+       },
+       {
+        "text": "Stage 3: Auto-position for labels",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "CORE-23",
+     "name": "Your own pictures on heads and markers",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-24",
+     "criteria": {
+      "met": 0,
+      "total": 8,
+      "shown": [
+       {
+        "text": "Head and Marker offer your own picture, chosen from a file, admitted as the background is; one undo step.",
+        "met": false
+       },
+       {
+        "text": "The preview, a video and an exported page draw the picture, and the built-in drone, where today they draw a dot (wish CORE-13.4).",
+        "met": false
+       },
+       {
+        "text": "Marker turns and Marker angle show again over a stop with a picture; Head colour and Marker colour show only where they colour something.",
+        "met": false
+       },
+       {
+        "text": "A project with a head's or marker's picture and no background opens as that. Today the first picture is the background (`backgroundOf`, `src/editor/shell/previewLogic.ts`), so stage 1 settles how the two are told apart.",
+        "met": false
+       },
+       {
+        "text": "A picture nothing uses any more is not saved; Undo still brings it back.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 2,
+      "list": [
+       {
+        "text": "Stage 1: which picture is the background; the preview, the video and the page draw the project's pictures",
+        "built": false
+       },
+       {
+        "text": "Stage 2: choosing one for the head and for a stop",
+        "built": false
+       }
+      ]
+     }
+    },
+    {
+     "id": "FEAT-05",
+     "name": "The crowd's extras, as v3 has them",
+     "status": "To do",
+     "done": null,
+     "since": "2026-11-18",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "The extras are ported into src/features/crowd/ with their tests under the plan's §15 rules, time coming from authored inputs only.",
+        "met": false
+       },
+       {
+        "text": "Areas are centred on their points, as in v3; placing them freely is FEAT-07.",
+        "met": false
+       },
+       {
+        "text": "If the item runs long, it splits between the areas and the rest.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 4
+      }
+     },
+     "stages": {
+      "built": 0,
+      "total": 3,
+      "list": [
+       {
+        "text": "Stage 1: start and finish areas centred on their points",
+        "built": false
+       },
+       {
+        "text": "Stage 2: groups",
+        "built": false
+       },
+       {
+        "text": "Stage 3: waiting crowds and the final whistle",
+        "built": false
+       }
+      ]
+     }
     },
     {
      "id": "FEAT-07",
@@ -1906,7 +2380,7 @@
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 5,
+      "total": 7,
       "shown": [
        {
         "text": "Provisionally (A23): a start or finish area can be dragged off its point or set by an offset, a point on its edge allowed, rectangle or ellipse; if he picks drawn shapes too, they are added here.",
@@ -1915,14 +2389,31 @@
        {
         "text": "Seeded starts and ranked places stay inside an off-point area; a project with one opens and saves unchanged.",
         "met": false
+       },
+       {
+        "text": "An area is dragged through the tool place FEAT-02's stage 4 makes, and moved by keyboard and by fields as well.",
+        "met": false
        }
       ],
       "process": {
        "met": 0,
-       "total": 3
+       "total": 4
       }
      },
-     "stages": null
+     "stages": {
+      "built": 0,
+      "total": 2,
+      "list": [
+       {
+        "text": "Stage 1: an area off its point: engine, ranks, fields",
+        "built": false
+       },
+       {
+        "text": "Stage 2: dragging it on the picture",
+        "built": false
+       }
+      ]
+     }
     }
    ]
   },
@@ -2112,6 +2603,12 @@
  "otherOpen": [],
  "otherWork": [
   {
+   "name": "Project tooling updates",
+   "items": 12,
+   "started": "2026-10-21",
+   "finished": "2026-12-24"
+  },
+  {
    "name": "The progress page's stages",
    "items": 1,
    "started": "2026-12-16",
@@ -2122,12 +2619,6 @@
    "items": 1,
    "started": "2026-12-11",
    "finished": "2026-12-11"
-  },
-  {
-   "name": "Project tooling updates",
-   "items": 11,
-   "started": "2026-10-21",
-   "finished": "2026-12-09"
   },
   {
    "name": "The progress page's criteria",
@@ -2466,6 +2957,11 @@
    "date": "2026-12-22",
    "open": 24,
    "shipped": 105
+  },
+  {
+   "date": "2026-12-24",
+   "open": 29,
+   "shipped": 106
   }
  ]
 }
