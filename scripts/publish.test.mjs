@@ -16,8 +16,9 @@ import { dirname, join } from 'node:path';
 import { ROOT, STEP, git, pushedLine, stepMade } from './gate.mjs';
 import {
   ADDRESS, PUSH_TRIES, REPOSITORY, USAGE, VERIFY, UsageError, checkSite, cssReferences, decide, htmlReferences, main,
-  markupReferences, nextPreview, parseArgs, prSection, publish, sameBuild, scriptReferences, servesOurs,
-  sourceMapReferences, stepHistory, takeBack, versionRecord, watchPages, whatIsNew, whatToTry
+  markupReferences, nextPreview, parseArgs, publish, sameBuild, scriptReferences, servesOurs,
+  sourceMapReferences, stepHistory, takeBack, trySection, versionRecord, watchPages, whatIsNew, whatToTry,
+  TRY_LONGEST, TRY_MOST
 } from './publish.mjs';
 
 const SHA_A = 'a'.repeat(40);
@@ -260,12 +261,11 @@ describe('what each preview comes with', () => {
 
   test("what to try: the merged pull request's section, the hand-run's words, or a plain default", () => {
     const body = '## Summary\nx\n\n## What to try\n- Open the page.\n- Look at version.json.\n\n## Proof\ny';
-    assert.deepEqual(prSection(body), ['- Open the page.', '- Look at version.json.']);
-    assert.deepEqual(whatToTry(prSection(body).join('\n')), ['Open the page.', 'Look at version.json.']);
-    assert.deepEqual(prSection('no such section'), []);
-    assert.deepEqual(prSection(null), []);
+    assert.deepEqual(trySection(body), ['- Open the page.', '- Look at version.json.']);
+    assert.deepEqual(whatToTry(trySection(body).join('\n')), ['Open the page.', 'Look at version.json.']);
+    assert.deepEqual(trySection('no such section'), []);
+    assert.deepEqual(trySection(null), []);
     assert.deepEqual(whatToTry('one\n\n* two\n'), ['one', 'two']);
-    assert.equal(whatToTry('a\nb\nc\nd\ne\nf\ng').length, 5);
     assert.match(whatToTry('')[0], new RegExp(`^Open ${ADDRESS.replace(/[./]/g, '\\$&')}`));
   });
 
@@ -276,6 +276,138 @@ describe('what each preview comes with', () => {
       published: '2026-11-19T03:00:00Z', address: ADDRESS, whatIsNew: ['A'], whatToTry: ['B'] });
     assert.equal(nextPreview([]), 1);
     assert.equal(nextPreview([{ preview: 2 }, { restored: SHA_A }, { preview: 1 }]), 3);
+  });
+});
+
+/** The end of a landing's message as the lane writes it: the review, the proof and the trailers, with no heading. */
+const MESSAGE_END = `
+Codex reviews this change at its landing. Before that only Claude reviewed it, read-only.
+
+Verify: the whole proof on this branch, all green: Vitest
+2,434 tests in 170 files.
+
+Verify: tools/land.mjs — the gate green
+Checked: Codex gpt-6-astra at max effort — approve
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+`;
+const triesOf = message => whatToTry(trySection(message).join('\n'));
+
+describe("what to try, from a landing's own message wrapped at 80 columns", () => {
+  test('a numbered step is one item with its wrapped lines, and the section ends where it should', () => { // 4cd5d15
+    assert.deepEqual(triesOf(`CORE-08: Export video stops
+
+What it does.
+
+## What to try
+
+1. Open a project with a route. Under Video export type 9999999 in the Width and
+   press "Export video". No video is made, and the Width has the focus and says
+   what is wrong.
+2. Type 800 over it and press "Export video". The video is made, 800 wide.
+3. Give a stop a name too long to accept (over 100,000 characters) and press
+   Enter, then "Export video": the rename has the focus. Shorten it and press
+   "Export video" without Enter: the video shows the new name.
+${MESSAGE_END}`), [
+      '1. Open a project with a route. Under Video export type 9999999 in the Width and press "Export video". ' +
+        'No video is made, and the Width has the focus and says what is wrong.',
+      '2. Type 800 over it and press "Export video". The video is made, 800 wide.',
+      '3. Give a stop a name too long to accept (over 100,000 characters) and press Enter, then "Export video": ' +
+        'the rename has the focus. Shorten it and press "Export video" without Enter: the video shows the new name.'
+    ]);
+  });
+
+  test('a paragraph is one item, before, between and after the steps', () => { // 8e7536a
+    assert.deepEqual(triesOf(`X
+
+## What to try
+
+The chosen row:
+1. Draw a route of three points. In Points, click a row, then press an arrow
+   key. The chosen row keeps a wide blue edge at its left, inside the ring.
+
+What is heard needs a screen reader (VoiceOver: Cmd+F5):
+3. In Points, press F2 on a stop.
+
+The two new sentences are hard to meet by hand: one needs the browser to refuse
+its storage first.
+${MESSAGE_END}`), [
+      'The chosen row:',
+      '1. Draw a route of three points. In Points, click a row, then press an arrow key. ' +
+        'The chosen row keeps a wide blue edge at its left, inside the ring.',
+      'What is heard needs a screen reader (VoiceOver: Cmd+F5):',
+      '3. In Points, press F2 on a stop.',
+      'The two new sentences are hard to meet by hand: one needs the browser to refuse its storage first.'
+    ]);
+  });
+
+  test('a section that says only that nothing is new is an answer, not the default', () => { // aaae16d
+    const said = 'There is nothing new to try in the app: this changes only its tests and records.';
+    assert.deepEqual(triesOf(`X\n\n## What to try\n\n${said}\n${MESSAGE_END}`), [said]);
+  });
+
+  test('the section ends at a heading, the review, the proof, the standards or a trailer, whichever is first', () => {
+    for (const end of ['## Proof', '### Standards', 'Codex reviews this change at its landing.', 'Verify: green',
+      'Codex reviewed this change once, on e2567d7, and reviews it again.', 'Codex has not reviewed this stage.',
+      'Checked: Codex — approve', 'Standards: house conventions, 80 characters for Markdown.',
+      'Co-Authored-By: Claude <noreply@anthropic.com>', 'Co-authored-by: C <c@example.com>',
+      'Published-by: PUB-01 run 1',
+      '🤖 Generated with [Claude Code](https://claude.com/claude-code)']) {
+      assert.deepEqual(triesOf(`X\n\n## What to try\n\n1. Open it.\n${end}\nmore\n`), ['1. Open it.'], end);
+      assert.deepEqual(triesOf(`X\n\n## What to try\n\n${end}\nmore\n`), whatToTry(''), end);
+    }
+  });
+
+  test('bullets of each kind, loose items, sub-steps and bold openings keep their words', () => {
+    assert.deepEqual(whatToTry('- one\n  wrapped\n* two\n• three\n+ four'), ['one wrapped', 'two', 'three', 'four']);
+    assert.deepEqual(whatToTry('1) five\n\n   its second paragraph\n   - six'),
+      ['1) five its second paragraph', 'six']);
+    assert.deepEqual(whatToTry('**Draw**: click\r\ntwice\r\n\r\n*Then* play'),
+      ['**Draw**: click twice', '*Then* play']);
+  });
+
+  test('the first items are kept whole up to the most, and an item past the longest is left out whole', () => {
+    const step = i => `${i + 1}. Step ${i + 1}, which is\n   wrapped.`;
+    const steps = count => Array.from({ length: count }, (_, i) => step(i)).join('\n');
+    assert.ok(TRY_MOST >= 9, 'eight steps and the line that leads into them');
+    assert.equal(whatToTry(steps(TRY_MOST)).length, TRY_MOST);
+    const cut = whatToTry(steps(TRY_MOST + 3));
+    assert.equal(cut.length, TRY_MOST);
+    assert.equal(cut.at(-1), `${TRY_MOST}. Step ${TRY_MOST}, which is wrapped.`);
+    const longest = 'x'.repeat(TRY_LONGEST);
+    assert.deepEqual(whatToTry(`${longest}\n\n${longest}y\n\nshort`), [longest, 'short']);
+    assert.deepEqual(whatToTry(`${longest}y`), whatToTry(''));
+  });
+
+  test('an item naming a path outside the repository, or a file of the lane, is left out, and the rest stay', () => {
+    for (const path of ['~/Code/route-plotter-lane/HANDOVER-392.md', '`~/Code`/x', '~someone/x',
+      '/Users/someone/Code', '(/tmp/x)', '"/private/tmp/a b"', 'cwd:/home/x', '/var/log', 'file:///Users/x',
+      'C:\\Users\\x', 'D:/work', '\\\\server\\share', '../elsewhere/x.md', 'src/../../x', '$HOME/x', '${TMPDIR}/x',
+      'the folder route-plotter-lane', 'route-plotter-wt/core-10', 'route-plotter-codex', 'side-session-notes/x',
+      '`PROBE-228/shots`', 'HANDOVER-389-core-10-s4.md', 'JOE-MESSAGE-2026-12-22-1420.md', '/Us\u200bers/someone']) {
+      assert.deepEqual(whatToTry(`1. Open the page.\n2. Then read\n   ${path} and\n   look.\n3. Press Play.`),
+        ['1. Open the page.', '3. Press Play.'], path);
+      assert.deepEqual(whatToTry(`Read ${path}`), whatToTry(''), path);
+    }
+  });
+
+  test('an address, a repository path, a time and a pair of names are not taken for one', () => {
+    for (const words of [`Open ${ADDRESS}progress/ and look.`, 'Run `npx vitest run src/exported/frame.test.ts`.',
+      'It reads 0:05 / 0:12.', 'Press Cmd/Ctrl+S, and/or Save.', 'Choose MP4/WebM.', 'It takes ~5 s.',
+      'Press / to search.',
+      'In project/items/CORE-10.md, look at CORE-10.A18.', 'Read DEV-INFRASTRUCTURE.md.', 'Look for "1/2".',
+      'Run `npm run a11y -- --grep "orientation: pen-drawn|route-order-by-pointer"`.', 'Wait... then press Play.']) {
+      assert.deepEqual(whatToTry(words), [words]);
+    }
+  });
+
+  test('it stays plain text: control and hidden characters go, markup is kept as the words it is', () => {
+    assert.deepEqual(whatToTry('- a\u0000b\u001b[31mc\u007f\u0085\td\u202ee\u200bf\u2028g'), ['ab[31mc def g']);
+    assert.deepEqual(whatToTry('\u0007\n\n\u200b'), whatToTry(''));
+    const markup = '<img src=x onerror=alert(1)> [a](javascript:x) & "b"';
+    assert.deepEqual(whatToTry(markup), [markup]);
+    const record = versionRecord({ preview: 1, source: SHA_A, published: 'now', whatIsNew: [], whatToTry: [markup] });
+    assert.deepEqual(JSON.parse(record).whatToTry, [markup]);
   });
 });
 
@@ -531,6 +663,65 @@ describe('deciding whether a run publishes: the gate green, and a change to the 
       assert.equal(decided.source, repo.v3);
       assert.equal(decided.tryText, '- Open it.');
       assert.match(decided.reason, /v4 has never been published/);
+    } finally {
+      repo.done();
+    }
+  });
+
+  test("a landing's own message says what to try: read first, its pull request then not asked for", async () => {
+    // tools/land.mjs pushes the squash itself and closes the pull request unmerged, so GitHub ties none to the commit.
+    const repo = scratch();
+    try {
+      publish({ cwd: repo.dir, source: repo.v3, verified: repo.v3, env: repo.ci, now: repo.fixedNow });
+      const said = (title, tries) => `${title}\n\nWhat it does.\n\n## What to try\n\n${tries}\n${MESSAGE_END}`;
+      const asked = [];
+      const seen = (sha, options) => {
+        const fake = github(repo, options);
+        return decide({ env: afterVerify, event: runEvent(sha), cwd: repo.dir,
+          fetchImpl: (url, ...rest) => { if (url.endsWith('/pulls')) asked.push(url); return fake(url, ...rest); } });
+      };
+      const b = land(repo, 'src/main.tsx', 'export const b = 1;\n', said('B: v4', '1. Open B and\n   look.'));
+      let decided = await seen(b, { pulls: { [b]: '## What to try\n- The pull request.' } });
+      assert.equal(decided.publish, true, decided.reason);
+      assert.deepEqual(whatToTry(decided.tryText), ['1. Open B and look.']);
+      assert.deepEqual(asked, []);
+      // The newest landing with a section wins, its pull request standing in where its message has none.
+      const c = land(repo, 'src/main.tsx', 'export const c = 1;\n', 'C: v4\n\nNo section.');
+      decided = await seen(c, { pulls: { [c]: '## What to try\n- See C.' } });
+      assert.deepEqual(whatToTry(decided.tryText), ['See C.']);
+      decided = await seen(c, {});
+      assert.deepEqual(whatToTry(decided.tryText), ['1. Open B and look.']);
+      const d = land(repo, 'src/main.tsx', 'export const d = 1;\n', said('D: v4', 'There is nothing new to try.'));
+      decided = await seen(d, {});
+      assert.deepEqual(whatToTry(decided.tryText), ['There is nothing new to try.']);
+    } finally {
+      repo.done();
+    }
+  });
+
+  test("a publish carries a landing's steps, and the last publish's own list is not read as a landing's", async () => {
+    const repo = scratch();
+    try {
+      const step = i => `${i + 1}. Step ${i + 1}:\n   Source: ${SHA_A}\n   Preview: 99`;
+      const steps = Array.from({ length: 8 }, (_, i) => step(i)).join('\n');
+      const first = land(repo, 'src/main.tsx', 'export const b = 1;\n',
+        `B: v4\n\n## What to try\n\n${steps}\n${MESSAGE_END}`);
+      let decided = await decide({ env: afterVerify, event: runEvent(first), cwd: repo.dir, fetchImpl: github(repo) });
+      const done = publish({ cwd: repo.dir, source: decided.source, verified: decided.verified,
+        tryText: decided.tryText, env: repo.ci, now: repo.fixedNow });
+      assert.equal(done.changed, true, done.said);
+      const live = readFileSync(join(repo.dir, 'version.json'), 'utf8');
+      assert.equal(readFileSync(join(repo.dir, 'docs/version.json'), 'utf8'), live);
+      const tries = JSON.parse(live).whatToTry;
+      assert.equal(tries.length, 8);
+      assert.equal(tries[7], `8. Step 8: Source: ${SHA_A} Preview: 99`);
+      // Its commit still reads as the step's own: no step's words stand for one of its trailers.
+      const [made] = stepHistory(repo.dir);
+      assert.deepEqual([made.sha, made.preview, made.source], [done.commit, 1, first]);
+      const next = land(repo, 'src/main.tsx', 'export const c = 1;\n', 'C: v4');
+      decided = await decide({ env: afterVerify, event: runEvent(next), cwd: repo.dir, fetchImpl: github(repo) });
+      assert.equal(decided.publish, true, decided.reason);
+      assert.equal(decided.tryText, '');
     } finally {
       repo.done();
     }
