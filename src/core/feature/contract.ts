@@ -161,6 +161,15 @@ export interface AddedRouteBasis<S extends Fields, P extends Fields, L extends F
   };
 }
 
+/**
+ * What an added route feature is given before its route is timed: its basis, less the timeline, which is built from
+ * the waits it then asks for (`pauses`), and less what belongs to a frame. So the lead's times are every viewer's.
+ */
+export interface AddedRouteUntimed<S extends Fields, P extends Fields, L extends Fields>
+  extends Pick<AddedRouteBasis<S, P, L>, 'settings' | 'core' | 'own'> {
+  readonly shape: AddedRouteView['shape'];
+}
+
 /** What an added route feature is given for one moment. */
 export interface AddedRouteInput<S extends Fields, P extends Fields, L extends Fields>
   extends AddedRouteBasis<S, P, L> {
@@ -189,6 +198,14 @@ export interface AddedRouteModel<S extends Fields, P extends Fields, L extends F
    * out keeps its marker's own scale. The first feature to name a stop is kept.
    */
   markerScales?(value: R): ReadonlyMap<string, number>;
+  /**
+   * How long the lead is to wait at stops, in milliseconds by point id, asked before the route is timed (FEAT-10's
+   * ripple, which holds the lead until its last ring has gone). A stop takes the longest of its own pause and every
+   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait at a bend, or at the lead's
+   * start, where no pause is taken, changes nothing. Every timeline the feature is then given holds the waits. A
+   * plain function, told no `this`: the composer keeps what it gives for as long as it is the same function.
+   */
+  pauses?(this: void, input: AddedRouteUntimed<S, P, L>): ReadonlyMap<string, number>;
 }
 
 /** The declaration of a feature that keeps nothing on a point, or on a line. */
@@ -230,4 +247,18 @@ export interface AddedSceneModel<S extends Fields, P extends Fields, R> extends 
   end(input: AddedSceneBasis<S, P>): Part | null;
   /** The view it gives, from its evaluation: the camera's. The composer keeps it inside the frame. */
   view?(value: R): View;
+}
+
+/**
+ * A scene an added feature keeps to be recorded (FEAT-08.A5), in `src/features/<id>/scenes.ts`, whose `SCENES` lists
+ * them: one test in the player draws each through the real catalogue and compares it, line for line, with
+ * `src/features/<id>/goldens/<name>.txt`. It lives here because a feature's folder may reach the core and no test
+ * helper of the player's. The scene must hold the feature, and pass the check an open makes.
+ */
+export interface FeatureScene {
+  /** The recording's file name, less `.txt`: lower-case words joined by hyphens, used once in the folder. */
+  readonly name: string;
+  readonly scene: Scene;
+  /** Moments to draw besides the five every scene is drawn at (its start, quarters and end), in scene milliseconds. */
+  readonly moments?: readonly number[];
 }
