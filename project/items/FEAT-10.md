@@ -30,8 +30,9 @@ and pulse.
 - [ ] It changes only these paths: src/features/arrival-effects/**; one line
   each in `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`,
   the lists of what the app holds; and
-  src/features/markers/{model/markers,draw/markers}.ts for one thing, reading
-  the size FEAT-08's contact point gives, since only the markers draw a marker.
+  src/features/markers/{model/markers,draw/markers}.ts and their tests, for one
+  thing, reading the size FEAT-08's contact point gives, since only the markers
+  draw a marker.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
   screen or control it adds is covered by its own entries in `tests/a11y/` and
   `project/a11y/coverage.json`, shared files where it may add beyond its own
@@ -59,7 +60,7 @@ stage 1 is on main. The ripple, with its wait, and the glow are in
 `src/features/catalogue.ts` and recorded in four scenes (the decisions, 24 and
 25 Dec). The editor's catalogue line waits for stage 3, so no screen adds them
 yet. Stage 2's pop, grow and pulse are built and recorded on feat-10/stage-2, on
-top of it, and land after it. FEAT-10.A1 to A9 wait for the owner's review.
+top of it, and land after it. The owner has reviewed FEAT-10.A1 to A9 (25 Dec).
 
 Open question: None.
 
@@ -82,3 +83,5 @@ Open question: None.
   Dec: "Yes, with a switch (Recommended)". For the night of 24 to 25 Dec, as
   the orchestrator relayed what he typed: "continue development through to
   08:00, I am going to bed so cannot answer any questions".
+- 2026-12-25 — The list of files widened on the owner's word, by card: "Yes, add
+  them (Recommended)", the tests of the two markers files.

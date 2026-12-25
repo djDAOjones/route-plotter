@@ -460,6 +460,34 @@ describe('what an added scene feature is given', () => {
   });
 });
 
+describe('a reveal over the core’s own background', () => {
+  test('its mask cuts the picture and its Darken tint together, and a colour behind the frame is laid after both', () => {
+    const made = scene([], ['reveal']);
+    made.settings.background.tint = -40;
+    const mask = new Recorder();
+    const reveal = sceneFake('reveal', { layers: { backgroundMask: (context) => context.fillText('uncovered', 0, 0) } });
+    const ask = request(made, {
+      image: { width: 400, height: 200, source: image },
+      behind: '#ffff00',
+      surface: () => ({ context: mask, image }),
+    });
+    const { lines, reports } = draw(adding([], [reveal]), ask);
+    expect(reports).toEqual([]);
+    expect(written(mask.take())).toEqual(['uncovered']);
+    const at = (pattern: RegExp) => {
+      const found = lines.flatMap((line, index) => (pattern.test(line) ? [index] : []));
+      expect(found).toHaveLength(1);
+      return found[0] ?? -1;
+    };
+    const picture = at(/^drawImage (?!.*destination-in)/);
+    const tint = at(/^fillRect (?=.*fillStyle=#000\b).*globalAlpha=0\.4\b/);
+    const cut = at(/^drawImage .*globalCompositeOperation=destination-in/);
+    const behind = at(/^fillRect .*globalCompositeOperation=destination-over/);
+    const order = [picture, tint, cut, behind];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+});
+
 describe('the view is kept inside the frame', () => {
   /** The transform drawn under and the view the frame carries, for a camera's view of a picture so placed. */
   function shown(view: View, picture: { width: number; height: number }, placement = 1) {

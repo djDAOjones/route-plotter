@@ -25,6 +25,21 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — The owner reviews A8 and A9
+**Decision:** The owner accepts both of stage 2's assumptions as built: a pulse
+ends smoothly at the marker's own size, and only a ripple holds the lead.
+**Rationale:** By card in the chat "Questions walkthrough" on 2026-12-25, word
+for word in the lane's `JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`,
+section 10. A8: "Smoothly, as built (Recommended)". Not chosen: "As in version
+3". A9: "No, only ripples (Recommended)". Not chosen: "Yes, hold for them too".
+
+The card on A9 said: "Cost: at a stop whose marker hides once the lead leaves,
+the effect is cut short." As built it costs less than that: the effect plays
+its whole time and ends at nothing, not at the marker's size (the scene
+`grow-then-hidden`). No code changes.
+**Reviewed:** FEAT-10.A8, FEAT-10.A9
+**Supersedes:** none
+**Deferred:** none
 ## 2026-12-25 — FEAT-10 — Stage 2: the markers' drawing reads the size it is given
 **Decision:** The markers' drawing takes the size an added feature gives a stop
 (`Frame.markerScales`) in place of the marker's own scale, so a pop, a grow and
@@ -89,6 +104,33 @@ default, and jumped — undo: 0.75 for `crosses` in
 asked of no other; v3 also held it for a pulse, and for a grow at the last
 stop, so a default grow or pulse, about 4 s, outlasts a 1.5 s pause — undo:
 give them waits beside the ripple's in `rippleWaits`.
+**Supersedes:** none
+**Deferred:** none
+## 2026-12-25 — FEAT-10 — The owner reviews A1 to A7 and widens the list of files
+**Decision:** The owner accepts all seven of stage 1's assumptions as built, and
+the item's list of files gains the tests of the two markers files, because he
+was asked and chose so.
+**Rationale:** His answers by card in the chat "Questions walkthrough" on
+2026-12-25, word for word in the lane's
+`JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`, sections 3, 6, 8 and 10.
+
+- A1 and A2, no effect at first and three joining later: "Accept all four
+  (Recommended)", on a card shared with FEAT-02.A4 and FEAT-09.A1.
+- A3, the wait's switch: "On (Recommended)". Not chosen: "Off".
+- A4 (R13), whether a first stop's ripple holds the lead: "No, not the first
+  (Recommended)"; the card said "the switch's wording must say so", and it does.
+  Not chosen: "Yes, hold it there too".
+- A6 (R14), the glow: "Yes, fade right out (Recommended)". Not chosen: "No,
+  leave it". The card called it a change; it was built the same night.
+- A7 (R15), the two tests: "Yes, add them (Recommended)". Not chosen: "No".
+- A5, markers set to never, with v3's extra half second dropped and no limit on
+  several effects' flashes together: "Accept all seven (Recommended)". The
+  option also said: "overlapping flashes could go above three a second for
+  viewers sensitive to flashing". Not chosen: "Accept, but limit flashes". Wish
+  FEAT-10.2 stays, for the accessibility work before v4.0.
+
+No code changes: each is as built.
+**Reviewed:** FEAT-10.A1, FEAT-10.A2, FEAT-10.A3, FEAT-10.A4, FEAT-10.A5, FEAT-10.A6, FEAT-10.A7
 **Supersedes:** none
 **Deferred:** none
 ## 2026-12-25 — FEAT-10 — A ripple now holds the lead
