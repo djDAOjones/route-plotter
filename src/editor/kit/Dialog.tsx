@@ -55,7 +55,7 @@ export interface DialogProps {
   /** The short heading it shows and is named by. */
   readonly heading: string;
   readonly open: boolean;
-  /** Asked to close: by Escape, its close button or a press that begins and ends outside it. */
+  /** Asked to close: by Escape, its close button or a press that begins outside it. */
   readonly onClose: () => void;
   readonly children: ReactNode;
 }

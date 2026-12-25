@@ -80,7 +80,8 @@ describe('Copy and Download', () => {
     expect(await copyReport({ copy: refused }, TEXT)).toMatch(/^Could not copy\. Select the text/);
     const lost = () => { throw new Error('no'); };
     expect(await copyReport({ copy: lost }, TEXT)).toBe(REPORT_WORDS.notCopied);
-    expect(downloadReport({ download: lost, now: () => AT }, TEXT)).toMatch(/^Could not download the report\. Choose/);
+    expect(downloadReport({ download: lost, now: () => AT }, TEXT))
+      .toMatch(/^Could not download the technical information\. Choose/);
   });
 
   it('name the file by the local time, to the second', () => {

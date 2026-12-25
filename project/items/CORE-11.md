@@ -66,8 +66,13 @@ Open question: None.
   chat, "Linked, carry on", answered how this Mac finds node, and re-scopes
   nothing. The next free assumption is CORE-11.A6.
 - 2026-12-24 — Stage 3 built (its decision): Report a bug, in Help. The owner's
-  instruction in force is PLAN-10's, quoted above; none is added for this
-  stage. The next free assumption is CORE-11.A9.
+  instruction in force is PLAN-10's, quoted above; for this stage he added, by
+  card on 2026-12-24, that it may mend the shared dialog: "Yes, that fix only
+  (Recommended)". The next free assumption is CORE-11.A10.
 - 2026-12-24 — A review of the drafts of stages 2 and 3 gave 15 findings, two of
   them blockers; each was checked at source and mended before their closes, the
   shared dialog's too, once the owner had answered by card.
+- 2026-12-25 — A second review, of b934cd8, gave 19, two of which would have
+  stopped the gate: the version's request had the player's own time limit, by
+  which the browser run counts the player's; and `report-a-bug` read a list that
+  is not drawn until a route is chosen. Mended, with what else was true.

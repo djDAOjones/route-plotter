@@ -21,6 +21,8 @@
 .help-report { margin-block-start: 0; }
 .help-report__buttons { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
 .help-report p:has(+ .cds--form-item) { margin-block-end: 1.5rem; }
+/* 1.4.8: the box's help, which Carbon draws in a div, keeps to the paragraphs' measure. */
+.help-report .cds--form__helper-text { max-inline-size: 45ch; line-height: 1.5; overflow-wrap: anywhere; }
 /* 1.4.11: Carbon draws a box that is only read with its faintest line, under 3:1 on a dialog. */
 .help-report .cds--text-area__wrapper--readonly .cds--text-area {
   border: 1px solid var(--cds-border-inverse, #161616);

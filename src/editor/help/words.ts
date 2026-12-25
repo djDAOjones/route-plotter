@@ -49,11 +49,12 @@ export const PRIVACY_WORDS = Object.freeze({
     'A saved project holds your routes, labels, timings and settings, including anything you have hidden, and each ' +
       'of its pictures whole, with any details stored inside it, such as where a photo was taken and on which ' +
       'camera. Route Plotter does not add your pictures’ file names.',
-    HTML_WORDS.sharing,
+    `Export HTML makes a page that you can share. ${HTML_WORDS.sharing}`,
     // src/editor/recovery/autosave.ts: written as the project changes, under the one id this tab keeps, so another
-    // project opened here and changed takes the copy's place. src/adapters/storage/recovery.ts: this app takes one away
-    // by `discard` alone (recovery.test.ts); the browser may do so itself, since nothing here asks it to persist.
-    // Offered when the editor next opens (recovery/pageRecovery.ts).
+    // project opened here and changed takes the copy's place (by that one id: no test opens two).
+    // src/adapters/storage/recovery.ts: this app takes one away by `discard` alone (recovery.test.ts); the browser may
+    // do so itself, since nothing here asks it to persist. Offered when the editor next opens
+    // (recovery/pageRecovery.ts).
     'As you work, this browser keeps a copy of your project and its pictures, in case the page closes. When you next ' +
       `open Route Plotter it is offered under “${OFFER_WORDS.title}”. It stays in this browser until you discard it ` +
       'there, clear the browser’s data, or open another project in the same tab and change it; the browser may also ' +

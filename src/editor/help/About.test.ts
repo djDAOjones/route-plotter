@@ -10,7 +10,7 @@ import { OFFER_WORDS } from '../recovery/offerLogic';
 import { holdForVisit } from '../shell/held';
 import { Help } from '../shell/Help';
 import { About, Privacy } from './About';
-import { keepVersion, type PageVersion } from './version';
+import { keepVersion, VERSION_LIMIT_MS, type PageVersion } from './version';
 import { ABOUT_WORDS, PRIVACY_WORDS, versionWords } from './words';
 
 const OPEN = 'd3496716febe8f14f8ab920e2070c482a55351e8';
@@ -63,6 +63,11 @@ describe('the page’s version, held', () => {
     expect(told).not.toHaveBeenCalled();
   });
 
+  it('waits for a time of its own, by which the browser run tells it from the player’s 30 s', () => {
+    expect(VERSION_LIMIT_MS).toBeGreaterThan(0);
+    expect(VERSION_LIMIT_MS).not.toBe(30_000); // PLAYER_LIMIT_MS, tests/a11y/project.mjs
+  });
+
   it('asks the site nothing when the page does not know its own build', () => {
     const load = vi.fn(() => Promise.resolve(RECORD));
     expect(keepVersion('', load).read()).toEqual({ version: null, commit: null });
@@ -99,7 +104,7 @@ describe('Privacy, as it draws', () => {
   });
 
   it('says of a shared HTML page what Export HTML says, and names the saved sessions as the offer does', () => {
-    expect(PRIVACY_WORDS.paragraphs).toContain(HTML_WORDS.sharing);
+    expect(PRIVACY_WORDS.paragraphs).toContain(`Export HTML makes a page that you can share. ${HTML_WORDS.sharing}`);
     expect(PRIVACY_WORDS.paragraphs.filter((words) => words.includes(`“${OFFER_WORDS.title}”`))).toHaveLength(1);
   });
 

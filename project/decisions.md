@@ -38,10 +38,11 @@ inside the dialog and is brought into view; it empties before each answer, so
 the same words twice are heard twice, and only the latest press is answered.
 Private vulnerability reporting is on for the repository (GitHub's API,
 2026-12-24), so the sentence that names it is true.
-Of v3's tests one is not ported, `v3/tests/privacy.test.js:244`, a failed copy
-of the Issues address: v3 showed that address as text with a button to copy it;
-v4 shows a real link, whose address the browser itself copies. v3's sentence
-that support is best effort is kept.
+Of v3's tests in `v3/tests/privacy.test.js` two are not ported: line 244, a
+failed copy of the Issues address, which v3 showed as text with a button to copy
+it, where v4 shows a real link, whose address the browser itself copies; and
+line 322, the Export menu's own view of the report, which v4 does not have
+(CORE-11.A6). v3's sentence that support is best effort is kept.
 Limits, by name:
 - No browser tells the page that a download was cancelled or blocked, so the
   line says "Download started", and to choose Copy if no file appears.
@@ -50,7 +51,8 @@ Limits, by name:
 Mended in the shared dialog, `src/editor/kit/Dialog.tsx`, for every dialog: text
 dragged out of one and let go outside closed it and lost the selection, since
 Carbon's Modal asks only where a click ended. It now asks where the press began,
-and closes for one that began outside alone.
+and closes for one that began outside alone. The fix's tests stand in that
+file's own, `src/editor/kit/Dialog.test.ts`, which criterion 3 does not name.
 Proved: unit tests of the drawing, both presses, both failures and the line that
 answers; three journeys. `report-a-bug`, by the keyboard, with a project open
 whose label is nowhere in the report: every field's name, the window's size and
@@ -60,9 +62,9 @@ the text shown, no request made, both links, focus drawn, Escape.
 text dragged out by the mouse, a press outside, and its contrast, targets and
 lines at the run's width and 320 px.
 `content-on-hover-or-focus`: its Close's label clear of the heading at both.
-No state scans it: the pack's Tab walk counts the controls behind an open dialog
-as ones Tab must reach (CORE-09.A24).
-Not proved: what a screen reader says. No shared abstraction is added.
+No state scans it (CORE-11.A9), so these are not proved of the open report: an
+axe scan, text spacing, forced colours and text at twice its size (CORE-11.4);
+nor is what a screen reader says. No shared abstraction is added.
 Standards: wcag-2.2-aaa (1.4.11, 1.4.13, 3.3.2, 3.3.3, 4.1.3); carbon, its
 TextArea, Button and Link; nielsen, status visible and errors with a way on.
 The owner's answers, by card in the chat "Questions walkthrough" on 24 Dec 2026,
@@ -83,6 +85,10 @@ field that is only read, which is under 3:1 — undo: the rule in
 `UI-STANDARDS.md` ("System status") has everything said through the page's
 one, which is behind the open dialog, where a screen reader may not go — undo:
 close the report on a press and say it there.
+**Assumption:** CORE-11.A9 — the open report is held by its journeys and is not
+a state the accessibility pack scans, since the pack's Tab walk counts the
+controls behind an open dialog as ones Tab must reach, as CORE-09.A24 found of
+another dialog — undo: add the state once the walk skips them (CORE-11.4).
 **Supersedes:** none
 **Reviewed:** CORE-11.A6, CORE-11.A7, CORE-11.A8
 **Deferred:** CORE-11
@@ -105,7 +111,9 @@ The sentence on a saved project is true of this version: once crowds are saved
 it needs their word, and FEAT-04's paths do not hold it (CORE-11.2).
 What proves the notice: a saved project, `src/adapters/io/save.test.ts`, by the
 tests `words.ts` names; the browser's copy, `src/editor/recovery/` and
-`src/adapters/storage/`'s own tests, one session a tab, gone by Discard alone;
+`src/adapters/storage/`'s own tests, one session a tab, gone by Discard alone
+(that another project takes its place follows from the one session: no test
+opens two);
 nothing uploaded, the journey below. That a browser may remove what a page keeps
 is a fact of browsers: no test here holds it.
 Proved: unit tests of the words, the version held and the drawing; the journey

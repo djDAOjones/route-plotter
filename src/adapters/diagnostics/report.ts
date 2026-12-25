@@ -96,8 +96,11 @@ function browserText(value: unknown, longest: number): string {
 const lengthOf = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
 
-const ratioOf = (value: unknown): number | null =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value * 1000) / 1000 : null;
+function ratioOf(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const ratio = Math.round(value * 1000) / 1000;
+  return ratio > 0 ? ratio : null;
+}
 
 /** The report made from the facts at `now`; a date that is no date throws, rather than be written down. */
 export function reportOf(facts: TechnicalFacts, now: Date): Report {

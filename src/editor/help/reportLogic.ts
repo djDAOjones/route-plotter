@@ -31,7 +31,8 @@ export const REPORT_WORDS = Object.freeze({
   notCopied: 'Could not copy. Select the text in the box and copy it, or choose Download.',
   download: 'Download',
   downloaded: (name: string) => `Download started: ${name}. If no file appears, choose Copy. Nothing has been sent.`,
-  notDownloaded: 'Could not download the report. Choose Copy, or select the text in the box and copy it.',
+  notDownloaded:
+    'Could not download the technical information. Choose Copy, or select the text in the box and copy it.',
   links: [
     { words: 'Report a bug on GitHub Issues (opens in a new tab)', address: `${REPOSITORY}/issues/new` },
     {

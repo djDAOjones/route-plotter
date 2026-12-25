@@ -2703,17 +2703,17 @@ const HELP_LINKS = [
 const VERSION_FILE = '**/version.json';
 const HELP_VERSION = '#help-version';
 const BUILD_ALONE = /^This is build ([0-9a-f]{7})\. Its version number is not known: /;
-// How a section of Help, or the report that opens in its place, is drawn. In the page, of its links, buttons and
-// paragraphs: a target under 44 px, a link with no underline, a line of over 80 characters, paragraphs closer than one
-// and a half lines, or anything past the window's side; as words, none when all is well.
+// How a section of Help, or the report that opens in its place, is drawn. In the page, of its links, buttons,
+// paragraphs and a field's help: a target under 44 px, a link with no underline, a line of over 80 characters,
+// paragraphs closer than one and a half lines, or anything past the window's side; as words, none when all is well.
 const HELP_SECTION = '[role=dialog] .help-section';
-const HELP_DRAWN = `${HELP_SECTION} :is(a, button, p)`;
+const HELP_DRAWN = `${HELP_SECTION} :is(a, button, p, .cds--form__helper-text)`;
 const SECTION_SHAPE = (all) => all.flatMap((e) => {
   const box = e.getBoundingClientRect(), style = getComputedStyle(e), text = e.textContent ?? '';
   const what = text.slice(0, 30), found = [];
   if (!text) return found;
   if (box.left < 0 || box.right > window.innerWidth + 1) found.push(`${what}: past the window's side`);
-  if (e.tagName !== 'P') {
+  if (e.tagName === 'A' || e.tagName === 'BUTTON') {
     if (box.width < 44 || box.height < 44) found.push(`${what}: ${box.width} by ${box.height} px`);
     if (e.tagName === 'A' && style.textDecorationLine !== 'underline') found.push(`${what}: no underline`);
     return found;
@@ -2793,19 +2793,26 @@ const REPORT_KEYS = {
 };
 // A stop's label that nothing but the project holds.
 const REPORT_SECRET = 'Zanzibar quayside';
-const reportTree = (outcome = '') => [
-  '- dialog "Report a bug":',
-  '  - button "Close"',
-  '  - heading "Report a bug" [level=2]',
-  '  - region "Report a bug":',
-  '    - paragraph: /Nothing is sent from here/',
-  '    - paragraph: /Reports on GitHub Issues are public/',
-  '    - textbox "Technical information": /schemaVersion/',
-  '    - button "Copy"',
-  '    - button "Download"',
-  outcome ? `    - status: ${outcome}` : '    - status',
-  ...REPORT_LINKS.flatMap(([words, address]) => [`    - link ${JSON.stringify(words)}:`, `      - /url: ${address}`]),
-];
+// The report's tree, read from the open report: Carbon makes the content a region only while it is longer than its box.
+const reportTree = async (page, outcome = '') => {
+  const long = (await page.locator(HELP_REGION).count()) > 0;
+  const content = [
+    '- paragraph: /Nothing is sent from here/',
+    '- paragraph: /Reports on GitHub Issues are public/',
+    '- textbox "Technical information": /schemaVersion/',
+    '- button "Copy"',
+    '- button "Download"',
+    outcome ? `- status: ${outcome}` : '- status',
+    ...REPORT_LINKS.flatMap(([words, address]) => [`- link ${JSON.stringify(words)}:`, `  - /url: ${address}`]),
+  ];
+  return [
+    '- dialog "Report a bug":',
+    '  - button "Close"',
+    '  - heading "Report a bug" [level=2]',
+    ...(long ? ['  - region "Report a bug":'] : []),
+    ...content.map((line) => `${long ? '    ' : '  '}${line}`),
+  ].join('\n');
+};
 const helpOpen = (checked) => [
   // CORE-07 stage 4: the outline's closed row, behind the dialog.
   ...outlineStated(''),
@@ -4396,6 +4403,8 @@ const htmlRefusal = (page) => page.locator(HTML_NOTICE);
 // requests are kept and how many limits were held: none of either, and the journey was left to the machine's speed,
 // which the journey fails. `letGo` answers what is kept, and every later one, as the server does; `lose` fails them.
 const PLAYER_FILE = '**/player/player.js';
+// The player's request alone is given this limit: another request given the same would be counted with it, so Help's
+// reading of version.json has a different one (VERSION_LIMIT_MS, src/editor/help/version.ts).
 const PLAYER_LIMIT_MS = 30000;
 const playersHeld = new WeakMap();
 const playerHeld = async (page) => {
@@ -7481,11 +7490,19 @@ const PROJECT = {
         }
         // How Help's new text and links are drawn, held here since no state of its own scans Help open (the pack's
         // clipping check reads the shortcut tables' spoken key names, one pixel wide by design, as cut): words at 7:1,
-        // links underlined and a full target, lines of at most 80 characters, paragraphs one and a half lines apart.
-        const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
-          ['link', `${HELP_SECTION} a`]]);
-        expect(ink, "Help's sections under 7:1").toEqual([]);
-        expect(await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE), "Help's sections as drawn").toEqual([]);
+        // links underlined and a full target, lines of at most 80 characters, paragraphs one and a half lines apart; at
+        // the run's width and at 320 px.
+        const size = page.viewportSize();
+        for (const width of [size.width, 320]) {
+          await page.setViewportSize({ width, height: size.height });
+          await animationsDone(page);
+          const ink = await eachInk(page, [['heading', `${HELP_SECTION} h3`], ['text', `${HELP_SECTION} p`],
+            ['link', `${HELP_SECTION} a`], ['button', `${HELP_SECTION} button`]]);
+          expect(ink, `Help's sections under 7:1 at ${width} px`).toEqual([]);
+          const shape = await page.locator(HELP_DRAWN).evaluateAll(SECTION_SHAPE);
+          expect(shape, `Help's sections at ${width} px`).toEqual([]);
+        }
+        await page.setViewportSize(size);
 
         const others = await page.locator('a[target]').count() - HELP_LINKS.length;
         if (others) change.push(`${others} other link(s) open a new tab: write the check for each`);
@@ -7529,6 +7546,8 @@ const PROJECT = {
         await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
         await open('shell');
         expect(await openForExport(page, { label: REPORT_SECRET }), 'the labelled project did not open').toBe(true);
+        // An Open leaves no route chosen, and then no points are listed.
+        await page.locator(ROUTE_OPTION).first().click();
         await expect(page.locator(POINT_OPTION).first(), 'the label is not shown').toContainText(REPORT_SECRET);
         await helpButton(page).focus();
         await page.keyboard.press('Enter');
@@ -7537,6 +7556,7 @@ const PROJECT = {
         page.on('request', (r) => { if (/^https?:/.test(r.url())) asked.push(`${r.method()} ${r.url()}`); });
         const openByKey = async () => {
           await page.locator(REPORT).focus();
+          expect(await focusRing(page), 'focus on "Report a bug" is not drawn').toBe('');
           await page.keyboard.press('Enter');
           await reportDialog(page).waitFor();
           if (await helpDialog(page).count()) order.push('Help stayed open under the report');
@@ -7553,14 +7573,19 @@ const PROJECT = {
         expect(report.builtFrom).toMatch(/^[0-9a-f]{40}$/);
         for (const word of REPORT_SECRET.split(' ')) expect(shown, 'the report holds a label').not.toContain(word);
         const here = await page.evaluate(() => ({
+          browser: navigator.userAgent, system: navigator.platform, ratio: Math.round(devicePixelRatio * 1000) / 1000,
           viewport: { width: window.innerWidth, height: window.innerHeight },
           can: {
             webCodecs: 'VideoEncoder' in window, indexedDb: 'indexedDB' in window, webLocks: 'locks' in navigator,
           },
         }));
+        expect(report.appVersion, 'a version with no version.json').toBe('unavailable');
+        expect(report.environment.userAgent, 'the browser').toBe(here.browser);
+        expect(report.environment.platform, 'the system').toBe(here.system);
+        expect(report.environment.devicePixelRatio, "the screen's scale").toBe(here.ratio);
         expect(report.environment.viewport, "the window's size").toEqual(here.viewport);
         expect(report.capabilities, "the browser's three capabilities").toEqual(here.can);
-        await expect(reportDialog(page)).toMatchAriaSnapshot(reportTree().join('\n'));
+        await expect(reportDialog(page)).toMatchAriaSnapshot(await reportTree(page));
 
         const stops = [REPORT_TEXT, REPORT_COPY, REPORT_DOWNLOAD,
           ...REPORT_LINKS.map(([, address]) => `[role=dialog] a[href="${address}"]`)];
@@ -7683,7 +7708,7 @@ const PROJECT = {
         const got = await downloadArrives(downloads, 5000);
         if (!got || !(await reportSays(page, REPORT_SAYS.downloaded(got.suggestedFilename()))))
           status.push('Download did not name its file in the status');
-        await expect(reportDialog(page)).toMatchAriaSnapshot(reportTree('/Download started/').join('\n'));
+        await expect(reportDialog(page)).toMatchAriaSnapshot(await reportTree(page, '/Download started/'));
         await page.evaluate(() => {
           navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'));
         });
@@ -7922,7 +7947,8 @@ const PROJECT = {
         const refresh = await page.locator('meta[http-equiv="refresh" i]').count();
         const windows = await page.locator('a[target]:not([target="_self"]), form[target]:not([target="_self"])').count();
         const change = [!idle && 'the context changed while the shell was left alone', refresh && 'a meta refresh', windows && `${windows} link(s) or form(s) open another window`].filter(Boolean);
-        record('3.2.5', !change.length, change.length ? change.join('; ') : 'left alone for 3 s nothing changed context; no refresh and no link opening another window');
+        record('3.2.5', !change.length, change.length ? change.join('; ') : 'left alone for 3 s nothing changed context; no refresh and, with '
+          + 'no dialog open, no link opening another window (Help\'s and its bug report\'s have journeys of their own)');
         // P06: from a fresh open, Tab to "Help", Enter, Tab to the switch, Space, Escape; then the same to undo it.
         await open('shell');
         let reached = false;

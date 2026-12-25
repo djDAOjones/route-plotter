@@ -31,6 +31,13 @@ export function versionOf(built: string, record: unknown): PageVersion {
   return { version: typeof version === 'string' && VERSION.test(version) ? version : null, commit: built };
 }
 
+/**
+ * How long the reading of version.json may take before it counts as failed. Never the 30 s that the player's request is
+ * given (src/editor/export/playerFile.ts): the browser run tells that request's limit by its length, and counts them
+ * (`playerHeld`, tests/a11y/project.mjs).
+ */
+export const VERSION_LIMIT_MS = 20_000;
+
 /** The open page's version as Help shows it: read at any moment, and told once if its number becomes known. */
 export type KeptVersion = Pick<Held<PageVersion>, 'read' | 'subscribe'>;
 

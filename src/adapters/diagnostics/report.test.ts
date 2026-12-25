@@ -148,6 +148,7 @@ describe('the diagnostics report', () => {
   it('rounds the window’s size and the pixel ratio', () => {
     expect(environmentOf({ viewportWidth: 1023.6, viewportHeight: -1, devicePixelRatio: 1.33333 }))
       .toMatchObject({ viewport: { width: 1024, height: null }, devicePixelRatio: 1.333 });
+    expect(environmentOf({ devicePixelRatio: 0.0004 }).devicePixelRatio, 'a ratio that rounds to none').toBeNull();
   });
 
   it('asks nothing of the network', () => {
