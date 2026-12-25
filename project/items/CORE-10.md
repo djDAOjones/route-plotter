@@ -41,8 +41,7 @@ Next step: Stage 6, the close: a test that editor, video and page show the same
 frame, the held lines, and neutral names for the ids of pictures (wish
 CORE-10.15).
 
-Open question: Owner: may criterion 4 also name `tests/a11y/helpers.ts`, two
-lines (CORE-10.A40)?
+Open question: None.
 
 ## Context and sources
 
@@ -134,12 +133,14 @@ lines (CORE-10.A40)?
   of pictures chosen but not drawn stay in the page, and an opened project's are
   kept as they are, so one can hold a name.
 - 2026-12-25 — Stage 5 built (its decision). The owner's instructions in force
-  for it, verbatim, of 25 December: "continue development through to 08:00, I am
-  going to bed so cannot answer any questions. aim to use all the usage, so use
-  fable." So its three open choices took their recommended options, as
+  for it, verbatim, of 25 December: "continue development through to 08:00, I
+  am going to bed so cannot answer any questions. aim to use all the usage, so
+  use fable." So its three open choices were settled for the night, as
   CORE-10.A40, A41 and the limits its decision names. For stage 6: `madePage`
   and `openPage` (`tests/a11y/project.mjs`) give a real exported page, one of
   each kind for each worker; `pageDrawn` reads its pixels, two frames after it
-  opens; and a page is best paused by the focused timeline's own keys, which say
-  nothing in the live region. Whoever adds a kind of page pays for one more
-  export in each worker that opens it.
+  opens; and a page is best paused by the focused timeline's own keys, which
+  say nothing in the live region. Whoever adds a kind of page pays for one more
+  export in each worker that opens it. A journey that plays holds the page's
+  clock (`holdClock`); `page.clock.resume` comes before the page is opened
+  again.

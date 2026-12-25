@@ -192,7 +192,7 @@ export function bindControls({ player, parts, clock, keys }: Controlled): void {
   };
   const skipToStart = () => { skip(0, SPOKEN.skippedToStart); };
   const skipToEnd = () => { skip(lengthMs, SPOKEN.skippedToEnd); };
-  /** The focused timeline says its own value, so a move takes back a place not yet said; with none, it is still true. */
+  /** The focused timeline says its own value, so a move takes back a place not yet said; with none, it still holds. */
   const moveTimeline = (toMs: number) => {
     const from = playback.playback().atMs;
     transport.seek(toMs);
