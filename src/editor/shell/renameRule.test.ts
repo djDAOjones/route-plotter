@@ -2,7 +2,8 @@
 // label is open for renaming in two places, the outline and the points list. Three rounds each found one more case,
 // since no rule looked at the two together; here every combination is walked, on the real store, the kit's own
 // `enterDraft`, which Save and both exports ask and go on only at true, and each rename held as its view holds it
-// (Rename.tsx). saveDraft.test.ts, exportDraft.test.ts and htmlExporterDraft.test.ts show that each of the three asks it.
+// (Rename.tsx). saveDraft.test.ts, exportDraft.test.ts and htmlExporterDraft.test.ts show that each of the three asks
+// it.
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { LIMITS } from '../../core/config/limits';
 import { newScene } from '../../core/model/scene';

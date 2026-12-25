@@ -211,3 +211,8 @@ when Tab or a shortcut reaches their own controls (criterion 2)?
   renames open on one stop, the text typed last is the one saved. A second fault
   found with it, a rename typed back to its label, is mended too, as are the
   limits it named. The owner's word in force is still the one quoted above.
+- 2026-12-25 — Its round 3, on 72907b3, found one case more of the same kind: a
+  rename refused and then typed back overwrote the other's text. What a save
+  enters of a stop's open renames is now one rule, with all 128 combinations
+  tested (CORE-07.A38's entry). Wish CORE-08.26 is paid off by this stage. The
+  owner's word in force is still the one quoted above.
