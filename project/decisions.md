@@ -25,6 +25,40 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal is in the catalogue, drawn and recorded
+**Decision:** Stage 1 closes with the spotlight and the angle of view drawn
+through FEAT-08's composer: one line in `src/features/catalogue.ts` adds the
+feature, and four recorded scenes hold its frames. An author cannot add it
+yet, because the editor's list and panel are FEAT-08's later stages and this
+item's stage 3.
+**Rationale:** The scenes, in `src/features/reveal-background/scenes.ts`, are a
+soft spotlight whose lead sets off late and waits at a stop, an angle of view
+round a corner and at a fork, two routes with a reveal each, and a darkened
+picture. Their
+recordings were read: before the lead sets off the mask is empty, so the
+picture is hidden while the line, the markers and the labels show; only the
+background is cut to the mask; both routes' places are uncovered; no frame
+gives a report.
+
+- One catalogue line, not the criterion's two. `src/features/catalogue.editor.ts`
+  keeps no list for added features, and a section there would show on every
+  route; its line comes with stage 3's panel.
+- The first three scenes, the fork with a wholly soft spotlight, and a route out and
+  back were also drawn in Chromium from a throwaway page, not committed: each
+  shape was where it should be, and the turn went one way. The jump in a soft
+  edge as branches part shows there as FEAT-03.4 says; the owner's look stays.
+  FEAT-03.5 (the paused preview) stays open too.
+- R9, "Yes, hide it too (Recommended)", is built by FEAT-08 in
+  `src/player/compose.ts` (a6ee3ca) and held here by the darkened scene: the
+  tint is painted, then cut to the mask with the picture. FEAT-03.3 — retired —
+  paid by that change.
+- No recorded frame of the core changed, and no dependency.
+- Standards: house conventions (one folder and one line; a test for each new
+  part; 120 characters) and JSDoc rules 1 and 2 (each export says why).
+
+**Supersedes:** none
+**Deferred:** FEAT-03
+
 ## 2026-12-25 — FEAT-03 — The owner's answers: a lead doubling back turns one way
 **Decision:** Where the lead goes to a stop and straight back, its head, and
 the reveal's view with it, now always swing round to the left, because the

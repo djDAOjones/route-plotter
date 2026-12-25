@@ -44,11 +44,9 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: stage 1's spotlight and angle of view stand on the branch
-feat-03/stage-1, with the owner's answers of 2026-12-25 built or filed; a frame
-through FEAT-08's composer comes next, then the one catalogue line with the
-recorded scenes. Stage 2's parts that need no composer are built meanwhile on
-feat-03/stage-2.
+Next step: stage 1 is closed on the branch feat-03/stage-1 and lands once
+FEAT-08's stage 1, which it is built on, is on main. Stage 2 goes on meanwhile
+on feat-03/stage-2: the drawing of what stays uncovered, then its scenes.
 
 Open question: None.
 
@@ -88,3 +86,8 @@ Open question: None.
   "Leave it, judge on screen (Recommended)" (wish FEAT-03.4). FEAT-03.A2: "No,
   all hidden (Recommended)", as built. FEAT-03.A1, A3, A5 and A6: "Accept all
   four (Recommended)".
+- 2026-12-25 — Stage 1 closed; R9's change came from FEAT-08, so the wish
+  FEAT-03.3 is retired. The owner's instruction in force, word for word
+  from the orchestrator's brief: "continue development through to 08:00, I am
+  going to bed so cannot answer any questions. aim to use all the usage, so use
+  fable."
