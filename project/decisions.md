@@ -59,6 +59,75 @@ dots went slower down a wide picture than across it — undo: v3's square, in
 **Supersedes:** none
 **Deferred:** FEAT-04
 
+## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
+**Decision:** The editor gains, with nothing on the page yet, a diagnostics
+report that can hold ten listed technical facts, the time it was made and the
+version of its shape, and nothing else, and a rule that names the open page's
+version only when the site's `version.json` was built from the commit built into
+that page, because a kept page can stand beside a newer `version.json` and must
+never claim its number.
+**Rationale:** The report (`src/adapters/diagnostics/report.ts`) is v3's
+`DiagnosticsService`, ported with its tests: facts handed in, listed ones alone
+read, none made into text, a browser's text left out whole when it holds a web
+address, a place on a disk or a file's name in a form its patterns know. They
+know more forms than v3's: one inside brackets or after a colon, any folder
+where v3 knew six, and an address with no scheme whose host ends in letters.
+Seven ordinary browser texts pass whole.
+It is a net, not a proof. It lets through a name straight after a "/", as
+"photos/map.png", since Android writes "Build/AP2A.240805.005.A1" so; and an
+address such as "localhost:5173/plan" or "192.168.0.1/plan", and a file such as
+"clip.3gp", since Firefox writes "rv:133.0". A test holds each. So the author is
+to be shown the whole text before it goes anywhere, which stage 3 does.
+A version is taken only in
+the form the publishing step gives one, where v3 took any single word.
+One thing of v3's is not ported: its one frozen bundle, which gave the preview,
+the copy and the download. Here the types alone say read-only, and the caller
+makes the text once and keeps it, which stage 3 does.
+The version (`src/editor/help/version.ts`). A preview is numbered after it is
+built (`scripts/publish.mjs`), so a page cannot hold its number.
+`vite.config.mjs` builds in the commit, in the editor's build alone, and
+`version.json` names its own as `source`. Only this folder's own repository is
+asked. PLAN-10 left the way to the builder and named this one. A build made with
+changes of its own names the commit they stand on; none is published, since the
+publishing step refuses a checkout that is not clean.
+What it costs, from stage 2, when the page first uses the mark: every commit
+gives other bytes, so the publishing step's "Nothing new" no longer stops a
+publish. A merge that changes only v4's tests or tools publishes a new number,
+and so does a publish asked for by hand twice. A record-only merge still
+publishes nothing. The other way, reading `version.json` alone, costs the
+criterion: the live site lets a page be kept for ten minutes.
+Supersession, in part: GATE-02's entry says that a merge of the pack, the
+measures or the step's files alone "commits nothing when v4's build is what
+`docs/` already holds". That one sentence ends at stage 2; the rest stands.
+Outside the third criterion's paths, by name: `project/architecture.md`, whose
+line on the adapters now names the report; and `project/decisions-2026-12.md`
+with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
+entry, on the owner's standing word (CORE-20, 2026-12-21).
+Proved: 51 tests; eighteen faults planted one at a time, eighteen red, by a
+script run by hand whose output is not kept. Three of the tests answer Codex's
+read of a6673c6 on 25 Dec, each seen red first: a pixel ratio too large or too
+small to be a number once rounded is null, and a copy with no history, stood
+inside another repository, builds in no commit.
+Not proved: the mark in a published page, which stage 2 shows. No shared
+abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
+house-conventions, a focused test for each new utility and minimal change;
+app-opinion, the core and adapters free of React.
+The owner's answers, by card in the chat "Questions walkthrough" on 24 Dec 2026,
+by 21:52 GMT, as that chat wrote them down: to CORE-11.A1, "Accept
+(Recommended)" (not chosen: "Don't mark the build"); to A2, one of six on a
+card, "Accept them all (Recommended)" (not chosen: "Step through them").
+**Assumption:** CORE-11.A1 — the commit is a second line in
+`vite.config.mjs`, where the criterion names one for the tests; and its cost
+is taken: from stage 2 each merge of v4's tests or tools publishes a new
+number — undo: take out `define`; Help then has no version to show, and such a
+merge publishes nothing.
+**Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
+commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
+MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
+**Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
+**Reviewed:** CORE-11.A1, CORE-11.A2
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-04 — Stage 2, Codex round 4: where one line meets the next
 **Decision:** A dot nearer than a ten-millionth of the picture's width to the
 end of a line is on the next one, wherever lines meet: along a leg, from leg to
@@ -3124,20 +3193,3 @@ a later commit names a start folder or more kinds
 **Supersedes:** none
 **Reviewed:** CORE-07.A6, CORE-07.A7, CORE-07.A8
 **Deferred:** none
-
-## 2026-12-22 — CORE-07 — The owner accepts CORE-07.A1 to A5 by number, unread
-**Decision:** CORE-07.A1 to A5 are recorded as reviewed, because the owner
-answered "Accept all 21" to the 21 assumptions written inline and never put to
-him, CORE-07.A1 to A5 among them; he accepted them by number without reading
-them.
-**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
-by 00:25 UTC on 22 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
-"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
-A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
-without his seeing them; the recommended option had been to step through them.
-So the record says he accepted these five, not that he read them; each stays
-open to his later word. The other sixteen are recorded with their own items.
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
