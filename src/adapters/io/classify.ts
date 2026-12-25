@@ -7,9 +7,10 @@
 // declared default. Then `check(PROJECT_FILE, …)`, the only judge of every field: a key no declaration holds is listed
 // as unknown, a feature (the plan's §9: saved under `features`, keyed by its id) by its id; any other problem refuses
 // the file as it is. Nothing here reads a field to judge it.
+import { NO_ADDED, type Added } from '../../core/model/added';
 import { check } from '../../core/schema/check';
 import { ruleBrokenBy } from '../../core/schema/field';
-import { FORMAT_VERSION, PROJECT_FILE } from './format';
+import { FORMAT_VERSION, PROJECT_FILE, projectFileOf } from './format';
 import type { ProjectFile } from './format';
 import { lowered } from './lower';
 import { current, newerVersion } from './older';
@@ -80,10 +81,11 @@ export type Judged = { readonly ok: true; readonly file: ProjectFile } | { reado
 /**
  * project.json judged by its declaration alone: its checked copy (declared fields only), or why it is refused. Two
  * values saved past a range since narrowed are lowered first (lower.ts, CORE-19), and a file of an earlier version is
- * brought to this one with each scene field it lacks at its default (older.ts, CORE-21); nothing else is changed.
+ * brought to this one with each scene field it lacks at its default (older.ts, CORE-21); nothing else is changed. An added
+ * feature `known` does not declare is refused by its id.
  */
-export function judge(value: unknown): Judged {
-  const checked = check(PROJECT_FILE, current(lowered(value)));
+export function judge(value: unknown, known: Added = NO_ADDED): Judged {
+  const checked = check(projectFileOf(known), current(lowered(value), known));
   if (checked.ok) return { ok: true, file: checked.value };
   const unknown = checked.problems.filter((problem) => problem.rule === 'unknown');
   if (unknown.length > 0) {

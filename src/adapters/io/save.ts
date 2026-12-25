@@ -4,6 +4,7 @@
 // Its images pass the same admission Open applies, decoding included (images.ts), so Save never writes a file Open
 // would refuse; and what project.json holds passes Open's own limits on it (json.ts).
 import JSZip from 'jszip/dist/jszip.min.js';
+import { NO_ADDED, type Added } from '../../core/model/added';
 import { PROJECT_FILE_NAME, imageEntryName } from './format';
 import type { Project } from './format';
 import { admitImages } from './images';
@@ -31,15 +32,16 @@ function refusalOf(problem: FileProblem): Refusal {
 
 /**
  * The project as a ZIP's bytes, or why it cannot be saved. Nothing it is given changes. `decode` decodes each image as
- * the page will (images.ts): the shell passes one built on the browser's decoder.
+ * the page will (images.ts): the shell passes one built on the browser's decoder. `known` declares the added features
+ * the caller has; a project holding any other is refused.
  */
-export async function saveProject(project: Project, decode: Decode): Promise<Saved> {
+export async function saveProject(project: Project, decode: Decode, known: Added = NO_ADDED): Promise<Saved> {
   // Save's own copy of the images, taken before anything waits: the bytes checked, decoded and written are one set,
   // whatever the caller's arrays do while the decoder runs. The scene is safe already: `check` copies it at once.
   const images = project.images.map(({ id, type, bytes }) => ({ id, type, bytes: new Uint8Array(bytes) }));
   // project.json and Save's limits on it (written.ts): a project its declaration refuses is refused before any picture
   // is decoded; one past the file's limits only once its pictures are admitted, so a picture's problem is said first.
-  const written = writtenFile({ scene: project.scene, images });
+  const written = writtenFile({ scene: project.scene, images }, known);
   if (!written.ok && written.problem.reason === 'invalid') return { ok: false, refusal: refusalOf(written.problem) };
   const admitted = await admitImages(images, decode);
   if (!admitted.ok) {

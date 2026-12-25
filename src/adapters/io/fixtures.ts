@@ -1,5 +1,9 @@
 // CORE-03: image headers built by hand, for io's tests only: admission reads a header and no more, so a test image
-// needs no encoder. Each builds the smallest bytes its type's header reader accepts, at the size asked for.
+// needs no encoder. Each builds the smallest bytes its type's header reader accepts, at the size asked for. And, for
+// FEAT-08, two added features declared for the tests, with a scene that holds them.
+import type { Added } from '../../core/model/added';
+import { newLine, newPoint, newScene, type Scene } from '../../core/model/scene';
+import { boolean, group, number, text } from '../../core/schema/field';
 import { sizeOf } from './images';
 import type { Decode } from './images';
 
@@ -35,3 +39,56 @@ export const webpLossless = (width: number, height: number) =>
 /** An extended WebP (VP8X) header alone, at the size asked for. */
 export const webpExtended = (width: number, height: number) =>
   Uint8Array.from(riff([...ascii('VP8X'), ...le32(10), 0, 0, 0, 0, ...le24(width - 1), ...le24(height - 1)]));
+
+/**
+ * Two added features declared for tests alone, in no catalogue: a crowd on a route, with settings on its points and
+ * lines and a limit over every route together, and a camera on the scene, with settings on the points it passes.
+ */
+export const KNOWN: Added = {
+  route: {
+    crowd: {
+      settings: group({
+        of: {
+          dots: number({ default: 30, min: 1, max: 900, integer: true, unit: 'count', description: 'dots' }),
+          name: text({ default: '', maxLength: 40, description: 'name' }),
+        },
+        description: 'crowd',
+      }),
+      pointSettings: group({
+        of: { share: number({ default: 100, min: 0, max: 100, unit: 'percent', description: 'share' }) },
+        description: 'crowd at a point',
+      }),
+      lineSettings: group({ of: { open: boolean({ default: true, description: 'open' }) }, description: 'crowd on a line' }),
+      acrossRoutes: {
+        breaches: (each) => {
+          const dots = each.reduce((sum, held) => sum + Number(held.dots), 0);
+          return dots > 1000 ? [{ at: '', rule: 'total', expected: 'at most 1000 dots in all', received: `${dots}` }] : [];
+        },
+      },
+    },
+  },
+  scene: {
+    camera: {
+      settings: group({ of: { ease: boolean({ default: true, description: 'ease' }) }, description: 'camera' }),
+      pointSettings: group({
+        of: { zoom: number({ default: 1, min: 1, max: 16, unit: 'times', description: 'zoom' }) },
+        description: 'camera at a point',
+      }),
+    },
+  },
+};
+
+/** A scene of one route of two stops that holds both features, on every holder that may keep them. */
+export function sceneHolding(): Scene {
+  let next = 0;
+  const nextId = () => `h${(next += 1)}`;
+  const scene = newScene(nextId);
+  const [route] = scene.routes;
+  if (route === undefined) throw new Error('newScene gave no route');
+  const a = newPoint(nextId, { x: 0.25, y: 0.5, kind: 'stop' });
+  const b = newPoint(nextId, { x: 0.75, y: 0.5, kind: 'stop' });
+  a.features = { crowd: { share: 40 }, camera: { zoom: 3 } };
+  const line = { ...newLine(nextId, a.id, b.id), features: { crowd: { open: false } } };
+  const holding = { ...route, points: [a, b], lines: [line], leadStart: a.id, features: { crowd: { dots: 600, name: 'fans' } } };
+  return { ...scene, routes: [holding], features: { camera: { ease: false } } };
+}

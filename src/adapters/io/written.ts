@@ -4,8 +4,9 @@
 // gives; Choose image (the store's `choosePicture`) measures with it the project a picture would make, so choosing a
 // picture never leaves a project Save and autosave refuse. Only the pictures' bytes are left out: io's gate
 // (images.ts) judges those, for Save and for Choose image alike.
+import { NO_ADDED, type Added } from '../../core/model/added';
 import { check } from '../../core/schema/check';
-import { FORMAT_VERSION, PROJECT_FILE, type Project } from './format';
+import { FORMAT_VERSION, projectFileOf, type Project } from './format';
 import { treeProblem } from './json';
 import { ARCHIVE_LIMITS } from './limits';
 import type { Problem } from './words';
@@ -25,9 +26,13 @@ type Named = Pick<Project['images'][number], 'id' | 'type'>;
 /**
  * project.json for `project`, as UTF-8 bytes encoded once, or why Save would refuse it: the declaration's own checked
  * copy (so only declared fields are written), within the file's bytes and Open's limits on its values. Nothing it is
- * given changes, and nothing it gives waits: the scene is copied by `check` at once.
+ * given changes, and nothing it gives waits: the scene is copied by `check` at once. A scene holding an added feature
+ * `known` does not declare is refused.
  */
-export function writtenFile(project: { readonly scene: Project['scene']; readonly images: readonly Named[] }): Written {
+export function writtenFile(
+  project: { readonly scene: Project['scene']; readonly images: readonly Named[] },
+  known: Added = NO_ADDED,
+): Written {
   const file = {
     app: 'route-plotter',
     format: 'v4',
@@ -35,7 +40,7 @@ export function writtenFile(project: { readonly scene: Project['scene']; readonl
     scene: project.scene,
     images: project.images.map(({ id, type }) => ({ id, type })),
   };
-  const checked = check(PROJECT_FILE, file);
+  const checked = check(projectFileOf(known), file);
   if (!checked.ok) return { ok: false, problem: { reason: 'invalid', problems: checked.problems } };
   const text = JSON.stringify(checked.value);
   const json = new TextEncoder().encode(text);

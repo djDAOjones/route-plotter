@@ -9,7 +9,8 @@
 // Nor is a line's own colour taking `none`, which hides it (CORE-13.8, D308): a file saved before opens unchanged, and
 // an older preview refuses a file holding a hidden line by its colour check, so it raised no version.
 import { LIMITS } from '../../core/config/limits';
-import { SCENE } from '../../core/model/scene';
+import { NO_ADDED, type Added } from '../../core/model/added';
+import { sceneOf } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
 import { choice, group, id, list, number } from '../../core/schema/field';
 import type { Values } from '../../core/schema/field';
@@ -37,8 +38,7 @@ const IMAGE_FIELDS = {
   type: choice({ choices: IMAGE_TYPES, default: 'image/png', description: 'The image’s file type.' }),
 };
 
-/** project.json, declared once: what Save writes and what Open checks, field by field. */
-export const PROJECT_FILE = group({
+const declared = (known: Added) => group({
   of: {
     app: choice({ choices: ['route-plotter'], default: 'route-plotter', description: 'The app that saved the file.' }),
     format: choice({ choices: ['v4'], default: 'v4', description: 'The Route Plotter whose format the file is in.' }),
@@ -50,11 +50,27 @@ export const PROJECT_FILE = group({
       unit: 'count',
       description: 'The save format’s version; Open takes an earlier one as this one (CORE-21).',
     }),
-    scene: SCENE,
+    scene: sceneOf(known),
     images: list({ of: IMAGE_FIELDS, max: IMAGE_LIMITS.count, description: 'The project’s images, in saved order.' }),
   },
   description: 'A saved project’s project.json.',
 });
+
+/** project.json with no added feature known: what a caller that hands in no declarations saves and opens. */
+export const PROJECT_FILE = declared(NO_ADDED);
+
+const files = new WeakMap<Added, typeof PROJECT_FILE>([[NO_ADDED, PROJECT_FILE]]);
+
+/**
+ * project.json, declared once: what Save writes and what Open checks, field by field, with the added features the
+ * caller knows (FEAT-08; `declarationsOf`, src/features/catalogue.ts, which this layer may not read). A file holding
+ * any other is refused, never written or opened without it. Made once for each set of declarations.
+ */
+export function projectFileOf(known: Added): typeof PROJECT_FILE {
+  const made = files.get(known) ?? declared(known);
+  files.set(known, made);
+  return made;
+}
 
 /** project.json as the declaration's check gives it back: declared fields only. */
 export type ProjectFile = Values<typeof PROJECT_FILE.of>;

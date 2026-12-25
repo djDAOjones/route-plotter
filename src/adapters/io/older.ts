@@ -8,10 +8,10 @@
 // filled: a file lacking one is refused as before. A value it holds is never changed here, so one outside its range is
 // refused as before; a version past this preview's is refused by classify.ts, in its own words. A file that, filled,
 // Save would refuse is refused by Open (open.ts), so a file opened can always be saved.
-import { SCENE } from '../../core/model/scene';
+import { NO_ADDED, type Added } from '../../core/model/added';
 import { filled } from '../../core/schema/fill';
 import { isRecord } from '../../core/schema/field';
-import { FORMAT_VERSION } from './format';
+import { FORMAT_VERSION, projectFileOf } from './format';
 
 /** A version some preview before this one saved: a whole number from 1 up to this preview's own. */
 const earlier = (version: unknown): version is number =>
@@ -23,12 +23,13 @@ export const newerVersion = (version: unknown): boolean =>
 
 /**
  * Parsed project.json as this preview saves it: an earlier `version` taken as this one, and each field its scene lacks
- * at its default. Anything else is given back as it is, for the check to judge; what it is given is not changed.
+ * at its default, an added feature's fields included where it is held (`known`), and none added. Anything else is given
+ * back as it is, for the check to judge; what it is given is not changed.
  */
-export function current(value: unknown): unknown {
+export function current(value: unknown, known: Added = NO_ADDED): unknown {
   if (!isRecord(value)) return value;
   const brought: Record<string, unknown> = { ...value };
   if (earlier(value.version)) brought.version = FORMAT_VERSION;
-  if (Object.hasOwn(value, 'scene')) brought.scene = filled(SCENE, value.scene);
+  if (Object.hasOwn(value, 'scene')) brought.scene = filled(projectFileOf(known).of.scene, value.scene);
   return brought;
 }
