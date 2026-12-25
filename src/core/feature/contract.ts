@@ -10,7 +10,7 @@
 // members one side never uses. They live beside each other for cohesion with the composer, which binds both (§16.1, 7).
 import type { ImagePoint } from '../geometry/units';
 import type { Route, Scene } from '../model/scene';
-import type { Fields, GroupField, Values } from '../schema/field';
+import type { Fields, GroupField, Rule, Values } from '../schema/field';
 import type { Part } from '../timing/sceneLength';
 import type { leadAt, Timeline } from '../timing/timeline';
 
@@ -188,6 +188,11 @@ export interface AddedRouteModel<S extends Fields, P extends Fields, L extends F
   readonly pointSettings?: GroupField<P>;
   /** What it keeps on a line. Its defaults must mean "nothing set". */
   readonly lineSettings?: GroupField<L>;
+  /**
+   * A limit over its settings on every route that holds it, which no one route can state: every crowd's dots together
+   * (the owner's 20,000 in all, 2026-12-25). A project past it is refused at Open, at Save and by the editor.
+   */
+  readonly acrossRoutes?: Rule<readonly Values<S>[]>;
   evaluate(input: AddedRouteInput<S, P, L>): Evaluation<R>;
   /** When it stops changing, or how long it cycles (§4, P3); null when it adds no time of its own. */
   end(input: AddedRouteBasis<S, P, L>): Part | null;

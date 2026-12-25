@@ -2,7 +2,7 @@
 // by the declarations handed in; refused where the feature they belong to is not added. Two features made for the test.
 import { describe, expect, it } from 'vitest';
 import { filled } from '../schema/fill';
-import { boolean, group, number } from '../schema/field';
+import { boolean, group, number, type Fields, type Rule, type Values } from '../schema/field';
 import { leadWalk } from '../timing/walk';
 import { settingsOn, type Added } from './added';
 import { deletePoints, duplicatePoints, splitLine } from './commands/editing';
@@ -150,6 +150,47 @@ describe('a scene with features added', () => {
     expect(opened.value.features).toBeUndefined();
     expect(parts(opened.value).route.features).toEqual({ crowd: { size: 5 } });
     expect(parts(opened.value).a.features).toEqual({ crowd: { share: 100 } });
+  });
+});
+
+describe('a feature’s rule across routes', () => {
+  const most: Rule<readonly Values<Fields>[]> = {
+    breaches: (each) => {
+      const total = each.reduce((sum, held) => sum + (typeof held.size === 'number' ? held.size : 0), 0);
+      return total > 10 ? [{ at: '', rule: 'total', expected: 'sizes of at most 10 in all', received: `${total}` }] : [];
+    },
+  };
+  const knowing = (acrossRoutes: typeof most): Added => {
+    const { crowd } = KNOWN.route;
+    if (!crowd) throw new Error('a crowd');
+    return { ...KNOWN, route: { ...KNOWN.route, crowd: { ...crowd, acrossRoutes } } };
+  };
+  const limited = knowing(most);
+  const sized = (...sizes: readonly (number | null)[]): Scene => ({
+    ...newScene(counter('s')),
+    routes: sizes.map((held, i) => {
+      const [route] = newScene(counter(`r${i}`)).routes;
+      if (!route) throw new Error('a route');
+      return held === null ? route : { ...route, features: { crowd: { size: held } } };
+    }),
+  });
+
+  it('refuses routes that pass it together, though each keeps it alone, and names the routes', () => {
+    for (const alone of [sized(6), sized(5), sized(null)]) expect(checkScene(alone, [], limited).ok).toBe(true);
+    const verdict = checkScene(sized(6, null, 5), [], limited);
+    expect(verdict.ok ? [] : verdict.problems).toEqual([
+      { path: 'routes', rule: 'total', expected: 'sizes of at most 10 in all', received: '11' },
+    ]);
+    expect(checkScene(sized(5, null, 5), [], limited).ok).toBe(true);
+    expect(checkScene(sized(6, null, 5), [], KNOWN).ok).toBe(true);
+  });
+
+  it('is asked of the routes that hold the feature alone, and never when none does', () => {
+    const asked: number[] = [];
+    const known = knowing({ breaches: (each) => (asked.push(each.length), []) });
+    expect(checkScene(sized(6, null, 5), [], known).ok).toBe(true);
+    expect(checkScene(sized(null, null), [], known).ok).toBe(true);
+    expect(asked).toEqual([2]);
   });
 });
 

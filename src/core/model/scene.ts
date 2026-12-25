@@ -347,6 +347,21 @@ function keptWhereAdded(known: Added): Rule<Scene> {
   };
 }
 
+/** Each route feature's own limit over every route that holds it (`acrossRoutes`), asked only where one does. */
+function withinAcrossRoutes(known: Added): Rule<Scene> {
+  return {
+    breaches: ({ routes }) =>
+      Object.entries(known.route).flatMap(([id, { acrossRoutes }]) => {
+        if (acrossRoutes === undefined) return [];
+        const each = routes.flatMap(({ features }) => {
+          const settings = features !== undefined && Object.hasOwn(features, id) ? features[id] : undefined;
+          return settings === undefined ? [] : [settings];
+        });
+        return each.length === 0 ? [] : acrossRoutes.breaches(each).map((breach) => ({ ...breach, at: 'routes' }));
+      }),
+  };
+}
+
 /**
  * The whole project, as saved, for a caller that knows the added features given: its routes and settings, each added
  * feature's settings where it may keep them, and the rules across them. A feature not given is refused by name.
@@ -364,7 +379,7 @@ export function sceneOf(known: Added) {
   };
   return group({
     of: { ...holding(SCENE_FIELDS, groupsOf(known.scene, 'settings')), routes: { ...SCENE_FIELDS.routes, of: routes } },
-    rules: [IN_ALL_ROUTES, keptWhereAdded(known)],
+    rules: [IN_ALL_ROUTES, keptWhereAdded(known), withinAcrossRoutes(known)],
     description: 'The project’s one scene.',
   });
 }

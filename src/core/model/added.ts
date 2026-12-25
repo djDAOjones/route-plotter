@@ -5,7 +5,16 @@
 //
 // It stands on a trust boundary, Open (the abstraction plan's §16.1, question 7): a saved file reaches a feature only
 // through these declarations, so they are kept in one place beside the scene's own and checked by the one check.
-import { defaultsOf, isList, isRecord, type AddedValues, type GroupField } from '../schema/field';
+import {
+  defaultsOf,
+  isList,
+  isRecord,
+  type AddedValues,
+  type Fields,
+  type GroupField,
+  type Rule,
+  type Values,
+} from '../schema/field';
 
 /**
  * A scene feature's saved settings: its own, on the scene, and those it keeps on a point of the route it follows. A
@@ -20,6 +29,12 @@ interface AddedToScene {
 /** A route feature's saved settings: its own, on the route, and those it keeps on a point and on a line of it. */
 interface AddedToRoute extends AddedToScene {
   readonly lineSettings?: GroupField;
+  /**
+   * A limit no one route can state, such as every crowd's dots together: a rule over this feature's settings on each
+   * route that holds it, in route order. A total belongs to no one route, so a breach is told of the scene's routes,
+   * whatever its `at`.
+   */
+  readonly acrossRoutes?: Rule<readonly Values<Fields>[]>;
 }
 
 /** Every added feature a caller knows, by id, in catalogue order. An id is used once across both (`declarationsOf`). */
