@@ -1,23 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.69",
-  "preview": 69,
-  "source": "fffb3fa8829e6e0024671c35ebb38b2c912fee4f",
-  "published": "2026-12-25T07:19:26Z",
+  "version": "4.0.0-preview.70",
+  "preview": 70,
+  "source": "eb0f789188d10d0064aae1e22f98b87abed2618e",
+  "published": "2026-12-25T14:59:57Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Nothing new shows on the page yet: this is the groundwork for About, the privacy notice and \"Report a bug\" in Help.",
-    "Open a project, play it, save it and export it as usual: everything should work as before.",
-    "What was built: a report that can hold ten listed technical facts about the browser, the time it was made and the version of its shape, and nothing of a project, ported from v3 with its tests; and the rule that names the open page's version only when the site's version.json was built from the commit built into that page. vite.config.mjs builds that commit into the editor, asking this folder's own repository alone, and runs the report's tests.",
-    "Mended before landing, from an Opus review of 3943a30 (nine findings, none a blocker, each reproduced or read at source):",
-    "1. Folders, file names and addresses in square brackets or after a colon, any folder where v3 knew six, and an address with no scheme whose host ends in letters are now left out. What still passes, such as \"photos/map.png\", \"localhost:5173/plan\" and \"clip.3gp\", is written down and held by a test.",
-    "2. The cost to publishing is in CORE-11.A1, and the decision supersedes GATE-02's one sentence on it.",
-    "3. The report takes a version only in the publishing step's own form.",
-    "4. The test of the built-in commit compares it with git's answer, and holds where there is no git.",
-    "5. A copy with no history inside another repository builds in no commit.",
-    "6. v3's one frozen bundle is named as not ported."
+    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
   ]
 }
