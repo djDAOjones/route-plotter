@@ -3,16 +3,23 @@
 // those pins stands inverted: one instant, one view. Through the module alone, with a stand-in for the composer's
 // inputs made from the core's own lead, since a feature's tests may reach neither the lead's module nor the player.
 import { describe, expect, test } from 'vitest';
-import type { AddedSceneInput, NoSettings, TravellerRef } from '../../../core/feature/contract';
+import type { AddedSceneInput, TravellerRef } from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
+import { settingsOn } from '../../../core/model/added';
 import { newLine, newPoint, newRoute, type Route } from '../../../core/model/scene';
 import { check } from '../../../core/schema/check';
-import { defaultsOf, type Values } from '../../../core/schema/field';
+import { defaultsOf, holdsValues, type Values } from '../../../core/schema/field';
 import { leadAt, routeTimeline } from '../../../core/timing/timeline';
 import { CAMERA } from './camera';
 
 type Settings = Values<(typeof CAMERA)['settings']['of']>;
-type Input = AddedSceneInput<(typeof CAMERA)['settings']['of'], NoSettings>;
+function keptOnAPoint() {
+  if (CAMERA.pointSettings === undefined) throw new Error('what the camera keeps on a stop');
+  return CAMERA.pointSettings;
+}
+const ON_A_POINT = keptOnAPoint();
+type StopSettings = Values<(typeof ON_A_POINT)['of']>;
+type Input = AddedSceneInput<(typeof CAMERA)['settings']['of'], (typeof ON_A_POINT)['of']>;
 
 /** How long the smoothing looks back, as the module says it (the plan's §5). */
 const WINDOW_MS = 600;
@@ -21,6 +28,9 @@ const WHOLE = { centre: { x: 0.5, y: 0.5 }, zoom: 1 };
 interface Stop {
   readonly at: ImagePoint;
   readonly pauseMs?: number;
+  readonly kind?: 'stop' | 'bend';
+  /** What the camera keeps there: with none, nothing is set. */
+  readonly camera?: Partial<StopSettings>;
 }
 
 /** Frozen through, as the editor's store holds a route, so what is kept of it is under test as well. */
@@ -40,7 +50,11 @@ function routeOf(
 ): Route {
   let n = 0;
   const id = () => `id${++n}`;
-  const points = stops.map(({ at, pauseMs = 0 }) => ({ ...newPoint(id, { ...at, kind: 'stop' }), pauseMs }));
+  const points = stops.map(({ at, pauseMs = 0, kind = 'stop', camera }) => ({
+    ...newPoint(id, { ...at, kind }),
+    pauseMs,
+    ...(camera === undefined ? {} : { features: { camera: { zoom: null, transition: 'gradual', ...camera } } }),
+  }));
   const idOf = (index: number) => points[index]?.id ?? '';
   const lines = [
     ...points.slice(1).map((point, i) => newLine(id, idOf(stops[i + 1]?.from ?? i), point.id)),
@@ -76,7 +90,13 @@ function inputOf(routes: readonly Route[], settings: Settings, timeMs = 0, lessM
       const route = owner(ref);
       if (route === undefined || placeOf(route, 0) === null) return null;
       const timeline = timelineOf(route, aspect);
-      return { route: { shape: route, timeline }, point: () => ({}), endMs: timeline.endMs };
+      const point = (id: string) => {
+        const held = route.points.find((one) => one.id === id);
+        const settings = settingsOn(held, 'camera', ON_A_POINT);
+        if (!holdsValues(ON_A_POINT.of, settings)) throw new Error('settings the camera declares');
+        return settings;
+      };
+      return { route: { shape: route, timeline }, point, endMs: timeline.endMs };
     },
   };
 }
@@ -131,8 +151,83 @@ describe('the settings', () => {
   });
 
   test('it names the lead it follows, so a removal can name the camera first; with no route, nothing', () => {
-    expect(CAMERA.refersTo({ routeId: 'r1', zoom: 1, movement: false })).toEqual([{ routeId: 'r1', featureId: 'lead' }]);
+    const lead = [{ routeId: 'r1', featureId: 'lead' }];
+    expect(CAMERA.refersTo({ routeId: 'r1', zoom: 1, movement: false })).toEqual(lead);
     expect(CAMERA.refersTo({ routeId: '', zoom: 4, movement: true })).toEqual([]);
+  });
+});
+
+describe('what it keeps on a stop', () => {
+  test('nothing set at first, and a zoom in the camera’s own range, 1 to 16 times', () => {
+    expect(defaultsOf(ON_A_POINT.of)).toEqual({ zoom: null, transition: 'gradual' });
+    const kept = (zoom: unknown, transition: unknown = 'quick') => check(ON_A_POINT, { zoom, transition }, 'camera').ok;
+    expect([null, 1, 7.5, 16].map((zoom) => kept(zoom))).toEqual([true, true, true, true]);
+    expect([0.99, 64, '2'].map((zoom) => kept(zoom))).toEqual([false, false, false]);
+    expect(kept(2, 'immediate')).toBe(false); // v3's name for Quick
+  });
+});
+
+/** Out from a close start to the whole picture, resting there, and in again quickly at the last stop. */
+const ZOOMED = routeOf([
+  { at: { x: 0.2, y: 0.8 }, camera: { zoom: 8 } },
+  { at: { x: 0.5, y: 0.3 }, pauseMs: 1500, camera: { zoom: 1 } },
+  { at: { x: 0.6, y: 0.4 }, kind: 'bend' },
+  { at: { x: 0.8, y: 0.6 }, camera: { zoom: 16, transition: 'quick' } },
+]);
+
+describe('zoom at the stops', () => {
+  test('each stop’s zoom is reached there, over the camera’s own, which holds where a stop sets none', () => {
+    const { arriveMs, departMs } = arrivalOf(ZOOMED, 1);
+    expect(viewAt(ZOOMED, 0).zoom).toBe(8);
+    expect(viewAt(ZOOMED, arriveMs)).toEqual(WHOLE);
+    expect(viewAt(ZOOMED, departMs)).toEqual(WHOLE);
+    expect(viewAt(ZOOMED, 60_000)).toEqual({ centre: { x: 0.8, y: 0.6 }, zoom: 16 });
+    const one = routeOf([{ at: { x: 0.2, y: 0.5 } }, { at: { x: 0.8, y: 0.5 }, camera: { zoom: 8 } }]);
+    expect(viewAt(one, 0, 3).zoom).toBe(3);
+    expect(viewAt(one, 60_000, 3).zoom).toBe(8);
+  });
+
+  test('a stop made a bend keeps its zoom and shows none of it', () => {
+    const bent = routeOf([
+      { at: { x: 0.2, y: 0.5 }, camera: { zoom: 4 } },
+      { at: { x: 0.5, y: 0.5 }, kind: 'bend', camera: { zoom: 16 } },
+      { at: { x: 0.8, y: 0.5 }, camera: { zoom: 4 } },
+    ]);
+    const { arriveMs } = arrivalOf(bent, 1);
+    expect([0, arriveMs, arriveMs + 700, 60_000].map((ms) => viewAt(bent, ms).zoom)).toEqual([4, 4, 4, 4]);
+  });
+
+  test('a stop’s zoom moves a camera whose own is 1', () => {
+    expect(viewAt(ZOOMED, 0, 1).zoom).toBe(8);
+    expect(viewAt(ZOOMED, 60_000, 1).zoom).toBe(16);
+  });
+
+  test('DEF-05, inverted: at a fork it heads for the main head’s own next stop, never the other branch’s', () => {
+    const forked = routeOf([
+      { at: { x: 0.2, y: 0.5 }, camera: { zoom: 4 } },
+      { at: { x: 0.5, y: 0.5 }, camera: { zoom: 4 } },
+      { at: { x: 0.9, y: 0.4 }, camera: { zoom: 2 } },
+      { at: { x: 0.6, y: 0.1 }, from: 1, camera: { zoom: 16 } },
+    ]);
+    const { departMs } = arrivalOf(forked, 1);
+    const { arriveMs } = arrivalOf(forked, 2);
+    let before = 4;
+    for (let ms = departMs; ms <= arriveMs; ms += 20) {
+      const { zoom } = viewAt(forked, ms);
+      expect(zoom).toBeLessThanOrEqual(before);
+      before = zoom;
+    }
+    expect(viewAt(forked, 60_000).zoom).toBe(2);
+  });
+
+  test('the lead stays in view while the zoom changes under it', () => {
+    const { endMs } = timelineOf(ZOOMED);
+    for (let ms = 0; ms < endMs + 2000; ms += 10) {
+      const { centre, zoom } = viewAt(ZOOMED, ms);
+      const lead = placeAt(ZOOMED, ms);
+      // At 1 the whole picture shows, the lead in it wherever it is.
+      if (zoom > 1) expect(Math.max(Math.abs(centre.x - lead.x), Math.abs(centre.y - lead.y))).toBeLessThan(0.5 / zoom);
+    }
   });
 });
 
@@ -228,6 +323,15 @@ describe('DEF-07, TST-09.1, UI-06.11, UI-06.13, inverted: one instant, one view'
   const { endMs } = timelineOf(TURNS);
   const instants = [0, 700, endMs / 2, endMs - 40, endMs + 300];
 
+  test('with zooms at the stops too: any order, or edited between, draws each moment alike', () => {
+    const times = Array.from({ length: 40 }, (_, i) => i * 250);
+    const forwards = times.map((ms) => viewAt(ZOOMED, ms));
+    expect([...times].reverse().map((ms) => viewAt(ZOOMED, ms)).reverse()).toEqual(forwards);
+    // The camera's own zoom is edited and put back, on the same route: what is kept for one is not used for the other.
+    const plain = routeOf([{ at: { x: 0.2, y: 0.5 } }, { at: { x: 0.8, y: 0.5 }, camera: { zoom: 8 } }]);
+    expect([3, 5, 3].map((zoom) => viewAt(plain, 0, zoom).zoom)).toEqual([3, 5, 3]);
+  });
+
   test('whatever was drawn before it: after a far seek, a near one, a seek to 1×, or nothing', () => {
     const alone = instants.map((ms) => viewAt(TURNS, ms));
     const priors = [
@@ -320,6 +424,17 @@ describe('when it has settled', () => {
     expect(arrivalOf(joined, 1).arriveMs).toBeGreaterThan((timelineOf(joined).lines[0]?.arriveMs ?? 0) + WINDOW_MS);
     expect(endOf(joined)).toEqual({ endsAtMs: endMs });
     expect(viewAt(joined, endMs).centre).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  test('a last zoom it cannot reach in time is waited for, so Hold at end shows it', () => {
+    const late = routeOf([{ at: { x: 0.4, y: 0.5 } }, { at: { x: 0.5, y: 0.5 }, camera: { zoom: 16 } }]);
+    const { arriveMs } = arrivalOf(late, 1); // half a second, for four doublings
+    const settled = endOf(late, following(late, 1));
+    if (settled === null || !('endsAtMs' in settled)) throw new Error('a time it settles');
+    const { endsAtMs } = settled;
+    expect(endsAtMs).toBeGreaterThan(arriveMs + 1000);
+    expect(viewAt(late, endsAtMs - 20, 1).zoom).toBeLessThan(16);
+    expect(viewAt(late, endsAtMs + 1e-6, 1)).toEqual({ centre: { x: 0.5, y: 0.5 }, zoom: 16 });
   });
 
   test('no time of its own when the view never moves: 1×, nothing to follow, or a lead with nowhere to go', () => {

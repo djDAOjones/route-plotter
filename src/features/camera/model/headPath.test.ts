@@ -30,12 +30,18 @@ const ROUTES: Record<string, Route> = {
     [[0, 1], [1, 2], [2, 3]],
     350,
   ),
-  'a fork whose first way ends early': routeOf([[0.5, 0.9], [0.5, 0.6], [0.4, 0.5], [0.9, 0.1]], [[0, 1], [1, 2], [1, 3]]),
+  'a fork whose first way ends early': routeOf(
+    [[0.5, 0.9], [0.5, 0.6], [0.4, 0.5], [0.9, 0.1]],
+    [[0, 1], [1, 2], [1, 3]],
+  ),
   'a fork that rejoins and goes on': routeOf(
     [[0.1, 0.5], [0.3, 0.5], [0.4, 0.5, 250], [0.7, 0.5], [0.3, 0.1]],
     [[0, 1], [1, 2], [2, 3], [1, 4], [4, 2]],
   ),
-  'two points in one place, a line that takes no time': routeOf([[0.2, 0.2], [0.4, 0.2], [0.4, 0.2, 300], [0.4, 0.5]], [[0, 1], [1, 2], [2, 3]]),
+  'two points in one place, a line that takes no time': routeOf(
+    [[0.2, 0.2], [0.4, 0.2], [0.4, 0.2, 300], [0.4, 0.5]],
+    [[0, 1], [1, 2], [2, 3]],
+  ),
   'a loop, whose closing line is not walked': routeOf([[0.2, 0.2], [0.5, 0.2], [0.5, 0.5]], [[0, 1], [1, 2], [2, 0]]),
   'one point, with nowhere to go': routeOf([[0.3, 0.3]], []),
 };
