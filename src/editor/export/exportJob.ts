@@ -44,7 +44,7 @@
 //    an MP4 at the size and rate asked, the refusal carries what the browser would take instead (`offers`), each
 //    confirmed by a probe of its own: the largest smaller MP4 of the same shape (`smallerSizes`), then a WebM at the
 //    full size. A browser that takes neither, or that cannot encode at all, offers nothing. With only the WebM to offer
-//    the refusal says so (v3's second dialog, UIController.js:743) and advises no smaller size; with nothing to offer
+//    the refusal says so (v3's second dialog, UIController.js:743) and advises no smaller size; with no WebM to offer
 //    it does not advise the other format. Cancel ends these probes as it does the first. An export of an offer
 //    (`request.offer`) is made at the offer's size, and the project's own size is never changed; if that size has been
 //    changed since, the offer is of a video the scene no longer has, so it is refused in words.
@@ -63,13 +63,15 @@ import type { Store } from '../store/store';
 
 /**
  * The sizes, in pixels a frame, a smaller MP4 is tried at, largest first (point 9): v3's 9,000,000, just under H.264
- * level 5.1's most; then 4K, 1440p and Full HD, which a browser may take at a frame rate or a width it refuses above.
+ * level 5.1's most; then 4K, 1440p, Full HD and 720p, which a browser may take at a frame rate or a width it refuses
+ * above.
  */
-const SMALLER_MP4 = [9_000_000, 3840 * 2160, 2560 * 1440, 1920 * 1080] as const;
+const SMALLER_MP4 = [9_000_000, 3840 * 2160, 2560 * 1440, 1920 * 1080, 1280 * 720] as const;
 
 /** `size` made smaller to each of SMALLER_MP4 it is over, its shape kept to a pixel or two and its sides even. */
 export function smallerSizes({ width, height }: Size): Size[] {
-  const even = (side: number) => Math.max(2, 2 * Math.floor(side / 2));
+  // A hair over, so a side that is whole but for a float's near miss is not rounded down a step (as videoSizeFor).
+  const even = (side: number) => Math.max(2, 2 * Math.floor(side / 2 + 1e-6));
   return SMALLER_MP4.filter((pixels) => pixels < width * height).map((pixels) => {
     const scale = Math.sqrt(pixels / (width * height));
     return { width: even(width * scale), height: even(height * scale) };
@@ -87,6 +89,8 @@ export const EXPORT_WORDS = {
     'which the encoder needs.',
   /** An MP4 refused with only a WebM to offer: no smaller size is advised, as no smaller MP4 was found. */
   onlyWebm: 'This browser cannot make an MP4 of this video. Choose WebM instead.',
+  /** An MP4 refused with only a smaller MP4 to offer: the other format is not advised, as it was refused too. */
+  onlySmaller: 'This browser cannot make this video as an MP4 or a WebM at this size. Choose a smaller size.',
   /** An MP4 refused with nothing to offer: the other format is not advised, as it was asked for and refused too. */
   neither: 'This browser cannot make this video as an MP4 or a WebM. Choose a smaller size.',
   sizeChanged:
@@ -280,9 +284,11 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
         await offered('webm', evened(shape)); // the scene's own size, though what was refused was a smaller offer
       }
       if (signal?.aborted) return { kind: 'cancelled' };
-      const reason = format !== 'mp4' || probe.reason === VIDEO_WORDS.noWebCodecs || offers[0]?.format === 'mp4'
+      const can = (what: VideoFormat) => offers.some((offer) => offer.format === what);
+      const asProbed = format !== 'mp4' || probe.reason === VIDEO_WORDS.noWebCodecs || (can('mp4') && can('webm'));
+      const reason = asProbed
         ? probe.reason
-        : offers.length > 0 ? EXPORT_WORDS.onlyWebm : EXPORT_WORDS.neither;
+        : can('mp4') ? EXPORT_WORDS.onlySmaller : can('webm') ? EXPORT_WORDS.onlyWebm : EXPORT_WORDS.neither;
       return { kind: 'failed', error: new ExportRefusal(reason, { offers }) };
     }
     if (rounded !== null) onRounded?.(rounded);

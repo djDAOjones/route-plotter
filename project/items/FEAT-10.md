@@ -21,17 +21,18 @@ and pulse.
 - [ ] The recorded frames sample inside each effect's window, so none is missed
   (wish CORE-04.16, INTAKE.21).
 - [ ] No effect flashes more than three times in any second at any setting
-  (WCAG 2.3.2). A viewer who asks for less motion sees each effect settled,
-  never moving, in the preview and the exported page, as v3 did
-  (BeaconRenderer.js:965); a video never changes with its author's computer.
-  FEAT-08 hands the wish in.
+  (WCAG 2.3.2): open, held at normal speed only (FEAT-10.4). A viewer who asks
+  for less motion sees each effect settled, never moving, in the preview and the
+  exported page, as v3 did (BeaconRenderer.js:965); a video never changes with
+  its author's computer. FEAT-08 hands the wish in.
 - [ ] The preview, a video and an exported page show the same effect at the
   same moment.
 - [ ] It changes only these paths: src/features/arrival-effects/**; one line
   each in `src/features/catalogue.ts` and `src/features/catalogue.editor.ts`,
   the lists of what the app holds; and
-  src/features/markers/{model/markers,draw/markers}.ts for one thing, reading
-  the size FEAT-08's contact point gives, since only the markers draw a marker.
+  src/features/markers/{model/markers,draw/markers}.ts and their tests, for one
+  thing, reading the size FEAT-08's contact point gives, since only the markers
+  draw a marker.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever
   screen or control it adds is covered by its own entries in `tests/a11y/` and
   `project/a11y/coverage.json`, shared files where it may add beyond its own
@@ -42,18 +43,23 @@ and pulse.
 
 ## Stages
 
-- [ ] Stage 1: ripple and glow: timing, end, drawing
+- [x] Stage 1: ripple and glow: timing, end, drawing
 - [ ] Stage 2: pop, grow and pulse through the marker's size
 - [ ] Stage 3, on FEAT-08's stage 3: the stop's section, the route's values,
-  the journeys
+  the journeys; only once the flash bound holds at every playback speed
 
 Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: stage 1, on top of FEAT-08's stage 1.
+Next step: stage 2, built on the branch feat-10/stage-2 and held: it takes
+main's tree as stage 1 landed it, plus its own changes. No screen adds an effect
+before stage 3, which waits for FEAT-08's stage 3 and for unfinished work: the
+flash bound fails when played faster. Four flashes in a real second: a 500%
+ripple at 2× on an exported page, the default 1000% at 4× in the preview (wish
+FEAT-10.4, FEAT-10.A11).
 
 Open question: None.
 
@@ -72,3 +78,23 @@ Open question: None.
   (v3/src/services/RenderingService.js:2162-2205), so they port as functions of
   the moment; the scale of a marker under pop, grow and pulse is read by the
   marker's own drawing there (`getBeaconScaleOverride`).
+- 2026-12-25 — The owner's answer in force on the ripple's wait, by card on 24
+  Dec: "Yes, with a switch (Recommended)". For the night of 24 to 25 Dec, as
+  the orchestrator relayed what he typed: "continue development through to
+  08:00, I am going to bed so cannot answer any questions".
+- 2026-12-25 — The list of files widened on the owner's word, by card: "Yes, add
+  them (Recommended)", the tests of the two markers files.
+- 2026-12-25 — `src/core/timing/sceneLength.ts` and its test join the paths, for
+  stage 1 alone, by the orchestrator, owner review pending (FEAT-10.A10): an
+  effect that ran past 24 hours was cut short there.
+- 2026-12-25 — Stage 1 closed: the ripple, with its wait, and the glow, recorded
+  in four scenes. The owner's answers on it, by card, word for word: to
+  FEAT-10.A3, "On (Recommended)"; to R13, a ripple where the lead starts, "No,
+  not the first (Recommended)", and the switch's wording must say so, in stage
+  3; to R14, a glow's end, "Yes, fade right out (Recommended)"; to FEAT-10.A9,
+  what holds the lead, "No, only ripples (Recommended)"; to FEAT-10.A8, how a
+  pulse ends, "Smoothly, as built (Recommended)". The last two bind stage 2.
+- 2026-12-25 — The landing's Codex round 1 sent stage 1 back: the record said
+  that the flash bound was checked, and the test checks it at normal speed only.
+  The timing is unchanged in this stage, the claims are corrected, and the rest
+  is FEAT-10.A11, by the orchestrator, owner review pending.

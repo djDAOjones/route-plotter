@@ -89,11 +89,11 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: stage 2, in and out, once stage 1 has landed: Save, Open, autosave
-and the exported page take the catalogue's declarations, the save format's
-version goes up once, and the check gains the 20,000 crowd dots in all (wish
-FEAT-08.4). A feature's builder starts from stage 1: its line in the catalogue,
-then its scenes and their recordings, in one commit.
+Next step: stage 1 is closed and lands in its turn. Then stage 2, in and out:
+Save, Open, autosave and the exported page take the catalogue's declarations,
+the save format's version goes up once, and the check gains the 20,000 crowd
+dots in all (wish FEAT-08.4). A feature's builder starts from stage 1: its line
+in the catalogue, then its scenes and their recordings, in one commit.
 
 Open question: None.
 
@@ -131,7 +131,7 @@ Open question: None.
   were set for the core alone. For stage 3: FEAT-08.2, and a part of the stop
   panel for each line out (a crowd's weight) and one shown only on the route
   a scene feature follows (a camera's zoom).
-- 2026-12-25 — Stage 1 closed (the decision of that day). The owner, by card,
+- 2026-12-25 — Stage 1 built (the decision of that day). The owner, by card,
   word for word: to FEAT-08.A1, "Beneath everything (Recommended)"; to A2,
   "Stop at the frame edge (Recommended)"; to A3, "Accept (Recommended)"; to A4
   to A7, "Accept all four (Recommended)"; to the ripple's wait, "Yes, with a
