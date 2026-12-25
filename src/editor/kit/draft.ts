@@ -23,7 +23,9 @@
 //    let go, it left the old label in the file and "Project saved" said. One first refused by this very save counts as
 //    refused from when it was typed. After the slot, `enterDraft` asks each to enter its text again (it may be
 //    corrected, or what refused it may have passed); while any still refuses, focus goes to the one refused first, or
-//    stays in one that has it, and the answer is false.
+//    stays in one that has it, and the answer is false. They are asked in the order each was last typed in
+//    (`countTyping`), not the order each was first held: two renames may be open on one stop, the list's and the
+//    outline's, and the text typed last is the one to stand. Which was refused first is told apart from that.
 // 5. Where focus goes is decided here alone, once every held field has been asked. A field that closes as it is
 //    entered (a rename) moves no focus itself: it gives back the move its closing asks for, made only when none
 //    refuses. Made by the field, it came a frame later and took focus out of the field that had stopped the save.
@@ -41,6 +43,18 @@ interface RefusedField {
   readonly enter: () => boolean | (() => void);
   /** The field on the page, which takes the focus; null when it is not drawn. */
   readonly input: () => { focus(): void; matches(selector: string): boolean } | null;
+  /** When its text was last typed, by `countTyping`; asked before those that say, in the order held, without it: a
+   *  number field, whose value no other field on the page holds. */
+  readonly typed?: () => number;
+}
+
+/** How many typings have been counted. */
+let typings = 0;
+
+/** Counts one change of a held field's text, and gives back its number, higher than any before it (point 4). */
+export function countTyping(): number {
+  typings += 1;
+  return typings;
 }
 
 /** Every field held now (point 4), the one refused first at the head. */
@@ -85,18 +99,20 @@ function took<Answer>(enter: () => Answer): Answer | true {
  */
 export function enterDraft(): boolean {
   if (holder !== null && !took(holder)) return false;
-  const refusing: RefusedField[] = [];
+  const held = [...refusedFields];
+  const typed = (field: RefusedField) => field.typed?.() ?? 0;
+  const refusing = new Set<RefusedField>();
   const moves: (() => void)[] = [];
-  for (const field of [...refusedFields]) {
+  for (const field of [...held].sort((one, other) => typed(one) - typed(other))) {
     const answer = took(field.enter);
-    if (answer === false) refusing.push(field);
+    if (answer === false) refusing.add(field);
     else if (answer !== true) moves.push(answer);
   }
-  const [first] = refusing;
+  const first = held.find((field) => refusing.has(field));
   if (first === undefined) {
     for (const move of moves) took(move);
     return true;
   }
-  if (!refusing.some((field) => field.input()?.matches(':focus'))) first.input()?.focus();
+  if (![...refusing].some((field) => field.input()?.matches(':focus'))) first.input()?.focus();
   return false;
 }

@@ -446,7 +446,7 @@ export function renameStands(
 /** The open rename: its stop, the text typed, the error shown under the field (null while none is), and whether it has
  *  been refused since it opened. `refused` stays true while the text is corrected, so a save can enter the correction
  *  (CORE-07.A16): the error clears as the text is typed right, before anything is entered. `typed` is whether its text
- *  has been changed since it opened, for `renameHolds`. */
+ *  has been changed from its stop's label, for `renameHolds`: typed back to the label, it is as if never typed in. */
 export interface OpenRename {
   readonly on: RenameOn;
   readonly draft: string;
@@ -464,7 +464,8 @@ export function openRename(on: RenameOn, label: string): OpenRename {
 
 /** Whether a save, or an export, must enter `rename` before it reads the project (kit/draft.ts, point 4): it was
  *  refused, or its text was typed and is not `label`, its stop's label now (CORE-07.A38). One opened and never typed
- *  in is not held, though an Undo may change the label under it: entered, it would put the old label back. */
+ *  in, or typed back, is not held, though an Undo, or the stop's other rename entered, may change the label under it:
+ *  entered, it would put the old label back. */
 export function renameHolds(rename: OpenRename, label: string | undefined): boolean {
   return rename.refused || (rename.typed && label !== undefined && rename.draft !== flatBreaks(label));
 }
@@ -482,7 +483,7 @@ export function retypeRename(project: Project, rename: OpenRename, draft: string
     rename.problem === null || point === undefined
       ? null
       : renameCheck(project, rename.on.route, point, draft, LIMITS.textLength).problem;
-  return { ...rename, draft, problem, typed: true };
+  return { ...rename, draft, problem, typed: point !== undefined && draft !== flatBreaks(point.label) };
 }
 
 /** Enters `rename`'s text as its stop's label, in one undo step, as Enter does and as a save does for one it holds

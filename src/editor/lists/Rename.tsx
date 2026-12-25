@@ -8,8 +8,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { travelOrder } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import type { Announce, Withdraw } from '../kit/announce';
-import { holdRefused } from '../kit/draft';
+import { countTyping, holdRefused } from '../kit/draft';
 import type { Store } from '../store/store';
+import { focusLater } from './lateFocus';
 import {
   enterRename,
   flatBreaks,
@@ -115,6 +116,9 @@ export function useRename(options: RenameOptions): Renaming {
   // to the stop's row, as at Enter, unless another field still refuses its text and takes it (point 5, so the move is
   // given back, not made here); focus elsewhere ("Save project") stays. The ref lets one hold always enter the latest
   // text; a first refusal takes the hold anew, so that a field refused before it still comes before it.
+  // `typedAt` is when its text was last typed, so that of two renames open on one stop the one typed last is the one
+  // saved.
+  const typedAt = useRef(0);
   const enterHeld = useRef<() => boolean | (() => void)>(() => true);
   useLayoutEffect(() => {
     enterHeld.current = () => {
@@ -131,7 +135,14 @@ export function useRename(options: RenameOptions): Renaming {
   const labelNow = route?.points.find((each) => each.id === rename?.on.point)?.label;
   const renameHeld = rename !== null && stands && renameHolds(rename, labelNow);
   useLayoutEffect(
-    () => (renameHeld ? holdRefused({ enter: () => enterHeld.current(), input: () => field.current }) : undefined),
+    () =>
+      renameHeld
+        ? holdRefused({
+            enter: () => enterHeld.current(),
+            input: () => field.current,
+            typed: () => typedAt.current,
+          })
+        : undefined,
     [renameHeld, refused],
   );
   // The open rename's stop, by the row it stands on in its route's travel order, as the lists and the outline name it.
@@ -182,6 +193,7 @@ export function useRename(options: RenameOptions): Renaming {
         invalidText={rename.problem ?? undefined}
         onChange={(event) => {
           const draft = event.target.value;
+          typedAt.current = countTyping();
           setRename((now) => (now === null ? now : retypeRename(store.getState().project, now, draft)));
         }}
         onKeyDown={(event) => {
@@ -207,7 +219,8 @@ export function useRename(options: RenameOptions): Renaming {
         Cancel rename
       </Button>
       {/* Round 3 of the count begun again, finding 2: a line break without Shift+Enter, which an on-screen keyboard's
-          Return cannot give. It puts one at the field's caret, and focus goes back to the field just after it. */}
+          Return cannot give. It puts one at the field's caret, and focus goes back to the field just after it,
+          unless it has moved meanwhile (lateFocus.ts). */}
       <Button
         id={`${prefix}-line`}
         kind="ghost"
@@ -217,8 +230,9 @@ export function useRename(options: RenameOptions): Renaming {
           const from = at?.selectionStart ?? rename.draft.length;
           const to = at?.selectionEnd ?? from;
           const draft = `${rename.draft.slice(0, from)}\n${rename.draft.slice(to)}`;
+          typedAt.current = countTyping();
           setRename(retypeRename(store.getState().project, rename, draft));
-          requestAnimationFrame(() => {
+          focusLater(document, () => {
             field.current?.focus();
             field.current?.setSelectionRange(from + 1, from + 1);
           });

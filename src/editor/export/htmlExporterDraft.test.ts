@@ -9,7 +9,7 @@ import { newScene } from '../../core/model/scene';
 import { checkPage } from '../../exported/frame';
 import { addPoint } from '../canvas/commands';
 import { createNumberField } from '../kit/controls';
-import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
+import { countTyping, enterDraft, holdDraft, holdRefused } from '../kit/draft';
 import { renameStop } from '../lists/commands';
 import { enterRename, openRename, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
@@ -58,10 +58,11 @@ function page() {
     void exporter.start(); // the player has come, so all of a press happens at once
   };
   /** Holds a field on the page as its view does while it shows its refusal. */
-  const hold = (name: string, enter: () => boolean) => {
+  const hold = (name: string, enter: () => boolean, typed?: () => number) => {
     held.push(holdRefused({
       enter,
       input: () => ({ focus: () => { focused.now = name; }, matches: () => focused.now === name }),
+      ...(typed === undefined ? {} : { typed }),
     }));
   };
   const field = createNumberField(fittedOf(store).export.width, undefined, () => undefined);
@@ -111,6 +112,25 @@ describe('Export HTML beside a text the page refused', () => {
     field.type('640');
     press();
     expect(made).toEqual([{ width: 640, label: 'Gate' }]);
+  });
+
+  it('two renames open on one stop, the first typed in again: the page has the text typed last', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      let at = 0;
+      hold(name, () => enterRename(store, rename).ok, () => at);
+      return (draft: string) => {
+        at = countTyping();
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline('Quay');
+    list('Pier');
+    outline('Quayside');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Quayside' }]);
   });
 
   it('a refused rename stops it; corrected and not entered, the page has the new label', () => {

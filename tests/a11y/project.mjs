@@ -8462,7 +8462,9 @@ const PROJECT = {
       // typed and Cmd or Ctrl+S pressed in it: the file holds "Quay", "Stop renamed" then "Project saved" are said, the
       // rename closes and focus is on the stop's row, as at Enter (2.4.3). Then "Pier" the same way in the points list,
       // and "Mole" there by "Save project", focus kept on the button. Red with the rename held only once refused
-      // (`renameHolds`, listLogic.ts).
+      // (`renameHolds`, listLogic.ts). Last (round 2), both renames opened on Stop 1, "Dock" typed in the outline's,
+      // "Pool" in the list's, then "Lock" in the outline's again: the chord's file holds "Lock", the text typed last,
+      // and both close. Red with the drafts entered in the order each was first held (`enterDraft`, kit/draft.ts).
       name: 'save-with-typed-rename',
       method: 'j-order',
       rows: ['2.4.3'],
@@ -8497,11 +8499,29 @@ const PROJECT = {
         await press('ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown');
         await saves('Quay', OUTLINE_RENAME, inOutline, chord, onRow(inOutline), "the stop's row in the outline");
         await saves('Pier', RENAME, inList, chord, onRow(inList), "the stop's row in the points list");
-        await saves('Mole', RENAME, inList, () => page.locator(SAVE).click(), () => focusOn(page, SAVE), '"Save project"');
+        const button = () => page.locator(SAVE).click();
+        await saves('Mole', RENAME, inList, button, () => focusOn(page, SAVE), '"Save project"');
+        for (const [row, field] of [[inOutline, OUTLINE_RENAME], [inList, RENAME]]) {
+          await row.focus();
+          await press('F2');
+          await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+        }
+        await page.locator(OUTLINE_RENAME).fill('Dock');
+        await page.locator(RENAME).fill('Pool');
+        await page.locator(OUTLINE_RENAME).fill('Lock');
+        const { buffer } = await saveDownload(page, chord);
+        const last = buffer ? await savedProjectJson(buffer) : null;
+        if (!last?.includes('"label":"Lock"'))
+          wrong.push(`"Lock" typed last, of two renames: the save ${last ? 'did not hold it' : 'made no file'}`);
+        await twoFrames(page);
+        for (const field of [OUTLINE_RENAME, RENAME])
+          if (await page.locator(field).count()) wrong.push(`the save of two renames of one stop left ${field} open`);
+        if (!(await onRow(inOutline)()))
+          wrong.push("the save of two renames left focus off the stop's row in the outline");
         record('2.4.3', !wrong.length, wrong.join('; ')
-          || 'a label typed in a stop\'s rename and not entered, in the outline and in the points list: Cmd/Ctrl+S saved '
-          + 'it, closed the rename and left focus on the stop\'s row, and "Save project" kept focus on the button; each '
-          + 'said "Stop renamed" then "Project saved"');
+          || 'a label typed in a stop\'s rename and not entered, in the outline and in the points list: Cmd/Ctrl+S '
+          + 'saved it, closed the rename and left focus on the stop\'s row, and "Save project" kept focus on the '
+          + 'button; each said "Stop renamed" then "Project saved"; typed in both, the text typed last was saved');
       },
     },
     {
@@ -13338,7 +13358,8 @@ const PROJECT = {
       // on-screen keyboard's Return cannot give one. In pen-drawn, Stop 1's row focused: F2 opens its rename field and
       // "North" is typed; "New line" (at least 44 px each way) is pressed and held, which adds nothing, then let go,
       // which puts a line break at the caret and gives focus back to the field just after it; "Gate" typed and Enter
-      // save "North\nGate". A planted fault (no New line button) turns it red.
+      // save "North\nGate". A planted fault (no New line button) turns it red. CORE-07 stage 6, round 2 of the landing:
+      // focus put on "Save project" between the press and the next frame stays there. Red with that focus unguarded.
       name: 'stop-rename-new-line',
       method: 'j-pointer',
       rows: ['2.5.2'],
@@ -13392,6 +13413,14 @@ const PROJECT = {
           const cured = { value: await field.inputValue(), invalid: await field.getAttribute('aria-invalid') };
           if (refused !== 'true') wrong.push(`100,001 characters and Enter left aria-invalid ${JSON.stringify(refused)}`);
           else if (cured.value !== '\n' || cured.invalid === 'true') wrong.push(`the refused draft, all chosen and replaced by New line, read ${JSON.stringify(cured)}: the field still showed the old problem for a draft within the limit`);
+          // In one turn of the page, so before the frame in which New line gives focus back to its field.
+          await page.evaluate(([press, move]) => {
+            document.querySelector(press).click();
+            document.querySelector(move).focus();
+          }, ['#stop-rename-line', SAVE]);
+          await twoFrames(page);
+          if (!(await focusOn(page, SAVE)))
+            wrong.push('focus moved to "Save project" just after "New line" was pulled back');
           await field.focus();
           await page.keyboard.press('Escape');
         }

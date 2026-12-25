@@ -10,7 +10,7 @@ import { addPoint } from '../canvas/commands';
 import type { ExportAnswer } from '../export/exportJob';
 import { createExporter, EXPORTER_WORDS } from '../export/exporterLogic';
 import { createNumberField } from '../kit/controls';
-import { enterDraft, holdRefused } from '../kit/draft';
+import { countTyping, enterDraft, holdRefused } from '../kit/draft';
 import { renameStop } from '../lists/commands';
 import { enterRename, openRename, renameHolds, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
@@ -42,10 +42,11 @@ function page({ canPlay = true } = {}) {
   const said: string[] = [];
   const focused = { now: 'export-video' };
   /** Holds a field on the page as its view does while it shows its refusal. */
-  const hold = (name: string, enter: () => boolean) => {
+  const hold = (name: string, enter: () => boolean, typed?: () => number) => {
     const letGo = holdRefused({
       enter,
       input: () => ({ focus: () => { focused.now = name; }, matches: () => focused.now === name }),
+      ...(typed === undefined ? {} : { typed }),
     });
     held.push(letGo);
     return letGo;
@@ -152,6 +153,25 @@ describe('Export video beside a text the page refused (CORE-08.4)', () => {
     press();
     expect(made).toEqual([{ width: 1920, label: 'Market' }]);
     expect(said).toEqual([STARTED]);
+  });
+
+  it('two renames open on one stop, the first typed in again: the video has the text typed last', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      let at = 0;
+      hold(name, () => enterRename(store, rename).ok, () => at);
+      return (draft: string) => {
+        at = countTyping();
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline('Quay');
+    list('Pier');
+    outline('Quayside');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Quayside' }]);
   });
 
   it('two refused: focus goes to the first refused, or stays in the one that has it', () => {
