@@ -91,8 +91,10 @@ describe('a point with many lines', () => {
 
 describe('the join of two chosen points', () => {
   it('runs from the point chosen first to the second, and is named so', () => {
-    expect(joinOf(forked(), ['E', 'A'], 4)).toEqual({ from: 'E', to: 'A', words: 'Join Stop 5 to Stop 1', reason: null });
-    expect(joinOf(forked(), ['B', 'D'], 4)).toEqual({ from: 'B', to: 'D', words: 'Join Bend 2 to Stop 4', reason: null });
+    const ea = joinOf(forked(), ['E', 'A'], 4);
+    expect(ea).toEqual({ from: 'E', to: 'A', words: 'Join Stop 5 to Stop 1', reason: null });
+    const bd = joinOf(forked(), ['B', 'D'], 4);
+    expect(bd).toEqual({ from: 'B', to: 'D', words: 'Join Bend 2 to Stop 4', reason: null });
   });
 
   it('is off, with why, for two points joined already, either way round', () => {

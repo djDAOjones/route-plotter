@@ -111,10 +111,10 @@ export function useRename(options: RenameOptions): Renaming {
   };
   // CORE-07: a rename whose text is typed and not its stop's label, or once refused, corrected or not, is held
   // (kit/draft.ts, point 4; `renameHolds`) until it is entered or closed, so Save's chord and button and the exports
-  // enter it first, or stop with focus back in it. Entered so, the field closes: focus in it, or on its buttons, goes to
-  // the stop's row, as at Enter, unless another field still refuses its text and takes it (point 5, so the move is given
-  // back, not made here); focus elsewhere ("Save project") stays. The ref lets one hold always enter the latest text; a
-  // first refusal takes the hold anew, so that a field refused before it still comes before it.
+  // enter it first, or stop with focus back in it. Entered so, the field closes: focus in it, or on its buttons, goes
+  // to the stop's row, as at Enter, unless another field still refuses its text and takes it (point 5, so the move is
+  // given back, not made here); focus elsewhere ("Save project") stays. The ref lets one hold always enter the latest
+  // text; a first refusal takes the hold anew, so that a field refused before it still comes before it.
   const enterHeld = useRef<() => boolean | (() => void)>(() => true);
   useLayoutEffect(() => {
     enterHeld.current = () => {

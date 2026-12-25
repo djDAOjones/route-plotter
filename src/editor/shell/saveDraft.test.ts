@@ -501,7 +501,7 @@ describe('CORE-07: a rename typed, or once refused, is entered by the next save,
     expect(label()).toBe('Gate');
   });
 
-  it('typed past the limit and never entered, "Save project": refused, no file, focus in it, the stop said', async () => {
+  it('typed past the limit, never entered, "Save project": refused, no file, focus in it, the stop said', async () => {
     const { files, said, focused, button, label, type, open } = renaming();
     type(TOO_LONG);
     focused.now = 'save-project';

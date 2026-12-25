@@ -59,7 +59,8 @@ export function holdDraft(enter: () => boolean): () => void {
 
 /**
  * Holds `field` as one that refused its text, or a rename typed and not entered, so no save is made over it (point 4).
- * Gives back the call that lets it go, made as its refusal clears (a rename: as it is entered or closed) or it leaves the page.
+ * Gives back the call that lets it go, made as its refusal clears (a rename: as it is entered or closed) or it leaves
+ * the page.
  */
 export function holdRefused(field: RefusedField): () => void {
   refusedFields.add(field);

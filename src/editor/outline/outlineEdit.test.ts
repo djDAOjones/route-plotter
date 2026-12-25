@@ -148,7 +148,9 @@ describe('the outline’s editing, as it draws', () => {
   it('a project at its most lines: the join is off and described by why', () => {
     const html = draw({ route: 'R', points: ['D', 'A'] }, true, null, '', LIMITS.lines);
     expect(buttons(html).at(-1)).toBe('outline-join*: Join Stop 4 to Stop 1');
-    expect(html).toContain('<p id="outline-join-reason" class="rp-outline-help">A project holds at most 20,000 lines.</p>');
+    expect(html).toContain(
+      '<p id="outline-join-reason" class="rp-outline-help">A project holds at most 20,000 lines.</p>',
+    );
   });
 
   it('no route chosen: the two stop buttons are off, and their line says what to choose', () => {
