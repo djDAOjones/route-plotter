@@ -53,10 +53,15 @@ that still asks for its zoom, has a test now. In a scratch copy on FEAT-08's
 composer draft (e36cea6), not committed: a scene with zooms opens, 64 times is
 refused, no frame lost the lead or gave a report, and 10,000 stops, each with a
 zoom, draw in about 7 ms a frame in Node after the first. Not run: the gate, a
-browser, Codex; no scene is recorded, which waits for the composer.
+browser, Codex.
 
-Neither of these was put to the owner, who was asleep; each is what the port
-notes recommended.
+Four scenes are recorded, over stage 1's five, which did not change: gradual in
+and out; quick into a corner of the picture; a zoom too close to reach in time;
+and a fork to its own zoom. All 35 frames were read: the lead is on screen in
+each, and the view never shows past the frame.
+
+Neither assumption below was put to the owner, who was asleep; each is what the
+port notes recommended.
 
 Standards: house conventions (a focused test for each new part); JSDoc rules 1
 and 2; app opinion (no React in the model).
