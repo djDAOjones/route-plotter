@@ -92,8 +92,9 @@ Updated: 2026-12-25
 Next step: stage 1 is built and waits for its gate, its close and its landing.
 Then stage 2, in and out: Save, Open, autosave and the exported page take the
 catalogue's declarations, the save format's version goes up once, and the check
-gains the 20,000 crowd dots in all (wish FEAT-08.4). A feature's builder starts from stage 1: its line in the catalogue,
-then its scenes and their recordings, in one commit.
+gains the 20,000 crowd dots in all (wish FEAT-08.4). A feature's builder starts
+from stage 1: its line in the catalogue, then its scenes and their recordings,
+in one commit.
 
 Open question: None.
 

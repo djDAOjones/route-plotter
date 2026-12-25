@@ -118,7 +118,10 @@ now part of what is compared. And `pauses` was told a `this`, which its
 contract rules out. The scenes test now draws each scene twice more, in other
 orders and from copies, frozen and not, and refuses a frame that depends on the
 frames before it. The rest were a test that could not fail, line lengths, and
-this record.
+this record. Its second round, at 74ecab3, found one more long line, and that
+the recorder took a gradient's stop in a colour a canvas refuses, so a drawing
+that fails in a browser could be recorded as drawn: it now refuses any colour
+but a hex, `rgb()`, `hsl()` or one of CSS's first names.
 
 A fresh reader (Claude Opus) read the stage at a6ee3ca and broke the composer
 one line at a time. It found no wrong frame, and two faults, both mended in

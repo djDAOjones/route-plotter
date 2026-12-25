@@ -110,6 +110,24 @@ function round(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toFixed(3)) + 0) : String(value);
 }
 
+const PART = String.raw`[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[-+]?\d+)?(?:%|deg)?`;
+const NAMES =
+  'black|silver|gray|white|maroon|red|purple|fuchsia|green|lime|olive|yellow|navy|blue|teal|aqua|transparent';
+
+/**
+ * A colour as a gradient's stop is given one: a hex, `rgb()` or `hsl()` with every part a number, or one of CSS's
+ * first names. A browser takes more; here any other fails its test aloud, since a wrong one would be recorded as drawn.
+ */
+const COLOUR = new RegExp(
+  [
+    '^(?:#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})',
+    `(?:rgb|hsl)a?\\(\\s*${PART}(?:\\s*,\\s*${PART}){2,3}\\s*\\)`,
+    `(?:rgb|hsl)a?\\(\\s*${PART}(?:\\s+${PART}){2}(?:\\s*/\\s*${PART})?\\s*\\)`,
+    `${NAMES})$`,
+  ].join('|'),
+  'i',
+);
+
 /** A radial gradient that says what it is; as a browser's, it refuses a circle or a stop that cannot be drawn. */
 class RecordedGradient implements CanvasGradient {
   readonly #circles: readonly number[];
@@ -123,6 +141,9 @@ class RecordedGradient implements CanvasGradient {
 
   addColorStop(offset: number, colour: string): void {
     if (!(offset >= 0 && offset <= 1)) throw new RangeError('A gradient’s stop is from 0 to 1.');
+    if (!COLOUR.test(colour)) {
+      throw new DOMException(`A gradient’s stop is given no colour: "${colour}".`, 'SyntaxError');
+    }
     this.#stops.push({ offset, colour });
   }
 

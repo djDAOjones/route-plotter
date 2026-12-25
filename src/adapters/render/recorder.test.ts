@@ -44,6 +44,20 @@ describe('the draw recorder', () => {
     expect(() => recorder.createRadialGradient(0, 0, 1, 0, 0, 2).addColorStop(1.1, '#ffffff')).toThrow(RangeError);
   });
 
+  test('refuses a gradient’s stop whose colour a browser refuses, and takes the forms the frames use', () => {
+    const gradient = new Recorder().createRadialGradient(0, 0, 0, 0, 0, 2);
+    const refused = [
+      'not-a-colour', '', '#ff', '#fffff', '#gggggg', 'rgb(1, 2)', 'rgba(0, 0, 0, NaN)', 'rgba(1, 2, 3, undefined)',
+      'rgb(1, 2, 3', 'var(--ink)',
+    ];
+    for (const colour of refused) expect(() => gradient.addColorStop(0, colour), colour).toThrow('no colour');
+    const taken = [
+      '#fff', '#ffff', '#0072B2', '#0072b280', 'rgb(1, 2, 3)', 'rgba(255, 255, 255, 1e-7)', 'rgba(1.5, 2, 3, .5)',
+      'rgb(1 2 3 / 50%)', 'hsl(120, 50%, 50%)', 'white', 'White', 'transparent',
+    ];
+    for (const colour of taken) expect(() => gradient.addColorStop(0, colour), colour).not.toThrow();
+  });
+
   test('take starts a new frame', () => {
     const recorder = new Recorder();
     recorder.fillRect(0, 0, 2, 2);
