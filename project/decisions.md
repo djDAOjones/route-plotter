@@ -49,8 +49,11 @@ exported page's frame test waits for FEAT-08's stage 2.
   it: 9 ms with no reveal; 11 at the lead alone; 20 to 33 for a spotlight that
   stays; 95 to 100 for a view that stays at its default reach. The first frame
   after such a route changes takes about 0.65 s with a view that stays, as the
-  way the lead faced is worked out at every mark, and is then kept. A route of
-  ordinary length was not timed; its stamps are fewer in proportion.
+  way the lead faced is worked out at every mark, and is then kept.
+- A route of thirty points, about two and a half pictures long, timed on the
+  same frame with the Mac busier (medians of 60, the cases taken in turn): 27 ms
+  with no reveal; 34 at the lead alone; 34 to 37 for a spotlight that stays; 43
+  to 47 for a view that stays.
 
 **Assumption:** FEAT-03.A7 — the lead is not held while the shape grows in its
 first second, where v3's reveal forms held it — undo: a start time for the
