@@ -286,6 +286,11 @@ const swipeFromPointRow = async (page) => {
 };
 // The centre of a locator's box, where a press lands.
 const centreOf = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+// CORE-07 stage 6: brings a locator into the window by the least scroll, for a press by its place, since the mouse and
+// a finger reach only what the window shows. "Add route" is always drawn above the lists, so at 1280 by 800 the second
+// row of the points list (the first, with two routes) has its centre 11 px under the window's foot. Called before any
+// place is read: a place read earlier is stale once this scrolls.
+const intoWindow = (locator) => locator.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
 // Codex round 4, finding 5: the contrasts the round-3 moments measured through helpers.ts are measured here, in the
 // journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: its text
 // colour (its alpha times every ancestor's opacity) composited over the background it stands on, that background the
@@ -10255,6 +10260,7 @@ const PROJECT = {
         const [between, ownLine] = [[0.375, 0.35], [0.6, 0.5]];
         const one = 'Route 1 (2 points)', two = 'Route 2 (2 points)';
         await press(await centreOf(page.locator(ROUTE_OPTION).nth(1)));
+        await intoWindow(page.locator(POINT_OPTION).first());
         await press(await centreOf(page.locator(POINT_OPTION).first()));
         await lists('Route 2 and its stop pressed in the lists', [one, 'Route 2 (1 point) [selected]'], ['Stop 1 [selected]']);
         await atEnd();
@@ -12488,6 +12494,7 @@ const PROJECT = {
         if (!same(dragged, chosen(MOVED_ROWS, 0)) || !draggedSaid) wrong.push(`the drag of Route 2 onto Route 1 read ${JSON.stringify(dragged)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 0))} and "${MOVED_FIRST}"`);
         if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`one Undo after the drag read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 1))}`);
         // Codex round 5, finding 3: Route 2's row chosen and focused, and its stop's row chosen, with colours forced.
+        await intoWindow(page.locator(POINT_OPTION).first());
         await press(page.locator(POINT_OPTION).first());
         await rows.nth(1).focus();
         const chosenForced = await forcedInk(page, [["the chosen, focused route's name", rows.nth(1).locator('.rp-list-name'), null, 7], ["the chosen, focused route's point count", rows.nth(1).locator('.rp-list-count'), null, 7], ["the chosen stop's name", page.locator(`${POINT_OPTION}[aria-selected=true] .rp-list-name`), null, 7]]);
@@ -13268,6 +13275,8 @@ const PROJECT = {
         await open('pen-drawn');
         const start = ['Stop 1', 'Stop 2 [selected]'];
         if (!same(await pointRows(page), start)) wrong.push(`pen-drawn's points list read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(start)}`);
+        // The lower of the two rows, so that both, and the heading above them, stand in the window.
+        await intoWindow(rows.nth(1));
         const first = await centreOf(rows.nth(0)), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
         await pointer.down(first.x, first.y);
         await page.waitForTimeout(250);
@@ -16255,7 +16264,9 @@ const PROJECT = {
         if (!(await panel()).includes(SQUARE)) wrong.push('Stop 2\'s Marker did not read Square after "s" on it');
         const ways = [
           ['the command key with a press on Stop 1, then on Stop 2, on the canvas', async () => {
-            // Read where the preview stands now: Stop 2's Reset to route, there only while it is chosen, moves it.
+            // Read where the preview stands now: Stop 2's Reset to route, there only while it is chosen, moves it, and
+            // the press on Stop 1's row scrolls the page, so the preview is brought into the window first.
+            await page.locator(PREVIEW).scrollIntoViewIfNeeded();
             const box = await page.locator(PREVIEW).boundingBox();
             await page.keyboard.down(COMMAND);
             for (const [fx, fy] of TAPS) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);

@@ -102,6 +102,17 @@ draft; (7) two consumers, the list and the outline; (8) duplication is not
 safer: a copy that missed an Open would keep a draft from another project; (9)
 one argument and one number over an effect; (10) no flag; (11) named for the
 store's Opens. One "no" in eleven, under the plan's two.
+For `rowNameOf` (`outline/editNow.ts`): (1) one concept, a point named as its
+row names it, less a stop's label; its users want the same words for the same
+point; (2) one reason to change, how a row names a point; (3) contract: a route
+and a point's id in, its name out, and "Stop 0" for an id not on the route; (4)
+a caller need not know travel order or that names are kept; (5) it takes a route
+and an id, and no store, project or React; (6) tested without the page, by the
+words it gives in `outlineEdit.test.ts`, `stopNow.test.ts` and
+`lineNow.test.ts`; (7) three consumers in the outline: what is chosen, a stop's
+line and a point's lines; (8) duplication is not safer: the outline could name
+one point two ways, and each copy would search the route anew; (9) two arguments
+over a map kept for each route; (10) no flag; (11) named for the row's name.
 In full for stage 5's two, as Codex asked (CORE-07.43). Both
 `addPointAfter` and `placeSetting` hold one concept, where a point added goes
 and a point's place as a setting, with one reason to change; each hides its
@@ -120,6 +131,18 @@ kept until the last rename it is of has gone (`renameSaid.ts`; 4.1.3); the
 rename's ids are proved on the controls drawn (`rename.test.ts`) and in the
 browser, no longer by reading the source; a point's lines are named without a
 search of the route for each.
+GitHub's gate on 1c03421 turned five browser checks red. Their causes, measured
+at 1280 by 800, are two. "Add route", now always drawn, puts the lists 80 px
+lower, so the points list's second row (its first, with two routes) has its
+centre at 811 px, under the window's foot. `points-select-by-pointer`,
+`pen-on-the-chosen-route` and
+`route-order-by-pointer-1-of-2-moves-and-other-pointers` pressed there and hit
+nothing; `stop-panel-same-however-chosen`, its page scrolled further to reach a
+row, pressed the picture 49 px above the window. Each now brings its target into
+the window first; no assertion changed. The fifth, `outline-rename-refused`
+(2.4.12), was the page's fault: Carbon's warning icon lay over the refused
+label's words. It is no longer drawn in either rename (`listLook.css`), as in
+the number fields; the words under the field and its red edge stay.
 The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met
 by the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
 rest are v3's stylesheet and its crowd fields, not on v4's page.
@@ -127,10 +150,19 @@ Wishes this stage touches and leaves open: CORE-07.2 (a label typed and never
 refused is left out of Save: the outline's field is a second place for it),
 CORE-07.20, CORE-13.7 (a second "Reverse line" button), CORE-07.27 and
 CORE-10.14 (a label in a third place with no language of its own).
+Its three new wishes, said in full here so that each line keeps to 80
+characters. CORE-07.45: "Stop settings" moves focus to the stop panel, and
+Shift+Tab, past what stands between, is the only way back: a "Back to outline"
+button there. CORE-07.46: no line can be deleted on the page, by pointer or key
+(`deleteLine`, `src/editor/canvas/commands.ts`, has no user there): "Delete
+line" in the picture's line menu and in the outline. CORE-07.47: a point's
+marks, the lead's start and "stop or bend" are reached by key only from the
+preview's menu (Shift+F10), not from the outline.
 Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
 the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
 `src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
-`renameSaid.ts` and their tests, one new, `rename.test.ts`;
+`renameSaid.ts` and their tests, one new, `rename.test.ts`, and `listLook.css`
+and its test;
 `src/editor/panels/StopPanel.tsx` and its test
 (an id); comments in `src/editor/canvas/dom.ts`, `src/editor/kit/draft.ts` and
 `src/editor/shell/saveDraft.test.ts`; `tests/a11y/project.mjs` and
