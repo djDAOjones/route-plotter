@@ -76,7 +76,7 @@ opens, plays, exports and undoes.
 
 ## Stages
 
-- [ ] Stage 1: the shape: the declarations, the contract, the check, the fill
+- [x] Stage 1: the shape: the declarations, the contract, the check, the fill
   and the composer; every feature's builder starts from this commit
 - [ ] Stage 2: in and out: Save, Open, autosave, the exported page; the
   viewer's wish for less motion handed in by the preview and the exported page
@@ -89,12 +89,11 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: stage 1 is built and waits for its gate, its close and its landing.
-Then stage 2, in and out: Save, Open, autosave and the exported page take the
-catalogue's declarations, the save format's version goes up once, and the check
-gains the 20,000 crowd dots in all (wish FEAT-08.4). A feature's builder starts
-from stage 1: its line in the catalogue, then its scenes and their recordings,
-in one commit.
+Next step: stage 1 is closed and lands in its turn. Then stage 2, in and out:
+Save, Open, autosave and the exported page take the catalogue's declarations,
+the save format's version goes up once, and the check gains the 20,000 crowd
+dots in all (wish FEAT-08.4). A feature's builder starts from stage 1: its line
+in the catalogue, then its scenes and their recordings, in one commit.
 
 Open question: None.
 
