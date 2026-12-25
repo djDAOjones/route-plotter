@@ -1,12 +1,12 @@
 {
- "asOf": "2026-12-24T20:21:10Z",
- "commit": "c510cea",
+ "asOf": "2026-12-25T06:44:46Z",
+ "commit": "fffb3fa",
  "summary": {
   "v4Items": 59,
   "v4Done": 34,
-  "v4InProgress": 9,
+  "v4InProgress": 14,
   "v4SignOff": 3,
-  "v4ToDo": 13,
+  "v4ToDo": 8,
   "shipped": 106,
   "open": 29
  },
@@ -1561,7 +1561,7 @@
       }
      },
      "stages": {
-      "built": 3,
+      "built": 4,
       "total": 6,
       "list": [
        {
@@ -1578,10 +1578,10 @@
        },
        {
         "text": "Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture",
-        "built": false
+        "built": true
        },
        {
-        "text": "Stage 5: Save project, if the owner places it here",
+        "text": "Stage 5: struck by the owner on 24 December 2026; CORE-07 built Save project",
         "built": false
        },
        {
@@ -1768,12 +1768,12 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 4,
       "list": [
        {
         "text": "Stage 1: the report and the version, with nothing on the page",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: About and the privacy notice, in Help",
@@ -1843,16 +1843,16 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 2,
       "total": 5,
       "list": [
        {
         "text": "Stage 1: the engine's still parts: shares, routes through forks, release, the seed",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: the walk: each dot's place at a moment, journey ends, laps; a 5,000-dot crowd's first walk",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the module: end, centre, dots drawn, its catalogue line",
@@ -1872,7 +1872,7 @@
     {
      "id": "FEAT-09",
      "name": "Line glow",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-24",
      "criteria": {
@@ -1923,7 +1923,7 @@
     {
      "id": "FEAT-10",
      "name": "Arrival effects",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-24",
      "criteria": {
@@ -1986,7 +1986,7 @@
     {
      "id": "FEAT-03",
      "name": "Reveal background",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -2045,7 +2045,7 @@
     {
      "id": "FEAT-06",
      "name": "The camera",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -2104,7 +2104,7 @@
     {
      "id": "FEAT-02",
      "name": "Highlighted areas",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -2960,6 +2960,11 @@
   },
   {
    "date": "2026-12-24",
+   "open": 29,
+   "shipped": 106
+  },
+  {
+   "date": "2026-12-25",
    "open": 29,
    "shipped": 106
   }
