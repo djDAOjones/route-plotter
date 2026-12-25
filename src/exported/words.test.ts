@@ -126,6 +126,15 @@ describe('the summary', () => {
     expect(summary(sceneOf([off]), 60_000).at(-1)).toEqual({ list: ['Its own'] });
   });
 
+  test('lists no label while the scene’s Text labels is off, and still counts the stops (CORE-08 stage 4)', () => {
+    const scene = sceneOf([routeOf([{ label: 'Gate' }, { label: 'Mill', labelAppearance: 'on' }])]);
+    const { settings } = scene;
+    const off = { ...scene, settings: { ...settings, export: { ...settings.export, textLabels: false } } };
+    expect(summary(off, 60_000)).toEqual([
+      { text: 'Scene length: 1:00. 1 route, 2 stops, 0 bends. No stops show a label.' },
+    ]);
+  });
+
   test('counts a fading label once it starts to show, before the lead is there, and not one that never does', () => {
     const places = [{ label: 'Gate' }, { label: 'Mill', x: 0.9 }, { label: 'Weir', labelAppearance: 'on' as const }];
     const whole = sceneOf([routeOf(places)]);

@@ -96,6 +96,14 @@ const listen = (listeners: Listeners, listener: () => void): (() => void) => {
   };
 };
 
+/**
+ * What lies behind a frame where nothing is drawn: no picture, or Show image off (CORE-08 stage 4; the owner's "White,
+ * as with Show image off (Recommended)", 22 Dec 2026). It is the video's colour, not the theme's, so no token holds it.
+ * The video lays it in each frame, since a video holds no transparency (../export/exportJob.ts, point 5); the preview's
+ * canvas stays clear there and its box is drawn in it (Preview.tsx, point 5), so both show the same.
+ */
+export const BEHIND = '#ffffff';
+
 /** The seed every frame and the length use: a project holds none and today's catalogue draws nothing random. */
 export const SEED = 1;
 /** The size the inputs begin at, until the page tells them the canvas's. */

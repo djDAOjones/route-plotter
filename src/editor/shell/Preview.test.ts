@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { newScene } from '../../core/model/scene';
 import { createStore } from '../store/store';
 import { Preview, PREVIEW_LEAST_VH, PREVIEW_NAME, previewRoom, watchRoom, type RoomElement } from './Preview';
-import { SEED, START_SIZE } from './previewLogic';
+import { BEHIND, SEED, START_SIZE } from './previewLogic';
 
 const scene = newScene(() => 'id');
 const drawn = (image: { width: number; height: number } | null, video = scene.settings.export) =>
@@ -45,6 +45,13 @@ describe('the preview', () => {
     const upright = { ...scene.settings.export, width: 1080, height: 1920 };
     expect(drawn({ width: 200, height: 100 }, upright)).toContain(`aspect-ratio:1080 / 1920;width:min(100%, calc(${cap} * 1080 / 1920))`);
     expect(drawn(null, upright)).toContain('aspect-ratio:1080 / 1920;');
+  });
+
+  it('is white behind the canvas, as the video is, with a picture or none (CORE-08 stage 4)', () => {
+    expect(BEHIND).toBe('#ffffff');
+    for (const html of [drawn(null), drawn({ width: 200, height: 100 })]) {
+      expect(html).toMatch(/^<div class="preview"[^>]* style="[^"]*background:#ffffff"/);
+    }
   });
 
   it('measures the room as the window less the rest of its column, the same whatever the box\'s height, never below 0', () => {

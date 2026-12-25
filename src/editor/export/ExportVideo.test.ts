@@ -3,7 +3,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { ExportAnswer, ExportRequest } from './exportJob';
+import { ExportRefusal, type ExportAnswer, type ExportRequest, type Offer } from './exportJob';
 import { createExporter, EXPORTER_WORDS } from './exporterLogic';
 import { ExportVideo } from './ExportVideo';
 
@@ -66,6 +66,23 @@ describe('ExportVideo, as it draws', () => {
     expect(html).toContain(EXPORTER_WORDS.nothingToPlay);
     expect(html).toMatch(/<button[^>]*aria-label="Close"/);
     expect(html).not.toMatch(/role="progressbar"/);
+  });
+
+  it('refused with offers: a button for each under the notice, named by its format and size', async () => {
+    const { exporter, requests } = exporterOf();
+    const started = exporter.start();
+    const insteadOf = { width: 7680, height: 4320 };
+    const offers: readonly Offer[] = [
+      { format: 'mp4', size: { width: 4000, height: 2250 }, insteadOf }, { format: 'webm', size: insteadOf, insteadOf },
+    ];
+    requests[0]?.end({ kind: 'failed', error: new ExportRefusal('Too large.', { offers }) });
+    await started;
+    const html = draw(exporter);
+    expect(html).toMatch(/<button[^>]*id="export-offer-mp4"[^>]*>Export MP4 at 4000 by 2250<\/button>/);
+    expect(html).toMatch(/<button[^>]*id="export-offer-webm"[^>]*>Export WebM at 7680 by 4320<\/button>/);
+    expect(html.indexOf('export-offer-mp4')).toBeGreaterThan(html.indexOf('export-video__notice'));
+    expect(html.indexOf('export-offer-webm')).toBeGreaterThan(html.indexOf('export-offer-mp4'));
+    expect(html).not.toMatch(/role="(alert|status|log)"|aria-live/);
   });
 
   it('done: one line with the file’s name, not a live region; no refusal', async () => {

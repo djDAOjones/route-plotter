@@ -59,7 +59,14 @@ export const EDITOR_SECTIONS = {
       draw: (fitted, picture) => createElement(BackgroundSection, { settings: fitted.background, picture }),
     },
     { id: 'timing', title: 'Timing', slot: 'panels', draw: (fitted) => createElement(ClockSection, { settings: fitted.clock }) },
-    { id: 'video-export', title: 'Video export', slot: 'exportPanel', draw: (fitted) => createElement(ExportSection, { settings: fitted.export }) },
+    {
+      id: 'video-export',
+      title: 'Video export',
+      slot: 'exportPanel',
+      draw: (fitted, picture) => createElement(ExportSection, {
+        settings: fitted.export, size: fitted.videoSize, pictureSize: picture.size,
+      }),
+    },
   ],
   route: [
     { id: 'line', title: 'Line', draw: (fitted) => createElement(LineSection, { settings: fitted.line }) },

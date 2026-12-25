@@ -14,8 +14,8 @@ import { saveProject } from './save';
 /**
  * Each a past copy of the journeys' golden project file (src/editor/shell/goldens/two-stops.project.json), as Save
  * wrote it at the commit named: the same two stops saved by each preview whose declaration changed what is saved.
- * Version 1 is every file before the one raise (7cdb0f0, D292); the later six are version 2, each lacking the fields
- * CORE-13's later stages added without a raise.
+ * Version 1 is every file before the one raise (7cdb0f0, D292); the later ones are version 2, each lacking the fields
+ * later work added without a raise.
  */
 const OLDER: readonly { readonly file: string; readonly from: string }[] = [
   { file: 'v1-f4b7bad', from: 'f4b7bad, 22 Nov: CORE-05, the golden first written; save format 1' },
@@ -25,6 +25,7 @@ const OLDER: readonly { readonly file: string; readonly from: string }[] = [
   { file: 'v2-3a7486c', from: '3a7486c, 2 Dec: CORE-13 stage 3b, the head’s own picture' },
   { file: 'v2-1d19070', from: '1d19070, 2 Dec: CORE-13 stage 4, each stop’s marker its own look' },
   { file: 'v2-2a99e28', from: '2a99e28, 2 Dec: CORE-13 stage 5, each stop’s label its own look' },
+  { file: 'v2-87f78d7', from: '87f78d7: the last of format 2, before CORE-08 stage 4’s Text labels' },
 ];
 
 const OLDER_TEXT = import.meta.glob<string>('./older/*.project.json', {
@@ -87,7 +88,7 @@ describe('a file from an earlier preview', () => {
   it('each past copy of the golden lacks something this preview saves, and needs no more than its defaults', () => {
     const now = JSON.stringify(golden());
     for (const { file } of OLDER) expect(JSON.stringify(older(file)), file).not.toBe(now);
-    expect(OLDER.map(({ file }) => older(file).version)).toEqual([1, 2, 2, 2, 2, 2, 2]);
+    expect(OLDER.map(({ file }) => older(file).version)).toEqual([1, 2, 2, 2, 2, 2, 2, 2]);
   });
 
   it('opens, and equals the same project saved by this preview', async () => {
@@ -119,6 +120,7 @@ describe('a file from an earlier preview', () => {
       ['scene', 'routes', 0, 'points', 0, 'label'],
       ['scene', 'routes', 0, 'lines', 0, 'speedFactor'],
       ['scene', 'settings', 'clock'],
+      ['scene', 'settings', 'export', 'textLabels'],
     ];
     for (const path of lacking) expect(await opened(without(golden(), path)), path.join('.')).toEqual(expected);
   });
