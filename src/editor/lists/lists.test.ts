@@ -826,7 +826,7 @@ describe('the empty lists’ words (UI-06 J-06)', () => {
 });
 
 // CORE-07 stage 6: the rename is one piece of code with two users (Rename.tsx), each with its own ids, so a save that
-// enters one never takes focus that is in the other's field.
+// enters one never takes focus that is in the other's field. That these are the ids drawn is rename.test.ts's.
 describe('a rename’s own ids', () => {
   it('are its field’s, Cancel rename’s and New line’s, as the page’s journeys find the list’s', () => {
     for (const id of ['stop-rename', 'stop-rename-cancel', 'stop-rename-line']) {
@@ -842,7 +842,5 @@ describe('a rename’s own ids', () => {
     for (const id of [undefined, '', 'stop-rename-other', 'stop-renamed', 'save-project', 'points-list']) {
       expect(inRename('stop-rename', id), String(id)).toBe(false);
     }
-    const drawn = readText(new URL('Rename.tsx', import.meta.url));
-    for (const id of ['id={prefix}', 'id={`${prefix}-cancel`}', 'id={`${prefix}-line`}']) expect(drawn, id).toContain(id);
   });
 });

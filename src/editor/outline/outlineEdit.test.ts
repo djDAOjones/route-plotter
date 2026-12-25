@@ -37,7 +37,8 @@ function draw(selection: Selection, whole = true, renaming: ReturnType<typeof cr
 /** Each button drawn: its id, an asterisk where it is off, and its words. */
 const buttons = (html: string) =>
   [...html.matchAll(/<button([^>]*)>([^<]*)<\/button>/g)].map(
-    ([, tag = '', words = '']) => `${/id="([^"]*)"/.exec(tag)?.[1] ?? ''}${tag.includes('disabled') ? '*' : ''}: ${words}`,
+    ([, tag = '', words = '']) =>
+      `${/id="([^"]*)"/.exec(tag)?.[1] ?? ''}${tag.includes('disabled') ? '*' : ''}: ${words}`,
   );
 const A = { route: 'R', points: ['A'] };
 
@@ -78,7 +79,10 @@ describe('the outline’s editing, as it draws', () => {
 
   it('a bend chosen: Rename stop is off; both its lines are in the select, the first picked', () => {
     const html = draw({ route: 'R', points: ['B'] });
-    expect(buttons(html).slice(4, 6)).toEqual(['outline-rename-stop*: Rename stop', 'outline-stop-settings: Stop settings']);
+    expect(buttons(html).slice(4, 6)).toEqual([
+      'outline-rename-stop*: Rename stop',
+      'outline-stop-settings: Stop settings',
+    ]);
     expect([...html.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map(([, text]) => text)).toEqual([
       'From Stop 1',
       'To Stop 3',
@@ -106,12 +110,17 @@ describe('the outline’s editing, as it draws', () => {
     const html = draw({ route: 'R', points: ['A', 'B'] });
     expect(buttons(html).at(-1)).toBe('outline-join*: Join Stop 1 to Bend 2');
     expect(html).toMatch(/<button[^>]*aria-describedby="outline-join-reason"[^>]*id="outline-join"/);
-    expect(html).toContain('<p id="outline-join-reason" class="rp-outline-help">Stop 1 and Bend 2 are joined already.</p>');
+    expect(html).toContain(
+      '<p id="outline-join-reason" class="rp-outline-help">Stop 1 and Bend 2 are joined already.</p>',
+    );
   });
 
   it('no route chosen: the two stop buttons are off, and their line says what to choose', () => {
     const html = draw({ route: null, points: [] });
-    expect(buttons(html).slice(4)).toEqual(['outline-rename-stop*: Rename stop', 'outline-stop-settings*: Stop settings']);
+    expect(buttons(html).slice(4)).toEqual([
+      'outline-rename-stop*: Rename stop',
+      'outline-stop-settings*: Stop settings',
+    ]);
     expect(html).toContain('Choose a stop above to rename it or to change its settings.');
   });
 });

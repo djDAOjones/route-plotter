@@ -262,7 +262,7 @@ describe('the keys of stage 6', () => {
   const rows = rowsOf(SCENE_KEY, A);
   const press = (key: string, at: number, more = {}) => outlineKeyAct({ ...PLAIN, key, ...more }, rows, at);
 
-  it('F2 asks for a rename on a stop’s row and a bend’s, which says it has no label; not on a route’s or the scene’s', () => {
+  it('F2 asks for a rename on a stop’s row and a bend’s, which has no label; not on a route’s or the scene’s', () => {
     expect(rows.map((row) => row.kind)).toEqual(['scene', 'route', 'stop', 'bend', 'route']);
     expect(press('F2', 2)).toEqual({ act: 'rename' });
     expect(press('F2', 3)).toEqual({ act: 'rename' });

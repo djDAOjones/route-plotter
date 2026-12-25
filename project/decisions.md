@@ -50,9 +50,10 @@ the new row a frame late, wherever focus had gone by then, which made the
 journey `route-panel-route-change` fail by chance. The late move is now made
 only if focus has not moved since the press (`lateFocus.ts`; 2.4.3, 3.2.5).
 TO CONFIRM BEFORE THE CLOSE: the gate has not run on any of what follows here.
-Written to prove it on the page: five journeys, `outline-label-by-keys`,
+Written to prove it on the page: six journeys, `outline-label-by-keys`,
 `outline-settings-by-keys`, `outline-lines-by-keys` (2.1.1, 2.4.3),
-`outline-lines-heard` (4.1.3) and `outline-lines-by-pointer` (2.5.2), and two
+`outline-lines-heard` (4.1.3), `outline-lines-by-pointer` (2.5.2) and
+`save-with-two-renames` (2.4.3), and two
 states, `outline-rename-refused` and `outline-lines`, for the gate's checks of
 names, contrast, targets, reflow and forced colours. `add-route-focus` now
 forces the late focus's order.
@@ -76,8 +77,32 @@ hold; it couples the outline to the lists' rename, which is the point; its
 decisions are tested without the page; its two consumers are the list and the
 outline; two copies would let the words and the hold drift; it is smaller than
 what it holds; it takes no flag; it is named for what an author does.
-`focusLater` has two callers, the two adds, and stands on being proved without
-the page. In full for stage 5's two, as Codex asked (CORE-07.43). Both
+The eleven questions, by number, for `focusLater` (`lists/lateFocus.ts`): (1)
+one concept, the focus a new row is owed a frame after a press; its two callers
+differ only in how they find the row, by a query or by its place, so each hands
+in that call; (2) one reason to change, when focus counts as moved by the user;
+(3) contract: calls `focus` in the next frame only if focus is still where it
+was at the press, or on the body, or nowhere; (4) a caller need not know what
+had focus; (5) it reads two members of a page and names no list, store or React;
+(6) tested on stand-ins, `lateFocus.test.ts`; (7) two consumers, "Add route" and
+"Add point"; (8) duplication is not safer: both copies lacked the guard; (9) a
+call of two arguments over a body of five lines, so smaller only just; the third
+is the tests' own; (10) no flag; (11) named for what it does to focus.
+For `useOpenings` (`lists/Rename.tsx`, moved from `Lists.tsx` as it was): (1)
+one concept, which opening of a project a thing belongs to; the list ties its
+rename and its anchor to it, the outline its rename alone, and each counts from
+its own mounting, so the two numbers are never compared; (2) one reason to
+change, what counts as another opening; (3) contract: a number that goes up at
+each Open the store tells of, the same ids or not; (4) a caller need not know
+the store's news or its kinds; (5) it takes the store and no more; (6) no: a
+hook's effect runs only on a page; the store's news is tested in
+`store.test.ts`, what is done with the number in `lists.test.ts`, and the two
+together by the journey `stop-rename`, which opens the same project over a draft;
+(7) two consumers, the list and the outline; (8) duplication is not safer: a copy that
+missed an Open would keep a draft from another project; (9) one argument and one
+number over an effect; (10) no flag; (11) named for the store's Opens. One "no"
+in eleven, under the plan's two.
+In full for stage 5's two, as Codex asked (CORE-07.43). Both
 `addPointAfter` and `placeSetting` hold one concept, where a point added goes
 and a point's place as a setting, with one reason to change; each hides its
 arithmetic from a caller that gives a route and a point; neither takes a flag;
@@ -85,9 +110,16 @@ each is tested without the page and named for what an author does; each has one
 consumer and couples it to nothing new. A copy of the first would drift from the
 canvas's commands; the second is itself the safer duplication, of the fitting
 `shell/settings.ts` keeps private.
-CORE-07.A26 is narrowed as Codex found (CORE-07.42): "on the picture" holds only
-for a point added after one on the picture; after one far off it the next stands
-off it too.
+Two clauses of stage 5's entry are superseded, and no more of it. CORE-07.A23:
+"Add route" now shows with "Scene" closed too, as the owner asked. CORE-07.A26,
+narrowed as Codex found (CORE-07.42): "on the picture" holds only for a point
+added after one on the picture; after one far off it the next stands off it too.
+Codex's checkpoint of 1c03421, mended: the list's rename and the outline's took
+back each other's refusal where the words were the same, and a refusal is now
+kept until the last rename it is of has gone (`renameSaid.ts`; 4.1.3); the
+rename's ids are proved on the controls drawn (`rename.test.ts`) and in the
+browser, no longer by reading the source; a point's lines are named without a
+search of the route for each.
 The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met
 by the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
 rest are v3's stylesheet and its crowd fields, not on v4's page.
@@ -98,7 +130,8 @@ CORE-10.14 (a label in a third place with no language of its own).
 Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
 the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
 `src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
-`renameSaid.ts` and their tests; `src/editor/panels/StopPanel.tsx` and its test
+`renameSaid.ts` and their tests, one new, `rename.test.ts`;
+`src/editor/panels/StopPanel.tsx` and its test
 (an id); comments in `src/editor/canvas/dom.ts`, `src/editor/kit/draft.ts` and
 `src/editor/shell/saveDraft.test.ts`; `tests/a11y/project.mjs` and
 `project/a11y/coverage.json`.
@@ -127,7 +160,8 @@ so no typed label is lost — undo: one condition in `OutlineEdit.tsx`
 **Assumption:** CORE-07.A36 — Cmd or Ctrl with Space, Enter or a click adds or
 takes away a point's row, and on a route's row or "Scene" the keys do nothing —
 undo: one branch in `outlineKeyAct`, `outlineView.ts`
-**Supersedes:** none
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
+outline; Escape keeps the route
 **Deferred:** CORE-07
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route

@@ -357,3 +357,73 @@ describe('a stop’s rename, as it is heard (WCAG 4.1.3)', () => {
     expect(rest).toEqual({ states: 21514, runs: 231403 });
   }, 60000);
 });
+
+// CORE-07 stage 6 (Codex's checkpoint, finding 2): the points list and the outline each hold a rename, each with its
+// own teller over the page's one queue, and may be refused in the same words. The queue holds one copy of them, which
+// is both renames' until the last of them has gone.
+describe('two renames open, one in the list and one in the outline (WCAG 4.1.3)', () => {
+  const on = { opening: 0, route: ROUTE.id, point: STOP.id };
+  const refused = (draft: string, problem: string | null) =>
+    ({ ok: false, rename: { on, draft, problem, refused: true } }) as const;
+  const before = (draft: string): OpenRename => ({ on, draft, problem: null, refused: false });
+  /** A page with a message showing, so what the two renames say waits behind it. */
+  async function both() {
+    const base = heardPage();
+    await base.other('essential');
+    return {
+      ...base,
+      list: createRenameTeller(base.announce, base.withdraw),
+      outline: createRenameTeller(base.announce, base.withdraw),
+      /** What is heard of renaming once the queue has run out. */
+      drained: () => {
+        base.pass(Infinity);
+        return base.heard.map(({ words }) => words).filter((words) => OF_RENAME.has(words));
+      },
+    };
+  }
+  type Which = 'list' | 'outline';
+  const tooLong = (page: Awaited<ReturnType<typeof both>>, which: Which) => {
+    page[which].entered(refused(TOO_LONG, PROBLEM), before(TOO_LONG), false);
+  };
+  const orders = [['list', 'outline'], ['outline', 'list']] as const;
+  const each = orders.flatMap((order) => orders[0].map((gone) => ({ order, gone })));
+
+  it.each(each)('both refused alike, $order.0 first, the $gone’s given up: the other’s is heard, once', async (at) => {
+    const page = await both();
+    for (const which of at.order) tooLong(page, which);
+    page[at.gone].closed();
+    expect(page.drained()).toEqual([PROBLEM]);
+  });
+
+  it.each(orders)('both refused alike, then both given up, the %s’s first: neither is heard', async (...order) => {
+    const page = await both();
+    tooLong(page, 'list');
+    tooLong(page, 'outline');
+    for (const which of order) page[which].closed();
+    expect(page.drained()).toEqual([]);
+  });
+
+  it('both refused alike, the list’s entered: the outline’s refusal is heard, then “Stop renamed”', async () => {
+    const page = await both();
+    tooLong(page, 'outline');
+    tooLong(page, 'list');
+    page.list.entered({ ok: true, changed: true }, before('B'), false);
+    expect(page.drained()).toEqual([PROBLEM, RENAME_WORDS.renamed]);
+  });
+
+  it('refused in different words, one given up: only the other’s is heard', async () => {
+    const page = await both();
+    tooLong(page, 'outline');
+    page.list.entered(refused('B', null), before('B'), false);
+    page.list.closed();
+    expect(page.drained()).toEqual([PROBLEM]);
+  });
+
+  it('one refused twice and given up once: its own refusal alone is counted once, so none is left', async () => {
+    const page = await both();
+    tooLong(page, 'list');
+    tooLong(page, 'list');
+    page.list.closed();
+    expect(page.drained()).toEqual([]);
+  });
+});

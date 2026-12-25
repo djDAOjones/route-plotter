@@ -235,7 +235,14 @@ export function StopPanel({ store, sections, announce }: StopPanelProps) {
   }, [selection]);
   return (
     <FieldAnnouncer value={announce}>
-      <div ref={container} id={STOP_SETTINGS_ID} className="stop-panel" role="group" aria-label={STOP_SETTINGS} tabIndex={-1}>
+      <div
+        ref={container}
+        id={STOP_SETTINGS_ID}
+        className="stop-panel"
+        role="group"
+        aria-label={STOP_SETTINGS}
+        tabIndex={-1}
+      >
         {stopContentsOf(store, sections, shown, held)}
       </div>
     </FieldAnnouncer>

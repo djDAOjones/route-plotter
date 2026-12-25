@@ -39,9 +39,22 @@ function orderOf(route: Route): readonly string[] {
   return order;
 }
 
+const rowNames = new WeakMap<Route, ReadonlyMap<string, string>>();
+
+/** Every point's name on `route`, kept as its order is: a point may have a line to every other, each named by its far
+ *  end (lineNow.ts), and a search of the route for each would take 100 million looks at 10,000 points. */
+function rowNamesOf(route: Route): ReadonlyMap<string, string> {
+  const known = rowNames.get(route);
+  if (known !== undefined) return known;
+  const places = new Map(orderOf(route).map((id, index) => [id, index]));
+  const names = new Map(route.points.map(({ id, kind }) => [id, pointName(kind, places.get(id) ?? -1, '')]));
+  rowNames.set(route, names);
+  return names;
+}
+
 /** Point `id` of `route` as its row names it, without a stop's label, which may be long: the row above shows it. */
 export function rowNameOf(route: Route, id: string): string {
-  return pointName(route.points.find((each) => each.id === id)?.kind ?? 'stop', orderOf(route).indexOf(id), '');
+  return rowNamesOf(route).get(id) ?? pointName('stop', -1, '');
 }
 
 /** What is chosen in `project`, for the buttons and their line. */

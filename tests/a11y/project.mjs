@@ -4801,7 +4801,10 @@ const PROJECT = {
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
                 const panelIds = ['background-choose-image', ...PANEL_AT_REST, FORMAT.slice(1), EXPORT_VIDEO.slice(1),
                   HTML_TITLE.slice(1), HTML_LANGUAGE.slice(1), EXPORT_HTML.slice(1)];
-                if (JSON.stringify(ids.slice(11)) !== JSON.stringify(panelIds)) throw new Error(`the panel's controls walked by id ${ids.slice(11).map((i) => `#${i}`).join(', ')}, not ${panelIds.map((i) => `#${i}`).join(', ')}`);
+                if (JSON.stringify(ids.slice(11)) !== JSON.stringify(panelIds)) {
+                  const named = (each) => each.map((id) => `#${id}`).join(', ');
+                  throw new Error(`the panel's controls walked by id ${named(ids.slice(11))}, not ${named(panelIds)}`);
+                }
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -8255,6 +8258,62 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 6: the points list's rename and the outline's open at once, each with its own field and buttons,
+      // so a save that enters one leaves focus where it is in the other. In pen-drawn, the outline opened to Stop 1 and
+      // its rename opened by F2, refused and corrected to "Quay"; the list's then opened by F2, focus in it: Cmd or
+      // Ctrl+S saves "Quay" and closes the outline's rename, the list's still open with focus in its field. Then the
+      // other way round, the list's refused and corrected to "Pier" and focus on the outline's "Cancel rename".
+      name: 'save-with-two-renames',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const inList = { name: 'the list\'s rename', field: RENAME, row: page.locator(POINT_OPTION).first() };
+        const inOutline = {
+          name: 'the outline\'s rename',
+          field: OUTLINE_RENAME,
+          row: page.locator(`${OUTLINE_ROW}[tabindex="0"]`),
+        };
+        const opens = async ({ name, field, row }) => {
+          await row.focus();
+          await press('F2');
+          await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+          if (!(await focusOn(page, field))) wrong.push(`F2 did not open ${name} with focus in its field`);
+        };
+        // `held` refused and then corrected to `label`, `other` open with focus at `at`: the chord saves the label.
+        const saves = async (held, label, other, at) => {
+          await page.locator(held.field).fill('x'.repeat(100_001));
+          await page.locator(held.field).press('Enter');
+          if (!(await renameError(page, held.field)).invalid) wrong.push(`${held.name} was not refused`);
+          await quiet(page);
+          await page.locator(held.field).fill(label);
+          if (!(await page.locator(other.field).count())) await opens(other);
+          await page.locator(at).focus();
+          const { buffer } = await saveDownload(page, () => press(SAVE_KEY));
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`))
+            wrong.push(`the save ${json ? `held no label "${label}"` : 'made no file'}`);
+          await twoFrames(page);
+          if (await page.locator(held.field).count()) wrong.push(`the save left ${held.name} open`);
+          if (!(await page.locator(other.field).count())) wrong.push(`the save closed ${other.name}`);
+          else if (!(await focusOn(page, at))) wrong.push(`the save of "${label}" moved focus off ${at}`);
+          await saysSaved(page);
+          await quiet(page);
+        };
+        await page.locator(SCENE_ROW).focus();
+        await press('ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown');
+        await opens(inOutline);
+        await saves(inOutline, 'Quay', inList, RENAME);
+        await saves(inList, 'Pier', inOutline, OUTLINE_RENAME_CANCEL);
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'a stop\'s rename open in the points list and in the outline at once: Cmd/Ctrl+S saved the label '
+          + 'corrected in one and closed it, and focus stayed where it was in the other, in its field or on its '
+          + '"Cancel rename"');
+      },
+    },
+    {
       // CORE-07, the review of that: a rename corrected and entered by a save that then stops at another refused field
       // takes no focus from that field. In pen-drawn, Stop 1's rename refused and corrected each time: with "abc" left
       // refused in Pause before it, Cmd or Ctrl+S in the rename; with 9999999 left refused in Width after it, the chord
@@ -9206,8 +9265,27 @@ const PROJECT = {
         for (const what of Object.keys(known)) if (!found.has(what)) labels.push(`${what} was not found: the page changed; read it again`);
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
-        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open, with a project of fixed length opened and in the outline with a stop chosen and its rename open (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file inputs, out of the tab order, each opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's ten, each by its visible label, seen and tied to it: the switch "Show image" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choice "Scene length" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open); the outline's two place fields, its rename and its select "Line", each by its visible label, seen and tied to it`);
+        const reasons = [...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ');
+        record('1.3.5', !purpose.length, purpose.join('; ')
+          || 'every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with '
+          + 'the rename field open, with a project of fixed length opened and in the outline with a stop chosen and '
+          + `its rename open (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text `
+          + `take no detail about the user (${reasons}), so none collects the user's own details`);
+        const drawnAs = (kind) => PANEL.filter((s) => s.kind === kind).map((s) => `"${s.label}"`).join(', ');
+        record('3.3.2', !labels.length, labels.join('; ')
+          || 'each input has a visible label or instructions: the hidden file inputs, out of the tab order, each '
+          + 'opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its '
+          + 'visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible '
+          + 'heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label '
+          + '"Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box '
+          + '(type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in '
+          + 'the region under the visible heading "Preview"; the scene panel\'s ten, each by its visible label, seen '
+          + `and tied to it: the switch "Show image" (aria-labelledby), the sliders ${drawnAs('slider')}, the choice `
+          + `"Scene length" and the number fields ${drawnAs('field')} (the Fixed length field shown with a project `
+          + 'of fixed length opened); the route panel\'s and the stop panel\'s, each by its visible label, seen and '
+          + 'tied to it, and their swatches by their groups\' legends ("Colour", "Head colour", "Marker colour"), '
+          + 'seen, the colour picked said under each (the stop panel\'s More read open); the outline\'s two place '
+          + 'fields, its rename and its select "Line", each by its visible label, seen and tied to it');
       },
     },
     {
@@ -10978,9 +11056,10 @@ const PROJECT = {
         await named('one Undo of the last rename', 'Stop 1, Pier');
         record('2.1.1', !wrong.length, wrong.join('; ')
           || 'keys alone, in the outline: F2 on a stop, its route chosen or not, opens "Rename Stop 1 of Route 2"; '
-          + 'Enter saves the label, one Undo takes it away and Redo gives it back, Escape and "Cancel rename" leave it; '
-          + '"Rename stop" opens the same field; a label of 100,001 characters is refused in words, the label as it '
-          + 'was, and a short one typed over it is taken; a label half typed stands through "Scene" closing and is saved');
+          + 'Enter saves the label, one Undo takes it away and Redo gives it back, Escape and "Cancel rename" leave '
+          + 'it; "Rename stop" opens the same field; a label of 100,001 characters is refused in words, the label as '
+          + 'it was, and a short one typed over it is taken; a label half typed stands through "Scene" closing and is '
+          + 'saved');
         record('2.4.3', !focus.length, focus.join('; ')
           || 'focus goes into the rename\'s field as it opens, from F2 and from "Rename stop", stays there at a '
           + 'refusal, and goes back to the stop\'s row at Enter, Escape and "Cancel rename", or to "Scene" where that '
@@ -13651,7 +13730,10 @@ const PROJECT = {
             }
           }
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in the route list, never to the page; Tab from there meets "Add point"; with focus moved to Width before the frame after a press, focus is left on Width');
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in '
+          + 'the route list, never to the page; Tab from there meets "Add point"; with focus moved to Width before '
+          + 'the frame after a press, focus is left on Width');
       },
     },
     {

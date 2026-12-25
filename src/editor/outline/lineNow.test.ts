@@ -1,6 +1,6 @@
 // CORE-07 stage 6: the lines of the chosen point, each named from it, and the join of two chosen points, on real
 // routes: a fork, a join, a two-way line, a bend, a point with no lines, a hidden line, and a line gone.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HIDDEN_LINE, newLine, newPoint, newRoute, type IdSource, type Route } from '../../core/model/scene';
 import { joinOf, linesOf } from './lineNow';
 
@@ -34,9 +34,10 @@ describe('the lines of the chosen point', () => {
 
   it('a two-way line says both ways from either end, and a hidden line says so', () => {
     const route = forked((lines) =>
-      lines.map((line) =>
-        line.id === 'ab' ? { ...line, direction: 'both ways' } : line.id === 'ad' ? { ...line, colour: HIDDEN_LINE } : line,
-      ),
+      lines.map((line) => {
+        if (line.id === 'ab') return { ...line, direction: 'both ways' };
+        return line.id === 'ad' ? { ...line, colour: HIDDEN_LINE } : line;
+      }),
     );
     expect(words(route, 'A')).toEqual(['ab: To and from Bend 2', 'ad: To Stop 4, hidden']);
     expect(words(route, 'B')).toEqual(['ab: To and from Stop 1', 'bc: To Stop 3']);
@@ -55,6 +56,38 @@ describe('the lines of the chosen point', () => {
   });
 });
 
+// Codex's checkpoint on stage 6: each line's far end was searched for among all the route's points, and again in its
+// travel order, so a project's 10,000 points on one hub took some 100 million looks. Looks are counted, never timed.
+describe('a point with many lines', () => {
+  /** What naming the lines of a new hub's middle takes: reads of a point's id, and searches of any list. */
+  function looksOf(spokes: number) {
+    let reads = 0;
+    const point = (id: string) =>
+      Object.defineProperty(newPoint(ids, { x: 0.5, y: 0.5, kind: 'stop' }), 'id', {
+        enumerable: true,
+        get: () => {
+          reads += 1;
+          return id;
+        },
+      });
+    const far = Array.from({ length: spokes }, (_, index) => `P${String(index)}`);
+    const lines = far.map((id) => ({ ...newLine(ids, 'hub', id), id: `to ${id}` }));
+    const hub: Route = { ...newRoute(ids), points: ['hub', ...far].map(point), lines, leadStart: 'hub' };
+    const spies = (['indexOf', 'find', 'findIndex'] as const).map((name) => vi.spyOn(Array.prototype, name));
+    const named = linesOf(hub, 'hub');
+    const searches = spies.reduce((count, spy) => count + spy.mock.calls.length, 0);
+    for (const spy of spies) spy.mockRestore();
+    expect(new Set(named.map((line) => line.words)).size).toBe(spokes);
+    return { reads, searches };
+  }
+
+  it('names them all in looks that grow with the lines, not with the lines times the points', () => {
+    const [few, many] = [looksOf(100), looksOf(400)];
+    expect(many.reads).toBeLessThanOrEqual(few.reads * 4);
+    expect(many.searches).toBe(few.searches);
+  });
+});
+
 describe('the join of two chosen points', () => {
   it('runs from the point chosen first to the second, and is named so', () => {
     expect(joinOf(forked(), ['E', 'A'])).toEqual({ from: 'E', to: 'A', words: 'Join Stop 5 to Stop 1', reason: null });
@@ -64,7 +97,10 @@ describe('the join of two chosen points', () => {
   it('is off, with why, for two points joined already, either way round', () => {
     const reason = 'Stop 1 and Stop 4 are joined already.';
     expect(joinOf(forked(), ['A', 'D'])).toEqual({ from: 'A', to: 'D', words: 'Join Stop 1 to Stop 4', reason });
-    expect(joinOf(forked(), ['D', 'A'])).toMatchObject({ words: 'Join Stop 4 to Stop 1', reason: 'Stop 4 and Stop 1 are joined already.' });
+    expect(joinOf(forked(), ['D', 'A'])).toMatchObject({
+      words: 'Join Stop 4 to Stop 1',
+      reason: 'Stop 4 and Stop 1 are joined already.',
+    });
   });
 
   it('is there only for exactly two points of the route', () => {

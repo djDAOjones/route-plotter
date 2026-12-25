@@ -109,7 +109,10 @@ describe('the stop panel’s count (M5, DESIGN-289 section 2)', () => {
     const { store, route, ids } = routeOf();
     choose(store, route, [at(ids, 1)]);
     const html = drawn(store);
-    expect(html).toContain(`<div id="${STOP_SETTINGS_ID}" class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" tabindex="-1">`);
+    expect(html).toContain(
+      `<div id="${STOP_SETTINGS_ID}" class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" ` +
+        'tabindex="-1">',
+    );
     expect(html).toContain('<h3 id="stop-heading" class="panel__heading">Stop 2</h3>');
     expect(html).toMatch(
       /<button aria-controls="[^"]+" aria-expanded="false" class="cds--accordion__heading"[^>]*id="stop-more">/,
@@ -123,7 +126,8 @@ describe('the stop panel’s count (M5, DESIGN-289 section 2)', () => {
   it('with no route chosen draws an empty group, the route panel saying to choose one', () => {
     const { store } = routeOf();
     expect(drawn(store)).toBe(
-      `<div id="${STOP_SETTINGS_ID}" class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" tabindex="-1"></div>`,
+      `<div id="${STOP_SETTINGS_ID}" class="stop-panel" role="group" aria-label="${STOP_SETTINGS}" ` +
+        'tabindex="-1"></div>',
     );
   });
 });

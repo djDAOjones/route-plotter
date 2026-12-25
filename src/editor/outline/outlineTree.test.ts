@@ -32,7 +32,7 @@ const tagOf = (html: string, role: string) => new RegExp(`<div[^>]*role="${role}
 const nothing = () => undefined;
 
 describe('the outline, as it draws', () => {
-  it('at rest is one closed row, “Scene”, the tab stop, in a tree the region’s heading names; no help, one button', () => {
+  it('at rest is one closed row, “Scene”, the tab stop, in a tree the heading names; no help, one button', () => {
     const html = draw(storeOf());
     const tree = tagOf(html, 'tree');
     expect(tree).toContain('aria-labelledby="outline-heading"');
