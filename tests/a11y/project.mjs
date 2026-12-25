@@ -4511,16 +4511,19 @@ const pictureStands = async (page) => {
     wrong.push(`the picture holds ${held.join(' by ')} pixels, not its size times ${dense}`);
   return { ...got, wrong, size: `${Math.round(canvas.width)} by ${Math.round(canvas.height)} at ${ratio}` };
 };
-// The picture's pixels: a mark for all of them, and at how many of seventeen places along the route its line is drawn:
-// one of seven pixels in a column there at least a quarter of the way from the map's blue (51, 102, 204) to the line's
-// #d55e00 (213, 94, 0), since in a small window a line under a pixel thick falls between two rows.
+// The picture's pixels: a mark for all of them, and at how many of seventeen places along the route its line is drawn at
+// its own thickness, 3 px of a picture 1920 wide: down a column of seven pixels there, how far each has gone from the
+// map's blue (51, 102, 204) to the line's #d55e00 (213, 94, 0), added up, is at least three quarters of it. Added up,
+// since in a small window a line under a pixel thick falls between two rows, and neither has much of it.
 const pageDrawn = (page) => page.locator(MADE.canvas).evaluate((c) => {
   const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data;
   let mark = 0;
   for (let i = 0; i < d.length; i += 4) mark = (mark * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) | 0;
+  const thick = 3 * c.width / 1920;
   const lined = Array.from({ length: 17 }, (_, i) => {
     const column = g.getImageData(Math.floor((0.3 + i * 0.025) * c.width), Math.floor(c.height / 2) - 3, 1, 7).data;
-    return [0, 1, 2, 3, 4, 5, 6].some((y) => column[y * 4] >= 92 && column[y * 4 + 2] <= 153);
+    const gone = [0, 1, 2, 3, 4, 5, 6].map((y) => Math.max(0, Math.min((column[y * 4] - 51) / 162, (204 - column[y * 4 + 2]) / 204)));
+    return gone.reduce((sum, part) => sum + part, 0) >= thick * 0.75;
   }).filter(Boolean).length;
   const at = (x, y) => [...g.getImageData(Math.floor(x * c.width), Math.floor(y * c.height), 1, 1).data];
   return { mark, lined, map: at(0.1, 0.5), edge: at(0.5, 0.02) };

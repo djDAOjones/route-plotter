@@ -25,6 +25,101 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — CORE-10 — Stage 5: the exported page in a real browser
+**Decision:** The gate's browser run now opens the pages Export HTML makes, from
+disk, as a viewer does, and holds their picture's size, keys, order, words,
+pointer and refusals, because until now no test opened one; what that showed to
+be wrong in the page is mended, and a first frame that cannot be drawn is told
+to the viewer.
+**Rationale:** What was built. In `tests/a11y/project.mjs`, under "CORE-10 stage
+5": helpers that make a page in the built editor, one of each kind for each
+worker, save it in the run's own folder and open it by its `file:` address, where
+a request for anything the page does not hold fails; the state `exported-page`,
+paused at 0:05 of 0:10, with a picture and two labels; eight keyboard functions,
+`exported-page-*`; and five journeys, `exported-page-draws` (the sizing INTAKE.15
+asked for), `-order`, `-says`, `-pointer` and `-cannot-start`. One rule of the
+editor's helpers grew: `exportProject` takes a list of labels, one a stop.
+Mended in the page:
+- `src/exported/player.ts` draws the first frame inside `start()`'s own `try`,
+  before the controls are bound. It was drawn by the `ResizeObserver`, outside
+  it, so a drawing that threw left a blank picture over working controls (wish
+  CORE-10.5, narrowed to a later frame).
+- `src/exported/controls.ts`: a key on the timeline that moves nothing no longer
+  takes back words still true (CORE-10.8), and a page arrow takes back the
+  earlier move's words when they wait to be written (CORE-10.9). Each had a test
+  seen red first.
+- `src/adapters/html/styles.ts`: what is kept from sight is clipped alone, at the
+  page's width, where a box of 1 px cut its words; the summary's paragraphs keep
+  their gap below; the picture's least height is in px, so that at 200% the words
+  alone grow; and with scripting off no empty picture stands by the reason (both
+  of CORE-10.10).
+Held in Node besides: the controls show only once the keys and the end of the
+playing are bound, and a scene of no length gives the timeline "0" (CORE-10.4),
+each seen red with a fault planted.
+The harness read screenshots by fetching a `data:` address inside the page,
+which the page's own policy refuses (`connect-src 'none'`). Two lines of
+`tests/a11y/helpers.ts` now decode them as an image. Criterion 4 does not name
+that file, and only the owner can widen it: CORE-10.A40 is his to accept or
+undo. It was preferred to switching the policy off, which would check a page no
+viewer has. A third way, an answer for `fetch` planted by the state's own setup,
+needs no file outside the criterion but puts a stand-in in the page; it was not
+tried.
+The three choices the stage's plan left to the owner were settled for the night
+by its recommended options, on his word of 25 December, quoted in the item's
+notes: `helpers.ts`, A40; the ids of pictures, A41; and Firefox, Safari and a
+real screen reader, named here as limits and offered in "What to try".
+By measure, in Node on this Mac and not in the editor: `buildPage` with a 16 MB
+picture takes 384 to 414 ms, seven runs, for a page of 22.4 million characters.
+The first whole run was red in two tests of 722, both on one reading: at 320 px
+the route's line is 0.5 px thick, as the owner chose to keep it on the page
+(FINDING-272), and lies between two rows, each a quarter of the way to its
+colour, where the test asked a hair more of one of them. The page was right. The
+test now adds up the column and asks for three quarters of the line's own
+thickness, which asks more of every larger size. Tried by hand in Chromium, its
+canvas in software as the gate's is: over 762 widths from 300 to 3,000 px a true
+line reads 0.80 to 1.20 of its thickness, and on an exported page a line of 2 px
+where 3 is due is found at none of the 17 places.
+Not proved. Firefox, Safari and a real screen reader. The keys inside the open
+list of speeds: headless Chromium passes it none. How long the editor itself
+stands still for a 16 MB picture. That each browser test here fails for the
+fault it is meant to find: none has had a fault planted, since the browser runs
+in the whole gate alone. A picture drawn late, because its box had no area when
+the page opened, and any later frame that throws, are told only to the console.
+Editor, video and page agreeing is stage 6's.
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2, by its digest: 1.4.6, 1.4.8, 2.1.3, 2.4.12, 2.4.13, 2.5.5 and 3.2.5.
+  From WCAG 2.2 itself: 1.3.2, 1.4.4, 1.4.10, 2.2.2, 2.4.3, 2.5.2, 2.5.7, 3.1.2
+  and 4.1.3, for the exported page alone. No exception is taken.
+- Carbon: "Spacing", as literals, since the page holds no Carbon.
+- Nielsen: 1, the state is shown and said; 4, the editor's words; 9, a page that
+  cannot start says why.
+- The app opinion: Line 3, the player holds no editor part, React or Carbon.
+- House conventions: Minimal change, Documentation and Testing (what is unproved
+  is named).
+- JSDoc: rules 1 and 2.
+- Architecture: no new module, export or edge; §16 asks nothing here.
+
+**Assumption:** CORE-10.A36 — the gate opens the pages from disk, as a viewer
+does — undo: serve them.
+**Assumption:** CORE-10.A37 — only a first frame that cannot be drawn shows the
+failure part; a later one goes to the console, and so does a first one drawn
+late because its box had no area at the start — undo: add words for a page that
+stops.
+**Assumption:** CORE-10.A38 — the exported page is one state of the browser run,
+and the rest is journeys — undo: declare more states.
+**Assumption:** CORE-10.A39 — the coverage feature `page-set` stays absent, since
+an exported page is one page with no link — undo: mark it present, with its rows.
+**Assumption:** CORE-10.A40 — two lines of `tests/a11y/helpers.ts`, outside
+criterion 4, decode screenshots as images; only the owner can widen the
+criterion by that name — undo: restore them, and switch the page's policy off
+for those checks.
+**Assumption:** CORE-10.A41 — exported pages are to replace the ids of pictures
+with neutral names, in stage 6, since `src/adapters/html/page.ts` was CORE-08's
+tonight (wish CORE-10.15) — undo: tell the author in the sentence on sharing, or
+leave the ids.
+**Supersedes:** none
+**Deferred:** CORE-10
+
 ## 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews CORE-08.A29 to A35 and CORE-07.A23 to A29
 **Decision:** CORE-08's stage 5, Save project, is struck, because CORE-07 built
 it and it is in the editor; CORE-08.A29 to A35 and CORE-07.A24 to A29 stand as
