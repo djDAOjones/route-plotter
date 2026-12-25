@@ -6,8 +6,8 @@
 // every value exported here; not the types `EscapePlace` and `EditAction`, which no file imports (the dead-code
 // check refuses an export that nothing reads).
 import { DUPLICATE_OFFSET } from '../../core/model/commands/editing';
-import { NOTHING_SELECTED } from '../store/selection';
 import type { Store } from '../store/store';
+import { routeName } from '../lists/listLogic';
 import { deletePoints, duplicatePoints, movePoints } from './commands';
 import { silent, zoomNow, type Say } from './live';
 import { holdOnPicture, workedRoute } from './pen';
@@ -20,8 +20,9 @@ export interface EscapePlace {
 }
 
 /**
- * Escape's branch for the selection (point 4): true when it cleared the selection and the key is taken. Nothing for a
- * key already taken, typed text, an open dialog or an open drag, or with nothing selected.
+ * Escape's branch for the selection (point 4): true when it let go of the selected points and the key is taken. The
+ * route stays chosen (CORE-07 stage 5, the owner's answer of 2026-12-24), so what comes next still works on it.
+ * Nothing for a key already taken, typed text, an open dialog or an open drag, or with no point selected.
  */
 export function escapeClears(
   press: { readonly key: string; readonly defaultPrevented: boolean },
@@ -31,8 +32,8 @@ export function escapeClears(
 ): boolean {
   if (press.key !== 'Escape' || press.defaultPrevented || drag || place.typing || place.dialogOpen) return false;
   const { selection } = store.getState();
-  if (selection.route === null && selection.points.length === 0) return false;
-  store.select(NOTHING_SELECTED);
+  if (selection.points.length === 0) return false;
+  store.select({ route: selection.route, points: [] });
   return true;
 }
 
@@ -98,7 +99,12 @@ export function selectAll(store: EditStore, drag: boolean, repeat = false, say: 
   if (drag || route === undefined || route.points.length === 0) return false;
   if (repeat) return true;
   const done = store.select({ route: route.id, points: route.points.map((point) => point.id) });
-  if (done.ok && done.changed) say(allSelected(store.getState().selection.points.length));
+  if (done.ok && done.changed) {
+    const { project, selection } = store.getState();
+    const { routes } = project.scene;
+    const name = routes.length > 1 ? routeName(routes.findIndex((each) => each.id === route.id)) : null;
+    say(allSelected(selection.points.length, name));
+  }
   return true;
 }
 

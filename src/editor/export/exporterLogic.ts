@@ -56,11 +56,14 @@
 //    also has a size notice of its own: then they do until they are 4 s apart (64 s late after 30 at 2 s apart). The
 //    same news again while its words still show (their 2 s) is said once. exporterHeard.test.ts walks every way from
 //    each state to the next.
-// 12. CORE-08 stage 4: an MP4 the browser cannot make at its size is refused in the probe's own words, and the refusal
-//    holds the job's `offers` (exportJob.ts, point 9): v3's dialog's smaller MP4 and WebM
-//    (v3/src/controllers/UIController.js:719-757), here in the notice's place, since nothing of an export is modal.
-//    They are said after the refusal's words, in the same message. `accept(offer)` is a start like any other (points 1
-//    to 11 and 13), in the offer's format and at its size; the project's size is not changed.
+// 12. CORE-08 stage 4: an MP4 the browser cannot make at its size is refused in the probe's own words, or the job's
+//    when only a WebM can be offered, and the refusal holds the job's `offers` (exportJob.ts, point 9): v3's dialog's
+//    smaller MP4 and WebM (v3/src/controllers/UIController.js:719-757), here in the notice's place, since nothing of an
+//    export is modal. They are said after the refusal's words, in the same message. `accept(offer)` is a start like any
+//    other (points 1 to 11 and 13), in the offer's format and at its size; the project's size is not changed. One that
+//    comes to nothing (refused, cancelled or not downloaded) gives back the format chosen before it, so that "Export
+//    video" makes what the author last asked of it; one that is made leaves Format at its own, the format of the file
+//    come.
 // 13. A press at rest first asks the kit's `enterDraft`, as Save does (kit/draft.ts; dispatch.ts point 3): text typed
 //    and corrected is entered, so the video has the value shown; while any field shows a text it refused, nothing
 //    starts, `enterDraft` has put focus in that field, and `EXPORTER_WORDS.stopped` is said. The state does not change:
@@ -243,9 +246,9 @@ export function createExporter({
   // `tell` says what has happened to an export, in its place and never lost (point 11); its own words are its key.
   const { say, takeBack, tell } = createTeller(announce, withdraw);
 
-  const refuse = (words: string, offers: readonly Offer[] = []): void => {
+  const refuse = (words: string, offers: readonly Offer[] = [], format = state.format): void => {
     const none = offers.length === 0;
-    hold({ status: Object.freeze({ kind: 'refused', words, ...(none ? {} : { offers }) }) });
+    hold({ format, status: Object.freeze({ kind: 'refused', words, ...(none ? {} : { offers }) }) });
     tell(EXPORTER_WORDS.refused(none ? words : `${words} ${EXPORTER_WORDS.offered(offers)}`));
   };
 
@@ -265,6 +268,8 @@ export function createExporter({
     }
     const mine = { stop: new AbortController() };
     running = mine;
+    // An offer that comes to nothing gives back the format the author had chosen (point 12).
+    const refusedTo = offer === undefined ? asked : state.format;
     const label = FORMAT_LABELS[asked];
     const key = Symbol('this export’s progress');
     const sizeKey = Symbol('this export’s size notice');
@@ -322,15 +327,15 @@ export function createExporter({
     }
 
     if (answer.kind === 'cancelled') {
-      hold({ status: Object.freeze({ kind: 'cancelled', words: EXPORTER_WORDS.cancelled }) });
+      hold({ format: refusedTo, status: Object.freeze({ kind: 'cancelled', words: EXPORTER_WORDS.cancelled }) });
       tell(EXPORTER_WORDS.cancelled);
       return;
     }
     if (answer.kind === 'failed') {
       const { error } = answer;
       takeBack(sizeKey);
-      if (error instanceof ExportRefusal) refuse(error.message, error.offers);
-      else refuse(EXPORTER_WORDS.failed(whatOf(error)));
+      if (error instanceof ExportRefusal) refuse(error.message, error.offers, refusedTo);
+      else refuse(EXPORTER_WORDS.failed(whatOf(error)), [], refusedTo);
       return;
     }
     const name = fileName(now(), answer.mimeType);
@@ -338,7 +343,7 @@ export function createExporter({
       download(answer.bytes, answer.mimeType, name);
     } catch (error) {
       takeBack(sizeKey);
-      refuse(EXPORTER_WORDS.notDownloaded(whatOf(error)));
+      refuse(EXPORTER_WORDS.notDownloaded(whatOf(error)), [], refusedTo);
       return;
     }
     const words = EXPORTER_WORDS.done(name);

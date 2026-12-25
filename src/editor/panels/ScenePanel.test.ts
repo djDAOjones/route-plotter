@@ -75,14 +75,19 @@ describe('the scene panel’s settings', () => {
     expect(Object.keys(fitted.export).sort()).toEqual(Object.keys(video).sort());
     expect([fitted.background.showImage.read(), fitted.background.tint.read(), fitted.background.zoom.read()]).toEqual([background.showImage, background.tint, background.zoom]);
     expect([fitted.clock.length.read(), fitted.clock.fixedLengthMs.read(), fitted.clock.holdAtStartMs.read(), fitted.clock.holdAtEndMs.read()]).toEqual([clock.length, clock.fixedLengthMs, clock.holdAtStartMs, clock.holdAtEndMs]);
-    expect([fitted.export.width.read(), fitted.export.height.read(), fitted.export.frameRate.read(), fitted.export.textLabels.read()]).toEqual([video.width, video.height, video.frameRate, video.textLabels]);
+    const { width, height, frameRate, textLabels } = fitted.export;
+    expect([width.read(), height.read(), frameRate.read(), textLabels.read()])
+      .toEqual([video.width, video.height, video.frameRate, video.textLabels]);
     expect(fitted.videoSize.read()).toBe(`${String(video.width)}x${String(video.height)}`);
   });
 
   it('say which opening of a project they are read from: an Open raises it, and no edit, Undo or Redo does', () => {
     const store = storeOf();
     const fitted = fittedOf(store);
-    const all = [...Object.values(fitted.background), ...Object.values(fitted.clock), ...Object.values(fitted.export), fitted.videoSize];
+    const all = [
+      ...Object.values(fitted.background), ...Object.values(fitted.clock), ...Object.values(fitted.export),
+      fitted.videoSize,
+    ];
     const openings = () => all.map((setting) => setting.opening?.());
     expect(all).toHaveLength(12);
     const atFirst = openings();
@@ -275,7 +280,7 @@ describe('the picture’s own size, for Video size to offer (CORE-08 stage 4)', 
     return { id, type: 'image/png' as const, bytes };
   };
 
-  it('is the background’s, the first picture’s, as it is now; none with no picture or a header that cannot be read', () => {
+  it('is the background’s, the first picture’s, as it is now; none with no picture or an unreadable header', () => {
     const store = storeOf();
     const size = pictureSizeOf(store);
     expect(pictureSizeOf(store)).toBe(size);
@@ -286,6 +291,7 @@ describe('the picture’s own size, for Video size to offer (CORE-08 stage 4)', 
     expect(store.open({ scene, images: [png('b', 300, 200)] }).ok).toBe(true);
     expect(size.read()).toBe('300x200');
     const unread = { ...png('c', 1, 1), bytes: new Uint8Array(4) };
-    expect(pictureSizeOf(createStore({ project: { scene, images: [unread] }, nextId: counter('new') })).read()).toBeNull();
+    const unreadable = createStore({ project: { scene, images: [unread] }, nextId: counter('new') });
+    expect(pictureSizeOf(unreadable).read()).toBeNull();
   });
 });

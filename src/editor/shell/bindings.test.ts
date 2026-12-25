@@ -1,7 +1,7 @@
 // CORE-05, stage 3: the key table's actions and the functions the shell will bind them to meet by name. Each playback
 // action the table lists is a function of the editor's transport, and the transport has none the table lacks but
 // `scrub`, which the play bar's slider calls and no key does; Undo and Redo are the store's; Help (`?`), Open
-// project (Cmd or Ctrl+O, D207) and Escape (CORE-06, brief 115: a point's drag cancelled, or the selection cleared)
+// project (Cmd or Ctrl+O, D207) and Escape (CORE-06, brief 115: a point's drag cancelled, or the points let go)
 // are the page's, handed to the dispatch, and are the three General actions the store does not answer; the Editing
 // actions (brief 123: Delete, Duplicate, Select all) are the page's too, one path handed to the dispatch. So neither side can gain
 // one the other lacks without failing here: at run time, and in the type check, which reads the table's own rows.

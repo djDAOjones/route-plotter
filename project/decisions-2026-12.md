@@ -1347,3 +1347,118 @@ Mac was tried — undo: `CI=1` in the environment gives one at a time, or change
 **Supersedes:** 2026-12-03 — CORE-13 — v3's "None" line colour (a hidden leg)
 comes later, with CORE-12, not in #203
 **Deferred:** none
+
+## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
+**Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
+loop, with mediabunny loaded on demand, nothing on the page) is built now on a
+local branch and lands once CORE-12 closes, because the owner chose "Start both
+(Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead; and criterion 5's
+paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
+unless the owner objects.
+**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
+merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
+`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
+mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
+`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
+of another lane. The stage plan is the lead's (lane
+`PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
+the agent that finished it). The widened paths are those the stages name
+(`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
+`src/editor/App.tsx`, `src/editor/shell/`, `src/editor/panels/`,
+`src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
+`src/core/config/settings.ts`, `src/adapters/io/format.ts`,
+`project/wish-list.md`, and stage 5's only if the owner places Save project
+there), written into the criterion. Thirty-three plants, each red alone at
+`56aead8`; their logs are the lane's, outside the repository
+(`PROBE-LEAD-core-08-r2/`), so they cannot be checked from it alone.
+Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
+`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
+failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
+loader typed narrowly beside it, as io types jszip, because its own types clash
+with v4's DOM library — undo: read mediabunny's types once v4's library takes
+them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
+does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
+loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
+ambient `declare module`, the shape knip reads as a declaration (a module-shaped
+`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
+jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
+`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
+when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
+archiving the checker asks for (GATE-07.4), which waits for the owner's word as
+this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
+corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
+trajectory and backlog lines, each one line by the ledger's grammar, and
+decision headings. Codex's first two reviews of #271 each asked for a revision,
+as the code stopped on Cancel or an error less completely than the record said;
+what was mended is in the item's Notes.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
+for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
+each frame shows and when; it changes for one reason, how a length becomes
+frames; its contract is its header's first three lines; a caller asks for a
+sample and does no arithmetic; its two consumers are the encoder's loop now and
+stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
+will encode for one format or why not; one reason, the browsers' codecs; the
+loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
+(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
+the browser's encoder and a third-party library sit behind them, which is what
+lets Node test every ending, as their headers say. Each is tested alone, is
+smaller than what it hides and is named for what it does; none takes a flag (the
+format is the author's choice, not a mode), and none replaces a copy elsewhere,
+so question 8 does not arise.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
+**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
+stops and bends, nothing on the page) is built now on a local branch and lands
+once CORE-12 closes, because the owner chose "Start both (Recommended)" for
+CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
+`src/editor/outline/` with no file of another lane.
+**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
+merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
+`3413154` before it landed. Stage 1 needs `travelOrder` from CORE-12's stage 6
+(`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The
+stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the
+code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1,
+the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's
+id and its own, never its kind, label or place, so a stop made a bend, a rename
+or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
+hands focus to the nearest row shown above it, and a key the project no longer
+holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
+route is chosen, as in the route list.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
+for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
+stable name; it changes for one reason, what may be in an id; its contract is
+its doc comment's two lines; a caller joins and escapes nothing; it is used by
+every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
+(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
+stands among them; one reason, what the outline lists; a caller hands in the
+project, the selection and the open keys and reads no model. Their one consumer
+is stage 4's page: they stand on cohesion, kept apart from the page so Node
+proves them, as the header says. Both are tested without the page, are smaller
+than what they hide, take no flag and are named for the outline; the names and
+the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
+shared and not copied.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
+**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
+faults take four browser tests at once, the 60 s limit, no retry and every test
+as before, because a whole run there at four passed in 20 minutes against about
+70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
+trial again, land if clean (Recommended)".
+**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
+the check `panelSeen` looked at a section while it was still opening, and now
+waits for the page's finite animations. The second, with that mend, passed 454
+of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
+six, the Mac's, was not. The extended and sample runs keep one. This entry
+replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
+`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
+house conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
+tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
+`AT_ONCE` in `tests/a11y/playwright.config.ts`.
+**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
+once on the Mac
+**Deferred:** none

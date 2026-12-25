@@ -132,9 +132,21 @@ describe('a key on a row', () => {
     for (const key of ['Escape', 'Tab', 'a', 'PageDown', '?']) expect(act(key, 1)).toBeNull();
     for (const key of ['ArrowDown', 'ArrowRight', ' ', 'Enter', 's']) {
       for (const held of ['alt', 'shift', 'command']) {
+        if (held === 'alt' && key === 'ArrowDown') continue; // moves the row's route or point, below
         expect(outlineKeyAct({ ...PLAIN, key, [held]: true }, rows, 1)).toBeNull();
       }
     }
+  });
+
+  it('Alt with Up or Down moves the route or the point that has focus; on the scene, nothing (CORE-07 stage 5)', () => {
+    const alt = (key: string, at: number, more = {}) => outlineKeyAct({ ...PLAIN, key, alt: true, ...more }, rows, at);
+    for (const at of [1, 2, 3, 4]) {
+      expect(alt('ArrowUp', at)).toEqual({ act: 'move', step: -1 });
+      expect(alt('ArrowDown', at)).toEqual({ act: 'move', step: 1 });
+    }
+    // Taken on the scene too, so the browser does nothing else with it; with another modifier, not the outline's.
+    expect(alt('ArrowUp', 0)).toEqual({ act: 'keep' });
+    for (const more of [{ shift: true }, { command: true }]) expect(alt('ArrowUp', 1, more)).toBeNull();
   });
 
   it('a held Space or Enter acts once: its repeats do nothing, and are taken; a held arrow goes on', () => {
