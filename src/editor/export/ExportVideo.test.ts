@@ -68,7 +68,7 @@ describe('ExportVideo, as it draws', () => {
     expect(html).not.toMatch(/role="progressbar"/);
   });
 
-  it('refused with offers: a button for each under the notice, named by its format and size (CORE-08 stage 4)', async () => {
+  it('refused with offers: a button for each under the notice, named by its format and size', async () => {
     const { exporter, requests } = exporterOf();
     const started = exporter.start();
     const insteadOf = { width: 7680, height: 4320 };

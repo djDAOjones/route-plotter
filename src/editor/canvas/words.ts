@@ -9,7 +9,7 @@
 // that is off makes no step, so it says nothing. The line's menu's items (brief 140, ruling EC; D271 (a), answered by
 // the owner, 2026-11-27: the same pattern) say "Line made one way", "Line made two-way" and "Line reversed". Every
 // other step is silent: a nudge (v3 was), and the line commands no menu reaches yet. Select all is not a step, so it
-// has its own line, `allSelected`.
+// has its own line, `allSelected`. CORE-07 stage 5: a route added says "Route added", one deleted "Route deleted".
 //
 // "Move" from the point's menu (brief 138, ruling DC; D270, provisional until the owner objects) is not a step while it
 // waits, so it has its own lines: on choosing it, the prompt (one for a point alone, another when the selection comes
@@ -49,6 +49,10 @@ function counted(n: number, done: string): string | null {
 /** The words for a step made under `label`, from what it found and what it left; null when it is silent. */
 export function editWords(label: string, before: Current, after: Current): string | null {
   switch (label) {
+    case 'Add route':
+      return 'Route added';
+    case 'Delete route':
+      return 'Route deleted';
     case 'Add point':
       return 'Point added';
     case 'Join points':
@@ -115,9 +119,13 @@ export function stepWords(step: Stepped): string | null {
   return own === null ? leftOutWords(now) : `${own}. ${leftOutWords(now)}`;
 }
 
-/** Select all's line, `n` the points the selection now holds: "All N points selected", one point as a step says it. */
-export function allSelected(n: number): string {
-  return n === 1 ? 'Point selected' : `All ${String(n)} points selected`;
+/**
+ * Select all's line, `n` the points the selection now holds: "All N points selected", one point as a step says it.
+ * `route` is the route's name where the scene has several (CORE-07 stage 5): which one was picked is then said too.
+ */
+export function allSelected(n: number, route: string | null = null): string {
+  const of = route === null ? '' : ` of ${route}`;
+  return n === 1 ? `Point${of} selected` : `All ${String(n)} points${of} selected`;
 }
 
 /** "Move"'s own lines (D270): the prompt for one point, the prompt when the selection comes with it, and the cancel. */
