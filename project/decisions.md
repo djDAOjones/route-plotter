@@ -25,6 +25,106 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — CORE-07 — Stage 6: label, settings and lines from the outline
+**Decision:** From the outline a person renames a stop, goes to its settings,
+turns, reverses and hides a chosen point's lines and joins two points, by
+keyboard or pointer, because until now only a right-click on the picture reached
+a line; and "Add route" stays in sight with "Scene" closed, as the owner ordered.
+**Rationale:** The owner's change to CORE-07.A23, "Always show Add route
+(Recommended)" (24 Dec 2026), is built: with "Scene" closed "Add route" stands
+alone under the tree, the other buttons staying inside "Scene". Its review is
+recorded by CORE-08's entry of that day, not again here. One test's expectation
+changed for it: `outlineTree.test.ts`, "at rest", held that no button is drawn,
+and now that exactly one is.
+F2 on a stop's row, or "Rename stop", opens the points list's own rename under
+the tree. "Stop settings" moves focus to the stop panel. With one point chosen a
+"Line" select names each of its lines from it ("To Stop 3", "From Bend 1"), over
+a button for each item of the picture's own line menu, run as that menu runs it.
+Cmd or Ctrl with Space, Enter or a click adds a point's row to those chosen, and
+two chosen can be joined. D271 (27 Nov 2026) kept that menu and left the keys
+owed; this pays them (2.1.1) and changes nothing in the menu.
+What is drawn is `OutlineEdit.tsx` and `OutlineLines.tsx`; what it decides is
+`stopNow.ts`, `lineNow.ts` and `outlineView.ts`, proved without the page.
+A fault mended at source: the lists' "Add route" and "Add point" gave focus to
+the new row a frame late, wherever focus had gone by then, which made the
+journey `route-panel-route-change` fail by chance. The late move is now made
+only if focus has not moved since the press (`lateFocus.ts`; 2.4.3, 3.2.5).
+TO WRITE BEFORE THE CLOSE: the proof on the page, once the five journeys and the
+coverage rows exist and the gate has run; nothing below is proved in a browser.
+Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
+`sceneOutlineApp.test.js`, by line), on the shared rename. A draft stands
+through redraws and through "Scene" closing (438; App 1351, 1375) and ends when
+its stop goes (783) or another project opens (754): `renameStands`, in
+`lists.test.ts`. A refused draft is kept with one error under its field, and
+Escape gives it up (857; 384 in part), and only what is accepted is said to be
+(465): `renameHeard.test.ts`. Untouched long and spaced text is kept (652; App
+399): `restoreBreaks`. Stage 5's place fields already met 521 and App 222 and
+383. Not taken: 500, since v4 opens nothing to give focus back but falls to the
+route's row (CORE-07.A17); and App 1332, since a label entered as it stands
+makes no step.
+The abstraction plan's §16.1, for `useRename` (`lists/Rename.tsx`, moved whole
+out of `Lists.tsx`): one concept, a stop's rename from opening to its end; one
+reason to change, how a label is typed; its contract is a store, an announcer,
+an id, the routes it may stand on and where focus goes after, its way in and
+what it draws out; the caller need know nothing of drafts, refusals or Save's
+hold; it couples the outline to the lists' rename, which is the point; its
+decisions are tested without the page; its two consumers are the list and the
+outline; two copies would let the words and the hold drift; it is smaller than
+what it holds; it takes no flag; it is named for what an author does.
+`focusLater` has two callers, the two adds, and stands on being proved without
+the page. In full for stage 5's two, as Codex asked (CORE-07.43). Both
+`addPointAfter` and `placeSetting` hold one concept, where a point added goes
+and a point's place as a setting, with one reason to change; each hides its
+arithmetic from a caller that gives a route and a point; neither takes a flag;
+each is tested without the page and named for what an author does; each has one
+consumer and couples it to nothing new. A copy of the first would drift from the
+canvas's commands; the second is itself the safer duplication, of the fitting
+`shell/settings.ts` keeps private.
+CORE-07.A26 is narrowed as Codex found (CORE-07.42): "on the picture" holds only
+for a point added after one on the picture; after one far off it the next stands
+off it too.
+The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met by
+the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
+rest are v3's stylesheet and its crowd fields, not on v4's page.
+Wishes this stage touches and leaves open: CORE-07.2 (a label typed and never
+refused is left out of Save: the outline's field is a second place for it),
+CORE-07.20, CORE-13.7 (a second "Reverse line" button), CORE-07.27 and
+CORE-10.14 (a label in a third place with no language of its own).
+Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
+the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
+`src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
+`renameSaid.ts` and their tests; `src/editor/panels/StopPanel.tsx` and its test
+(an id); comments in `src/editor/canvas/dom.ts`, `src/editor/kit/draft.ts` and
+`src/editor/shell/saveDraft.test.ts`; `tests/a11y/project.mjs` and
+`project/a11y/coverage.json`.
+Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.7, 3.2.5, 3.3.1, 3.3.3, 4.1.2,
+4.1.3; 44 px targets; 7:1 text); Nielsen 3 (Undo for each), 4 (one rename, one
+line menu), 5 (a join made already is off), 6 (lines named, not recalled), 7 (F2)
+and 9; Carbon's `Select`, `TextArea` and `Button`; house conventions, 80
+characters for Markdown and 120 for code; JSDoc 1 and 2.
+Not confirmed: a real screen reader, touch, Safari and Firefox (A11Y-03).
+**Assumption:** CORE-07.A30 — a stop's marker and pause are reached by "Stop
+settings", which moves focus to the stop panel, on whenever a route is chosen —
+undo: draw copies of the two in the outline
+**Assumption:** CORE-07.A31 — "lines" means what the pointer can do: one way or
+two-way, reverse, hide or show, and join; no "Delete line" — undo: take
+`OutlineLines` and the join out
+**Assumption:** CORE-07.A32 — the lines stand in the outline, not in the stop
+panel, which leaves out bends — undo: mount `OutlineLines` there
+**Assumption:** CORE-07.A33 — a join runs from the point chosen first to the
+second — undo: swap the two in `joinOf`, `lineNow.ts`
+**Assumption:** CORE-07.A34 — F2 and "Rename stop" both rename; F2 acts on the
+row with focus, chosen or not, on any route; the list and the outline may each
+hold a rename of one stop, the last Enter winning — undo: remove either, or
+close the other
+**Assumption:** CORE-07.A35 — an open rename stays drawn when "Scene" is closed,
+so no typed label is lost — undo: one condition in `OutlineEdit.tsx`
+**Assumption:** CORE-07.A36 — Cmd or Ctrl with Space, Enter or a click adds or
+takes away a point's row, and on a route's row or "Scene" the keys do nothing —
+undo: one branch in `outlineKeyAct`, `outlineView.ts`
+**Supersedes:** none
+**Deferred:** CORE-07
+
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
 **Decision:** From the outline a person adds and deletes routes and points,
 moves both in their order and types a point's place, by keyboard or pointer; and

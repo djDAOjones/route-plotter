@@ -182,3 +182,13 @@ Open question: None.
   (24 Dec). Its decision holds what it assumes (CORE-07.A23 to A29, none yet
   reviewed by him), the paths beyond criterion 4's, UI-06 weighed, and which of
   v3's tests it takes. Paid: wishes CORE-07.6, .29 and .30. New: .39 and .40.
+- 2026-12-25 — Stage 6, a stop's label, settings and lines from the outline,
+  is built; what it is and why is the decisions' entry of this day. The owner's
+  instructions in force, verbatim: "Always show Add route (Recommended)" and
+  "Yes, widen it (Recommended)" (24 Dec 2026), the second for criterion 4, with
+  "Any further files must still be named in the record"; and "continue
+  development through to 08:00, I am going to bed so cannot answer any
+  questions." (25 Dec 2026), under which CORE-07.A30 to A36 take the plan's
+  recommended options, each his to change. Stage 7 asks him whether Play, Save
+  and Export, which have their own controls, count as done "from the outline"
+  when Tab or a shortcut reaches them (criterion 2).
