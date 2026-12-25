@@ -539,6 +539,361 @@ dots went slower down a wide picture than across it — undo: v3's square, in
 **Supersedes:** none
 **Deferred:** FEAT-04
 
+## 2026-12-25 — CORE-07 — Save enters a rename as typed, the last typed winning
+**Decision:** Save and both exports enter a stop's rename that is typed and not
+yet entered, and of two renames open on one stop the text typed last is the one
+saved, because until now such a label was left out with "Project saved" said.
+**Rationale:** The ruling is the orchestrator's, in the entry "2026-12-25 —
+CORE-07 — The orchestrator accepts A30 to A36"; this entry defines its
+assumption, CORE-07.A38, and says how it is built. The rest is in the entry
+"2026-12-25 — CORE-07 — Stage 6: label, settings and lines from the outline".
+The landing's Codex round 1, on 69b853f, blocking: Save left out a label typed
+and never refused, said "Project saved" and kept the old one, in the outline as
+in the list. A rename whose typed text is not its stop's label is now held as a
+refused one is (`renameHolds`, `listLogic.ts`), so Save and both exports enter
+it first (CORE-07.A38). One test's expectation is turned round, a changed rule
+and not a loosened test, seen red first: `saveDraft.test.ts`, "typed and never
+refused", asserted that the file kept "Gate"; it now asserts that the file holds
+"Market" and the rename has closed. New there: past the limit and never entered,
+no file; not typed in, or typed back, left open. On the page: the journey
+`save-with-typed-rename`.
+Its round 2, on bd9382cc, found one more, blocking: with both renames of one
+stop open, Save entered them in the order each was first held, so "Pier", typed
+in the list between two typings in the outline, was saved over the outline's
+later text. The hold was taken once and never moved. Now each says when it was
+last typed in (`countTyping`, `kit/draft.ts`) and `enterDraft` asks them in that
+order, for Save and both exports; which refused field takes focus is told apart
+from it, still the one refused first. Mending it showed a second: a rename typed
+back to its label was held again once the other had changed that label, and the
+next save put the old one back; typed back, it now counts as never typed in
+(`retypeRename`). Tests, each seen red: `saveDraft.test.ts`,
+`exportDraft.test.ts` and `htmlExporterDraft.test.ts`. On the page, green at the
+gate and not seen red: the end of `save-with-typed-rename`.
+Its round 3, on 72907b3, found a third, blocking: a rename once refused stayed
+held when typed back to the label, and was entered over the other's text. The
+cause of all three rounds is one: what a save enters was decided for each rename
+alone (`renameHolds`), never for the two together. One pure function now decides
+it for every rename open on a stop, `settleDrafts` in `kit/draft.ts`: given each
+one's text, when it was last typed in if it is the person's own, whether it is
+refused as the project is then and whether it has focus, and the label, it says
+which text stands, which close, which stay open and which takes focus.
+`enterDraft` asks it, and so do Save and both exports through it; `renameHolds`
+is gone.
+A38 left two rows open, each settled so that no typed text is lost. While one of
+a stop's renames is refused, the other was entered though the save stopped, so
+the label changed under the refused one, and the old label typed back there then
+overwrote the other's text; now neither is entered and both stay open. And a
+text typed that has since come to be the label (by an Undo, say) is left open,
+as typed back.
+Every combination is a row of `renameRule.test.ts`: eight ways a rename can come
+to a save (not typed in; typed back; refused, then typed back; typed; refused,
+then corrected; the same text in both; too long; too long and refused), in the
+outline and in the list, either typed last: 128 rows, each saved twice with
+nothing typed between. Run first on 72907b3's code, 54 were red: the 30 with a
+rename refused and then typed back, round 3's case among them, and 24 where one
+is refused and the other has a text. All are green now. Round 3's case is also
+in `saveDraft.test.ts`, `exportDraft.test.ts` and `htmlExporterDraft.test.ts`,
+red with the rule entering every open rename, and at the end of the journey
+`save-with-typed-rename`, not seen red. The tests' stand-ins hold a rename as
+`Rename.tsx` now does; no assertion of theirs changed.
+The abstraction plan's eleven questions, by number, for `settleDrafts`: (1) one
+concept, what a save makes of the texts open for one value; (2) one reason to
+change, which of them wins; (3) contract: a value and its drafts in, an answer
+out, nothing done; (4) a caller need not know why a draft waits; (5) it knows no
+stop, store or React; (6) tested without the page; (7) one caller, `enterDraft`,
+for three commands; (8) duplication is not safer: three rounds came of a rule
+spread over three files; (9) two arguments over a body of seven lines; (10) no
+flag; (11) named for what it does to the drafts.
+Its round 4, on 389ce183, found a fourth, blocking: "Dock" typed in both,
+entered by Enter in the list, saved and undone, came back at the next save,
+since the outline's was marked no longer typed only when a save entered the
+other's. Whether a text is the person's own was a flag that went stale. It is
+now one number for each rename, when it was last typed in, put to 0 as soon as
+the label reads as the text does, by any way: `holdRename`
+(`lists/renameHold.ts`) holds an open rename and hears every change the store
+makes. It cannot be told at the save, which does not know the labels between.
+The table could not show this, as it holds one moment; now sequences are played,
+against what this entry says told from all that has happened: each round's own,
+every one of up to four steps out of thirteen, begun in the outline since the
+two renames are alike, with a save after, and 5,000 longer ones from a fixed
+seed. Before the mend round 4's were red, and four of the short ones, all of
+that kind.
+Its two limits are mended. A refusal is asked for as the rule needs it, never
+kept, and a value that refuses is settled after the others, which may leave it
+room, so one save does for both. Two stops whose ids join to the same words no
+longer share a field's key (`stopKey`). On the page the journey
+`save-with-typed-rename` ends with round 4's case, not seen red.
+Codex's focused read of 35d54b69 found nothing that would stop a landing and one
+thing to mend, left as wish CORE-07.49. One promise below does not yet hold:
+where the label mixes line endings and the later text nears the length limit, a
+save can enter and close the earlier text and only then refuse the later, since
+each is checked against the label as it was and the endings put back afterwards
+make the later one longer. Its example: the label `A\nB\r\nC`, `B\nC` typed in
+the outline, then `x\n` 35,000 times in the list. Nothing is lost: the save
+stops, one Undo brings the label back and the refused text stays in its field.
+The mend: check the whole order, endings put back, before entering any.
+The eleven questions for `holdRename`: (1) one concept, an open rename held for
+a save; (2) one reason to change, when a text is the person's own; (3) contract:
+a store and a rename's reader, changer, entry and field in, the call that lets
+it go out; (4) a caller need not know what is heard; (5) it knows the store and
+the hold, no React; (6) tested without the page; (7) one caller, `useRename`,
+which the list and the outline use, and the tests; (8) duplication is not safer:
+a copy that missed one way the label changes would bring this fault back; (9)
+two arguments over two subscriptions; (10) no flag; (11) named for what it does.
+The entry superseded is so in one part only, that a rename is held only once
+refused (CORE-07.A16); the rest of it stands.
+Standards: WCAG 2.2 (3.3.1, 3.3.3); Nielsen 5 (typed words are not lost); house
+conventions, 80 characters.
+**Assumption:** CORE-07.A38 — a save or an export enters a stop's rename whose
+typed text is not the stop's label, refused before or not, as Enter would, one
+Undo step, and stops if it is refused; one not typed in, or typed back to the
+label, refused before or not, is left open and enters nothing. With both renames
+of one stop open and typed in, the list's and the outline's, each is entered, in
+the order last typed in, so the text typed last is the one saved and Undo brings
+the other back; while either is refused neither is entered, both stay open and
+focus goes to the refused one (not yet so for mixed line endings at the length
+limit, CORE-07.49); one typed back, or whose text has at any time since come to
+be the label, by whatever way, counts as never typed in, then and at a later
+save, so a label undone stays undone; and a draft still open when the other is
+entered by Enter is entered over it by the next save, as Enter in it would. It
+supersedes one part of CORE-07.A16, that a rename is held only once refused; the
+rest of A16, which the owner reviewed, stands, and Open's chord still drops
+typed text, his "Drop it on open (Recommended)". The orchestrator took it on the
+owner's word of 25 Dec 2026, his review pending — undo: `renameDraft`,
+`listLogic.ts`, gives `typedAt` as 0 but for a rename once refused
+**Supersedes:** 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a
+person meets are mended, the rest named as wishes
+**Deferred:** CORE-07
+
+## 2026-12-25 — CORE-07 — Stage 6: label, settings and lines from the outline
+**Decision:** From the outline a person renames a stop, goes to its settings,
+turns, reverses and hides a chosen point's lines and joins two points, by
+keyboard or pointer, because until now only a right-click on the picture reached
+a line; and "Add route" stays in sight with "Scene" closed, as the owner asked.
+**Rationale:** The owner's change to CORE-07.A23, "Always show Add route
+(Recommended)" (24 Dec 2026), is built: with "Scene" closed "Add route" stands
+alone under the tree, the other buttons staying inside "Scene". Its review is
+recorded by CORE-08's entry of that day, not again here. One test's expectation
+changed for it: `outlineTree.test.ts`, "at rest", held that no button is drawn,
+and now that exactly one is.
+F2 on a stop's row, or "Rename stop", opens the points list's own rename under
+the tree. "Stop settings" moves focus to the stop panel. With one point chosen a
+"Line" select names each of its lines from it ("To Stop 3", "From Bend 1"), over
+a button for each item of the picture's own line menu, run as that menu runs it.
+Cmd or Ctrl with Space, Enter or a click adds a point's row to those chosen, and
+two chosen can be joined, unless they are already or the project is at its most
+lines, the button then off and saying which. D271 (27 Nov 2026) kept that menu
+and left the keys owed; this pays them (2.1.1) and changes nothing in the menu.
+What is drawn is `OutlineEdit.tsx` and `OutlineLines.tsx`; what it decides is
+`stopNow.ts`, `lineNow.ts` and `outlineView.ts`, proved without the page.
+A fault mended at source: the lists' "Add route" and "Add point" gave focus to
+the new row a frame late, wherever focus had gone by then, which made the
+journey `route-panel-route-change` fail by chance. The late move is now made
+only if focus has not moved since the press (`lateFocus.ts`; 2.4.3, 3.2.5).
+Proved on the page, GitHub's gate green on 0ee3f04 with every one of them, main
+not yet merged and Codex's first finding not yet mended, by six journeys,
+`outline-label-by-keys`, `outline-settings-by-keys`, `outline-lines-by-keys`
+(2.1.1, 2.4.3), `outline-lines-heard` (4.1.3), `outline-lines-by-pointer`
+(2.5.2) and `save-with-two-renames` (2.4.3), and two states,
+`outline-rename-refused` and `outline-lines`, for the gate's checks of names,
+contrast, targets, reflow and forced colours. `add-route-focus` now forces the
+late focus's order.
+Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
+`sceneOutlineApp.test.js`, by line), on the shared rename. A draft stands
+through redraws and through "Scene" closing (438; App 1351, 1375) and ends when
+its stop goes (783) or another project opens (754): `renameStands`, in
+`lists.test.ts`. A refused draft is kept with one error under its field, and
+Escape gives it up (857; 384 in part), and only what is accepted is said to be
+(465): `renameHeard.test.ts`. Untouched long and spaced text is kept (652; App
+399): `restoreBreaks`. Stage 5's place fields already met 521 and App 222 and
+383. Not taken: 500, since v4 opens nothing to give focus back but falls to the
+route's row (CORE-07.A17); and App 1332, since a label entered as it stands
+makes no step.
+The abstraction plan's §16.1, for `useRename` (`lists/Rename.tsx`, moved whole
+out of `Lists.tsx`): one concept, a stop's rename from opening to its end; one
+reason to change, how a label is typed; its contract is a store, an announcer,
+an id, the routes it may stand on and where focus goes after, its way in and
+what it draws out; the caller need know nothing of drafts, refusals or Save's
+hold; it couples the outline to the lists' rename, which is the point; its
+decisions are tested without the page; its two consumers are the list and the
+outline; two copies would let the words and the hold drift; it is smaller than
+what it holds; it takes no flag; it is named for what an author does.
+The eleven questions, by number, for `focusLater` (`lists/lateFocus.ts`): (1)
+one concept, the focus a new row is owed a frame after a press; its two callers
+differ only in how they find the row, by a query or by its place, so each hands
+in that call; (2) one reason to change, when focus counts as moved by the user;
+(3) contract: calls `focus` in the next frame only if focus is still where it
+was at the press, or on the body, or nowhere; (4) a caller need not know what
+had focus; (5) it reads two members of a page and names no list, store or React;
+(6) tested on stand-ins, `lateFocus.test.ts`; (7) three consumers, "Add route",
+"Add point" and a rename's "New line"; (8) duplication is not safer: both copies
+lacked the guard; (9) a call of two arguments over a body of five lines, so
+smaller only just; the third is the tests' own; (10) no flag; (11) named for
+what it does to focus.
+For `useOpenings` (`lists/Rename.tsx`, moved from `Lists.tsx` as it was): (1)
+one concept, which opening of a project a thing belongs to; the list ties its
+rename and its anchor to it, the outline its rename alone, and each counts from
+its own mounting, so the two numbers are never compared; (2) one reason to
+change, what counts as another opening; (3) contract: a number that goes up at
+each Open the store tells of, the same ids or not; (4) a caller need not know
+the store's news or its kinds; (5) it takes the store and no more; (6) no: a
+hook's effect runs only on a page; the store's news is tested in
+`store.test.ts`, what is done with the number in `lists.test.ts`, and the two
+together by the journey `stop-rename`, which opens the same project over a
+draft; (7) two consumers, the list and the outline; (8) duplication is not
+safer: a copy that missed an Open would keep a draft from another project; (9)
+one argument and one number over an effect; (10) no flag; (11) named for the
+store's Opens. One "no" in eleven, under the plan's two.
+For `rowNameOf` (`outline/editNow.ts`): (1) one concept, a point named as its
+row names it, less a stop's label; its users want the same words for the same
+point; (2) one reason to change, how a row names a point; (3) contract: a route
+and a point's id in, its name out, and "Stop 0" for an id not on the route; (4)
+a caller need not know travel order or that names are kept; (5) it takes a route
+and an id, and no store, project or React; (6) tested without the page, by the
+words it gives in `outlineEdit.test.ts`, `stopNow.test.ts` and
+`lineNow.test.ts`; (7) three consumers in the outline: what is chosen, a stop's
+line and a point's lines; (8) duplication is not safer: the outline could name
+one point two ways, and each copy would search the route anew; (9) two arguments
+over a map kept for each route; (10) no flag; (11) named for the row's name.
+In full for stage 5's two, as Codex asked (CORE-07.43). Both
+`addPointAfter` and `placeSetting` hold one concept, where a point added goes
+and a point's place as a setting, with one reason to change; each hides its
+arithmetic from a caller that gives a route and a point; neither takes a flag;
+each is tested without the page and named for what an author does; each has one
+consumer and couples it to nothing new. A copy of the first would drift from the
+canvas's commands; the second is itself the safer duplication, of the fitting
+`shell/settings.ts` keeps private.
+Two clauses of stage 5's entry are superseded, and no more of it. CORE-07.A23:
+"Add route" now shows with "Scene" closed too, as the owner asked. CORE-07.A26,
+narrowed as Codex found (CORE-07.42): "on the picture" holds only for a point
+added after one on the picture; after one far off it the next stands off it too.
+Codex's checkpoint of 1c03421, mended: the list's rename and the outline's took
+back each other's refusal where the words were the same, and a refusal is now
+kept until the last rename it is of has gone (`renameSaid.ts`; 4.1.3); the
+rename's ids are proved on the controls drawn (`rename.test.ts`) and in the
+browser, no longer by reading the source; a point's lines are named without a
+search of the route for each. Its first finding, mended once CORE-11's stage 1
+had landed: the page never handed the outline the means to take a refusal back,
+so one given up in the outline could still be heard. `App.tsx` now hands it
+over, the outline cannot be built without it, and the journey
+`rename-refusal-heard` gives up the outline's rename as well as the list's.
+GitHub's gate on 1c03421 turned five browser checks red. Their causes, measured
+at 1280 by 800, are two. "Add route", now always drawn, puts the lists 80 px
+lower, so the points list's second row (its first, with two routes) has its
+centre at 811 px, under the window's foot. `points-select-by-pointer`,
+`pen-on-the-chosen-route` and
+`route-order-by-pointer-1-of-2-moves-and-other-pointers` pressed there and hit
+nothing; `stop-panel-same-however-chosen`, its page scrolled further to reach a
+row, pressed the picture 49 px above the window. Each now brings its target into
+the window first; no assertion changed. The fifth, `outline-rename-refused`
+(2.4.12), was the page's fault: Carbon's warning icon lay over the refused
+label's words. It is no longer drawn in either rename (`listLook.css`), as in
+the number fields; the words under the field and its red edge stay.
+The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met
+by the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
+rest are v3's stylesheet and its crowd fields, not on v4's page.
+The landing's Codex round 1, on 69b853f, sent the stage back with two blocking
+findings and one limit; all three are mended. (1) Save left out a label typed
+and never refused; the mend and its assumption, CORE-07.A38, are the entry
+"2026-12-25 — CORE-07 — Save enters a rename as typed, the last typed winning".
+(2) The rename's field showed the label as English (3.1.2, AA). Its text area
+alone now has `lang=""`, a language not known, seen red in `rename.test.ts`. The
+line options, the stop's help and the join, which the finding names too, show no
+word of a label: each names a point by its row (`rowNameOf`), proved with labels
+in French in `outlineEdit.test.ts`. (3) Join at the project's 20,000 lines was
+on, and failed with "try again"; it is now off and says "A project holds at most
+20,000 lines." (`joinOf`).
+Its round 2, on bd9382cc, found one more, blocking, on which of two renames
+Save keeps; that mend, and a second fault it showed, are in the same entry. Its
+limit on "New line" is mended by the lists' own `focusLater`, a third user of
+it: focus moved between the press and the next frame stays (3.2.5). On the page,
+green at the gate and not seen red: `stop-rename-new-line`.
+Its rounds 3 and 4, on 72907b3 and 389ce183, each found one more of that kind,
+blocking; the rule is now one function, every combination and every short
+sequence tested, in the same entry.
+Wish CORE-07.2 is paid off by A38 and struck, and CORE-08.26, "Add route" always
+in sight, by the first paragraph above. Wishes this stage touches and
+leaves open: CORE-07.20, CORE-13.7 (a second "Reverse line" button), CORE-07.27
+and CORE-10.14, narrowed by the rename's field and said in full here, so that
+its line keeps to 80 characters: a WCAG 3.1.2 shortfall (Language of Parts, AA),
+there since CORE-12's stage 1. The editor shows and says the author's stop
+labels with no language of their own, so a screen reader reads a sentence in
+French as English (names are excused). The places: the points list
+(`src/editor/lists/Lists.tsx`), the outline
+(`src/editor/outline/outlineRows.ts`), the switches named "Line to" a stop
+(`src/editor/panels/stopSections.ts`) and the words said as a point moves. The
+smallest mend is an empty `lang`, a language not known, on the label alone
+wherever it stands ("Market" in "Stop 3, Market"), which the rename's field has
+now; the lists and the switches can take it once `pointName`
+(`src/editor/lists/listLogic.ts`) gives the label apart from the words round it,
+and the spoken words only by a marked part in the status region or by leaving
+the label out. A language saved with the project would do more, and is the
+owner's to choose.
+Its three new wishes, said in full here so that each line keeps to 80
+characters. CORE-07.45: "Stop settings" moves focus to the stop panel, and
+Shift+Tab, past what stands between, is the only way back: a "Back to outline"
+button there. CORE-07.46: no line can be deleted on the page, by pointer or key
+(`deleteLine`, `src/editor/canvas/commands.ts`, has no user there): "Delete
+line" in the picture's line menu and in the outline. CORE-07.47: a point's
+marks, the lead's start and "stop or bend" are reached by key only from the
+preview's menu (Shift+F10), not from the outline.
+Two more, from Codex's round 1 on stage 5, in full for the same reason.
+CORE-07.41 (`placeAside`, `src/editor/canvas/commands.ts`): from an empty
+route the 400th "Add point" in a row lies on the one before, though a corner is
+free, since the search looks in eight directions only. CORE-07.44: the heading
+of stage 5's entry, and the wish lines it added, pass 80 characters.
+A last one, CORE-07.48, from the walk below: the state `outline-long-route`
+takes 61 presses of Tab to cross, so fewer Tab stops there, one for each list,
+say, moved by the arrow keys, are worth weighing before the features add more.
+GitHub's gate on 9f57ddd turned one check red, `keyboard walk:
+outline-long-route` (2.1.1), by the check's own cap: its walk stopped at 60
+presses. That state held 59 controls until CORE-08's stage 4 added
+`export-size` and `export-text-labels`. On the dev page Tab reached all 61 in
+order. The walk still ends at the page's end, on coming round or at a trap.
+Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
+the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
+`src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `renameHold.ts`, `lateFocus.ts`,
+`listLogic.ts`, `renameSaid.ts` and their tests, one new, `rename.test.ts`, and
+`listLook.css` and its test; one line in `src/editor/App.tsx`;
+`src/editor/panels/StopPanel.tsx` and its test (an id); a comment in
+`src/editor/canvas/dom.ts`; `src/editor/kit/draft.ts`; `saveDraft.test.ts`,
+`exportDraft.test.ts` and `renameRule.test.ts` in `src/editor/shell/`;
+`src/editor/export/htmlExporterDraft.test.ts`; `tests/a11y/project.mjs` and
+`project/a11y/coverage.json`.
+Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.7, 3.2.5, 3.3.1, 3.3.3, 4.1.2,
+4.1.3; 44 px targets; 7:1 text); Nielsen 3 (Undo for each), 4 (one rename, one
+line menu), 5 (a join made already is off), 6 (lines named, not recalled), 7
+(F2) and 9; Carbon's `Select`, `TextArea` and `Button`; house conventions, 80
+characters for Markdown and 120 for code; JSDoc 1 and 2.
+Not confirmed: a real screen reader, touch, Safari and Firefox (A11Y-03).
+**Assumption:** CORE-07.A30 — a stop's marker and pause are reached by "Stop
+settings", which moves focus to the stop panel, on whenever a route is chosen —
+undo: draw copies of the two in the outline
+**Assumption:** CORE-07.A31 — "lines" means what the pointer can do: one way or
+two-way, reverse, hide or show, and join; no "Delete line" — undo: take
+`OutlineLines` and the join out
+**Assumption:** CORE-07.A32 — the lines stand in the outline, not in the stop
+panel, which leaves out bends — undo: mount `OutlineLines` there
+**Assumption:** CORE-07.A33 — a join runs from the point chosen first to the
+second — undo: swap the two in `joinOf`, `lineNow.ts`
+**Assumption:** CORE-07.A34 — F2 and "Rename stop" both rename; F2 acts on the
+row with focus, chosen or not, on any route; the list and the outline may each
+hold a rename of one stop, the last Enter winning — undo: remove either, or
+close the other
+**Assumption:** CORE-07.A35 — an open rename stays drawn when "Scene" is closed,
+so no typed label is lost — undo: one condition in `OutlineEdit.tsx`
+**Assumption:** CORE-07.A36 — Cmd or Ctrl with Space, Enter or a click adds or
+takes away a point's row, and on a route's row or "Scene" the keys do nothing —
+undo: one branch in `outlineKeyAct`, `outlineView.ts`
+**Assumption:** CORE-07.A37 — the browser tests' Tab walk (`tabWalk`, shared, in
+`tests/a11y/helpers.ts`) may take 120 presses, not 60, as `outline-long-route`
+has 61 controls; criterion 4 does not name that file, so it is named here, and
+the orchestrator took the recommended option on the owner's word of 25 Dec 2026
+— undo: put 60 back
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
+outline; Escape keeps the route
+**Deferred:** CORE-07
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
@@ -3246,76 +3601,3 @@ Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A25, CORE-08.A26, GATE-08.A2, GATE-08.A3, GATE-08.A4
 **Deferred:** CORE-08
-
-## 2026-12-23 — CORE-08 — Stage 3: a new save clears the older result too, so its own is heard
-**Decision:** A new save clears Save's older result from the status region, as
-it already did an older stop's words, because the same result twice within 2 s
-was said once, leaving "Saving project..." the last heard of a save that had
-ended (WCAG 4.1.3, an AA failure, which blocks).
-**Rationale:** Saved, Save pressed again within 2 s, saved: the second "Project
-saved" merged into the first, still showing, so it was not read. "Project file
-saved; newer changes remain unsaved." and "Save cancelled" did the same. The
-review of the entry below found it, tried the mend and left it as a wish; lead 5
-ruled it in scope, reading 4.1.3 strictly. The mend is the reviewer's one line,
-`takeBack(RESULT, true)` in `save` (`saveLogic.ts`), beside the stop's. Its cost:
-a first result not yet read gives way at the press, not at the second result,
-as CORE-08.A24 has it. The rest of the entry below stands: two keys, and a
-refusal leaves a later stop's words.
-`saveAndExportHeard.test.ts` now counts "Saving project..." among what is heard
-of Save. Each time the queue runs out, the last heard must be true: with no save
-being made, a result, never the busy line; from a press until its save ends or
-is stopped, the busy line, never an older result. A press alone is now a step in
-the drawn walks and in the one of every state. The code before fails it in all
-five walks, and in three sequences by name; the mended code has no fault: 203,472,
-154,944, 341,208 and 40,000 walks, and every state Save and the queue can reach,
-now 16,628 by 203,628 runs. They were 30,031, and are fewer for two reasons: a
-press leaves none of Save's older words behind, and the walk no longer tells two
-states apart by what was heard before the press. With that kept, as this mend's
-review ran it, they are 37,895 states by 469,294 runs, still with no fault. The
-one case counted, not a fault, is as it was. No screen reader was used.
-Digest rules applied: the app opinion's Level ("an AA failure blocks");
-Nielsen 1; house conventions.
-**Supersedes:** 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
-**Deferred:** none
-
-## 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
-**Decision:** Save's stop is told under a key of its own, so a refused save
-always clears Save's older result from the status region and leaves only a later
-stop's words, and a new save clears those, because in three sequences within 2 s
-"Could not save the project" was still the last heard though a save had worked
-since (WCAG 4.1.3, an AA failure, which blocks).
-**Rationale:** The review of the entry below found the first: saved; a save under
-way stopped, then failed; saved again. With one key for all of Save's results a
-refusal cleared all or nothing, and after a stop it cleared nothing, so "Project
-saved" from before the stop stayed and the last save merged into it, unsaid. The
-reviewer's fix, two keys, mends it: each result still takes back all that waits
-of either (`result`, `stopped` and `refuse` in `saveLogic.ts`). The completed
-walk then found two more of the kind, a stop merging into a stop from before the
-alert: stopped, the older save failed, then saved and stopped again; and the
-same, the last stop pressed while the new save was being made, which then
-worked. So `save` takes the stop's words back, and clears them if they show:
-they are an older press's. A stop, a new save and a stop within 2 s are now two
-stops heard, with "Saving project..." between. When a save runs or stops, the
-file, focus, the rename tried again, the menu's chord and the button are as they
-were.
-Three reviews in turn had each found a sequence `saveAndExportHeard.test.ts` did
-not walk, so its Save steps are now complete: made, made with newer changes,
-cancelled, failed (its alert heard at once), stopped, and stopped while an older
-save is being made, which then ends in each of those ways, by itself or joined
-by a new press. Its walks: beside an export, every four of the main steps
-(203,472 walks), and every five of those with every four of all (154,944); Save
-alone, up to four results with every pause after each (341,208); 40,000 longer
-ones of five to twelve steps, drawn with a fixed seed; and every state Save and
-the queue can reach (30,031, by 345,826 runs), so sequences of any length at any
-pace, beside two routine messages and one essential one of another feature's.
-The stand-in region no longer counts the same words written over themselves as
-heard again. No fault; the code before fails the three sequences by name.
-One case is counted, not a fault: stopped, the older save failed, stopped again
-within 2 s of the first stop's words, no save asked for between. They still
-show, so they are not written again and the alert is last; both say, truly, that
-the project is not saved. Clearing them there too was tried and dropped: where
-they were written after the alert, they were then read twice running.
-Digest rules applied: the app opinion's Level ("an AA failure blocks");
-Nielsen 1; house conventions.
-**Supersedes:** 2026-12-22 — CORE-08 — Stage 3: a save that works straight after one that failed is heard
-**Deferred:** none

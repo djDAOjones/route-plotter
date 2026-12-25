@@ -2699,3 +2699,76 @@ a later commit names a start folder or more kinds
 **Supersedes:** none
 **Reviewed:** CORE-07.A6, CORE-07.A7, CORE-07.A8
 **Deferred:** none
+
+## 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
+**Decision:** Save's stop is told under a key of its own, so a refused save
+always clears Save's older result from the status region and leaves only a later
+stop's words, and a new save clears those, because in three sequences within 2 s
+"Could not save the project" was still the last heard though a save had worked
+since (WCAG 4.1.3, an AA failure, which blocks).
+**Rationale:** The review of the entry below found the first: saved; a save under
+way stopped, then failed; saved again. With one key for all of Save's results a
+refusal cleared all or nothing, and after a stop it cleared nothing, so "Project
+saved" from before the stop stayed and the last save merged into it, unsaid. The
+reviewer's fix, two keys, mends it: each result still takes back all that waits
+of either (`result`, `stopped` and `refuse` in `saveLogic.ts`). The completed
+walk then found two more of the kind, a stop merging into a stop from before the
+alert: stopped, the older save failed, then saved and stopped again; and the
+same, the last stop pressed while the new save was being made, which then
+worked. So `save` takes the stop's words back, and clears them if they show:
+they are an older press's. A stop, a new save and a stop within 2 s are now two
+stops heard, with "Saving project..." between. When a save runs or stops, the
+file, focus, the rename tried again, the menu's chord and the button are as they
+were.
+Three reviews in turn had each found a sequence `saveAndExportHeard.test.ts` did
+not walk, so its Save steps are now complete: made, made with newer changes,
+cancelled, failed (its alert heard at once), stopped, and stopped while an older
+save is being made, which then ends in each of those ways, by itself or joined
+by a new press. Its walks: beside an export, every four of the main steps
+(203,472 walks), and every five of those with every four of all (154,944); Save
+alone, up to four results with every pause after each (341,208); 40,000 longer
+ones of five to twelve steps, drawn with a fixed seed; and every state Save and
+the queue can reach (30,031, by 345,826 runs), so sequences of any length at any
+pace, beside two routine messages and one essential one of another feature's.
+The stand-in region no longer counts the same words written over themselves as
+heard again. No fault; the code before fails the three sequences by name.
+One case is counted, not a fault: stopped, the older save failed, stopped again
+within 2 s of the first stop's words, no save asked for between. They still
+show, so they are not written again and the alert is last; both say, truly, that
+the project is not saved. Clearing them there too was tried and dropped: where
+they were written after the alert, they were then read twice running.
+Digest rules applied: the app opinion's Level ("an AA failure blocks");
+Nielsen 1; house conventions.
+**Supersedes:** 2026-12-22 — CORE-08 — Stage 3: a save that works straight after one that failed is heard
+**Deferred:** none
+
+## 2026-12-23 — CORE-08 — Stage 3: a new save clears the older result too, so its own is heard
+**Decision:** A new save clears Save's older result from the status region, as
+it already did an older stop's words, because the same result twice within 2 s
+was said once, leaving "Saving project..." the last heard of a save that had
+ended (WCAG 4.1.3, an AA failure, which blocks).
+**Rationale:** Saved, Save pressed again within 2 s, saved: the second "Project
+saved" merged into the first, still showing, so it was not read. "Project file
+saved; newer changes remain unsaved." and "Save cancelled" did the same. The
+review of the entry below found it, tried the mend and left it as a wish; lead 5
+ruled it in scope, reading 4.1.3 strictly. The mend is the reviewer's one line,
+`takeBack(RESULT, true)` in `save` (`saveLogic.ts`), beside the stop's. Its cost:
+a first result not yet read gives way at the press, not at the second result,
+as CORE-08.A24 has it. The rest of the entry below stands: two keys, and a
+refusal leaves a later stop's words.
+`saveAndExportHeard.test.ts` now counts "Saving project..." among what is heard
+of Save. Each time the queue runs out, the last heard must be true: with no save
+being made, a result, never the busy line; from a press until its save ends or
+is stopped, the busy line, never an older result. A press alone is now a step in
+the drawn walks and in the one of every state. The code before fails it in all
+five walks, and in three sequences by name; the mended code has no fault: 203,472,
+154,944, 341,208 and 40,000 walks, and every state Save and the queue can reach,
+now 16,628 by 203,628 runs. They were 30,031, and are fewer for two reasons: a
+press leaves none of Save's older words behind, and the walk no longer tells two
+states apart by what was heard before the press. With that kept, as this mend's
+review ran it, they are 37,895 states by 469,294 runs, still with no fault. The
+one case counted, not a fault, is as it was. No screen reader was used.
+Digest rules applied: the app opinion's Level ("an AA failure blocks");
+Nielsen 1; house conventions.
+**Supersedes:** 2026-12-23 — CORE-08 — Stage 3: a stop has its own key, and a new save clears it
+**Deferred:** none
