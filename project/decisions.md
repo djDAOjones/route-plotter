@@ -25,12 +25,12 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-25 — FEAT-08 — Stage 1 closed: the composer, the scenes test, the ripple's wait and the hidden tint
-**Decision:** Stage 1 is complete: the composer binds, ends, evaluates and
-draws an added feature only where it is held, one test records each feature's
-own scenes, a feature may ask the lead to wait at stops, and a reveal hides the
-tint with the picture, because the phase's features need these four from one
-place and the owner has answered every question that held one of them.
+## 2026-12-25 — FEAT-08 — Stage 1: the composer, its scenes test, waits and tint
+**Decision:** Stage 1 is built: the composer binds, ends, evaluates and draws
+an added feature only where it is held, one test records each feature's own
+scenes, a feature may ask the lead to wait at stops, and a reveal hides the tint
+with the picture, because the phase's features need these four from one place
+and the owner has answered every question that held one of them.
 **Rationale:** It builds what the two entries of 24 December below settled;
 where this differs, this is right. The catalogue still adds nothing, so every
 recorded frame of the core is unchanged and a person sees nothing new.
@@ -102,7 +102,23 @@ goes into the catalogue before its scenes, in one commit.
 A pin made exact, none weakened: `src/player/keptSetUp.test.ts` counts a marker
 as showing only at a scale above 0, since FEAT-10 lists markers at scale 0.
 
-Speed: a frame of 10,000 points is not timed yet; it is timed before the landing.
+Speed, for a route of 10,000 stops, the calls counted and the canvas drawing
+nothing, two runs of each, the median of 60 frames. Nothing added: 5.1 ms with
+the composer before this stage and 5.0 to 5.3 with this one. A feature that
+asks for waits: 5.4 to 5.8. A scene feature that asks 13 times a frame where
+the lead is, as a smoothed camera may: 23 to 26, which is wish FEAT-08.5. A
+first frame, which sets the route up: 77 to 188. Another lane's gate began
+during the run, and the mends below came after it.
+
+Codex (gpt-6-astra) read the stage at 74ceea7 and asked for changes; all nine
+points are answered. Two were faults in the composer. The kept waits did not
+know the defaults a feature declares on a point and a line, so one function
+under two declarations could be given the first one's waits: the defaults are
+now part of what is compared. And `pauses` was told a `this`, which its
+contract rules out. The scenes test now draws each scene twice more, in other
+orders and from copies, frozen and not, and refuses a frame that depends on the
+frames before it. The rest were a test that could not fail, line lengths, and
+this record.
 
 A fresh reader (Claude Opus) read the stage at a6ee3ca and broke the composer
 one line at a time. It found no wrong frame, and two faults, both mended in
@@ -127,7 +143,8 @@ the 24-hour limit on a route's pauses (`routePausesMs` in
 `src/core/config/limits.ts`), which holds what an author types; each is held to
 the 10 minutes of one pause, so the length stays finite — undo: add the waits
 up in `routeTiming` and report the feature that passes the limit.
-**Supersedes:** none
+**Supersedes:** 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four
+points mended
 **Reviewed:** FEAT-08.A1, FEAT-08.A2, FEAT-08.A3, FEAT-08.A4, FEAT-08.A5,
 FEAT-08.A6, FEAT-08.A7
 **Deferred:** FEAT-08
@@ -232,7 +249,8 @@ the composer.
 **Assumption:** FEAT-08.A7 — an added feature's id is one plain word, used by
 no other feature and no core module — undo: widen the pattern in
 `src/features/catalogue.ts`.
-**Supersedes:** none
+**Supersedes:** 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not
+yet built
 **Deferred:** none
 
 ## 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not yet built

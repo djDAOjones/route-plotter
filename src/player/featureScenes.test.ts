@@ -10,9 +10,10 @@
 // It fails, comparing or recording, when: a folder keeps scenes and the catalogue adds no feature of its name (the
 // composer would draw the scene without it, and the recording would prove nothing); an added feature keeps no scene; a
 // scene would be refused at Open; a scene does not hold its own folder's feature; a name is not a file's or is used
-// twice; a further moment is no time; or any frame gives a report. Comparing, also when a recording is missing or
-// differs. Either way, when a recording is no scene's. So a feature's line goes into the catalogue first, then its
-// scenes and their recordings, in one commit.
+// twice; a further moment is no time; any frame gives a report; or a frame differs when the moments are drawn in
+// another order, twice, or from a copy of the scene, frozen or not, since a frame is a function of the time, the scene
+// and the seed alone. Comparing, also when a recording is missing or differs. Either way, when a recording is no
+// scene's. So a feature's line goes into the catalogue first, then its scenes and their recordings, in one commit.
 //
 // A plain run, here or in CI, never writes a recording. To record on purpose, run
 //   UPDATE_GOLDENS=1 npx vitest run src/player/featureScenes.test.ts --update
@@ -64,7 +65,8 @@ function frameSizeOf(scene: Scene, catalogue: Catalogue): Size {
   const exporter = catalogue.scene.find((feature) => feature.id === 'export');
   if (exporter === undefined) throw new Error('the catalogue holds no export module');
   const settings = exporter.select(scene.settings);
-  const framing = exporter.evaluate({ settings, timeMs: 0, seed: SEED, scale: 1, travellerAt: () => null, contentEndMs: 0 });
+  const still = { timeMs: 0, seed: SEED, scale: 1, travellerAt: () => null, contentEndMs: 0 };
+  const framing = exporter.evaluate({ settings, ...still });
   if (!framing.ok) throw new Error(`the export module reports: ${framing.reason}`);
   const { value } = framing;
   const size = typeof value === 'object' && value !== null && 'size' in value ? value.size : null;
@@ -76,18 +78,30 @@ function frameSizeOf(scene: Scene, catalogue: Catalogue): Size {
   return { width, height };
 }
 
+/** One moment a scene is drawn at: `at` is its place in the recording, whatever the order it is drawn in. */
+interface Moment {
+  readonly at: number;
+  readonly name: string;
+  readonly sceneMs: number;
+}
+
 /**
- * One scene drawn at its moments: the text its recording holds, and every report a frame gave. Each frame's own calls
- * come first, then its mask's, when the frame asked for a mask, then its reports.
+ * One scene drawn at its moments, in the order given: each frame's text, the text its recording holds, and every report
+ * a frame gave. A frame's own calls come first, then its mask's, when the frame asked for a mask, then its reports.
  */
-function recorded({ scene, moments = [] }: FeatureScene, catalogue: Catalogue) {
+function recorded(
+  { scene, moments = [] }: Pick<FeatureScene, 'scene' | 'moments'>,
+  catalogue: Catalogue,
+  order: (inTurn: readonly Moment[]) => readonly Moment[] = (inTurn) => inTurn,
+) {
   const size = frameSizeOf(scene, catalogue);
   const content = { scene, seed: SEED, size, image: { ...PICTURE, source } };
   const length = playLength(scene.settings.clock, contentEnd(content, catalogue));
   const shares = MOMENTS.map((name, i) => ({ name, sceneMs: Math.round((length * i) / (MOMENTS.length - 1)) }));
   const further = moments.map((sceneMs) => ({ name: 'a further moment', sceneMs }));
   const reports: string[] = [];
-  const lines = [...shares, ...further].flatMap(({ name, sceneMs }) => {
+  const inTurn = [...shares, ...further].map((each, at) => ({ ...each, at }));
+  const frames = order(inTurn).map(({ name, sceneMs, at }) => {
     const frame = new Recorder();
     const masks: Recorder[] = [];
     const surface: FrameRequest['surface'] = () => {
@@ -99,9 +113,38 @@ function recorded({ scene, moments = [] }: FeatureScene, catalogue: Catalogue) {
     const told = given.map((report) => `report ${JSON.stringify(report)}`);
     reports.push(...told.map((report) => `at ${sceneMs} ms, ${report}`));
     const masked = masks.flatMap((mask) => ['## its mask', ...mask.take()]);
-    return [`# ${name}: ${sceneMs} ms of ${Math.round(length)}`, ...frame.take(), ...masked, ...told];
+    const lines = [`# ${name}: ${sceneMs} ms of ${Math.round(length)}`, ...frame.take(), ...masked, ...told];
+    return { at, sceneMs, text: lines.join('\n') };
   });
-  return { text: `${lines.join('\n')}\n`, reports };
+  return { frames, text: `${frames.map(({ text }) => text).join('\n')}\n`, reports };
+}
+
+const freeze = <T,>(value: T): T => {
+  if (typeof value === 'object' && value !== null) Object.values(value).forEach(freeze);
+  return Object.freeze(value);
+};
+
+/** The other ways a scene's moments are drawn, each to give the frames its recording holds. */
+const OTHER_WAYS = [
+  {
+    how: 'a frozen copy, the last moment first and each one twice',
+    copy: (scene: Scene) => freeze(structuredClone(scene)),
+    order: (inTurn: readonly Moment[]) => [...inTurn].reverse().flatMap((each) => [each, each]),
+  },
+  {
+    how: 'a copy not frozen, every second moment first',
+    copy: (scene: Scene) => structuredClone(scene),
+    order: (inTurn: readonly Moment[]) => [1, 0].flatMap((odd) => inTurn.filter(({ at }) => at % 2 === odd)),
+  },
+];
+
+/** Every frame that is not the recording's when the scene is drawn another way, in words. */
+function unsteady({ scene, moments }: FeatureScene, first: ReturnType<typeof recorded>, catalogue: Catalogue) {
+  return OTHER_WAYS.flatMap(({ how, copy, order }) => {
+    const { frames } = recorded({ scene: copy(scene), ...(moments && { moments }) }, catalogue, order);
+    const other = frames.filter(({ at, text }) => text !== first.frames[at]?.text);
+    return [...new Set(other.map(({ sceneMs }) => `at ${sceneMs} ms, its frame differs when drawn from ${how}`))];
+  });
 }
 
 const FOLDER = /^\.\.\/features\/([^/]+)\//;
@@ -159,13 +202,15 @@ function judge(kept: Readonly<Record<string, Kept>>, catalogue: Catalogue) {
         faults.push(`${at}: ${why}`);
         continue;
       }
-      const { text, reports } = recorded(each, catalogue);
-      if (reports.length > 0) faults.push(...reports.map((report) => `${at}: ${report}`));
-      else drawn.set(recordingOf(id, each.name), text);
+      const first = recorded(each, catalogue);
+      const wrong = first.reports.length > 0 ? first.reports : unsteady(each, first, catalogue);
+      if (wrong.length > 0) faults.push(...wrong.map((why) => `${at}: ${why}`));
+      else drawn.set(recordingOf(id, each.name), first.text);
     }
   }
   for (const id of added.keys()) {
-    if (!scened.has(id)) faults.push(`the added feature "${id}" keeps no scene: src/features/${id}/scenes.ts lists them`);
+    if (scened.has(id)) continue;
+    faults.push(`the added feature "${id}" keeps no scene: src/features/${id}/scenes.ts lists them`);
   }
   return { faults, drawn };
 }
@@ -252,16 +297,18 @@ describe('what the test refuses, proved with features and scenes made for it', (
   const both = adding([glow], [reveal]);
   const sound = { [scenesOf('glow')]: { SCENES: [lit] }, [scenesOf('reveal')]: { SCENES: [half] } };
   /** The faults of `glow`'s scenes alone, in a catalogue that adds `glow`. */
-  const faultsOf = (...scenes: FeatureScene[]) => judge({ [scenesOf('glow')]: { SCENES: scenes } }, adding([glow])).faults;
+  const faultsOf = (...scenes: FeatureScene[]) =>
+    judge({ [scenesOf('glow')]: { SCENES: scenes } }, adding([glow])).faults;
 
-  test('a listed feature’s scene is drawn with it, at five moments and its further ones, the mask’s calls too', () => {
+  test('a listed feature’s scene is drawn with it, at five moments and any further, the mask’s calls too', () => {
     const { faults, drawn } = judge(sound, both);
     expect(faults).toEqual([]);
     expect([...drawn.keys()]).toEqual([recordingOf('glow', 'lit'), recordingOf('reveal', 'half-shown')]);
     const text = drawn.get(recordingOf('glow', 'lit')) ?? '';
     expect(text.match(/^# .*$/gm)?.map((heading) => heading.replace(/ of \d+$/, ''))).toEqual([
       '# the start: 0 ms', expect.stringMatching(/^# a quarter: \d+ ms$/), expect.stringMatching(/^# the middle: /),
-      expect.stringMatching(/^# three quarters: /), expect.stringMatching(/^# the end: /), '# a further moment: 1234 ms',
+      expect.stringMatching(/^# three quarters: /), expect.stringMatching(/^# the end: /),
+      '# a further moment: 1234 ms',
     ]);
     expect(text.match(/^fillText "glow" 0 0/gm)).toHaveLength(6);
     expect(text).not.toContain('## its mask');
@@ -312,7 +359,8 @@ describe('what the test refuses, proved with features and scenes made for it', (
   test('a scene that does not hold its own folder’s feature, which Open alone would pass', () => {
     expect(checkScene(holding([]), [], declarationsOf(adding([glow]))).ok).toBe(true);
     expect(faultsOf({ name: 'lit', scene: holding([]) })).toEqual(['glow/lit: it does not hold "glow" on any route']);
-    const elsewhere = judge({ [scenesOf('reveal')]: { SCENES: [{ name: 'half-shown', scene: holding(['glow']) }] } }, both);
+    const misplaced = { name: 'half-shown', scene: holding(['glow']) };
+    const elsewhere = judge({ [scenesOf('reveal')]: { SCENES: [misplaced] } }, both);
     expect(elsewhere.faults).toContain('reveal/half-shown: it does not hold "reveal" on the scene');
   });
 
@@ -332,5 +380,37 @@ describe('what the test refuses, proved with features and scenes made for it', (
     expect(faultsOf(lit, lit)).toEqual(['glow/lit: its name is used twice in its folder']);
     expect(faultsOf({ ...lit, moments: [Number.NaN] })).toEqual(['glow/lit: a further moment is no time']);
     expect(faultsOf({ ...lit, moments: [-1] })).toHaveLength(1);
+  });
+
+  test('a frame that depends on the frames drawn before it, though each is right when drawn in order', () => {
+    // One keeps the latest time it has seen. The other forgets it at time 0, so only another order shows its fault.
+    for (const forgets of [false, true]) {
+      let latest = 0;
+      const evaluate = ({ timeMs }: { readonly timeMs: number }) => {
+        latest = forgets && timeMs === 0 ? 0 : Math.max(latest, timeMs);
+        return { ok: true as const, value: latest };
+      };
+      const layers: (typeof glow)['layers'] = { lineEdges: (context, value) => context.fillText(String(value), 0, 0) };
+      const scenes = { [scenesOf('glow')]: { SCENES: [{ ...lit, moments: [] }] } };
+      const { faults, drawn } = judge(scenes, adding([{ ...glow, evaluate, layers }]));
+      const at = forgets ? '[1-9]\\d*' : '0';
+      const fault = new RegExp(`^glow/lit: at ${at} ms, its frame differs when drawn from `);
+      expect(faults).toContainEqual(expect.stringMatching(fault));
+      expect(drawn.size).toBe(0);
+    }
+  });
+
+  test('a frame that differs for a frozen scene, or for a copy of the scene', () => {
+    const { scene } = lit;
+    const kept = scene.routes[0]?.features?.['glow'];
+    const by = (value: (settings: object) => unknown): typeof glow => ({
+      ...glow,
+      evaluate: ({ settings }) => ({ ok: true, value: value(settings) }),
+      layers: { lineEdges: (context, drawnAs) => context.fillText(String(drawnAs), 0, 0) },
+    });
+    for (const value of [Object.isFrozen, (settings: object) => settings === kept]) {
+      const { faults } = judge({ [scenesOf('glow')]: { SCENES: [lit] } }, adding([by(value)]));
+      expect(faults).toContainEqual(expect.stringContaining('its frame differs when drawn from '));
+    }
   });
 });
