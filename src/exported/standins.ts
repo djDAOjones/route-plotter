@@ -18,7 +18,10 @@ const APPEARANCES = ['on', 'off', 'fade in', 'fade in and out'] as const;
 let n = 0;
 const nextId = () => `id${++n}`;
 
-/** A page of up to three routes, some forked, looped, cut or empty, whose labels, pauses, holds and length all vary; one in five has Text labels off. */
+/**
+ * A page of up to three routes, some forked, looped, cut or empty, whose labels, pauses, holds and length all vary; one
+ * in five has Text labels off.
+ */
 export function anyPage(seed: number): Page {
   const next = numbersFrom(seed);
   const oneOf = <T,>(first: T, ...others: readonly T[]): T =>

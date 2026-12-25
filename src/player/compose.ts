@@ -2,19 +2,26 @@
 // a time, a seed, the frame's size and a few neutral extras (the picture, a further zoom and pan, overlays, a blank
 // surface); it is never told who asks, so whoever does gets the same picture of the same moment. A frame is a function
 // of the time, the scene and the seed: no clock is read, nothing random is drawn, nothing is kept from an earlier
-// frame but a frozen route's timeline (routeTimeline, CORE-15), the one a fresh build gives. A module whose evaluation
-// fails or throws draws nothing that frame; its report is passed on, never thrown.
+// frame but a frozen route's timeline (routeTimeline, CORE-15) and the waits asked of it (routeTiming), each the one a
+// fresh build gives. A module whose evaluation fails or throws draws nothing that frame; its report is passed on, never
+// thrown.
+//
+// The core's modules run on every route and scene; an added feature (FEAT-08) only where its settings are held, after
+// the core's, in catalogue order. Each is bound to what its own contract gives it (`Bound`), and from there on the
+// stages treat both alike.
 import { isolated, type DrawContext } from '../adapters/render/context';
 import { LAYERS, type Drawings, type Frame, type Layer } from '../adapters/render/layers';
 import type { Overlay, Screen } from '../adapters/render/overlays';
 import { renderScale } from '../adapters/render/scale';
 import { contentTime } from '../core/clock/clock';
-import type { Evaluation, TravellerRef, View } from '../core/feature/contract';
-import { imageBounds, imageToCanvas, type Size } from '../core/geometry/transform';
+import type { AddedRouteView, Evaluation, TravellerRef, View } from '../core/feature/contract';
+import { canvasToImage, imageBounds, imageToCanvas, type ImageBounds, type Size } from '../core/geometry/transform';
 import { aspectOf, type ImagePoint } from '../core/geometry/units';
-import type { Scene } from '../core/model/scene';
+import { settingsOn } from '../core/model/added';
+import type { Route, Scene } from '../core/model/scene';
+import { group, type AddedValues, type GroupField } from '../core/schema/field';
 import { contentEndMs, type Part } from '../core/timing/sceneLength';
-import { leadAt, routeTimeline } from '../core/timing/timeline';
+import { keeper, leadAt, routeTimeline, type Timeline } from '../core/timing/timeline';
 import { CATALOGUE, type Catalogue } from '../features/catalogue';
 
 /** A blank surface the frame's size, and the same surface as an image to draw from: the background mask's. */
@@ -54,6 +61,8 @@ export interface FrameRequest {
   readonly pixelRatio?: number;
   /** The colour behind everything drawn, for a caller whose frames hold no transparency; with none, clear. */
   readonly behind?: string;
+  /** Whether the viewer asked for less motion, which added features are told (FEAT-08); with none, they did not. */
+  readonly lessMotion?: boolean;
 }
 
 /** A module that drew nothing this frame, and why. */
@@ -110,16 +119,178 @@ function seedFor(seed: number, routeId: string, featureId: string): number {
 
 const sound = (n: number, least: number): boolean => Number.isFinite(n) && n > least;
 
-/** Each module's own settings, seed and scale, or a report for one that cannot name its settings. */
-function basesOf<F extends { readonly id: string }, B>(routeId: string | null, features: readonly F[], fail: Fail, base: (feature: F) => B) {
+/** A route's moment: the content's time, the lead there and, for added features, the viewer's wish. */
+interface Moment {
+  readonly timeMs: number;
+  readonly lead: ReturnType<typeof leadAt>;
+  readonly lessMotion: boolean;
+}
+
+/** A module, core or added, with what its contract gives it whatever the moment: what the stages below ask of it. */
+interface Bound {
+  readonly id: string;
+  readonly layers: Drawings<unknown> | undefined;
+  end(): Part | null;
+}
+
+interface BoundRoute extends Bound {
+  evaluate(moment: Moment): Evaluation<unknown>;
+  readonly positionAt?: (moment: Moment) => ImagePoint | null;
+  readonly markerScales?: (value: unknown) => ReadonlyMap<string, number>;
+}
+
+/** What a scene module is given for a moment, besides its basis; `travellerAt` answers for the refs it is made with. */
+interface SceneMoment {
+  readonly timeMs: number;
+  readonly travellerAt: (allowed: readonly TravellerRef[]) => (ref: TravellerRef, timeMs: number) => ImagePoint | null;
+  readonly contentEndMs: number;
+  readonly lessMotion: boolean;
+}
+
+interface BoundScene extends Bound {
+  evaluate(moment: SceneMoment): Evaluation<unknown>;
+  readonly view?: (value: unknown) => View | undefined;
+  readonly placement?: (value: unknown) => number | undefined;
+}
+
+/** A route with its modules: what the scene's modules follow. */
+interface RouteRun {
+  readonly route: Route;
+  readonly timeline: Timeline;
+  readonly view: AddedRouteView;
+  /** The route's points and lines that hold added settings, by id. */
+  readonly held: ReturnType<typeof indexOf>;
+  readonly modules: readonly BoundRoute[];
+}
+
+/** Each module bound, or a report for one that cannot be, such as one that cannot name its settings. */
+function boundTo<F extends { readonly id: string }, B>(
+  routeId: string | null,
+  features: readonly F[],
+  fail: Fail,
+  bind: (feature: F) => B,
+): B[] {
   return features.flatMap((feature) => {
-    const basis = attempt(() => ({ ok: true, value: base(feature) }));
-    if (!basis.ok) {
-      fail(routeId, feature.id, basis.reason);
-      return [];
-    }
-    return [{ feature, basis: basis.value }];
+    const bound = attempt(() => ({ ok: true, value: bind(feature) }));
+    if (bound.ok) return [bound.value];
+    fail(routeId, feature.id, bound.reason);
+    return [];
   });
+}
+
+/**
+ * The added features a route or the scene holds, in catalogue order, each with its settings: the held object itself.
+ */
+function heldBy<F extends { readonly id: string }>(
+  holder: { readonly features?: AddedValues },
+  features: readonly F[] = [],
+) {
+  const { features: held } = holder;
+  if (held === undefined) return [];
+  return features.flatMap((feature) => {
+    const settings = Object.hasOwn(held, feature.id) ? held[feature.id] : undefined;
+    return settings === undefined ? [] : [{ id: feature.id, feature, settings }];
+  });
+}
+
+type Holder = { readonly id: string; readonly features?: AddedValues };
+
+const holders = (list: readonly Holder[]): ReadonlyMap<string, Holder> =>
+  new Map(list.flatMap((each) => (each.features === undefined ? [] : [[each.id, each] as const])));
+
+const keptPoints = keeper<ReadonlyMap<string, Holder>>();
+const keptLines = keeper<ReadonlyMap<string, Holder>>();
+const NOTHING_KEPT = group({ of: {}, description: 'Nothing: the feature keeps no settings there.' });
+
+/**
+ * A route's points and lines that hold added settings, by id, so that a feature asking of each of 10,000 points walks
+ * the list once: found when first asked for, and kept while the route is the same frozen one, as its timeline is.
+ */
+function indexOf({ points, lines }: Pick<Route, 'points' | 'lines'>, timeline: Timeline) {
+  let onPoints: ReadonlyMap<string, Holder> | undefined;
+  let onLines: ReadonlyMap<string, Holder> | undefined;
+  return {
+    point: (id: string) => (onPoints ??= keptPoints(timeline, [points], () => holders(points))).get(id),
+    line: (id: string) => (onLines ??= keptLines(timeline, [lines], () => holders(lines))).get(id),
+  };
+}
+
+/** A route as the player times it: its timeline, and each feature whose waits could not be had, with why. */
+interface RouteTiming {
+  readonly timeline: Timeline;
+  readonly failed: readonly { readonly featureId: string; readonly reason: string }[];
+}
+
+const keptTiming = keeper<RouteTiming>();
+
+/** A feature's settings on each point and line of a route, by id: what its contract calls `own`. */
+function ownOf(held: ReturnType<typeof indexOf>, id: string, onPoints: GroupField, onLines: GroupField) {
+  return {
+    point: (pointId: string) => settingsOn(held.point(pointId), id, onPoints),
+    line: (lineId: string) => settingsOn(held.line(lineId), id, onLines),
+  };
+}
+
+const shapeOf = ({ points, lines, leadStart, marks }: Route) => ({ points, lines, leadStart, marks });
+
+/**
+ * A route's timeline as every frame and the exported page's words time it (FEAT-08): the core's own (`routeTimeline`),
+ * unless an added feature the route holds asks the lead to wait at stops (`pauses`, FEAT-10's ripple). Then each stop
+ * takes the longest of its own pause and the waits asked for it, and the timeline is the core's of a copy of the route
+ * whose stops hold those pauses. The copy is frozen where it is new, so `routeTimeline` keeps its timeline as it keeps
+ * any frozen route's, and the modules' set-ups with it. The waits are asked for once for a frozen route, and kept by
+ * its own timeline with any failure, which every frame then reports: a feature whose asking throws lengthens nothing.
+ * A wait that is no time, or at no stop, is not taken; where none lengthens a pause the timeline is the route's own.
+ * Only the timing reads the copy: the route's shape, as every module is given it, stays the scene's own lists.
+ */
+export function routeTiming(route: Route, aspect: number, catalogue: Catalogue = CATALOGUE): RouteTiming {
+  const plain = routeTimeline(route, aspect);
+  const asking = heldBy(route, catalogue.added?.route).filter(({ feature }) => feature.pauses !== undefined);
+  if (asking.length === 0) return { timeline: plain, failed: [] };
+  // What the asking reads: the route, and each feature's own function. Not the features, which are not frozen.
+  const reads = [route, ...asking.flatMap(({ id, feature }) => [id, feature.pauses])];
+  return keptTiming(plain, reads, () => {
+    const held = indexOf(route, plain);
+    const shape = shapeOf(route);
+    const waits = new Map<string, number>();
+    const failed: { featureId: string; reason: string }[] = [];
+    for (const { id, feature, settings } of asking) {
+      const { pointSettings = NOTHING_KEPT, lineSettings = NOTHING_KEPT } = feature;
+      const input = { settings, core: route.settings, own: ownOf(held, id, pointSettings, lineSettings), shape };
+      const asked = attempt(() => ({ ok: true, value: [...(feature.pauses?.(input) ?? [])] }));
+      if (!asked.ok) {
+        failed.push({ featureId: id, reason: asked.reason });
+        continue;
+      }
+      for (const [pointId, waitMs] of asked.value) {
+        if (Number.isFinite(waitMs) && waitMs > (waits.get(pointId) ?? 0)) waits.set(pointId, waitMs);
+      }
+    }
+    let longer = false;
+    const points = route.points.map((point) => {
+      const waitMs = waits.get(point.id) ?? 0;
+      if (point.kind !== 'stop' || waitMs <= point.pauseMs) return point;
+      longer = true;
+      return Object.freeze({ ...point, pauseMs: waitMs });
+    });
+    if (!longer) return { timeline: plain, failed };
+    const waiting = { ...route, points };
+    Object.freeze(points);
+    Object.freeze(waiting);
+    return { timeline: routeTimeline(waiting, aspect), failed };
+  });
+}
+
+const names = (allowed: readonly TravellerRef[], ref: TravellerRef): boolean =>
+  allowed.some((each) => each.routeId === ref.routeId && each.featureId === ref.featureId);
+
+/** The route and the module a reference names, when that module offers a position; null for any other or none. */
+function travellerOf(routes: readonly RouteRun[], allowed: readonly TravellerRef[], ref: TravellerRef) {
+  if (!names(allowed, ref)) return null;
+  const owner = routes.find((each) => each.route.id === ref.routeId);
+  const module = owner?.modules.find((each) => each.id === ref.featureId);
+  if (owner === undefined || module?.positionAt === undefined) return null;
+  return { owner, module, positionAt: module.positionAt };
 }
 
 function runOf<R extends ContentRequest>(request: R, catalogue: Catalogue, fail: Fail): Run<R> {
@@ -132,35 +303,95 @@ function runOf<R extends ContentRequest>(request: R, catalogue: Catalogue, fail:
  */
 function contentStage(run: Run<ContentRequest>) {
   const { request, catalogue, scale, aspect, fail } = run;
-  const { scene } = request;
-  const routes = scene.routes.map((route) => {
-    const timeline = routeTimeline(route, aspect);
-    const shape = { points: route.points, lines: route.lines, leadStart: route.leadStart, marks: route.marks };
-    const view = { shape, timeline };
-    const modules = basesOf(route.id, catalogue.route, fail, (feature) => {
+  const { scene, seed } = request;
+  const routes = scene.routes.map((route): RouteRun => {
+    const { timeline, failed } = routeTiming(route, aspect, catalogue);
+    for (const { featureId, reason } of failed) fail(route.id, featureId, reason);
+    const view = { shape: shapeOf(route), timeline };
+    const core = boundTo(route.id, catalogue.route, fail, (feature): BoundRoute => {
       const settings = feature.select(route.settings);
-      return { settings, route: view, seed: seedFor(request.seed, route.id, feature.id), scale };
+      const basis = { settings, route: view, seed: seedFor(seed, route.id, feature.id), scale };
+      const { traveller } = feature;
+      return {
+        id: feature.id,
+        layers: feature.layers,
+        end: () => feature.end(basis),
+        evaluate: ({ timeMs, lead }) => feature.evaluate({ ...basis, timeMs, lead }),
+        ...(traveller && { positionAt: ({ timeMs, lead }) => traveller.positionAt({ ...basis, timeMs, lead }) }),
+      };
     });
-    return { route, timeline, view, modules };
-  });
-  const scenes = basesOf(null, catalogue.scene, fail, (feature) => {
-    return { settings: feature.select(scene.settings), seed: seedFor(request.seed, '', feature.id), scale };
+    const held = indexOf(route, timeline);
+    const adding = heldBy(route, catalogue.added?.route);
+    const added = boundTo(route.id, adding, fail, ({ id, feature, settings }): BoundRoute => {
+      const { pointSettings = NOTHING_KEPT, lineSettings = NOTHING_KEPT, traveller } = feature;
+      const own = ownOf(held, id, pointSettings, lineSettings);
+      const mine = seedFor(seed, route.id, id);
+      const basis = { settings, core: route.settings, route: view, own, aspect, seed: mine, scale };
+      return {
+        id,
+        layers: feature.layers,
+        end: () => feature.end(basis),
+        evaluate: (moment) => feature.evaluate({ ...basis, ...moment }),
+        ...(traveller && { positionAt: (moment) => traveller.positionAt({ ...basis, ...moment }) }),
+        ...(feature.markerScales && { markerScales: (value) => feature.markerScales?.(value) ?? new Map() }),
+      };
+    });
+    return { route, timeline, view, held, modules: [...core, ...added] };
   });
 
-  const parts: Part[] = [];
-  const ended = new Set<object>();
-  const endOf = (routeId: string | null, featureId: string, entry: object, end: () => Part | null) => {
-    const result = attempt(() => ({ ok: true, value: end() }));
-    if (!result.ok) return fail(routeId, featureId, result.reason);
-    ended.add(entry);
-    if (result.value !== null) parts.push(result.value);
+  const ends = new Map<Bound, Part | null>();
+  const end = (routeId: string | null, module: Bound) => {
+    const result = attempt(() => ({ ok: true, value: module.end() }));
+    if (result.ok) ends.set(module, result.value);
+    else fail(routeId, module.id, result.reason);
   };
-  for (const { route, modules } of routes) {
-    for (const entry of modules) endOf(route.id, entry.feature.id, entry, () => entry.feature.end(entry.basis));
-  }
-  for (const entry of scenes) endOf(null, entry.feature.id, entry, () => entry.feature.end(entry.basis));
+  for (const { route, modules } of routes) for (const module of modules) end(route.id, module);
+
+  const core = boundTo(null, catalogue.scene, fail, (feature): BoundScene => {
+    const basis = { settings: feature.select(scene.settings), seed: seedFor(seed, '', feature.id), scale };
+    return {
+      id: feature.id,
+      layers: feature.layers,
+      end: () => feature.end(basis),
+      evaluate: ({ timeMs, travellerAt, contentEndMs: contentEnds }) => {
+        const refs = feature.refersTo(basis.settings);
+        return feature.evaluate({ ...basis, timeMs, travellerAt: travellerAt(refs), contentEndMs: contentEnds });
+      },
+      ...(feature.view && { view: (value) => feature.view?.(value) }),
+      ...(feature.placement && { placement: (value) => feature.placement?.(value) }),
+    };
+  });
+  const added = boundTo(null, heldBy(scene, catalogue.added?.scene), fail, ({ id, feature, settings }): BoundScene => {
+    const refs = feature.refersTo(settings);
+    const { pointSettings = NOTHING_KEPT } = feature;
+    const followed = (ref: TravellerRef) => {
+      const found = travellerOf(routes, refs, ref);
+      if (found === null) return null;
+      const { owner: { timeline, view, held }, module } = found;
+      const part = ends.get(module) ?? null;
+      return {
+        route: view,
+        point: (pointId: string) => settingsOn(held.point(pointId), id, pointSettings),
+        // The core's one sum, of this part alone, so that a cycling part's end is bounded as the scene's is.
+        endMs: part === null ? timeline.endMs : contentEndMs({ routes: [] }, aspect, [part], []),
+      };
+    };
+    const basis = { settings, aspect, seed: seedFor(seed, '', id), scale, followed };
+    return {
+      id,
+      layers: feature.layers,
+      end: () => feature.end(basis),
+      evaluate: ({ travellerAt, ...moment }) =>
+        feature.evaluate({ ...basis, ...moment, travellerAt: travellerAt(refs) }),
+      ...(feature.view && { view: (value) => feature.view?.(value) }),
+    };
+  });
+  const scenes = [...core, ...added];
+  for (const module of scenes) end(null, module);
+
+  const parts = [...ends.values()].filter((part) => part !== null);
   const timelines = routes.map((each) => each.timeline);
-  return { routes, scenes, ended, contentEnd: contentEndMs(scene, aspect, parts, timelines) };
+  return { routes, scenes, ends, contentEnd: contentEndMs(scene, aspect, parts, timelines) };
 }
 
 /** When a scene's content ends, by the sum every frame of it uses; module failures are a frame's to report. */
@@ -168,61 +399,71 @@ export function contentEnd(request: ContentRequest, catalogue: Catalogue = CATAL
   return contentStage(runOf(request, catalogue, () => undefined)).contentEnd;
 }
 
+/** What a module gives from its evaluation, or a report when giving it throws. */
+function given<T>(fail: Fail, routeId: string | null, featureId: string, give: () => T): T | undefined {
+  const result = attempt(() => ({ ok: true, value: give() }));
+  if (!result.ok) fail(routeId, featureId, result.reason);
+  return result.ok ? result.value : undefined;
+}
+
 /** 1. Routes: the content (1a), then the content's time at the frame's moment and the routes' evaluations. */
 function routesStage(run: Run) {
   const { request, fail } = run;
-  const { routes, scenes, ended, contentEnd } = contentStage(run);
+  const { routes, scenes, ends, contentEnd } = contentStage(run);
   const contentMs = contentTime(request.scene.settings.clock, contentEnd, request.sceneMs);
+  const { lessMotion = false } = request;
 
   const evaluated: Evaluated[] = [];
+  const markerScales = new Map<string, number>();
   for (const { route, timeline, modules } of routes) {
-    const lead = leadAt(timeline, contentMs);
-    for (const { feature, basis } of modules.filter((entry) => ended.has(entry))) {
-      const result = attempt(() => feature.evaluate({ ...basis, timeMs: contentMs, lead }));
-      if (!result.ok) fail(route.id, feature.id, result.reason);
-      else evaluated.push({ routeId: route.id, featureId: feature.id, layers: feature.layers, value: result.value });
+    const moment = { timeMs: contentMs, lead: leadAt(timeline, contentMs), lessMotion };
+    for (const module of modules.filter((each) => ends.has(each))) {
+      const result = attempt(() => module.evaluate(moment));
+      if (!result.ok) {
+        fail(route.id, module.id, result.reason);
+        continue;
+      }
+      const { value } = result;
+      evaluated.push({ routeId: route.id, featureId: module.id, layers: module.layers, value });
+      // Every feature is asked, so a later one that throws is still reported; the first to name a stop is kept.
+      const scales = given(fail, route.id, module.id, () => [...(module.markerScales?.(value) ?? [])]) ?? [];
+      for (const [pointId, scale] of scales) {
+        if (!markerScales.has(pointId) && Number.isFinite(scale) && scale >= 0) markerScales.set(pointId, scale);
+      }
     }
   }
-  return { routes, scenes: scenes.filter((entry) => ended.has(entry)), contentEnd, contentMs, evaluated };
+  const scened = scenes.filter((each) => ends.has(each));
+  return { routes, scenes: scened, contentEnd, contentMs, lessMotion, evaluated, markerScales };
 }
 
 /**
- * 2. The scene: each scene module, given where the travellers it declared are and nothing of any route's settings.
- * The first view given is the view; the first placement given places the picture.
+ * 2. The scene: each scene module, given where the travellers it declared are and nothing of any route's settings but,
+ * for an added one, what it keeps itself on the points of a route it follows. The first view given is the view; the
+ * first placement given places the picture.
  */
-function sceneStage(run: Run, { routes, scenes, contentEnd, contentMs }: ReturnType<typeof routesStage>) {
-  const travellerAt = (allowed: readonly TravellerRef[]) => (ref: TravellerRef, timeMs: number): ImagePoint | null => {
-    if (!allowed.some((each) => each.routeId === ref.routeId && each.featureId === ref.featureId)) return null;
-    const owner = routes.find((each) => each.route.id === ref.routeId);
-    const entry = owner?.modules.find((each) => each.feature.id === ref.featureId);
-    if (owner === undefined || entry?.feature.traveller === undefined) return null;
-    const input = { ...entry.basis, timeMs, lead: leadAt(owner.timeline, timeMs) };
-    const at = attempt(() => ({ ok: true, value: entry.feature.traveller?.positionAt(input) ?? null }));
+function sceneStage(run: Run, { routes, scenes, contentEnd, contentMs, lessMotion }: ReturnType<typeof routesStage>) {
+  const travellerAt: SceneMoment['travellerAt'] = (allowed) => (ref, timeMs) => {
+    const found = travellerOf(routes, allowed, ref);
+    if (found === null) return null;
+    const moment = { timeMs, lead: leadAt(found.owner.timeline, timeMs), lessMotion };
+    const at = attempt(() => ({ ok: true, value: found.positionAt(moment) }));
     return at.ok ? at.value : null;
-  };
-  /** What a module gives from its evaluation, or a report when giving it throws. */
-  const given = <T>(featureId: string, give: () => T | undefined): T | undefined => {
-    const result = attempt(() => ({ ok: true, value: give() }));
-    if (!result.ok) run.fail(null, featureId, result.reason);
-    return result.ok ? result.value : undefined;
   };
   const evaluated: Evaluated[] = [];
   let view: View | undefined;
   let placement: number | undefined;
-  for (const { feature, basis } of scenes) {
-    const result = attempt(() => {
-      const refs = feature.refersTo(basis.settings);
-      return feature.evaluate({ ...basis, timeMs: contentMs, travellerAt: travellerAt(refs), contentEndMs: contentEnd });
-    });
+  for (const module of scenes) {
+    const moment = { timeMs: contentMs, travellerAt, contentEndMs: contentEnd, lessMotion };
+    const result = attempt(() => module.evaluate(moment));
     if (!result.ok) {
-      run.fail(null, feature.id, result.reason);
+      run.fail(null, module.id, result.reason);
       continue;
     }
     const { value } = result;
-    evaluated.push({ routeId: null, featureId: feature.id, layers: feature.layers, value });
+    evaluated.push({ routeId: null, featureId: module.id, layers: module.layers, value });
     // Every module's offer is asked for, so a later one that throws is still reported; the first given is kept.
-    const offered = feature.view === undefined ? undefined : given(feature.id, () => feature.view?.(value));
-    const placed = feature.placement === undefined ? undefined : given(feature.id, () => feature.placement?.(value));
+    const offered = given(run.fail, null, module.id, () => module.view?.(value));
+    const placed = given(run.fail, null, module.id, () => module.placement?.(value));
     view ??= offered;
     placement ??= placed;
   }
@@ -231,14 +472,33 @@ function sceneStage(run: Run, { routes, scenes, contentEnd, contentMs }: ReturnT
 
 const NO_IMAGES: ReadonlyMap<string, CanvasImageSource> = new Map();
 
+/**
+ * Where a view `zoom` times closer may be centred along one side of the frame, so that it shows nothing past the side.
+ */
+function keptInside(at: number, length: number, zoom: number): number {
+  const half = length / (2 * zoom);
+  return Number.isFinite(at) && half < length / 2 ? Math.min(Math.max(at, half), length - half) : length / 2;
+}
+
+/**
+ * The scene's view, kept inside the frame as drawn at zoom 1, in canvas pixels once the picture is placed, as v3's was
+ * inside its canvas (v3/src/services/CameraService.js:165); a side the view is wider than is centred. Not inside the
+ * picture: a tall one is narrower than most views, and a large background zoom would slide it at zoom 1 (FEAT-08).
+ */
+function viewInside(size: Size, bounds: ImageBounds, { centre, zoom }: View) {
+  const wanted = imageToCanvas(bounds, centre);
+  const at = { x: keptInside(wanted.x, size.width, zoom), y: keptInside(wanted.y, size.height, zoom) };
+  return { at, view: { centre: canvasToImage(bounds, at), zoom } };
+}
+
 /** 3. The view: the picture placed, the scene's view (the whole picture, without one), then the further zoom and pan. */
-function viewStage(run: Run, view: View | null, placement: number) {
+function viewStage(run: Run, view: View | null, placement: number, markerScales: ReadonlyMap<string, number>) {
   const { size, image, viewing, images = NO_IMAGES } = run.request;
   const bounds = imageBounds(size, image ?? SQUARE, placement);
   const centre = { x: size.width / 2, y: size.height / 2 };
-  const camera = view !== null && sound(view.zoom, 0) ? { zoom: view.zoom, at: imageToCanvas(bounds, view.centre) } : null;
+  const camera = view !== null && sound(view.zoom, 0) ? viewInside(size, bounds, view) : null;
   const further = viewing !== undefined && sound(viewing.zoom, 0) ? viewing : NO_VIEWING;
-  const zoom = further.zoom * (camera?.zoom ?? 1);
+  const zoom = further.zoom * (camera?.view.zoom ?? 1);
   const at = camera?.at ?? centre;
   const matrix = [zoom, 0, 0, zoom, centre.x + further.panX - zoom * at.x, centre.y + further.panY - zoom * at.y] as const;
   const frame: Frame = {
@@ -246,9 +506,10 @@ function viewStage(run: Run, view: View | null, placement: number) {
     bounds,
     picture: image?.source ?? null,
     scale: run.scale,
-    view: camera === null ? null : view,
+    view: camera?.view ?? null,
     images,
     ...(run.request.pixelRatio === undefined ? {} : { pixelRatio: run.request.pixelRatio }),
+    ...(markerScales.size === 0 ? {} : { markerScales }),
   };
   return { frame, matrix };
 }
@@ -346,7 +607,7 @@ export function compose(context: DrawContext, request: FrameRequest, catalogue: 
 
   const routes = routesStage(run);
   const scene = sceneStage(run, routes);
-  const placed = viewStage(run, scene.view, scene.placement);
+  const placed = viewStage(run, scene.view, scene.placement, routes.markerScales);
   drawStage(context, run, [...scene.evaluated, ...routes.evaluated], placed);
 
   // Overlays, last and in screen space, only when the request holds some.
