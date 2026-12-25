@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-25T14:24:57Z",
- "commit": "eb0f789",
+ "asOf": "2026-12-25T22:00:21Z",
+ "commit": "7558e8e",
  "summary": {
   "v4Items": 59,
   "v4Done": 34,
@@ -1951,7 +1951,7 @@
         "met": false
        },
        {
-        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did (BeaconRenderer.js:965); a video never changes with its author's computer. FEAT-08 hands the wish in.",
+        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2): open, held at normal speed only (FEAT-10.4). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did (BeaconRenderer.js:965); a video never changes with its author's computer. FEAT-08 hands the wish in.",
         "met": false
        },
        {
@@ -1965,19 +1965,19 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 3,
       "list": [
        {
         "text": "Stage 1: ripple and glow: timing, end, drawing",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: pop, grow and pulse through the marker's size",
         "built": false
        },
        {
-        "text": "Stage 3, on FEAT-08's stage 3: the stop's section, the route's values, the journeys",
+        "text": "Stage 3, on FEAT-08's stage 3: the stop's section, the route's values, the journeys; only once the flash bound holds at every playback speed",
         "built": false
        }
       ]

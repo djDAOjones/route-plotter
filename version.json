@@ -1,14 +1,23 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.70",
-  "preview": 70,
-  "source": "eb0f789188d10d0064aae1e22f98b87abed2618e",
-  "published": "2026-12-25T14:59:57Z",
+  "version": "4.0.0-preview.71",
+  "preview": 71,
+  "source": "7558e8ef0cf1a2ac01f3a902fcfd8d366541b099",
+  "published": "2026-12-25T22:35:49Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
+    "Arrival effects (FEAT-10 stage 1) are in the app, but nothing new shows yet: no screen adds one until a later stage. Open a saved project and play it: the markers appear and look as they did, and an exported video or HTML page matches the preview.",
+    "With \"Scene\" closed in the outline, \"Add route\" is still there.",
+    "Open \"Scene\" and a route. On a stop press F2, type a label, press Enter. It shows on the row and in the points list.",
+    "Press \"Stop settings\". Focus moves to the stop's panel. Change Marker and Pause.",
+    "Choose a stop with a line. Under \"Line\" pick one; press \"Make line two-way\", then \"Reverse line\". Undo each.",
+    "Choose a stop, then Cmd or Ctrl+Enter on another. Press \"Join\". A line appears.",
+    "On a stop press F2, type a label and, without Enter, press Cmd or Ctrl+S. The field closes and the label is on the row and in the saved file.",
+    "Under \"Video export\", choose \"1080 by 1920 (9:16)\" in \"Video size\". The preview turns tall. Undo puts it back.",
+    "Turn off \"Show image\" under \"Background\". The preview is white behind the route.",
+    "Give a stop a label, then turn off \"Text labels\". The label goes; turn it on and it comes back."
   ]
 }
