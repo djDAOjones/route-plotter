@@ -15,7 +15,7 @@ import { LIMITS } from '../../core/config/limits';
 import { HIDDEN_LINE, type Route, type Scene } from '../../core/model/scene';
 import { setLinesHidden } from '../canvas/commands';
 import { FOLLOW } from '../kit/choices';
-import type { Begun, Result, Setting } from '../kit/controls';
+import type { Begun, Result, Setting, SizeWord } from '../kit/controls';
 import {
   clearPointSetting,
   setPointSetting,
@@ -118,9 +118,6 @@ function beginOn<V>(
     },
   };
 }
-
-/** A size in pixels as one word, width first, such as `1920x1080`: what a choice of sizes picks from. */
-export type SizeWord = `${number}x${number}`;
 
 type SceneSettings = Scene['settings'];
 type RouteSettings = Route['settings'];

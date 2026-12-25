@@ -380,8 +380,10 @@ test('a frame asked for without overlays holds none: with every point overlay, i
     }
   }
   // The composer's own lists hold no maker: only the editor's list of overlays reaches one.
-  expect(Object.keys(CATALOGUE)).toEqual(['route', 'scene']);
-  const layers = [...CATALOGUE.route, ...CATALOGUE.scene].flatMap((module) => Object.values(module.layers ?? {}));
+  expect(Object.keys(CATALOGUE)).toEqual(['route', 'scene', 'added']);
+  const { route = [], scene: onScene = [] } = CATALOGUE.added ?? {};
+  const modules = [...CATALOGUE.route, ...CATALOGUE.scene, ...route, ...onScene];
+  const layers = modules.flatMap((module) => Object.values(module.layers ?? {}));
   expect(layers).not.toContain(OVERLAY_MAKERS.points);
 });
 

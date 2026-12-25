@@ -69,6 +69,32 @@ the zoom through such a leg in `zoomPlan`, and let the scene last longer.
 **Supersedes:** none
 **Deferred:** FEAT-06
 
+## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, with its scenes recorded
+**Decision:** The camera is in the catalogue and five scenes of it are recorded
+through the composer, so stage 1 is whole; the app still refuses a project that
+holds one, because opening added features is FEAT-08's stage 2.
+**Rationale:** One line in `src/features/catalogue.ts`, in the commit that holds
+the recordings, as FEAT-08's scenes test asks. The editor's catalogue has no
+place for an added feature yet: that line is stage 3's.
+
+The scenes (`src/features/camera/scenes.ts`): across, a rest, then up; out of a
+corner of the picture; the closest zoom at the fastest speed; a fork whose ways
+rejoin; and movement off. The line is hidden in them, since what the camera
+does is all in each frame's transform. Read before the commit: in all 39 frames
+the lead is on screen, at 16 times and 4 widths a second too; two moments of one
+rest draw one view; the picture's corner is not left behind; and with movement
+off nothing is transformed. No frame gives a report, and no recording of the
+core's changed.
+
+Not proved here: that a still view queues no frame (DEF-44.1), and play at
+10,000 stops by CORE-15's method. Both need a project with a camera open in the
+app (FEAT-06.7).
+
+Standards: house conventions (a recording is read before it is committed);
+JSDoc rules 1 and 2; app opinion (no React in the model).
+**Supersedes:** none
+**Deferred:** FEAT-06
+
 ## 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews A1 to A4
 **Decision:** The camera smooths its view less where it would otherwise lose the
 lead, and gains a "Camera movement" setting that shows the whole picture and
@@ -414,6 +440,307 @@ Standards: record-only; house conventions (80-character Markdown lines, a
 wish line for what lies outside the item).
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews CORE-08.A29 to A35 and CORE-07.A23 to A29
+**Decision:** CORE-08's stage 5, Save project, is struck, because CORE-07 built
+it and it is in the editor; CORE-08.A29 to A35 and CORE-07.A24 to A29 stand as
+built; and CORE-07.A23 is changed, so that "Add route" always shows, all as the
+owner answered.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, as that chat wrote them down (the lane's
+JOE-ANSWERS-2026-12-24-questions-walkthrough.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- By 20:51: to whether stage 5 is struck, "Strike it (Recommended)" (not chosen:
+  "Keep stage 5").
+- By 21:52: to CORE-08.A30, "Hide everywhere (Recommended)" (not chosen: "Hide
+  in exports only"); to A31, "Accept as built (Recommended)", the card saying
+  "The size never changes without you choosing it. The wish is closed as done."
+  (not chosen: "Set size from the image"; "Accept, but keep the wish"), so wish
+  CORE-20.2 stays retired; to A29, A32, A33, A34 and A35, "Accept all five
+  (Recommended)", the card saying "All five stay as built and are recorded as
+  reviewed by you, including the wider set of files in A34." (not chosen: "Step
+  through them").
+- By 21:51: to CORE-07.A25 and A27, "Accept both (Recommended)" (not chosen:
+  "Ask before deleting"; "Choose nothing after"); to A24, A26, A28 and A29,
+  "Accept all four (Recommended)", the card saying "All four stay as built and
+  are recorded as reviewed by you. Each has a written way to undo it." (not
+  chosen: "Step through them"); to A23, "Always show Add route (Recommended)",
+  the card saying "A small change in the next CORE-07 stage. The other add and
+  delete buttons stay inside "Scene", so the panel stays short." (not chosen:
+  "Accept as built"; "Always show all four").
+CORE-07's are recorded here because this lands before CORE-07's next stage, and
+the drive starts no new item while so many wait. A23 is the one change to an
+earlier entry, CORE-07's stage 5, and the rest of that entry stands; the change
+is wish CORE-08.26, for CORE-07's next stage. No code changes with this entry.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
+**Reviewed:** CORE-07.A23, CORE-07.A24, CORE-07.A25, CORE-07.A26, CORE-07.A27,
+CORE-07.A28, CORE-07.A29, CORE-08.A29, CORE-08.A30, CORE-08.A31, CORE-08.A32,
+CORE-08.A33, CORE-08.A34, CORE-08.A35
+**Deferred:** CORE-07, CORE-08
+
+## 2026-12-24 — CORE-08 — Stage 4: the video's size and what is in it
+**Decision:** Video export gains "Video size" presets, a "Text labels" switch
+and, when an MP4 is refused for its size, a smaller MP4 or a WebM to press for;
+the preview is white behind the route, because an author must see the video they
+will get, and a refusal must lead to one they can have.
+**Rationale:** What was built, by file.
+- `src/features/export/model/export.ts` lists the sizes: 1920 by 1080 (16:9),
+  1080 by 1080 (1:1) and 1080 by 1920 (9:16). `ExportSection.tsx` beside it
+  shows them as one select over Width and Height, with the image's own size
+  while the project has one ("as the image") and a typed size as "custom".
+- `src/editor/shell/settings.ts` (`videoSizeSettings`) makes the two sides one
+  choice: one pick is one undo step, and gives up text refused in either field.
+  `src/editor/panels/sections.ts` reads the image's size, and
+  `src/features/catalogue.editor.ts` hands both in, as a feature may not reach
+  another.
+- Text labels is a scene setting, `export.textLabels`, on at first. Off, the
+  composer (`src/player/compose.ts`) leaves the labels layer out, so the
+  preview, a video and an HTML page all lose them; the words stay in the
+  project. The HTML page's data holds none of them (`src/adapters/html/page.ts`)
+  and its summary lists none (`src/exported/words.ts`).
+- The save format goes to version 3 and the page's shape, `PAGE_SHAPE`, to 2.
+  Version 1 and 2 files open with the switch on; the last version 2 golden is
+  kept as `src/adapters/io/older/v2-87f78d7.project.json`.
+- The preview's box is painted white in its style, with a thin line round it.
+  The canvas stays clear, since the browser pack reads its undrawn pixels.
+- `src/editor/export/exportJob.ts` answers an MP4 refused for its size with
+  offers: the first the browser takes of four smaller sizes of the same shape,
+  and WebM at the full size if it takes that. `exporterLogic.ts` says the
+  refusal and the offers as one message, and `ExportVideo.tsx` shows a button
+  for each. An accepted offer changes that one file, never the project; if the
+  size has changed since, it is refused in words; and an offer that comes to
+  nothing gives Format back to what the author had chosen. When only WebM can
+  be made the refusal says so and advises no smaller size (v3's second dialog);
+  when neither can, it does not advise the other format.
+
+An offer still shows once the size has changed, and is refused if pressed: it is
+what the refusal above it says, and taking a button away as the author edits
+could take keyboard focus with it.
+The image's size is scaled, its shape kept, where a video cannot be that large
+or small; the choice then reads "(the image's shape)".
+Leaving the image out (v3's path-only) stays under one control, "Show image",
+which Video export now names in a line of help. Labels have their own switch.
+v3's third switch, Camera movement, has nothing to act on until FEAT-06 (wish
+CORE-08.24).
+Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
+two frames is the next video's (`exportJob.test.ts`, with the image and without
+it; v3's `exportSizeDuringExport.test.js` is in the tree, and the item's note of
+18 December that says it is not is wrong). DEF-99.1 and REL-725.2: their tests
+stand, unchanged. INTAKE.17: with Show image off every place is kept, now read
+at the three sizes (`exportJob.test.ts`).
+Tried by hand in the app's own browser, on the build, on 24 December: the
+presets and the image's size each reshaped the preview; Show image off left it
+white; Text labels off and on took the labels and brought them back; a 7680 by
+4320 MP4 was refused with "Export MP4 at 4000 by 2250" and "Export WebM at 7680
+by 4320", the first of which made an MP4 with the project still at 7680 by 4320.
+That file was not played.
+A review by Claude, read-only, found two blockers, both mended: the offers'
+buttons were Carbon's blue on white, 5.0:1 against 7:1 (1.4.6), and a refused
+offer left Format at WebM, so that the advice shown made the wrong file. It also
+found that an offer refused in its turn offered a WebM at the smaller size, and
+a button wider than a narrow panel with large text: both mended.
+A second, by the lane's Opus helpers, found no blocker and eleven faults. Ten
+are mended: a cancelled offer, or one whose download failed, also left Format
+changed; a smaller size was advised where none could be made; the accessibility
+coverage did not name the two controls; places were compared at one size only;
+the help promised "the routes alone" with labels still drawn; "as the image" was
+said of a scaled size; the forced colours choice was not put to the owner (A35);
+a type was written twice; v3's tests had no account (the item's note); and some
+comments were out of date. The eleventh, an offer that stays after the size
+changes, is kept, as said above. A second look at those mends found no blocker
+and six slips in tests, comments and this record, all mended. A third, on the
+merged tree, found no blocker: no test held that a page's data leaves the labels
+out, and a refusal with nothing to offer advised the other format; both mended.
+The first whole browser run was red on one fault of the pack's own: two sizes
+typed into the select within a second were read as one word. CORE-07's stage 5
+landed first and is merged in, both lanes' lines kept; Escape pressed in the
+export's own controls still cancels it and does nothing else.
+The abstraction plan's §16.1 for the three new parts with a rule of their own,
+its eleven questions in turn. The other new names are pieces of a module that
+has its answers already: `BEHIND`, one colour the preview and the video share;
+`pictureSizeOf`, a reading beside the panel's others; `smallerSizes` and
+`sizeChoices`, pure steps exported for their tests; and `SizeWord`, the kit's
+type for a size.
+- `videoSizeSettings`. (1) One concept, a video's size as one choice. (2) One
+  reason to change, what a pick does to the two sides. (3) A store in, three
+  settings out. (4) and (5) The controls need not know of undo or refused text.
+  (6) Tested alone. (7) One consumer, `sections.ts`: it stands on cohesion, the
+  three settings sharing one count of picks. (8) No copy. (9) One function. (10)
+  No flags. (11) Named for what it gives.
+- `VIDEO_SIZES` and `videoSizeFor`. (1) One concept, the sizes offered. (2) One
+  reason to change, which they are. (3) A picture's size in, a size within the
+  limits out. (4) and (5) The section need not know the limits. (6) Pure. (7)
+  One consumer, the section: kept from its markup. (8) No copy. (9) Two names.
+  (10) No flags. (11) Named for what they give.
+- `Offer` on `ExportRefusal`, and the exporter's `accept`. (1) One concept, what
+  can be made instead. (2) One reason to change, which are offered. (3) An offer
+  in, an export or a refusal out. (4) and (5) The buttons need not know of
+  codecs. (6) Tested with stand-ins. (7) Two consumers, the exporter and its
+  controls. (8) No copy: it is a start like any other. (9) One call. (10) No
+  flags. (11) Named as the act.
+None has two answers of "no". §16.4's look back: the kit's `resets`, `inTurn`
+and `fitSetting` are each used once more, unchanged and with no flag.
+The log is archived to 45, its oldest entry moved word for word, as the owner
+asked for at each landing (2026-12-21, CORE-20).
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2: 1.4.6, the offers' words at 7.8:1; 1.4.11, the preview's edge at
+  3.3:1 on white; 2.1.3 and 2.5.5, the select, switch and buttons; 3.3.1 and
+  3.3.3, the refusal and its offers; and from WCAG itself 1.3.1, 2.4.3, 3.2.2,
+  3.3.2, 4.1.2 and 4.1.3.
+- Carbon: "Component first" (its select, toggle and tertiary button).
+- Nielsen: 1, the preview shows the video; 3, one undo for one pick; 9, a
+  refusal says what can be done and does it.
+- The app opinion: Line 1, the store the one owner of the project.
+- House conventions: Minimal change, Documentation and Testing.
+- JSDoc: rules 1 and 2, a doc comment on each export.
+
+**Assumption:** CORE-08.A29 — Text labels goes in now: the item's first
+criterion asks for "what to include", wish CORE-04.15 gave the switch to this
+item, and the lead's note of 17 December names it; he had not ruled on it then
+— undo: take the switch out; a label can still be Off stop by stop.
+**Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
+video and an HTML page, as Show image does — undo: in exports alone.
+**Assumption:** CORE-08.A31 — the sizes are one select, not v3's four buttons,
+and choosing an image does not set the size (CORE-20.A6 stands). The owner's
+wish CORE-20.2, which he kept, is retired as paid: the image's size is a choice
+there — undo: buttons over the same setting; the wish put back.
+**Assumption:** CORE-08.A32 — Show image is the one control for leaving the
+image out, with a line under Video export naming it — undo: a second switch over
+the same setting.
+**Assumption:** CORE-08.A33 — an offer sits in the refusal, not in a dialog, and
+changes that file only, where v3 changed the project's size too — undo: a
+dialog; set Width and Height.
+**Assumption:** CORE-08.A34 — criterion 5 is widened by name to
+`src/editor/shell/settings.ts`, `previewLogic.ts`, `Preview.tsx` and
+`frameLook.css` there, `src/editor/kit/controls.ts`,
+`src/features/export/model/`, `src/features/catalogue.editor.ts`,
+`src/adapters/html/page.ts`, `src/adapters/io/older.ts` and `older/`, and
+`frame.ts`, `words.ts` and `standins.ts` in `src/exported/` — undo: the item
+cannot build this stage without them (wish CORE-08.8).
+**Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
+the video is and as CORE-10.A17 has the exported page — undo: the browser's own
+colour.
+**Supersedes:** none
+**Deferred:** CORE-08
+
+## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
+**Decision:** From the outline a person adds and deletes routes and points,
+moves both in their order and types a point's place, by keyboard or pointer; and
+Escape lets go of the chosen points but keeps their route, because the owner
+answered "Keep the route".
+**Rationale:** The owner sent Escape to this stage's design (22 Dec 2026, "In
+stage 5's design (Recommended)"). Asked on 24 Dec 2026 "What should Escape do to
+the chosen route?", he answered, word for word, "Keep the route". Before, the
+next click, or Select all then Delete, worked on Route 1 even while Route 2 was
+being drawn. Now Escape, and Cmd or Ctrl+click on the only chosen point, leave
+the route chosen (`editKeys.ts`, `pen.ts`). The cost, told to him: no key gets
+back to "no route chosen", so the grey dots on a chosen route's bends stay on
+the picture during Play, never in an export; wish CORE-07.39.
+Under the tree, while "Scene" is open or there are no routes, stand a line that
+says what is chosen, four buttons ("Add route", "Add point", "Delete point",
+"Delete route") and, with one point chosen, "Horizontal position (%)" and
+"Vertical position (%)" (`OutlineEdit.tsx`; what they decide is `editNow.ts` and
+`placeSetting.ts`, proved without the page). The buttons act on the store's one
+selection, never on the row that last had focus, so Delete on a row still does
+nothing (CORE-07.A20). On a row Alt with Up or Down moves the route or the
+point, in the lists' own words. Each is one undo step.
+Wish CORE-07.6's two smaller points are settled too: where points of two routes
+lie equally near a click the chosen route's is taken (`hit.ts`), and Select all
+names the route where there are several (`words.ts`).
+Escape's change uncovered a fault, mended here: on "Move point up" it now only
+turns the button off, and the browser takes focus from such a button a frame
+later, when the lists' keeper had already looked, so focus was left on the page
+(2.4.3). The keeper now looks in the frame, and in the one after (`Lists.tsx`).
+Proof on the page, in `tests/a11y/project.mjs`: the state
+`outline-place-refused`; the journeys `outline-edit-by-keys` (2.1.1, one Undo
+for each edit among it, and 2.4.3), `outline-moves-heard` (4.1.3) and
+`outline-edit-by-pointer` (2.5.2); the outline's rows in `list-keys-compose`
+(wish CORE-07.29) and the arrows across row 200 in the state
+`outline-long-route` (wish CORE-07.30). Four journeys that used Escape to choose
+no route reach it another way, each assertion kept:
+`edit-keys-on-the-chosen-route`, `move-button-escape-focus`,
+`route-order-by-pointer-2-of-2-given-up-and-owed-clicks` and
+`point-order-by-pointer`. No fault was planted to see the new journeys red.
+Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
+`sceneOutlineApp.test.js`, by line), on v4's controls: where a new point goes
+follows what is chosen (308), in `editNow.test.ts`; a refused number changes
+nothing and is said (App 161), a place off the picture is taken as far as a
+project can store one and refused past it (596; App 253, 333), and two decimals
+are shown while the exact value stands (App 1245, 1255), in
+`placeSetting.test.ts`; deleting what is not chosen keeps the choice (App 759),
+in `command.test.ts`. The rest wait for stage 6 or v4's crowds.
+The held input UI-06, weighed: J-06, an empty state names the keyboard's way, is
+met by the line and "Add route" shown with no routes; C-2, a refused field keeps
+its red mark, is met by the kit's own field; the rest are v3's stylesheet and
+its crowd fields, not on v4's page.
+The abstraction plan's §16.1, for `stepPoint` (`lists/stepPoint.ts`, moved out
+of `Lists.tsx`): one concept, a point moved along its run and what happened
+said; one reason to change, those words; its contract is a store, an announcer,
+a point and a number of places in, its new row out; the caller need know nothing
+of runs or refusals; it couples the outline to the lists' words, which is the
+point; it is tested without the page; its two consumers are the lists and the
+outline; two copies would let the words drift; it is smaller than what it holds;
+it takes no flag; it is named for what an author does. `addPointAfter`
+(`canvas/commands.ts`) has one consumer and stands on cohesion with the canvas's
+other commands. `placeSetting` repeats the small fitting `shell/settings.ts`
+keeps private, as that file was another writer's; duplication is the safer here.
+Paths beyond criterion 4's `src/editor/outline/**`, named as widened (wish
+CORE-07.16): `src/editor/App.tsx` (one line, the announcer, lent by the
+orchestrator); in `src/editor/canvas/`, `commands.ts`, `dom.ts`, `editKeys.ts`,
+`hit.ts`, `pen.ts`, `words.ts`; in `src/editor/lists/`, `Lists.tsx`,
+`stepPoint.ts`, `listLogic.ts`, `rowPress.ts`; in `src/editor/shell/`,
+`keys.ts`, `dispatch.ts`, `keydown.ts`; `src/editor/store/command.ts`; their
+tests; `tests/a11y/project.mjs` and `project/a11y/coverage.json`; and
+`project/decisions-2026-12.md` and `project/archive-index.md`, as
+`tools/archive.mjs` moved the log's oldest entry there, which the owner asked
+for at each landing (21 Dec 2026, CORE-20).
+An Opus review of c381e58 (24 Dec 2026) gave nine findings, each true at source
+and each mended: a step in `point-order-by-pointer` that pressed a button no
+longer drawn; a refused place's words at 5.0:1, now 7.8:1; the outline's words
+heard by no test, so its announcer is now required and `outline-moves-heard`
+hears it; Undo proved for the moves and deletes alone, now for each add and a
+typed place; "Add point" landing on earlier stops from the eleventh press, now
+the nearest free place; a walk of the route at each choice, now kept; five
+sentences that still said Escape clears the selection; long lines; and two paths
+unnamed here. The first two were also all that CI's run on c381e58 found
+(51643211818: 675 browser tests passed, 3 failed, the words measured at 5.00:1).
+Its two doubts are met too: `scroll-margin-block` for a control met at the
+window's foot, and more space over the editing's first line. A second look at
+the mends gave four more, true and mended: two journeys claimed criteria the
+catalogue does not let a keyboard journey claim, so the browser run would not
+have started; "Add point" after a point far off the picture stacked stops; two
+places still said Escape clears the selection; and A26 said "free" too broadly.
+The lines over 120 characters this stage did not write are left as they were.
+No earlier decision ruled what Escape does to the route, so none is superseded;
+two of CORE-12's entries (7 Dec 2026) mention it clearing the selection.
+Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.2, 2.5.7, 3.3.1, 4.1.3; 44 px
+targets; 7:1 text); Nielsen 1 (the line), 3 (Undo for each) and 9 (a refusal
+gives the range), and 5 by Undo in place of a question; house conventions, 80
+characters for Markdown and 120 for code; JSDoc on each export; Carbon's Button
+and number field on its tokens.
+Not confirmed: a real screen reader, touch, Safari and Firefox (A11Y-03).
+**Assumption:** CORE-07.A23 — the editing shows only while "Scene" is open, or
+with no routes — undo: one condition in `Outline.tsx`
+**Assumption:** CORE-07.A24 — the two adds keep focus on their button, and the
+new row becomes the tree's tab stop; the two deletes give focus to the next row,
+else the one before, else the parent — undo: `showAdded` and `gone`,
+`Outline.tsx`
+**Assumption:** CORE-07.A25 — the deletes ask nothing first, as Delete on the
+picture asks nothing; Undo restores — undo: ask in a dialog
+**Assumption:** CORE-07.A26 — "Add point" goes halfway along the line the lead
+walks first from the chosen point; with no line onward, 5% right and down of it,
+or the nearest place on the picture free of its own route's points; in an empty
+route, the middle of the picture — undo: `addPointAfter`, `canvas/commands.ts`
+**Assumption:** CORE-07.A27 — "Delete route" on the chosen route chooses the
+next, else the one before — undo: `removeRoute`, `store/command.ts`
+**Assumption:** CORE-07.A28 — a click equally near points of two routes takes
+the chosen route's — undo: the tie in `hitTest`, `canvas/hit.ts`
+**Assumption:** CORE-07.A29 — the outline has no Move buttons, which the lists
+have; a route already first or last does not move and nothing is said, as in the
+route list — undo: add them; announce it in `move`, `Outline.tsx`
+**Supersedes:** none
+**Deferred:** CORE-07
 
 ## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
 **Decision:** Phase 8 opens under Current with thirteen items, each one
@@ -3491,120 +3818,5 @@ stand on side-effect isolation, the browser's canvas, decoder and encoder behind
 them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
 words to the caller. Each is tested, smaller than what it hides and named for
 what it does; none takes a flag, and none replaces a copy elsewhere.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
-**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
-faults take four browser tests at once, the 60 s limit, no retry and every test
-as before, because a whole run there at four passed in 20 minutes against about
-70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
-trial again, land if clean (Recommended)".
-**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
-the check `panelSeen` looked at a section while it was still opening, and now
-waits for the page's finite animations. The second, with that mend, passed 454
-of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
-six, the Mac's, was not. The extended and sample runs keep one. This entry
-replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
-`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
-house conventions, 80 characters for Markdown and 120 for code.
-**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
-tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
-`AT_ONCE` in `tests/a11y/playwright.config.ts`.
-**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
-once on the Mac
-**Deferred:** none
-
-## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
-**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
-stops and bends, nothing on the page) is built now on a local branch and lands
-once CORE-12 closes, because the owner chose "Start both (Recommended)" for
-CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
-`src/editor/outline/` with no file of another lane.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 needs `travelOrder` from CORE-12's stage 6
-(`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The
-stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the
-code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1,
-the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's
-id and its own, never its kind, label or place, so a stop made a bend, a rename
-or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
-hands focus to the nearest row shown above it, and a key the project no longer
-holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
-route is chosen, as in the route list.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
-stable name; it changes for one reason, what may be in an id; its contract is
-its doc comment's two lines; a caller joins and escapes nothing; it is used by
-every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
-(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
-stands among them; one reason, what the outline lists; a caller hands in the
-project, the selection and the open keys and reads no model. Their one consumer
-is stage 4's page: they stand on cohesion, kept apart from the page so Node
-proves them, as the header says. Both are tested without the page, are smaller
-than what they hide, take no flag and are named for the outline; the names and
-the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
-shared and not copied.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — CORE-08 — Stage 1, the frame plan and the encoder, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"; criterion 5's paths widened by name
-**Decision:** CORE-08's stage 1 (v3's frame plan, codec probe and WebCodecs
-loop, with mediabunny loaded on demand, nothing on the page) is built now on a
-local branch and lands once CORE-12 closes, because the owner chose "Start both
-(Recommended)" for CORE-08 stage 1 and CORE-07 stage 1 ahead; and criterion 5's
-paths are widened by name, as D322 did for CORE-12, the lead's choice, standing
-unless the owner objects.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 writes `src/adapters/video/`, admits
-mediabunny in `.dependency-cruiser.cjs`, lists the video tests in
-`vite.config.mjs` and names the loader `#mediabunny` in `package.json`; no file
-of another lane. The stage plan is the lead's (lane
-`PLAN-LEAD-core-08-stages.md`, corrected against the code by sub-chat 298 and
-the agent that finished it). The widened paths are those the stages name
-(`.dependency-cruiser.cjs`, `vite.config.mjs`, `package.json`,
-`src/editor/App.tsx`, `src/editor/shell/`, `src/editor/panels/`,
-`src/features/export/editor/`, `src/features/background/draw/`, `src/player/`,
-`src/core/config/settings.ts`, `src/adapters/io/format.ts`,
-`project/wish-list.md`, and stage 5's only if the owner places Save project
-there), written into the criterion. Thirty-three plants, each red alone at
-`56aead8`; their logs are the lane's, outside the repository
-(`PROBE-LEAD-core-08-r2/`), so they cannot be checked from it alone.
-Assumptions, each undone by a later commit: CORE-08.A1, the loop answers `done`,
-`cancelled` or `failed` and never rejects, where v3 threw — undo: throw on
-failure; CORE-08.A2, mediabunny is reached through a one-line plain JavaScript
-loader typed narrowly beside it, as io types jszip, because its own types clash
-with v4's DOM library — undo: read mediabunny's types once v4's library takes
-them; CORE-08.A3, v3's two-second still start is not ported, since Hold at start
-does that job — undo: add a start buffer to the frame plan; CORE-08.A4, the
-loader is named `#mediabunny` through `package.json`'s `imports` and typed by an
-ambient `declare module`, the shape knip reads as a declaration (a module-shaped
-`.d.ts` beside the `.js` was reported unused; mediabunny's `exports` closes
-jszip's untyped-subpath shape) — undo: import `./mediabunny.js` and list its
-`.d.ts` in knip's ignore. Written with it, the limits Codex gpt-6-astra named
-when it approved GATE-07 (#270, landed as `46e36ae`): a wish line for the
-archiving the checker asks for (GATE-07.4), which waits for the owner's word as
-this entry makes 47 against the guide of 45; wish GATE-07.2 reworded;
-corrections in the Notes of GATE-07, CORE-12 and CORE-19. Not changed:
-trajectory and backlog lines, each one line by the ledger's grammar, and
-decision headings. Codex's first two reviews of #271 each asked for a revision,
-as the code stopped on Cancel or an error less completely than the record said;
-what was mended is in the item's Notes.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the four here. `FramePlan` (`framePlan.ts`) is one concept, which moment
-each frame shows and when; it changes for one reason, how a length becomes
-frames; its contract is its header's first three lines; a caller asks for a
-sample and does no arithmetic; its two consumers are the encoder's loop now and
-stage 2's drawing next. `Probe` (`codecs.ts`) is one concept, what the browser
-will encode for one format or why not; one reason, the browsers' codecs; the
-loop takes it whole. `EncodeParts` (`encode.ts`) and `Muxer` with `LoadMuxer`
-(`mux.ts`) have one consumer each, the loop, and stand on side-effect isolation:
-the browser's encoder and a third-party library sit behind them, which is what
-lets Node test every ending, as their headers say. Each is tested alone, is
-smaller than what it hides and is named for what it does; none takes a flag (the
-format is the author's choice, not a mode), and none replaces a copy elsewhere,
-so question 8 does not arise.
 **Supersedes:** none
 **Deferred:** none

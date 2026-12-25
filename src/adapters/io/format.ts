@@ -21,7 +21,8 @@ export const PROJECT_FILE_NAME = 'project.json';
 /**
  * The save format's version, which Save writes: a file of an earlier one opens as this one, a newer one is refused
  * whole (CORE-21; PLAN-7 and D82 as amended). 2 from CORE-13 (D292), whose stages add the line's, the head's, the
- * markers' and the labels' looks; raised once for the item. 3 from CORE-08 stage 4, which adds the export's Text labels.
+ * markers' and the labels' looks; raised once for the item. 3 from CORE-08 stage 4, which adds the
+ * export's Text labels.
  */
 export const FORMAT_VERSION = 3;
 

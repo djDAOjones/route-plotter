@@ -370,7 +370,7 @@ test('a label below full opacity is drawn at it, its box at that times the backg
   expect(drawn([{ at: { x: Number.NaN, y: 0.5 }, text: 'Hi', opacity: 1 }])).toEqual([]);
 });
 
-test('with the scene’s Text labels off no label is drawn at any moment, and everything else is, unmoved (CORE-08 stage 4)', () => {
+test('with the scene’s Text labels off no label is ever drawn, and everything else is, unmoved', () => {
   const route = routeOf(PAIR);
   let labelled = 0;
   for (const sceneMs of [0, 700, 2_000, 5_000, 12_000]) {

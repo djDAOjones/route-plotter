@@ -6,7 +6,7 @@
 import type { Start } from '../../core/model/commands/editing';
 import type { Route } from '../../core/model/scene';
 import type { Command } from '../store/command';
-import { NOTHING_SELECTED, type Selection } from '../store/selection';
+import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
 import { penStep, splitLine } from './commands';
 import type { Tap } from './gesture';
@@ -62,8 +62,8 @@ export function toggleTap({ selection }: Now, tap: Tap): Selection | null {
   const route = under.route;
   if (selection.route !== route) return { route, points: [under.id] };
   if (!selection.points.includes(under.id)) return { route, points: [...selection.points, under.id] };
-  const points = selection.points.filter((id) => id !== under.id);
-  return points.length === 0 ? NOTHING_SELECTED : { route, points };
+  // The last one taken out leaves the route chosen, as Escape does (CORE-07 stage 5).
+  return { route, points: selection.points.filter((id) => id !== under.id) };
 }
 
 /**
