@@ -51,7 +51,7 @@
 //    each. Decided from the entry, not from a second list of keys; every check of points 1, 2 and 4 comes first, so a
 //    repeat is never taken where its first press would not be.
 // 6. Escape (brief 115, ruling U) has one path: its entry calls what the page hands in (`escape`: a point's drag
-//    cancelled, else the selection cleared), after points 1 and 2's checks (a press already taken, a dialog, typed
+//    cancelled, else the selected points let go), after points 1 and 2's checks (a press already taken, a dialog, typed
 //    text), and is taken only when that did something, its repeats too; with nothing to do it is not taken.
 // 7. The Editing entries, Delete or Backspace, Cmd or Ctrl+D and Cmd or Ctrl+A (brief 123, ruling AN), call what the
 //    page hands in (`edit`, with the action and whether the press is a held key's repeat), after points 1, 2 and 4's
@@ -127,8 +127,8 @@ export interface KeyDispatch {
   /** Says that Save project was stopped by a text a field refused: the page's, handed in. */
   readonly saveStopped: () => void;
   /**
-   * Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or cleared the
-   * selection.
+   * Escape's one path, the page's, handed in (brief 115, ruling U): true when it cancelled a drag or let go of
+   * the selected points.
    */
   readonly escape: () => boolean;
   /**

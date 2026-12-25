@@ -110,14 +110,21 @@ export function addRoute(): Command {
   };
 }
 
-/** The route gone, with its points and lines; the store drops it from the selection. */
+/**
+ * The route gone, with its points and lines. Where it was the one chosen, the route after it is chosen, else the one
+ * before (CORE-07 stage 5): with none chosen the canvas works on the scene's first route, which nobody picked.
+ */
 export function removeRoute(routeId: string): Command {
   return {
-    label: 'Remove route',
+    label: 'Delete route',
     apply: (current) => {
       const routes = current.project.scene.routes;
-      if (!routes.some((route) => route.id === routeId)) return { why: 'missing', what: `route ${routeId}` };
-      return withScene(current, { ...current.project.scene, routes: routes.filter((route) => route.id !== routeId) });
+      const at = routes.findIndex((route) => route.id === routeId);
+      if (at < 0) return { why: 'missing', what: `route ${routeId}` };
+      const scene = { ...current.project.scene, routes: routes.filter((route) => route.id !== routeId) };
+      const next = routes[at + 1] ?? routes[at - 1];
+      if (current.selection.route !== routeId || next === undefined) return withScene(current, scene);
+      return { ...withScene(current, scene), selection: { route: next.id, points: [] } };
     },
   };
 }

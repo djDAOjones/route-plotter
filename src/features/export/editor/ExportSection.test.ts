@@ -30,7 +30,7 @@ describe('the Video export section', () => {
     expect(html).toMatch(/<label[^>]*for="export-frame-rate"[^>]*>Frames a second<\/label>/);
     expect(html).toContain('Text labels');
     expect(html).toContain(EXPORT_SECTION_WORDS.textLabelsHelp);
-    expect(html).toContain(EXPORT_SECTION_WORDS.routesAlone);
+    expect(html).toContain(EXPORT_SECTION_WORDS.withoutImage);
   });
 
   it('shows the size held at its limits, as typed text the browser does not correct', () => {
@@ -67,6 +67,7 @@ describe('the sizes Video size offers', () => {
   it('gain the picture’s own size, held or not; a preset that is the picture’s size says so instead', () => {
     expect(texts('1920x1080', '1600x900')).toEqual([...PRESETS, '1600 by 900 (as the image)']);
     expect(texts('1600x900', '1600x900')).toEqual([...PRESETS, '1600 by 900 (as the image)']);
+    expect(texts('1920x1080', '3508x4961')).toEqual([...PRESETS, '3054 by 4320 (the image’s shape)']);
     expect(texts('1600x900', '1080x1080')).toEqual([
       '1920 by 1080 (16:9)', '1080 by 1080 (1:1, as the image)', '1080 by 1920 (9:16)', '1600 by 900 (custom)',
     ]);

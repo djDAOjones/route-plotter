@@ -28,9 +28,10 @@
 //    A tap with a modifier held is never the pen's. `toggleTap` (brief 122, ruling AH; v3's Cmd/Ctrl+click,
 //    InteractionHandler.js:668-672): a tap on a point of any route with the platform's command key held (Cmd on a
 //    Mac, Ctrl elsewhere) and no Alt and no Shift changes the selection, never a step, never the project. That route
-//    selected, the point in the selection: taken out, the others' order kept, and with none left nothing is selected (as
-//    Escape leaves it); that route selected, the point not in it: added at the end; nothing selected, or another route:
-//    that point alone, its route chosen (CORE-07 stage 3). It says nothing aloud: it is not a step, and D268 (D263's answer) words steps and select all only.
+//    selected, the point in the selection: taken out, the others' order kept, and with none left the route stays
+//    chosen (as Escape leaves it, CORE-07 stage 5); that route selected, the point not in it: added
+//    at the end; nothing selected, or another route: that point alone, its route chosen (CORE-07 stage 3). It says
+//    nothing aloud: it is not a step, and D268 (D263's answer) words steps and select all only.
 //    Every other tap with a modifier held means nothing:
 //    the command key on nothing, on a line or its "+"; any tap with Alt or Shift held (D257
 //    asks the owner whether v3's Shift+click delete comes back; Alt is G's branch); Ctrl on a Mac. A press with a
@@ -52,8 +53,9 @@
 //    removes every listener with its original callback (React's strict mode mounts twice: no second binding is left).
 // 4. `escapeClears`: Escape's branch for the selection (ruling 8), last in keydown.ts's order (a drag, typed text, a
 //    menu, a dialog, then the selection). While a drag is open on a bound canvas, Escape does nothing here (`cancelDrag`,
-//    point 5, has it first); otherwise, with something selected, it clears the selection (never a step), so the next tap on
-//    nothing starts a new point joined to nothing.
+//    point 5, has it first); otherwise, with a point selected, it lets go of the points and keeps
+//    their route chosen (never a step; CORE-07 stage 5, the owner's answer of 2026-12-24), so the next tap on nothing
+//    starts a new point of that route joined to nothing.
 // 5. A point's drag (brief 115, ruling T). A press on a point that moves more than the machine's threshold drags it
 //    (pointer.ts, gesture.ts): one step on the up. Its movement is held so that every point it moves stays on the
 //    picture, as the tap's place is (`holdOnPicture`, D237: the clamp is the page's). `cancelDrag` ends every drag open
@@ -392,7 +394,7 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
       return;
     }
     const now = inCss();
-    hover.set(now === null ? null : hoverOf(hitTest(place, now.bounds, now.routes)));
+    hover.set(now === null ? null : hoverOf(hitTest(place, now.bounds, now.routes, store.getState().selection.route)));
   };
 
   /** A pointer event while "Move" waits (point 10): never the machine's. */
@@ -455,7 +457,7 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
     const now = inCss();
     if (now === null) return;
     const { selection } = store.getState();
-    send({ ...contact, kind, under: hitTest(contact.at, now.bounds, now.routes), selection });
+    send({ ...contact, kind, under: hitTest(contact.at, now.bounds, now.routes, selection.route), selection });
   };
 
   const listeners = (pairs: readonly (readonly [string, Kind | 'blur'])[], where: 'canvas' | 'window') =>
@@ -483,7 +485,7 @@ export function bindCanvas<E extends PointerFields>({ canvas, win, store, geomet
     if (!menuMay() || !refresh()) return;
     const now = inCss();
     if (now === null) return;
-    const under = hitTest(at(event), now.bounds, now.routes);
+    const under = hitTest(at(event), now.bounds, now.routes, store.getState().selection.route);
     const place = { x: event.clientX, y: event.clientY };
     if (under?.kind === 'line' && lineMenu !== undefined) {
       event.preventDefault?.();
