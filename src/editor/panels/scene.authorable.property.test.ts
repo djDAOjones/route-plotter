@@ -1,9 +1,10 @@
 // CORE-12, stage 3: what the scene panel can author, a project can open (the plan's §15, rule 6; the panels' half for
-// the scene). Each of the panel's ten settings is set through the `Setting` its control is handed (`fittedOf(store)`,
-// one edit, committed, as a control does), to any value its control can give and, by name, to each limit of its range;
-// the project is then saved and opened and is the same project. A step past a limit is refused in the declaration's
-// own words and leaves nothing behind: no value, no undo step. The values are the controls': a slider gives whole
-// positions (the holds in tenths of a second, so whole hundreds of milliseconds), a field any whole number in range.
+// the scene). Each of the panel's eleven settings is set through the `Setting` its control is handed
+// (`fittedOf(store)`, one edit, committed, as a control does), to any value its control can give and, by name, to each
+// limit of its range; the project is then saved and opened and is the same project. A step past a limit is refused in
+// the declaration's own words and leaves nothing behind: no value, no undo step. The values are the controls': a slider
+// gives whole positions (the holds in tenths of a second, so whole hundreds of milliseconds), a field any whole number
+// in range.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { decodeHeader } from '../../adapters/io/fixtures';
@@ -87,7 +88,9 @@ const authored: fc.Arbitrary<Authored> = fc.record({
     holdAtStartMs: tenths(holdAtStartMs),
     holdAtEndMs: tenths(holdAtEndMs),
   }),
-  export: fc.record({ width: whole(width), height: whole(height), frameRate: whole(frameRate), textLabels: fc.boolean() }),
+  export: fc.record({
+    width: whole(width), height: whole(height), frameRate: whole(frameRate), textLabels: fc.boolean(),
+  }),
 });
 
 /** Every setting at one end of its range; the three that have no range each way round. */

@@ -134,7 +134,7 @@ export function useRowPress(options: RowPressOptions): {
       ),
     [store, abandon, changed],
   );
-  // The cold review of stage 6, finding 1: what the rows belong to changed (the points list's route, by Escape or
+  // The cold review of stage 6, finding 1: what the rows belong to changed (the points list's route, by an Open or
   // another route chosen), or the list gone, takes the pressed row out of the page with its release and lost capture
   // unheard, so the press is given up then, never left to turn the buttons off until the next press.
   useEffect(

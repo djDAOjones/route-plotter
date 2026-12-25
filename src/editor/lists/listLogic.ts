@@ -391,7 +391,7 @@ export function sameDrop(a: ReturnType<typeof dropPlace>, b: ReturnType<typeof d
 
 /** Whether a held press is orphaned at a pointer event of the document's (the cold review of stage 6, finding 1): the
  *  event is the held pointer's and the row it pressed has left the page (the points list's rows, gone with the route
- *  chosen, by Escape or by another route chosen), so neither its release nor its lost capture can reach the row, and
+ *  chosen, by an Open or by another route chosen), so neither its release nor its lost capture can reach the row, and
  *  the press is given up rather than left to turn the buttons off until the next press. */
 export function pressOrphaned(
   held: { readonly pointer: number; readonly row: { readonly isConnected: boolean } } | null,

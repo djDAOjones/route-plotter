@@ -83,10 +83,11 @@ function drawnOrder(timeline: HitRoute['timeline']): readonly string[] {
 }
 
 /**
- * The point under `at`: of every point within its radius, the closest; a tie keeps the earlier route given, then the
- * earlier in its route's `points` (v3's strict `<`). Within means at most the radius.
+ * The point under `at`: of every point within its radius, the closest; a tie goes to the `chosen` route's (CORE-07
+ * stage 5: with stops of two routes at one place, the one being worked on is meant), else keeps the earlier route
+ * given, then the earlier in its route's `points` (v3's strict `<`). Within means at most the radius.
  */
-function pointAt(at: Pixel, bounds: ImageBounds, routes: readonly HitRoute[]): Under {
+function pointAt(at: Pixel, bounds: ImageBounds, routes: readonly HitRoute[], chosen: string | null): Under {
   let found: Under = null;
   let nearest = Infinity;
   for (const { route, markerHalf } of routes) {
@@ -94,7 +95,8 @@ function pointAt(at: Pixel, bounds: ImageBounds, routes: readonly HitRoute[]): U
     for (const point of route.points) {
       const place = imageToCanvas(bounds, point);
       const dist = Math.hypot(place.x - at.x, place.y - at.y);
-      if (dist <= radius && dist < nearest) {
+      const tied = dist === nearest && route.id === chosen && found?.route !== chosen;
+      if (dist <= radius && (dist < nearest || tied)) {
         found = { kind: 'point', route: route.id, id: point.id };
         nearest = dist;
       }
@@ -159,8 +161,14 @@ function plusAt(at: Pixel, bounds: ImageBounds, routes: readonly HitRoute[]): Un
 /**
  * What lies under `at` (in the pointer's CSS pixels, as `bounds` are): a point of one of `routes` if any is within its
  * radius, else a line whose "+" is within PLUS_HIT_RADIUS (with `plus`), else a line within LINE_HIT_RADIUS (without),
- * else nothing. Every id named is one its route holds.
+ * else nothing. Every id named is one its route holds. `chosen` is the route the selection is on, which wins a tie
+ * between points.
  */
-export function hitTest(at: Pixel, bounds: ImageBounds, routes: readonly HitRoute[]): Under {
-  return pointAt(at, bounds, routes) ?? plusAt(at, bounds, routes) ?? lineAt(at, bounds, routes);
+export function hitTest(
+  at: Pixel,
+  bounds: ImageBounds,
+  routes: readonly HitRoute[],
+  chosen: string | null = null,
+): Under {
+  return pointAt(at, bounds, routes, chosen) ?? plusAt(at, bounds, routes) ?? lineAt(at, bounds, routes);
 }

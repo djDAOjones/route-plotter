@@ -20,7 +20,7 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [x] Stage 2: Save project
 - [x] Stage 3: the canvas works on the chosen route
 - [x] Stage 4: the outline on the page: read and choose
-- [ ] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
+- [x] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
 - [ ] Stage 6: a stop's settings and lines from the outline
 - [ ] Stage 7: the close: one keyboard journey to export, evidence, records
 
@@ -28,10 +28,9 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-23
+Updated: 2026-12-24
 
-Next step: stage 5, add, move and delete from the outline, settling first what
-Escape does to the chosen route.
+Next step: stage 6, a stop's settings and lines from the outline.
 
 Open question: None.
 
@@ -176,3 +175,10 @@ Open question: None.
   wrong in the app, opens each project once the status region is empty (the
   decision "Two more browser journeys hold what they wait for", on CORE-08's
   branch). Tests only. What it leaves is wish CORE-07.38.
+- 2026-12-24 — Stage 5 built: adding, moving and deleting routes and points from
+  the outline, and a point's place typed there. The owner's instructions in
+  force for it, verbatim: on Escape, "In stage 5's design (Recommended)" (22
+  Dec), then, asked what Escape should do to the chosen route, "Keep the route"
+  (24 Dec). Its decision holds what it assumes (CORE-07.A23 to A29, none yet
+  reviewed by him), the paths beyond criterion 4's, UI-06 weighed, and which of
+  v3's tests it takes. Paid: wishes CORE-07.6, .29 and .30. New: .39 and .40.

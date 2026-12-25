@@ -10,10 +10,10 @@
 //    list does nothing. It stands before Width, so an error under Width never moves it.
 // 2. Text labels, v3's "Include in export" switch of that name (wish CORE-04.15). v3's other, "Background image", was
 //    Show image itself (UI-08), and v4 has the one switch, under Background; a line here says that it is how to export
-//    the routes alone. v3's third, "Camera movement", comes with the camera (FEAT-06).
+//    without the image. v3's third, "Camera movement", comes with the camera (FEAT-06).
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { Scene } from '../../../core/model/scene';
-import type { Setting, Watched } from '../../../editor/kit/controls';
+import type { Setting, SizeWord, Watched } from '../../../editor/kit/controls';
 import { SettingChoice } from '../../../editor/kit/SettingChoice';
 import { SettingField } from '../../../editor/kit/SettingField';
 import { SettingSlider } from '../../../editor/kit/SettingSlider';
@@ -21,8 +21,6 @@ import { SettingSwitch } from '../../../editor/kit/SettingSwitch';
 import { EXPORT, VIDEO_SIZES, videoSizeFor } from '../model/export';
 
 type Values = Scene['settings']['export'];
-/** A size as one word, width first, as the shell's fitter holds it (`SizeWord`, src/editor/shell/settings.ts). */
-type SizeWord = `${number}x${number}`;
 
 /** What the Video export section is handed: the export's settings, so the section never reaches the store. */
 export interface ExportSectionProps {
@@ -38,13 +36,14 @@ export interface ExportSectionProps {
 export const EXPORT_SECTION_WORDS = Object.freeze({
   /** The switch's help, in Show image's pattern: what off stops, and what stays. */
   textLabelsHelp: 'Off hides every stop’s label while editing, playing and in exports. Their words are kept.',
-  /** How to export the routes with no picture. */
-  routesAlone: 'To export the routes alone, on white, turn off Show image under Background.',
+  /** How to export with no picture; labels have the switch above it. */
+  withoutImage: 'To export without the image, on white, turn off Show image under Background.',
 });
 
 const { frameRate } = EXPORT.settings;
 
-const wordOf = ({ width, height }: { readonly width: number; readonly height: number }): SizeWord => `${width}x${height}`;
+const wordOf = ({ width, height }: { readonly width: number; readonly height: number }): SizeWord =>
+  `${width}x${height}`;
 const said = (word: SizeWord): string => word.replace('x', ' by ');
 
 /** The sizes offered, in order: the presets, the picture's when it has one of its own, and the one held if no other. */
@@ -52,13 +51,17 @@ export function sizeChoices(held: SizeWord | undefined, picture: SizeWord | null
   const [width = NaN, height = NaN] = picture?.split('x').map(Number) ?? [];
   const fitted = picture === null ? null : videoSizeFor({ width, height });
   const own = fitted === null ? null : wordOf(fitted);
+  // Scaled to what a video may be, the size is no longer the image's, only its shape.
+  const like = own === picture ? 'as the image' : 'the image’s shape';
   const presets = VIDEO_SIZES.map((each) => {
     const value = wordOf(each);
-    return { value, text: `${said(value)} (${each.shape}${value === own ? ', as the image' : ''})` };
+    return { value, text: `${said(value)} (${each.shape}${value === own ? `, ${like}` : ''})` };
   });
   const offered = (word: SizeWord) => presets.some(({ value }) => value === word);
-  const image = own === null || offered(own) ? [] : [{ value: own, text: `${said(own)} (as the image)` }];
-  const custom = held === undefined || offered(held) || held === own ? [] : [{ value: held, text: `${said(held)} (custom)` }];
+  const image = own === null || offered(own) ? [] : [{ value: own, text: `${said(own)} (${like})` }];
+  const custom = held === undefined || offered(held) || held === own
+    ? []
+    : [{ value: held, text: `${said(held)} (custom)` }];
   return [...presets, ...image, ...custom];
 }
 
@@ -85,8 +88,11 @@ export function ExportSection({ settings, size, pictureSize }: ExportSectionProp
       <SettingField id="export-width" labelText="Width (pixels)" setting={settings.width} />
       <SettingField id="export-height" labelText="Height (pixels)" setting={settings.height} />
       <SettingSlider id="export-frame-rate" labelText="Frames a second" setting={settings.frameRate} min={frameRate.min} max={frameRate.max} step={1} />
-      <SettingSwitch id="export-text-labels" labelText="Text labels" help={EXPORT_SECTION_WORDS.textLabelsHelp} setting={settings.textLabels} />
-      <p className="cds--form__helper-text">{EXPORT_SECTION_WORDS.routesAlone}</p>
+      <SettingSwitch
+        id="export-text-labels" labelText="Text labels" help={EXPORT_SECTION_WORDS.textLabelsHelp}
+        setting={settings.textLabels}
+      />
+      <p className="cds--form__helper-text">{EXPORT_SECTION_WORDS.withoutImage}</p>
     </>
   );
 }
