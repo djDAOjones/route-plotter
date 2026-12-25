@@ -25,27 +25,39 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-25 — FEAT-02 — Stage 1: the owner's answers, and a review's points mended
-**Decision:** The owner accepts FEAT-02.A1 to A4 as built and adds one thing, a
-least width for an area's edge in the editor's preview, now built; and a
-read-only review's eleven points are mended, because none was a wrong drawing
-but three left the record untrue or silent. Not closed: it waits as before.
-**Rationale:** His answers by card, 2026-12-25, each option word for word. A1:
+## 2026-12-25 — FEAT-02 — Stage 1 whole: in the catalogue, recorded, and mended on review
+**Decision:** Highlighted areas have their line in the catalogue and five
+recorded scenes, so stage 1 has all its parts; the owner accepts FEAT-02.A1 to A5 as
+built and adds one thing, a least width for an area's edge in the editor's
+preview; and a read-only review's eleven points are mended, because three of
+them left the record untrue or silent. Nothing in the app shows an area yet. Not
+closed: the gate waits for FEAT-08's mends.
+**Rationale:** The scenes, through FEAT-08's composer (982fb8a): a circle fading
+in and out at a paused stop; a dashed rectangle with no fill; an area placed
+away from its stop; two areas under the background's zoom; and a fade out past
+the lead, which lengthens the scene. In each, areas lie beneath the line and no
+frame gives a report; no other recording changed. An area under the camera, and
+in an exported page, is not yet proved (the item's Now).
+His answers by card, 2026-12-25, each option word for word. A1:
 "Yes, until placed by hand (Recommended)" (not chosen: "No, it stays put"). A2:
 "The picture (Recommended)" (not chosen: "The video frame"). A3: "Run on through
 a pause (Recommended)" (not chosen: "Match the labels"). A4, on a card with
 three of other items: "Accept all four (Recommended)". Thin edges: "Yes, preview
-only (Recommended)"; "The video itself is unchanged."
+only (Recommended)"; "The video itself is unchanged." A5, at about 02:05: "As
+built (Recommended)" (not chosen: "As in version 3").
 So an edge is at least 1.5 CSS pixels on screen in the preview, as a line is,
 its dashes with it; the rule is copied from the line's drawing, as no feature
 reads another. Fades take whole milliseconds alone, as the core's times do:
 free now, and not once a file can hold one (wish FEAT-08.3). Tests now open
 every limit and word, hold each area to a path of its own, and hold the set-up
-kept between frames; each was seen to fail on a planted fault. The entry below
-is corrected in place, as it is not on main: A1, A3 and its Deferred line.
+kept between frames; each was seen to fail on a planted fault. This item's
+entry of 24 December is corrected in place, as it is not on main: A1, A3 and its
+Deferred line.
 Deferred, as wish FEAT-02.1: showing the author, while paused, an area that does
-not show at that moment. The plan gives v3's edit view to this item as an editor
-overlay, which is stage 2's.
+not show at that moment. His answer, that same card round: "Yes, show faintly
+(Recommended)" (not chosen: "No, as in the video"); "In the editor only; videos
+and shared pages don't change." It is built with FEAT-08's stage 3, in shared
+editor files; this item says what "showing at that moment" means for an area.
 Standards: house conventions (Testing; Minimal change); JSDoc rules 1 and 2.
 **Assumption:** FEAT-02.A5 — with a fade out of 0, the first stop's area shows
 while the lead stands there, all of Hold at start, then goes, and the last
@@ -53,45 +65,7 @@ stop's stays to the end, where v3 never showed the one and removed the other;
 so too, rarely, the area before a last line of no length whose stop has no
 pause — undo: in `notFadedOut`, hide it at the leaving and at a last stop
 **Supersedes:** none
-**Reviewed:** FEAT-02.A1, FEAT-02.A2, FEAT-02.A3, FEAT-02.A4
-**Deferred:** FEAT-02
-
-## 2026-12-24 — FEAT-02 — Stage 1: circles and rectangles, timed and drawn
-**Decision:** A stop keeps one highlighted area, a circle or a rectangle, in
-the feature's own folder, and v3's looks, ranges and curves are ported but for
-the four points assumed below, because v3's sizes and fades depended on the
-canvas and on the route's length. Not closed: its catalogue line and its
-recorded scenes wait for FEAT-08's composer.
-**Rationale:** Built on FEAT-08's contract as it stands at 5a662ab, which it
-fits with no change; a throwaway run through the draft composer (e36cea6) drew
-areas under the lines, faded as set, with no report. A route keeps no shared
-look, as v3 kept none, so its own group is empty. The modes take the markers'
-words. A value past its control's range is refused at Open, where v3 took a
-wider one. An area with neither fill nor edge is not drawn and adds no time.
-
-Each assumption is free to undo until a file can hold an added feature
-(FEAT-08's stage 2); the owner has since accepted all four (the entry above).
-
-Standards: house conventions (a focused test for each new part; comments say
-why); JSDoc rules 1 and 2; WCAG 2.2: nothing moves, so less motion changes
-nothing here; the controls are stage 2's.
-**Assumption:** FEAT-02.A1 — an area is centred on its stop, and moves with it,
-until the author places it; then it stays where it was put on the picture, each
-way by itself, so one placed only across still follows its stop up and down —
-undo: copy the stop's place when a shape is chosen, as v3 did.
-**Assumption:** FEAT-02.A2 — an area's size is a share of the picture, not of
-the canvas as in v3, so it covers the same part of the picture in every shape
-of video — undo: measure by the frame's size in the drawing.
-**Assumption:** FEAT-02.A3 — a fade is an exact time that runs on through a
-pause, and a fade out after the lead's end lengthens the scene until it is over,
-by 10 s at most, unless the scene has a fixed length, which cuts it; v3 held it
-during a pause, stretched or shortened it with each line's speed and cut it at
-the end, and a label's fade stands still in a pause, by the owner's choice
-(D203) — undo: work it in the lead's moving time, as the labels do, and give no
-end.
-**Assumption:** FEAT-02.A4 — a bend keeps its area and shows none, as with its
-label, where v3 showed it — undo: drop the one test of the point's kind.
-**Supersedes:** none
+**Reviewed:** FEAT-02.A1, FEAT-02.A2, FEAT-02.A3, FEAT-02.A4, FEAT-02.A5
 **Deferred:** FEAT-02
 
 ## 2026-12-25 — FEAT-08 — Stage 1 closed: the composer, the scenes test, the ripple's wait and the hidden tint
@@ -200,6 +174,44 @@ up in `routeTiming` and report the feature that passes the limit.
 **Reviewed:** FEAT-08.A1, FEAT-08.A2, FEAT-08.A3, FEAT-08.A4, FEAT-08.A5,
 FEAT-08.A6, FEAT-08.A7
 **Deferred:** FEAT-08
+
+## 2026-12-24 — FEAT-02 — Stage 1: circles and rectangles, timed and drawn
+**Decision:** A stop keeps one highlighted area, a circle or a rectangle, in
+the feature's own folder, and v3's looks, ranges and curves are ported but for
+the four points assumed below, because v3's sizes and fades depended on the
+canvas and on the route's length. Not closed: its catalogue line and its
+recorded scenes wait for FEAT-08's composer.
+**Rationale:** Built on FEAT-08's contract as it stands at 5a662ab, which it
+fits with no change; a throwaway run through the draft composer (e36cea6) drew
+areas under the lines, faded as set, with no report. A route keeps no shared
+look, as v3 kept none, so its own group is empty. The modes take the markers'
+words. A value past its control's range is refused at Open, where v3 took a
+wider one. An area with neither fill nor edge is not drawn and adds no time.
+
+Each assumption is free to undo until a file can hold an added feature
+(FEAT-08's stage 2); the owner has since accepted all four (the entry of 25 December).
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; WCAG 2.2: nothing moves, so less motion changes
+nothing here; the controls are stage 2's.
+**Assumption:** FEAT-02.A1 — an area is centred on its stop, and moves with it,
+until the author places it; then it stays where it was put on the picture, each
+way by itself, so one placed only across still follows its stop up and down —
+undo: copy the stop's place when a shape is chosen, as v3 did.
+**Assumption:** FEAT-02.A2 — an area's size is a share of the picture, not of
+the canvas as in v3, so it covers the same part of the picture in every shape
+of video — undo: measure by the frame's size in the drawing.
+**Assumption:** FEAT-02.A3 — a fade is an exact time that runs on through a
+pause, and a fade out after the lead's end lengthens the scene until it is over,
+by 10 s at most, unless the scene has a fixed length, which cuts it; v3 held it
+during a pause, stretched or shortened it with each line's speed and cut it at
+the end, and a label's fade stands still in a pause, by the owner's choice
+(D203) — undo: work it in the lead's moving time, as the labels do, and give no
+end.
+**Assumption:** FEAT-02.A4 — a bend keeps its area and shows none, as with its
+label, where v3 showed it — undo: drop the one test of the point's kind.
+**Supersedes:** none
+**Deferred:** FEAT-02
 
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a

@@ -30,8 +30,9 @@ The annotated diagram preset needs areas that appear in sequence at stops (Q24's
 ## Stages
 
 - [ ] Stage 1: circle and rectangle: timing and drawing
-- [ ] Stage 2, on FEAT-08's stage 3: the stop's section and its fields; and, as
-  an editor overlay, the areas a paused picture does not show (wish FEAT-02.1)
+- [ ] Stage 2, on FEAT-08's stage 3: the stop's section and its fields; and
+  what "showing at that moment" means for an area, for the faint view of those a
+  paused picture does not show, which FEAT-08's stage 3 builds (wish FEAT-02.1)
 - [ ] Stage 3: a drawn shape: kept, drawn, and edited by fields
 - [ ] Stage 4: drawing and dragging shapes on the picture, after CORE-07's
   stage 5
@@ -42,18 +43,14 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: close stage 1, whose module is built, not on main: once
-FEAT-08's composer is in, its catalogue line and its recorded scenes in one
-commit; then, with FEAT-08's stage 1 on main, the gate. That an area follows the
-picture under the camera is proved by one of FEAT-06's recorded scenes holding
-an area too, before this item closes. Stage 4 waits for CORE-07's stage 5, which rewrites
-`src/editor/canvas/dom.ts`.
+Next step: close stage 1, which has all its parts: merge FEAT-08's mended stage
+1, then the gate. Then stage 2, the stop's section, once FEAT-08's stage 3 hands
+a section its settings; no project can hold an area before FEAT-08's stage 2. Before this
+item closes, two proofs wait on others: one of FEAT-06's recorded scenes
+holding an area too, for an area under the camera; and, on FEAT-08's stage 2,
+an exported page drawing its areas as the preview does.
 
-Open question: Owner: while the picture is paused, should an area that does not
-show at that moment appear faintly in the editor? Recommended: yes, in the
-editor alone, or some areas are edited unseen; stage 2 needs the answer. Owner:
-with a fade out of 0, may the first stop's area show while the lead stands there
-and the last stop's stay to the end (FEAT-02.A5)? Recommended: yes.
+Open question: None.
 
 ## Context and sources
 
@@ -67,3 +64,11 @@ and the last stop's stay to the end (FEAT-02.A5)? Recommended: yes.
 - 2026-12-24 — PLAN-10 opens Phase 8. The owner's instruction in force, word
   for word: "I open Phase 8, features as modules, today." It may be built from
   FEAT-08's stage 1, before FEAT-01 has merged.
+- 2026-12-25 — The owner, by card, word for word: to FEAT-02.A1, "Yes, until
+  placed by hand (Recommended)"; to A2, "The picture (Recommended)"; to A3, "Run
+  on through a pause (Recommended)"; to A4, on a card with three of other items,
+  "Accept all four (Recommended)"; to thin edges in a small preview, "Yes,
+  preview only (Recommended)"; to FEAT-02.A5, "As built (Recommended)"; to areas
+  not showing while paused, "Yes, show faintly (Recommended)", "In the editor
+  only; videos and shared pages don't change." Typed that night: "continue development through
+  to 08:00, I am going to bed so cannot answer any questions".

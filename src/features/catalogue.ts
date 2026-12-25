@@ -16,6 +16,8 @@ import { BACKGROUND_DRAWINGS } from './background/draw/background';
 import { BACKGROUND } from './background/model/background';
 import { CLOCK } from './clock/model/clock';
 import { EXPORT } from './export/model/export';
+import { AREA_DRAWINGS } from './highlighted-areas/draw/areas';
+import { HIGHLIGHTED_AREAS } from './highlighted-areas/model/areas';
 import { LABEL_DRAWINGS } from './labels/draw/labels';
 import { LABELS } from './labels/model/labels';
 import { LEAD_DRAWINGS } from './lead/draw/lead';
@@ -66,7 +68,7 @@ export const CATALOGUE: Catalogue = {
     { ...PAUSES, layers: {} },
   ],
   scene: [{ ...BACKGROUND, layers: BACKGROUND_DRAWINGS }, CLOCK, EXPORT],
-  added: { route: [], scene: [] },
+  added: { route: [{ ...HIGHLIGHTED_AREAS, layers: AREA_DRAWINGS }], scene: [] },
 };
 
 /** The first field, by its path, that no added feature may keep (FEAT-08.A3), at any depth: an id or a reference. */

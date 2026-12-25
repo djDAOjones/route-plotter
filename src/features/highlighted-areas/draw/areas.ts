@@ -21,9 +21,9 @@ const DASHES: Record<Exclude<Area['look']['edgeStyle'], 'none'>, readonly number
 const LEAST_CSS = 1.5;
 
 /**
- * An edge's width in the frame's own units. The rule is the line's (`lineWidthOf`, src/features/line/draw/line.ts),
- * written again because no feature reads another: only the editor's preview carries a pixel ratio, so a video and a
- * page keep the width as it is.
+ * An edge's width in the frame's own units. The rule is the line's own (`lineWidthOf`, in its drawing), written again
+ * because no feature reads another: only the editor's preview carries a pixel ratio, so a video and a page keep the
+ * width as it is.
  */
 function edgeWidthOf({ scale, pixelRatio, view }: Frame, width: number): number {
   const drawn = width * scale;
