@@ -49,15 +49,17 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: stage 1's last part, once FEAT-08's composer is in: merge it, then
-in one commit the edge's scenes and their recordings in
-`src/features/line-glow` and its line in `src/features/catalogue.ts`. The line
-in `catalogue.editor.ts` is stage 2's, as is the proof in an exported page,
-after FEAT-08's stage 2. Built on the branch feat-09/stage-1: the move to
-`src/core/timing/drawnLine.ts`, and the edge's settings, timing and drawing,
-mended after a review (the decisions, 24 and 25 Dec).
+Next step: stage 1's close. All its parts are on the branch feat-09/stage-1.
+Merge FEAT-08's mends once they are pushed, then a second model's read, the
+gate, and the tick above.
 
-Its name in the app is "Line edge", the owner's choice of 25 December.
+After it: stage 2, on the branch feat-09/stage-2, once FEAT-08's stage 3 gives
+an added section a place in the route panel: the line in
+`src/features/catalogue.editor.ts`, then the browser journey, then the proof
+that the preview, a video and an exported page show the same edge, which also
+needs FEAT-08's stage 2.
+
+Open question: None.
 
 ## Context and sources
 
@@ -67,6 +69,12 @@ Its name in the app is "Line edge", the owner's choice of 25 December.
 
 ## Notes
 
+- 2026-12-25 — Stage 1's parts complete. The owner's instructions in force, labels he
+  selected, written by the asking chat: the name, "Line edge (Recommended)"; a
+  thin edge in a small preview, "Yes, preview only (Recommended)". The edge's
+  recorded scenes came in stage 1, not stage 2, since FEAT-08's scenes test
+  refuses an added feature without them: three, in
+  `src/features/line-glow/scenes.ts`.
 - 2026-12-24 — The owner's instruction in force, word for word: "I open Phase
   8, features as modules, today." His requirement (D161) is quoted whole in the
   criteria. "perhaps rename glow to casing" is a suggestion, not a ruling

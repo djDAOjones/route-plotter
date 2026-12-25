@@ -44,12 +44,18 @@ found no blocker. This entry amends the one below, which otherwise stands.
 
 The owner's answers of 25 December, labels he selected, written by the asking
 chat (the lane's `JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`):
-- The name (R4): "Line edge (Recommended)". The word shown only. He was not
-  told that "edge" is one of v3's words the architecture plan retires (its
-  measure M6, reported and no gate): wish FEAT-09.4.
+- The name (R4): "Line edge (Recommended)". The word shown only; its card said
+  "Only the word you see changes; saved files are unaffected", which covers A4.
+- The word "edge", one of v3's that the architecture plan retires (its measure
+  M6, reported and no gate), once he was told so: "Keep it (Recommended)". The
+  word check must then allow it here: wish FEAT-09.4.
 - A thin edge in a small preview (R12): "Yes, preview only (Recommended)".
 - A1: "Accept all four (Recommended)". A2 and A3, as notes under "Not counted
-  by the tools": "Accept all seven (Recommended)".
+  by the tools": "Accept all seven (Recommended)". A5: "Accept all three
+  (Recommended)", on a card that described each.
+
+Proved since through FEAT-08's composer, in three recorded scenes: each edge
+stroke has exactly its line's path, and is drawn before every route's line.
 
 Put right in the entry below: stage 1 adds one catalogue line, in
 `src/features/catalogue.ts`, in the commit that holds its recorded scenes; the
@@ -70,7 +76,7 @@ saved with one.
 **Assumption:** FEAT-09.A5 — "thick enough to see" is 1 CSS pixel each side, in
 the preview alone — undo: change `LEAST_BEYOND_CSS` in the drawing; no file and
 no video holds it.
-**Reviewed:** FEAT-09.A1, FEAT-09.A2, FEAT-09.A3
+**Reviewed:** FEAT-09.A1, FEAT-09.A2, FEAT-09.A3, FEAT-09.A4, FEAT-09.A5
 **Supersedes:** 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
 **Deferred:** FEAT-09
 
