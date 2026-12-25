@@ -47,17 +47,17 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: stage 1's last part, once FEAT-08's composer is in: merge it, keep
-the edge's scenes and their recordings in `src/features/line-glow`, then add
-the two catalogue lines in the closing commit. Built on the branch
-feat-09/stage-1: the move to `src/core/timing/drawnLine.ts`, and the edge's
-settings, timing and drawing (the decisions, 24 Dec).
+Next step: stage 1's last part, once FEAT-08's composer is in: merge it, then
+in one commit the edge's scenes and their recordings in
+`src/features/line-glow` and its line in `src/features/catalogue.ts`. The line
+in `catalogue.editor.ts` is stage 2's, as is the proof in an exported page,
+after FEAT-08's stage 2. Built on the branch feat-09/stage-1: the move to
+`src/core/timing/drawnLine.ts`, and the edge's settings, timing and drawing,
+mended after a review (the decisions, 24 and 25 Dec).
 
-Open question: Owner: what is it called in the app? Recommended: "Line edge",
-since it is true of the clean look and the soft one; or "Casing", the map
-maker's word he suggested; or "Line glow", as now.
+Its name in the app is "Line edge", the owner's choice of 25 December.
 
 ## Context and sources
 

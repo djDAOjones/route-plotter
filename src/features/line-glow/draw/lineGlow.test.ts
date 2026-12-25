@@ -75,16 +75,46 @@ describe('edgeLayers (v3’s glowLayers)', () => {
   test('a full glow fades evenly: half as opaque half way out, and no step a viewer would see as a ring', () => {
     const layers = edgeLayers(0, 24, 100);
     const alphas = layers.map((layer) => layer.alpha);
-    const at = (distance: number) => opacityOf(layers.filter((layer) => layer.width / 2 > distance).map((layer) => layer.alpha));
+    const at = (distance: number) =>
+      opacityOf(layers.filter((layer) => layer.width / 2 > distance).map((layer) => layer.alpha));
     expect(at(12.1) + at(11.9)).toBeCloseTo(1);
     const opacities = [0, ...alphas.map((_, i) => opacityOf(alphas.slice(0, i + 1)))];
-    for (let i = 1; i < opacities.length; i += 1) expect((opacities[i] ?? 0) - (opacities[i - 1] ?? 0)).toBeLessThan(0.13);
+    for (let i = 1; i < opacities.length; i += 1) {
+      expect((opacities[i] ?? 0) - (opacities[i - 1] ?? 0)).toBeLessThan(0.13);
+    }
+  });
+
+  test('enlarged, by the Graphics scale or a camera, no band of a fade is both wide and a jump', () => {
+    // The scales are a 1080p and a 4320p frame at Graphics scale 4; the zooms, FEAT-06's first and its most.
+    for (const scale of [1, 4, 16]) {
+      for (const zoom of [1, 2, 4, 16]) {
+        for (const reach of [1, 4, 14]) {
+          const layers = edgeLayers(3 * scale, reach * scale, 100, zoom);
+          layers.forEach((layer, i) => {
+            const band = ((layer.width - (layers[i + 1]?.width ?? layer.width)) / 2) * zoom;
+            const upTo = (n: number) => opacityOf(layers.slice(0, n).map((each) => each.alpha));
+            const jump = upTo(i + 1) - upTo(i);
+            const said = `scale ${String(scale)}, zoom ${String(zoom)}, reach ${String(reach)}, stroke ${String(i)}`;
+            expect(band <= 2 || jump < 0.05, `${said}: ${String(band)} pixels, a jump of ${String(jump)}`).toBe(true);
+          });
+        }
+      }
+    }
+  });
+
+  test('a camera adds strokes to a fade and changes no width: the widest and the solid middle stay', () => {
+    const [plain, close] = [edgeLayers(BASE, 4, 50), edgeLayers(BASE, 4, 50, 4)];
+    expect(close.length).toBeGreaterThan(plain.length);
+    expect(close[0]?.width).toBeCloseTo(plain[0]?.width ?? 0);
+    expect(close.at(-1)).toEqual(plain.at(-1));
+    expect(edgeLayers(BASE, 1, 0, 16)).toEqual(edgeLayers(BASE, 1, 0));
   });
 
   test('a fade too narrow to see takes no more strokes than it has pixels', () => {
     expect(edgeLayers(BASE, 1, 100)).toHaveLength(2);
     expect(edgeLayers(BASE, 0.3, 50)).toHaveLength(2);
-    expect(edgeLayers(BASE, 56, 100).length).toBeLessThanOrEqual(13);
+    expect(edgeLayers(BASE, 56, 100).length).toBeLessThanOrEqual(33);
+    expect(edgeLayers(BASE, 224, 100, 16).length).toBeLessThanOrEqual(33);
   });
 });
 
@@ -138,11 +168,28 @@ describe('the edge’s layer', () => {
     expect(drawn({ widths: [] })).toEqual([]);
   });
 
-  test('in the preview it keeps clear of a line raised to its least width, 1.5 CSS pixels; an export has no such floor', () => {
-    const small = { scale: 0.1, widths: [{ width: 3, runs: [RUN] }] };
-    const width = (frame: Partial<Frame>) => widthOf(strokes(drawn({ widths: small.widths }, { scale: small.scale, ...frame }))[0]);
-    expect(width({})).toBeCloseTo(0.5);
-    expect(width({ pixelRatio: 2 })).toBeCloseTo(3.2);
-    expect(width({ pixelRatio: 2, view: { centre: { x: 0.5, y: 0.5 }, zoom: 2 } })).toBeCloseTo(1.7);
+  test('the layer counts a fade’s strokes at the size a camera shows it', () => {
+    const under = (zoom: number) =>
+      strokes(drawn({ beyond: 4, softness: 100 }, { view: { centre: { x: 0.5, y: 0.5 }, zoom } })).length;
+    expect(under(1)).toBe(edgeLayers(3, 4, 100).length);
+    expect(under(4)).toBe(edgeLayers(3, 4, 100, 4).length);
+    expect(under(4)).toBeGreaterThan(under(1));
+  });
+
+  test('in the preview it keeps clear of a line raised to its least width, and is itself at least 1 CSS pixel a side', () => {
+    // The owner's answer R12 ("Yes, preview only (Recommended)"). The line here is raised from 0.3 to 1.5 CSS pixels.
+    const width = (frame: Partial<Frame>) => widthOf(strokes(drawn({}, { scale: 0.1, ...frame }))[0]);
+    expect(width({ pixelRatio: 1 })).toBeCloseTo(1.5 + 2);
+    expect(width({ pixelRatio: 2 })).toBeCloseTo(3 + 4);
+    expect(width({ pixelRatio: 2, view: { centre: { x: 0.5, y: 0.5 }, zoom: 2 } })).toBeCloseTo(1.5 + 2);
+  });
+
+  test('a video or an exported page has no least width: the edge is its own width, however thin', () => {
+    expect(widthOf(strokes(drawn({}, { scale: 0.1 }))[0])).toBeCloseTo(0.5);
+  });
+
+  test('in the preview an edge already wider than the least is drawn exactly as in a video', () => {
+    const wide = { beyond: 6, softness: 40, widths: [{ width: 12, runs: [RUN] }] };
+    expect(drawn(wide, { scale: 0.5, pixelRatio: 2 })).toEqual(drawn(wide, { scale: 0.5 }));
   });
 });

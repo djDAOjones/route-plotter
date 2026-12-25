@@ -25,6 +25,55 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-09 — Stage 1 mended: a fade that stays smooth enlarged
+**Decision:** A soft edge is made of up to 32 strokes, counted at the size a
+camera shows it, because 12 broke into rings when enlarged; it is called "Line
+edge"; and in the editor's preview alone it is never too thin to see.
+**Rationale:** A read-only review of f3052ff (the lane's `REVIEW-feat-09.md`)
+found no blocker. This entry amends the one below, which otherwise stands.
+
+- The rings. Tests hold every band to 2 pixels or a jump under 5 points, at
+  Graphics scale 1, 4 and 16 and at zoom 1, 2, 4 and 16. On a real canvas,
+  against a dark ground, the old rings were plain at Graphics scale 4 and zoom
+  4 and are gone. Known limit: faint bands at zoom 16 with an edge of 14.
+- The cost, drawn on a canvas on the owner's Mac, clean, then 12 strokes, then
+  32: 0.7, 1.8 and 1.9 ms at 1080p for 1,000 points; 1.6, 8.4 and 12.3 ms at
+  Graphics scale 4 for 10,000.
+- Where lines of 3 and 12 meet, at a plain join and a tight fork, reach 14 and
+  full softness on a dark ground: no brighter spot showed.
+
+The owner's answers of 25 December, labels he selected, written by the asking
+chat (the lane's `JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`):
+- The name (R4): "Line edge (Recommended)". The word shown only. He was not
+  told that "edge" is one of v3's words the architecture plan retires (its
+  measure M6, reported and no gate): wish FEAT-09.4.
+- A thin edge in a small preview (R12): "Yes, preview only (Recommended)".
+- A1: "Accept all four (Recommended)". A2 and A3, as notes under "Not counted
+  by the tools": "Accept all seven (Recommended)".
+
+Put right in the entry below: stage 1 adds one catalogue line, in
+`src/features/catalogue.ts`, in the commit that holds its recorded scenes; the
+line in `catalogue.editor.ts` is stage 2's, as is the proof in an exported
+page, which needs FEAT-08's stage 2.
+
+Standards: house conventions (a focused test for each regression; 120
+characters a line); JSDoc rules 1 and 2.
+**Assumption:** FEAT-09.A2 — the whole edge is one colour, where v3's glow took
+each stretch's — undo: group the strokes by colour too in
+`src/features/line-glow/model/lineGlow.ts`, and add the choice to its settings.
+**Assumption:** FEAT-09.A3 — a full glow is solid beside the line, which v3's
+never was, and is laid in the ordinary way, not with `lighter` — undo: change
+`fade` and the last stroke in `src/features/line-glow/draw/lineGlow.ts`.
+**Assumption:** FEAT-09.A4 — files keep the edge under `line-glow`, whatever it
+is called in the app — undo: change `id` in the model, free until a file is
+saved with one.
+**Assumption:** FEAT-09.A5 — "thick enough to see" is 1 CSS pixel each side, in
+the preview alone — undo: change `LEAST_BEYOND_CSS` in the drawing; no file and
+no video holds it.
+**Reviewed:** FEAT-09.A1, FEAT-09.A2, FEAT-09.A3
+**Supersedes:** 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
+**Deferred:** FEAT-09
+
 ## 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
 **Decision:** What of a line shows is worked out in the core, and the edge is
 drawn from it as one thing with one softness, which fades the edge inside its

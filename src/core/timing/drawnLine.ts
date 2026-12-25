@@ -1,11 +1,11 @@
-// FEAT-09, moved from src/features/line/model/line.ts (CORE-04) with nothing in how it works changed: which part of each
-// of a route's lines shows at a moment, and in what style. It is in the core because the line and the edge beneath it
-// (src/features/line-glow) must agree on it exactly, and no feature may read another. Ported from v3's
-// RenderingService.js (renderPath :1548, its continuous path :1706, applyLineStyle :2657) and MotionVisibilityService.js
-// (getPathVisibleRange :115, the comet's tail :158–232). It samples no curve and times nothing: the shape is
-// `timeline.shapes` (P1) and the progress is the lead's (P2, `lead.progress`). Each line shows from its own progress, or
-// for the comet from the lead's progress at one earlier moment, so a trunk and a rejoined branch agree at every moment
-// (CROWD-07.1), and no clock is read.
+// FEAT-09, moved from src/features/line/model/line.ts (CORE-04) with nothing in how it works changed: which part of
+// each of a route's lines shows at a moment, and in what style. It is in the core because the line and the edge beneath
+// it (src/features/line-glow) must agree on it exactly, and no feature may read another. Ported from v3's
+// RenderingService.js (renderPath :1548, its continuous path :1706, applyLineStyle :2657) and
+// MotionVisibilityService.js (getPathVisibleRange :115, the comet's tail :158–232). It samples no curve and times
+// nothing: the shape is `timeline.shapes` (P1) and the progress is the lead's (P2, `lead.progress`). Each line shows
+// from its own progress, or for the comet from the lead's progress at one earlier moment, so a trunk and a rejoined
+// branch agree at every moment (CROWD-07.1), and no clock is read.
 import type { LINE_SETTINGS } from '../config/settings';
 import { item } from '../geometry/item';
 import { pointAt } from '../geometry/path';
@@ -242,7 +242,8 @@ const styleOf = (route: LineStyle, own: OwnLook | undefined): LineStyle => ({
 
 /**
  * One line's style as its layer draws it, from the route's saved settings and the line's own look: the same merge
- * `evaluate` makes, for the editor's hovered stretch (../draw/overlays.ts, CORE-13 brief 220), so the two never differ.
+ * `drawnLine` makes, for the editor's hovered stretch (src/features/line/draw/overlays.ts, CORE-13 brief 220), so the
+ * two never differ.
  */
 export const lineStyleOf = (settings: Settings, own: OwnLook | undefined): LineStyle => styleOf(routeStyleOf(settings), own);
 
@@ -253,7 +254,11 @@ export const lineStyleOf = (settings: Settings, own: OwnLook | undefined): LineS
  * closing line shows when the lead arrives at its far end. Every other appearance keeps its way (D282): such a line
  * shows as every line does before the lead reaches it.
  */
-function leftOutProgress({ appearance }: Settings, { timeline, shape }: DrawnRoute, lead: Lead): (lineId: string) => number {
+function leftOutProgress(
+  { appearance }: Settings,
+  { timeline, shape }: DrawnRoute,
+  lead: Lead,
+): (lineId: string) => number {
   const arrived = new Set<string>();
   if (appearance === 'grows') for (const line of timeline.lines) if ((lead.progress.get(line.lineId) ?? 0) >= 1) arrived.add(line.to);
   const ends = new Map(shape.lines.map((line) => [line.id, line]));
@@ -265,7 +270,8 @@ function leftOutProgress({ appearance }: Settings, { timeline, shape }: DrawnRou
 
 /**
  * What of a route's lines shows at a moment, and in what style: its strokes, from the lead's progress, given the
- * route's line settings, its lines and timeline, the lead then and the content's time. It reads and changes nothing else.
+ * route's line settings, its lines and timeline, the lead then and the content's time. It reads and changes nothing
+ * else.
  */
 export function drawnLine({ settings, route, lead, timeMs }: DrawnMoment): LineDrawing {
   const { appearance } = settings;

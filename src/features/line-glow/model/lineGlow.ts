@@ -21,7 +21,8 @@ const EDGE_SETTINGS = {
     unit: 'pixels',
     description: 'How far the edge reaches beyond the line, on each side.',
   }),
-  // v3's scale for its glow's intensity, 0 to 100 (v3/index.html:956–960), though that widened the glow (../draw/lineGlow.ts).
+  // v3's scale for its glow's intensity, 0 to 100 (v3/index.html:956–960), though that widened the glow
+  // (../draw/lineGlow.ts).
   softness: number({
     default: 0,
     min: 0,
@@ -41,8 +42,9 @@ export interface Edge extends Values<typeof EDGE_SETTINGS> {
 }
 
 export const LINE_GLOW: AddedRouteModel<typeof EDGE_SETTINGS, NoSettings, NoSettings, Edge> = {
+  // The key files are saved under. It stays whatever an author reads, which is `title`, the owner's choice (R4).
   id: 'line-glow',
-  title: 'Line glow',
+  title: 'Line edge',
   description: 'An edge under the route’s line, so it stands out on a busy picture: clean, or softened into a glow.',
   group: 'line',
   settings: group({ of: EDGE_SETTINGS, description: 'The edge along the route’s line.' }),

@@ -20,14 +20,18 @@ const APPEARANCES = ['whole', 'grows', 'shrinks', 'trail', 'hidden'] as const;
 function routeOf(line: Partial<LineSettings> = {}, looks: readonly LineLook[] = []): Route {
   let n = 0;
   const nextId = () => `id${String((n += 1))}`;
-  const points = [[0.1, 0.5], [0.4, 0.3], [0.8, 0.2], [0.7, 0.8]].map(([x = 0, y = 0]) => newPoint(nextId, { x, y, kind: 'stop' }));
+  const places = [[0.1, 0.5], [0.4, 0.3], [0.8, 0.2], [0.7, 0.8]];
+  const points = places.map(([x = 0, y = 0]) => newPoint(nextId, { x, y, kind: 'stop' }));
   const idOf = (i: number) => points[i]?.id ?? '';
   const plain = newRoute(nextId);
   return {
     ...plain,
     points,
     leadStart: idOf(0),
-    lines: ([[0, 1], [1, 2], [1, 3], [2, 0]] as const).map(([from, to], i) => ({ ...newLine(nextId, idOf(from), idOf(to)), ...looks[i] })),
+    lines: ([[0, 1], [1, 2], [1, 3], [2, 0]] as const).map(([from, to], i) => ({
+      ...newLine(nextId, idOf(from), idOf(to)),
+      ...looks[i],
+    })),
     settings: {
       ...plain.settings,
       lead: { ...plain.settings.lead, timing: 'total time', totalTimeMs: 9_000, startsAtMs: 0 },
@@ -41,7 +45,9 @@ function inputOf(route: Route, timeMs: number, settings = DEFAULTS, lessMotion =
   const timeline = composeTimeline(route, 1);
   const shape = { points: route.points, lines: route.lines, leadStart: route.leadStart, marks: route.marks };
   const own = { point: () => ({}), line: () => ({}) };
-  return { settings, core: route.settings, route: { shape, timeline }, own, aspect: 1, seed: 1, scale: 1, timeMs, lead: leadAt(timeline, timeMs), lessMotion };
+  const lead = leadAt(timeline, timeMs);
+  const fixed = { aspect: 1, seed: 1, scale: 1 };
+  return { settings, core: route.settings, route: { shape, timeline }, own, ...fixed, timeMs, lead, lessMotion };
 }
 
 function edgeAt(route: Route, timeMs: number, settings = DEFAULTS): Edge {
@@ -57,6 +63,11 @@ function strokesAt(route: Route, timeMs: number) {
 }
 
 describe('the edge’s settings', () => {
+  test('an author reads "Line edge", the owner’s choice (R4), while a saved file keeps its first name', () => {
+    expect(LINE_GLOW.title).toBe('Line edge');
+    expect(LINE_GLOW.id).toBe('line-glow');
+  });
+
   test('v3’s casing is where a new edge starts: white, 1 each side, clean', () => {
     expect(DEFAULTS).toEqual({ colour: '#ffffff', beyond: 1, softness: 0 });
   });
@@ -113,7 +124,8 @@ describe('the edge follows the line as it is drawn', () => {
 
 describe('each line’s own width', () => {
   test('lines of one width are one entry, so their edge is painted once where they meet', () => {
-    const { widths } = edgeAt(routeOf({ appearance: 'whole', thickness: 3 }, [{ colour: '#0072b2' }, { dash: 'dashed' }]), 0);
+    const looks: LineLook[] = [{ colour: '#0072b2' }, { dash: 'dashed' }];
+    const { widths } = edgeAt(routeOf({ appearance: 'whole', thickness: 3 }, looks), 0);
     expect(widths).toHaveLength(1);
     expect(widths[0]?.width).toBe(3);
     expect(widths[0]?.runs.length).toBeGreaterThan(1);
@@ -138,7 +150,8 @@ describe('its timing', () => {
 
   test('it has no motion of its own, so less motion changes nothing', () => {
     const route = routeOf({ appearance: 'trail' });
-    expect(LINE_GLOW.evaluate(inputOf(route, 4_500, DEFAULTS, true))).toEqual(LINE_GLOW.evaluate(inputOf(route, 4_500)));
+    const [less, full] = [true, false].map((asked) => LINE_GLOW.evaluate(inputOf(route, 4_500, DEFAULTS, asked)));
+    expect(less).toEqual(full);
   });
 
   test('it adds no time: the line already holds the scene for its trail', () => {
