@@ -28,8 +28,8 @@
 ## 2026-12-25 — FEAT-04 — Stages 1 and 2: a review before the landing
 **Decision:** Two departures from v3 that named no defect are assumptions of
 their own, FEAT-04.A11 and A12, and a dot sways up to the very moment its
-journey ends; because four Opus reviewers read 429cdea and found them, while it
-waited for CORE-08 to land first.
+journey ends; because four read-only reviewers read 429cdea and found them,
+while it waited for CORE-08 to land first.
 **Rationale:** They found nothing to stop the landing, five things to mend and
 nine small ones. Each was checked at source, and those of code in a test first:
 1. A slow, swaying dot stood on its bare point up to some millionths of a
