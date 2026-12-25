@@ -19,9 +19,9 @@ import type { ReactNode } from 'react';
 import type { Project } from '../../adapters/io/format';
 import { sizeOf } from '../../adapters/io/images';
 import type { Scene } from '../../core/model/scene';
-import type { Setting, Watched } from '../kit/controls';
+import type { Setting, SizeWord, Watched } from '../kit/controls';
 import type { PictureChooser } from '../shell/pictureLogic';
-import { sceneSetting, videoSizeSettings, type SizeWord } from '../shell/settings';
+import { sceneSetting, videoSizeSettings } from '../shell/settings';
 import type { Store } from '../store/store';
 
 type SceneSettings = Scene['settings'];

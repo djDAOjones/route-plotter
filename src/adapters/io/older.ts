@@ -3,11 +3,11 @@
 // Save exists (Recommended)". It amends PLAN-7 and D82, under which each preview opened its own `version` only. So a
 // `version` from 1 to this preview's is taken as this preview's, and every field the scene lacks, at any depth, takes
 // its declared default (the schema's `filled`, so no field is listed here). Version 2 was raised once for CORE-13,
-// whose later stages added fields without a raise, so a file of this very version may lack fields too, and is filled
-// alike. The format's mark (`app`, `format`, `version`) and the images are never filled: a file lacking one is refused
-// as before. A value it holds is never changed here, so one outside its range is refused as before; a version past
-// this preview's is refused by classify.ts, in its own words. A file that, filled, Save would refuse is refused by
-// Open (open.ts), so a file opened can always be saved.
+// whose later stages added fields without a raise, so files of one version may differ in the fields they lack; a file
+// of this very version is filled alike. The format's mark (`app`, `format`, `version`) and the images are never
+// filled: a file lacking one is refused as before. A value it holds is never changed here, so one outside its range is
+// refused as before; a version past this preview's is refused by classify.ts, in its own words. A file that, filled,
+// Save would refuse is refused by Open (open.ts), so a file opened can always be saved.
 import { SCENE } from '../../core/model/scene';
 import { filled } from '../../core/schema/fill';
 import { isRecord } from '../../core/schema/field';

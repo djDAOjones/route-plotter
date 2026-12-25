@@ -160,10 +160,14 @@ export interface Setting<V = number> {
   /**
    * How many times Reset to route has emptied the stops' own value under it (CORE-12 stage 5a): a count that rises at
    * each Reset that is taken. A number field gives up its typed text, and that text's refusal, once this has changed,
-   * as it does at an opening (point 2). Only a stop's setting with a Reset says it.
+   * as it does at an opening (point 2). A stop's setting with a Reset says it, and the video's Width and Height, whose
+   * count is of the sizes picked in Video size (CORE-08 stage 4).
    */
   resets?(): number;
 }
+
+/** A size in pixels as one word, width first, such as `1920x1080`: what a choice of sizes picks from. */
+export type SizeWord = `${number}x${number}`;
 
 /** Something read and watched, never edited: the project's pictures, or the chosen stop's ways out. */
 export interface Watched<T> {

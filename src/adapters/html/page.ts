@@ -9,7 +9,8 @@
 //    and hyphens, or no page is made.
 // 2. The page is made to be shared, so this is left out of it: the picture when it does not show, the ids of pictures
 //    the scene does not name, and the words of the labels the map never draws: a bend's, those of a stop whose labels
-//    are `off`, and every label while the scene's Text labels is off (CORE-08 stage 4). The rest of the scene goes in, drawn or not: a label it ends before reaching stays.
+//    are `off`, and every label while the scene's Text labels is off (CORE-08 stage 4). The rest of the
+//    scene goes in, drawn or not: a label it ends before reaching stays.
 // 3. v3's security policy, whole: the page asks for nothing over the network, whatever is in it.
 // 4. A page whose script never runs says so: with scripting off, in the summary's place; with a script the browser
 //    cannot read, in the failure part, by the last script, which is written in the oldest syntax for that reason.
@@ -162,7 +163,8 @@ export function buildPage(content: PageContent): BuiltPage {
   const used = namedBy(checked.value, pictures);
   if (!checkScene(checked.value, used).ok) return { ok: false, reason: 'scene' };
   const { textLabels } = checked.value.settings.export;
-  const scene = { ...checked.value, routes: checked.value.routes.map((route) => withoutHiddenLabels(route, textLabels)) };
+  const routes = checked.value.routes.map((route) => withoutHiddenLabels(route, textLabels));
+  const scene = { ...checked.value, routes };
 
   const words = SEEN.test(typed) ? typed.trim() : UNTITLED;
   const title = escaped(words);
