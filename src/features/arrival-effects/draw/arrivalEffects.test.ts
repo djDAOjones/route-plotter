@@ -17,7 +17,7 @@ const FRAME: Frame = {
 
 function drawn(...effects: ArrivalEffect[]): string {
   const recorder = new Recorder();
-  ARRIVAL_EFFECT_DRAWINGS.arrivalEffects?.(recorder, { effects }, FRAME);
+  ARRIVAL_EFFECT_DRAWINGS.arrivalEffects?.(recorder, { effects, scales: new Map() }, FRAME);
   return recorder.take().join('\n');
 }
 
@@ -39,10 +39,11 @@ describe('the arrival effects’ layer', () => {
     expect(calls).not.toMatch(/fill/);
   });
 
-  test('a glow: from half the marker out, the colour at its opacity, 0.8 of that, half that again and none, so all of it fades', () => {
+  test('a glow: from half the marker out, its opacity, 0.8 of it, half that and none, so all of it fades', () => {
     const calls = drawn(glow);
     expect(calls).toMatch(/arc 100 100 144 0 6\.283 clockwise/);
-    const stops = '0 rgba(255, 136, 0, 0.5), 0.3 rgba(255, 136, 0, 0.4), 0.6 rgba(255, 136, 0, 0.2), 1 rgba(255, 136, 0, 0)';
+    const stops = [[0, 0.5], [0.3, 0.4], [0.6, 0.2], [1, 0]]
+      .map(([at, opacity]) => `${String(at)} rgba(255, 136, 0, ${String(opacity)})`).join(', ');
     expect(calls).toContain(`radial(100 100 8 100 100 144; ${stops})`);
     expect(calls).not.toMatch(/stroke/);
   });

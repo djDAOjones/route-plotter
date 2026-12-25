@@ -25,6 +25,50 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — Stage 2's pop, grow and pulse worked out, not yet drawn
+**Decision:** A pop, a grow and a pulse give a stop's marker its size through
+the contract's `markerScales`, all from the lead's arrival and from the
+marker's whole size; the markers' drawing reads it once FEAT-08's composer
+hands it over, and this does not land before.
+**Rationale:** On the branch feat-10/stage-2, on top of stage 1's. Ported with
+v3's tests (`v3/tests/sceneEnd.test.js`, the pop, grow and pulse rows, with
+their times changed as below; ranges from `v3/tests/rangeConstants.test.js`).
+
+- When: the item's third criterion starts every effect at the arrival. So a grow
+  ends 4 s after it, where v3 began it 2 s early and ended at 2.
+- From what: a v4 marker is whole from the lead's arrival however it came to
+  show, so v3's starts from nothing have no place.
+- Where a marker hides once the lead has left, an effect still going when it
+  leaves ends at nothing, as v3's did, and the stop stays listed at 0, or the
+  marker's own shrink could show again. One that is done by then ends whole.
+  At an end of the walk the marker stays, so the effect ends whole.
+- Settings, on the route and on a stop: `pulseAmplitude`, 0 to 3, and
+  `pulseCycleMs`, 1 to 10 s, v3's ranges and defaults. The least cycle is the
+  flash bound, one swell a second. An amplitude of 0 plays nothing and adds no
+  time; v3 let the scene wait for it.
+- Less motion: no size is given, so each marker is as its appearance says.
+- As v3: a stop whose marker's style is none still adds an effect's time.
+
+A trial in a scratch copy, on the composer's draft e36cea6 with the markers'
+one read added: 240 cases (first, middle and last stop; no effect and these
+three; every appearance; four pauses) composed every 10 ms. No marker's size
+moved faster than its own hiding does with no effect.
+
+Left for this stage: that one read in `src/features/markers/draw/markers.ts`,
+which needs `Frame.markerScales`, FEAT-08's; then the recorded scenes.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes).
+**Assumption:** FEAT-10.A8 — a pulse ends where it really rises through the
+marker's own size, where v3 left at three quarters of a cycle, at 125% by
+default, and jumped — undo: 0.75 for `crosses` in
+`src/features/arrival-effects/model/swells.ts`.
+**Assumption:** FEAT-10.A9 — only a ripple holds the lead, as the owner was
+asked of no other; v3 also held it for a pulse, and for a grow at the last
+stop, so a default grow or pulse, about 4 s, outlasts a 1.5 s pause — undo:
+give them waits beside the ripple's in `rippleWaits`.
+**Supersedes:** none
+**Deferred:** none
 ## 2026-12-25 — FEAT-10 — Four points of a review mended, the feature's id first
 **Decision:** The feature's id is `arrival-effects`, its folder's name, because
 a saved file will hold it for good and its scenes are found by it; a ripple

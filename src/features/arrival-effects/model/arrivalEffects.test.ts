@@ -1,4 +1,4 @@
-// FEAT-10 stage 1: when a stop's effect starts and settles, whose settings it takes, and that nothing but the moment
+// FEAT-10: when a stop's effect starts and settles, whose settings it takes, and that nothing but the moment
 // and the route decides it. v3's cases: v3/tests/sceneEnd.test.js:257–270 (which stops count) and :272 (the scene
 // waits), v3/tests/goldenFrames.test.js:81–125 and :168 (no order of visits changes a frame). Settings are opened from
 // JSON by the scene's own check, as a file is.
@@ -19,8 +19,12 @@ type Point = Route['points'][number];
 const { id } = ARRIVAL_EFFECTS;
 const ADDED: Added = { route: { [id]: ARRIVAL_EFFECTS }, scene: {} };
 const ASPECT = 0.75;
-const PLAIN: OnRoute = { effect: 'none', rippleThickness: 2, rippleSize: 1000, rippleWait: true };
-const UNSET: OnStop = { effect: null, rippleThickness: null, rippleSize: null, rippleWait: null };
+const PLAIN: OnRoute = {
+  effect: 'none', rippleThickness: 2, rippleSize: 1000, rippleWait: true, pulseAmplitude: 1, pulseCycleMs: 4000,
+};
+const UNSET: OnStop = {
+  effect: null, rippleThickness: null, rippleSize: null, rippleWait: null, pulseAmplitude: null, pulseCycleMs: null,
+};
 
 interface Made {
   /** The route's own settings, of any kind, as a file may hold any: the check at Open refuses a wrong one. */
@@ -82,10 +86,21 @@ function inputOf(route: Route, timeMs: number, lessMotion = false, timeline = ro
   };
 }
 
-function drawn(route: Route, timeMs: number, lessMotion = false) {
+function evaluated(route: Route, timeMs: number, lessMotion = false) {
   const result = ARRIVAL_EFFECTS.evaluate(inputOf(route, timeMs, lessMotion));
   if (!result.ok) throw new Error(result.reason);
-  return result.value.effects;
+  return result.value;
+}
+
+const drawn = (route: Route, timeMs: number, lessMotion = false) => evaluated(route, timeMs, lessMotion).effects;
+
+/** The marker sizes given at a moment, by the stop's place in the list, as the composer asks for them. */
+function sized(route: Route, timeMs: number, lessMotion = false): Record<number, number> {
+  const scales = ARRIVAL_EFFECTS.markerScales?.(evaluated(route, timeMs, lessMotion)) ?? new Map<string, number>();
+  return Object.fromEntries(route.points.flatMap((point, i) => {
+    const scale = scales.get(point.id);
+    return scale === undefined ? [] : [[i, scale]];
+  }));
 }
 
 function endOf(route: Route): number | null {
@@ -177,6 +192,8 @@ describe('whose settings a stop takes', () => {
   test.each([
     ['ripple size', { rippleSize: 400 }], ['ripple size', { rippleSize: 4100 }],
     ['thickness', { rippleThickness: 0.5 }], ['thickness', { rippleThickness: 10.5 }],
+    ['pulse’s amplitude', { pulseAmplitude: -0.1 }], ['pulse’s amplitude', { pulseAmplitude: 3.1 }],
+    ['pulse’s cycle', { pulseCycleMs: 999 }], ['pulse’s cycle', { pulseCycleMs: 10_001 }],
     ['effect', { effect: 'sparkle' }], ['wait', { rippleWait: 'yes' }],
   ])('a %s its control could not show is refused at Open, on the route and on a stop: %o', (_, bad) => {
     const [field = ''] = Object.keys(bad);
@@ -186,8 +203,12 @@ describe('whose settings a stop takes', () => {
     }
   });
 
-  // v3's own limits (v3/tests/rangeConstants.test.js:131–132), as numbers: read from the settings, a wrong one would pass.
-  test.each([{ rippleThickness: 1 }, { rippleThickness: 10 }, { rippleSize: 500 }, { rippleSize: 4000 }])(
+  // v3's own limits (v3/tests/rangeConstants.test.js:131–134), as numbers: read from the settings, a wrong one would
+  // pass.
+  test.each([
+    { rippleThickness: 1 }, { rippleThickness: 10 }, { rippleSize: 500 }, { rippleSize: 4000 },
+    { pulseAmplitude: 0 }, { pulseAmplitude: 3 }, { pulseCycleMs: 1000 }, { pulseCycleMs: 10_000 },
+  ])(
     'each number opens at its least and its most, on the route and on a stop: %o',
     (limit) => {
       for (const made of [{ route: limit }, { stops: { 1: limit } }]) {
@@ -267,7 +288,7 @@ describe('a ripple holds the lead at its stop until its last ring has gone (the 
     },
   );
 
-  test('but not where the lead starts, where no pause is taken: the ripple plays and the lead sets off (FEAT-10.A4)', () => {
+  test('but not where the lead starts, as no pause is taken there: the ripple plays on (FEAT-10.A4)', () => {
     const route = opened({ route: { effect: 'ripple' }, points: pauses(0) });
     expect(waitsOf(route)).toEqual({ 1: 4000, 2: 4000, 3: 4000, 4: 4000 });
     const { arriveMs, departMs } = routeTimeline(held(route), ASPECT).points.get(route.leadStart ?? '') ?? {};
@@ -302,7 +323,107 @@ describe('a ripple holds the lead at its stop until its last ring has gone (the 
   });
 });
 
+describe('a pop, a grow and a pulse change the marker’s size, and draw nothing of their own', () => {
+  test.each([
+    ['pop', 500, 2, 1000], ['grow', 2000, 2, 4000], ['pulse', 1000, 2, 3816.5],
+  ] as const)('a %s starts on arrival, on the walk and on a branch, and leaves the marker its own size after', (
+    effect, topMs, top, endMs,
+  ) => {
+    for (const stop of [2, 3]) {
+      const route = opened({ stops: { [stop]: { effect } } });
+      const arrives = arrivalAt(route, stop);
+      expect(sized(route, arrives - 1)).toEqual({});
+      expect(sized(route, arrives)).toEqual({ [stop]: 1 });
+      expect(sized(route, arrives + topMs)[stop]).toBeCloseTo(top, 9);
+      expect(drawn(route, arrives + topMs)).toEqual([]);
+      expect(sized(route, arrives + endMs - 5)).toHaveProperty(String(stop));
+      expect(sized(route, arrives + endMs + 5)).toEqual({});
+      expect(endOf(route)).toBeCloseTo(arrives + endMs, 0);
+    }
+  });
+
+  test('a ripple and a glow leave every marker its own size', () => {
+    const route = opened({ stops: { 1: { effect: 'ripple' }, 2: { effect: 'glow' } } });
+    for (let ms = 0; ms < 20_000; ms += 250) expect(sized(route, ms)).toEqual({});
+  });
+
+  test('a stop’s own amplitude and cycle win over the route’s, each by itself', () => {
+    const route = opened({
+      route: { effect: 'pulse', pulseAmplitude: 2, pulseCycleMs: 2000 },
+      stops: { 1: { pulseAmplitude: 0.5 }, 2: { pulseCycleMs: 8000 } },
+    });
+    expect(sized(route, arrivalAt(route, 1) + 500)[1]).toBeCloseTo(1.5, 9);
+    expect(sized(route, arrivalAt(route, 2) + 2000)[2]).toBeCloseTo(3, 9);
+    expect(sized(route, arrivalAt(route, 3) + 500)[3]).toBeCloseTo(3, 9);
+  });
+
+  test('a pulse goes on for as long as its stop’s pause, each stop by its own (DEF-42.2)', () => {
+    const route = opened({ route: { effect: 'pulse' }, points: { 1: { pauseMs: 9000 }, 2: { pauseMs: 0 } } });
+    expect(sized(route, arrivalAt(route, 1) + 9000)[1]).toBeCloseTo(2, 9);
+    expect(sized(route, arrivalAt(route, 2) + 3000)[2]).toBeCloseTo(0.5, 9);
+    expect(sized(route, arrivalAt(route, 2) + 9000)).not.toHaveProperty('2');
+  });
+
+  test('a pulse of no amplitude never changes, so it plays nothing and the scene waits for nothing', () => {
+    const route = opened({ route: { effect: 'pulse', pulseAmplitude: 0 } });
+    expect(endOf(route)).toBeNull();
+    expect(sized(route, arrivalAt(route, 1) + 500)).toEqual({});
+  });
+
+  test('none holds the lead: only a ripple does (FEAT-10.A9)', () => {
+    for (const effect of ['pop', 'grow', 'pulse']) {
+      const { settings, core, own, route: { shape } } = inputOf(opened({ route: { effect } }), 0);
+      expect(rippleWaits({ settings, core, own, shape }).size).toBe(0);
+    }
+  });
+
+  describe('where markers hide once the lead has left', () => {
+    const outlasts = { effect: 'grow' }; // 4 s, over a pause of 1.5 s.
+    const hiding = ['until arrival', 'at arrival'] as const;
+
+    test.each(hiding)('%s: an effect that outlasts the pause ends at nothing, for good', (appearance) => {
+      const route = opened({ stops: { 1: outlasts }, points: { 1: { pauseMs: 1500 } }, markers: { appearance } });
+      const arrives = arrivalAt(route, 1);
+      expect(sized(route, arrives + 3500)[1]).toBeCloseTo(1, 9);
+      expect(sized(route, arrives + 3999)[1]).toBeCloseTo(0, 3);
+      for (const ms of [4000, 4001, 60_000]) expect(sized(route, arrives + ms)).toEqual({ 1: 0 });
+      expect(endOf(route)).toBe(arrives + 4000);
+    });
+
+    test.each(hiding)('%s: one the pause outlasts ends whole, and the marker hides by itself', (appearance) => {
+      const route = opened({ stops: { 1: outlasts }, points: { 1: { pauseMs: 5000 } }, markers: { appearance } });
+      const arrives = arrivalAt(route, 1);
+      expect(sized(route, arrives + 3999)[1]).toBeCloseTo(1, 3);
+      expect(sized(route, arrives + 4000)).toEqual({});
+    });
+
+    test.each(hiding)('%s: but where the lead goes no further the marker stays: it ends whole', (appearance) => {
+      for (const stop of [2, 3]) {
+        const points = { [stop]: { pauseMs: 0 } };
+        const route = opened({ stops: { [stop]: outlasts }, points, markers: { appearance } });
+        const arrives = arrivalAt(route, stop);
+        expect(sized(route, arrives + 3999)[stop]).toBeCloseTo(1, 3);
+        expect(sized(route, arrives + 4000)).toEqual({});
+      }
+    });
+
+    test.each(['always', 'from arrival'] as const)('%s: a marker that stays ends whole', (appearance) => {
+      const route = opened({ stops: { 1: outlasts }, points: { 1: { pauseMs: 0 } }, markers: { appearance } });
+      expect(sized(route, arrivalAt(route, 1) + 3999)[1]).toBeCloseTo(1, 3);
+      expect(sized(route, arrivalAt(route, 1) + 4000)).toEqual({});
+    });
+  });
+});
+
 describe('a viewer who asks for less motion sees each effect settled', () => {
+  test.each(['pop', 'grow', 'pulse'] as const)('a %s changes no marker’s size, and the scene is as long', (effect) => {
+    const route = opened({ route: { effect } });
+    const end = endOf(route) ?? 0;
+    expect(end).toBeGreaterThan(0);
+    for (let ms = 0; ms <= end; ms += 100) expect(sized(route, ms, true)).toEqual({});
+    expect(sized(route, arrivalAt(route, 1) + 250)).not.toEqual({});
+  });
+
   test.each(['ripple', 'glow'] as const)('a %s is never seen moving, and the scene is as long', (effect) => {
     const route = opened({ route: { effect } });
     const end = endOf(route) ?? 0;
@@ -313,28 +434,34 @@ describe('a viewer who asks for less motion sees each effect settled', () => {
 });
 
 describe('a frame is its moment’s alone', () => {
-  const made: Made = { route: { effect: 'ripple' }, stops: { 1: { effect: 'glow' }, 3: { rippleSize: 700 } } };
+  const made: Made = {
+    route: { effect: 'ripple' },
+    stops: { 1: { effect: 'glow' }, 2: { effect: 'pulse' }, 3: { rippleSize: 700 } },
+  };
   const moments = Array.from({ length: 200 }, (_, i) => (i * 48_271) % 20_000);
 
   test('whatever was drawn before it: forwards, backwards, or on its own, from what is kept or afresh', () => {
     const kept = frozen(opened(made));
-    const forwards = moments.map((ms) => drawn(kept, ms));
-    const backwards = [...moments].reverse().map((ms) => drawn(kept, ms)).reverse();
+    const forwards = moments.map((ms) => evaluated(kept, ms));
+    const backwards = [...moments].reverse().map((ms) => evaluated(kept, ms)).reverse();
     expect(backwards).toEqual(forwards);
-    expect(moments.map((ms) => drawn(opened(made), ms))).toEqual(forwards);
-    expect(forwards.filter((effects) => effects.length > 0).length).toBeGreaterThan(20);
+    expect(moments.map((ms) => evaluated(opened(made), ms))).toEqual(forwards);
+    expect(forwards.filter(({ effects, scales }) => effects.length > 0 && scales.size > 0).length).toBeGreaterThan(10);
   });
 
   test('and never a stale set-up’s: each thing it was set up from, changed alone on one kept timeline', () => {
     const route = frozen(opened({ route: { effect: 'ripple' }, markers: { colourFrom: 'line' } }));
     const { settings, points } = route;
+    const line = { ...settings.line, colour: '#123456' };
     const reset = opened({ route: { effect: 'ripple', rippleThickness: 7 }, markers: { colourFrom: 'line' } });
     const own = opened({ route: { effect: 'ripple' }, stops: { 1: { effect: 'glow' } } });
     const changes: Readonly<Record<string, Partial<Route>>> = {
       'its own settings': { features: reset.features },
       'the markers’': { settings: { ...settings, markers: { ...settings.markers, size: 13 } } },
-      'the line’s, whose colour the markers take': { settings: { ...settings, line: { ...settings.line, colour: '#123456' } } },
-      'the points, which hold what a stop sets': { points: points.map((point, i) => (i === 1 ? own.points[1] ?? point : point)) },
+      'the line’s, whose colour the markers take': { settings: { ...settings, line } },
+      'the points, which hold what a stop sets': {
+        points: points.map((point, i) => (i === 1 ? own.points[1] ?? point : point)),
+      },
     };
     const timeline = routeTimeline(route, ASPECT);
     const ms = arrivalAt(route, 1) + 250;
@@ -349,11 +476,11 @@ describe('a frame is its moment’s alone', () => {
   });
 
   test('after an edit, its timing is a reopened project’s, and undone it is the first again (DEF-42.2)', () => {
-    const seen = (route: Route) => [endOf(route), moments.map((ms) => drawn(route, ms))];
+    const seen = (route: Route) => [endOf(route), moments.map((ms) => evaluated(route, ms))];
     const before = frozen(opened(made));
     const first = seen(before);
     // The edit as the store makes it: a new route that shares every part it did not change.
-    const reopened = opened({ ...made, stops: { 1: { effect: 'ripple', rippleSize: 3000 }, 3: { rippleSize: 700 } } });
+    const reopened = opened({ ...made, stops: { ...made.stops, 1: { effect: 'ripple', rippleSize: 3000 } } });
     const points = before.points.map((point, i) => (i === 1 ? reopened.points[i] ?? point : point));
     const after = frozen({ ...before, points });
     expect(seen(after)).toEqual(seen(reopened));
