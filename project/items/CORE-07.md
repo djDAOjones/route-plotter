@@ -24,7 +24,7 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [x] Stage 3: the canvas works on the chosen route
 - [x] Stage 4: the outline on the page: read and choose
 - [x] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
-- [ ] Stage 6: a stop's settings and lines from the outline
+- [x] Stage 6: a stop's settings and lines from the outline
 - [ ] Stage 7: the close: one keyboard journey to export, evidence, records
 
 Tick a stage in the commit that lands it on main.
@@ -33,7 +33,7 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: close stage 6 (Codex's check, the gate, the landing), then stage 7.
+Next step: stage 7: one keyboard journey to export, the evidence, the records.
 
 Open question: Owner: do Play, Save and Export count as done "from the outline"
 when Tab or a shortcut reaches their own controls (criterion 2)?
@@ -196,3 +196,8 @@ when Tab or a shortcut reaches their own controls (criterion 2)?
   recommended options, each his to change. Stage 7 asks him whether Play, Save
   and Export, which have their own controls, count as done "from the outline"
   when Tab or a shortcut reaches them (criterion 2).
+- 2026-12-25 — Stage 6 closed over main at 08274ae. Under the owner's word, as
+  the orchestrator's brief quotes it, "I need continuous development with you
+  taking all decision but keeping a log of decisions for review, graded by
+  importance", one assumption more, CORE-07.A37: the browser tests' shared Tab
+  walk may take 120 presses. Left open: wishes CORE-07.41 and .44 to .48.

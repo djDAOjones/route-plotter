@@ -211,14 +211,14 @@ A fault mended at source: the lists' "Add route" and "Add point" gave focus to
 the new row a frame late, wherever focus had gone by then, which made the
 journey `route-panel-route-change` fail by chance. The late move is now made
 only if focus has not moved since the press (`lateFocus.ts`; 2.4.3, 3.2.5).
-TO CONFIRM BEFORE THE CLOSE: the gate has not run on any of what follows here.
-Written to prove it on the page: six journeys, `outline-label-by-keys`,
-`outline-settings-by-keys`, `outline-lines-by-keys` (2.1.1, 2.4.3),
-`outline-lines-heard` (4.1.3), `outline-lines-by-pointer` (2.5.2) and
-`save-with-two-renames` (2.4.3), and two
-states, `outline-rename-refused` and `outline-lines`, for the gate's checks of
-names, contrast, targets, reflow and forced colours. `add-route-focus` now
-forces the late focus's order.
+Proved on the page, GitHub's gate green on 0ee3f04 with every one of them, main
+not yet merged and Codex's first finding not yet mended, by six journeys,
+`outline-label-by-keys`, `outline-settings-by-keys`, `outline-lines-by-keys`
+(2.1.1, 2.4.3), `outline-lines-heard` (4.1.3), `outline-lines-by-pointer`
+(2.5.2) and `save-with-two-renames` (2.4.3), and two states,
+`outline-rename-refused` and `outline-lines`, for the gate's checks of names,
+contrast, targets, reflow and forced colours. `add-route-focus` now forces the
+late focus's order.
 Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
 `sceneOutlineApp.test.js`, by line), on the shared rename. A draft stands
 through redraws and through "Scene" closing (438; App 1351, 1375) and ends when
