@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { DrawContext } from './context';
+import { isolated, type DrawContext } from './context';
 import { Recorder } from './recorder';
 
 describe('the draw recorder', () => {
@@ -19,6 +19,43 @@ describe('the draw recorder', () => {
       // The fill colour is away from its default too, but a stroke does not draw with it.
       'stroke | @ 1 0 0 1 0 0 | strokeStyle=#d55e00 lineWidth=3.142',
     ]);
+  });
+
+  test('writes a radial gradient with the circles and stops it is drawn with, through the guarded surface too', () => {
+    const recorder = new Recorder();
+    isolated(recorder, (context) => {
+      const glow = context.createRadialGradient(5, 6, 0, 5, 6, 1 / 3);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      context.fillStyle = glow;
+      glow.addColorStop(0, '#ffffff');
+      context.translate(2, 0);
+      context.fillRect(0, 0, 9, 9);
+    });
+    expect(recorder.take()).toContain(
+      'fillRect 0 0 9 9 | @ 1 0 0 1 2 0 | fillStyle=radial(5 6 0 5 6 0.333; 0 #ffffff, 1 rgba(0, 0, 0, 0))',
+    );
+    expect(recorder.state().styles).toEqual({});
+  });
+
+  test('refuses a gradient a browser refuses', () => {
+    const recorder = new Recorder();
+    expect(() => recorder.createRadialGradient(0, 0, -1, 0, 0, 2)).toThrow(RangeError);
+    expect(() => recorder.createRadialGradient(0, 0, 1, 0, Number.NaN, 2)).toThrow(TypeError);
+    expect(() => recorder.createRadialGradient(0, 0, 1, 0, 0, 2).addColorStop(1.1, '#ffffff')).toThrow(RangeError);
+  });
+
+  test('refuses a gradient’s stop whose colour a browser refuses, and takes the forms the frames use', () => {
+    const gradient = new Recorder().createRadialGradient(0, 0, 0, 0, 0, 2);
+    const refused = [
+      'not-a-colour', '', '#ff', '#fffff', '#gggggg', 'rgb(1, 2)', 'rgba(0, 0, 0, NaN)', 'rgba(1, 2, 3, undefined)',
+      'rgb(1, 2, 3', 'var(--ink)', 'rgb(10deg, 0, 0)', 'rgba(0, 0, 0, 1deg)', 'rgb(1%, 2, 3)', 'rgb(1., 2, 3)',
+    ];
+    for (const colour of refused) expect(() => gradient.addColorStop(0, colour), colour).toThrow('no colour');
+    const taken = [
+      '#fff', '#ffff', '#0072B2', '#0072b280', 'rgb(1, 2, 3)', 'rgba(255, 255, 255, 1e-7)', 'rgba(1.5, 2, 3, .5)',
+      'white', 'White', 'transparent',
+    ];
+    for (const colour of taken) expect(() => gradient.addColorStop(0, colour), colour).not.toThrow();
   });
 
   test('take starts a new frame', () => {
