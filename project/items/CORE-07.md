@@ -35,8 +35,7 @@ Updated: 2026-12-25
 
 Next step: stage 7: one keyboard journey to export, the evidence, the records.
 
-Open question: Owner: do Play, Save and Export count as done "from the outline"
-when Tab or a shortcut reaches their own controls (criterion 2)?
+Open question: None.
 
 ## Context and sources
 
@@ -224,3 +223,10 @@ when Tab or a shortcut reaches their own controls (criterion 2)?
   over 80 characters in its entries; its `Verify:` line's 13 warnings with no
   links to follow-ups, and no effort given there for Claude. The owner's word in
   force is still the one quoted above.
+- 2026-12-25 — The owner answered this item's open question by card, by 19:18
+  GMT: Play, Save and Export count as done "from the outline" at their own
+  controls (criterion 2), "Yes, that counts (Recommended)" (not chosen: "No, put
+  them in the outline"). By 19:20 he had reviewed CORE-07.A30 to A38 and
+  accepted Save's change to A16; what he was shown is in PLAN-10's entry "The
+  owner reviews the night's assumptions himself". New: wish CORE-07.54, the one
+  limit Codex named on stage 6's landing that no line held.

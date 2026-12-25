@@ -258,6 +258,7 @@
 - CORE-07.51 — PLAN-10's record: lines over 80 — (from: CORE-07, 2026-12-25)
 - CORE-07.52 — PLAN-10's 13 warnings: no links — (from: CORE-07, 2026-12-25)
 - CORE-07.53 — PLAN-10's Verify: Claude effort — (from: CORE-07, 2026-12-25)
+- CORE-07.54 — Stage 6's Verify: Claude effort — (from: CORE-07, 2026-12-25)
 - REFRESH-517.1 — Owner: new doc-comments digest? — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)
@@ -277,3 +278,4 @@
 - FEAT-08.6 — Look again at FEAT-08.A8 when the first feature that asks for waits lands (FEAT-10's ripples): such waits are not counted in the 24-hour limit on a route's pauses, so a route with very many could run past it — (from: FEAT-08, 2026-12-25)
 - PUB-01.8 — The Publish workflow is switched off on GitHub while stages queue to land: until the queue clears, publish by hand whenever it falls to one stage, at least every eight hours, and before the owner is expected, with the "What to try" of every stage landed since joined (the next is due by 15:20 on 25 December); when it clears, publish what has landed and switch the workflow on again (`gh workflow enable publish.yml`) — (from: PUB-01, 2026-12-25)
 - PLAN-10.2 — The rules file's line "Second model: codex gpt-6-astra max" is to name `gpt-6.3-astra`, as `project/model-policy.md` does: prepare it as a pull request, checked, for the owner to merge, since `tools/land.mjs` leaves that file to him; until then every check runs `gpt-6-astra` at max — (from: PLAN-10, 2026-12-25)
+- FEAT-10.5 — `settings.ts:23`: 4 rings, not 3 — (from: FEAT-10, 2026-12-25)
