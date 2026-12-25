@@ -2116,3 +2116,586 @@ open to his later word. The other sixteen are recorded with their own items.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
+
+## 2026-12-23 — CORE-10 — Stage 1b: the exported page's frames are held to the playing preview's, and playing on works out no route again
+**Decision:** The exported page's frames are held by a test to the ones the
+editor's preview draws while it plays, and the page's scene is frozen when it is
+checked, so playing on works out no route again.
+**Rationale:** `src/exported/previewFrames.test.ts` runs the editor's own path
+(its store, inputs, picture, drawer and paint) and the page's (its data written
+out, read back, checked and played) from one project, on the same frame times,
+and compares each frame's draw calls with their styles, transforms and clips, to
+a thousandth of a pixel. It does so at the start, along a leg, in a stop's wait,
+where a route's line is complete and at the end, then at every frame of a whole
+playing. Frames are matched by the moment they show, since the preview draws a
+moment one animation frame after the page does. Two differences are the
+preview's own and are held as the only ones: its editing marks, of which it
+draws none while it plays with nothing chosen, and its least line width, which
+the owner kept from the page (2026-12-09, CORE-12 stage 3, FINDING-272, "Line
+floor, keep layout (Recommended)"). Six faults planted in the player, among them
+a moment 1 ms late and a dot 1 pixel to the right, each turned it red.
+`checkPage` gives the scene back frozen through, as the editor's store holds
+one, since the timing keeps only a frozen route's timeline (wish CORE-10.2's
+first part, paid here). `src/exported/frame.test.ts` counts the work: one short
+playing built 71 timelines before and builds one now, and the markers' and the
+labels' set-ups likewise.
+Codex's limits on stage 1 that were left to this stage: a page hidden while it
+plays was still drawn (`src/exported/frame.ts`, line 115 as it stood), which was
+waste and is mended, its clock going on and its moment drawn when it shows
+again; the three lines it named are held to 120 characters; and stage 1's entry
+named no digest rule, so this one names them. Digest rules applied at stage 1:
+the app opinion's line 3 and its player line (no React, no Carbon, no network),
+and house conventions. Digest rules applied here: the app opinion's line 2 (the
+same inputs give the same frames) and house conventions, 120 characters for
+JavaScript and 80 for Markdown.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-22 — CORE-08 — Stage 3: a save that works straight after one that failed is heard
+**Decision:** A refused save now also clears Save's older result from the status
+region while that is still showing, so the same result straight after it is said
+again, because a project saved, refused and saved again within 2 s ended on
+"Could not save the project" (WCAG 4.1.3, an AA failure, which blocks).
+**Rationale:** The accessibility review of the entry below ruled its one counted
+exception (119 cases) the same failure as its case 1: the project was saved, the
+success was never said, and the last word was that it was not. The queue does
+not write words over themselves, so "Project saved" merged into the copy still
+showing from before the refusal. The older result is out of date once the
+refusal's alert speaks, so `withdraw` takes a second argument that also clears
+the message showing if it is under the key, its 2 s going on, and `refuse` in
+`saveLogic.ts` alone uses it. A refusal that comes from an older save after a
+stop leaves the stop's words alone, since they are the later press's and must be
+read; as built here it then also left an older result showing, which was the
+same fault again, not walked here, and is mended by the entry above. The
+exception is gone from
+`saveAndExportHeard.test.ts`, which now asserts the rule bare: 341,352 cases, no
+fault, the bounds unchanged (119 faults before the mend, and the case by name).
+The export's own walk is unchanged and green. The fix is the reviewer's. This
+branch's entry below, not yet landed, has CORE-08.A24's undo put right, as the
+logic review asked; the rest of that entry stands. Digest rules applied: the app
+opinion's Level ("an AA failure blocks"); Nielsen 1; house conventions.
+**Supersedes:** 2026-12-22 — CORE-08 — Stage 3, where Save and Export video meet: the last result heard of each is the last that happened
+**Deferred:** none
+
+## 2026-12-22 — CORE-08 — Stage 3, where Save and Export video meet: the last result heard of each is the last that happened
+**Decision:** Every message that tells the RESULT of what the author asked for
+is essential and belongs to its feature, and Save's results now follow the rule
+the export's do: a newer one takes back Save's older ones still unheard and
+joins the end of the queue; because with an export's messages waiting the last
+heard of Save could be "Project saved" when the last save was stopped (WCAG
+4.1.3, an AA failure, which blocks).
+**Rationale:** Merging main put Save's stop beside the export's messages, and two
+faults showed on the built page. Case 1: a save stopped, corrected and made,
+then one more press: "Project saved", routine, was pushed out, and "Project not
+saved" was the last heard. It is on main today (4.0.0-preview.56), with three
+quick messages after the save and no export, until this lands. Case 2: an export
+cancelled, a save stopped, one made, one stopped: the second stop merged into
+the first, still waiting, so "Project saved" was the last heard and the work was
+not saved. The rule is lead 5's ruling. It changes CORE-07's landed messages
+under CORE-08's change, because the fault is where the two meet; it changes only
+how they queue. When Save stops, where focus goes, the file, a refused rename
+tried again, the chord from an open menu and the visible page are as the owner
+reviewed them (CORE-07.A13 to A16).
+One implementation: the exporter's `tell` moves to the kit as `createTeller`
+(`src/editor/kit/announce.ts`), called by both. The export's news is a story,
+each message keyed by its own words, and is told as before; each of Save's makes
+the older untrue, so all share one key. The two the ruling names were not
+enough: "Project file saved; newer changes remain unsaved." merged in the same
+way, "Save cancelled" could be pushed out, and a refusal, said at once by its
+alert, could be followed by an older "Project saved". So all four are told under
+the key, and a refusal takes back what waits; its alert is unchanged. The stop
+is said by the saver (`stopped`, `saveLogic.ts` point 10) and no longer by
+`keydown.ts`, so all of Save's words are in one place.
+`saveAndExportHeard.test.ts` walks the real saver, exporter and queue, 341,352
+cases: every sequence of four of seven steps (Save stopped or made; an export
+started, refused, cancelled, finished or failed) with none, one or four routine
+messages after each, and of five, and of four with all of Save's endings, with
+the same after each. No fault, with one exception, counted (119): a save refused
+and then the same result again within 2 s of its words last being written, where
+the alert is the last heard; never "Project saved" when it was not (wish
+CORE-08.5). The last result reaches the region within 16 s. Red before the mend:
+both cases, both walks, and the journey save-heard-past-an-export. The export's
+walk is unchanged and green.
+The plan's §16.1, for `createTeller`: one concept, a feature's result told so
+that the last heard is true; one reason to change, how the queue keeps results;
+two consumers, Save and Export video; tested without the page. Digest rules
+applied: the app opinion's Level ("an AA failure blocks"); Nielsen 1; house
+conventions; JSDoc on each export.
+**Assumption:** CORE-08.A24 — the rule itself, lead 5's ruling: every result is
+essential and belongs to its feature, and the newest of Save's takes back the
+older still unheard, so someone who saves twice quickly hears the last result
+alone — undo: in `saveLogic.ts` say `saved` and `cancelled` as routine and give
+`tell` no key, which brings case 1 back, not case 2: a stop would still take
+back its own words
+**Assumption:** CORE-08.A25 — Export video beside a text the page refused stays
+as built for now: it makes a video from the last accepted value, which the page
+does not show, and says "complete"; the other way, to refuse the export as Save
+refuses the save, is left for the owner (wish CORE-08.4) — undo: a later commit
+has "Export video" ask `enterDraft` first, as `askToSave` does
+**Assumption:** CORE-08.A26 — a save stopped while an older save is still being
+made is the last said: the older one still makes its file and marks it, but its
+"Project saved" is not said, since the last press saved nothing — undo: drop
+`stoppedSince` from `saveLogic.ts`, and "Project saved" follows the stop, or
+takes its place if the stop still waits to be heard
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-22 — CORE-08 — Stage 3, the mend's review: every start, end and refusal of an export is heard, in order
+**Decision:** The exporter tells each start, second press, cancel, end and
+refusal through the announcement queue as essential, each in the place it
+happened, and a refusal's notice is no longer an alert, because the last thing
+heard of exports must never contradict what the exporter is doing (WCAG 4.1.3,
+an AA failure, which blocks).
+**Rationale:** The review of the mend below found one blocker: after a cancel
+and a start straight after it, three edits pushed "Starting..." out unheard, so
+"Video export cancelled" was the last thing said while an export ran. The entry
+below kept the start routine as confirming the author's own press; that reason
+is withdrawn. The review's mend, the start essential under a key of its own, is
+taken, but a walk of the exporter's every step from every state, on the real
+exporter and queue, showed it does not close the class. Four faults were left:
+a refusal, an alert, was heard at once, so its own export's "Starting..." could
+follow it with nothing running; so could an older cancel or end; a start within
+2 s of a refused one merged into the "Starting..." still showing and was never
+said; and two videos finished within one second share a name, so the second's
+end merged into the first's and "Starting..." came last. One rule mends all
+five: every such message takes back its own words still waiting, then joins the
+end of the queue. That needs the refusals in the same queue, as
+`UI-STANDARDS.md` asks of important status changes. Autosave's notice also has
+no role and is said by the queue (`recovery/Notice.tsx`, point 4), but as
+assertive (`recovery/noticeLogic.ts`), ahead of what waits; so an export's
+refusal is the one notice said politely. `exporterHeard.test.ts` walks 247,584
+cases: every sequence of up to four steps with none, one or four edits after
+each, and of five and six with the same edits after each, over four paces, with
+the region quiet or a message showing. It finds no fault; the last news is heard
+within 16 s of its happening, 14 s for one export alone, and an older ending in
+other words still unheard would add 2 s. The journey export-notices-past-edits
+now starts again straight after its cancel, and was red before the mend with
+both starts lost. Digest rules applied: the app opinion's Level ("an AA failure
+blocks"); Nielsen 1 and 9; house conventions. What the entry below decided is
+kept and widened: a cancel and a rounded size stay essential, and CORE-08.A21
+stands as given there.
+**Assumption:** CORE-08.A22 — a refused export is said in its turn, politely, a
+few seconds late at most, and no longer at once as an alert; its notice looks
+the same and shows at once — undo: `role="alert"` on the notice in
+`ExportVideo.tsx` for `NO_ROLE`, and no `tell` in `refuse`, which brings the
+first three faults back
+**Assumption:** CORE-08.A23 — the same news told again before it was heard is
+said once, in the later place, so someone who starts and cancels quickly hears
+the last start and cancel, not every one — undo: drop `takeBack(key)` from
+`tell` and let the queue keep each, which makes the wait grow with every press
+**Supersedes:** 2026-12-22 — CORE-08 — Stage 3, Codex round 1: a cancel and a rounded size are always heard
+**Deferred:** none
+
+## 2026-12-22 — CORE-08 — Stage 3, Codex round 1: a cancel and a rounded size are always heard
+**Decision:** "Video export cancelled" and the notice that a video's size was
+rounded are marked essential in the announcement queue, as the export's end is,
+because Codex showed both could be pushed out unheard by edits (WCAG 4.1.3, an
+AA failure, which blocks).
+**Rationale:** Codex gpt-6-astra, round 1 on stage 3 (#282), revise, Floor: no:
+"Cancellation and size-rounding notices can disappear unheard", and of the wish
+that held them, "Listing these in CORE-08.2 defers them; it does not grant an
+exception." The queue keeps every essential message and says it in turn, 2 s
+each, so none starves another. Three rules keep the mend from adding a fault:
+what waits of one export is heard in the order it happened, start, size,
+progress, end; a second cancel while the first's words still wait is said once,
+after the second start, since merged into the first it would leave "Starting..."
+the last thing heard with nothing running; and a refusal takes its own size
+notice back (CORE-08.A21). The exporter's other messages were weighed. The end
+and "A video export is already running." are essential already; a refusal is the
+page's alert. The start and 25, 50 and 75% stay routine: they confirm the
+author's own press or are overtaken by the next mark and the end, which is
+always heard, and focus goes to Cancel as an export starts. Tests, each red with
+its part of the mend taken out: the real exporter on the real queue
+(`exporterLogic.test.ts`), and the journey export-notices-past-edits, Undo and
+Redo pressed twice after each notice. CORE-08.2 no longer lists the two; the
+limits Codex named that no record held are CORE-08.3. Digest rules applied: the
+app opinion's Level ("an AA failure blocks"); Nielsen 1; house conventions.
+**Assumption:** CORE-08.A21 — a size notice still waiting when its export is
+refused is taken back, not said: "The video is 1920 by 1080" after the alert
+"Video not exported" would tell of a video that was not made; one already
+showing, or shared with a finished export, stays — undo: drop the two
+`takeBack(sizeKey)` calls in `exporterLogic.ts`
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-22 — GATE-08 — The two slowest browser tests are split in two
+**Decision:** "orientation: pen-drawn" is two tests, portrait and landscape, and
+"journey: route-order-by-pointer" is two journeys, each part on a page of its
+own, with every step and check kept and the 60 s limit, no retry and the number
+at once as they were, because one of them passed the owner's mark of 57 s.
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 6), word for word: "When
+one passes 57 s (Recommended)"; the card said that past 57 s the two are split
+before the next landing, and no work until then. On main both ran about 54 s; on
+CORE-07's stage 4, not yet landed, route-order-by-pointer took 57.2 s on 22 Dec
+(the lane's PROBE-329). That reading came from a failing run, narrowed to two
+tests, on the branch core-07/stage-4: a step waited out words that never came.
+The read-only review of this split puts a passing run there at about 55 s, its
+estimate, so the mark was read cautiously (GATE-08.A2). Measured, each
+orientation is half of the first, 27 s of it opening the slow state six times;
+the second is spread along its twelve steps. So the first asks for its
+orientations apart (`orientationsApart` on the state, read in
+`tests/a11y/adaptation.spec.ts`), and the second keeps steps (1) to (4) and (6)
+to (8) in one journey and (5) and (9) to (12) in the other. On the split branch,
+off main at `6726009`, each part passed alone three times: portrait 27.0 to 27.2
+s, landscape 26.9 s, the first journey 27.5 to 27.7 s, the second 31.0 to 31.2
+s. In a whole accessibility run (525 passed in 13.6 minutes, where main had
+523), with other worktrees' browser runs beside it, they took 26.5, 26.5, 26.9
+and 30.4 s; the slowest test is now "forced colours: stop-panel-label-more",
+48.9 s in that run, 42.2 s on main. Proof that nothing was dropped: the
+journey's code before holds 55 checks, and the two after hold every one, with
+one set-up check more (the lane's PROBE-331/checks.txt); and planted faults,
+each alone, in one run against the test as it was and its parts
+(PROBE-331/plants/RESULTS.txt). Of the eighteen faults the journey's header
+lists, fourteen turned the whole red and each turned one part red; four turn
+neither red now, a later guard covering each, and with that guard out too all
+four do. Of twelve planted against the orientation test (content, cue, each kept
+function, in one orientation or both), eleven turned the whole red, and a part;
+the line left undrawn turned neither, as the guide draws over it, and with the
+guide gone too turned all three (wish GATE-08.2: the check of the drawn line
+reads the guide as the line). Where the whole ended within its limit the
+failures' words were the same, but for the page's height in one. Row 2.5.7 is
+claimed by the first journey alone, which holds the drag and both buttons; a
+set-up check that fails in the second fails row 2.5.2 there, where it failed
+both rows before. `project/a11y/coverage.json` counts no tests and is unchanged
+by this; its dated evidence for 2.5.7 keeps the journey's name before the split.
+Wish GATE-08.1 — retired — paid by this entry. Digest rules applied: house
+conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A2 — the owner's mark counts as passed when a branch not
+yet landed passes it, so the split lands before that branch; and it counts
+though the 57.2 s came from a failing, narrowed run on core-07/stage-4 that
+waited out a missing message, where the reviewer estimates a passing run at
+about 55 s, under the mark: a cautious reading — undo: revert this entry's
+change to `tests/a11y/`
+**Assumption:** GATE-08.A3 — only the two tests he named are split; the next
+slowest (41 to 49 s in the whole run) stay whole — undo: `orientationsApart:
+true` on a state whose orientation test is slow
+**Assumption:** GATE-08.A4 — step (5), Escape during a drag, stands in the
+second journey, so that in an engine with no synthesised touch each journey
+still does something — undo: move it back after step (4)
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-22 — CORE-07 — Codex round 1's limits on stage 3 named; what its entry said of `toggleTap` corrected
+**Decision:** Stage 3's entry said `toggleTap` reads `workedRoute`; it does not:
+it takes the route of the point under the tap; because Codex's review of stage 3
+found the entry wrong, and its other four limits not yet in the record are named
+as wishes CORE-07.16 to .19.
+**Rationale:** Codex gpt-6-astra approved stage 3 (`0d28d06`) at round 1 with no
+blocking finding and named eight limits. Three stood already in wish CORE-07.6.
+On this one, word for word: "The rationale incorrectly says `toggleTap` reads
+`workedRoute`; it uses the hit point's route directly." The code is as Codex
+says (`src/editor/canvas/pen.ts`): `workedRoute` is read by `chooseTap`,
+`penTap` and, in `editKeys.ts`, `selectedOnRoute` and `selectAll`. This entry
+supersedes stage 3's for that clause alone, the rest of it standing. The other
+four, each a wish line: criterion 4's paths (CORE-07.16), the abstraction plan's
+§16.1 for `workedRoute` (CORE-07.17), the landing message's Standards line
+(CORE-07.18) and long lines (CORE-07.19). No code changes for any of them.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen
+route
+**Deferred:** CORE-07
+
+## 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a person meets are mended, the rest named as wishes
+**Decision:** While any field on the page shows a text it refused, no way of
+saving saves: nothing is written, focus goes to that field, its refusal still
+shown, and the page says the project was not saved; and Cmd or Ctrl+S in an open
+context menu closes it and saves; because Codex round 2 on Save showed the value
+from before the typing saved under the words "Project saved", and the chord lost
+in the menu.
+**Rationale:** Codex gpt-6-astra approved Save (`bc6c6dd`) at round 2 and named
+twelve limits; the lead asked for the two a person meets to be mended and the
+others named. The first, word for word: "SettingField.tsx:129 ignores a draft
+commit's refusal: an in-memory check with Width `9999999` saved the previous
+`1920` and announced "Project saved", leaving the invalid draft displayed." The
+draft slot's entry (`src/editor/kit/draft.ts`) now gives back whether the field
+took its text, and the dispatch (`dispatch.ts` point 3) runs Save only then,
+else the page's `saveStopped`, one more status message. The key is taken either
+way. Tests, each seen red with its part of the mend out:
+`dispatch.test.ts` (the save runs whatever the field answers),
+`saveDraft.test.ts` (9999999 in Width on the real field, store and saver) and
+the journey `save-stopped-by-refused-text` (the field's view answering true).
+The review of this mend found it one path wide: once focus had left the field,
+"Save project", the chord pressed elsewhere or in the preview's menu, and the
+chord over a refused rename, focused or not, still said "Project saved" over the
+refused text. So each field that shows a refusal is held while it shows it
+(`holdRefused`, `draft.ts` point 4: the number fields and the stop's rename),
+`enterDraft` asks those too and puts focus in one that still refuses, and the
+button asks as the chord does (`askToSave`, `dispatch.ts`). A field corrected,
+given up by Escape or no longer drawn is let go, so nothing out of sight stops a
+save; a rename typed and never refused is still left out (wish CORE-07.2); Open
+is unchanged. The review of that found the stop's own words leading a rename
+back to the fault: its error clears as the label is shortened, so it was let go,
+and the next save wrote the old label and said "Project saved". So a rename once
+refused is held until it is entered or closed (`OpenRename`, `listLogic.ts`),
+and a save tries it as it tries a number field, by the commit Enter runs
+(`enterRename`): taken, it is one Undo step before the file is made, and the
+rename closes; refused again, the save stops. Tests, each seen red:
+`saveDraft.test.ts` (corrected; past the limit again; never refused; its stop
+gone) and the journey `save-stopped-by-refused-rename`, the label corrected. The
+review of that found the rename so closed taking focus to its stop's row a frame
+after the save had put it in another field still refused, where Backspace then
+deleted the stop. So `enterDraft` alone decides where focus goes, once every
+held field has been asked: the rename gives back its move, made only when none
+refuses (`draft.ts` point 5). Tests, each seen red: `saveDraft.test.ts` (the
+chord, the other field refused before the rename or after) and the journey
+`save-stopped-behind-corrected-rename`; the button, never at fault, is held too.
+Wish CORE-07.7, which had named the button, is paid off by this and struck.
+Tests, each seen red: `saveDraft.test.ts` (the button, the chord elsewhere, a
+rename) and `menuSave.test.ts` (the menu) with `enterDraft` asking the focused
+field alone; the journeys `save-stopped-after-leaving-field` and
+`save-stopped-by-refused-rename` with that, with each view's hold out, and with
+the button not asking. The plan's §16.1, for `holdRefused`: one concept, a field
+showing a refused text; one reason to change, what stops a save; its users are
+the number field and the rename, its one reader `enterDraft`; tested without the
+page.
+The second, word for word: "ContextMenu.tsx:116 stops Cmd/Ctrl+S before the
+dispatcher without cancelling its default: Save does not run from an open
+context menu, and browser Save Page remains available." The kit's menu now takes
+an optional `passes`: a key the page names as its own closes the menu, focus
+back to its opener, and travels on uncancelled to the editor's one listener,
+which runs it and cancels it (`keptInMenu`, `ContextMenu.tsx` point 6). The page
+names Save project's chord alone (`passesMenu`, `keys.ts`), so the menu keeps
+every other key; Open project's chord has the same fault there and was not in
+Codex's limit (wish CORE-07.8). Tests, each seen red with its part out:
+`menuSave.test.ts` (the pass taken out of `keptInMenu`) and the journey
+`save-from-open-menu` (`passes` left off the preview's menu).
+The other ten limits, each a wish line. Three stood already: a rename not
+entered is left out of a save (CORE-07.2), and two the owner accepted, the
+download in Safari and Firefox (CORE-07.4) and a Save window always blocked
+(CORE-07.5). Seven are new: CORE-07.9 to CORE-07.15.
+The plan's §16.1, for `keptInMenu` with `passes`: one concept, whether a key in
+the menu is the menu's; one reason to change, which keys the page keeps; its
+consumer is the preview's two menus, and the kit cannot read the key table
+itself, which is the shell's; tested without the page. Paths beyond the item's
+`src/editor/outline/**`, named as widened: `ContextMenu.tsx`, `SettingField.tsx`
+and `draft.ts` in `src/editor/kit/`; `dispatch.ts`, `keydown.ts`, `keys.ts`,
+`saveLogic.ts`, `Save.tsx` and `Preview.tsx` in `src/editor/shell/`, with their
+tests; `src/editor/App.tsx` and `src/editor/lists/Lists.tsx`;
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. Digest rules applied:
+house conventions (120 characters for code, 80 for Markdown); JSDoc on each
+export; Nielsen 1 and 9 (a stopped save is said, with what to do); WCAG 2.1.1
+(the chord works from the menu), 2.4.3, 3.3.1 and 4.1.3.
+The owner reviewed A13 to A16 by card on 22 Dec 2026, by 18:51 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1851-core-07-a13-a21.md). On A13 and A14, word for word:
+"Save nothing until fixed (Recommended)", the card saying "Stays as built, with
+those words. What you see on the page is always what is in the file. The catch:
+one bad value holds up saving everything else until you fix it or press Escape."
+(not chosen: "Save the last good value"). On A15 and A16, word for word: "Accept
+both (Recommended)", the card saying "Both stay as built, once A16's last repair
+has passed its tests and review." (not chosen: "Accept A15, drop A16";
+"Neither"); that repair, where focus goes, passed its review with no findings.
+What the four read-only reviews left is wish CORE-07.20.
+**Assumption:** CORE-07.A13 — while any field on the page shows a text it
+refused, a number field's or a stop's rename, saving by any way ("Save project",
+or Cmd or Ctrl+S pressed anywhere) saves nothing at all, rather than saving the
+value held before, and focus moves to that field — undo: a later commit has
+`askToSave` save whatever `enterDraft` gives back
+**Assumption:** CORE-07.A14 — a save so stopped is said each time, after the
+field's own refusal: "Project not saved. Correct the value in the field, then
+save again." — undo: a later commit drops `SAVE_WORDS.stopped` and its call
+**Assumption:** CORE-07.A15 — Cmd or Ctrl+S in an open context menu closes the
+menu, no item chosen and focus back on the preview, then saves; it does not wait
+for the menu to be closed by hand — undo: a later commit leaves `passes` off the
+preview's menu
+**Assumption:** CORE-07.A16 — a save first tries each refused text again, a
+number field's or a stop's rename, the rename as it now reads if corrected since
+and not entered, so one that would be taken by now is entered, as Enter would,
+and saved; with more than one still refused, focus goes to the one refused
+first, or stays in one that has it — undo: a later commit has `enterDraft` stop
+at each refused field without asking it again, and holds a rename only while its
+error shows (`renameHeld`, `Lists.tsx`), or one corrected would stop every save
+until Enter or Cancel rename; a correction not entered is then left out of the
+file again, with "Project saved" said
+**Supersedes:** none
+**Reviewed:** CORE-07.A13, CORE-07.A14, CORE-07.A15, CORE-07.A16
+**Deferred:** CORE-07
+
+## 2026-12-22 — CORE-07 — Stage 3: the canvas works on the chosen route
+**Decision:** The pen, Delete, Duplicate, Select all and the nudge act on the
+chosen route, the one the selection is on, and a plain click on another route's
+point chooses that route with that point alone selected, never an undo step;
+with no route chosen they act on the scene's first route, as before; because
+the owner answered "The chosen route (Recommended)".
+**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 2), word for word: "The
+chosen route (Recommended)". The card said: "Clicking another route's point
+chooses that route; the pen, Delete, Duplicate, Select all and the nudge act on
+it." Built in `src/editor/canvas/` only: `workedRoute` (pen.ts) names the route
+the canvas works on, and the four places that took the scene's first route
+(`penTap`, `toggleTap`, the Editing keys' `selectedOnRoute` and `selectAll`)
+read it; `chooseTap` is asked before the pen for a plain tap. Unit tests in
+dom.test.ts (the describe "the chosen route", 9, and three earlier tests
+changed where the old behaviour was pinned), each seen red with its part taken
+out (the lane's PROBE-321/red-checks.txt). The journeys on the page are three,
+in `tests/a11y/project.mjs` (stage 3b, sub-chat 323, on the same branch):
+`pen-on-the-chosen-route` draws on Route 2 and leaves Route 1 unchanged, then
+chooses Route 1 by its point; `pen-with-no-route-chosen` draws on Route 1 with
+none chosen; `edit-keys-on-the-chosen-route` does Select all, the nudge,
+Duplicate and Delete on Route 2; each seen red under planted faults, five in all
+(the lane's PROBE-323). `project/a11y/coverage.json` is unchanged: they prove
+rows 2.5.2 and 2.1.1, already required there, and add no feature. Paths beyond
+the brief's: `project/decisions-2026-12.md` and `project/archive-index.md`,
+where `tools/archive.mjs` moved the log's oldest entry to keep 45 live, as the
+owner asked at each landing.
+The owner reviewed A9 to A12 by card on 22 Dec 2026, by 15:14 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1514-core-07-a9-a12-escape.md), word for word: "Accept
+all four (Recommended)", each described on the card, which said "All stay as
+built and are recorded as reviewed by you. They follow your 21 December answer,
+"The chosen route"." (not chosen: "Step through them", "Lines choose a route
+too"). On Escape letting go of the chosen route, so that the next edit goes to
+Route 1 and Select all then Delete empties it, until Undo, he answered by card
+at the same time, word for word: "In stage 5's design (Recommended)", the card
+saying "Left as it is for now, and settled before "Add route" lets anyone make a
+second route. Nothing is held up." (not chosen: "Fix it now"). So stage 5
+settles it before it adds "Add route"; wish CORE-07.6 holds it with the review's
+two others.
+**Assumption:** CORE-07.A9 — a click on another route's point selects that point
+alone, so the pen stands on it and the next click on the picture joins from it —
+undo: choose the route with no point selected
+**Assumption:** CORE-07.A10 — with no route chosen, a click on another route's
+point than the first's chooses that route too, as a click on the first route's
+point selects it — undo: with nothing chosen, only the first route's points
+answer a click
+**Assumption:** CORE-07.A11 — the command key with a click on another route's
+point chooses that route with that point alone, as a plain click does, where
+before it meant nothing — undo: the command key acts on the chosen route only
+**Assumption:** CORE-07.A12 — a click on another route's line, or its "+", still
+means nothing; only a point chooses — undo: a line chooses its route too
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-07.A9, CORE-07.A10, CORE-07.A11, CORE-07.A12
+**Deferred:** CORE-07
+
+## 2026-12-22 — CORE-10 — Stage 1, the exported page's real player, is built ahead of CORE-08's close, on the owner's word; criterion 4's paths widened by name
+**Decision:** CORE-10's stage 1 is built beside the landing queue, before
+CORE-08 has merged, because it needs nothing from Export video: the exported
+player checks its scene, draws it through the one composer, plays it on the one
+transport and fits its canvas to its box, with nothing on the page yet.
+**Rationale:** The item's Now line said "Start once CORE-08 has merged"; D326
+set the same kind of line aside for CORE-09. Asked in an outside chat "Shall I
+ask lead 4 to start HTML export's stage 1 alongside the current queue?", the
+owner answered, word for word: "if it sounds a fine approach to you, given
+earluer discussions". Asked then "Shall I start drive 15 and sub-chat 313
+now?", he answered: "great. carry on as you see fit with my full permission".
+Stage 1 only: not stages 2 or 3, not a merge, not a release.
+`src/exported/frame.ts` is the player without its page, tested in Node;
+`src/exported/player.ts` finds the page's parts and hands them over, and no test
+reaches it until stage 5. `src/exported/parts.ts` names every part's id, the
+controls' included, so stages 2 and 3 can be built side by side; the page starts
+the player by `RoutePlotterPlayer.start()`. The page's data gives the background's
+size even when the picture is left out, since the scene is measured by it.
+The build refused the real player for the words "a video export is made" in a
+description (wish STACK-09.2, paid off here and struck): its pattern for an
+import or export statement is replaced by Node's own parser, which compiles the
+script as the plain script the page holds and never runs it. Every statement the
+pattern refused is still refused, with `import"x"` and `import.meta`, which it
+missed. The parity test with the playing preview is a stage 1b, as the brief
+said it should be once the builder's context passed its line. The
+editor's seed and canvas size are written a second time for the player, each
+pair held equal by a test, until wish CORE-10.1 moves them.
+The owner reviewed A1 to A5 by card on 22 Dec 2026, put at about 13:51 UTC and
+answered by 15:05 UTC (the lane's
+JOE-ANSWERS-2026-12-22-1505-core-10-a1-a5.md), word for word: to A3, "Dots for
+now (Recommended)", the card saying "HTML export goes ahead, and a listed wish
+(CORE-13.4) fixes the preview, video and page together later, with no date set.
+This departs from the v4 plan, which said the page would load these pictures."
+(not chosen: "Pictures from the start"); to A1, A2, A4 and A5, "Accept all four
+(Recommended)", each described on the card, which said "All stay as planned and
+are recorded as reviewed by you. A2 and A5 differ from v3." (not chosen: "Step
+through them", "Hold HTML export"). So A3's departure from the plan's §14 stands
+on his word.
+**Assumption:** CORE-10.A1 — criterion 4's paths are widened by name to
+Vitest's list and the build's check in `vite.config.mjs`, `tests/bundle/` and
+the records, as D327 did for CORE-09 — undo: restore the criterion and move the
+changes to an item of their own
+**Assumption:** CORE-10.A2 — a scene with no picture can be exported, where v3
+refused, since v4's preview plays without one — undo: refuse it in stage 4
+**Assumption:** CORE-10.A3 — the project's own pictures and the drone stay dots
+on the page, as in the preview and the video, until wish CORE-13.4 mends all
+three, a departure from the plan's §14 — undo: hand the page's pictures in
+**Assumption:** CORE-10.A4 — the page never starts by itself, as v3's did not —
+undo: play once started
+**Assumption:** CORE-10.A5 — v3's K key is dropped on the page, since a
+single-letter shortcut needs an off switch (WCAG 2.1.4); Space, Home, End and
+the arrows stay — undo: add the key with its switch in stage 2
+**Supersedes:** none
+**Reviewed:** CORE-10.A1, CORE-10.A2, CORE-10.A3, CORE-10.A4, CORE-10.A5
+**Deferred:** CORE-10
+
+## 2026-12-22 — CORE-21 — The owner accepts CORE-21.A1 to A5 by number, unread
+**Decision:** CORE-21.A1 to A5 are recorded as reviewed, because the owner
+answered "Accept all 21" to the 21 assumptions written inline and never put to
+him, CORE-21.A1 to A5 among them; he accepted them by number without reading
+them.
+**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
+by 00:25 UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
+"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
+A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
+without his seeing them; the recommended option had been to step through them.
+So the record says he accepted these five, not that he read them; each stays
+open to his later word. The other sixteen are recorded with their own items.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-21.A1, CORE-21.A2, CORE-21.A3, CORE-21.A4, CORE-21.A5
+
+## 2026-12-22 — CORE-07 — Stage 2, blocker 1: a Save window in Chrome and Edge, the download elsewhere a named limit
+**Decision:** Where the browser has a Save window (Chrome and Edge on a
+computer) each save asks for the place first and marks the project saved only
+once the file is written; Cancel says "Save cancelled" and keeps the warning;
+elsewhere the download stands, flaw included; because the owner answered "Save
+window in Chrome, Edge (Recommended)", which changes his 17 Dec answer there.
+**Rationale:** The owner's answer by card at about 10:13 UTC on 22 Dec 2026
+(lane `JOE-ANSWERS-2026-12-22-1013-save-277-core-21.md`), word for word: "Save
+window in Chrome, Edge (Recommended)". The card said: "Every save there opens a
+Save window with the dated name filled in; Cancel says "Save cancelled" and
+keeps the warning. Safari and Firefox stay as now, flaw included. About a stage
+of work. Changes your 17 Dec answer that each save simply downloads a new dated
+file." So this changes his 17 Dec answer ("a new dated file at each save", the
+entry of 2026-12-21 above) for Chrome and Edge on a computer; elsewhere that
+answer stands, with its flaw. Not chosen: "Always keep the warning", "Only
+change the words". It mends Codex round 1's blocker 1 ("A cancelled or failed
+download still marks the project saved") where the browser can tell, and names
+it a limit where it cannot (`HANDOVER-315-save.md`, phase A: a link download
+tells the page nothing afterwards, in any browser), with wish CORE-07.4 for a
+later answer there. Built by builder 317: `src/editor/shell/picker.ts`, the
+page's half, finds `showSaveFilePicker` at each press and asks it at once with
+the dated name, inside the press's user activation; the saver
+(`saveLogic.ts` point 9) is handed it as `askPlace`, makes the file only once
+a place is given, writes it there instead of downloading it, and marks the
+store and says "Project saved" only once the write and the browser's `close()`
+resolve. Cancel (an `AbortError`) makes and marks nothing and says "Save
+cancelled" (`SAVE_WORDS.cancelled`), as Open's "Open cancelled"; a failed
+write or close is a refusal in io's words with the next action, as a failed
+download is. The button and Cmd or Ctrl+S take the same path, the draft of
+Codex round 1's blocker 2 entered first. That draft commit is Save's only:
+Cmd or Ctrl+O in a field gives the typed text up, as the owner answered on
+FINDING-269, "Drop it on open (Recommended)" (builder 318, check r3). The
+dated name is now read at the press, before the file is made, on both paths. No new dependency; Save's own
+files only. Tests: Node with a stand-in Save window (saved, marked only after
+the write, Cancel, a failed write, a failed window, no window, one save at a
+time), each seen red with its part of point 9 taken out; on the page the
+download journeys run with the window taken off, and the journey
+save-window-cancel-keeps-warning, with a stand-in window, shows "Save
+cancelled" with the warning kept and a save to the place given. Digest rules
+applied: house conventions (120 characters for code, 80 for Markdown); JSDoc on
+`Place`, `askPlace` and the new members; Nielsen 1 ("Save cancelled" said), 3
+(Cancel leaves everything as it was) and 9 (a failed write names the next
+action). The owner reviewed A6 to A8 by card on 22 Dec 2026 (by 12:47 UTC):
+A6, "Show an error (Recommended)", to a card that said "if something on a
+computer always blocks the window, trying again fails too, so you couldn't
+save in that browser" (not chosen: "Download instead"), a named limit, wish
+CORE-07.5; A7 and A8, "Accept both (Recommended)".
+**Assumption:** CORE-07.A6 — a Save window that fails other than by Cancel
+(not allowed, or no window after all) is a refusal with the next action, never
+a fall back to the download — undo: a later commit downloads instead
+**Assumption:** CORE-07.A7 — "Saving project…" shows from the press while the
+Save window is open, since one save at a time holds from the press — undo: a
+later commit shows the busy line only once a place is given
+**Assumption:** CORE-07.A8 — the Save window offers one kind, "Route Plotter
+project" (.zip), and opens where the browser chooses (no start folder) — undo:
+a later commit names a start folder or more kinds
+**Supersedes:** none
+**Reviewed:** CORE-07.A6, CORE-07.A7, CORE-07.A8
+**Deferred:** none
