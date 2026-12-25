@@ -46,6 +46,9 @@ dot, where it threw; DEF-79's test can fail now, and DEF-90 has one; the note on
 clock, beside two that count; long wish lines, as that file has; made routes
 with no fixed seed, as a red run prints its own.
 115 tests. The owner has not seen A11 or A12.
+The first gate over CORE-08's stage 4 was red on the journey of wish CORE-12.57
+alone, as on 24 December; GitHub passed the same commit twice. It was run again
+whole, the test untouched; its cure is on CORE-07's stage 6.
 **Assumption:** FEAT-04.A11 — a crowd at no speed stands where it sets off, for
 ever, where v3 took its journey to last no time and be over at once — undo: a
 journey at no speed lasts 0, in `journeyMs` in `walk.ts`
