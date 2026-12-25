@@ -207,3 +207,7 @@ when Tab or a shortcut reaches their own controls (criterion 2)?
   marked as of a language not known, and Join at the most lines says why. No new
   instruction of the owner's: the word quoted above is the one in force. Wish
   CORE-07.2 is paid off; CORE-10.14 is narrowed by the rename's field.
+- 2026-12-25 — Its round 2, on bd9382cc, asked for one mend more, made: of two
+  renames open on one stop, the text typed last is the one saved. A second fault
+  found with it, a rename typed back to its label, is mended too, as are the
+  limits it named. The owner's word in force is still the one quoted above.
