@@ -16985,7 +16985,8 @@ const PROJECT = {
       // it, and never once its field has gone. In pen-drawn, "Skip to start" and "Skip to end" pressed so messages
       // wait, then Stop 1's rename given 100,001 characters and refused at Enter, then the two buttons twice more,
       // each message routine: TOO_LONG is said once, the field still open and invalid. Then the same again, the rename
-      // given up by Escape before its refusal is heard: it is not said. The region's turns are held (turnsHeld) from
+      // given up by Escape before its refusal is heard: it is not said; nor is the outline's rename's, given up so
+      // (CORE-07 stage 6). The region's turns are held (turnsHeld) from
       // the first press to the last each time, so the refusal waits behind "Skipped to start" however slow the steps
       // are, and what waits is then said in its own time. lists/renameHeard.test.ts walks the exact queue; this holds
       // the list's own part of it.
@@ -16997,14 +16998,14 @@ const PROJECT = {
         const wrong = [];
         const skips = async () => { for (const at of [SKIP_START, SKIP_END]) await page.locator(at).click(); };
         const silent = () => page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
-        const refuse = async () => {
+        const refuse = async (row = page.locator(POINT_OPTION).first(), field = RENAME) => {
           const letGo = await turnsHeld(page);
           await skips();
-          await page.locator(POINT_OPTION).first().focus();
+          await row.focus();
           await page.keyboard.press('F2');
-          await page.locator(RENAME).fill('x'.repeat(100_001));
+          await page.locator(field).fill('x'.repeat(100_001));
           await page.keyboard.press('Enter');
-          if (!(await renameError(page)).invalid) wrong.push('the label of 100,001 characters was not refused');
+          if (!(await renameError(page, field)).invalid) wrong.push('the label of 100,001 characters was not refused');
           const showing = await said(page);
           if (showing === '' || showing === TOO_LONG) wrong.push(`the refusal did not have to wait: the status region read "${showing}"`);
           return async () => { if ((await letGo()) !== 1) wrong.push('the status region\'s turn was not held'); };
@@ -17027,7 +17028,18 @@ const PROJECT = {
         await silent();
         const second = (await heard()).slice(first.length);
         if (second.includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
-        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : 'the refusal was said once behind and ahead of other messages, and not once its field had gone; the'} status region said, in turn, ${[...first, ...second].map((t) => JSON.stringify(t)).join(', ')}`);
+        // CORE-07 stage 6 (Codex's checkpoint, finding 1): the outline's rename, given up the same way.
+        await page.locator(SCENE_ROW).focus();
+        for (const key of ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key);
+        const soFar = first.length + second.length;
+        const letOn = await refuse(page.locator(`${OUTLINE_ROW}[tabindex="0"]`), OUTLINE_RENAME);
+        await page.keyboard.press('Escape');
+        if (await page.locator(OUTLINE_RENAME).count()) wrong.push('Escape left the outline\'s rename open');
+        await letOn();
+        await silent();
+        const third = (await heard()).slice(soFar);
+        if (third.includes(TOO_LONG)) wrong.push('the outline\'s refusal was said after Escape had closed its field');
+        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : 'the refusal was said once behind and ahead of other messages, and not once its field had gone; the'} status region said, in turn, ${[...first, ...second, ...third].map((t) => JSON.stringify(t)).join(', ')}`);
       },
     },
     {

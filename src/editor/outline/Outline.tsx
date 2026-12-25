@@ -49,7 +49,7 @@ export interface OutlineProps {
   readonly subscribe: (listener: () => void) => () => void;
   readonly announce: Announce;
   /** Takes back what still waits to be heard: a rename's refusal, once that rename has gone (CORE-07 stage 6). */
-  readonly withdraw?: Withdraw;
+  readonly withdraw: Withdraw;
 }
 
 /** A button, a field, a text area or a select under the tree, which `keeps` holds while it has focus. */

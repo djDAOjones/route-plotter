@@ -164,7 +164,11 @@ back each other's refusal where the words were the same, and a refusal is now
 kept until the last rename it is of has gone (`renameSaid.ts`; 4.1.3); the
 rename's ids are proved on the controls drawn (`rename.test.ts`) and in the
 browser, no longer by reading the source; a point's lines are named without a
-search of the route for each.
+search of the route for each. Its first finding, mended once CORE-11's stage 1
+had landed: the page never handed the outline the means to take a refusal back,
+so one given up in the outline could still be heard. `App.tsx` now hands it
+over, the outline cannot be built without it, and the journey
+`rename-refusal-heard` gives up the outline's rename as well as the list's.
 GitHub's gate on 1c03421 turned five browser checks red. Their causes, measured
 at 1280 by 800, are two. "Add route", now always drawn, puts the lists 80 px
 lower, so the points list's second row (its first, with two routes) has its
@@ -201,7 +205,7 @@ Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
 the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
 `src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
 `renameSaid.ts` and their tests, one new, `rename.test.ts`, and `listLook.css`
-and its test;
+and its test; one line in `src/editor/App.tsx`;
 `src/editor/panels/StopPanel.tsx` and its test
 (an id); comments in `src/editor/canvas/dom.ts`, `src/editor/kit/draft.ts` and
 `src/editor/shell/saveDraft.test.ts`; `tests/a11y/project.mjs` and
