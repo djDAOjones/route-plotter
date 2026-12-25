@@ -25,28 +25,6 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-25 — FEAT-09 — Stage 2 begun: the Line edge section, in no panel yet
-**Decision:** The edge's three controls are written now, in
-`src/features/line-glow/editor`, because they need only the shared controls;
-the panel cannot show them until FEAT-08's stage 3 gives added sections a place.
-**Rationale:** In reading order: Edge colour, White and then the Okabe-Ito
-eight; Edge width, 1 to 14 whole pixels, read "3 pixels each side"; Edge
-softness, 0 to 100%, its ends read "0%, clean" and "100%, a full glow". There
-is no switch: adding and removing the feature stand in place of v3's two.
-
-Drawn to markup in its tests. Not proved: the page itself, that is the keys,
-the pointer, Undo, focus, contrast and the narrow layout, which stage 2's
-browser journey must cover.
-
-Standards: Carbon (its slider and swatches, by the shared controls); Nielsen 4,
-one meaning for a word; WCAG 2.2, 2.4.6 (labels that tell controls apart).
-**Assumption:** FEAT-09.A6 — each label says "Edge", since the Line section on
-the same panel has its own Colour and Width; three more uses of a word the plan
-retires (wish FEAT-09.4) — undo: change the labels in
-`src/features/line-glow/editor/LineGlowSection.tsx`.
-**Supersedes:** none
-**Deferred:** FEAT-09
-
 ## 2026-12-25 — FEAT-09 — Stage 1 mended: a fade that stays smooth enlarged
 **Decision:** A soft edge is made of up to 32 strokes, counted at the size a
 camera shows it, because 12 broke into rings when enlarged; it is called "Line

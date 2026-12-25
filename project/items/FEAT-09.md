@@ -55,8 +55,7 @@ in one commit the edge's scenes and their recordings in
 in `catalogue.editor.ts` is stage 2's, as is the proof in an exported page,
 after FEAT-08's stage 2. Built on the branch feat-09/stage-1: the move to
 `src/core/timing/drawnLine.ts`, and the edge's settings, timing and drawing,
-mended after a review; and stage 2's section, drawn by no panel yet, in
-`src/features/line-glow/editor` (the decisions, 24 and 25 Dec).
+mended after a review (the decisions, 24 and 25 Dec).
 
 Its name in the app is "Line edge", the owner's choice of 25 December.
 
