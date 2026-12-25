@@ -22,6 +22,8 @@ import { LEAD_DRAWINGS } from './lead/draw/lead';
 import { LEAD } from './lead/model/lead';
 import { LINE_DRAWINGS } from './line/draw/line';
 import { LINE } from './line/model/line';
+import { LINE_GLOW_DRAWINGS } from './line-glow/draw/lineGlow';
+import { LINE_GLOW } from './line-glow/model/lineGlow';
 import { MARKER_DRAWINGS } from './markers/draw/markers';
 import { MARKERS } from './markers/model/markers';
 import { PAUSES } from './pauses/model/pauses';
@@ -66,7 +68,7 @@ export const CATALOGUE: Catalogue = {
     { ...PAUSES, layers: {} },
   ],
   scene: [{ ...BACKGROUND, layers: BACKGROUND_DRAWINGS }, CLOCK, EXPORT],
-  added: { route: [], scene: [] },
+  added: { route: [{ ...LINE_GLOW, layers: LINE_GLOW_DRAWINGS }], scene: [] },
 };
 
 /** The first field, by its path, that no added feature may keep (FEAT-08.A3), at any depth: an id or a reference. */
