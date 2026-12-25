@@ -2,7 +2,7 @@
 // Each scene's own five moments may miss an effect that lasts a second or two, so every one here names moments inside
 // its effect's window, counted from the lead's arrival (the item's fifth criterion; wishes CORE-04.16 and INTAKE.21).
 import type { FeatureScene } from '../../core/feature/contract';
-import { newLine, newPoint, newRoute, newScene, type Scene } from '../../core/model/scene';
+import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '../../core/model/scene';
 import { defaultsOf, type Values } from '../../core/schema/field';
 import { routeTimeline } from '../../core/timing/timeline';
 import { ARRIVAL_EFFECTS } from './model/arrivalEffects';
@@ -19,10 +19,12 @@ interface Made {
   readonly at: number;
   /** The moments drawn, in milliseconds since the lead arrived there. */
   readonly after: readonly number[];
+  /** When the route's markers show; as on a new route, unless given. */
+  readonly appearance?: Route['settings']['markers']['appearance'];
 }
 
 /** One route: a walk through stops 0, 1 and 2, and a branch from 1 to 3. No stop pauses the lead by itself. */
-function sceneOf(name: string, { route: own, stop, at, after }: Made): FeatureScene {
+function sceneOf(name: string, { route: own, stop, at, after, appearance }: Made): FeatureScene {
   let n = 0;
   const nextId = () => `id${String((n += 1))}`;
   const { id } = ARRIVAL_EFFECTS;
@@ -35,7 +37,10 @@ function sceneOf(name: string, { route: own, stop, at, after }: Made): FeatureSc
   const idAt = (i: number) => points[i]?.id ?? '';
   const lines = ([[0, 1], [1, 2], [1, 3]] as const).map(([from, to]) => newLine(nextId, idAt(from), idAt(to)));
   const features = { [id]: { ...defaultsOf(SETTINGS), ...own } };
-  const route = { ...newRoute(nextId), points, lines, leadStart: idAt(0), features };
+  const plain = newRoute(nextId);
+  const { markers } = plain.settings;
+  const settings = { ...plain.settings, markers: { ...markers, appearance: appearance ?? markers.appearance } };
+  const route = { ...plain, points, lines, leadStart: idAt(0), settings, features };
   const scene: Scene = { ...newScene(nextId), routes: [route] };
   const arriveMs = routeTimeline(route, ASPECT).points.get(idAt(at))?.arriveMs ?? Number.NaN;
   return { name, scene, moments: after.map((ms) => Math.round(arriveMs + ms)) };
@@ -57,5 +62,18 @@ export const SCENES: readonly FeatureScene[] = [
     stop: { effect: 'ripple', rippleSize: 2000 },
     at: 3,
     after: [500, 1500],
+  }),
+  // The marker's own size, up to twice and back.
+  sceneOf('pop-on-the-walk', { stop: { effect: 'pop' }, at: 1, after: [250, 500, 750] }),
+  // Rising, held and falling, on a branch.
+  sceneOf('grow-on-a-branch', { stop: { effect: 'grow' }, at: 3, after: [1000, 2500, 3500] }),
+  // At its largest, its smallest, on its way up to where it ends, and ended.
+  sceneOf('pulse-at-the-end', { stop: { effect: 'pulse', pulseAmplitude: 2 }, at: 2, after: [1000, 3000, 3600, 4000] }),
+  // Its marker hides once the lead has left, which it does at once: so the grow ends at nothing, and stays there.
+  sceneOf('grow-then-hidden', {
+    stop: { effect: 'grow' },
+    at: 1,
+    after: [2500, 3500, 3900, 4100],
+    appearance: 'at arrival',
   }),
 ];

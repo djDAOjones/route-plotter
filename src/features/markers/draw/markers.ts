@@ -90,12 +90,14 @@ export const MARKER_DRAWINGS: Drawings<MarkersDrawing> = {
     for (const marker of markers) {
       const { look } = marker;
       const { style } = look;
-      // A stop whose marker does not show now is passed over here, where its size is read (FEAT-10).
-      if (!(marker.scale > 0) || style === 'none' || look.colour === CLEAR) continue;
+      // An added feature's size takes the place of the marker's own scale, as v3's did (RenderingService.js:2367), so a
+      // stop whose marker does not show now is passed over here and not in the model (FEAT-10).
+      const scale = frame.markerScales?.get(marker.pointId) ?? marker.scale;
+      if (!(scale > 0) || style === 'none' || look.colour === CLEAR) continue;
       const source = style === 'custom' && look.image !== null ? frame.images.get(look.image) : undefined;
       context.fillStyle = look.colour;
       const { x, y } = imageToCanvas(frame.bounds, marker.at);
-      const size = look.size * frame.scale * marker.scale;
+      const size = look.size * frame.scale * scale;
       if (!Number.isFinite(x) || !Number.isFinite(y) || !(size > 0)) continue;
       if (source === undefined) SHAPES[style](context, x, y, size);
       else picture(context, [x, y, size], source, turnOf(look, marker.course, frame));

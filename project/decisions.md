@@ -25,6 +25,28 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — Stage 2: the markers' drawing reads the size it is given
+**Decision:** The markers' drawing takes the size an added feature gives a stop
+(`Frame.markerScales`) in place of the marker's own scale, so a pop, a grow and
+a pulse now show; four scenes record them, and this may land once stage 1 has.
+**Rationale:** It takes its place, never multiplies it, as v3's did
+(`v3/src/services/RenderingService.js:2367`), or a marker about to hide would
+pull its effect down with it. One line of `src/features/markers/draw/markers.ts`.
+
+- The scenes: a pop on the walk, a grow on a branch, a pulse at the last stop,
+  and a grow whose marker hides as soon as the lead leaves, which ends at
+  nothing and stays there. The marker's size was read in every frame against
+  the sizes worked out by hand. Stage 1's three recordings are unchanged.
+- The trial of 240 cases, made on the draft composer for the entry below, was
+  made again on the real one: every row the same.
+- What an editing overlay or a label does about a changed size is stage 3's.
+- The entry below is superseded on one point alone, that nothing is drawn yet;
+  its rules and its assumptions A8 and A9 stand.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes).
+**Supersedes:** 2026-12-25 — FEAT-10 — Stage 2's pop, grow and pulse worked out, not yet drawn
+**Deferred:** none
 ## 2026-12-25 — FEAT-10 — Stage 2's pop, grow and pulse worked out, not yet drawn
 **Decision:** A pop, a grow and a pulse give a stop's marker its size through
 the contract's `markerScales`, all from the lead's arrival and from the
