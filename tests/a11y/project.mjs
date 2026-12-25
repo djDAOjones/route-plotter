@@ -7637,7 +7637,7 @@ const PROJECT = {
       name: 'report-a-bug-said',
       method: 'j-forms',
       rows: ['3.3.2', '3.3.3', '4.1.3'],
-      run: async ({ page, open, record }) => {
+      run: async ({ page, open, record, expect }) => {
         const label = [], choice = [], status = [];
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
         await open('shell');
