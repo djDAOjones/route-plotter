@@ -2,9 +2,10 @@
 // Ported from v3's _getVisibilityOpacity (v3/src/services/AreaHighlightRenderer.js:110–178), its curves unchanged: in
 // by a cubic that ends at the arrival, out by a quadratic from when the lead leaves.
 //
-// One thing differs (FEAT-02.A3). v3 took a fade as a share of the lead's progress, so a pause inside a fade held the
-// area half drawn, and a stop near the route's end never finished fading. Here a fade is an exact time of the content
-// (the plan's A2a, "never a share of a duration"), and runs on through a pause. With no pause inside a fade it is v3's.
+// One thing differs (FEAT-02.A3). v3 took a fade as a share of the lead's progress, so a faster line shortened it, a
+// slower one drew it out, a pause inside it held the area half drawn, and a stop near the route's end never finished
+// fading. Here a fade is an exact time of the content (the plan's A2a, "never a share of a duration"), and runs on
+// through a pause. With no pause inside a fade and one speed throughout it is v3's.
 import { cubicOut, quadIn } from '../../../core/geometry/easing';
 import type { Timeline } from '../../../core/timing/timeline';
 import type { Values } from '../../../core/schema/field';
@@ -37,6 +38,7 @@ function fadedIn({ fadeInMs }: Showing, visit: Visit | null, timeMs: number): nu
 function notFadedOut({ fadeOutMs }: Showing, visit: Visit | null, timeMs: number): number {
   if (visit === null || visit.leavesMs === null) return 1;
   const pastMs = timeMs - visit.leavesMs;
+  // Whole at the very moment of leaving, where the lead still stands: all of Hold at start, at the first stop (A5).
   if (pastMs <= 0) return 1;
   return pastMs >= fadeOutMs ? 0 : quadIn(1 - pastMs / fadeOutMs);
 }

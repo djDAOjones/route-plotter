@@ -27,7 +27,9 @@ const side = (name: string) =>
     description: `How ${name === 'width' ? 'wide' : 'tall'} a rectangle is, as a share of the picture’s ${name}.`,
   });
 
-const fade = (description: string) => number({ default: 500, min: 0, max: 10_000, unit: 'milliseconds', description });
+/** A fade, in whole milliseconds as every time in the core is. */
+const fade = (description: string) =>
+  number({ default: 500, min: 0, max: 10_000, unit: 'milliseconds', integer: true, description });
 
 /** A stop's highlighted area. At its defaults it has no shape, so a stop that holds none shows none. */
 export const AREA_SETTINGS = {

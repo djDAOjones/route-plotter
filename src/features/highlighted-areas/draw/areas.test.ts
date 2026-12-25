@@ -40,6 +40,15 @@ function drawn(areas: readonly Area[], frame: Frame = FRAME): string[] {
     .map((line) => line.replace(/ @ 1 0 0 1 0 0/, ''));
 }
 
+test('each area starts a path of its own, so none paints the one before it again', () => {
+  const recorder = new Recorder();
+  isolated(recorder, (context) => AREA_DRAWINGS.highlightedAreas?.(context, { areas: [CIRCLE, RECTANGLE] }, FRAME));
+  const calls = recorder.take().map((line) => line.split(' ')[0]);
+  const from = (call: string) => calls.slice(calls.indexOf(call) - 1, calls.indexOf(call) + 3);
+  expect(from('arc')).toEqual(['beginPath', 'arc', 'fill', 'stroke']);
+  expect(from('rect')).toEqual(['beginPath', 'rect', 'fill', 'stroke']);
+});
+
 const only = (call: string, lines: readonly string[]) => lines.filter((line) => line.startsWith(call));
 
 test('a circle: a share of the picture’s diagonal, filled and then edged, its edge scaled and round', () => {
@@ -82,4 +91,20 @@ test('a fade thins the fill and the edge alike, and leaves the next area as soli
   const alphas = (call: string) => only(call, lines).map((line) => /globalAlpha=(\S+)/.exec(line)?.[1]);
   expect(alphas('fill')).toEqual(['0.25', '0.5']);
   expect(alphas('stroke')).toEqual(['0.5', undefined]);
+});
+
+test('in the editor’s preview alone an edge is at least 1.5 CSS pixels on screen, its dashes with it (R12)', () => {
+  const edge = (look: Partial<Area['look']>, frame: Partial<Frame>) => {
+    const [stroke] = only('stroke', drawn([{ ...CIRCLE, look: { ...LOOK, ...look } }], { ...FRAME, ...frame }));
+    return [/lineWidth=(\S+)/.exec(stroke ?? '')?.[1] ?? '1', /lineDash=(\S+)/.exec(stroke ?? '')?.[1]];
+  };
+  const small = { scale: 0.25 };
+  // A video or a page carries no pixel ratio, and its edge is as thin as its size makes it.
+  expect(edge({}, small)).toEqual(['0.5', undefined]);
+  expect(edge({}, { ...small, pixelRatio: 1 })).toEqual(['1.5', undefined]);
+  expect(edge({}, { ...small, pixelRatio: 2 })).toEqual(['3', undefined]);
+  expect(edge({ edgeStyle: 'dashed' }, { ...small, pixelRatio: 1 })).toEqual(['1.5', '6,3']);
+  // The camera's zoom thickens it already, and an edge wide enough is left as it is.
+  expect(edge({}, { ...small, pixelRatio: 1, view: { centre: at, zoom: 2 } })).toEqual(['0.75', undefined]);
+  expect(edge({ edgeWidth: 10 }, { ...small, pixelRatio: 1 })).toEqual(['2.5', undefined]);
 });

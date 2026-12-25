@@ -30,7 +30,8 @@ The annotated diagram preset needs areas that appear in sequence at stops (Q24's
 ## Stages
 
 - [ ] Stage 1: circle and rectangle: timing and drawing
-- [ ] Stage 2, on FEAT-08's stage 3: the stop's section and its fields
+- [ ] Stage 2, on FEAT-08's stage 3: the stop's section and its fields; and, as
+  an editor overlay, the areas a paused picture does not show (wish FEAT-02.1)
 - [ ] Stage 3: a drawn shape: kept, drawn, and edited by fields
 - [ ] Stage 4: drawing and dragging shapes on the picture, after CORE-07's
   stage 5
@@ -39,14 +40,20 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 Next step: close stage 1, whose module is built, not on main: once
-FEAT-08's stage 1 is on main, its recorded scenes, its catalogue line and the
-gate. Stage 4 waits for CORE-07's stage 5, which rewrites
+FEAT-08's composer is in, its catalogue line and its recorded scenes in one
+commit; then, with FEAT-08's stage 1 on main, the gate. That an area follows the
+picture under the camera is proved by one of FEAT-06's recorded scenes holding
+an area too, before this item closes. Stage 4 waits for CORE-07's stage 5, which rewrites
 `src/editor/canvas/dom.ts`.
 
-Open question: None.
+Open question: Owner: while the picture is paused, should an area that does not
+show at that moment appear faintly in the editor? Recommended: yes, in the
+editor alone, or some areas are edited unseen; stage 2 needs the answer. Owner:
+with a fade out of 0, may the first stop's area show while the lead stands there
+and the last stop's stay to the end (FEAT-02.A5)? Recommended: yes.
 
 ## Context and sources
 

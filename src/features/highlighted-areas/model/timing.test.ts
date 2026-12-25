@@ -1,6 +1,6 @@
 // FEAT-02 stage 1: when an area shows. v3 had no test of its curve (sceneEndApp.test.js only spies on its clock), so
 // each mode is held here before, at and after the lead's visit, with v3's figures (AreaHighlightRenderer.js:110–178)
-// where no pause falls inside a fade.
+// where no pause falls inside a fade and the lines have one speed throughout.
 import { expect, test } from 'vitest';
 import { goneAtMs, opacityAt, visitsOf, type Showing } from './timing';
 
@@ -38,6 +38,19 @@ test('“at arrival”: in as the lead nears, whole over the pause, out as it le
 test('a fade of 0 is a cut at the arrival and once the lead has left', () => {
   const cut = showing('at arrival', 0, 0);
   expect(opacities(cut, VISIT, [4_999, 5_000, 7_000, 7_001])).toEqual([0, 1, 1, 0]);
+});
+
+test('with cuts, the first stop’s area shows while the lead is still there, a hold at the start too, then goes', () => {
+  // The content stands at 0 through Hold at start (src/core/clock/clock.ts), so 0 is all of that hold (FEAT-02.A5).
+  const cut = showing('at arrival', 0, 0);
+  expect(opacities(cut, { arriveMs: 0, leavesMs: 0 }, [0, 1])).toEqual([1, 0]);
+});
+
+test('with cuts, the last stop’s area stays to the end, since the lead never leaves it (FEAT-02.A5)', () => {
+  const last = { arriveMs: 5_000, leavesMs: null };
+  for (const appearance of ['until arrival', 'at arrival'] as const) {
+    expect(opacities(showing(appearance, 0, 0), last, [5_000, 60_000])).toEqual([1, 1]);
+  }
 });
 
 test('a fade of 10 s, the longest, may begin before the content does: it is part way through at 0', () => {

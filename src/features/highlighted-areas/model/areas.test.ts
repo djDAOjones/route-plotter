@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { settingsOn } from '../../../core/model/added';
 import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
 import { defaultsOf, holdsValues, type Values } from '../../../core/schema/field';
-import { composeTimeline, leadAt } from '../../../core/timing/timeline';
+import { composeTimeline, leadAt, routeTimeline, type Timeline } from '../../../core/timing/timeline';
 import { HIGHLIGHTED_AREAS } from './areas';
 import { AREA_SETTINGS } from './settings';
 
@@ -27,8 +27,7 @@ function routeOf(areas: Readonly<Record<string, Area>>): Route {
 }
 
 /** What the composer hands the module for this route, all but the moment. */
-function basisOf(route: Route) {
-  const timeline = composeTimeline(route, 1);
+function basisOf(route: Route, timeline: Timeline = composeTimeline(route, 1)) {
   const byId = new Map(route.points.map((point) => [point.id, point]));
   const point = (pointId: string) => {
     const held = settingsOn(byId.get(pointId), ID, HIGHLIGHTED_AREAS.pointSettings);
@@ -105,14 +104,39 @@ test('what opens is what a control can show: a value past its range, or of no kn
     ['edgeWidth', [0, 11]],
     ['edgeStyle', ['wavy']],
     ['appearance', ['hide-before']],
-    ['fadeInMs', [-1, 10_001]],
-    ['fadeOutMs', [-1, 10_001]],
+    ['fadeInMs', [-1, 0.5, 10_001]],
+    ['fadeOutMs', [-1, 0.5, 10_001]],
   ];
   expect(refused.map(([name]) => name).sort()).toEqual(Object.keys(AREA_SETTINGS).sort());
   for (const [name, values] of refused) {
     for (const value of values) {
       expect(problemsOf({ ...CIRCLE, [name]: value }), `${name} ${String(value)}`).toEqual([name]);
     }
+  }
+});
+
+test('every number opens at its least and at its most, and every word a control offers opens', () => {
+  // Written out, not read from the fields, so a limit narrowed by mistake is caught.
+  const limits = {
+    centreX: [-10, 11],
+    centreY: [-10, 11],
+    radius: [1, 50],
+    width: [1, 80],
+    height: [1, 80],
+    fillOpacity: [0, 1],
+    edgeWidth: [1, 10],
+    fadeInMs: [0, 10_000],
+    fadeOutMs: [0, 10_000],
+  } as const;
+  const words = {
+    shape: ['none', 'circle', 'rectangle'],
+    edgeStyle: ['solid', 'dashed', 'dotted', 'none'],
+    appearance: ['always', 'from arrival', 'until arrival', 'at arrival', 'never'],
+  } as const;
+  const colours = ['fillColour', 'edgeColour'];
+  expect([...Object.keys(limits), ...Object.keys(words), ...colours].sort()).toEqual(Object.keys(AREA_SETTINGS).sort());
+  for (const [name, values] of Object.entries({ ...limits, ...words })) {
+    for (const value of values) expect(problemsOf({ ...CIRCLE, [name]: value }), `${name} ${value}`).toEqual([]);
   }
 });
 
@@ -158,4 +182,34 @@ test('it ends when its last fade out is over, even past the lead, and adds no ti
   expect(endOf({})).toBeNull();
   // Nothing to see is nothing to wait for.
   expect(endOf({ B: { ...out, fillColour: 'none', edgeStyle: 'none' } })).toBeNull();
+});
+
+/** A copy with everything it holds frozen, as the editor's store holds a project (src/editor/store/own.ts). */
+function frozenCopy<T>(value: T): T {
+  const copy = structuredClone(value);
+  const freeze = (each: unknown): void => {
+    if (typeof each !== 'object' || each === null) return;
+    Object.values(each).forEach(freeze);
+    Object.freeze(each);
+  };
+  freeze(copy);
+  return copy;
+}
+
+test('the set-up is kept between the frames of a frozen route, and never served stale after an edit', () => {
+  const shapeAt = (route: Route, timeline: Timeline) => {
+    const lead = leadAt(timeline, 0);
+    const result = HIGHLIGHTED_AREAS.evaluate({ ...basisOf(route, timeline), timeMs: 0, lead, lessMotion: false });
+    return result.ok ? result.value.areas[0]?.shape : undefined;
+  };
+  const route = frozenCopy(routeOf({ A: CIRCLE }));
+  const timeline = routeTimeline(route, 1);
+  const first = shapeAt(route, timeline);
+  expect(first).toMatchObject({ radius: 5 });
+  // The same object, not one made again: nothing was set up for the second frame.
+  expect(shapeAt(route, routeTimeline(route, 1))).toBe(first);
+  // An edited radius moves no time, so even the timeline kept from before must not bring the old area back.
+  const edited = frozenCopy(routeOf({ A: { ...CIRCLE, radius: 6 } }));
+  expect(shapeAt(edited, timeline)).toMatchObject({ radius: 6 });
+  expect(shapeAt(edited, routeTimeline(edited, 1))).toMatchObject({ radius: 6 });
 });
