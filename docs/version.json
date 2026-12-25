@@ -1,19 +1,14 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.68",
-  "preview": 68,
-  "source": "c510cea172b71384d5f792512a64f51c071169ec",
-  "published": "2026-12-24T20:52:42Z",
+  "version": "4.0.0-preview.70",
+  "preview": 70,
+  "source": "eb0f789188d10d0064aae1e22f98b87abed2618e",
+  "published": "2026-12-25T14:59:57Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "1. Open \"Scene\" in the outline and press \"Add route\". A new route appears, chosen.",
-    "2. Press \"Add point\" three times. Each new stop appears on the picture, chosen.",
-    "3. Type 25 in \"Horizontal position (%)\" and press Enter. The chosen stop moves. Undo puts it back.",
-    "4. On a stop's row, press Alt+Up. It moves up one.",
-    "5. With Route 2 chosen, press Escape, then click an empty place on the picture. The new point is on Route 2, not Route 1.",
-    "6. Press \"Delete route\". The route goes and its neighbour is chosen. Undo brings it back."
+    "Open https://djdaojones.github.io/route-plotter/ and check that the page loads and says what this preview holds."
   ]
 }

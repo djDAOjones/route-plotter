@@ -7,7 +7,8 @@
 // only on a route or a scene that holds them. They are apart because they are handed different things: a core module
 // reads its settings out of the route's, where they are saved field by field, while an added one is given its own, with
 // what it keeps on each point and line, and the route's core settings to read. Neither pair could be the other without
-// members one side never uses. They live beside each other for cohesion with the composer, which binds both (§16.1, 7).
+// members one side never uses. They live beside each other for cohesion with the composer, which binds both (§16.1,
+// 7).
 import type { ImagePoint } from '../geometry/units';
 import type { Route, Scene } from '../model/scene';
 import type { Fields, GroupField, Values } from '../schema/field';
@@ -201,9 +202,10 @@ export interface AddedRouteModel<S extends Fields, P extends Fields, L extends F
   /**
    * How long the lead is to wait at stops, in milliseconds by point id, asked before the route is timed (FEAT-10's
    * ripple, which holds the lead until its last ring has gone). A stop takes the longest of its own pause and every
-   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait at a bend, or at the lead's
-   * start, where no pause is taken, changes nothing. Every timeline the feature is then given holds the waits. A
-   * plain function, told no `this`: the composer keeps what it gives for as long as it is the same function.
+   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait is taken up to the longest pause
+   * a stop may have (`LIMITS.pauseMs`). One at a bend, or at the lead's start, where no pause is taken, changes
+   * nothing. Every timeline the feature is then given holds the waits. A plain function, told no `this`: the composer
+   * keeps what it gives for as long as it is the same function, declared with the same point and line settings.
    */
   pauses?(this: void, input: AddedRouteUntimed<S, P, L>): ReadonlyMap<string, number>;
 }

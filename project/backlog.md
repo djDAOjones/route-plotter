@@ -68,9 +68,9 @@
 
 ### Phase 8 — features as modules — the owner's word of 2026-12-24 (PLAN-10)
 
-- [~] FEAT-08 — The place added features are kept, checked and drawn — step: Scoping — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
-- [ ] CORE-11 — Help, diagnostics and the privacy notice — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
-- [ ] FEAT-04 — The crowd — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [~] FEAT-08 — The place added features are kept, checked and drawn — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
+- [~] CORE-11 — Help, diagnostics and the privacy notice — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
+- [~] FEAT-04 — The crowd — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)
 - [ ] FEAT-09 — Line glow — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
 - [ ] FEAT-10 — Arrival effects — step: Routine build — since 2026-12-24 — (from: PLAN-6, 2026-11-18)
 - [ ] FEAT-03 — Reveal background — step: Routine build — since 2026-11-18 — (from: PLAN-6, 2026-11-18)

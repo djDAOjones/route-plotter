@@ -46,6 +46,7 @@ import './exportVideoLook.css';
 const EXPORT_ID = 'export-video';
 const CANCEL_ID = 'export-cancel';
 
+/** What Export video's controls are handed: the exporter alone, never the store, so they can only ask it. */
 export interface ExportVideoProps {
   /** The page's one exporter, made by the session. */
   readonly exporter: Pick<Exporter, 'read' | 'subscribe' | 'choose' | 'start' | 'accept' | 'cancel' | 'dismiss'>;

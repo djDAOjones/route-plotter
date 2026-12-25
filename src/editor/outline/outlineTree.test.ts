@@ -26,13 +26,18 @@ function storeOf(routes = 1) {
 }
 const draw = (store: ReturnType<typeof storeOf>) =>
   renderToStaticMarkup(
-    createElement(Outline, { store, subscribe: (listener) => store.subscribe(listener), announce: () => undefined }),
+    createElement(Outline, {
+      store,
+      subscribe: (listener) => store.subscribe(listener),
+      announce: () => undefined,
+      withdraw: () => undefined,
+    }),
   );
 const tagOf = (html: string, role: string) => new RegExp(`<div[^>]*role="${role}"[^>]*>`).exec(html)?.[0] ?? '';
 const nothing = () => undefined;
 
 describe('the outline, as it draws', () => {
-  it('at rest is one closed row, “Scene”, the tab stop, in a tree the region’s heading names; no help, no button', () => {
+  it('at rest is one closed row, “Scene”, the tab stop, in a tree the heading names; no help, one button', () => {
     const html = draw(storeOf());
     const tree = tagOf(html, 'tree');
     expect(tree).toContain('aria-labelledby="outline-heading"');
@@ -45,8 +50,12 @@ describe('the outline, as it draws', () => {
     }
     // The scene is never chosen, so it says nothing of it.
     expect(row).not.toContain('aria-selected');
-    expect(html.replace(/<[^>]*>/g, '')).toBe('Scene');
-    expect(html).not.toMatch(/<button|<p[ >]/);
+    // CORE-07 stage 6 (the owner's change to CORE-07.A23, "Always show Add route"): the one button, on, with no line.
+    expect(html.replace(/<[^>]*>/g, '')).toBe('SceneAdd route');
+    expect(html.match(/<button[^>]*>/g)).toHaveLength(1);
+    expect(html).toMatch(/<button id="outline-add-route"[^>]*>Add route<\/button>/);
+    expect(html.match(/<button[^>]*>/g)?.join()).not.toMatch(/disabled|aria-describedby/);
+    expect(html).not.toMatch(/<p[ >]/);
   });
 
   it('with no routes the one row has nothing to open, and says so', () => {

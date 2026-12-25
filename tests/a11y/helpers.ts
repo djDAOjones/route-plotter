@@ -751,7 +751,7 @@ async function endOfPage(page: Page) {
 }
 
 // Tab through a state with real key events: every step's focus evidence, the order, traps and context changes.
-export async function tabWalk(page: Page, limit = 60) {
+export async function tabWalk(page: Page, limit = 120) {
   const startUrl = page.url();
   const steps: { el: string; key: string; changedContext: boolean }[] = [];
   const evidence: NonNullable<Awaited<ReturnType<typeof focusStep>>>[] = [];
