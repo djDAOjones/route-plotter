@@ -25,6 +25,42 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-03 — The owner's answers: a lead doubling back turns one way
+**Decision:** Where the lead goes to a stop and straight back, its head, and
+the reveal's view with it, now always swing round to the left, because the
+owner chose it: "Yes, always one way (Recommended)"; his other answers on the
+reveal are recorded, and those that need another builder's file are filed.
+**Rationale:** His answers came by card in the chat "Questions walkthrough",
+written down word for word in the orchestrator's file of his answers (25 Dec
+2026, second walkthrough) and read there, not in this chat.
+
+- R10, built. `blend` in `src/core/timing/heading.ts` measures a half turn
+  clockwise on the canvas whenever the two ways are within a millionth of a
+  radian of opposite, where rounding picked the side afresh each frame. This
+  is the one change to the lead's own head since it moved: the entry of
+  2026-12-24 below moved it unchanged, and his answer widens that in this case
+  only. The test that held the old side, 143.464 degrees, now holds 8.464,
+  v3's own sum there; a new test steps through every frame of five such
+  routes. No other test of the lead and no recorded frame changed. Undo: drop
+  the `HALF_TURN` line. FEAT-03.2 — retired — paid by this change.
+- R9, "Yes, hide it too (Recommended)": Darken and Lighten are to be hidden
+  with the picture. The change is in `src/player/compose.ts` or
+  `src/features/background/draw/background.ts`, neither this item's: FEAT-03.3
+  stays open and the lane's status file asks for it.
+- R5, "Video's view, with help (Recommended)": paused, the hidden parts show
+  faintly and a switch shows the whole picture. It is the editor's shared
+  preview, with FEAT-06's view: FEAT-03.5, before stage 3. The item's open
+  question is closed by it.
+- R11 and A4, "Leave it, judge on screen (Recommended)": nothing changes; two
+  tests now hold what is drawn as branches set off, each head's shape whole.
+  FEAT-03.4 stays open for that look.
+- A2: "No, all hidden (Recommended)". A1, A3, A5, A6: "Accept all four
+  (Recommended)".
+
+**Reviewed:** FEAT-03.A1, FEAT-03.A2, FEAT-03.A3, FEAT-03.A4, FEAT-03.A5, FEAT-03.A6
+**Supersedes:** none
+**Deferred:** FEAT-03
+
 ## 2026-12-24 — FEAT-03 — Stage 1's reviews: what is mended, what is left
 **Decision:** Two reviews of the spotlight and the angle of view found no fault
 left to block; the tests are widened, three choices not yet written down

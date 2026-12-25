@@ -1,7 +1,8 @@
 // FEAT-03 (FEAT-08.1): which way the lead faces at a moment, the heading the plan's P2 has the core give. Ported from
 // v3's RenderingService.js (getHeadDirection :701, with MotionVisibilityService.js's AOV_DIRECTION :315) by CORE-04 in
 // the lead's own model, and moved here unchanged on the owner's word (24 Dec 2026), so that the lead's head and the
-// background reveal's angle of view, which may not read each other, face one way by one working-out.
+// background reveal's angle of view, which may not read each other, face one way by one working-out. One case has
+// changed since, on his word of 25 Dec 2026 (R10): which way round it turns where it doubles straight back (`blend`).
 import { imageToCanvas, type ImageBounds } from '../geometry/transform';
 import type { ImagePoint } from '../geometry/units';
 import type { leadAt, Timeline } from './timeline';
@@ -110,14 +111,21 @@ function angleOf(bounds: ImageBounds, [from, to]: Course): number {
 }
 
 /**
+ * How near to half a circle a turn counts as one, in radians: far above what rounding leaves between two courses over
+ * the same ground (about 1e-13), far below a turn anyone could see.
+ */
+const HALF_TURN = 1e-6;
+
+/**
  * From one angle toward another the short way round, by a weight from 0 to 1, as v3's blendAngles
- * (RenderingService.js:752) does by another sum. This one is the v4 lead's, kept to the letter: where the lead doubles
- * straight back both ways round are as short and rounding alone picks one, so another sum would turn the lead's head
- * the other way in some frame, or part it from the reveal's view. That the side can change from frame to frame there
- * is wish FEAT-03.2.
+ * (RenderingService.js:752) does by another sum. Where the lead doubles straight back both ways round are as short,
+ * and rounding alone picked one, afresh each frame, so the head and the reveal's view flickered from side to side.
+ * On the owner's word (R10, 25 Dec 2026) a half turn is always measured clockwise on the canvas, as an exact one
+ * already was: so a head leaving such a stop always swings round to its left.
  */
 function blend(from: number, to: number, weight: number): number {
-  return wrap(wrap(from) + wrap(wrap(to) - wrap(from)) * weight);
+  const turn = wrap(wrap(to) - wrap(from));
+  return wrap(wrap(from) + (turn < HALF_TURN - Math.PI ? turn + 2 * Math.PI : turn) * weight);
 }
 
 /**

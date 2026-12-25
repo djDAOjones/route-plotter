@@ -237,6 +237,17 @@ describe('which way the angle of view looks', () => {
     expect(down).toEqual([false, true]);
   });
 
+  test('as the branches of a fork set off, their views stand at one place and look one way (FEAT-03.A4)', () => {
+    // The moment the review's finding 1 is about: two whole shapes over each other, so their soft parts add up.
+    const fork = opened({ places: [[0.1, 0.5], [0.5, 0.5], [0.9, 0.2], [0.9, 0.8]], joins: [[0, 1], [1, 2], [1, 3]] });
+    const [, branch] = composeTimeline(fork, 1).lines;
+    if (branch === undefined) throw new Error('a branch');
+    const view = revealAt(fork, branch.departMs + 1, VIEW).heads;
+    expect(rounded(view)).toEqual([[0.5, 0.5], [0.5, 0.5]]);
+    const trunk = { course: [{ x: 0.1, y: 0.5 }, { x: 0.5, y: 0.5 }], toward: null, weight: 0 };
+    expect(view.map(({ heading }) => heading)).toEqual([trunk, trunk]);
+  });
+
   test('half its angle to each side; a spotlight looks no way and is whole', () => {
     expect(revealAt(corner, 1_000, VIEW).halfAngle).toBeCloseTo(Math.PI / 6, 9);
     expect(revealAt(corner, 1_000, { ...VIEW, viewAngle: 180 }).halfAngle).toBeCloseTo(Math.PI / 2, 9);

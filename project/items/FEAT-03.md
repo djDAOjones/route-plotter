@@ -42,16 +42,15 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 Next step: stage 1's spotlight and angle of view stand on the branch
-feat-03/stage-1; a frame through FEAT-08's composer comes next, then the two
-catalogue lines, once FEAT-08's stage 1 is on main.
+feat-03/stage-1, with the owner's answers of 2026-12-25 built or filed; a frame
+through FEAT-08's composer comes next, then the one catalogue line with the
+recorded scenes. Stage 2's parts that need no composer are built meanwhile on
+feat-03/stage-2.
 
-Open question: while paused, what does an author see where the picture is
-hidden? Today the true frame, so stops are placed blind; v3 showed the picture
-whole. To settle before stage 3 gives authors the control, with FEAT-06's
-question about the paused preview.
+Open question: None.
 
 ## Context and sources
 
@@ -77,3 +76,15 @@ question about the paused preview.
   the move. The drawing now reads `headingAngle` from the core, which retires
   the wish FEAT-03.1: there is one working-out of the way the lead faces, and
   one of its angle.
+- 2026-12-25 — The owner answered the review's questions by card in the chat
+  "Questions walkthrough", written down word for word in the orchestrator's
+  file of his answers and read there, not in this chat. R5, what he sees while
+  paused where the picture is hidden: "Video's view, with help (Recommended)",
+  hidden parts shown faintly and a switch that shows the whole picture (wish
+  FEAT-03.5; shared editor files). R9, the tint: "Yes, hide it too
+  (Recommended)" (wish FEAT-03.3; a shared file). R10, the lead doubling
+  straight back: "Yes, always one way (Recommended)", built in
+  `src/core/timing/heading.ts`. R11 and FEAT-03.A4, soft edges at a fork:
+  "Leave it, judge on screen (Recommended)" (wish FEAT-03.4). FEAT-03.A2: "No,
+  all hidden (Recommended)", as built. FEAT-03.A1, A3, A5 and A6: "Accept all
+  four (Recommended)".

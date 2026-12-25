@@ -64,15 +64,19 @@ describe('which way the lead faces', () => {
   });
 });
 
-/** The main head's heading at a moment of 10 s spent going from one place to another and back, with no pause. */
-function doubled(from: ImagePoint, to: ImagePoint, ms: number) {
+/** A route of 10 s spent going from one place to another and straight back, with no pause. */
+function doubledBack(from: ImagePoint, to: ImagePoint) {
   let n = 0;
   const nextId = () => `id${String((n += 1))}`;
   const points = [from, to, from].map((at) => ({ ...newPoint(nextId, { ...at, kind: 'stop' }), pauseMs: 0 }));
   const lines = points.slice(1).map((point, i) => newLine(nextId, points[i]?.id ?? '', point.id));
   const plain = { ...newRoute(nextId), points, lines, leadStart: points[0]?.id ?? null };
   const lead = { ...plain.settings.lead, timing: 'total time', totalTimeMs: 10_000 } as const;
-  const walked = composeTimeline({ ...plain, settings: { ...plain.settings, lead } }, 1);
+  return composeTimeline({ ...plain, settings: { ...plain.settings, lead } }, 1);
+}
+
+/** The main head's heading at a moment of such a route. */
+function doubled(from: ImagePoint, to: ImagePoint, ms: number, walked = doubledBack(from, to)) {
   const moment = leadAt(walked, ms);
   if (moment.main === null) throw new Error('no head');
   return headingOf(walked, moment.main, moment, walkWidths(walked));
@@ -105,12 +109,51 @@ describe('a heading as an angle on the canvas', () => {
     expect(Math.abs(across)).toBeCloseTo(Math.abs(headingAngle({ course: LEFT, ...still }, SQUARE)), 9);
   });
 
-  test('turns as the v4 lead’s head always has where it doubles straight back, both ways round being as short', () => {
-    // Out to a stop and back over the same ground: rounding alone picks the side, so the arithmetic is the v4 lead's
-    // to the letter, or its head and the reveal's view part (Codex's finding: 135° apart). 143.464 is the lead's drawn
-    // head, read from its own drawing before this function stood in for it there. v3's own sum gives 8.464 here.
+  test('where it doubles straight back, both ways round being as short, it turns to its left (the owner’s R10)', () => {
+    // Out to a stop and back over the same ground. The way back is 255.964° (-104.036°), the way it arrived 75.964°:
+    // half a turn apart, and 0.375 of the window gone leaves 0.625 of that half turn, 112.5°, still to make. Measured
+    // clockwise from the way back that is 8.464°, which is v3's own sum here; so the head, as the window runs out,
+    // swings anticlockwise on the screen, to its left. Before the owner's answer rounding alone picked the side, and
+    // this test held the other, 143.464°, the v4 lead's drawn head in this one case.
     const [out, back] = [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.5 }];
     const leaving = doubled(out, back, 5_150);
-    expect((headingAngle(leaving, SQUARE) * 180) / Math.PI).toBeCloseTo(143.464, 3);
+    expect((headingAngle(leaving, SQUARE) * 180) / Math.PI).toBeCloseTo(8.464, 3);
+  });
+
+  /** The turn from one angle to the next, in degrees, the short way: below 0 is anticlockwise on the canvas. */
+  const step = (from: number, to: number) => (Math.atan2(Math.sin(to - from), Math.cos(to - from)) * 180) / Math.PI;
+
+  test('doubling straight back it turns one way through every frame, never from side to side (wish FEAT-03.2)', () => {
+    // The review's case: 10 s out and back, 60 frames a second. The window after the stop is 4% of the walk, 400 ms,
+    // in which the head turns half a circle, from the way it arrived round to the way it goes: 7.5° a frame, to its
+    // left. It was 134°, 141°, -16°, 156° in four successive frames.
+    const ways: readonly (readonly [ImagePoint, ImagePoint])[] = [
+      [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.5 }],
+      [{ x: 0.8, y: 0.3 }, { x: 0.3, y: 0.7 }],
+      [{ x: 0.2, y: 0.5 }, { x: 0.9, y: 0.5 }],
+      [{ x: 0.5, y: 0.9 }, { x: 0.5, y: 0.2 }],
+      [{ x: 0.37, y: 0.61 }, { x: 0.11, y: 0.13 }],
+    ];
+    for (const [out, back] of ways) {
+      const walked = doubledBack(out, back);
+      const turnedAt = walked.lines[1]?.departMs ?? NaN;
+      const frames = Array.from({ length: 23 }, (_, n) => turnedAt + ((n + 1) * 1_000) / 60);
+      const angles = frames.map((ms) => headingAngle(doubled(out, back, ms, walked), SQUARE));
+      const steps = angles.slice(1).map((angle, n) => step(angles[n] ?? angle, angle));
+      for (const turned of steps) expect(turned).toBeCloseTo(-7.5, 1);
+    }
+  });
+
+  test('a turn short of half a circle still goes the short way, on either side', () => {
+    const facing = (degrees: number) => {
+      const angle = (degrees * Math.PI) / 180;
+      return [{ x: 0.5, y: 0.5 }, { x: 0.5 + Math.cos(angle) / 4, y: 0.5 + Math.sin(angle) / 4 }] as const;
+    };
+    const half = (from: number, to: number) =>
+      (headingAngle({ course: facing(from), toward: facing(to), weight: 0.5 }, SQUARE) * 180) / Math.PI;
+    expect(half(0, 179)).toBeCloseTo(89.5, 6);
+    expect(half(0, -179)).toBeCloseTo(-89.5, 6);
+    expect(half(0, 180)).toBeCloseTo(90, 6);
+    expect(half(180, 0)).toBeCloseTo(-90, 6);
   });
 });

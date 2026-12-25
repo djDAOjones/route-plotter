@@ -166,6 +166,17 @@ describe('the angle of view in the background mask', () => {
     expect(drawn([turning])[2]).toBe('arc 75 50 55.902 0.262 1.309 clockwise @ 1 0 0 1 0 0');
   });
 
+  test('two heads at one place each paint their whole shape, so their soft parts add up (FEAT-03.A4)', () => {
+    // Where a route forks the branches' heads set off together. The owner's answer (R11): leave it, and judge it on
+    // screen. Until he has, this holds what is drawn: each head's shape whole, one over the other, nothing merged.
+    const view = viewed(AT, { x: 0.35, y: 0.5 });
+    const [head] = view.heads;
+    if (head === undefined) throw new Error('a head');
+    expect(drawn([{ ...view, heads: [head, head] }])).toEqual([...drawn([view]), ...drawn([view])]);
+    const soft = revealed([AT], 0.5);
+    expect(drawn([revealed([AT, AT], 0.5)])).toEqual([...drawn([soft]), ...drawn([soft])]);
+  });
+
   test('stays on the lead under the camera’s view, and beside another route’s spotlight', () => {
     const view = viewed(AT, { x: 0.35, y: 0.5 });
     expect(drawn([view], FRAME, [2, 0, 0, 2, -100, -50])[2]).toContain('@ 2 0 0 2 -100 -50');
