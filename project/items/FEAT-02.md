@@ -49,6 +49,10 @@ picture under the camera is proved by one of FEAT-06's recorded scenes holding
 an area too, before this item closes. Stage 4 waits for CORE-07's stage 5, which rewrites
 `src/editor/canvas/dom.ts`.
 
+Stage 2 is begun: the section's controls are built and tested on stand-in
+settings, but for where the area stands, and nothing draws them until FEAT-08's
+stage 3 hands a section its settings.
+
 Open question: Owner: while the picture is paused, should an area that does not
 show at that moment appear faintly in the editor? Recommended: yes, in the
 editor alone, or some areas are edited unseen; stage 2 needs the answer. Owner:
