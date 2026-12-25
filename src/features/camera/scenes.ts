@@ -37,6 +37,7 @@ function shot({ stops, joins, speed = 0.2, zoom, movement = true }: Shot): Scene
 /** Across for about 2 s, a rest of 1.5 s, then up. */
 const TURN = [{ x: 0.2, y: 0.5 }, { x: 0.6, y: 0.5, pauseMs: 1500 }, { x: 0.6, y: 0.2 }];
 
+/** The scenes recorded for the camera: one for each way its view may be held, moved or left alone. */
 export const SCENES: readonly FeatureScene[] = [
   // Mid leg; settling just after it arrives; then at rest, at two moments whose frames are one.
   { name: 'follows-then-rests', scene: shot({ stops: TURN, zoom: 2 }), moments: [1000, 2200, 2700, 3400] },

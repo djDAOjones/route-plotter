@@ -26,9 +26,10 @@
      owner's word, as the rules file says. -->
 
 ## 2026-12-25 — FEAT-06 — The owner reviews FEAT-06.A5 and A6
-**Decision:** The lead kept within 0.6 of the way to the view's edge, and
-"Camera movement" kept with the camera and flattening preview and video alike,
-stand as built, because the owner accepted both by card.
+**Decision:** The lead kept within 0.6 of the way to the view's edge, but for
+where the view is held inside the frame, and "Camera movement" kept with the
+camera and flattening preview and video alike, stand as built, because the owner
+accepted both by card.
 **Rationale:** His answer by card in the chat "Questions walkthrough" on 25 Dec
 2026, between about 02:00 and 02:10, word for word as that chat wrote it down:
 "Accept all three (Recommended)", on one card that described FEAT-06.A5,
@@ -37,7 +38,7 @@ FEAT-06.A6 and FEAT-09.A5. Nothing changes in the module.
 **Reviewed:** FEAT-06.A5, FEAT-06.A6
 **Deferred:** none
 
-## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, with its scenes recorded
+## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, its scenes recorded
 **Decision:** The camera is in the catalogue and five scenes of it are recorded
 through the composer, so stage 1 is whole; the app still refuses a project that
 holds one, because opening added features is FEAT-08's stage 2.
@@ -119,13 +120,17 @@ now gone. Not run: the gate, a browser, Codex.
 Standards: house conventions (a focused test for each new part); JSDoc rules 1
 and 2; app opinion (no React in the model).
 **Assumption:** FEAT-06.A5 — on each axis the lead is kept within 0.6 of the way
-from the view's centre to its edge, which leaves room for its head; on a wide
-picture at the usual speed this is felt from about 5 times across and 3 up —
-undo: another share, `LEAD_WITHIN` in `src/features/camera/model/camera.ts`.
+from the view's centre to its edge, which leaves room for its head; nearer the
+frame's edge the composer holds the view inside the frame (FEAT-08.A2) and the
+lead may come closer to the view's edge: 0.76 of the way at the start of the
+scene `out-of-a-corner`. On a wide picture at the usual speed the 0.6 is felt
+from about 5 times across and 3 up — undo: another share, `LEAD_WITHIN` in
+`src/features/camera/model/camera.ts`.
 **Assumption:** FEAT-06.A6 — "Camera movement" is kept with the camera and
 flattens the preview and the video alike, where v3 kept it with the export —
 undo: drop `movement` from the camera and give the export its own switch.
-**Supersedes:** none
+**Supersedes:** 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the
+lead
 **Reviewed:** FEAT-06.A1, FEAT-06.A2, FEAT-06.A3, FEAT-06.A4
 **Deferred:** FEAT-06
 
@@ -236,7 +241,7 @@ up in `routeTiming` and report the feature that passes the limit.
 FEAT-08.A6, FEAT-08.A7
 **Deferred:** FEAT-08
 
-## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead, by itself
+## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead
 **Decision:** The camera is an added scene feature that keeps a route's id and
 one zoom, and its view is the lead's place averaged over the last 600 ms of
 scene time, because v3's easing by frame and by wall clock drew one instant

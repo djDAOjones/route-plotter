@@ -14,6 +14,7 @@ interface Leg {
   readonly to: ImagePoint;
 }
 
+/** Where the main head goes, whole: what the camera asks many times a frame, so it is read once and kept. */
 export interface HeadPath {
   readonly start: ImagePoint;
   /** The lines it moves along, in order; none where the route has nowhere to go. */
