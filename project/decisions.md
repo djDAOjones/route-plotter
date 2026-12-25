@@ -25,6 +25,32 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, with its scenes recorded
+**Decision:** The camera is in the catalogue and five scenes of it are recorded
+through the composer, so stage 1 is whole; the app still refuses a project that
+holds one, because opening added features is FEAT-08's stage 2.
+**Rationale:** One line in `src/features/catalogue.ts`, in the commit that holds
+the recordings, as FEAT-08's scenes test asks. The editor's catalogue has no
+place for an added feature yet: that line is stage 3's.
+
+The scenes (`src/features/camera/scenes.ts`): across, a rest, then up; out of a
+corner of the picture; the closest zoom at the fastest speed; a fork whose ways
+rejoin; and movement off. The line is hidden in them, since what the camera
+does is all in each frame's transform. Read before the commit: in all 39 frames
+the lead is on screen, at 16 times and 4 widths a second too; two moments of one
+rest draw one view; the picture's corner is not left behind; and with movement
+off nothing is transformed. No frame gives a report, and no recording of the
+core's changed.
+
+Not proved here: that a still view queues no frame (DEF-44.1), and play at
+10,000 stops by CORE-15's method. Both need a project with a camera open in the
+app (FEAT-06.7).
+
+Standards: house conventions (a recording is read before it is committed);
+JSDoc rules 1 and 2; app opinion (no React in the model).
+**Supersedes:** none
+**Deferred:** FEAT-06
+
 ## 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews A1 to A4
 **Decision:** The camera smooths its view less where it would otherwise lose the
 lead, and gains a "Camera movement" setting that shows the whole picture and

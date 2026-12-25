@@ -14,6 +14,7 @@ import { check } from '../core/schema/check';
 import { defaultsOf, type Field, type Fields, type GroupField } from '../core/schema/field';
 import { BACKGROUND_DRAWINGS } from './background/draw/background';
 import { BACKGROUND } from './background/model/background';
+import { CAMERA } from './camera/model/camera';
 import { CLOCK } from './clock/model/clock';
 import { EXPORT } from './export/model/export';
 import { LABEL_DRAWINGS } from './labels/draw/labels';
@@ -66,7 +67,7 @@ export const CATALOGUE: Catalogue = {
     { ...PAUSES, layers: {} },
   ],
   scene: [{ ...BACKGROUND, layers: BACKGROUND_DRAWINGS }, CLOCK, EXPORT],
-  added: { route: [], scene: [] },
+  added: { route: [], scene: [CAMERA] },
 };
 
 /** The first field, by its path, that no added feature may keep (FEAT-08.A3), at any depth: an id or a reference. */
