@@ -12,8 +12,9 @@
 // Restore and offers rebuild the project file from the two and read it back through Open, so recovery still holds only
 // what the schema names, and a picture that is missing or no longer matches its hash keeps the session, with words.
 import JSZip from 'jszip/dist/jszip.min.js';
+import { NO_ADDED, type Added } from '../../core/model/added';
 import { check } from '../../core/schema/check';
-import { FORMAT_VERSION, PROJECT_FILE, PROJECT_FILE_NAME, imageEntryName } from '../io/format';
+import { FORMAT_VERSION, PROJECT_FILE_NAME, imageEntryName, projectFileOf } from '../io/format';
 import type { Project } from '../io/format';
 import { admitImages, sizeOf } from '../io/images';
 import type { Admission, Decode } from '../io/images';
@@ -115,7 +116,10 @@ const admissionWords = (admitted: Admission): string | null =>
  * check, its size and Open's limits on its values. Only the pictures' compression is left out. Restore checks it all
  * again, through Open.
  */
-function projectJson(project: Project): { readonly ok: true; readonly json: Uint8Array } | { readonly ok: false; readonly message: string } {
+function projectJson(
+  project: Project,
+  known: Added,
+): { readonly ok: true; readonly json: Uint8Array } | { readonly ok: false; readonly message: string } {
   const file = {
     app: 'route-plotter',
     format: 'v4',
@@ -123,7 +127,7 @@ function projectJson(project: Project): { readonly ok: true; readonly json: Uint
     scene: project.scene,
     images: project.images.map(({ id, type }) => ({ id, type })),
   };
-  const checked = check(PROJECT_FILE, file);
+  const checked = check(projectFileOf(known), file);
   if (!checked.ok) return { ok: false, message: WORDS.savedInvalid(checked.problems) };
   const text = JSON.stringify(checked.value);
   const json = new TextEncoder().encode(text);
@@ -165,8 +169,16 @@ export interface Recovery {
   stop(): Promise<void>;
 }
 
+interface RecoveryParts {
+  readonly store: Store;
+  readonly locks: Locks;
+  readonly decode: Decode;
+  /** The added features the caller has (FEAT-08): a session holding any other is kept, never restored without it. */
+  readonly known?: Added;
+}
+
 /** Recovery over v4's database `store` and the browser's `locks`; `decode` decodes images as the page will. */
-export function createRecovery({ store, locks, decode }: { store: Store; locks: Locks; decode: Decode }): Recovery {
+export function createRecovery({ store, locks, decode, known = NO_ADDED }: RecoveryParts): Recovery {
   let own: { readonly id: string; readonly release: Release } | null = null;
 
   /**
@@ -256,7 +268,7 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
     if (record === null) return { ok: false, message: RECOVERY_WORDS.unreadable };
     const bytes = 'bytes' in record ? record.bytes : await rebuild(id, record.json, record.pictures);
     if (bytes === null) return { ok: false, message: RECOVERY_WORDS.picturesUnreadable };
-    const opened = await openProject(bytes, decode);
+    const opened = await openProject(bytes, decode, known);
     return opened.ok ? { ok: true, project: opened.project } : { ok: false, message: RECOVERY_WORDS.notRestorable(opened.refusal.message) };
   };
 
@@ -330,7 +342,7 @@ export function createRecovery({ store, locks, decode }: { store: Store; locks: 
       if (session === null) return { ok: false, message: RECOVERY_WORDS.noSession };
       // The write's own copy of the pictures, as Save takes one: the bytes hashed, checked and stored are one set.
       const images = project.images.map(({ id, type, bytes }) => ({ id, type, bytes: new Uint8Array(bytes) }));
-      const file = projectJson(project);
+      const file = projectJson(project, known);
       if (!file.ok) return file;
       const refused = admissionWords(await admitImages(images, headerOnly));
       if (refused !== null) return { ok: false, message: refused };

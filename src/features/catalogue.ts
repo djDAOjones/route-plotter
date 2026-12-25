@@ -118,3 +118,6 @@ export function declarationsOf(catalogue: Catalogue): Added {
   }
   return known;
 }
+
+/** What the app's own catalogue declares: the one object the editor and the exported page hand to every check. */
+export const DECLARED: Added = declarationsOf(CATALOGUE);

@@ -57,6 +57,7 @@ import { saveProject as ioSaveProject, type Saved } from '../../adapters/io/save
 import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
 import { WORDS as IO_WORDS, type Refusal } from '../../adapters/io/words';
+import type { Added } from '../../core/model/added';
 import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import type { Store } from '../store/store';
 
@@ -156,6 +157,8 @@ export interface SaverOptions {
   readonly withdraw?: Withdraw;
   /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
   readonly decode: Decode;
+  /** The added features the app has (FEAT-08), handed on to io; none when left out. */
+  readonly known?: Added;
   /** Hands a file to the person: the browser's download (download.ts); a test's recorder in Node. */
   readonly download: (bytes: Uint8Array, name: string) => void;
   /** The clock a file's name is read from. */
@@ -166,7 +169,7 @@ export interface SaverOptions {
    */
   readonly askPlace?: (name: string) => Promise<Place> | null;
   /** io's Save; handed in only by a test that stands in for it. */
-  readonly saveProject?: (project: Project, decode: Decode) => Promise<Saved>;
+  readonly saveProject?: (project: Project, decode: Decode, known?: Added) => Promise<Saved>;
 }
 
 const AT_REST: SaverState = Object.freeze({ saving: false, refusal: null });
@@ -178,7 +181,7 @@ const STOP = Symbol('a save stopped');
 
 /** The page's one saver (the claim's points 1 to 10). */
 export function createSaver(options: SaverOptions): Saver {
-  const { store, announce, withdraw, decode, download, now, askPlace, saveProject = ioSaveProject } = options;
+  const { store, announce, withdraw, decode, known, download, now, askPlace, saveProject = ioSaveProject } = options;
   const { tell, takeBack } = createTeller(announce, withdraw);
   let state = AT_REST;
   /** Whether a press was stopped since the save being made was last asked for (point 10). */
@@ -253,7 +256,7 @@ export function createSaver(options: SaverOptions): Saver {
       }
       let made: Saved;
       try {
-        made = await saveProject(project, decode);
+        made = await saveProject(project, decode, known);
       } catch {
         return refuse(unsafe(BROKE));
       }

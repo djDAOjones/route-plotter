@@ -61,6 +61,7 @@
 // so autosave's mark follows.
 import type { Project } from '../../adapters/io/format';
 import { IMAGE_LIMITS } from '../../adapters/io/limits';
+import { NO_ADDED, type Added } from '../../core/model/added';
 import { checkScene, type IdSource } from '../../core/model/scene';
 import { AT_START, FASTEST, SLOWEST, type Playback, type PlaybackHolder } from '../../player/transport/transport';
 import type { Command, Current, Refusal } from './command';
@@ -189,6 +190,8 @@ export interface StoreOptions {
   readonly stepped?: (step: Stepped) => void;
   /** CORE-20: the undo history's bound on pictures the project does not hold, `HISTORY_PICTURE_BYTES` or a test's. */
   readonly historyPictureBytes?: number;
+  /** The added features the editor has (FEAT-08): a project holding any other is refused, as at Open. None by default. */
+  readonly known?: Added;
 }
 
 interface Step {
@@ -276,17 +279,17 @@ function playbackOf(next: Playback): Playback | null {
 }
 
 /** The scene's problems, with the project's pictures in view as at Open (D297), or null when its declarations hold. */
-function problemsOf(project: Project): Refusal | null {
-  const verdict = checkScene(project.scene, project.images.map((image) => image.id));
+function problemsOf(project: Project, known: Added): Refusal | null {
+  const verdict = checkScene(project.scene, project.images.map((image) => image.id), known);
   return verdict.ok ? null : { why: 'invalid', problems: verdict.problems };
 }
 
 /** Throws a TypeError on a project that is not plain data (own.ts), a RangeError on one its declarations refuse. */
 export function createStore({
-  project, nextId, report = rethrowLater, stepped, historyPictureBytes = HISTORY_PICTURE_BYTES,
+  project, nextId, report = rethrowLater, stepped, historyPictureBytes = HISTORY_PICTURE_BYTES, known = NO_ADDED,
 }: StoreOptions): Store {
   const held = own(project);
-  const invalid = problemsOf(held);
+  const invalid = problemsOf(held, known);
   if (invalid !== null) throw new RangeError('The editor’s store was given a project its declarations refuse.');
 
   let current = currentOf(held, NOTHING_SELECTED);
@@ -356,10 +359,10 @@ export function createStore({
 
   /** Runs `command` on what is now and checks what it gives; changes `current` only when both hold. */
   function run(command: Command): Outcome {
-    const next = command.apply(current, Object.freeze({ nextId }));
+    const next = command.apply(current, Object.freeze({ nextId, known }));
     if ('why' in next) return refused(next);
     const project = own(next.project);
-    const invalidNext = problemsOf(project);
+    const invalidNext = problemsOf(project, known);
     if (invalidNext !== null) return refused(invalidNext);
     const selection = repairSelection(project, next.selection);
     const sameSelection = sameValue(selection, current.selection);
@@ -472,7 +475,7 @@ export function createStore({
     open: (next, as) => {
       const asChanged = as?.changed === true;
       const project = own(next);
-      const invalidNext = problemsOf(project);
+      const invalidNext = problemsOf(project, known);
       if (invalidNext !== null) return refused(invalidNext);
       opened = null;
       undoSteps = [];

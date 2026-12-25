@@ -6,6 +6,7 @@
 // was, so the project after a set of edits never depends on their order (DEF-10's lesson).
 import type { Project } from '../../adapters/io/format';
 import { writtenFile, type FileProblem } from '../../adapters/io/written';
+import { NO_ADDED, type Added } from '../../core/model/added';
 import type { EditRefusal } from '../../core/model/commands/graph';
 import type { OrderRefusal } from '../../core/model/commands/order';
 import type { Checked } from '../../core/schema/check';
@@ -34,6 +35,8 @@ export type Refusal =
 
 interface CommandContext {
   readonly nextId: IdSource;
+  /** The added features the store was given, for a command that checks a project itself; none when left out. */
+  readonly known?: Added;
 }
 
 export interface Command {
@@ -212,12 +215,13 @@ export function setStopPauses(routeId: string, pointIds: readonly string[], paus
  * CORE-20: the pictures a project keeps when a new background is chosen: all but the old background (the first), and
  * that one too while the scene still names it (a head's or a stop's own picture). Whether it is named is asked of the
  * scene's own declarations, `checkScene` without its id, so no list of the fields that name a picture is kept here
- * beside theirs. The chooser admits the new picture beside these (src/editor/shell/pictureLogic.ts): one rule for both.
+ * beside theirs; `known` declares the added features, without which a scene holding one would read as naming it. The
+ * chooser admits the new picture beside these (src/editor/shell/pictureLogic.ts): one rule for both.
  */
-export function picturesKept(project: Project): readonly Picture[] {
+export function picturesKept(project: Project, known: Added = NO_ADDED): readonly Picture[] {
   const [background, ...rest] = project.images;
   if (background === undefined) return rest;
-  const named = !checkScene(project.scene, rest.map((image) => image.id)).ok;
+  const named = !checkScene(project.scene, rest.map((image) => image.id), known).ok;
   return named ? project.images : rest;
 }
 
@@ -233,15 +237,15 @@ export function picturesKept(project: Project): readonly Picture[] {
 export function choosePicture(image: Omit<Picture, 'id'>): Command {
   return {
     label: 'Choose image',
-    apply: (current, { nextId }) => {
+    apply: (current, { nextId, known }) => {
       const { project } = current;
       const settings = project.scene.settings;
       const background = withKey(settings.background, 'showImage', true);
       const scene = { ...project.scene, settings: withKey(settings, 'background', background) };
       const chosen = { id: nextId(), type: image.type, bytes: image.bytes };
-      const next = { scene, images: [chosen, ...picturesKept(project)] };
+      const next = { scene, images: [chosen, ...picturesKept(project, known)] };
       // Codex round 1, finding 1: measured as Save measures it, its new id included, so a saveable project stays so.
-      const written = writtenFile(next);
+      const written = writtenFile(next, known);
       if (!written.ok) return { why: 'unsaveable', problem: written.problem };
       return { project: next, selection: current.selection };
     },

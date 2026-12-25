@@ -90,6 +90,7 @@ import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
 import { WORDS as IO_WORDS, type Problem, type Refusal } from '../../adapters/io/words';
+import type { Added } from '../../core/model/added';
 import type { Announce } from '../kit/announce';
 import type { Store } from '../store/store';
 import type { Transport } from '../../player/transport/transport';
@@ -174,8 +175,10 @@ export interface OpenerOptions {
   readonly player: Pick<Transport, 'seek' | 'length'>;
   /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
   readonly decode: Decode;
+  /** The added features the app has (FEAT-08), handed on to io; none when left out. */
+  readonly known?: Added;
   /** io's Open; handed in only by a test that stands in for it. */
-  readonly openProject?: (bytes: Uint8Array, decode: Decode) => Promise<Opened>;
+  readonly openProject?: (bytes: Uint8Array, decode: Decode, known?: Added) => Promise<Opened>;
   /** D276 (a): asked before a chosen project replaces a changed route; `true` replaces it (point 14). */
   readonly confirmReplace?: (fileName: string) => Promise<boolean>;
 }
@@ -216,7 +219,7 @@ function intoStore(store: Pick<Store, 'open'>, project: Project): Refusal | null
  * announces the outcome; it never rejects.
  */
 export function createOpener({
-  store, announce, player, decode, openProject = ioOpenProject, confirmReplace,
+  store, announce, player, decode, known, openProject = ioOpenProject, confirmReplace,
 }: OpenerOptions): Opener {
   let state = QUIET;
   /** How many opens have been asked for: an open may act only while it is the latest. */
@@ -241,7 +244,7 @@ export function createOpener({
 
   const unpack = async (bytes: Uint8Array): Promise<Opened> => {
     try {
-      return await openProject(bytes, decode);
+      return await openProject(bytes, decode, known);
     } catch {
       return { ok: false, refusal: { reason: 'unsafe', message: IO_WORDS.openedUnsafe('it is damaged: part of it could not be unpacked') } };
     }

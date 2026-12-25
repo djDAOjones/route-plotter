@@ -25,6 +25,7 @@ import { openDatabase } from '../../adapters/storage/indexeddb';
 import { createRecovery, type Recovery } from '../../adapters/storage/recovery';
 import type { Decode } from '../../adapters/io/images';
 import type { Project } from '../../adapters/io/format';
+import { DECLARED } from '../../features/catalogue';
 import type { Store } from '../store/store';
 
 /** How long after the last step the write is made, in milliseconds: long enough that a run of edits is one write. */
@@ -208,5 +209,5 @@ export function startAutosave<Handle>({ store, recovery, id, now, timer, delay =
 /** This tab's recovery in the browser: v4's own database, the browser's locks, images decoded as the page decodes them. */
 export async function browserRecovery(decode: Decode): Promise<Recovery> {
   const store = await openDatabase(indexedDB);
-  return createRecovery({ store, locks: navigator.locks, decode });
+  return createRecovery({ store, locks: navigator.locks, decode, known: DECLARED });
 }

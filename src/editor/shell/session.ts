@@ -49,6 +49,7 @@
 // - CORE-20: the picture chooser (pictureLogic.ts), made once from the session's store and the browser's decoder:
 //   Choose image, in the Background section, draws from it. The step it makes is said by `stepped`, as every step is.
 import { newScene } from '../../core/model/scene';
+import { DECLARED } from '../../features/catalogue';
 import { createTransport, type FrameSource } from '../../player/transport/transport';
 import { stepWords } from '../canvas/words';
 import { runExport } from '../export/exportJob';
@@ -136,6 +137,7 @@ function make(): PageSession {
   const store = createStore({
     project: { scene: newScene(nextId), images: [] },
     nextId,
+    known: DECLARED,
     stepped: (step) => {
       const words = stepWords(step);
       if (words !== null) announce(words);
@@ -163,9 +165,11 @@ function make(): PageSession {
   });
   const length = createLengthReader({ store, length: () => player.length(), frames });
   const question = createReplaceAsker();
-  const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, confirmReplace: question.ask }), question });
-  const saver = createSaver({ store, announce, withdraw, decode, download, askPlace, now: () => new Date() });
-  const picture = createPictureChooser({ store, decode });
+  const opener = Object.freeze({ ...createOpener({ store, announce, player, decode, known: DECLARED, confirmReplace: question.ask }), question });
+  const saver = createSaver({
+    store, announce, withdraw, decode, known: DECLARED, download, askPlace, now: () => new Date(),
+  });
+  const picture = createPictureChooser({ store, decode, known: DECLARED });
   const timeline = createTimeline({ store, transport, length, opened: () => opener.opened() + pageOffer.restored() });
   const pictures = createPictures({ store, load: loadPicture, report: (error) => { reportError(error); } });
   const drawer = createDrawer({

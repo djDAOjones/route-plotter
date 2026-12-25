@@ -37,6 +37,7 @@ import type { Project } from '../../adapters/io/format';
 import { admitImages, typeOf, type Admission, type Decode } from '../../adapters/io/images';
 import { IMAGE_LIMITS } from '../../adapters/io/limits';
 import { WORDS as IO_WORDS, type Problem } from '../../adapters/io/words';
+import type { Added } from '../../core/model/added';
 import { choosePicture, picturesKept, type Refusal } from '../store/command';
 import type { Store } from '../store/store';
 
@@ -91,6 +92,8 @@ interface PictureChooserOptions {
   readonly store: Pick<Store, 'getState' | 'dispatch' | 'heed'>;
   /** The page's decoder: the browser's (`createImageBitmap`); a test's own in Node. */
   readonly decode: Decode;
+  /** The added features the store was given (FEAT-08), so that both keep the same pictures. */
+  readonly known?: Added;
 }
 
 const QUIET: ChooserState = Object.freeze({ choosing: false, refusal: null, name: null });
@@ -123,7 +126,7 @@ const samePictures = (a: Project['images'], b: Project['images']): boolean =>
   a.length === b.length && a.every((image, index) => image === b[index]);
 
 /** Choose image's rule over the store: a picture file admitted by io's gate becomes the background; never rejects. */
-export function createPictureChooser({ store, decode }: PictureChooserOptions): PictureChooser {
+export function createPictureChooser({ store, decode, known }: PictureChooserOptions): PictureChooser {
   let state = QUIET;
   /** How many choices have been asked for, and Opens heard: a choice may act only while it is the latest. */
   let asked = 0;
@@ -188,12 +191,12 @@ export function createPictureChooser({ store, decode }: PictureChooserOptions): 
     if (bytes.byteLength > IMAGE_LIMITS.bytes) return refuse(mine, name, tooLarge);
     const type = typeOf(bytes);
     if (type === null) return refuse(mine, name, IO_WORDS.chosenNotAnImage);
-    let kept = picturesKept(store.getState().project);
+    let kept = picturesKept(store.getState().project, known);
     for (;;) {
       const admitted = await admit({ type, bytes }, kept);
       if (mine !== asked) return SUPERSEDED;
       if (!admitted.ok) return refuse(mine, name, refusalWords(admitted));
-      const now = picturesKept(store.getState().project);
+      const now = picturesKept(store.getState().project, known);
       if (samePictures(now, kept)) break;
       kept = now;
     }

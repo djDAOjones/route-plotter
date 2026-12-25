@@ -2,7 +2,7 @@ import JSZip from 'jszip/dist/jszip.min.js';
 import { describe, expect, it } from 'vitest';
 import { newScene } from '../../core/model/scene';
 import type { Scene } from '../../core/model/scene';
-import { decodeHeader } from '../io/fixtures';
+import { KNOWN, decodeHeader, sceneHolding } from '../io/fixtures';
 import { saveProject } from '../io/save';
 import { openDatabase } from './indexeddb';
 import type { Store } from './indexeddb';
@@ -157,6 +157,24 @@ describe('recovery', () => {
     const restored = await tab().restore('version 1');
     if (!restored.ok) throw new Error(restored.message);
     expect(restored.project).toEqual({ scene, images: [] });
+  });
+
+  it('keeps a session holding an added feature, and restores it whole only where the feature is known (FEAT-08)', async () => {
+    const { store, locks, tab } = await browser();
+    const knowing = () => createRecovery({ store, locks, decode: decodeHeader, known: KNOWN });
+    const project = { scene: sceneHolding(), images: [] };
+    expect((await tab().start('plain')).ok).toBe(true);
+    const writer = knowing();
+    await writer.start('fans');
+    expect((await writer.write(project, 5)).ok).toBe(true);
+    await writer.stop();
+    const refused = await tab().restore('fans');
+    if (refused.ok) throw new Error('restored without its features');
+    expect(refused.message).toContain('camera');
+    expect(await knowing().restore('fans')).toEqual({ ok: true, project });
+    const unaware = tab();
+    await unaware.start('other');
+    expect((await unaware.write(project, 6)).ok).toBe(false);
   });
 
   it('keeps and offers a record that cannot be read at all, never deleting it', async () => {

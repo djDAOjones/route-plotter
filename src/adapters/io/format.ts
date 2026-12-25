@@ -23,9 +23,11 @@ export const PROJECT_FILE_NAME = 'project.json';
  * The save format's version, which Save writes: a file of an earlier one opens as this one, a newer one is refused
  * whole (CORE-21; PLAN-7 and D82 as amended). 2 from CORE-13 (D292), whose stages add the line's, the head's, the
  * markers' and the labels' looks; raised once for the item. 3 from CORE-08 stage 4, which adds the
- * export's Text labels.
+ * export's Text labels. 4 from FEAT-08 stage 2, which lets a file hold added features' settings
+ * (`features`, by feature id): raised once for all of Phase 8, so a feature that lands later raises nothing, and a
+ * preview without it refuses its files by its id.
  */
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 /** The image types a project may hold (v3/src/models/ImageAsset.js:5–12, ALLOWED_MIME_TYPES). */
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
