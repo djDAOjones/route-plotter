@@ -25,6 +25,50 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-06 — Stage 2's module: zoom at stops, at v3's pace
+**Decision:** A stop of the followed route may set a zoom, reached gradually
+over the leg or quickly at its start, as in v3; v3's limit of a doubling each
+half second stays, but is worked out from the route in scene time, because v3
+kept it by the last frame, so one instant had many zooms (DEF-07).
+**Rationale:** Built in `src/features/camera/model/zoom.ts` on the contract's
+`pointSettings` and `followed(ref).point`; no other item's file is touched. A
+zoom goes from leaving one stop to arriving at the next, along the main head's
+own path, so at a fork it heads for that head's next stop (DEF-05, v3's pin at
+`v3/tests/cameraDomain.test.js:361` inverted). A bend is passed over, as v3's
+regression at `v3/tests/units.test.js:432` asks, and keeps its zoom in case it
+is made a stop again. Gradual and Quick stay apart (`:461`).
+
+The limit is a closed form for each move, the camera setting out from wherever
+the move before had got it. It is held against the chase played in steps of a
+20th of a millisecond on seven ways, and in a trial not kept against 400 made-up
+ones: at most 0.0004 of a doubling apart, about two of the trial's own steps.
+
+`lateZooms` names each stop whose zoom is not reached on arriving and how late
+it is, for stage 3 to say on screen (DEF-69). v3's check compared the leg with
+the pace alone, so it passed a gradual leg its limiter had slowed; a test holds
+one. The scene waits for a late last zoom, as it does for the view to settle.
+
+Planted faults: seventeen; sixteen failed a test, and the seventeenth, a bend
+that still asks for its zoom, has a test now. In a scratch copy on FEAT-08's
+composer draft (e36cea6), not committed: a scene with zooms opens, 64 times is
+refused, no frame lost the lead or gave a report, and 10,000 stops, each with a
+zoom, draw in about 7 ms a frame in Node after the first. Not run: the gate, a
+browser, Codex; no scene is recorded, which waits for the composer.
+
+Neither of these was put to the owner, who was asleep; each is what the port
+notes recommended.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2; app opinion (no React in the model).
+**Assumption:** FEAT-06.A7 — a zoom too big for its leg keeps v3's pace and runs
+on past the stop, to be said on screen — undo: in `zoom.ts`, give the zoom asked
+for with no pace, and drop the criterion that an unreachable zoom is said.
+**Assumption:** FEAT-06.A8 — a last leg back to 1 time zooms out on the way, as
+any other leg, where v3 held the old zoom until the lead arrived — undo: hold
+the zoom through such a leg in `zoomPlan`, and let the scene last longer.
+**Supersedes:** none
+**Deferred:** FEAT-06
+
 ## 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews A1 to A4
 **Decision:** The camera smooths its view less where it would otherwise lose the
 lead, and gains a "Camera movement" setting that shows the whole picture and

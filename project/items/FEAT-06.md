@@ -41,10 +41,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: finish stage 1 once FEAT-08's composer is in: its line in
-`src/features/catalogue.ts` and its recorded scenes in one commit, then the
-close. The editor's catalogue line is stage 3's. The module is built and its
-review mended (the decisions, 2026-12-25).
+Next step: finish stages 1 and 2 once FEAT-08's composer is in: the camera's
+line in `src/features/catalogue.ts` and its recorded scenes in one commit, then
+the close. The editor's catalogue line is stage 3's. Both stages' modules are
+built, and stage 1's review is mended (the decisions, 2026-12-25).
 
 Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
 
@@ -69,3 +69,7 @@ Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the 
   that no frame is queued waits for the composer). To come: DEF-05's camera
   half, in stage 2 (the main head is followed; zooms at stops are not built),
   DEF-69 in stages 2 and 3, DEF-19 and DEF-68 in stage 3.
+- 2026-12-25 — After stage 2's module. Passed in its own tests: DEF-05's camera
+  half. Half done: DEF-69 (`lateZooms` names the stops; stage 3 says so on
+  screen). Its scenes to record: gradual mid leg and in a pause; quick inside
+  its half second; a corner; a fork; the end.

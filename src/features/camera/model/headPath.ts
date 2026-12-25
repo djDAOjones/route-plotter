@@ -12,9 +12,11 @@ interface Leg {
   readonly arriveMs: number;
   readonly samples: readonly ImagePoint[];
   readonly to: ImagePoint;
+  readonly toId: string;
 }
 
 export interface HeadPath {
+  readonly startId: string;
   readonly start: ImagePoint;
   /** The lines it moves along, in order; none where the route has nowhere to go. */
   readonly legs: readonly Leg[];
@@ -29,32 +31,38 @@ const kept = keeper<HeadPath | null>();
  */
 export function headPath(timeline: Timeline): HeadPath | null {
   return kept(timeline, [], () => {
-    const start = timeline.start === null ? undefined : timeline.places.get(timeline.start);
-    if (start === undefined) return null;
+    const startId = timeline.start;
+    const start = startId === null ? undefined : timeline.places.get(startId);
+    if (startId === null || start === undefined) return null;
     const legs: Leg[] = [];
-    let at = timeline.start;
+    let at = startId;
     for (const { lineId, from, to, departMs, arriveMs } of timeline.lines) {
       const samples = timeline.shapes.get(lineId)?.samples;
       const place = timeline.places.get(to);
       if (from !== at || samples === undefined || place === undefined) break;
-      legs.push({ departMs, arriveMs, samples, to: place });
+      legs.push({ departMs, arriveMs, samples, to: place, toId: to });
       at = to;
     }
-    return { start, legs };
+    return { startId, start, legs };
   });
 }
 
-/** Where the main head is at a moment, as `leadAt` has it: at rest between its lines, and at the start for no number. */
-export function placeOn({ start, legs }: HeadPath, timeMs: number): ImagePoint {
-  // The last line it has entered, by halving: no line departs before the one it follows.
-  let entered = 0;
-  let after = legs.length;
-  while (entered < after) {
-    const middle = (entered + after) >> 1;
-    if (item(legs, middle).departMs < timeMs) entered = middle + 1;
+/** The last of a list in time order to have begun before a moment, found by halving; null before the first has. */
+export function lastBegun<T>(list: readonly T[], timeMs: number, beginsAt: (each: T) => number): T | null {
+  let begun = 0;
+  let after = list.length;
+  while (begun < after) {
+    const middle = (begun + after) >> 1;
+    if (beginsAt(item(list, middle)) < timeMs) begun = middle + 1;
     else after = middle;
   }
-  if (entered === 0) return start;
-  const { departMs, arriveMs, samples, to } = item(legs, entered - 1);
+  return begun === 0 ? null : item(list, begun - 1);
+}
+
+/** Where the main head is at a moment, as `leadAt` has it: at rest between its lines, at the start for no number. */
+export function placeOn({ start, legs }: HeadPath, timeMs: number): ImagePoint {
+  const leg = lastBegun(legs, timeMs, ({ departMs }) => departMs);
+  if (leg === null) return start;
+  const { departMs, arriveMs, samples, to } = leg;
   return timeMs >= arriveMs ? to : (pointAt(samples, (timeMs - departMs) / (arriveMs - departMs)) ?? to);
 }
