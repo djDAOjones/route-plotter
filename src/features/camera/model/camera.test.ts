@@ -23,35 +23,46 @@ interface Stop {
   readonly pauseMs?: number;
 }
 
-/** A route through `stops`, each joined to the one before it, or to the one `from` names; 0.2 widths a second. */
-function routeOf(stops: readonly (Stop & { readonly from?: number })[], startsAtMs = 0): Route {
+/** Frozen through, as the editor's store holds a route, so what is kept of it is under test as well. */
+function frozen<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) Object.values(Object.freeze(value)).forEach(frozen);
+  return value;
+}
+
+/**
+ * A route through `stops`, each joined to the one before it, or to the one `from` names; 0.2 widths a second unless
+ * `timed` says otherwise. `joins` adds lines after those, each from one stop to another, by their places in the list.
+ */
+function routeOf(
+  stops: readonly (Stop & { readonly from?: number })[],
+  timed: Partial<Route['settings']['lead']> = {},
+  joins: readonly (readonly [number, number])[] = [],
+): Route {
   let n = 0;
   const id = () => `id${++n}`;
   const points = stops.map(({ at, pauseMs = 0 }) => ({ ...newPoint(id, { ...at, kind: 'stop' }), pauseMs }));
-  const lines = points.slice(1).map((point, i) => newLine(id, points[stops[i + 1]?.from ?? i]?.id ?? '', point.id));
+  const idOf = (index: number) => points[index]?.id ?? '';
+  const lines = [
+    ...points.slice(1).map((point, i) => newLine(id, idOf(stops[i + 1]?.from ?? i), point.id)),
+    ...joins.map(([from, to]) => newLine(id, idOf(from), idOf(to))),
+  ];
   const plain = newRoute(id);
-  const lead = { ...plain.settings.lead, timing: 'speed' as const, speed: 0.2, startsAtMs };
-  return { ...plain, points, lines, leadStart: points[0]?.id ?? null, settings: { ...plain.settings, lead } };
+  const lead = { ...plain.settings.lead, timing: 'speed' as const, speed: 0.2, ...timed };
+  return frozen({ ...plain, points, lines, leadStart: points[0]?.id ?? null, settings: { ...plain.settings, lead } });
 }
 
-/** Each route's timeline, built once for the tests, as the composer builds it once a frame. */
-const timelines = new Map<Route, ReturnType<typeof routeTimeline>>();
-function timelineOf(route: Route) {
-  const timeline = timelines.get(route) ?? routeTimeline(route, 1);
-  timelines.set(route, timeline);
-  return timeline;
-}
+const timelineOf = (route: Route, aspect = 1) => routeTimeline(route, aspect);
 
 /** What the composer hands the camera: the lead's place at any time, for a traveller the camera names and no other. */
-function inputOf(routes: readonly Route[], settings: Settings, timeMs = 0, lessMotion = false): Input {
+function inputOf(routes: readonly Route[], settings: Settings, timeMs = 0, lessMotion = false, aspect = 1): Input {
   const owner = (ref: TravellerRef) => {
     const named = CAMERA.refersTo(settings).some((r) => r.routeId === ref.routeId && r.featureId === ref.featureId);
     return ref.featureId === 'lead' && named ? routes.find((route) => route.id === ref.routeId) : undefined;
   };
-  const placeOf = (route: Route, ms: number) => leadAt(timelineOf(route), ms).main?.at ?? null;
+  const placeOf = (route: Route, ms: number) => leadAt(timelineOf(route, aspect), ms).main?.at ?? null;
   return {
     settings,
-    aspect: 1,
+    aspect,
     seed: 1,
     scale: 1,
     timeMs,
@@ -64,7 +75,7 @@ function inputOf(routes: readonly Route[], settings: Settings, timeMs = 0, lessM
     followed: (ref) => {
       const route = owner(ref);
       if (route === undefined || placeOf(route, 0) === null) return null;
-      const timeline = timelineOf(route);
+      const timeline = timelineOf(route, aspect);
       return { route: { shape: route, timeline }, point: () => ({}), endMs: timeline.endMs };
     },
   };
@@ -84,10 +95,22 @@ const TURNS = routeOf([
   { at: { x: 0.4, y: 0.2 }, pauseMs: 1500 },
   { at: { x: 0.8, y: 0.6 } },
 ]);
-const following = (route: Route, zoom = 4): Settings => ({ routeId: route.id, zoom });
+const following = (route: Route, zoom = 4): Settings => ({ routeId: route.id, zoom, movement: true });
 const viewAt = (route: Route, timeMs: number, zoom = 4) => viewOf(inputOf([route], following(route, zoom), timeMs));
-const placeAt = (route: Route, ms: number) => {
-  const place = leadAt(timelineOf(route), ms).main?.at;
+/** A fork whose first way is short and second long, meeting again at the stop third in the list, then going on. */
+const REJOINED = routeOf(
+  [
+    { at: { x: 0.2, y: 0.5 } },
+    { at: { x: 0.4, y: 0.5 } },
+    { at: { x: 0.5, y: 0.5 } },
+    { at: { x: 0.8, y: 0.5 } },
+    { at: { x: 0.4, y: 0.1 }, from: 1 },
+  ],
+  {},
+  [[4, 2]],
+);
+const placeAt = (route: Route, ms: number, aspect = 1) => {
+  const place = leadAt(timelineOf(route, aspect), ms).main?.at;
   if (place === undefined) throw new Error('a lead');
   return place;
 };
@@ -100,16 +123,16 @@ const apart = (a: ImagePoint, b: ImagePoint) => Math.hypot(a.x - b.x, a.y - b.y)
 
 describe('the settings', () => {
   test('a new camera follows nothing yet, and its zoom keeps v3’s range, 1 to 16 times', () => {
-    expect(defaultsOf(CAMERA.settings.of)).toEqual({ routeId: '', zoom: 2 });
-    const zoomed = (zoom: unknown) => check(CAMERA.settings, { routeId: 'r', zoom }, 'camera').ok;
+    expect(defaultsOf(CAMERA.settings.of)).toEqual({ routeId: '', zoom: 2, movement: true });
+    const zoomed = (zoom: unknown) => check(CAMERA.settings, { routeId: 'r', zoom, movement: true }, 'camera').ok;
     expect([1, 1.5, 16].map(zoomed)).toEqual([true, true, true]);
     // v3 loaded up to 64 (v3/tests/rangeConstants.test.js:843); v4 opens only what its control can show.
     expect([0.99, 16.01, 64, '2'].map(zoomed)).toEqual([false, false, false, false]);
   });
 
   test('it names the lead it follows, so a removal can name the camera first; with no route, nothing', () => {
-    expect(CAMERA.refersTo({ routeId: 'r1', zoom: 1 })).toEqual([{ routeId: 'r1', featureId: 'lead' }]);
-    expect(CAMERA.refersTo({ routeId: '', zoom: 4 })).toEqual([]);
+    expect(CAMERA.refersTo({ routeId: 'r1', zoom: 1, movement: false })).toEqual([{ routeId: 'r1', featureId: 'lead' }]);
+    expect(CAMERA.refersTo({ routeId: '', zoom: 4, movement: true })).toEqual([]);
   });
 });
 
@@ -127,7 +150,7 @@ describe('the view, following a lead', () => {
   });
 
   test('before the lead sets off, and once it has rested for the window, exactly on the lead', () => {
-    const late = routeOf([{ at: { x: 0.2, y: 0.3 } }, { at: { x: 0.8, y: 0.7 } }], 2000);
+    const late = routeOf([{ at: { x: 0.2, y: 0.3 } }, { at: { x: 0.8, y: 0.7 } }], { startsAtMs: 2000 });
     expect(viewAt(late, 0).centre).toEqual({ x: 0.2, y: 0.3 });
     expect(viewAt(late, 2000).centre).toEqual({ x: 0.2, y: 0.3 });
     const { arriveMs, departMs } = arrivalOf(TURNS, 1);
@@ -148,6 +171,46 @@ describe('the view, following a lead', () => {
     const camera = furthest((ms) => viewAt(TURNS, ms).centre);
     expect(camera).toBeGreaterThan(0);
     expect(camera).toBeLessThanOrEqual(lead + 1e-9);
+  });
+
+  // The review's blocker: the mean trails a steady lead by 300 ms of its travel, while half the view is only 0.5/zoom.
+  test('the lead stays in view, at the closest zoom and the fastest speed the settings allow, across and up', () => {
+    const wide = 0.5625;
+    for (const zoom of [1.01, 2, 5, 9, 16]) {
+      for (const speed of [0.001, 0.2, 0.9, 4]) {
+        for (const to of [{ x: 0.95, y: 0.05 }, { x: 0.05, y: 0.95 }, { x: 0.95, y: 0.95 }]) {
+          const route = routeOf([{ at: { x: 0.05, y: 0.05 } }, { at: to }], { speed });
+          const { endMs } = timelineOf(route, wide);
+          for (let step = 0; step <= 100; step += 1) {
+            const timeMs = ((endMs + 700) * step) / 100;
+            const { centre } = viewOf(inputOf([route], following(route, zoom), timeMs, false, wide));
+            const lead = placeAt(route, timeMs, wide);
+            const off = Math.max(Math.abs(centre.x - lead.x), Math.abs(centre.y - lead.y));
+            expect(off, `zoom ${zoom}, speed ${speed}, ${timeMs} ms`).toBeLessThan(0.5 / zoom);
+          }
+        }
+      }
+    }
+  });
+
+  test('a very fast leg is crossed smoothly, not in steps: 0.15 widths at speed 4', () => {
+    const fast = routeOf([{ at: { x: 0.4, y: 0.5 } }, { at: { x: 0.55, y: 0.5 } }], { speed: 4 });
+    const frame = 1000 / 60;
+    for (let ms = 0; ms < timelineOf(fast).endMs + WINDOW_MS; ms += 5) {
+      const moved = apart(viewAt(fast, ms, 1.5).centre, viewAt(fast, ms + frame, 1.5).centre);
+      expect(moved).toBeLessThan(0.005);
+    }
+  });
+
+  test('where ways rejoin, it stays with the main head: through its wait there, and on from it', () => {
+    const { arriveMs, departMs } = arrivalOf(REJOINED, 2);
+    const main = timelineOf(REJOINED).lines.find((line) => line.to === REJOINED.points[2]?.id);
+    // The main head is at the join long before the other way's, whose arrival is the point's.
+    expect(main?.arriveMs).toBeLessThan(arriveMs - 2 * WINDOW_MS);
+    expect(viewAt(REJOINED, (main?.arriveMs ?? 0) + WINDOW_MS + 1).centre).toEqual({ x: 0.5, y: 0.5 });
+    expect(viewAt(REJOINED, departMs).centre).toEqual({ x: 0.5, y: 0.5 });
+    expect(viewAt(REJOINED, departMs + WINDOW_MS).centre.x).toBeGreaterThan(0.5);
+    expect(viewAt(REJOINED, 60_000).centre).toEqual({ x: 0.8, y: 0.5 });
   });
 
   test('where the lead forks, it follows the main head, on the branch first in the lines’ order', () => {
@@ -172,6 +235,9 @@ describe('DEF-07, TST-09.1, UI-06.11, UI-06.13, inverted: one instant, one view'
       () => viewAt(TURNS, endMs),
       () => viewAt(TURNS, 900, 1),
       () => viewAt(LEVEL, 1200, 16),
+      // UI-06.11's canvas refit: the same moment drawn first at another size, then on another shape of picture.
+      () => viewOf({ ...inputOf([TURNS], following(TURNS), 700), scale: 0.25 }),
+      () => viewOf(inputOf([TURNS], following(TURNS), 700, false, 0.5625)),
     ];
     for (const prior of priors) {
       expect(instants.map((ms) => (prior(), viewAt(TURNS, ms)))).toEqual(alone);
@@ -197,9 +263,17 @@ describe('the whole picture', () => {
 
   test('with no route chosen, one no longer there, or one with no points: never a report', () => {
     const empty = newRoute(() => 'empty');
-    expect(viewOf(inputOf([LEVEL], { routeId: '', zoom: 4 }, 1000))).toEqual(WHOLE);
-    expect(viewOf(inputOf([LEVEL], { routeId: 'gone', zoom: 4 }, 1000))).toEqual(WHOLE);
+    expect(viewOf(inputOf([LEVEL], { routeId: '', zoom: 4, movement: true }, 1000))).toEqual(WHOLE);
+    expect(viewOf(inputOf([LEVEL], { routeId: 'gone', zoom: 4, movement: true }, 1000))).toEqual(WHOLE);
     expect(viewOf(inputOf([empty], following(empty), 1000))).toEqual(WHOLE);
+  });
+
+  test('with camera movement off, v3’s flat video, its zoom kept: the owner’s R8', () => {
+    const off = { ...following(LEVEL), movement: false };
+    expect([0, 1000, 2000].map((ms) => viewOf(inputOf([LEVEL], off, ms)))).toEqual([WHOLE, WHOLE, WHOLE]);
+    expect(CAMERA.end(inputOf([LEVEL], off))).toBeNull();
+    // The route is named all the same, so a removal still asks.
+    expect(CAMERA.refersTo(off)).toEqual([{ routeId: LEVEL.id, featureId: 'lead' }]);
   });
 
   test('for a viewer who asked for less motion, at every moment', () => {
@@ -232,12 +306,28 @@ describe('when it has settled', () => {
     expect(endOf(forked)).toEqual({ endsAtMs: timelineOf(forked).endMs });
   });
 
+  test('where it ends at a join, the settling counts from the main head’s own arrival, not the last way’s in', () => {
+    const joined = routeOf(
+      [
+        { at: { x: 0.2, y: 0.5 } },
+        { at: { x: 0.5, y: 0.5 }, pauseMs: 300 },
+        { at: { x: 0.4, y: 0.1 }, from: 0 },
+      ],
+      {},
+      [[2, 1]],
+    );
+    const { endMs } = timelineOf(joined);
+    expect(arrivalOf(joined, 1).arriveMs).toBeGreaterThan((timelineOf(joined).lines[0]?.arriveMs ?? 0) + WINDOW_MS);
+    expect(endOf(joined)).toEqual({ endsAtMs: endMs });
+    expect(viewAt(joined, endMs).centre).toEqual({ x: 0.5, y: 0.5 });
+  });
+
   test('no time of its own when the view never moves: 1×, nothing to follow, or a lead with nowhere to go', () => {
     const still = routeOf([{ at: { x: 0.3, y: 0.3 } }]);
     expect(viewAt(still, 1000).centre).toEqual({ x: 0.3, y: 0.3 });
     expect(endOf(still)).toBeNull();
     expect(endOf(LEVEL, following(LEVEL, 1))).toBeNull();
-    expect(endOf(LEVEL, { routeId: '', zoom: 4 })).toBeNull();
-    expect(endOf(LEVEL, { routeId: 'gone', zoom: 4 })).toBeNull();
+    expect(endOf(LEVEL, { routeId: '', zoom: 4, movement: true })).toBeNull();
+    expect(endOf(LEVEL, { routeId: 'gone', zoom: 4, movement: true })).toBeNull();
   });
 });

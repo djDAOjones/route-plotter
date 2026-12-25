@@ -25,6 +25,72 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews A1 to A4
+**Decision:** The camera smooths its view less where it would otherwise lose the
+lead, and gains a "Camera movement" setting that shows the whole picture and
+keeps every zoom, because the owner chose both by card; FEAT-06.A1, A3 and A4
+stand, and A2 is for viewers of a shared page alone.
+**Rationale:** A read-only review found that the average trails a steady lead
+by 300 ms of its travel at every zoom, while half the view shrinks as 0.5/zoom.
+Measured on 25 Dec on a 16:9 picture: at 16 times and the usual speed the lead
+was 1.9 half-views away going across and 3.4 going up; at 2 times it was lost
+from about 0.9 widths a second across. No test asked that it stay in view; one
+does now, over zooms 1.01 to 16 and speeds 0.001 to 4, across, up and aslant.
+
+The owner's answers by card in the chat "Questions walkthrough" on 25 Dec 2026,
+by 01:47, word for word as that chat wrote them down. To R6, how to keep a fast
+lead in view: "Smooth the view less (Recommended)"; "Only when it would
+otherwise lose the lead. Cost: sharper camera movement when zoomed in close or
+moving fast." (not chosen: "Let the view run ahead"; "Limit the zoom by
+speed"). To R3 and A2, a viewer of a shared page who asks for less motion:
+"Whole picture, still (Recommended)". To R7, his own editor: "No, viewers only
+(Recommended)"; "Your preview always shows the camera, so it matches your
+video. Cost: strong movement in your preview even if your computer asks for
+less, and the plan must change, since it says the preview obeys." To R8,
+version 3's "Camera movement" switch: "Yes, bring it back (Recommended)"; "You
+can make a flat video without losing your zooms. Cost: one more setting." To
+R5, the paused preview: "Video's view, with help (Recommended)"; "Hidden parts
+show faintly, and a switch shows the whole picture so you can reach every stop."
+To A1, A3 and A4: "Accept all three (Recommended)". On the notes the tools do
+not count, "Accept all seven (Recommended)": one is that the view may start or
+stop a little sharply at the frame's edge, to be judged on screen.
+
+R7 changes nothing in the module, which goes by the wish it is handed; R5 and R7
+are in the editor's files (FEAT-06.4, FEAT-06.5).
+
+The rest of the review, mended with it. The main head is read from its own path
+(`model/headPath.ts`), set up once for a kept timeline: it is the walk's first
+unbroken run of lines, and tests hold it equal to `leadAt` every 10 ms over a
+pause, a bend, a fork, a rejoin, a loop and a line that takes no time. One
+evaluation in Node at 10,000 stops goes from 23 ms to 0.01, which let the window
+be sampled each 10 ms, not 50, so a very fast leg no longer jerks. Where the
+route ends at a join, settling counts from the main head's own arrival. An
+earlier draw at another size or shape changes nothing (UI-06.11).
+
+A camera just added shows the whole picture until it has a route (FEAT-06.2).
+
+Not held: a background zoom above about 167 per cent makes the view smaller than
+the module is told, so a fast lead can still leave it (FEAT-06.6).
+
+Tried in a scratch copy on FEAT-08's composer draft (e36cea6), not committed:
+the lead stayed between the middle and 0.6 of the way to the edge at 16 times
+and speed 4, with no reports. Planted faults: nine failed a test each; of three
+that did not, none could change an answer, and two showed guards not needed,
+now gone. Not run: the gate, a browser, Codex.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2; app opinion (no React in the model).
+**Assumption:** FEAT-06.A5 — on each axis the lead is kept within 0.6 of the way
+from the view's centre to its edge, which leaves room for its head; on a wide
+picture at the usual speed this is felt from about 5 times across and 3 up —
+undo: another share, `LEAD_WITHIN` in `src/features/camera/model/camera.ts`.
+**Assumption:** FEAT-06.A6 — "Camera movement" is kept with the camera and
+flattens the preview and the video alike, where v3 kept it with the export —
+undo: drop `movement` from the camera and give the export its own switch.
+**Supersedes:** none
+**Reviewed:** FEAT-06.A1, FEAT-06.A2, FEAT-06.A3, FEAT-06.A4
+**Deferred:** FEAT-06
+
 ## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead, by itself
 **Decision:** The camera is an added scene feature that keeps a route's id and
 one zoom, and its view is the lead's place averaged over the last 600 ms of

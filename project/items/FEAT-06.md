@@ -9,6 +9,8 @@ The owner said "crowd paths should be able to act as the camera" (2026-10-13). T
 - [ ] The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).
 - [ ] Its smoothing is the average of the target over a window of scene time, so play, scrub and export agree and a still view queues no frame (DEF-07, DEF-44.1, TST-09.1).
 - [ ] A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).
+- [ ] A lead it follows stays in view at every zoom and speed the settings allow (the owner, 2026-12-25).
+- [ ] A "Camera movement" setting gives a flat preview and video and keeps every zoom (the owner, 2026-12-25).
 - [ ] Removing what it follows names the camera first (`refersTo`).
 - [ ] One folder and one line in each catalogue (M1).
 - [ ] It changes only these paths: src/features/camera/** and one line each in
@@ -37,11 +39,12 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: finish stage 1 once FEAT-08's composer is in: its recorded
-scenes, the two catalogue lines, then the close. The
-module and its tests are built (the decisions, 2026-12-24).
+Next step: finish stage 1 once FEAT-08's composer is in: its line in
+`src/features/catalogue.ts` and its recorded scenes in one commit, then the
+close. The editor's catalogue line is stage 3's. The module is built and its
+review mended (the decisions, 2026-12-25).
 
 Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
 
@@ -60,8 +63,8 @@ Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the 
   (`src/features/lead/model/lead.ts`), so stages 1 to 3 stand without a crowd.
 - 2026-12-24 — The held lines after stage 1's module, for the pull request.
   Passed in its own tests: DEF-07, TST-09.1, UI-06.11 (one instant, one view,
-  whatever came before). Weighed: UI-06.13 (no wall clock is read, so no
-  fixture can be stuck on one) and DEF-44.2 (its tail test is not ported, as
+  whatever came before, at another size or shape included). Weighed: UI-06.13
+  (no wall clock is read, so no fixture can be stuck on one) and DEF-44.2 (its tail test is not ported, as
   there is no tail). Half done: DEF-44.1 (a view at rest is exactly one view;
   that no frame is queued waits for the composer). To come: DEF-05's camera
   half, in stage 2 (the main head is followed; zooms at stops are not built),
