@@ -216,3 +216,11 @@ when Tab or a shortcut reaches their own controls (criterion 2)?
   enters of a stop's open renames is now one rule, with all 128 combinations
   tested (CORE-07.A38's entry). Wish CORE-08.26 is paid off by this stage. The
   owner's word in force is still the one quoted above.
+- 2026-12-25 — Its round 4, on 389ce183: a label undone came back at the next
+  save. Mended in 35d54b69, with every short sequence of steps tested. Codex's
+  read of that commit found nothing to stop a landing; its one point to mend is
+  wish CORE-07.49. CORE-07.50 to .53 are the limits Codex named on PLAN-10's
+  landing, written here for it: PLAN-10.2 repeats part of REFRESH-517.3; lines
+  over 80 characters in its entries; its `Verify:` line's 13 warnings with no
+  links to follow-ups, and no effort given there for Claude. The owner's word in
+  force is still the one quoted above.

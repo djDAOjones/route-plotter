@@ -623,6 +623,15 @@ kept, and a value that refuses is settled after the others, which may leave it
 room, so one save does for both. Two stops whose ids join to the same words no
 longer share a field's key (`stopKey`). On the page the journey
 `save-with-typed-rename` ends with round 4's case, not seen red.
+Codex's focused read of 35d54b69 found nothing that would stop a landing and one
+thing to mend, left as wish CORE-07.49. One promise below does not yet hold:
+where the label mixes line endings and the later text nears the length limit, a
+save can enter and close the earlier text and only then refuse the later, since
+each is checked against the label as it was and the endings put back afterwards
+make the later one longer. Its example: the label `A\nB\r\nC`, `B\nC` typed in
+the outline, then `x\n` 35,000 times in the list. Nothing is lost: the save
+stops, one Undo brings the label back and the refused text stays in its field.
+The mend: check the whole order, endings put back, before entering any.
 The eleven questions for `holdRename`: (1) one concept, an open rename held for
 a save; (2) one reason to change, when a text is the person's own; (3) contract:
 a store and a rename's reader, changer, entry and field in, the call that lets
@@ -642,16 +651,16 @@ label, refused before or not, is left open and enters nothing. With both renames
 of one stop open and typed in, the list's and the outline's, each is entered, in
 the order last typed in, so the text typed last is the one saved and Undo brings
 the other back; while either is refused neither is entered, both stay open and
-focus goes to the refused one; one typed back, or whose text has at any time
-since come to be the label, by whatever way, counts as never typed in, then and
-at a later save, so a label undone stays undone; and a draft still open when the
-other is entered by Enter is entered over it by the next save, as Enter in it
-would. It supersedes one part of CORE-07.A16, that a rename is held only once
-refused; the rest of A16, which the owner reviewed, stands, and Open's chord
-still drops typed text, his "Drop it on open (Recommended)". The orchestrator
-took it on the owner's word of 25 Dec 2026, his review pending — undo:
-`renameDraft`, `listLogic.ts`, gives `typedAt` as 0 but for a rename once
-refused
+focus goes to the refused one (not yet so for mixed line endings at the length
+limit, CORE-07.49); one typed back, or whose text has at any time since come to
+be the label, by whatever way, counts as never typed in, then and at a later
+save, so a label undone stays undone; and a draft still open when the other is
+entered by Enter is entered over it by the next save, as Enter in it would. It
+supersedes one part of CORE-07.A16, that a rename is held only once refused; the
+rest of A16, which the owner reviewed, stands, and Open's chord still drops
+typed text, his "Drop it on open (Recommended)". The orchestrator took it on the
+owner's word of 25 Dec 2026, his review pending — undo: `renameDraft`,
+`listLogic.ts`, gives `typedAt` as 0 but for a rename once refused
 **Supersedes:** 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a
 person meets are mended, the rest named as wishes
 **Deferred:** CORE-07
