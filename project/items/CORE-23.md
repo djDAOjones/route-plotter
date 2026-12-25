@@ -47,13 +47,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: wait for the owner's word; then for CORE-22, CORE-08's stage 4 and
-CORE-07's stage 5, which edit the same files; then stage 1.
+Next step: stage 1, once CORE-22 has landed, which edits the same files.
 
-Open question: Owner: should this be in Phase 8? The session proposed it; v3
-had this choice and the plan of 2026-11-18 gave it no item.
+Open question: None.
 
 ## Context and sources
 
@@ -66,3 +64,6 @@ had this choice and the plan of 2026-11-18 gave it no item.
 - 2026-12-24 — The owner's instruction in force, word for word: "I open Phase
   8, features as modules, today." This item is the session's proposal
   (PLAN-10.A2), not his word.
+- 2026-12-25 — The open question, whether this belongs in Phase 8, is cleared:
+  the owner had answered by card on 24 Dec, "Yes, after CORE-22 (Recommended)".
+  His two answers on stage 1's plan are in the decisions, under this item's ID.
