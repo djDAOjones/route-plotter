@@ -49,7 +49,8 @@ export function OutlineEdit(props: OutlineEditProps) {
   const stop = useMemo(() => stopNow(project, selection), [project, selection]);
   const { route, points } = now;
   const [only] = points;
-  const join = useMemo(() => (route === null ? null : joinOf(route, points)), [route, points]);
+  const lines = useMemo(() => project.scene.routes.reduce((n, each) => n + each.lines.length, 0), [project]);
+  const join = useMemo(() => (route === null ? null : joinOf(route, points, lines)), [route, points, lines]);
   const routes = project.scene.routes.length;
   /** Runs `command`, then `then`; a refusal is said, `what` being what was asked for. */
   const run = (command: Command, what: string, then: () => void) => {

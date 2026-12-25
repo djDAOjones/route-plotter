@@ -1,6 +1,7 @@
 // CORE-07 stage 6: the lines of the chosen point, each named from it, and the join of two chosen points, on real
 // routes: a fork, a join, a two-way line, a bend, a point with no lines, a hidden line, and a line gone.
 import { describe, expect, it, vi } from 'vitest';
+import { LIMITS } from '../../core/config/limits';
 import { HIDDEN_LINE, newLine, newPoint, newRoute, type IdSource, type Route } from '../../core/model/scene';
 import { joinOf, linesOf } from './lineNow';
 
@@ -90,23 +91,30 @@ describe('a point with many lines', () => {
 
 describe('the join of two chosen points', () => {
   it('runs from the point chosen first to the second, and is named so', () => {
-    expect(joinOf(forked(), ['E', 'A'])).toEqual({ from: 'E', to: 'A', words: 'Join Stop 5 to Stop 1', reason: null });
-    expect(joinOf(forked(), ['B', 'D'])).toEqual({ from: 'B', to: 'D', words: 'Join Bend 2 to Stop 4', reason: null });
+    expect(joinOf(forked(), ['E', 'A'], 4)).toEqual({ from: 'E', to: 'A', words: 'Join Stop 5 to Stop 1', reason: null });
+    expect(joinOf(forked(), ['B', 'D'], 4)).toEqual({ from: 'B', to: 'D', words: 'Join Bend 2 to Stop 4', reason: null });
   });
 
   it('is off, with why, for two points joined already, either way round', () => {
     const reason = 'Stop 1 and Stop 4 are joined already.';
-    expect(joinOf(forked(), ['A', 'D'])).toEqual({ from: 'A', to: 'D', words: 'Join Stop 1 to Stop 4', reason });
-    expect(joinOf(forked(), ['D', 'A'])).toMatchObject({
+    expect(joinOf(forked(), ['A', 'D'], 4)).toEqual({ from: 'A', to: 'D', words: 'Join Stop 1 to Stop 4', reason });
+    expect(joinOf(forked(), ['D', 'A'], 4)).toMatchObject({
       words: 'Join Stop 4 to Stop 1',
       reason: 'Stop 4 and Stop 1 are joined already.',
     });
   });
 
+  it('is off, with why, once the project holds its most lines; two joined already say so first', () => {
+    const reason = 'A project holds at most 20,000 lines.';
+    expect(joinOf(forked(), ['E', 'A'], LIMITS.lines - 1)?.reason).toBeNull();
+    expect(joinOf(forked(), ['E', 'A'], LIMITS.lines)?.reason).toBe(reason);
+    expect(joinOf(forked(), ['A', 'D'], LIMITS.lines)?.reason).toBe('Stop 1 and Stop 4 are joined already.');
+  });
+
   it('is there only for exactly two points of the route', () => {
-    expect(joinOf(forked(), [])).toBeNull();
-    expect(joinOf(forked(), ['A'])).toBeNull();
-    expect(joinOf(forked(), ['A', 'B', 'C'])).toBeNull();
-    expect(joinOf(forked(), ['A', 'gone'])).toBeNull();
+    expect(joinOf(forked(), [], 4)).toBeNull();
+    expect(joinOf(forked(), ['A'], 4)).toBeNull();
+    expect(joinOf(forked(), ['A', 'B', 'C'], 4)).toBeNull();
+    expect(joinOf(forked(), ['A', 'gone'], 4)).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ import { createExporter, EXPORTER_WORDS } from '../export/exporterLogic';
 import { createNumberField } from '../kit/controls';
 import { enterDraft, holdRefused } from '../kit/draft';
 import { renameStop } from '../lists/commands';
-import { enterRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, renameHolds, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore } from '../store/store';
@@ -89,7 +89,7 @@ function leftRefused(options?: { canPlay?: boolean }) {
 function renameRefused() {
   const parts = page();
   const { store, route, point, hold } = parts;
-  let rename: OpenRename | null = { on: { opening: 0, route, point }, draft: 'Gate', problem: null, refused: false };
+  let rename: OpenRename | null = openRename({ opening: 0, route, point }, 'Gate');
   const type = (draft: string) => {
     if (rename !== null) rename = retypeRename(store.getState().project, rename, draft);
   };
@@ -143,6 +143,15 @@ describe('Export video beside a text the page refused (CORE-08.4)', () => {
     type('Market');
     press();
     expect(made).toEqual([{ width: 1920, label: 'Market' }]);
+  });
+
+  it('a rename typed and never entered: the video has the new label (CORE-07.A38)', () => {
+    const { made, said, store, route, point, hold, press } = page();
+    const rename = retypeRename(store.getState().project, openRename({ opening: 0, route, point }, 'Gate'), 'Market');
+    if (renameHolds(rename, 'Gate')) hold('rename', () => enterRename(store, rename).ok);
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Market' }]);
+    expect(said).toEqual([STARTED]);
   });
 
   it('two refused: focus goes to the first refused, or stays in the one that has it', () => {

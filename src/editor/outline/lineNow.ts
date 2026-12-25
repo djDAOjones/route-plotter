@@ -2,6 +2,7 @@
 // page, so it is proved in Node. A line cannot be chosen (D271), so the outline reaches one from a point at its end:
 // each line of the point is named from it, "To Stop 3" or "From Bend 1", its far end called as its row is.
 // OutlineLines.tsx draws them.
+import { LIMITS } from '../../core/config/limits';
 import { HIDDEN_LINE, type Route } from '../../core/model/scene';
 import { rowNameOf } from './editNow';
 
@@ -34,19 +35,21 @@ export interface Join {
 }
 
 /** The join of the points `chosen` of `route`, from the one chosen first to the second (CORE-07.A33); null unless
- *  exactly two of the route's points are chosen. Two joined already, either way round, cannot be joined again. */
-export function joinOf(route: Route, chosen: readonly string[]): Join | null {
+ *  exactly two of the route's points are chosen. Two joined already, either way round, cannot be joined again, and
+ *  none can once the project holds the most lines it may, `held` being how many its routes hold together. */
+export function joinOf(route: Route, chosen: readonly string[], held: number): Join | null {
   const [from, to] = chosen;
-  const held = (id: string) => route.points.some((each) => each.id === id);
-  if (chosen.length !== 2 || from === undefined || to === undefined || !held(from) || !held(to)) return null;
+  const has = (id: string) => route.points.some((each) => each.id === id);
+  if (chosen.length !== 2 || from === undefined || to === undefined || !has(from) || !has(to)) return null;
   const [first, second] = [rowNameOf(route, from), rowNameOf(route, to)];
   const joined = route.lines.some(
     (line) => (line.from === from && line.to === to) || (line.from === to && line.to === from),
   );
+  const full = held < LIMITS.lines ? null : `A project holds at most ${LIMITS.lines.toLocaleString('en-GB')} lines.`;
   return {
     from,
     to,
     words: `Join ${first} to ${second}`,
-    reason: joined ? `${first} and ${second} are joined already.` : null,
+    reason: joined ? `${first} and ${second} are joined already.` : full,
   };
 }

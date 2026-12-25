@@ -8457,6 +8457,54 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 6, Codex's round 1 on the landing: a label typed and never entered or refused is what the person
+      // sees, so a save enters it, as Enter would. In pen-drawn, Stop 1's rename opened by F2 in the outline, "Quay"
+      // typed and Cmd or Ctrl+S pressed in it: the file holds "Quay", "Stop renamed" then "Project saved" are said, the
+      // rename closes and focus is on the stop's row, as at Enter (2.4.3). Then "Pier" the same way in the points list,
+      // and "Mole" there by "Save project", focus kept on the button. Red with the rename held only once refused
+      // (`renameHolds`, listLogic.ts).
+      name: 'save-with-typed-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const heard = await hear(page);
+        const saves = async (label, field, row, act, at, where) => {
+          await row.focus();
+          await press('F2');
+          await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+          if (!(await focusOn(page, field))) wrong.push(`F2 did not open ${field} with focus in it`);
+          await page.locator(field).fill(label);
+          const before = (await heard()).length;
+          const { buffer } = await saveDownload(page, act);
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`))
+            wrong.push(`"${label}" typed in ${field}: the save ${json ? 'did not hold it' : 'made no file'}`);
+          await saysSaved(page);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVED]))
+            wrong.push(`the save of "${label}" said ${JSON.stringify(told)}`);
+          if (await page.locator(field).count()) wrong.push(`the save of "${label}" left ${field} open`);
+          if (!(await at())) wrong.push(`the save of "${label}" left focus off ${where}`);
+        };
+        const inOutline = page.locator(`${OUTLINE_ROW}[tabindex="0"]`), inList = page.locator(POINT_OPTION).first();
+        const onRow = (row) => () => row.evaluate((e) => e === document.activeElement);
+        const chord = () => press(SAVE_KEY);
+        await page.locator(SCENE_ROW).focus();
+        await press('ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown');
+        await saves('Quay', OUTLINE_RENAME, inOutline, chord, onRow(inOutline), "the stop's row in the outline");
+        await saves('Pier', RENAME, inList, chord, onRow(inList), "the stop's row in the points list");
+        await saves('Mole', RENAME, inList, () => page.locator(SAVE).click(), () => focusOn(page, SAVE), '"Save project"');
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'a label typed in a stop\'s rename and not entered, in the outline and in the points list: Cmd/Ctrl+S saved '
+          + 'it, closed the rename and left focus on the stop\'s row, and "Save project" kept focus on the button; each '
+          + 'said "Stop renamed" then "Project saved"');
+      },
+    },
+    {
       // CORE-07, the review of that: a rename corrected and entered by a save that then stops at another refused field
       // takes no focus from that field. In pen-drawn, Stop 1's rename refused and corrected each time: with "abc" left
       // refused in Pause before it, Cmd or Ctrl+S in the rename; with 9999999 left refused in Width after it, the chord

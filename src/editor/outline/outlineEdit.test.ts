@@ -5,6 +5,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { LIMITS } from '../../core/config/limits';
 import { newLine, newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { STOP_SETTINGS_ID } from '../panels/StopPanel';
 import type { Selection } from '../store/selection';
@@ -16,20 +17,37 @@ function counter(prefix: string): IdSource {
   return () => `${prefix}${String((n += 1))}`;
 }
 
-/** Route `R`: stop A to bend B to stop C, and stop D alone. */
-function storeOf(selection: Selection) {
+/** Route `R`: stop A to bend B to stop C, and stop D alone, every stop labelled `label`; `held` lines in the project in
+ *  all, those past the route's two on a second route. */
+function storeOf(selection: Selection, label: string, held: number) {
   const ids = counter('n');
-  const point = (id: string, kind: 'stop' | 'bend') => ({ ...newPoint(ids, { x: 0.5, y: 0.5, kind }), id });
+  const point = (id: string, kind: 'stop' | 'bend') => ({
+    ...newPoint(ids, { x: 0.5, y: 0.5, kind }),
+    id,
+    ...(kind === 'stop' ? { label } : {}),
+  });
   const points = [point('A', 'stop'), point('B', 'bend'), point('C', 'stop'), point('D', 'stop')];
   const lines = [{ ...newLine(ids, 'A', 'B'), id: 'ab' }, { ...newLine(ids, 'B', 'C'), id: 'bc' }];
   const route = { ...newRoute(ids), id: 'R', points, lines, leadStart: 'A' };
-  const store = createStore({ project: { scene: { ...newScene(ids), routes: [route] }, images: [] }, nextId: ids });
+  // A second route of points each joined to every one before it, until the project holds `held` lines.
+  const more = Array.from({ length: Math.ceil(Math.sqrt(2 * held)) + 1 }, (_, n) => point(`P${String(n)}`, 'stop'));
+  const pairs = more.flatMap((to, n) => more.slice(0, n).map((from) => [from.id, to.id] as const));
+  const joined = pairs.slice(0, held - 2).map(([from, to]) => newLine(ids, from, to));
+  const other = { ...newRoute(ids), points: more, lines: joined, leadStart: 'P0' };
+  const routes = held > 2 ? [route, other] : [route];
+  const store = createStore({ project: { scene: { ...newScene(ids), routes }, images: [] }, nextId: ids });
   store.select(selection);
   return store;
 }
 const nothing = () => undefined;
-function draw(selection: Selection, whole = true, renaming: ReturnType<typeof createElement> | null = null) {
-  const store = storeOf(selection);
+function draw(
+  selection: Selection,
+  whole = true,
+  renaming: ReturnType<typeof createElement> | null = null,
+  label = '',
+  held = 2,
+) {
+  const store = storeOf(selection, label, held);
   const { project } = store.getState();
   const props = { store, project, selection, announce: nothing, whole, added: nothing, gone: nothing, rename: nothing };
   return renderToStaticMarkup(createElement(OutlineEdit, { ...props, renaming }));
@@ -113,6 +131,24 @@ describe('the outline’s editing, as it draws', () => {
     expect(html).toContain(
       '<p id="outline-join-reason" class="rp-outline-help">Stop 1 and Bend 2 are joined already.</p>',
     );
+  });
+
+  // Codex's round 1 on the landing (3.1.2): a label is the author's words, in a language the page does not know, so
+  // nothing drawn here may hold one without marking it; each names a point by its row, less its label.
+  it('labels in French: the lines, the stops’ help and the join show none of their words', () => {
+    const label = 'Le marché ouvre à huit heures';
+    const chosen = [['A'], ['B'], ['C'], ['A', 'C'], ['A', 'B'], []];
+    for (const points of chosen) {
+      const html = draw({ route: 'R', points }, true, null, label);
+      expect(html, points.join()).not.toMatch(/marché|heures/);
+      expect(html, points.join()).toBe(draw({ route: 'R', points }));
+    }
+  });
+
+  it('a project at its most lines: the join is off and described by why', () => {
+    const html = draw({ route: 'R', points: ['D', 'A'] }, true, null, '', LIMITS.lines);
+    expect(buttons(html).at(-1)).toBe('outline-join*: Join Stop 4 to Stop 1');
+    expect(html).toContain('<p id="outline-join-reason" class="rp-outline-help">A project holds at most 20,000 lines.</p>');
   });
 
   it('no route chosen: the two stop buttons are off, and their line says what to choose', () => {

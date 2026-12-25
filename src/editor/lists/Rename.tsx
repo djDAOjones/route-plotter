@@ -14,7 +14,9 @@ import {
   enterRename,
   flatBreaks,
   inRename,
+  openRename,
   pointName,
+  renameHolds,
   renameKey,
   renameStands,
   retypeRename,
@@ -107,11 +109,12 @@ export function useRename(options: RenameOptions): Renaming {
     if (!entered.ok) setRename(entered.rename);
     return entered.ok;
   };
-  // CORE-07: a rename once refused is held (kit/draft.ts, point 4) until it is entered or closed, its text corrected or
-  // not, so Save's chord and button enter it first, or stop with focus back in it. A label typed and never refused is
-  // not held. Entered so, the field closes: focus in it, or on its buttons, goes to the stop's row, as at Enter, unless
-  // another field still refuses its text and takes it (point 5, so the move is given back, not made here); focus
-  // elsewhere ("Save project") stays. The ref keeps one hold for the whole refusal, always entering the latest text.
+  // CORE-07: a rename whose text is typed and not its stop's label, or once refused, corrected or not, is held
+  // (kit/draft.ts, point 4; `renameHolds`) until it is entered or closed, so Save's chord and button and the exports
+  // enter it first, or stop with focus back in it. Entered so, the field closes: focus in it, or on its buttons, goes to
+  // the stop's row, as at Enter, unless another field still refuses its text and takes it (point 5, so the move is given
+  // back, not made here); focus elsewhere ("Save project") stays. The ref lets one hold always enter the latest text; a
+  // first refusal takes the hold anew, so that a field refused before it still comes before it.
   const enterHeld = useRef<() => boolean | (() => void)>(() => true);
   useLayoutEffect(() => {
     enterHeld.current = () => {
@@ -124,10 +127,12 @@ export function useRename(options: RenameOptions): Renaming {
       };
     };
   });
-  const renameHeld = rename !== null && stands && rename.refused;
+  const refused = rename !== null && rename.refused;
+  const labelNow = route?.points.find((each) => each.id === rename?.on.point)?.label;
+  const renameHeld = rename !== null && stands && renameHolds(rename, labelNow);
   useLayoutEffect(
     () => (renameHeld ? holdRefused({ enter: () => enterHeld.current(), input: () => field.current }) : undefined),
-    [renameHeld],
+    [renameHeld, refused],
   );
   // The open rename's stop, by the row it stands on in its route's travel order, as the lists and the outline name it.
   const order = useMemo(() => (route === undefined || !stands ? [] : travelOrder(route)), [route, stands]);
@@ -153,14 +158,7 @@ export function useRename(options: RenameOptions): Renaming {
       renameSaid.unfinished(nameOf(rename.on.point));
       return;
     }
-    // Round 5 of the count begun again, finding 1: the draft holds LF endings only, as the text area does, so a caret's
-    // offsets are the draft's own; the label's own endings are put back on save (restoreBreaks).
-    setRename({
-      on: { opening, route: routeId, point: pointId },
-      draft: flatBreaks(point.label),
-      problem: null,
-      refused: false,
-    });
+    setRename(openRename({ opening, route: routeId, point: pointId }, point.label));
   };
   if (rename === null || !stands) return { start, view: null };
   const { on } = rename;
@@ -169,11 +167,13 @@ export function useRename(options: RenameOptions): Renaming {
       {/* 4.1.2: the rename field stands under the list or the tree, never inside it, so each holds its own rows only.
           Round 2 of the count begun again, finding 2: a text area, as a label may hold line breaks (the scene allows
           them, and a one-line field would drop them from a label opened with them); Enter saves, Shift+Enter starts a
-          line. */}
+          line. 3.1.2: the label is the author's words, in a language the page does not know, so the text area alone is
+          marked so (`lang=""`); its name, help and error are the page's English, and stay outside it. */}
       <TextArea
         key={`${String(on.opening)} ${on.route} ${on.point}`}
         ref={focusOnOpen}
         id={prefix}
+        lang=""
         labelText={`Rename ${nameOf(on.point)}${where?.(on.route) ?? ''}`}
         helperText="Enter saves the label; Shift+Enter or New line starts a new line; Escape leaves it as it was."
         rows={2}

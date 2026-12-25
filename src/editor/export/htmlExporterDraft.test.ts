@@ -11,7 +11,7 @@ import { addPoint } from '../canvas/commands';
 import { createNumberField } from '../kit/controls';
 import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
 import { renameStop } from '../lists/commands';
-import { enterRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore } from '../store/store';
@@ -115,7 +115,7 @@ describe('Export HTML beside a text the page refused', () => {
 
   it('a refused rename stops it; corrected and not entered, the page has the new label', () => {
     const { store, route, point, said, made, focused, press, hold } = page();
-    let rename: OpenRename | null = { on: { opening: 0, route, point }, draft: 'Gate', problem: null, refused: false };
+    let rename: OpenRename | null = openRename({ opening: 0, route, point }, 'Gate');
     const type = (draft: string) => {
       if (rename !== null) rename = retypeRename(store.getState().project, rename, draft);
     };

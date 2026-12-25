@@ -66,6 +66,14 @@ describe('the list’s rename and the outline’s, both open', () => {
     ]);
   });
 
+  it('each mark the label’s own text as of a language not known, and none of the English round it (3.1.2)', () => {
+    const marked = [...html.matchAll(/<(\w+)[^>]*\slang="([^"]*)"[^>]*>([^<]*)/g)].map(([, ...parts]) => parts);
+    expect(marked).toEqual([
+      ['textarea', '', 'Market'],
+      ['textarea', '', 'Market'],
+    ]);
+  });
+
   it('each know their own drawn controls, and none of the other’s', () => {
     const known = (prefix: string) => controls.filter(({ id }) => inRename(prefix, id)).map(({ id }) => id);
     expect(known('stop-rename')).toEqual(controls.slice(0, 3).map(({ id }) => id));

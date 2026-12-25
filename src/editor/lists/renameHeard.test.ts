@@ -24,7 +24,7 @@ import {
   everyOf, heardPage, judge, PAUSES, ROUTINE, sameThroughout, wrongLast, type Happened, type Other,
 } from '../shell/heardStandins';
 import { createStore, type Store } from '../store/store';
-import { enterRename, labelProblem, retypeRename, type OpenRename } from './listLogic';
+import { enterRename, labelProblem, openRename, retypeRename, type OpenRename } from './listLogic';
 import { createRenameTeller, RENAME_WORDS } from './renameSaid';
 
 type Step = 'renamed' | 'tooLong' | 'refused' | 'corrected' | 'unchanged' | 'escape' | 'otherStop' | 'bend' | 'save';
@@ -122,7 +122,7 @@ function page(saveSpeaks = true) {
     news(turn, label() === was ? null : RENAME_WORDS.renamed, 'over');
     return true;
   };
-  const start = () => (open ??= { on, draft: label(), problem: null, refused: false });
+  const start = () => (open ??= openRename(on, label()));
   const type = (draft: string) => { open = retypeRename(store.getState().project, start(), draft); };
   const other = () => (label() === 'A' ? 'B' : 'A');
   const take = async (step: Step) => {
@@ -364,8 +364,8 @@ describe('a stop’s rename, as it is heard (WCAG 4.1.3)', () => {
 describe('two renames open, one in the list and one in the outline (WCAG 4.1.3)', () => {
   const on = { opening: 0, route: ROUTE.id, point: STOP.id };
   const refused = (draft: string, problem: string | null) =>
-    ({ ok: false, rename: { on, draft, problem, refused: true } }) as const;
-  const before = (draft: string): OpenRename => ({ on, draft, problem: null, refused: false });
+    ({ ok: false, rename: { on, draft, problem, refused: true, typed: true } }) as const;
+  const before = (draft: string): OpenRename => openRename(on, draft);
   /** A page with a message showing, so what the two renames say waits behind it. */
   async function both() {
     const base = heardPage();
