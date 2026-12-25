@@ -568,7 +568,9 @@ function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated
       continue;
     }
     drawLayer(context, layer);
-    if (layer === 'background' && mask !== null) {
+    // The mask cuts the picture and its tint together: a part still hidden shows nothing at all, Darken and Lighten
+    // included (the owner's answer R9, 2026-12-25; FEAT-08).
+    if (layer === 'backgroundEffects' && mask !== null) {
       const { image } = mask;
       isolated(context, (guarded) => {
         guarded.resetTransform();
@@ -576,7 +578,7 @@ function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated
         guarded.drawImage(image, 0, 0, size.width, size.height);
       });
     }
-    if (layer === 'background' && behind !== undefined && masks) layBehind(behind, 'destination-over');
+    if (layer === 'backgroundEffects' && behind !== undefined && masks) layBehind(behind, 'destination-over');
   }
   context.restore();
 }
