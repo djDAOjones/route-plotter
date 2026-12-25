@@ -66,7 +66,7 @@ export function sizeChoices(held: SizeWord | undefined, picture: SizeWord | null
 }
 
 /** What `watched` reads now, drawn again as it changes. */
-function useWatched<T>(watched: { read(): T; subscribe(listener: () => void): () => void }): T {
+function useWatched<T>(watched: Watched<T>): T {
   const subscribe = useCallback((listener: () => void) => watched.subscribe(listener), [watched]);
   const read = useCallback(() => watched.read(), [watched]);
   return useSyncExternalStore(subscribe, read, read);
