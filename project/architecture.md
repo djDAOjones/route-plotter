@@ -1,6 +1,6 @@
 # Architecture — Route Plotter v4
 
-Updated: 2026-11-19
+Updated: 2026-12-24
 
 <!-- pm-next architecture record, specification 3.26 — keep this line -->
 
@@ -49,8 +49,8 @@ that `npm run test:architecture` shows failing on every v4 change.
 
 - `src/core`: the project model and its schema helper, geometry, the lead's timing and the clock. It reaches only
   itself.
-- `src/adapters`: the renderer's kit (`src/adapters/render`), the ZIP and asset boundary, storage, the video encoder
-  and the HTML export builder. They reach the core and each other.
+- `src/adapters`: the renderer's kit (`src/adapters/render`), the ZIP and asset boundary, storage, the video encoder,
+  the HTML export builder and the diagnostics report. They reach the core and each other.
 - `src/features/<id>/`: one folder per feature. Its `model/` is pure and reaches the core and itself; its `draw/`
   reaches the core, the renderer's kit and its own model; its `editor/` reaches the shared control kit
   (`src/editor/kit`), `src/ui`, its own model, React and Carbon React. No feature reaches another or a catalogue; outside a

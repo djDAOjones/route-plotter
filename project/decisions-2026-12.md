@@ -1408,6 +1408,27 @@ so question 8 does not arise.
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
+**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
+faults take four browser tests at once, the 60 s limit, no retry and every test
+as before, because a whole run there at four passed in 20 minutes against about
+70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
+trial again, land if clean (Recommended)".
+**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
+the check `panelSeen` looked at a section while it was still opening, and now
+waits for the page's finite animations. The second, with that mend, passed 454
+of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
+six, the Mac's, was not. The extended and sample runs keep one. This entry
+replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
+`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
+house conventions, 80 characters for Markdown and 120 for code.
+**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
+tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
+`AT_ONCE` in `tests/a11y/playwright.config.ts`.
+**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
+once on the Mac
+**Deferred:** none
+
 ## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
 **Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
 stops and bends, nothing on the page) is built now on a local branch and lands
@@ -1442,23 +1463,656 @@ shared and not copied.
 **Supersedes:** none
 **Deferred:** none
 
-## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
-**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
-faults take four browser tests at once, the 60 s limit, no retry and every test
-as before, because a whole run there at four passed in 20 minutes against about
-70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
-trial again, land if clean (Recommended)".
-**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
-the check `panelSeen` looked at a section while it was still opening, and now
-waits for the page's finite animations. The second, with that mend, passed 454
-of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
-six, the Mac's, was not. The extended and sample runs keep one. This entry
-replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
-`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
-house conventions, 80 characters for Markdown and 120 for code.
-**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
-tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
-`AT_ONCE` in `tests/a11y/playwright.config.ts`.
-**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
-once on the Mac
+## 2026-12-18 — CORE-08 — Stage 2, the export job: a frozen copy of the scene into video frames, nothing on the page
+**Decision:** `src/editor/export/exportJob.ts` reads the store's project once,
+rounds an odd side down to even and says so, measures the length by `contentEnd`
+and `playLength`, decodes the background picture before frame 0 inside a wait
+Cancel ends, composes each frame synchronously through `compose.ts` with no
+overlays, viewing, pixel ratio or images, and hands the frames to stage 1's
+`encodeVideo`, letting the picture and the canvas go at every ending; because
+the brief (lane `BRIEF-303-core-08-stage-2.md`) and the plan's stage 2 ask for
+exactly that, unmounted.
+**Rationale:** Plain `.ts` under `src/editor/export/`, as the plan found:
+adapters cannot reach the composer and no `.tsx` may draw. DEF-58: the project
+is immutable, so the one reference read at the start is the frozen copy; an
+edit, an Undo and an Open between frames change no recorded call. DEF-99.1: a
+selected stop draws what nothing selected draws. REL-725.2: frame 0 waits for
+the picture and two exports straight after an Open draw the same calls; v3 never
+found that fault's cause, so a picture not yet decoded is the lead's reading,
+not a proven cause. INTAKE.17: Show image off keeps the picture's size, so every
+place stays. Own pictures and the drone stay dots, as in the preview (wish
+CORE-13.4). Eleven tests, each red under its plant first (the lane's
+`PROBE-303/plants/`, outside the repository). With it, two mends from Codex's
+third review of stage 1 (#271): the comment on `Muxer.cancel` no longer claims
+nothing is written, as mediabunny finishes a buffer cancelled while finalizing
+and `encodeVideo` withholds it; and the muxer test checks the warning the last
+`cancel()` gives. knip met the job as it met stage 1: its test imports every
+export, `Rounding` included. Digest rules applied: house conventions (80
+characters for Markdown, 120 for code, single quotes) and JSDoc (a purpose
+comment on every export); Nielsen 9, a way out in the picture's failure words,
+waits for stage 3, which puts the words on the page. Assumptions, each undone
+by a later commit:
+CORE-08.A5, the job probes the encoder itself, as only it knows the rounded size
+— undo: take a ready `Probe` and refuse one of another size; CORE-08.A6, a
+module's reports go to a required `onReports` for each frame with any, and the
+export goes on — undo: collect them into the answer; CORE-08.A7, a picture whose
+header cannot be read is loaded and closed but the frame takes no image, as the
+preview does — undo: refuse in words; CORE-08.A8, only a length of 0 or less is
+refused as nothing to play, so an empty scene with Hold at end exports the
+background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
+export items) — undo: refuse a scene with no line, or leave it to stage 3's
+`hasSomethingToPlay`; CORE-08.A9, the composer's `catalogue` is an optional
+part, handed in only by the report test — undo: drop it for a real failing
+scene. The abstraction plan's §16.1, for the new abstractions: `runExport` is
+one concept, a frozen scene into one video; it changes for one reason, how a
+scene becomes frames; its contract is its header's claim; its one consumer is
+stage 3's panel. `ExportParts` and `ExportCanvas` have that one consumer and
+stand on side-effect isolation, the browser's canvas, decoder and encoder behind
+them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
+words to the caller. Each is tested, smaller than what it hides and named for
+what it does; none takes a flag, and none replaces a copy elsewhere.
+**Supersedes:** none
 **Deferred:** none
+
+## 2026-12-18 — CORE-19 — The misleading controls made true, every slider's number, and Hide line
+**Decision:** CORE-19 is built on its branch: Marker turns and Marker angle show
+only on a picture stop, at their real value, with no "As route" or Reset, and
+only once the preview draws that picture (until then a line says why); Trail
+length ends at 80% and Tint at 60% either way, a saved value past them lowered
+silently on opening; every setting slider shows its number; and one stretch of
+line may be hidden, v3's "None", from the line's menu or the stop panel; because
+the owner answered "Yes, start it next (Recommended)", "Add it to CORE-19
+(Recommended)" and "Yes, add it that way (Recommended)". This is D333.
+**Rationale:** The owner's answers by card on 17 Dec 2026: at 17:03 UTC "Yes,
+start it next (Recommended)" for the controls and "Add it to CORE-19
+(Recommended)" for v3's "None"; at 17:46 UTC "Yes, add it that way
+(Recommended)" for where it is offered, the card naming "Hide line" and "Show
+line" in a line's right-click menu, a matching switch in the stop panel, and the
+head gone along a hidden stretch, as in v3. The controls' card said: "Saved work
+with a value past the new limit is lowered on opening, or you're asked first if
+it's not small." Lowering is built; asking first is not (CORE-19.A5, wish
+CORE-19.1). Ten commits, each test seen red first (the lane's
+STATUS-302-core-19.md): `46667fc` and `d8d2e9f` (Marker turns and angle),
+`bcfdd94` (open lowers, `src/adapters/io/lower.ts`), `cd534ab` (Trail length),
+`e0186ba` (Tint), `9027f3d` (the sliders' number, UI-06 B-06), `552ab24`
+(Codex's three test points from #268: DEF-88's journey gives the second stop
+other values and failed on a planted fault), `a3ab76f`, `55cd770` and `df4488e`
+(the hidden line: saved, drawn, the menu, the switch). Head colour and Marker
+colour change nothing: they are true of what is drawn, as no caller hands
+pictures in (`src/player/compose.ts` :234 takes none as empty; the preview hands
+none, `src/editor/shell/previewLogic.ts` :34-35), so a drone or own-picture head
+draws as a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and
+a picture marker as a dot in Marker colour
+(`src/features/markers/draw/markers.ts` :53, :94-99). Wishes CORE-12.8,
+CORE-12.10, CORE-12.25, CORE-12.43, CORE-12.44 and CORE-13.8 — retired — paid by
+this item; CORE-12.26 and CORE-12.42 — retired — carried to wish CORE-13.4,
+which looks at both again when pictures are drawn. On a fresh build of
+`df4488e`, two at once, the two slowest browser tests ran 54.0 s (orientation:
+pen-drawn) and 54.5 s (journey: route-order-by-pointer) of their 60 s; GATE-08's
+branch, not yet on main, files their split as its wish GATE-08.1. The owner's
+word to archive came on 18 Dec (the entry above) and the log stands at 45 live
+entries on this branch: wish GATE-07.4 — retired — paid by this item. Digest
+rules applied (AGENTS.md rule 8): house
+conventions, a persisted value's save and reload round-trip test (the hidden
+line's `none`, `src/adapters/io/save.test.ts`), serialisation assumptions
+documented (`src/adapters/io/format.ts`'s header), every import at the top, and
+120 characters for code, 80 for Markdown.
+**Assumption:** CORE-19.A1 — two or more stops chosen whose markers differ show
+no Marker picture, Marker turns or Marker angle, Marker picture's own rule —
+undo: show them for a mix with "Mixed"
+**Assumption:** CORE-19.A2 — a stop made your own picture with no picture chosen
+yet still shows Marker turns — undo: show it only once a picture is chosen
+**Assumption:** CORE-19.A3 — when Marker angle or Marker turns goes from the
+panel with focus in it, focus goes to Marker turns, else to Marker (a new
+optional `orElse` on the hand-back) — undo: hand focus to More's button
+**Assumption:** CORE-19.A4 — Marker turns and Marker angle offer no "As route"
+or Reset in any state, a stop's own value and a mix among them, so an author can
+no longer empty these two fields — undo: give back Reset for a stop's own value
+**Assumption:** CORE-19.A5 — lowering at open is always silent: the card's
+branch "you're asked first if it's not small" is not built (wish CORE-19.1) —
+undo: ask before lowering past a margin the owner names
+**Assumption:** CORE-19.A6 — the lowering table lowers each field to its own
+limit, so a later narrowing of those two ranges lowers silently too — undo: list
+each narrowing's value in the table
+**Assumption:** CORE-19.A7 — FORMAT_VERSION stays 2: the two ranges are lowered
+on reading, so every file that opened before still opens, and `none` is a new
+value of a field files already hold, refused by an older preview's colour check
+(`src/adapters/io/format.ts`'s header) — undo: raise it to 3 with a migration
+**Assumption:** CORE-19.A8 — TST-03.1 now walks a trail of 0.8 and expects an 8
+s fade, and still checks through the model that 1 and 4 draw the same comet —
+undo: walk 4 again
+**Assumption:** CORE-19.A9 — the drawing's own cap on the tint's cover at 60%
+(`TINT_COVER_MAX`) is kept, as `sceneModules.test.ts` feeds it 80 and -100
+directly — undo: take the cap out with that test
+**Assumption:** CORE-19.A10 — a slider's number is the words of its
+`aria-valuetext` ("Mixed" for a mix, nothing when it holds no value) — undo:
+show the bare number
+**Assumption:** CORE-19.A11 — the timeline shows no number
+(`valueShown={false}`), as its two ends show both times — undo: show it there
+too
+**Assumption:** CORE-19.A12 — a slider's label and number share one line that
+wraps, in the end labels' type and `--cds-text-primary` — undo: a line of its
+own under the label
+**Assumption:** CORE-19.A13 — a screen reader hears a slider's value twice, as
+its value and in its description, the lead's choice — undo: leave the number out
+of `aria-describedby`
+**Assumption:** CORE-19.A14 — a hidden line holds `none` as its own colour
+(`HIDDEN_LINE`), and Show line empties its own colour, back to the route's, as
+v3 did; hovered, a hidden line shows in the guide's look — undo: keep the colour
+it held before
+**Assumption:** CORE-19.A15 — a stop's way out runs through its bends to the
+next stop and ends at a bend with two or more other ways out or none, named for
+that bend ("Line to Bend 6"); lines past a fork at a bend have no switch — undo:
+a switch for each line past a fork
+**Assumption:** CORE-19.A16 — the switches stand after Pause in the stop panel's
+first view, ids `stop-line-N`, their help "Off hides this stretch of line and
+the lead along it. The lead keeps its timing." — undo: move them into More
+**Assumption:** CORE-19.A17 — a press naming a line that is gone is refused
+whole, nothing hidden — undo: hide the lines still there
+Codex's round 1 on #275 (verdict revise; the lane's CODEX-CORE-19-round-1.md),
+mended by sub-chat 307: a "Line to …" switch named for a long stop pushed past a
+320 CSS px window (1.4.10), so the kit's switch (`switchLook.css`) now holds its
+cell at most the panel's width and wraps its label, the a11y state
+`stop-panel-line-long` proving it under each adaptation; and the preview, which
+hands in no pictures, draws a picture marker as a dot, so Fixed at 0° and With
+the route at 90° drew alike (`markersModule.test.ts`), and Marker turns and
+Marker angle now wait for wish CORE-13.4 (`stopSections.ts` `PICTURES_DRAWN`),
+which makes criterion 1 and wish CORE-12.43's retirement true. Its named limits:
+a way's switch read the route's lines once for each of its lines at every store
+notification (1.4 to 2.1 s at 5,000 points), now once for each route held;
+`LineWay` and `Watched` are declared once, in the kit's `controls.ts`; an Undo
+that takes a focused switch away hands focus to the first switch left, else
+Pause; the mixed-style test passes a real mix; and the changed lines keep to 120
+characters.
+The abstraction plan's §16.4 asks each new abstraction to answer its §16.1.
+`lowerPastLimits` (`src/adapters/io/lower.ts`) is one concept, a saved value
+brought inside a narrowed range; it changes for one reason, a range narrowed;
+its contract is its header's table; its one consumer is `judge()`, which files
+and sessions both reach. `lineShownSetting` is one concept, whether a way's
+lines show, as one switch; one reason, how a hidden line is held
+(`HIDDEN_LINE`); its contract is the kit's `Setting`; its one consumer is the
+stop panel's fitting. `waysFrom` with `linesOf` is the stop's ways out and their
+names, read live, for that same consumer. `HandsBack` (the kit) and `LineWay`
+and `Watched` (`controls.ts`) stand on reuse: each has two consumers, the Marker
+section and the line's, which may not reach each other (the boundaries' rule 4).
+Each is tested without the page, is smaller than what it hides, takes no flag
+and is named for what it does; none replaces a copy elsewhere but the two it
+joins.
+**Assumption:** CORE-19.A18 — while the preview draws a picture marker as a
+dot, Marker turns and Marker angle show on no stop, a picture stop's More
+showing the line "The preview shows your own picture as a dot for now, and a
+dot does not turn, so there is no turn to set yet." in their place; A2's case
+(your own picture, none chosen) is one of these — undo: show them, disabled,
+with those words
+**Assumption:** CORE-19.A19 — as an Undo takes a focused "Line to …" switch
+away, focus goes to the first switch left, else to Pause — undo: hand it to
+More stop settings
+**Assumption:** CORE-19.A20 — a switch's words "On" and "Off" stand at the
+foot of its cell, so a wrapped label carries them down with the track; Carbon's
+track row is laid as a block, not on a line of its label, so the track's foot is
+the cell's foot and the words stay on the track's line, 8 px from it, as before;
+the switch is 2 px shorter, the line's gap under the track gone — undo: place
+the words by the label's measured height
+**Supersedes:** none
+**Deferred:** CORE-19
+
+## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
+**Decision:** CORE-20 is built on its branch: "Choose image", first in the
+Background section, makes a PNG, JPEG or WebP the project's background as one
+undo step through io's one gate, turning Show image on with it, autosaved and
+recovered as any step; and the pictures only the undo history holds are bounded
+at 80 MB; because the owner answered "Yes, right after CORE-19 (Recommended)".
+**Rationale:** The owner's answer by card in "Questions walkthrough", 20:41 UTC
+on 17 Dec 2026, to a card that said "A small job adding a "Choose picture"
+control.", word for word: "Yes, right after CORE-19 (Recommended)". Everything
+past that is sub-chat 304's reading, built as assumptions. Six commits, each
+test seen red first (the lane's STATUS-304-core-20.md, plants in
+PROBE-304/plants/): `d530f46` the command `choosePicture` (command.test.ts, 5);
+`c5dd344` the history's bound (pictureHistory.test.ts, 3); `985fe30` the
+chooser, `src/editor/shell/pictureLogic.ts`, modelled on Open's
+(pictureLogic.test.ts, 12), and io's words `chosen…`; `ee2fcf3` the control
+(BackgroundSection.test.ts, 11); `0db9e7d` autosave and recovery with a chosen
+picture and Undo to none (pictureRecovery.test.ts, 3); `d39bb83` two states and
+six journeys, and the one-line mend the journeys found (the refusal's Close ring
+2.31:1 on the dark notice: frameLook.css now names `.open-notice`). Undo's
+cost: unbounded, 150 steps each holding a distinct 16 MB picture could keep
+2.4 GB in the tab; now at most 80 MB beyond the project's own 40 MB, the oldest
+steps dropped past it. No change to the saved format: the background stays the
+project's first picture (wish CORE-05.1). v3 set the export size to the
+picture's; v4's is a scene setting (D202), left alone (wish CORE-20.2, for
+CORE-08); dropping a picture on the canvas is wish CORE-20.1. The abstraction
+plan's §16.1: `createPictureChooser` is one concept, a file made the background
+once admitted; it changes for one reason, how a picture is taken; its contract
+is its header's claim; its consumers are the Background section and its tests.
+It stands on side-effect isolation (the decoder handed in, so Node tests every
+ending) and mirrors `createOpener`'s latest-ask-wins rather than sharing it, as
+the two settle different things (a project, a step). `PictureControl` is the
+section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
+store's bound, a policy of one place. Each is tested, smaller than what it
+hides, named for what it does; none takes a flag. Digest rules applied: house
+conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
+characters for code, 80 for Markdown. Written with it, the eight limits Codex
+gpt-6-astra named when it approved CORE-19 in round 2 (`ffc9255`; the lane's
+CODEX-CORE-19-round-2-limits.md) are wishes CORE-19.2 to CORE-19.9, one line
+each; CORE-20.1 and .2 shortened under 80 characters, as the seventh asks. Gate
+mend 308: the check's three red journeys (2.4.3, 3.3.1) counted Choose image's
+file input, the kit's FileButton's, which carries `hidden`; their selectors now
+skip `[hidden]`, and fixed-length-hand-over's known targets gain
+"background-choose-image" first, ten to eleven. This is no weakening: a `hidden`
+element is outside the layout, the tab order and the accessibility tree, so it
+is neither a target nor a field, and a known control that went hidden would
+still turn the whole-list comparison red. Choose image's two states now review
+4.1.2's states after Show image is turned off by a click.
+Codex round 1 (gpt-6-astra) sent it back with three blocking findings, each
+mended by sub-chat 310 with a test seen red first. (1) Choosing a picture could
+leave a project Save and autosave refuse: 128 pictures and one more, or
+project.json eight bytes under 15 MB. Save's measure of project.json is now one
+function, io's `writtenFile` (written.ts), which `saveProject` uses and
+`choosePicture` runs on the project it makes, its new id included; past it the
+store refuses the step, `unsaveable`, said in io's words (`chosenUnsaveable`).
+(2) The 80 MB bound held only at a commit: six 16 MB pictures chosen, then all
+undone, kept 96 MB for Redo. `withinPictures` now runs whenever steps move, a
+step kept, an Undo or a Redo, reading outward from the project held, one undo
+step and one redo step at each distance, dropping every step from the distance
+that passes the bound; the nearest either way is always kept. (3) A file name
+with no spaces overflowed Choose image's busy line and refusal title at 320 px:
+frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
+`file-notice`, beside `.frame__notice`; the state choose-image-refused takes a
+60-character name and a third state, choose-image-loading-long-name, holds the
+busy line. Of its named limits, an Open that ends a refusal while its Close held
+focus now leaves focus on the button (journey choose-image-close-returns-focus),
+and the long lines are wrapped; the baseline's pictures outside the bound and
+the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4. Check r3
+(mend 312): the busy line's spinner track, Carbon's #e0e0e0 at 1.3:1 on the
+panel, is not drawn (frameLook.css, `.file-notice .cds--loading__background`),
+as the offer's in CORE-09 stage 3, so the moving stroke alone meets 1.4.11.
+**Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
+still names it — undo: keep every old picture
+**Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
+project's total, 80 MB — undo: another bound, or none
+**Assumption:** CORE-20.A3 — the chooser is modelled on Open's: the latest ask
+wins and an opened project supersedes it — undo: queue choices
+**Assumption:** CORE-20.A4 — the control is a file button above Show image, its
+refusal an alert whose Close returns focus — undo: move or restyle it
+**Assumption:** CORE-20.A5 — an empty project shows one line of help under the
+button; the canvas is unchanged — undo: invite on the canvas too
+**Assumption:** CORE-20.A6 — the export size does not follow the picture —
+undo: wish CORE-20.2
+**Assumption:** CORE-20.A7 — the word is "Choose image", the owner's card said
+"Choose picture" — undo: "picture" throughout
+**Assumption:** CORE-20.A8 — whether the old background is named is asked of
+the scene's own check; a kept one goes second — undo: list reference fields
+**Assumption:** CORE-20.A9 — "Image chosen" is the step's own words, said once
+by the session; Undo says "Undo" — undo: the chooser says its own
+**Assumption:** CORE-20.A10 — refusals are io's `chosen…` words, each ending
+"Choose … Nothing was changed." — undo: other words
+**Assumption:** CORE-20.A11 — an Open or a restore puts the chooser at rest at
+once, a held refusal cleared — undo: keep the refusal shown
+**Assumption:** CORE-20.A12 — if what the project keeps changes while the gate
+works, the pictures are admitted again — undo: refuse the choice
+**Assumption:** CORE-20.A13 — a step the store refuses (a gesture under way) is
+said in the chooser's own words — undo: wait for the gesture
+**Assumption:** CORE-20.A14 — the bound counts a picture by its bytes' identity,
+only those the project does not hold — undo: count every step's
+**Assumption:** CORE-20.A15 — the refusal carries Open's notice class, so the
+forced-colours and focus rules draw it — undo: its own class
+**Assumption:** CORE-20.A16 — the section is handed the chooser as a second
+argument to `draw`, every scene panel given one — undo: put it in `Fitted`
+**Assumption:** CORE-20.A17 — `FileButton` takes an optional `describedBy` —
+undo: wrap it instead
+**Assumption:** CORE-20.A18 — the button is Carbon's primary kind, as Open's;
+its look in the panel unseen by the owner — undo: a quieter kind
+**Assumption:** CORE-20.A19 — each choice decodes the kept pictures again beside
+the new one — undo: remember sizes admitted
+**Assumption:** CORE-20.A20 — the control at rest is proved by the shell's
+state and one journey, not a state of its own — undo: add a state
+**Assumption:** CORE-20.A21 — only the not-an-image refusal runs on the page;
+size and damage refusals stay in Node — undo: a journey each
+**Assumption:** CORE-20.A22 — Undo to none is claimed under 3.3.6 and Show
+image turned on under 3.2.2 — undo: other rows
+**Assumption:** CORE-20.A23 — the busy line is checked by its words; Carbon's
+spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
+**Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
+its words still say nine — undo: reword it
+**Assumption:** CORE-20.A25 — a picture that would make the project unsaveable
+is refused with "Choose an image once the project holds fewer images or routes."
+— undo: reword `chosenUnsaveable`
+**Assumption:** CORE-20.A26 — through Undo and Redo the bound drops the steps
+farthest from the project held, one undo and one redo step at each distance —
+undo: favour one side in `withinPictures`
+**Assumption:** CORE-20.A27 — an Open ending a refusal whose Close held focus
+puts focus on "Choose image" — undo: drop `Refusal`'s layout effect
+**Supersedes:** none
+**Deferred:** CORE-20
+
+## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
+**Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
+on opening without asking (CORE-19.A5), Show line brings a stretch back in the
+route's colour (A14), and a line past a fork at a bend is hidden by its
+right-click menu alone (A15). The owner reviews and accepts CORE-19.A1 to A17,
+GATE-07.A1 and GATE-08.A1, and the live decisions are archived down to the guide
+of 45.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+at 15:31 UTC on 18 Dec 2026, each card naming every assumption by number with a
+plain reading, word for word: to the three choices sub-chat 302 built and left
+to him, "Keep all three (Recommended)"; to CORE-19.A1 to A4 and A10 to A13,
+"Accept all eight (Recommended)"; to CORE-19.A6 to A9, A16, A17, GATE-07.A1 and
+GATE-08.A1, "Accept all eight (Recommended)"; and to archiving the oldest
+entries down to 45 when CORE-19 lands, "Archive oldest down to 45
+(Recommended)". The first answer settles wish CORE-19.1, the card's "asked
+first" branch, as not wanted now; the wish stands as written.
+`tools/archive.mjs` moves the oldest entries to the month's archive, verbatim.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-19.A1, CORE-19.A2, CORE-19.A3, CORE-19.A4, CORE-19.A5, CORE-19.A6, CORE-19.A7, CORE-19.A8, CORE-19.A9, CORE-19.A10, CORE-19.A11, CORE-19.A12, CORE-19.A13, CORE-19.A14, CORE-19.A15, CORE-19.A16, CORE-19.A17, GATE-07.A1, GATE-08.A1
+
+## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
+**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
+each item's last commit archives the log's oldest entries down to 45; because he
+answered by card "Accept all three (Recommended)" and "Yes, at each landing
+(Recommended)".
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 2"
+at 19:45 and 19:46 UTC on 21 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-21-1946-core-19-20-assumptions.md), word for word: to
+CORE-19.A18, A19 and A20, "Accept all three (Recommended)"; to how to review
+CORE-20.A1 to A24, "Step through here now (Recommended)", the card saying the
+less obvious ones come by card and the rest are accepted on the recommendation;
+to the control's name (CORE-20.A7), "Choose image (Recommended)"; to CORE-20.A4
+and A18, "Accept, I'll look in preview 51 (Recommended)"; to CORE-20.A6,
+"Accept, keep the wish (Recommended)"; to CORE-20.A2 and A14, "Accept 80 MB
+(Recommended)"; so the other 18 are accepted on the recommendation. To the log
+over 45 entries, "Yes, at each landing (Recommended)", the card saying each
+item's last commit moves the oldest entries to the archive word for word so main
+stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
+verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
+To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
+"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
+UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
+CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
+CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
+CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
+CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
+CORE-20.A27
+
+## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
+**Decision:** "Save project" stands after Open in the header with the preview's
+notice beside it; a press or Cmd or Ctrl+S saves the store's project through
+io's `saveProject` to a new download named
+`route-project-YYYY-MM-DD-HHMMSS.zip`, marks the store saved and says v3's
+"Project saved"; because the owner answered "Yes, after Choose picture
+(Recommended)" to "each save downloads a new dated file, as in v3".
+**Rationale:** The owner's answer by card at 20:41 UTC on 17 Dec 2026 (lane
+`JOE-ANSWERS-2026-12-17-2041-next-four.md`), word for word above; the rest is
+the lead's reading. Built in two parts by sub-chats 305 and 305b. The store's
+`saved(project)` makes the project read at the press the baseline, so
+`changed()` reads false until the next step, an edit made during the save stays
+changed, and Open after a save asks nothing; a project an Open has replaced is
+never marked. The saver (`src/editor/shell/saveLogic.ts`) makes one save at a
+time, holds a refusal for an alert (never the queue) in io's words, and says
+v3's "Project file saved; newer changes remain unsaved." when the store still
+differs; v3 said nothing when an Open had replaced the project, and v4 says
+that second line. The chord is taken everywhere as Open's (D207), so the
+browser's Save Page never opens over the editor, and in a dialog runs nothing.
+Words that said v4 had no Save now name it: Open's question, autosave's
+`notKept` and the Restore refused over unkept changes. Tests seen red first
+under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
+repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
+`src/editor/store/store.ts` and its `store.test.ts`, `src/editor/kit/`
+(Codex's round 1: `draft.ts` and SettingField, so a chord pressed in a number
+field enters its typed text first), `src/editor/shell/` (saver, Save, download,
+session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
+`src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
+noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
+save heard leaves a held route press standing, with its test; and the shared
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. CORE-07.A1 to A4
+were written inline in stage 1's entry (2026-12-17, CORE-07, "Stage 1, the
+outline's model"), each "undone by a later commit", which the checker does not
+count; they stand below as fields with A5, Save's own, and are not changed.
+The abstraction plan's §16.1, for the new abstraction: `createSaver` is one
+concept, a project into one new file; it changes for one reason, how a save
+is made and told; its contract is its header's claim; its consumers are Save's
+button, Cmd or Ctrl+S and the notice.
+Its download, decoder and clock are handed in (side-effect isolation), which
+lets Node test every ending; it is smaller than what it hides, takes no flag
+and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
+clicked once. Digest rules applied: house conventions (120 characters for
+code, 80 for Markdown, single quotes); JSDoc (a purpose comment on every
+export, `SaveProps`, `Saver` and `SaverOptions` included since Codex's round
+1); Carbon (Button, InlineLoading and InlineNotification as Open's, a refusal
+an alert with one Close); Nielsen 1 (the busy line and "Project saved"), 3
+(Close, one save at a time) and 9 (a failure's words end with what to do
+next, since round 1). Codex's round 1 (revise) found a chord in a number field
+saved the value from before the typing; it now enters the typed text first.
+Its other blocker, a cancelled or failed download still marking the project
+saved, waits on the owner's answer (the lane's `HANDOVER-315-save.md`).
+**Assumption:** CORE-07.A1 — the scene's row in the outline is called "Scene"
+— undo: a later commit renames it
+**Assumption:** CORE-07.A2 — a point's key holds its route's id and its own,
+never its kind, label or place, so a stop made a bend, a rename or a move along
+its run keeps its row — undo: a later commit changes the key
+**Assumption:** CORE-07.A3 — a row a closed row hides hands focus to the
+nearest row shown above it, and a key the project no longer holds is dropped, as
+v3's was — undo: a later commit moves focus elsewhere
+**Assumption:** CORE-07.A4 — a route's row is selected when the route is
+chosen, as in the route list — undo: a later commit unlinks the two
+**Assumption:** CORE-07.A5 — the saved file is named to the second in local
+time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
+time added, so each save is a new dated file — undo: v3's name
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
+**Decision:** Export video goes on the page after the Video export section: a
+Format Select (MP4 or WebM), the Export video button, a progress bar and
+Cancel while it runs, the download, and refusals in words, over stage 2's job
+and stage 1's encoder, through one exporter the page's session makes; the
+author keeps editing while it runs. v3's "MP4 resolution too large" dialog is
+held to stage 4 (wish CORE-08.1); because the brief (lane
+`BRIEF-309-core-08-stage-3.md`) and the plan's stage 3 ask for exactly that,
+and its size line moves the dialog when the chat's context passes 100k.
+**Rationale:** The context passed 100k before any building (97.5k of it the
+chat's tools and prompt), so the size line held the dialog, as written, not
+cut silently; an MP4 refused for its size still gets the probe's words, which
+name a smaller size or the other format. Playwright's Chromium has no H.264
+encoder or decoder (every H.264 setting answered false), so the journeys prove
+WebM and MP4 is proved in Chrome by hand. In a browser: a WebM encoded, played
+back at the export's size and length, unchanged by Width edited during the
+run (DEF-58); two exports straight after opening give the same first, middle
+and last frame, 0 values differing (REL-725.2); Cancel by button and by Escape
+inside the controls; nothing to play refused. Stage 2's limits mended: a
+Cancel while the muxer is cleaned up no longer replaces an encoder's failure
+(a test red without the mend); `probeCodec` takes a signal and tries no
+candidate after Cancel; the picture's failure words give a way out. Digest
+rules applied: house conventions and JSDoc (a purpose comment on every
+export); Nielsen 1 (progress shown and said), 3 (Cancel), 9 (each refusal says
+what to do); Carbon's Select, button, progress bar and notification; WCAG 2.2
+AAA by the pack, which failed Carbon's radios (2.1.1, 2.5.5, 1.4.11, 1.4.1,
+2.4.11, 2.4.12), as PROBE-282 found for the swatches. The abstraction plan's
+§16.1: `createExporter` is one concept, one export at a time over the job, with
+one consumer, the panel; it takes its parts as stage 2's job does, so Node
+tests every ending. The owner's answers by card in the chat "Questions
+walkthrough 2", by 00:25 UTC on 22 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md`), word for word:
+to whether video export sets coverage's `media` feature present, "Keep it
+absent (Recommended)", which overrides STACK-08's note that an export people
+watch sets it; the note now says why an exported file does not count. To
+CORE-08.A10 to A13 and A16 to A18, this stage's visible choices, each put to
+him with its recommendation, "Accept all seven (Recommended)". To CORE-08.A1 to
+A9, A14 and A15, on a card that also held CORE-07.A1 to A5 and CORE-21.A1 to
+A5, "Accept all 21": the card told him they would be recorded as reviewed
+without his seeing them, so he accepted them by number, unread, and the
+recommended option, to step through them, was not taken. A1 to A9 were written
+inside the paragraphs of stage 1's and stage 2's entries, which the checker
+does not count and which are not edited; they are given their own lines here,
+word for word, so the review can name them. Lead 3 ruled A18 kept before the
+card. To CORE-08.A19 and A20, by card in the chat "Questions walkthrough 4" at
+15:34 UTC on 22 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-22-1534-core-08-a19-a20.md`), word for word: to A19, what
+lies behind the route in a video from a project with no picture, "White, as
+with Show image off (Recommended)", the card having told him that the editor's
+preview stays a very pale grey (#f4f4f4) while the video is pure white until
+stage 4 turns the preview white; to A20, how that white is drawn, "Accept as
+built (Recommended)".
+**Assumption:** CORE-08.A1 — (stage 1's entry, 2026-12-17) the loop answers
+`done`, `cancelled` or `failed` and never rejects, where v3 threw — undo: throw
+on failure
+**Assumption:** CORE-08.A2 — (stage 1's entry) mediabunny is reached through a
+one-line plain JavaScript loader typed narrowly beside it, as io types jszip,
+because its own types clash with v4's DOM library — undo: read mediabunny's
+types once v4's library takes them
+**Assumption:** CORE-08.A3 — (stage 1's entry) v3's two-second still start is
+not ported, since Hold at start does that job — undo: add a start buffer to the
+frame plan
+**Assumption:** CORE-08.A4 — (stage 1's entry) the loader is named
+`#mediabunny` through `package.json`'s `imports` and typed by an ambient
+`declare module`, the shape knip reads as a declaration (a module-shaped `.d.ts`
+beside the `.js` was reported unused; mediabunny's `exports` closes jszip's
+untyped-subpath shape) — undo: import `./mediabunny.js` and list its `.d.ts` in
+knip's ignore
+**Assumption:** CORE-08.A5 — (stage 2's entry, 2026-12-18) the job probes the
+encoder itself, as only it knows the rounded size — undo: take a ready `Probe`
+and refuse one of another size
+**Assumption:** CORE-08.A6 — (stage 2's entry) a module's reports go to a
+required `onReports` for each frame with any, and the export goes on — undo:
+collect them into the answer
+**Assumption:** CORE-08.A7 — (stage 2's entry) a picture whose header cannot be
+read is loaded and closed but the frame takes no image, as the preview does —
+undo: refuse in words
+**Assumption:** CORE-08.A8 — (stage 2's entry) only a length of 0 or less is
+refused as nothing to play, so an empty scene with Hold at end exports the
+background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
+export items) — undo: refuse a scene with no line, or leave it to stage 3's
+`hasSomethingToPlay`
+**Assumption:** CORE-08.A9 — (stage 2's entry) the composer's `catalogue` is an
+optional part, handed in only by the report test — undo: drop it for a real
+failing scene
+**Assumption:** CORE-08.A10 — Format is a Select, as Scene length is — undo:
+ARIA radios on the kit's `radioKey` and `radioTabStop`
+**Assumption:** CORE-08.A11 — Export video stays on while an export runs and a
+second press is refused in words ("A video export is already running.") —
+undo: disable it
+**Assumption:** CORE-08.A12 — Escape cancels only with focus inside the
+export's controls, where v3 took Escape for the whole window — undo: a window
+listener
+**Assumption:** CORE-08.A13 — a refusal is an alert notification and not said
+through the queue as well, so it is heard once, as Open's — undo: say it too
+**Assumption:** CORE-08.A14 — a frame's reports are gathered and given to the
+page's `reportError` once, at the end — undo: one per frame
+**Assumption:** CORE-08.A15 — frames are drawn on an OffscreenCanvas, and the
+file's object URL is let go 40 s after the click — undo: a page canvas, or let
+it go at once
+**Assumption:** CORE-08.A16 — nothing to play is the Play button's rule
+(`hasSomethingToPlay`), which answers A8's weighing: a blank project is
+refused, as in v3 — undo: the job's 0-second rule alone
+**Assumption:** CORE-08.A17 — progress is said in v3's words, "Exporting WebM
+25%", not "Exporting video" — undo: change the words
+**Assumption:** CORE-08.A18 — a disabled Format Select keeps the theme's strong
+lower border (3.3:1) where Carbon makes it transparent (1.10:1 under the pack's
+1.4.11) — undo: exempt disabled controls in the pack's helpers, which WCAG
+allows
+**Assumption:** CORE-08.A19 — a video's background is white wherever no picture
+is drawn, in a scene with no picture as with Show image off: a review found it
+black there, where the editor shows pale grey and the default head all but
+vanished. The owner was asked only what lies behind the route with Show image
+off, and chose "White (Recommended)", in preview and video (by card, 21 Dec
+2026, the lane's `JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md`); a scene
+with no picture is this reading of it, and the preview stays pale grey until
+stage 4 — undo: take `behind` out of `exportJob.ts`'s frame, or give it the
+editor's grey
+**Assumption:** CORE-08.A20 — that white is asked of the composer, by a new
+optional field of its frame request, `behind`, which names no asker and only the
+video passes; laid under each finished frame by the job alone, it slowed a
+software canvas's video by a quarter and took two browser tests past 60 s —
+undo: drop the field and lay the white under each frame in `exportJob.ts`
+**Supersedes:** none
+**Deferred:** none
+**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18, CORE-08.A19, CORE-08.A20
+
+## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
+**Decision:** Open takes a v4 file of save format 1 up to this preview's,
+each scene field it lacks at its declared default, through the schema's own
+`filled`; anything else wrong is refused as before. A newer format is refused,
+saying a newer preview made it. Recovery restores the same way. This amends
+PLAN-7 and D82, under which a preview opened its own format only.
+The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
+list of fields; a value outside its range, a missing id or reference, and a
+file lacking its mark (`app`, `format`, `version`) are refused; the images
+are never filled. A file Save would refuse once filled is refused by Open, in
+its too-large words, so a file opened can always be saved.
+**Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
+exists, later previews open older files and fill anything missing with its
+default": "Yes, once Save exists (Recommended)". Filling through the
+declarations keeps the check the one judge, so a field declared later is
+filled with no change to Open. Seven fixtures, the journeys' golden as Save
+wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
+open equal to today's golden, and open, save, open is stable. The abstraction
+plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
+field's default where a value lacks it, the one `defaultOf` gives a new entity;
+(2) one reason to change, what a declaration holds; (3) its contract is its doc
+comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
+nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
+tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
+cohesion with the schema, as fill.ts's header says; (8) duplication is not
+safer, as a second list would drift from the declarations; (9) one function
+over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
+test was seen red on the old Open; six planted faults are each caught
+(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
+under 15 MB opened and, filled, could not be saved; Open now measures the
+project as Save writes it (written.ts) and refuses past Save's limits. A file
+an app build wrote that this preview opened before needs no filling, so it is
+saved to the same bytes and opens as before. Filling also skips a list past its
+count, and copies a frozen value. The owner reviewed A6 by card at about 10:13
+UTC on 22 Dec 2026: "Refuse at Open (Recommended)", to a card that said "As
+built: the app says the file is too large and opens nothing, so anything that
+opens can be saved. That rare project couldn't be opened in this version.
+Nothing you can open today is lost." (not chosen: "Raise the limit a little"
+and "Save smaller files").
+Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
+below were written inline here until then and are restated, unchanged, one to
+a field.
+**Assumption:** CORE-21.A1 — every format from 1 to this one is filled, this
+one too, since version 2 was raised once for CORE-13 and its later stages added
+fields without a raise (the fixtures prove such files exist) — undo: fill only
+formats below this one
+**Assumption:** CORE-21.A2 — the mark (`app`, `format`, `version`) and the
+images are never filled; a file lacking one is refused — undo: fill them too
+**Assumption:** CORE-21.A3 — a format of 0, below 0 or fractional is left to
+the check (invalid), no longer "another preview" — undo: refuse it as another
+preview's again
+**Assumption:** CORE-21.A4 — a file opened from an earlier format is not
+counted as changed, and Save then writes this one — undo: mark it changed on
+open
+**Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
+`newer-preview`, read by io alone, so no page code changes — undo: keep the old
+name
+**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
+by Open in its too-large words, saying as this preview would save it — undo:
+open it, and let Save say why it cannot save it
+Digest rules applied: Nielsen's error wording (each refusal says what happened,
+why and what to do), JSDoc on each export, house conventions (120 characters
+for code, 80 for Markdown).
+**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
+with what Phase 6 taught written into each item
+**Reviewed:** CORE-21.A6
+**Deferred:** none
+
+## 2026-12-22 — CORE-07 — The owner accepts CORE-07.A1 to A5 by number, unread
+**Decision:** CORE-07.A1 to A5 are recorded as reviewed, because the owner
+answered "Accept all 21" to the 21 assumptions written inline and never put to
+him, CORE-07.A1 to A5 among them; he accepted them by number without reading
+them.
+**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
+by 00:25 UTC on 22 Dec 2026 (the lane's
+JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
+"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
+A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
+without his seeing them; the recommended option had been to step through them.
+So the record says he accepted these five, not that he read them; each stays
+open to his later word. The other sixteen are recorded with their own items.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** none
+**Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
