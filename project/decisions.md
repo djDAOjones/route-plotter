@@ -25,6 +25,39 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-03 — Stage 2 begun: the walk marked once, the model's reveal forms
+**Decision:** What stays uncovered behind the lead is worked out from marks set
+once at even steps along the walk, not from a disc at every sample as in v3,
+because a v4 route may hold 50,000 samples and several branches. The model
+gives it; the drawing does not paint it yet, and the stage is not closed.
+**Rationale:** On the branch feat-03/stage-2, cut from stage 1 at df47510.
+
+- `model/course.ts`: the share of the walk done at a moment (the walked lines'
+  lengths behind the lead over the whole, resting while the lead does,
+  branches counting together); up to 4,096 marks at even steps along the lines
+  in walk order, never finer than a picture's width over 4,096; and v3's trail
+  weight, ported with its tests, by the share of the walk done since the lead
+  passed a mark.
+- `model/reveal.ts`: two settings join the six, `stays`, off by default, and
+  `spotlightTrail`, 1 to 100 percent, 100 never fading: v3's four modes are a
+  shape and whether it stays. The size grows from nothing over the first second
+  after the lead sets off, by v3's ease-out cubic, in every form (the owner's
+  Q10: one curve); `end` asks for that second where the whole walk is shorter.
+  `passed` holds what stays: for a hard-edged spotlight with a whole trail,
+  each entered line's samples and how far the lead is, to be one round-capped
+  stroke; otherwise the marks passed, line by line, each with its weight and,
+  for an angle of view, the way the lead faced there, asked of the core's
+  `headingOf` as of a head at that place.
+- Still to do in this stage: the model's tests for the intro, `end`, the two
+  settings and `passed`; the drawing of `passed` and its tests; the scenes,
+  which wait for FEAT-08's composer; and the assumptions these choices make,
+  to be written as fields when the stage's decision is: the lead is not held
+  while the shape grows, an angle of view that stays aims as the lead did, and
+  soft shapes stamped over each other build up, as in v3.
+
+**Supersedes:** none
+**Deferred:** FEAT-03
+
 ## 2026-12-25 — FEAT-03 — The owner's answers: a lead doubling back turns one way
 **Decision:** Where the lead goes to a stop and straight back, its head, and
 the reveal's view with it, now always swing round to the left, because the

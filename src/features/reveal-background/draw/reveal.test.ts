@@ -34,6 +34,7 @@ const revealed = (places: readonly Place[], softness = 0): Reveal => ({
   size: 0.1,
   softness,
   halfAngle: Math.PI,
+  passed: null,
 });
 
 /** v3's view by default, 60° wide and a quarter of the diagonal, from a place toward another. */
@@ -43,6 +44,7 @@ const viewed = (at: Place, to: Place, softness = 0.5): Reveal => ({
   size: 0.25,
   softness,
   halfAngle: Math.PI / 6,
+  passed: null,
 });
 
 /** What the mask records of these reveals, one after another on one surface, each isolated as the composer does it. */

@@ -92,6 +92,8 @@ describe('what is saved', () => {
       viewAngle: 60,
       viewDistance: 25,
       viewDropOff: 50,
+      stays: false,
+      spotlightTrail: 100,
     });
   });
 
