@@ -231,3 +231,17 @@ export interface AddedSceneModel<S extends Fields, P extends Fields, R> extends 
   /** The view it gives, from its evaluation: the camera's. The composer keeps it inside the frame. */
   view?(value: R): View;
 }
+
+/**
+ * A scene an added feature keeps to be recorded (FEAT-08.A5), in `src/features/<id>/scenes.ts`, whose `SCENES` lists
+ * them: one test in the player draws each through the real catalogue and compares it, line for line, with
+ * `src/features/<id>/goldens/<name>.txt`. It lives here because a feature's folder may reach the core and no test
+ * helper of the player's. The scene must hold the feature, and pass the check an open makes.
+ */
+export interface FeatureScene {
+  /** The recording's file name, less `.txt`: lower-case words joined by hyphens, used once in the folder. */
+  readonly name: string;
+  readonly scene: Scene;
+  /** Moments to draw besides the five every scene is drawn at (its start, quarters and end), in scene milliseconds. */
+  readonly moments?: readonly number[];
+}
