@@ -7,8 +7,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { LIMITS } from '../config/limits';
 import { check } from '../schema/check';
-import { defaultsOf, NO_COLOUR, type Field, type Fields } from '../schema/field';
-import { LINE_FIELDS, POINT_FIELDS, ROUTE_FIELDS, SCENE, checkScene, newScene } from './scene';
+import { boolean, defaultsOf, group, NO_COLOUR, number, type Field, type Fields } from '../schema/field';
+import type { Added } from './added';
+import { ROUTE_FIELDS, SCENE, checkScene, newScene, sceneOf } from './scene';
 
 const RUNS = 100;
 
@@ -25,6 +26,34 @@ const colourOf = fc.tuple(fc.integer({ min: 0, max: 0xffffff }), fc.array(fc.boo
 
 /** The id of the one picture each drawn scene is checked with, so a drawn reference to the pictures resolves. */
 const PICTURE = 'picture';
+
+const some = group({
+  of: {
+    share: number({ default: 100, min: 0, max: 100, unit: 'percent', description: 'share' }),
+    shown: boolean({ default: true, description: 'shown' }),
+  },
+  description: 'settings made for these tests',
+});
+
+/** Added features made for these tests (FEAT-08): two of a route, one of the scene, holding settings where each may. */
+const KNOWN: Added = {
+  route: {
+    crowd: { settings: some, pointSettings: some, lineSettings: some },
+    edge: { settings: some, lineSettings: some },
+  },
+  scene: { camera: { settings: some, pointSettings: some } },
+};
+const FIELDS = sceneOf(KNOWN).of;
+const ROUTE = FIELDS.routes.of;
+
+type Holder = Record<string, unknown> & { features?: Record<string, unknown> };
+
+/** `holder` keeping only the added settings `allows` lets it, and no key at all when none is left. */
+function pruned(holder: Holder, allows: (featureId: string) => boolean): Holder {
+  const { features, ...rest } = holder;
+  const left = Object.entries(features ?? {}).filter(([featureId]) => allows(featureId));
+  return left.length === 0 ? rest : { ...rest, features: Object.fromEntries(left) };
+}
 
 /** Any value the field accepts, for a field holding a value or a group of them; the shape is drawn by hand. */
 function valueOf(field: Field): fc.Arbitrary<unknown> | null {
@@ -55,6 +84,11 @@ function valueOf(field: Field): fc.Arbitrary<unknown> | null {
       // A reference to the project's pictures (CORE-13 stage 3b's head picture): the one picture every drawn scene is
       // checked with. A reference to points is the shape's, drawn by hand.
       return field.list === 'images' ? fc.constant(PICTURE) : null;
+    case 'added': {
+      // Each added feature there or not; `scenesOf` takes away what belongs to one not added where it must be.
+      const drawn = Object.entries(field.of).map(([id, each]) => [id, valuesOf(each.of)] as const);
+      return fc.record(Object.fromEntries(drawn), { requiredKeys: [] });
+    }
     default:
       return null;
   }
@@ -70,7 +104,7 @@ function valuesOf(fields: Fields): fc.Arbitrary<Record<string, unknown>> {
 }
 
 function linesOf(r: number, pair: fc.Arbitrary<[number, number]>) {
-  return fc.array(fc.tuple(pair, valuesOf(LINE_FIELDS)), { maxLength: 12 }).map((lines) =>
+  return fc.array(fc.tuple(pair, valuesOf(ROUTE.lines.of)), { maxLength: 12 }).map((lines) =>
     lines.map(([[a, b], values], l) => ({ id: `r${r}l${l}`, from: `r${r}p${a}`, to: `r${r}p${b}`, ...values })),
   );
 }
@@ -84,30 +118,60 @@ function routeOf(r: number) {
     const kinds = ROUTE_FIELDS.marks.of.end.choices;
     return fc.record({
       id: fc.constant(`r${r}`),
-      points: fc.tuple(...ids.map((id) => valuesOf(POINT_FIELDS).map((values) => ({ id, ...values })))),
+      points: fc.tuple(...ids.map((id) => valuesOf(ROUTE.points.of).map((values) => ({ id, ...values })))),
       lines: size < 2 ? fc.constant([]) : linesOf(r, pair),
       marks: fc.subarray(ids.flatMap((point) => kinds.map((end) => ({ point, end })))),
       leadStart: size === 0 ? fc.constant(null) : fc.constantFrom(...ids),
       settings: valuesOf(ROUTE_FIELDS.settings.of),
+      features: valuesOf({ features: ROUTE.features }),
     });
   });
 }
 
-const sceneOf = fc.integer({ min: 0, max: LIMITS.routes }).chain((count) =>
+/** Scenes as the schema allows them; with `added`, any of the test's features added to the scene and to each route. */
+const scenesOf = (added: boolean) => fc.integer({ min: 0, max: LIMITS.routes }).chain((count) =>
   fc.record({
     routes: fc.tuple(...Array.from({ length: count }, (_, r) => routeOf(r))),
     settings: valuesOf(SCENE.of.settings.of),
+    features: valuesOf({ features: FIELDS.features }),
   }),
-);
+).map(({ routes, settings, features }) => {
+  const scene = pruned({ settings, ...features }, () => added);
+  const inScene = (id: string) => Object.hasOwn(scene.features ?? {}, id);
+  return {
+    ...scene,
+    routes: routes.map(({ features: drawn, points, lines, ...rest }) => {
+      const route = pruned({ ...rest, ...drawn }, () => added);
+      const here = (id: string) => inScene(id) || Object.hasOwn(route.features ?? {}, id);
+      const keep = (each: Holder) => pruned(each, here);
+      return { ...route, points: points.map(keep), lines: [...lines].map(keep) };
+    }),
+  };
+});
 
 describe('the model’s properties', () => {
   it('every scene the schema allows is valid, and opens unchanged', () => {
     fc.assert(
-      fc.property(sceneOf, (scene) => {
+      fc.property(scenesOf(false), (scene) => {
+        expect(JSON.stringify(scene)).not.toContain('"features"');
         expect(checkScene(scene, [PICTURE])).toEqual({ ok: true, value: scene });
       }),
       { numRuns: RUNS },
     );
+  });
+
+  it('every scene with added features opens unchanged for a caller that knows them, and for no other', () => {
+    let held = 0;
+    fc.assert(
+      fc.property(scenesOf(true), (scene) => {
+        expect(checkScene(scene, [PICTURE], KNOWN)).toEqual({ ok: true, value: scene });
+        const holds = JSON.stringify(scene).includes('"features"');
+        if (holds) held += 1;
+        expect(checkScene(scene, [PICTURE]).ok).toBe(!holds);
+      }),
+      { numRuns: RUNS },
+    );
+    expect(held).toBeGreaterThan(RUNS / 2);
   });
 
   it('the defaults are valid: every group’s, and a new scene’s with any ids', () => {

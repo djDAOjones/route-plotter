@@ -30,7 +30,7 @@ opens, plays, exports and undoes.
 - [ ] The contract gives an added module what the phase's features need and
   nothing more: its own settings on each point and line; the route's core
   settings, to read (the edge reads the line's, an arrival effect the
-  markers'); the picture's shape, width to height (the crowd's distances);
+  markers'); the picture's shape, height over width (the crowd's distances);
   whether the viewer asked for less motion, passed in and never read from the
   browser; for a scene module, the route it follows with its whole timeline, so
   it knows the main head's order of stops, when each is reached and when left;
@@ -76,7 +76,7 @@ opens, plays, exports and undoes.
 
 ## Stages
 
-- [ ] Stage 1: the shape: the declarations, the contract, the check, the fill
+- [x] Stage 1: the shape: the declarations, the contract, the check, the fill
   and the composer; every feature's builder starts from this commit
 - [ ] Stage 2: in and out: Save, Open, autosave, the exported page; the
   viewer's wish for less motion handed in by the preview and the exported page
@@ -87,12 +87,13 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: stage 1, the shape, on top of the branch core-08/stage-4 and not of
-main, since both write the save format, the page's data and the page's check.
-Its own commit, before it lands, is what the other features' builders start
-from.
+Next step: stage 1 is closed and lands in its turn. Then stage 2, in and out:
+Save, Open, autosave and the exported page take the catalogue's declarations,
+the save format's version goes up once, and the check gains the 20,000 crowd
+dots in all (wish FEAT-08.4). A feature's builder starts from stage 1: its line
+in the catalogue, then its scenes and their recordings, in one commit.
 
 Open question: None.
 
@@ -118,3 +119,26 @@ Open question: None.
   `src/adapters/storage/recovery.ts` (DEF-103) and `src/adapters/io/save.ts`
   (DEF-104). So it is built on CORE-08 stage 4's branch and lands after it; the
   others are merges, not needs.
+- 2026-12-24 — The owner's words for this item, as the orchestrator's start
+  message gives them, not seen by this session at first hand: "Start FEAT-08",
+  typed in answer to "Shall I start the FEAT-08 scoping session now, on Fable
+  at xhigh as your model policy says for scoping?", and later "Carry on".
+- 2026-12-24 — Stage 1's shape is settled on paper (the decisions) and not
+  built. For stage 2, still to ask the owner: whether
+  `src/editor/shell/goldens/` joins the paths, since its golden is the file
+  Save writes, version included; and what "a full scene always saves" covers
+  once features add values, since the limits in `src/adapters/io/limits.ts`
+  were set for the core alone. For stage 3: FEAT-08.2, and a part of the stop
+  panel for each line out (a crowd's weight) and one shown only on the route
+  a scene feature follows (a camera's zoom).
+- 2026-12-25 — Stage 1 built (the decision of that day). The owner, by card,
+  word for word: to FEAT-08.A1, "Beneath everything (Recommended)"; to A2,
+  "Stop at the frame edge (Recommended)"; to A3, "Accept (Recommended)"; to A4
+  to A7, "Accept all four (Recommended)"; to the ripple's wait, "Yes, with a
+  switch (Recommended)"; to the lead's heading, "Yes, move it (Recommended)"; to
+  criterion 5's wording, "Yes, change the wording (Recommended)"; to R9, the
+  tint under a reveal, "Yes, hide it too (Recommended)"; to R16, the crowd's
+  dots, "Yes, 20,000 in all (Recommended)". For stage 2, of the wish for less
+  motion in the owner's own editor (R7, asked of FEAT-06's camera): "No, viewers
+  only (Recommended)", its text "Your preview always shows the camera, so it
+  matches your video."

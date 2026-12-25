@@ -11,8 +11,9 @@ import { contentTime } from '../core/clock/clock';
 import { aspectOf } from '../core/geometry/units';
 import { travelOrder } from '../core/model/commands/order';
 import type { Route } from '../core/model/scene';
-import { leadAt, routeTimeline } from '../core/timing/timeline';
-import { CATALOGUE } from '../features/catalogue';
+import { leadAt } from '../core/timing/timeline';
+import { CATALOGUE, type Catalogue } from '../features/catalogue';
+import { routeTiming } from '../player/compose';
 import { SEED, type Page } from './frame';
 
 /** The language of every word in this file, and of the page: only what the author typed may be in another. */
@@ -100,13 +101,15 @@ const staying = <A extends Route['points'][number]['labelAppearance']>(appearanc
  * The labels of a route's stops that show one at any moment of the scene, in the order the lead reaches them. A label
  * that has shown is made to stay, so those showing at the content's last moment, `lastMs`, are all that ever do. One
  * that fades in shows a little before the lead is there, so a scene that stops short of its stop may still show it.
+ * The lead's times are the composer's own (`routeTiming`), waits asked by an added feature included (FEAT-08), or the
+ * summary could tell of a label the scene ends before reaching.
  */
-function labelsOf(route: Route, aspect: number, lastMs: number): string[] {
+function labelsOf(route: Route, aspect: number, lastMs: number, catalogue: Catalogue): string[] {
   if (LABELS === undefined) return [];
   const { labels } = route.settings;
   const settings = LABELS.select({ ...route.settings, labels: { ...labels, appearance: staying(labels.appearance) } });
   const points = route.points.map((point) => ({ ...point, labelAppearance: staying(point.labelAppearance) }));
-  const timeline = routeTimeline(route, aspect);
+  const { timeline } = routeTiming(route, aspect, catalogue);
   const at = { timeMs: lastMs, lead: leadAt(timeline, lastMs), seed: SEED, scale: 1 };
   const showing = LABELS.evaluate({ settings, route: { shape: { ...route, points }, timeline }, ...at });
   if (!showing.ok || !isShowing(showing.value)) return [];
@@ -118,8 +121,13 @@ function labelsOf(route: Route, aspect: number, lastMs: number): string[] {
 /**
  * The scene in words: its length, how many routes, stops and bends, and how many stops show a label; then, for each
  * route with any, those labels. A route with no points is not on the map, so it is neither counted nor numbered.
+ * `catalogue` is the one the page's frames are drawn through, whose added features may hold the lead at a stop.
  */
-export function summaryOf({ scene, background }: Page, lengthMs: number): SummaryBlock[] {
+export function summaryOf(
+  { scene, background }: Page,
+  lengthMs: number,
+  catalogue: Catalogue = CATALOGUE,
+): SummaryBlock[] {
   // The content's last moment before the scene ends, whatever the content's own end: no label comes in after that.
   const lastMs = contentTime(scene.settings.clock, Infinity, lengthMs);
   const routes = scene.routes.filter((route) => route.points.length > 0);
@@ -127,7 +135,8 @@ export function summaryOf({ scene, background }: Page, lengthMs: number): Summar
   const stops = points.filter((point) => point.kind === 'stop').length;
   // None while the scene's Text labels is off: the composer then draws no label, whatever the labels' module gives.
   const { textLabels } = scene.settings.export;
-  const labels = routes.map((route) => (textLabels ? labelsOf(route, aspectOf(background), lastMs) : []));
+  const aspect = aspectOf(background);
+  const labels = routes.map((route) => (textLabels ? labelsOf(route, aspect, lastMs, catalogue) : []));
   const bends = points.length - stops;
   const counts = [counted(routes.length, 'route'), counted(stops, 'stop'), counted(bends, 'bend')].join(', ');
   const lists = labels.flatMap((list, i): SummaryBlock[] =>

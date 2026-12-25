@@ -25,6 +25,134 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-08 — Stage 1: the composer, its scenes test, waits and tint
+**Decision:** Stage 1 is built: the composer binds, ends, evaluates and draws
+an added feature only where it is held, one test records each feature's own
+scenes, a feature may ask the lead to wait at stops, and a reveal hides the tint
+with the picture, because the phase's features need these four from one place
+and the owner has answered every question that held one of them.
+**Rationale:** It builds what the two entries of 24 December below settled;
+where this differs, this is right. The catalogue still adds nothing, so every
+recorded frame of the core is unchanged and a person sees nothing new.
+
+The owner's answers, by card in the chat "Questions walkthrough", as that chat
+wrote them down (the lane's JOE-ANSWERS-2026-12-24-questions-walkthrough.md and
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- 24 Dec, by 21:55. To FEAT-08.A1, the order of glows and arrival effects:
+  "Beneath everything (Recommended)" (not chosen: "Each route on top in turn").
+  To A2, the view kept inside the frame: "Stop at the frame edge (Recommended)"
+  (not chosen: "Let the camera go past"). To A3, no picture and no fixed link
+  to a stop in an added feature's settings: "Accept (Recommended)", the card
+  saying it gets hard to undo once people have saved such projects (not chosen:
+  "Allow links to stops"). To A4, A5, A6 and A7: "Accept all four
+  (Recommended)" (not chosen: "Step through them").
+- 24 Dec, by 21:55. To whether a ripple holds the lead until its last ring has
+  gone: "Yes, with a switch (Recommended)", the card saying it would have its
+  own switch and would never shorten a longer pause (not chosen: "No wait"). To
+  whether the lead's heading may move into the shared core: "Yes, move it
+  (Recommended)" (not chosen: "No, keep it apart"); FEAT-03 moves it, and pays
+  wish FEAT-08.1. To whether criterion 5 may say height over width: "Yes,
+  change the wording (Recommended)" (not chosen: "No, keep the wording"); the
+  item's file is changed.
+- 24 Dec, by 21:55. To PLAN-10.A1, A3, A4 and A5: "Accept all four
+  (Recommended)". They stand in PLAN-10's prose and not as fields, so the
+  Reviewed line below cannot name them.
+- 25 Dec. To R9, whether a part a reveal hides also hides Darken and Lighten:
+  "Yes, hide it too (Recommended)", its text "Hidden parts show nothing at all.
+  Cost: a small change in a shared file." (not chosen: "No, leave the tint").
+- 25 Dec. To R16, whether a project holds at most 20,000 crowd dots in all, as
+  in version 3: "Yes, 20,000 in all (Recommended)", its text "Cost: one more
+  check, built with FEAT-08's files." (not chosen: "No overall limit"). It is
+  owed by stage 2, before any file can hold a crowd: wish FEAT-08.4.
+- 25 Dec. To the seven notes no tool counts: "Accept all seven (Recommended)".
+  One is the composer's: the view may start or stop a little sharply at the
+  frame's edge, to be judged on screen with FEAT-06.
+
+The tint. In `src/player/compose.ts` the mask's cut, and the colour laid behind
+it, follow the `backgroundEffects` layer and no longer the background's, so one
+cut takes both. The background's own drawing is not told of a reveal. It pays
+wish FEAT-03.3, which is on FEAT-03's branch and is retired there.
+
+The wait. `pauses` is an optional member of `AddedRouteModel`, asked before a
+route is timed, so it is given no timeline (`AddedRouteUntimed`).
+- `routeTiming` in `src/player/compose.ts` is the one place a route is timed.
+  Frames and the exported page's summary (`src/exported/words.ts`) both use it,
+  so the summary names no label the lead is held short of. `summaryOf` takes an
+  optional third argument, the catalogue, as `compose` does.
+- Each stop takes the longest of its own pause and the waits asked. A wait that
+  is not finite, or at a bend, changes nothing; one at the lead's start
+  lengthens nothing, since a start's pause is never taken. A longer wait than a
+  stop's longest pause (`LIMITS.pauseMs`, 10 minutes) is taken as that, or one
+  faulty feature could make the scene endless.
+- `pauses` is declared with no `this`, so the composer may know it by its
+  identity: the waits are kept under the route's own timeline, by the route and
+  each asking feature's id and function, and asked for once while the route is
+  the same frozen one. A failure is kept with them, and every frame reports it.
+- `src/core/timing` is not edited. The default in `sceneLength.ts` stays, as
+  only tests reach it.
+
+The scenes test, `src/player/featureScenes.test.ts`, asks more than the entry
+of 24 December said: a scene's name is a file's name and used once in its
+folder; a further moment is a time; a scene holds its own folder's feature and
+passes the check at Open; a frame that gives any report fails; and a recording
+that is no scene's fails, recording or comparing. A feature's line therefore
+goes into the catalogue before its scenes, in one commit.
+
+A pin made exact, none weakened: `src/player/keptSetUp.test.ts` counts a marker
+as showing only at a scale above 0, since FEAT-10 lists markers at scale 0.
+
+Speed, for a route of 10,000 stops, the calls counted and the canvas drawing
+nothing, two runs of each, the median of 60 frames. Nothing added: 5.1 ms with
+the composer before this stage and 5.0 to 5.3 with this one. A feature that
+asks for waits: 5.4 to 5.8. A scene feature that asks 13 times a frame where
+the lead is, as a smoothed camera may: 23 to 26, which is wish FEAT-08.5. A
+first frame, which sets the route up: 77 to 188. Another lane's gate began
+during the run, and the mends below came after it.
+
+Codex (gpt-6-astra) read the stage at 74ceea7 and asked for changes; all nine
+points are answered. Two were faults in the composer. The kept waits did not
+know the defaults a feature declares on a point and a line, so one function
+under two declarations could be given the first one's waits: the defaults are
+now part of what is compared. And `pauses` was told a `this`, which its
+contract rules out. The scenes test now draws each scene twice more, in other
+orders and from copies, frozen and not, and refuses a frame that depends on the
+frames before it. The rest were a test that could not fail, line lengths, and
+this record. Its second round, at 74ecab3, found one more long line, and that
+the recorder took a gradient's stop in a colour a canvas refuses, so a drawing
+that fails in a browser could be recorded as drawn: it now refuses any colour
+but a hex, `rgb()` or `rgba()` of plain numbers, or one of CSS's first names.
+Its third, at 51f7726, found nothing that would stop a landing.
+
+A fresh reader (Claude Opus) read the stage at a6ee3ca and broke the composer
+one line at a time. It found no wrong frame, and two faults, both mended in
+670d9c5: the wait had no upper limit, and ten promises of the contract had no
+test that would fail, among them the wish for less motion reaching a scene
+feature and the lead read through a wait. Each now has one, and sixteen such
+breaks each turn a test red.
+
+The review of the paper (the lane's `REVIEW-feat-08-design.md`) is answered but
+for its point 9, what an editing overlay reads of added settings, which is
+stage 3's. Codex reads the whole stage at its landing.
+
+§16.1 for the one new shared part, `pauses` with `routeTiming`: yes to each but
+question 7, answered as for the contracts, on cohesion with the composer; one
+optional member more on a route model, five in all.
+
+Standards: house conventions (120 characters for code; a focused test for each
+new part); JSDoc rules 1 and 2 (every export says why); app opinion (the player
+and the core stay free of React).
+**Assumption:** FEAT-08.A8 — a wait that a feature asks for is not counted in
+the 24-hour limit on a route's pauses (`routePausesMs` in
+`src/core/config/limits.ts`), which holds what an author types; each is held to
+the 10 minutes of one pause, so the length stays finite — undo: add the waits
+up in `routeTiming` and report the feature that passes the limit.
+**Supersedes:** 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four
+points mended
+**Reviewed:** FEAT-08.A1, FEAT-08.A2, FEAT-08.A3, FEAT-08.A4, FEAT-08.A5,
+FEAT-08.A6, FEAT-08.A7
+**Deferred:** FEAT-08
+
 ## 2026-12-25 — FEAT-04 — Stages 1 and 2: a review before the landing
 **Decision:** Two departures from v3 that named no defect are assumptions of
 their own, FEAT-04.A11 and A12, and a dot sways up to the very moment its
@@ -58,6 +186,235 @@ dots went slower down a wide picture than across it — undo: v3's square, in
 `courseOf` and `putOnLeg` in `course.ts`
 **Supersedes:** none
 **Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
+**Decision:** The shape is built as settled, but for what follows, because a
+review of the paper found four gaps two features would fill differently, and
+building it found one more. The composer waits for CORE-08's stage 4.
+**Rationale:** The review (the lane's `REVIEW-feat-08-design.md`) was checked
+against the code. This entry amends the one below, which otherwise stands. The
+hardest type, `Values` with an optional key, compiles as settled and changes
+no other file.
+
+The review's four points:
+- The camera's limit (its A2). Mended as the review says: the view is kept
+  inside the frame as drawn at zoom 1, in canvas pixels after the picture is
+  placed, not inside the picture, as v3 kept it inside the canvas
+  (`v3/src/services/CameraService.js:165`). An axis whose view is as wide as
+  the frame, or wider, is centred; `Frame.view` carries the kept centre as
+  image fractions. A tall picture and a background zoom prove it.
+- `followed(ref)` (its A4). Null wherever `travellerAt` finds no such
+  traveller, as the review says. Its `endMs` is not the review's "later of the
+  two": it is the followed module's own end when it gives one, else its
+  route's lead's end, which is the lead's own case. The route's timeline is
+  handed over beside it, so a camera wanting the later takes it in one line,
+  while from the later alone it could not tell when a short crowd had ended.
+  A cycling part is turned into a time by `contentEndMs` with that one part,
+  so `src/core/timing` is not edited.
+- The per-feature scenes test (its A5). A feature keeps
+  `src/features/<id>/scenes.ts`, exporting `SCENES`: for each a name, a scene
+  and any further moments in scene milliseconds, typed by `FeatureScene` in
+  the core's contract, which a feature may import. Recordings are
+  `src/features/<id>/goldens/<name>.txt`. The mask surface's calls are
+  recorded with the frame's. It fails for an added feature in the catalogue
+  with no scene or no recording. The type arrives with the test, in the
+  composer's commit, as the dead-code check allows no unused type.
+- The ripple's wait, if the owner says yes, costs more than one optional
+  member. Taken from the review: routes' timelines then come from one function
+  in `src/player`, which `src/exported/words.ts` uses too, or the page's
+  summary could name a label the scene never reaches; and it hands
+  `routeTimeline` a frozen copy kept for each route, or every set-up is built
+  again each frame. `src/core/timing` needs no edit. It is still additive.
+
+Found in building:
+- An empty `features` is refused, not left out: the store keeps the value it
+  checks and not the copy, so the two would differ and an undo step could
+  change nothing. It is refused as unknown, by its place, which is what
+  `src/adapters/io/classify.test.ts` has held since CORE-03; that test is
+  unchanged. A removal therefore drops the key with its last feature.
+
+The review's small points, taken: a scene feature declares no line settings,
+which it could never read; an id is one plain word used once across the core's
+modules and the added, as they share seeds and travellers' names; a rule may
+say `order`; the settings, the core's settings and the shape's lists handed to
+a feature are the scene's own objects; declared defaults must pass their own
+rules. "Every test of today unchanged" was too much: three pins move, in
+`src/adapters/render/scale.test.ts` (the layers, done),
+`src/player/compose.test.ts` (the request's fields) and
+`src/player/pointOverlays.test.ts` (the catalogue's lists, when `CATALOGUE`
+gains its empty `added`). What an editing overlay may read is stage 3's. The
+core contract's `stopSettings`, `lineSettings` and `startSettings` stay: the
+pauses module and its test, outside the paths, use the first.
+
+§16.1, said in words where "yes" misleads: question 8, duplication is not the
+safer choice, since five features would each write the check at Open; question
+10, each part is removed with its key, its contract or its layer, and no saved
+file holds one before stage 2.
+
+The assumptions stand below as fields, A1 to A5 in place of the list in the
+entry below, which the tools do not count (`tools/ledger.mjs` reads the field
+at a line's start), A2 to A5 as mended here.
+
+For the owner, asked in this session's chat, none holding up the build: the
+ripple's wait; whether the lead's heading moves to the core, for FEAT-03
+(FEAT-08.1); whether criterion 5's "width to height" becomes "height over
+width"; whether a crowd's share is set at a start on a bend (FEAT-08.2).
+
+Standards: house conventions (an abstraction only for real reuse; a focused
+test for each new part); JSDoc rules 1 and 2 (every export says why); app
+opinion (the player and the core stay free of React).
+**Assumption:** FEAT-08.A1 — two layers are added, `lineEdges` under `lines` and
+`arrivalEffects` under `markers`, so that every edge lies under every line and
+no route's glow covers another's marker — undo: drop them and draw added
+modules before the core's.
+**Assumption:** FEAT-08.A2 — the composer, not the camera, keeps a scene
+module's view inside the frame as drawn at zoom 1, not inside the picture —
+undo: remove it, and hand scene modules the frame's shape.
+**Assumption:** FEAT-08.A3 — added settings hold no id and no reference, so no
+picture and no stop by reference; a name is text, and its module says what it
+does when the thing is gone — undo: allow an optional reference and have the
+core's delete clear it, free until the first feature that keeps a name lands,
+and after that a step of the save format's version.
+**Assumption:** FEAT-08.A4 — a scene module is told when what it follows has
+ended (`followed(ref).endMs`), so a camera can settle after a crowd — undo:
+drop it; the camera then ends with the lead alone.
+**Assumption:** FEAT-08.A5 — one test in `src/player` records the scenes each
+feature keeps in its own folder, `src/features/<id>/scenes.ts` — undo: each
+feature asks the owner for `src/player/goldens.test.ts`.
+**Assumption:** FEAT-08.A6 — `endMs` is the followed module's own end when it
+gives one, else its route's lead's end — undo: take the later of the two in
+the composer.
+**Assumption:** FEAT-08.A7 — an added feature's id is one plain word, used by
+no other feature and no core module — undo: widen the pattern in
+`src/features/catalogue.ts`.
+**Supersedes:** 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not
+yet built
+**Deferred:** none
+
+## 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not yet built
+**Decision:** An added feature's settings live under an optional `features`
+key on the scene, a route, a point and a line, checked by a new schema kind and
+handed in by whoever reads the catalogue; added modules get their own two
+contracts and their own catalogue list, because that leaves every file, frame
+and test of today unchanged. Not yet compiled or run.
+**Rationale:** Settled from two blind drafts of the same sources at d98d6bc:
+Codex's (gpt-6-astra at max, the lane's `DRAFT-feat-08-codex.md`) and three by
+Opus helpers with a judge's paper and a checker's 19 corrections. Each point
+below was checked against the code by this session (Fable 5.2, xhigh). The
+build may still correct it; a correction is a new entry.
+
+Where the drafts differ, and what is taken:
+- No feature added. Codex: an empty `features` on every holder. Taken: no key
+  at all, and an empty one left out by the check. A required key breaks tests
+  outside the paths that build a point by hand
+  (`src/core/timing/timeline.test.ts:31`), changes every saved file, and so
+  would raise the format's version in stage 1, which is ruled out.
+- A point's settings. Codex: `{ stop?, start? }` under each id. Taken: one
+  group for each feature on a point, `pointSettings`; whether it means a stop
+  or a start is the feature's, and when its part shows is stage 3's.
+- A point or line with no key reads as the declared defaults, one shared
+  object, so a default is stated once. A feature's point and line defaults
+  must therefore mean "nothing set".
+- The picture's shape. Codex: a new `widthToHeight`. Taken: `aspect`, height
+  over width, the number every core function a module calls already takes
+  (`src/core/geometry/units.ts:11`); the comment says which way round.
+- Order. The judge: added modules before the core's on a route, so an edge
+  falls under its line. Codex: an underlay slot inside each route's lines.
+  Taken: neither. The plan's order stands (the core's modules, then added, in
+  catalogue order) and two layers are added: `lineEdges` under `lines`, and
+  `arrivalEffects` under `markers`. Every edge then lies under every line, as
+  a map's casing does, and one route's glow never covers another's marker.
+- A marker's size: an added route module may give `markerScales`, by point id,
+  from its evaluation. It replaces the marker's own scale, as v3's did
+  (`v3/src/services/RenderingService.js:2367`); the first given is kept; none
+  given changes nothing. The drawing reads it from the frame.
+- Timing. Codex puts a `timing` offer (an intro, and pauses) in stage 1. Not
+  taken yet: the intro is the lead's "Starts at" already (the plan, line 321),
+  and whether an effect may hold the lead is the owner's, asked below. It
+  would be one optional member, so adding it later changes no builder's code.
+- The version: stage 2 raises it, as PLAN-10's A4 and the brief say. Stage 1
+  writes nothing new into a file with no feature.
+
+The shape:
+- `src/core/schema`: a kind `added`, a map from feature id to a group. The
+  key may be absent; a present id must be declared, else it is reported as
+  unknown by its path; each value is checked and filled as its group, and only
+  inside ids that are present.
+- `src/core/model/added.ts`, new: `Added`, the declarations by id for route
+  and scene features (`settings`, and optional `pointSettings` and
+  `lineSettings`, each a group so it can carry rules), and `NO_ADDED`.
+  `sceneOf(added)` builds the scene's declaration; `SCENE` is
+  `sceneOf(NO_ADDED)`; `checkScene(value, imageIds, added = NO_ADDED)`. One
+  new rule: a point's or line's id needs that feature on its route, or on the
+  scene for a scene feature.
+- `src/core/feature/contract.ts`: `AddedRouteModel<S, P, L, R>` is given its
+  own `settings`; `core`, the route's core settings; `route`, the shape and
+  timeline with `features` hidden by type; `own.point(id)` and `own.line(id)`;
+  `aspect`, `seed`, `scale`; and, for a moment, `timeMs`, `lead` and
+  `lessMotion`. `end` is never told `lessMotion`. Optional: `pointSettings`,
+  `lineSettings`, `traveller`, `markerScales`. `AddedSceneModel<S, P, R>` is
+  given `settings`, `aspect`, `seed`, `scale` and `followed(ref)`, which
+  answers only for what `refersTo` names: that route's shape and timeline,
+  `point(id)` for this feature's settings there, and `endMs`, when what it
+  follows has ended; and, for a moment, `timeMs`, `travellerAt`,
+  `contentEndMs` and `lessMotion`. Optional: `pointSettings`, `view`. The Add
+  list's groups are the plan's §9: travellers, at stops, background, line,
+  view.
+- `src/features/catalogue.ts`: `Catalogue.added?`, two ordered lists, and
+  `declarationsOf(catalogue)`, which refuses a declaration that repeats an id
+  or holds an id or a reference.
+- `src/player/compose.ts`: an added module is bound, ended, evaluated and
+  drawn only where its id is held. `FrameRequest.lessMotion?` and
+  `Frame.markerScales?` are optional, since tests outside the paths build
+  both by hand. A scene module's view is kept inside the picture, as v3's was
+  (`v3/src/services/CameraService.js:165`), and `Frame.view` carries the view
+  as kept.
+- `src/adapters/render`: `createRadialGradient` on `DrawContext`; the
+  recorder writes its circles and stops.
+- `splitLine` copies the line's `features` to both halves.
+- Proof: a feature made for the tests in `src/player`, in no catalogue; and
+  one test there that composes whatever scenes each feature keeps in its own
+  folder, found by a glob, so no feature needs `src/player/goldens.test.ts`.
+
+Assumptions, each with its undo:
+- FEAT-08.A1: the two layers. Undo: drop them and draw added modules first.
+- FEAT-08.A2: the view kept inside the picture by the composer, not by the
+  camera. Undo: remove it, and hand scene modules the frame's shape.
+- FEAT-08.A3: added settings hold no id and no reference, so no picture and
+  no stop by reference; a name is text and its module says what it does when
+  the thing is gone (FEAT-04's release, FEAT-06's route). Undo: allow an
+  optional reference and have the core's delete clear it.
+- FEAT-08.A4: `followed(ref).endMs`, so a camera can settle after a crowd.
+  Undo: drop it; the camera then ends with the lead alone.
+- FEAT-08.A5: the test that finds each feature's scenes. Undo: each feature
+  asks the owner for `src/player/goldens.test.ts`.
+
+§16.1, for the four new shared parts (the `added` kind with `Added`, the two
+added contracts, `markerScales`, the two layers): each answers yes but
+question 7, where the first stands on a trust boundary (Open) and the rest on
+cohesion with the composer, both to be said in their headers. Optional
+members: four on a route model, two on a scene model, two in a declaration,
+and `Catalogue.added`, `FrameRequest.lessMotion`, `Frame.markerScales`.
+
+Not this item's, and said to the orchestrator: FEAT-03's angle of view needs
+the lead's heading, which is in the lead's own model and not the core's
+(FEAT-08.1); the contract hands on the core's own lead moment, so it changes
+with it. The paused preview under a reveal or a camera, FEAT-09's line-width
+rule and CORE-22's place in the phase are those items' questions.
+
+For the owner: should a ripple hold the lead at its stop until its last ring
+has gone, as v3's "Wait during ripple" did? It is asked in this session's
+chat; FEAT-10's criterion names "the ripple's wait", and nothing in v4 lets a
+feature change the lead's times.
+
+Wishes, new: FEAT-08.1, the lead's heading; FEAT-08.2, a start on a bend has
+no stop panel for a crowd's share; FEAT-08.3, an added range narrowed later
+has no home. Stage 2's and stage 3's open questions are in the item's Notes.
+
+Standards: record-only; house conventions (80-character Markdown lines, a
+wish line for what lies outside the item).
+**Supersedes:** none
+**Deferred:** none
 
 ## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
 **Decision:** The editor gains, with nothing on the page yet, a diagnostics

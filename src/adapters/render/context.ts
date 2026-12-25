@@ -43,6 +43,8 @@ export interface DrawContext {
   fillText(text: string, x: number, y: number): void;
   strokeText(text: string, x: number, y: number): void;
   measureText(text: string): { readonly width: number };
+  /** From the first circle to the second, in the units of the transform it is drawn under (FEAT-08). */
+  createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): CanvasGradient;
   translate(x: number, y: number): void;
   rotate(angle: number): void;
   scale(x: number, y: number): void;
@@ -118,6 +120,9 @@ class Guarded implements DrawContext {
   fillText(text: string, x: number, y: number): void { this.#target.fillText(text, x, y); }
   strokeText(text: string, x: number, y: number): void { this.#target.strokeText(text, x, y); }
   measureText(text: string): { readonly width: number } { return this.#target.measureText(text); }
+  createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): CanvasGradient {
+    return this.#target.createRadialGradient(x0, y0, r0, x1, y1, r1);
+  }
   translate(x: number, y: number): void { this.#target.translate(x, y); }
   rotate(angle: number): void { this.#target.rotate(angle); }
   scale(x: number, y: number): void { this.#target.scale(x, y); }

@@ -11,6 +11,7 @@ import {
   isList,
   isRecord,
   ruleBrokenBy,
+  type AddedField,
   type Field,
   type Fields,
   type GroupField,
@@ -33,7 +34,8 @@ type Broken =
   | 'duplicate'
   | 'reference'
   | 'count'
-  | 'total';
+  | 'total'
+  | 'order';
 
 interface Problem {
   /** Where the value sits in what was checked, such as `routes[0].settings.line.thickness`; empty for the whole. */
@@ -88,6 +90,8 @@ function accepts(field: Field): string {
       return `a list of at most ${field.max}`;
     case 'group':
       return 'an object';
+    case 'added':
+      return 'an object holding at least one added feature, or no key at all';
   }
 }
 
@@ -174,7 +178,7 @@ function checkRecord(declared: Declaration, value: unknown, path: string, walk: 
     walk.at = at;
     const read = own(value, name);
     const checked = read.found === 'value' ? checkValue(field, read.value, at, walk, [...frames, frame]) : REFUSED;
-    if (read.found === 'none') report(walk, at, 'missing', accepts(field), 'nothing');
+    if (read.found === 'none' && field.kind !== 'added') report(walk, at, 'missing', accepts(field), 'nothing');
     if (read.found === 'accessor') report(walk, at, 'type', accepts(field), 'a getter');
     if (checked !== REFUSED) copy[name] = checked;
     if (field.kind === 'list') frame.set(name, idsOf(field.of, copy[name]));
@@ -207,6 +211,20 @@ function checkList(declared: Declaration & { readonly max: number }, value: read
   return copy;
 }
 
+/** Each added feature's settings, as a group by its id; an id the caller did not declare is unknown (FEAT-08). */
+function checkAdded(field: AddedField, value: object, path: string, walk: Walk, frames: readonly Frame[]) {
+  const copy: Record<string, unknown> = {};
+  for (const [id, declared] of Object.entries(field.of)) {
+    const at = join(path, id);
+    walk.at = at;
+    const read = own(value, id);
+    if (read.found === 'accessor') report(walk, at, 'type', accepts(declared), 'a getter');
+    if (read.found === 'value') copy[id] = checkRecord(declared, read.value, at, walk, frames);
+  }
+  reportUnknownKeys(walk, value, path, (key) => Object.hasOwn(field.of, key));
+  return copy;
+}
+
 function checkValue(field: Field, value: unknown, path: string, walk: Walk, frames: readonly Frame[]): unknown {
   const rule = ruleBrokenBy(field, value);
   if (rule !== null) {
@@ -215,6 +233,7 @@ function checkValue(field: Field, value: unknown, path: string, walk: Walk, fram
   }
   if (field.kind === 'optional') return value === null ? null : checkValue(field.of, value, path, walk, frames);
   if (field.kind === 'group') return checkRecord(field, value, path, walk, frames);
+  if (field.kind === 'added') return isRecord(value) ? checkAdded(field, value, path, walk, frames) : REFUSED;
   if (field.kind === 'list') return isList(value) ? checkList(field, value, path, walk, frames) : REFUSED;
   if (field.kind === 'reference' && typeof value === 'string') {
     walk.references.push({ frames, list: field.list, id: value, path, expected: accepts(field) });
