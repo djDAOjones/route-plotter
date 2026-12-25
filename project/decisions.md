@@ -41,6 +41,10 @@ later.
   and lasts 16 s at most, so none is cut; and a part that would never end is
   still held, so no scene is endless. Animation that cycles is bounded as it
   was.
+- This changes one rule of the CORE-02 entry named below, and that for a part
+  that finishes only: it said that every time a part reports is held to
+  `LIMITS.timeMs`. All else in that entry stands, its bound on animation that
+  cycles included (Codex's third reading, of b0c02d0a).
 - Written first and seen to fail: Codex's case. Then a glow, a ripple and the
   largest ripple, each on a lead that starts at 24 hours. No earlier test is
   changed.
@@ -52,7 +56,8 @@ JSDoc rules 1 and 2.
 the paths this stage may change, as no other writer is at work there — undo: put
 the bound back to `LIMITS.timeMs` alone, drop the two tests for it, and keep
 Codex's case as a wish.
-**Supersedes:** none
+**Supersedes:** 2026-11-19 — CORE-02 — Geometry, the lead's timing and the
+clock: one clock, image widths, a bounded scene length
 **Deferred:** none
 
 ## 2026-12-25 — FEAT-10 — Stage 1 on FEAT-08 as it landed; waits in bulk
