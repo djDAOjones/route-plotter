@@ -97,7 +97,7 @@ feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
   (Recommended)", of "Camera movement"; and "Accept all three (Recommended)",
   twice: of FEAT-06.A1, A3 and A4, then of FEAT-06.A5, A6 and FEAT-09.A5. New
   wishes: FEAT-06.2 to FEAT-06.7; FEAT-06.6 is paid.
-- 2026-12-25 — Stage 1 stands on main at 1535304, with Codex's first read mended.
+- 2026-12-25 — Stage 1 stands on main at 1535304, Codex's first read mended.
   The criterion "stays in view" is held where the frame shows the lead's place,
   at the ends of both zooms, of the speeds and at the shortest total time
   (`src/player/cameraModule.test.ts`). It stays open: a background drawn past
