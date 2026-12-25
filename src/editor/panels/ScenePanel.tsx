@@ -12,7 +12,7 @@ import { useMemo } from 'react';
 import type { Announce } from '../kit/announce';
 import { FieldAnnouncer } from '../kit/SettingField';
 import type { Store } from '../store/store';
-import { fittedOf, picturedOf, type PictureControl, type SceneSection } from './sections';
+import { fittedOf, picturedOf, pictureSizeOf, type PictureControl, type SceneSection } from './sections';
 import './panelLook.css';
 
 /** What the scene panel is handed: the store it edits, the sections and slot it draws, the status region's voice. */
@@ -31,7 +31,9 @@ export interface ScenePanelProps {
 /** The scene's sections for one slot of the frame. */
 export function ScenePanel({ store, sections, slot, announce, chooser }: ScenePanelProps) {
   const fitted = fittedOf(store);
-  const picture = useMemo((): PictureControl => ({ chooser, pictured: picturedOf(store) }), [chooser, store]);
+  const picture = useMemo((): PictureControl => ({
+    chooser, pictured: picturedOf(store), size: pictureSizeOf(store),
+  }), [chooser, store]);
   return (
     <FieldAnnouncer value={announce}>
       {sections

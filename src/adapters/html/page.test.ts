@@ -326,6 +326,20 @@ describe('what is left out of a page made to be shared', () => {
     expect(kept('off')).toEqual(['', '', 'fades itself', '']);
   });
 
+  test('with Text labels off every label is left blank, and none of their words is anywhere in the page', () => {
+    const typed = ['Harbour wall', 'Lighthouse', 'Ferry steps'];
+    const scene = sceneOf(typed, (route) => ({
+      ...route, points: route.points.map((point, i) => (i === 1 ? { ...point, labelAppearance: 'on' } : point)),
+    }));
+    const page = (textLabels: boolean) => {
+      const { settings } = scene;
+      return htmlOf({ scene: { ...scene, settings: { ...settings, export: { ...settings.export, textLabels } } } });
+    };
+    expect(labelsOf(dataOf(page(true)).scene)).toEqual(typed);
+    expect(labelsOf(dataOf(page(false)).scene)).toEqual(['', '', '']);
+    expect(typed.filter((words) => page(false).includes(words))).toEqual([]);
+  });
+
   test('a scene that its own check refuses gives no page', () => {
     const scene = sceneOf(['Start'], (route) => ({ ...route, leadStart: 'nobody' }));
     expect(buildPage(content({ scene }))).toEqual({ ok: false, reason: 'scene' });

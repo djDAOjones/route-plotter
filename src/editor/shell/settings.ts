@@ -15,7 +15,7 @@ import { LIMITS } from '../../core/config/limits';
 import { HIDDEN_LINE, type Route, type Scene } from '../../core/model/scene';
 import { setLinesHidden } from '../canvas/commands';
 import { FOLLOW } from '../kit/choices';
-import type { Begun, Result, Setting } from '../kit/controls';
+import type { Begun, Result, Setting, SizeWord } from '../kit/controls';
 import {
   clearPointSetting,
   setPointSetting,
@@ -155,6 +155,56 @@ function inTurn(label: string, first: Command, then: Command): Command {
     apply: (current, context) => {
       const after = first.apply(current, context);
       return 'why' in after ? after : then.apply(after, context);
+    },
+  };
+}
+
+/** What the video's size is fitted as: the size as one choice, and its two sides as number fields. */
+export interface VideoSizeSettings {
+  readonly size: Setting<SizeWord>;
+  readonly width: Setting<number>;
+  readonly height: Setting<number>;
+}
+
+/**
+ * The video's size (CORE-08 stage 4): `width` and `height`, each its own field and step, and `size`, the two as one
+ * choice, so a size picked sets both in one undo step, as v3's presets did in one press. A size picked replaces what
+ * was typed and refused in either field, as Reset to route does a stop's: both count it as one (`resets`,
+ * kit/controls.ts), or a refused text would stay in view over the size just picked and stop the next export.
+ */
+export function videoSizeSettings(store: Store): VideoSizeSettings {
+  let picked = 0;
+  const side = (key: 'width' | 'height'): Setting<number> => ({
+    ...sceneSetting(store, 'export', key), resets: () => picked,
+  });
+  const change = (word: SizeWord): Command => {
+    const [width = NaN, height = NaN] = word.split('x').map(Number);
+    const wide = setSceneSetting('export', 'width', width);
+    return inTurn(wide.label, wide, setSceneSetting('export', 'height', height));
+  };
+  const size = fitSetting<SizeWord>(store, ({ scene }) => {
+    const { width, height } = scene.settings.export;
+    return `${width}x${height}`;
+  }, change);
+  return {
+    width: side('width'),
+    height: side('height'),
+    size: {
+      ...size,
+      begin: () => {
+        const begun = size.begin();
+        if (!begun.ok) return begun;
+        const { edit } = begun;
+        // Counted before the store tells its listeners, so a field drawn again at the pick already gives up its text;
+        // taken back if the store refuses the size, which tells no one.
+        const set = (word: SizeWord): Result => {
+          picked += 1;
+          const result = edit.set(word);
+          if (!result.ok) picked -= 1;
+          return result;
+        };
+        return { ok: true, edit: { ...edit, set } };
+      },
     },
   };
 }

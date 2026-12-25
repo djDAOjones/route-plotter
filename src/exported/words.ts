@@ -125,7 +125,9 @@ export function summaryOf({ scene, background }: Page, lengthMs: number): Summar
   const routes = scene.routes.filter((route) => route.points.length > 0);
   const points = routes.flatMap((route) => route.points);
   const stops = points.filter((point) => point.kind === 'stop').length;
-  const labels = routes.map((route) => labelsOf(route, aspectOf(background), lastMs));
+  // None while the scene's Text labels is off: the composer then draws no label, whatever the labels' module gives.
+  const { textLabels } = scene.settings.export;
+  const labels = routes.map((route) => (textLabels ? labelsOf(route, aspectOf(background), lastMs) : []));
   const bends = points.length - stops;
   const counts = [counted(routes.length, 'route'), counted(stops, 'stop'), counted(bends, 'bend')].join(', ');
   const lists = labels.flatMap((list, i): SummaryBlock[] =>

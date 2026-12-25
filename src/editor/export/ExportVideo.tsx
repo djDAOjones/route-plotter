@@ -19,8 +19,8 @@
 //    put on Cancel, as v3 put it on its Cancel; as they go, focus held in them is handed back to "Export video" (the
 //    kit's `handFocusOn`), never to the page's body.
 // 4. Escape pressed inside these controls while an export runs cancels it, and goes no further (so it does not also
-//    clear the selection, keydown.ts). Unlike v3's, it is not a listener on the whole page in the capture phase, which
-//    would take Escape from a dialog, a menu or a drag while a video is made.
+//    let go of the chosen points, keydown.ts). Unlike v3's, it is not a listener on the whole page in the capture
+//    phase, which would take Escape from a dialog, a menu or a drag while a video is made.
 // 5. A refusal: Carbon's InlineNotification (`export-video__notice`, drawn as Open's notice is: its Close's ring and
 //    its look with colours forced, exportVideoLook.css), kind "error", its title "Video not exported", its words the
 //    exporter's as held, one close button "Close" that puts focus on "Export video" and puts the exporter at rest;
@@ -29,21 +29,27 @@
 //    the exporter says every ending through the queue, in the order it happened (its point 11), and an alert would be
 //    heard ahead of that order and say it twice. Carbon gives the notice a live role unless it is handed null
 //    (recovery/Notice.tsx point 4).
+//    CORE-08 stage 4: under a refusal that offers another video (the exporter's point 12), one button for each offer,
+//    named by its format and size. They stand under the notice, not in it, as Carbon's inline notice may hold no
+//    control but its Close. As they go, focus held in one goes to Cancel when an export starts (point 3), else to
+//    "Export video".
 // 6. Drawn from the exporter's state by `useSyncExternalStore`, with the same `read` for the server's render, so Node
 //    draws it; every word is in `EXPORTER_WORDS`.
 import { Button, InlineNotification, ProgressBar, Select, SelectItem } from '@carbon/react';
 import { useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { VideoFormat } from '../../adapters/video/codecs';
 import { handFocusOn } from '../kit/handFocus';
+import type { Offer } from './exportJob';
 import { EXPORTER_WORDS, FORMAT_LABELS, type Exporter } from './exporterLogic';
 import './exportVideoLook.css';
 
 const EXPORT_ID = 'export-video';
 const CANCEL_ID = 'export-cancel';
 
+/** What Export video's controls are handed: the exporter alone, never the store, so they can only ask it. */
 export interface ExportVideoProps {
   /** The page's one exporter, made by the session. */
-  readonly exporter: Pick<Exporter, 'read' | 'subscribe' | 'choose' | 'start' | 'cancel' | 'dismiss'>;
+  readonly exporter: Pick<Exporter, 'read' | 'subscribe' | 'choose' | 'start' | 'accept' | 'cancel' | 'dismiss'>;
 }
 
 /** No role at all (point 5): Carbon's default, "status", applies only to undefined, and React writes no null. */
@@ -73,6 +79,30 @@ function Running({ label, percent, onCancel }: {
       <Button id={CANCEL_ID} kind="secondary" onClick={onCancel}>
         {EXPORTER_WORDS.cancel}
       </Button>
+    </div>
+  );
+}
+
+/** The videos offered in place of one refused, a button each (point 5). */
+function Offers({ offers, onAccept }: {
+  readonly offers: readonly Offer[]; readonly onAccept: (offer: Offer) => void;
+}) {
+  const around = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const held = around.current;
+    return () => {
+      handFocusOn(held, EXPORT_ID);
+    };
+  }, []);
+  return (
+    <div ref={around} className="export-video__offers">
+      {offers.map((offer) => (
+        <Button
+          key={offer.format} id={`export-offer-${offer.format}`} kind="tertiary" onClick={() => { onAccept(offer); }}
+        >
+          {EXPORTER_WORDS.accept(offer)}
+        </Button>
+      ))}
     </div>
   );
 }
@@ -141,6 +171,9 @@ export function ExportVideo({ exporter }: ExportVideoProps) {
             return false;
           }}
         />
+      ) : null}
+      {status.kind === 'refused' && status.offers !== undefined ? (
+        <Offers offers={status.offers} onAccept={(offer) => { void exporter.accept(offer); }} />
       ) : null}
       {status.kind === 'done' || status.kind === 'cancelled' ? (
         <p id="export-outcome" className="export-video__line">

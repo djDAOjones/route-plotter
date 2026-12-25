@@ -9,7 +9,7 @@ import { createChoice, createColour, createToggle, heldOf, heldWords } from '../
 import { createNumberField, createSlider, type Begun, type Setting } from '../kit/controls';
 import { addRoute, removeRoute, setPointSetting, setRouteSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
-import { lineShownSetting, routeSetting, sceneSetting, stopSetting, WORDS } from './settings';
+import { lineShownSetting, routeSetting, sceneSetting, stopSetting, videoSizeSettings, WORDS } from './settings';
 
 function counter(prefix: string): IdSource {
   let n = 0;
@@ -543,5 +543,41 @@ describe('whether lines show, one switch over them (CORE-13.8, D308)', () => {
       expect([gone.read(), gone.mixed?.(), gone.begin()]).toEqual(none);
     }
     expect(store.getState().undo).toBeNull();
+  });
+});
+
+describe('the video’s size as one choice (CORE-08 stage 4)', () => {
+  const sized = (store: Store) => {
+    const { width, height } = store.getState().project.scene.settings.export;
+    return [width, height];
+  };
+
+  it('reads the two sides as one word, and a pick sets both in one undo step', () => {
+    const { store } = made();
+    const { size, width, height } = videoSizeSettings(store);
+    expect(size.read()).toBe('1920x1080');
+    const choice = createChoice(size, ['1920x1080', '1080x1920']);
+    expect(choice.choose('1080x1920')).toEqual({ ok: true, changed: true });
+    expect([sized(store), width.read(), height.read()]).toEqual([[1080, 1920], 1080, 1920]);
+    expect(store.undo()).toEqual({ ok: true, changed: true });
+    expect([sized(store), store.getState().undo]).toEqual([[1920, 1080], null]);
+    expect(choice.choose('1920x1080')).toEqual({ ok: true, changed: false });
+    expect(store.getState().undo).toBeNull();
+  });
+
+  it('a pick gives up text typed and refused in either field; a side’s own edit, or a pick refused, does not', () => {
+    const { store } = made();
+    const { size, width, height } = videoSizeSettings(store);
+    const field = createNumberField(height);
+    field.type('99999');
+    expect(field.commit().ok).toBe(false);
+    const wide = createNumberField(width);
+    wide.type('1000');
+    expect(wide.commit()).toEqual({ ok: true, changed: true });
+    expect(field.shown().text).toBe('99999');
+    expect(createChoice(size, ['1080x9']).choose('1080x9').ok).toBe(false);
+    expect([sized(store), field.shown().text]).toEqual([[1000, 1080], '99999']);
+    expect(createChoice(size, ['1080x1080']).choose('1080x1080').ok).toBe(true);
+    expect(field.shown()).toEqual({ text: '1080', typing: false, problem: null });
   });
 });
