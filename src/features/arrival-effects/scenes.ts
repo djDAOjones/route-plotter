@@ -49,6 +49,8 @@ export const SCENES: readonly FeatureScene[] = [
     at: 1,
     after: [250, 750, 950, 3250],
   }),
+  // The lead held at its stop, though it has no pause there, until the last ring has gone; then on its way again.
+  sceneOf('ripple-holds-the-lead', { stop: { effect: 'ripple' }, at: 1, after: [250, 3750, 3990, 4500] }),
   // At the walk's last stop, so the scene waits for it: blooming, fading, and all of it faint before it goes.
   sceneOf('glow-at-the-end', { stop: { effect: 'glow' }, at: 2, after: [500, 2000, 2950] }),
   // On a branch, by the lead's own arrival there (DEF-57), its look the route's but for the size the stop sets.

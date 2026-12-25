@@ -25,6 +25,25 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — A ripple now holds the lead
+**Decision:** `rippleWaits` is handed to the contract's member for a wait
+(`pauses`), so the lead stays at a rippling stop until its last ring has gone,
+in the preview, a video and the exported page alike; stage 1 has all its parts.
+**Rationale:** FEAT-08's member, taken in at b7edf5f, fits the feature's side as
+it was: a stop takes the longest of its own pause and the waits asked for it,
+and the player and the exported page's words time a route by one function. The
+type the feature kept for it gives way to the contract's `AddedRouteUntimed`.
+
+- A fourth scene records it, at a stop with no pause of its own: the lead is
+  there from the ring's start to 3,990 ms, and on its way by 4,500 ms. The
+  other three recordings are unchanged.
+- Still to come before the landing: the gate, Codex's review, and FEAT-08's
+  stage 1 on main.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Supersedes:** none
+**Deferred:** none
 ## 2026-12-25 — FEAT-10 — The catalogue's line and the recorded scenes
 **Decision:** The app now holds the arrival effects, by one line in
 `src/features/catalogue.ts`, with three recorded scenes in the same commit;

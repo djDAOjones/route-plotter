@@ -5,7 +5,13 @@
 // project opens; so an effect needs no schedule of its own, as v3's did, and nothing is left from an earlier frame
 // (DEF-56, DEF-57). One effect changes the lead's times: a ripple may hold it at its stop until the last ring has gone
 // (the owner, 24 Dec 2026, Q6). That is worked out from the settings alone (`rippleWaits`), before there is a timeline.
-import type { AddedRouteBasis, AddedRouteInput, AddedRouteModel, NoSettings } from '../../../core/feature/contract';
+import type {
+  AddedRouteBasis,
+  AddedRouteInput,
+  AddedRouteModel,
+  AddedRouteUntimed,
+  NoSettings,
+} from '../../../core/feature/contract';
 import type { ImagePoint } from '../../../core/geometry/units';
 import { group, type Values } from '../../../core/schema/field';
 import { keeper } from '../../../core/timing/timeline';
@@ -13,6 +19,7 @@ import { SETTINGS, STOP_SETTINGS } from './settings';
 import { glowAt, GLOW_MS, rippleAt, rippleMs } from './shapes';
 
 type Basis = AddedRouteBasis<typeof SETTINGS, typeof STOP_SETTINGS, NoSettings>;
+type Untimed = AddedRouteUntimed<typeof SETTINGS, typeof STOP_SETTINGS, NoSettings>;
 type Input = AddedRouteInput<typeof SETTINGS, typeof STOP_SETTINGS, NoSettings>;
 
 /** What both effects share as drawn: where the stop stands, and its marker's colour. Lengths are reference pixels. */
@@ -67,16 +74,13 @@ function chosenAt({ settings, own }: Pick<Basis, 'settings' | 'own'>, stop: Stop
 // (FEAT-10.A5).
 const playsNone = (core: Basis['core']): boolean => core.markers.appearance === 'never';
 
-/** What a wait is worked out from: everything the feature is given of a route but its timeline, which waits for it. */
-type BeforeTiming = Pick<Basis, 'settings' | 'core' | 'own'> & { readonly shape: Basis['route']['shape'] };
-
 /**
  * How long the lead is to pause at each stop its ripple holds it at, by point id: until the last ring has gone. A stop
  * whose own pause is as long or longer is left out, so whoever puts these in place of the pauses cuts none short; and
  * so is the stop the lead starts at, where no pause is taken (`pass`, src/core/timing/timeline.ts; FEAT-10.A4). It is
  * told no viewer's wish for less motion, so the lead keeps the same times for everyone.
  */
-export function rippleWaits({ settings, core, own, shape }: BeforeTiming): ReadonlyMap<string, number> {
+export function rippleWaits({ settings, core, own, shape }: Untimed): ReadonlyMap<string, number> {
   if (playsNone(core)) return new Map();
   return new Map(shape.points.flatMap((stop) => {
     const { effect, rippleSize, rippleWait } = chosenAt({ settings, own }, stop);
@@ -134,6 +138,7 @@ export const ARRIVAL_EFFECTS: AddedRouteModel<
   group: 'at stops',
   settings: group({ of: SETTINGS, description: 'The arrival effect each stop has unless it sets its own.' }),
   pointSettings: group({ of: STOP_SETTINGS, description: 'The stop’s own arrival effect; empty, the route’s.' }),
+  pauses: rippleWaits,
   evaluate(input: Input) {
     if (input.lessMotion) return { ok: true, value: { effects: [] } };
     const effects = planOf(input).flatMap(({ startMs, endMs, lookAt }) =>
