@@ -161,6 +161,15 @@ export interface AddedRouteBasis<S extends Fields, P extends Fields, L extends F
   };
 }
 
+/**
+ * What an added route feature is given before its route is timed: its basis, less the timeline, which is built from
+ * the waits it then asks for (`pauses`), and less what belongs to a frame. So the lead's times are every viewer's.
+ */
+export interface AddedRouteUntimed<S extends Fields, P extends Fields, L extends Fields>
+  extends Pick<AddedRouteBasis<S, P, L>, 'settings' | 'core' | 'own'> {
+  readonly shape: AddedRouteView['shape'];
+}
+
 /** What an added route feature is given for one moment. */
 export interface AddedRouteInput<S extends Fields, P extends Fields, L extends Fields>
   extends AddedRouteBasis<S, P, L> {
@@ -189,6 +198,14 @@ export interface AddedRouteModel<S extends Fields, P extends Fields, L extends F
    * out keeps its marker's own scale. The first feature to name a stop is kept.
    */
   markerScales?(value: R): ReadonlyMap<string, number>;
+  /**
+   * How long the lead is to wait at stops, in milliseconds by point id, asked before the route is timed (FEAT-10's
+   * ripple, which holds the lead until its last ring has gone). A stop takes the longest of its own pause and every
+   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait at a bend, or at the lead's
+   * start, where no pause is taken, changes nothing. Every timeline the feature is then given holds the waits. A
+   * plain function, told no `this`: the composer keeps what it gives for as long as it is the same function.
+   */
+  pauses?(this: void, input: AddedRouteUntimed<S, P, L>): ReadonlyMap<string, number>;
 }
 
 /** The declaration of a feature that keeps nothing on a point, or on a line. */
