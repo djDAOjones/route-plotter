@@ -43,6 +43,11 @@ function sceneOf(...routes: readonly Walked[]): Scene {
   return { ...newScene(nextId), routes: routes.map((route) => walked(nextId, route)) };
 }
 
+function darkened(scene: Scene): Scene {
+  const { background } = scene.settings;
+  return { ...scene, settings: { ...scene.settings, background: { ...background, tint: -40 } } };
+}
+
 export const SCENES: readonly FeatureScene[] = [
   // Nothing is uncovered till the lead sets off at 1 s, then a soft disc goes along with it, and waits with it at the
   // middle stop.
@@ -92,5 +97,15 @@ export const SCENES: readonly FeatureScene[] = [
         reveal: { shape: 'angle of view', viewDropOff: 0 },
       },
     ),
+  },
+  // The picture darkened: the frame cuts the tint with the picture, so what is hidden is not a dark rectangle (R9).
+  {
+    name: 'darkened-picture',
+    scene: darkened(sceneOf({
+      places: [{ x: 0.2, y: 0.5, kind: 'stop' }, { x: 0.8, y: 0.5, kind: 'stop' }],
+      joins: [[0, 1]],
+      walkMs: 2000,
+      reveal: {},
+    })),
   },
 ];
