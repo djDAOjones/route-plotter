@@ -110,21 +110,17 @@ function round(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toFixed(3)) + 0) : String(value);
 }
 
-const PART = String.raw`[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[-+]?\d+)?(?:%|deg)?`;
+const NUMBER = String.raw`[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[-+]?\d+)?`;
 const NAMES =
   'black|silver|gray|white|maroon|red|purple|fuchsia|green|lime|olive|yellow|navy|blue|teal|aqua|transparent';
 
 /**
- * A colour as a gradient's stop is given one: a hex, `rgb()` or `hsl()` with every part a number, or one of CSS's
- * first names. A browser takes more; here any other fails its test aloud, since a wrong one would be recorded as drawn.
+ * A gradient's stop's colour, in the forms the frames write: a hex, `rgb()` or `rgba()` of three plain numbers and an
+ * opacity, commas between, or one of CSS's first names. A browser takes more forms; here any other fails its test
+ * aloud, since a wrong one would be recorded as drawn.
  */
 const COLOUR = new RegExp(
-  [
-    '^(?:#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})',
-    `(?:rgb|hsl)a?\\(\\s*${PART}(?:\\s*,\\s*${PART}){2,3}\\s*\\)`,
-    `(?:rgb|hsl)a?\\(\\s*${PART}(?:\\s+${PART}){2}(?:\\s*/\\s*${PART})?\\s*\\)`,
-    `${NAMES})$`,
-  ].join('|'),
+  `^(?:#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})|rgba?\\( *${NUMBER}(?: *, *${NUMBER}){2,3} *\\)|${NAMES})$`,
   'i',
 );
 

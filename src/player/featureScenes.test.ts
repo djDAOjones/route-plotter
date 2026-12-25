@@ -372,14 +372,14 @@ describe('what the test refuses, proved with features and scenes made for it', (
     expect(drawn.size).toBe(0);
     const throwing = { ...glow, layers: { lineEdges: () => { throw new Error('no ink'); } } };
     expect(judge({ [scenesOf('glow')]: { SCENES: [lit] } }, adding([throwing])).faults[0]).toContain('no ink');
-    const miscoloured: typeof glow = {
-      ...glow,
-      layers: {
-        lineEdges: (context) => context.createRadialGradient(0, 0, 0, 0, 0, 9).addColorStop(0, 'not-a-colour'),
-      },
-    };
-    const unpainted = judge({ [scenesOf('glow')]: { SCENES: [lit] } }, adding([miscoloured]));
-    expect(unpainted.faults[0]).toMatch(/^glow\/lit: at 0 ms, report .*no colour/);
+    for (const colour of ['not-a-colour', 'rgb(10deg, 0, 0)', 'rgba(0, 0, 0, 1deg)']) {
+      const miscoloured: typeof glow = {
+        ...glow,
+        layers: { lineEdges: (context) => context.createRadialGradient(0, 0, 0, 0, 0, 9).addColorStop(0, colour) },
+      };
+      const unpainted = judge({ [scenesOf('glow')]: { SCENES: [lit] } }, adding([miscoloured]));
+      expect(unpainted.faults[0], colour).toMatch(/^glow\/lit: at 0 ms, report .*no colour/);
+    }
   });
 
   test('a name that is no file’s, a name used twice, and a further moment that is no time', () => {
