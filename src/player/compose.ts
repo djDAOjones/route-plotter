@@ -2,8 +2,8 @@
 // a time, a seed, the frame's size and a few neutral extras (the picture, a further zoom and pan, overlays, a blank
 // surface); it is never told who asks, so whoever does gets the same picture of the same moment. A frame is a function
 // of the time, the scene and the seed: no clock is read, nothing random is drawn, nothing is kept from an earlier
-// frame but a frozen route's timeline (routeTimeline, CORE-15) and the waits asked of it (routeTiming), each the one a
-// fresh build gives. A module whose evaluation fails or throws draws nothing that frame; its report is passed on, never
+// frame but what a frozen route gives: its timeline (routeTimeline, CORE-15), and by that timeline the waits asked of it
+// (routeTiming) and which of its points and lines hold added settings (indexOf), each the one a fresh build gives. A module whose evaluation fails or throws draws nothing that frame; its report is passed on, never
 // thrown.
 //
 // The core's modules run on every route and scene; an added feature (FEAT-08) only where its settings are held, after
@@ -14,6 +14,7 @@ import { LAYERS, type Drawings, type Frame, type Layer } from '../adapters/rende
 import type { Overlay, Screen } from '../adapters/render/overlays';
 import { renderScale } from '../adapters/render/scale';
 import { contentTime } from '../core/clock/clock';
+import { LIMITS } from '../core/config/limits';
 import type { AddedRouteView, Evaluation, TravellerRef, View } from '../core/feature/contract';
 import { canvasToImage, imageBounds, imageToCanvas, type ImageBounds, type Size } from '../core/geometry/transform';
 import { aspectOf, type ImagePoint } from '../core/geometry/units';
@@ -240,7 +241,8 @@ const shapeOf = ({ points, lines, leadStart, marks }: Route) => ({ points, lines
  * whose stops hold those pauses. The copy is frozen where it is new, so `routeTimeline` keeps its timeline as it keeps
  * any frozen route's, and the modules' set-ups with it. The waits are asked for once for a frozen route, and kept by
  * its own timeline with any failure, which every frame then reports: a feature whose asking throws lengthens nothing.
- * A wait that is no time, or at no stop, is not taken; where none lengthens a pause the timeline is the route's own.
+ * A wait that is no time, or at no stop, is not taken, and one past the longest pause a stop may have
+ * (`LIMITS.pauseMs`) is taken as that; where none lengthens a pause the timeline is the route's own.
  * Only the timing reads the copy: the route's shape, as every module is given it, stays the scene's own lists.
  */
 export function routeTiming(route: Route, aspect: number, catalogue: Catalogue = CATALOGUE): RouteTiming {
@@ -263,7 +265,10 @@ export function routeTiming(route: Route, aspect: number, catalogue: Catalogue =
         continue;
       }
       for (const [pointId, waitMs] of asked.value) {
-        if (Number.isFinite(waitMs) && waitMs > (waits.get(pointId) ?? 0)) waits.set(pointId, waitMs);
+        if (!Number.isFinite(waitMs)) continue;
+        // No longer than an author may type, so that no feature can make a scene endless.
+        const capped = Math.min(waitMs, LIMITS.pauseMs);
+        if (capped > (waits.get(pointId) ?? 0)) waits.set(pointId, capped);
       }
     }
     let longer = false;

@@ -201,8 +201,8 @@ export interface AddedRouteModel<S extends Fields, P extends Fields, L extends F
   /**
    * How long the lead is to wait at stops, in milliseconds by point id, asked before the route is timed (FEAT-10's
    * ripple, which holds the lead until its last ring has gone). A stop takes the longest of its own pause and every
-   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait at a bend, or at the lead's
-   * start, where no pause is taken, changes nothing. Every timeline the feature is then given holds the waits. A
+   * wait asked for it, so no pause is cut short; a stop left out keeps its own. A wait is taken up to the longest pause
+   * a stop may have (`LIMITS.pauseMs`). One at a bend, or at the lead's start, where no pause is taken, changes nothing. Every timeline the feature is then given holds the waits. A
    * plain function, told no `this`: the composer keeps what it gives for as long as it is the same function.
    */
   pauses?(this: void, input: AddedRouteUntimed<S, P, L>): ReadonlyMap<string, number>;
