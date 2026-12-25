@@ -4323,3 +4323,824 @@ undo: in `tryFromLandings`, ask for the pull request first
 **Supersedes:** none
 **Reviewed:** PUB-01.A1, PUB-01.A2
 **Deferred:** PUB-01
+
+## 2026-12-24 — FEAT-04 — The owner reviews FEAT-04.A1 to A10
+**Decision:** FEAT-04.A2 to A10 stand as built; A1 is changed for starts: with
+any start marked, dots are to set off from marked starts alone, while journeys
+still end at dead ends, marked or not; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, by 21:54, word for word as that chat wrote them down. To A1:
+"Only marked starts (Recommended)"; the card said: "Marking a start gives you
+full control, as in version 3. A small change to make before crowds appear on
+the page. Journeys still end at dead ends, marked or not." (not chosen: "Accept
+as built"). To A2: "The lead's start (Recommended)" (not chosen: "Every point").
+To A4: "Accept (Recommended)" (not chosen: "Match version 3 exactly"). To A8:
+"Accept (Recommended)" (not chosen: "Hold to 100 ms"); the card gave its times,
+and said the next stage must see that a drag does not pay them at each step. To
+A9: "Start and length (Recommended)" (not chosen: "Start and end"). To A3, A5,
+A6, A7 and A10, each described on one card: "Accept all five (Recommended)" (not
+chosen: "Step through them").
+Asked too whether authors should set how much of a crowd starts at a bend: "Not
+for now (Recommended)"; "It stays on the wish list." (not chosen: "Yes, add
+it"). No line there said so: it is FEAT-04.2 now.
+A1's change is not made here: it is stage 3's first step, in `startsOf` in
+`network.ts`, and leaves `endsOf` alone, which A1's own undo named as well. Of
+stage 1's entry only A1 is superseded.
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Reviewed:** FEAT-04.A1, FEAT-04.A2, FEAT-04.A3, FEAT-04.A4, FEAT-04.A5,
+FEAT-04.A6, FEAT-04.A7, FEAT-04.A8, FEAT-04.A9, FEAT-04.A10
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 3: the very moment a journey ends
+**Decision:** Two moments within a nanosecond are one, wherever the walk asks
+whether a dot is out, a journey over or a lap begun again; because Codex found a
+respawning dot at the end of its line on an ordinary frame, where it should have
+set off again, by the last bit of a sum.
+**Rationale:** One blocking finding, reproduced in a test before it was mended.
+Round 2 mended the ends of laps alone. The same rounding was in four more
+comparisons: a dot's release, its first journey's end, each later one's, and
+those after a round of 64; each could be a frame late.
+Searched by a script of its own: 295 crowds of ordinary settings, each dot asked
+at the end of 330 journeys, a hundredth of a nanosecond to either side and a
+microsecond before: 2.94 million moments, none wrong, where the code before
+failed the same search widely. Laps were searched again as in round 2, with six
+differing by a billionth of the width. 110 tests; planted faults in each new
+comparison turn one red, two of them once the tests were widened; 20,000 made
+networks walked again; frames take as long as before.
+Its first limit is mended with it: at 1,000 widths a second and 12 hours in, a
+lap's end is its beginning too, though places there agree to a few billionths,
+not to the bit. The others are A1, A8 and wish FEAT-04.1, as they stand.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
+**Decision:** How far a dot is into a lap, or round a ring, is rounded once to a
+billionth of the picture's width, and the end of a lap is its beginning; because
+Codex found a repeating dot at the end of its line at 950 ms and at the start of
+it one lap later, by the last bit of a sum, against A24's identical laps.
+**Rationale:** Codex asked for changes, with one blocking finding, reproduced in
+a test before it was mended: a lap of 250 ms, dots out at even moments, so the
+end of a lap is an ordinary frame. The same rounding could put a swaying dot on
+either side of a corner, so the mend is one function (`lapped` in `walk.ts`)
+wherever a lap, a ring's round or a lap ended for want of a way out wraps.
+Searched as Codex had, by hand: 7,172 crowds of ordinary settings, 3.35 million
+laps compared at their ends and at every corner. Eight differed, by a billionth
+of the width, 999 laps on, where a line's end falls on the half of a grain.
+Six planted faults each turned a test red at once, 61 in all; 107 tests. The
+20,000 made networks were walked again, and frames take as long as before.
+Its limits: the test of journeys' ends now asks for a respawning dot's second,
+which round 1's mend missed; the other two are A8 and wish FEAT-04.1, as they
+stand.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 1: a ring's frames, small limits
+**Decision:** A dot's place on a ring with no way off is looked up, not reached
+leg by leg, because Codex measured 172 ms a frame for 5,000 dots on a ring that
+4,000 lines join; it approved the two stages with six limits, and main had moved
+under them, so the gate and its next round were owed anyway.
+**Rationale:** What was done with each limit:
+1. The ring: `putOnRing` halves the ring's legs. The same frames take 3.5 ms in
+   Node, and a test holds it by counting reads.
+2. The first look at a respawning crowd late in the scene works out up to 64
+   more journeys a dot, once: 323 ms by Codex, 68 here. Not mended: wish
+   FEAT-04.1.
+3. The test of moments in any order meant to ask for the very moments journeys
+   end, and left out when dots set off: it adds that now, and passes.
+4. A frame made one object, the place it writes over: that is in `roomFor` now.
+5. Five exported types had no doc comment of their own (JSDoc, rule 1).
+6. The landing's message said one entry was archived where two were: mended.
+Five more planted faults each turned a test red at once, 55 in all; 105 tests.
+GitHub's run of the pull request failed once, on `export-twice-same-frames`, a
+journey of CORE-08's: the last frames of two exports differed by up to 10 of
+255. Its other run of the same commit passed, as did the gate here, and nothing
+the page loads imports the crowd. Not touched here: CORE-08
+has mended it since, and wish CORE-08.25 watches it.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2: the walk, and a 5,000-dot crowd's first
+**Decision:** Each dot's place is worked out from the moment alone, fork by fork
+on the lines as drawn, with each dot's last leg kept only for speed; because a
+frame must be a pure function of (timelineMs, projectState, seed), and v3's
+first walk of a large crowd held the page for over a second (CROWD-05.2).
+**Rationale:** Two more pure modules in `src/features/crowd/model/`: `course.ts`
+lays the legs on the lead's own line samples, and `walk.ts` makes a crowd
+(`crowdOf`) and writes its dots' places into lists used again for each frame
+(`roomFor`, `placeDots`). The centre, drawing, settings and catalogue line are
+stage 3's.
+CROWD-05.2, measured in Node on the owner's Mac, 5,000 dots, first walk alone:
+- round a four-line loop with a way out of weight 0.01: about 10 ms, 30 cold,
+  where v3 takes 1,390 to 1,520; a frame that follows another takes 1 to 7 ms;
+- the slowest cases, where dots hardly find a way out: 120 ms with weights of
+  100 and 0.01 there, 200 on a ring that 100 or 1,000 lines join, 250 on a grid
+  of 400 points joined both ways, and 600 on one of 1,600 (other work was
+  running). These miss A8's 100 ms.
+A dot steps from fork to fork, the lines that join between measured once for the
+whole crowd, and passes 2,048 forks at most; two tests hold that by counting,
+which no slow machine upsets. Walked join by join, that ring took 4 s and 38 s.
+What is kept (`journeysMs`, `lastOn`) is what working it out afresh gives, to
+the bit: a test asks made networks for moments in any order and compares each
+with a crowd just made.
+What v3 did and this does not, each held by a test:
+- DEF-95 (A24): a repeating dot's laps are the same, sway included, and so is
+  each round of a ring. v3's sway ran on, and its test (`swarmEngine` :641) left
+  that open; ours holds it.
+- TST-16.1: a crowd that repeats or respawns, or of which no dot can end, has no
+  last end (`lastEndMs` is Infinity), so stage 3 gives the scene the core's
+  allowance. Where some dots end and others never do, the last end is that of
+  those that do, as in v3 (`crowdFinishMs`).
+- A ring with no way off is walked for ever; v3 stopped its dots after 2,048
+  points. A long route is not cut short either, unless by 2,048 forks.
+- Speed and sway are measured on the picture as it looks, not on a square.
+Kept from v3: a dot's pace and sway draws, journey ends, the round of 64 paces.
+Four dots' places at three moments, the last 5,000 s in, are pinned from v3's
+own engine.
+Where v3's crowd tests went (the plan's §15, rule 1), under `v3/tests/`:
+- Ported in stages 1 and 2: `swarmEngine`, but for the lines below;
+  `busynessEnvelope` :23-43; `crowdArrival` :27-63, :172-262 and :436-531;
+  `entryWeightEngine` :43-106 and :156; `graphRouting`; `routeAnchors` :239-258,
+  :274-291, :328 (at `release.test.ts` alone), :340 and :349; `crowdRelease`
+  :154, :162 and :235; `crowdArrival` :328.
+- Turned round: `crowdArrival` :64, no speed took no time, and now the dot
+  stands; :339 and :354 (DEF-12), and :369 by CORE-02 (`timeline.test.ts`);
+  `dotsDomain` :204 (DEF-79); `networkEdit` :997 (DEF-77.3);
+  `entryWeightEngine` :107, starts nobody marked, which now take weights as the
+  plan's §3 shares them; `swarmEngine` :206 and `routeAnchors` :298, a window
+  cut or held at the scene's end (DEF-90).
+- Stage 3's: `busynessEnvelope` :12, :46 and :62, and `routeAnchors` :229, the
+  checks of a saved curve and of a saved start set by the lead;
+  `swarmEngine` :115 and :167, dots' looks and a saved copy's frames; the rest
+  of `dotsDomain`, dots as drawn.
+- FEAT-05's: the rest of `crowdRelease`, but for its caches: whether a crowd may
+  be released at all.
+- Left in v3: `crowdArrival` :70-166 and :395, waits, by the stock-take's word
+  on CROWD-06.1; crowds of several emitters (A30); tests of caches
+  (`swarmEngine` :437, `crowdRelease` :303, `entryWeightEngine` :124, :144 and
+  :178); and in `routeAnchors` :48-220 and :317 (points are the route's own),
+  :259 (a reason told, where v4 falls back) and :292 (shares of a scene of no
+  length).
+For stage 3: the core's `aspect` is height over width; FEAT-08's draft says
+width to height, so the two must be matched where they meet.
+Proved in Node: 104 tests in the folder; one holds the walk to a plain one,
+point by point, over 250 made networks (20,000 once, by hand). 50 planted
+faults: 35 turned a test red at once; tests were added for nine; six change
+nothing a frame shows. Unproved: drawing, and speed inside the page.
+A second Opus read both stages before this close, twice: seven findings, then
+two in their mends, all mended here.
+Stage 1's entry gives four held lines the wrong meaning; its code and tests have
+them right. The right ones:
+- DEF-12: a release set by the lead is the lead's own moment, on one clock; v3
+  read the route's time as the engine's. It has nothing to do with canvas size.
+- DEF-78: a comet trail, or a longer route, moves no release.
+- DEF-90: the length set is the length used, as no end of the scene cuts it
+  short. What the author is shown of it, the finding's own subject, is stage
+  4's.
+- TST-09.4 (A25): a crowd may set off before the lead does, by its own time.
+Only those lines of it are superseded: the rest of that entry stands, with its
+five assumptions. So the two stages land together, and not stage 1 alone.
+The abstraction plan's §16.1, for both modules: (1), (2) one concept each, the
+legs as drawn and the walk. (3) Types and doc comments. (4) Stage 3 need know
+three functions. (5) The core and the crowd's own model alone. (6) Tested alone.
+(7) One consumer to come, stage 3: they stand on cohesion. (8) Nothing is kept
+twice. (9) Yes. (10) No flags; a journey's end is the author's choice. (11)
+Named for a crowd's own things.
+Standards applied, each digest by its rule: house conventions, Code style (no
+object made for a dot in a frame), Naming, Minimal change, Documentation and
+Testing; JSDoc, rules 1 and 2; the app opinion, Line 3. WCAG, Carbon and
+Nielsen: none applies, as nothing is shown.
+**Assumption:** FEAT-04.A6 — a respawning dot takes its ways again, as well as
+its paces, after 64 journeys; v3 repeated the paces alone, and stopped the dot
+after 2,048 points — undo: `alike` in `walk.ts`
+**Assumption:** FEAT-04.A7 — a dot that passes 2,048 forks without an end stops
+there, or, repeating, walks those again as its lap, as v3's did after 2,048
+points — undo: `FORKS_MOST` in `walk.ts`
+**Assumption:** FEAT-04.A8 — "does not block editing" is read as at most 100 ms
+for a 5,000-dot crowd's first walk on the owner's Mac where dots find their way
+out, and at most about 600 where they hardly do; stage 3 is to see that a drag
+does not pay it at each step — undo: a lower `FORKS_MOST`, or another bound
+**Assumption:** FEAT-04.A9 — a release is a start and a length, which departs
+from the plan's §4, "a start and an end": an end at a set time could fall before
+a start set by the lead — undo: `lastsMs` in `release.ts` becomes an end
+**Assumption:** FEAT-04.A10 — on a ring a dot sways a whole number of times each
+round, the nearest to its own rate, so rounds are alike and meet with no jump —
+undo: `swayAt` in `walk.ts`
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Decision:** The parts of v3's crowd engine that no clock moves now stand in
+`src/features/crowd/model/`: shares, routes through forks, release and the seed;
+a dot draws a number only where there is something to choose, because a bend is
+a point in v4 and adding one must send no dot another way.
+**Rationale:** Six pure modules, reaching `src/core` alone: `hash.ts` (v3's
+numbers, to the bit), `shares.ts`, `busyness.ts`, `release.ts`, `network.ts`
+(starts, ends, the ways on) and `legs.ts` (runs of lines with nothing to choose
+between, so a dot steps from fork to fork). Nothing uses them yet but their
+tests: stage 2 walks them, and stage 3 makes the module and its settings, on
+FEAT-08's stage 1. So no catalogue line, no setting and nothing on the page.
+v3's release times are kept: four dots' times under seed 11, uneven, biased and
+through a busyness curve, are pinned from v3's own engine. Its routes are not: a
+number was drawn at every point there, so the same seed now gives other ways
+through a network, in the same shares.
+What v3 did and this does not, each held by a test:
+- DEF-77.3: the way back along a two-way line is no choice, in the shares told
+  as in the walk. v3's test of 25 and 75 there (`networkEdit.test.js:997`) is
+  turned round: 100 to the only way on.
+- DEF-12 and DEF-79: a release reads no canvas or export size, so its times are
+  the same at any size of one shape. v3's pins of the fault are turned round.
+- DEF-78: a release is a start and a length, so its two ends cannot cross.
+- DEF-90: a release that starts with the lead follows it to its arrival at a
+  point, its departure from it, or its end.
+- TST-09.4: a weight of any size, or none, gives shares that are numbers.
+- v3 ended a dot's route after 2,048 points; a line of 10,000 is now one step.
+- Whether a journey can end is worked out for each way, not each point, so it is
+  exact where only turning back would lead to the end (DEF-93's condition; its
+  words are stage 4's).
+Proved in Node: 66 tests in the folder, two of them over made networks.
+20 planted faults: 17 turned a test red at once, and tests were added for the
+other three, which now do. Unproved: the walk, its speed and all drawing.
+The abstraction plan's §16.1: nothing here is shared outside the crowd's own
+folder, and each module's consumers are the crowd's stages 2 to 5. (1), (2) One
+concept each, named in its head. (3) Its contract is its types and doc comments.
+(4) The walk need know nothing of forks, weights or curves. (5) Each reaches the
+core and what is under it alone. (6) Tested alone. (7) One consumer: they stand
+on cohesion. (8) v3's code is frozen, so nothing is kept twice. (9) `networkOf`,
+`legsOf` and `releaseTimes` are the whole of it for the walk. (10) No flags.
+(11) Named for a crowd's own things. `standins.ts` is for tests alone.
+Standards applied, each digest by its rule: house conventions, Code style,
+Naming, Minimal change, Documentation and Testing; JSDoc, rules 1 and 2; the app
+opinion, Line 3, a pure core of the feature. WCAG, Carbon and Nielsen: none
+applies, as nothing is shown.
+**Assumption:** FEAT-04.A1 — a point marked as a start or an end is added to
+those worked out from the lines — undo: marks alone, in `startsOf` and `endsOf`
+**Assumption:** FEAT-04.A2 — where lines leave no start (all two-way, or a
+ring), dots set off from the lead's start, or failing a way on there, the first
+point with one; v3 let them out at every point — undo: v3's rule, in `startsOf`
+**Assumption:** FEAT-04.A3 — with no end marked, a point at the end of a single
+line ends journeys, as v3 had it — undo: the `single` rule in `endsOf`
+**Assumption:** FEAT-04.A4 — v3's crowds, brought over with the same seed, take
+other ways at forks than they did, in the same shares — undo: a number drawn at
+every point, in `legs.ts`, and with it a bend that sends dots another way
+**Assumption:** FEAT-04.A5 — a release tied to a point the lead never reaches
+starts at its own set time — undo: `releaseStartMs`
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews CORE-08.A29 to A35 and CORE-07.A23 to A29
+**Decision:** CORE-08's stage 5, Save project, is struck, because CORE-07 built
+it and it is in the editor; CORE-08.A29 to A35 and CORE-07.A24 to A29 stand as
+built; and CORE-07.A23 is changed, so that "Add route" always shows, all as the
+owner answered.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, as that chat wrote them down (the lane's
+JOE-ANSWERS-2026-12-24-questions-walkthrough.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- By 20:51: to whether stage 5 is struck, "Strike it (Recommended)" (not chosen:
+  "Keep stage 5").
+- By 21:52: to CORE-08.A30, "Hide everywhere (Recommended)" (not chosen: "Hide
+  in exports only"); to A31, "Accept as built (Recommended)", the card saying
+  "The size never changes without you choosing it. The wish is closed as done."
+  (not chosen: "Set size from the image"; "Accept, but keep the wish"), so wish
+  CORE-20.2 stays retired; to A29, A32, A33, A34 and A35, "Accept all five
+  (Recommended)", the card saying "All five stay as built and are recorded as
+  reviewed by you, including the wider set of files in A34." (not chosen: "Step
+  through them").
+- By 21:51: to CORE-07.A25 and A27, "Accept both (Recommended)" (not chosen:
+  "Ask before deleting"; "Choose nothing after"); to A24, A26, A28 and A29,
+  "Accept all four (Recommended)", the card saying "All four stay as built and
+  are recorded as reviewed by you. Each has a written way to undo it." (not
+  chosen: "Step through them"); to A23, "Always show Add route (Recommended)",
+  the card saying "A small change in the next CORE-07 stage. The other add and
+  delete buttons stay inside "Scene", so the panel stays short." (not chosen:
+  "Accept as built"; "Always show all four").
+CORE-07's are recorded here because this lands before CORE-07's next stage, and
+the drive starts no new item while so many wait. A23 is the one change to an
+earlier entry, CORE-07's stage 5, and the rest of that entry stands; the change
+is wish CORE-08.26, for CORE-07's next stage. No code changes with this entry.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
+outline; Escape keeps the route
+**Reviewed:** CORE-07.A23, CORE-07.A24, CORE-07.A25, CORE-07.A26, CORE-07.A27,
+CORE-07.A28, CORE-07.A29, CORE-08.A29, CORE-08.A30, CORE-08.A31, CORE-08.A32,
+CORE-08.A33, CORE-08.A34, CORE-08.A35
+**Deferred:** CORE-07, CORE-08
+
+## 2026-12-24 — CORE-08 — Stage 4: the video's size and what is in it
+**Decision:** Video export gains "Video size" presets, a "Text labels" switch
+and, when an MP4 is refused for its size, a smaller MP4 or a WebM to press for;
+the preview is white behind the route, because an author must see the video they
+will get, and a refusal must lead to one they can have.
+**Rationale:** What was built, by file.
+- `src/features/export/model/export.ts` lists the sizes: 1920 by 1080 (16:9),
+  1080 by 1080 (1:1) and 1080 by 1920 (9:16). `ExportSection.tsx` beside it
+  shows them as one select over Width and Height, with the image's own size
+  while the project has one ("as the image") and a typed size as "custom".
+- `src/editor/shell/settings.ts` (`videoSizeSettings`) makes the two sides one
+  choice: one pick is one undo step, and gives up text refused in either field.
+  `src/editor/panels/sections.ts` reads the image's size, and
+  `src/features/catalogue.editor.ts` hands both in, as a feature may not reach
+  another.
+- Text labels is a scene setting, `export.textLabels`, on at first. Off, the
+  composer (`src/player/compose.ts`) leaves the labels layer out, so the
+  preview, a video and an HTML page all lose them; the words stay in the
+  project. The HTML page's data holds none of them (`src/adapters/html/page.ts`)
+  and its summary lists none (`src/exported/words.ts`).
+- The save format goes to version 3 and the page's shape, `PAGE_SHAPE`, to 2.
+  Version 1 and 2 files open with the switch on; the last version 2 golden is
+  kept as `src/adapters/io/older/v2-87f78d7.project.json`.
+- The preview's box is painted white in its style, with a thin line round it.
+  The canvas stays clear, since the browser pack reads its undrawn pixels.
+- `src/editor/export/exportJob.ts` answers an MP4 refused for its size with
+  offers: the first the browser takes of five smaller sizes of the same shape,
+  and WebM at the full size if it takes that. `exporterLogic.ts` says the
+  refusal and the offers as one message, and `ExportVideo.tsx` shows a button
+  for each. An accepted offer changes that one file, never the project; if the
+  size has changed since, it is refused in words; and an offer that comes to
+  nothing gives Format back to what the author had chosen. When only WebM can
+  be made the refusal says so and advises no smaller size (v3's second dialog);
+  when a WebM cannot, it does not advise the other format.
+
+An offer still shows once the size has changed, and is refused if pressed: it is
+what the refusal above it says, and taking a button away as the author edits
+could take keyboard focus with it.
+The image's size is scaled, its shape kept, where a video cannot be that large
+or small; the choice then reads "(the image's shape)".
+Leaving the image out (v3's path-only) stays under one control, "Show image",
+which Video export now names in a line of help. Labels have their own switch.
+v3's third switch, Camera movement, has nothing to act on until FEAT-06 (wish
+CORE-08.24).
+Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
+two frames is the next video's (`exportJob.test.ts`, with the image and without
+it; v3's `exportSizeDuringExport.test.js` is in the tree, and the item's note of
+18 December that says it is not is wrong). DEF-99.1: its test stands, unchanged.
+REL-725.2: its journey is mended, as said below. INTAKE.17: with Show image off
+every place is kept, now read at the three sizes (`exportJob.test.ts`).
+Tried by hand in the app's own browser, on the build, on 24 December: the
+presets and the image's size each reshaped the preview; Show image off left it
+white; Text labels off and on took the labels and brought them back; a 7680 by
+4320 MP4 was refused with "Export MP4 at 4000 by 2250" and "Export WebM at 7680
+by 4320", the first of which made an MP4 with the project still at 7680 by 4320.
+Made again on 25 December, that file loaded at 4000 by 2250 and played to its
+end in Chrome.
+A review by Claude, read-only, found two blockers, both mended: the offers'
+buttons were Carbon's blue on white, 5.0:1 against 7:1 (1.4.6), and a refused
+offer left Format at WebM, so that the advice shown made the wrong file. It also
+found that an offer refused in its turn offered a WebM at the smaller size, and
+a button wider than a narrow panel with large text: both mended.
+A second, by the lane's Opus helpers, found no blocker and eleven faults. Ten
+are mended: a cancelled offer, or one whose download failed, also left Format
+changed; a smaller size was advised where none could be made; the accessibility
+coverage did not name the two controls; places were compared at one size only;
+the help promised "the routes alone" with labels still drawn; "as the image" was
+said of a scaled size; the forced colours choice was not put to the owner (A35);
+a type was written twice; v3's tests had no account (the item's note); and some
+comments were out of date. The eleventh, an offer that stays after the size
+changes, is kept, as said above. A second look at those mends found no blocker
+and six slips in tests, comments and this record, all mended. A third, on the
+merged tree, found no blocker: no test held that a page's data leaves the labels
+out, and a refusal with nothing to offer advised the other format; both mended.
+The first whole browser run was red on one fault of the pack's own: two sizes
+typed into the select within a second were read as one word. CORE-07's stage 5
+landed first and is merged in, both lanes' lines kept; Escape pressed in the
+export's own controls still cancels it and does nothing else.
+REL-725.2's journey, `export-twice-same-frames`, had failed by chance on GitHub
+three times in about 73 runs. The likely cause, found by reading Chromium: it
+drew a video's frame as soon as `seeked` came, which can be before the new frame
+is in place, so one file's old frame was compared with the other's new one. The
+pack's reader (`tests/a11y/project.mjs`, `frameAt`) now waits until the browser
+says the frame asked for is the one showing, and fails in words if it never
+comes. The tolerance stays 0, and it asks more than before: with a seek planted
+to land one frame early, both files showed the same wrong frame, which the old
+test would have passed and this one fails. That it cures the chance failure on
+Linux is not yet proved: wish CORE-08.25.
+What this changes in stage 3's entry of 21 December: a refusal for size now
+comes with offers and, where no smaller size can be made, no longer advises one;
+the "MP4 resolution too large" dialog held there is these offers; and the
+preview is white, not pale grey. The rest of that entry stands.
+Two of CORE-10's reviewed assumptions change with it, both only while Text
+labels is off. CORE-10.A12 (2026-12-23, its stage 3) had every label but two
+kinds go into the page's data: now none does. CORE-10.A28 (2026-12-23, its stage
+4) gives the sentence on sharing in full: its "Left out" now also names every
+label when Text labels is off, as the owner's answer to CORE-08.A30 has it.
+PLAN-10's A4 stands too: this raises the save format for a setting of the core,
+to 3, and FEAT-08 raises it once for all the features, to 4.
+Codex (gpt-6-astra), round 1 on c2bbadf, asked for one change: under the pointer
+an offer's words turned white at once while Carbon faded its ground in over 70
+ms, 2.93:1 half way, under AA's 4.5:1. The two now change together, and the
+offer's journey fails if a fade comes back. Mended with it, from its limits and
+a helper's reading of the same commit: 720p is tried too, so a refused 1920 by
+1080 can be offered an MP4; a size is no longer a step short for a float's near
+miss (3998 by 2250); with no WebM to offer, none is advised; the pack's reader
+no longer takes the frame before for the one asked for, and waits for the first
+frame as for the rest; one shared type is used and one doc comment added. Kept:
+the offers' colours are written out, as the lists' "Add point" and the
+recovery's "Restore" are, since Carbon's own blue for this button is 5.0:1. Not
+mended here, as the files are other items': a stop's Label still reads "On" with
+Text labels off (wish CORE-08.27), and the same fade on those two buttons
+(CORE-08.28). What the tests leave is CORE-08.29.
+The abstraction plan's §16.1 for the three new parts with a rule of their own,
+its eleven questions in turn. The other new names are pieces of a module that
+has its answers already: `BEHIND`, one colour the preview and the video share;
+`pictureSizeOf`, a reading beside the panel's others; `smallerSizes` and
+`sizeChoices`, pure steps exported for their tests; and `SizeWord`, the kit's
+type for a size.
+- `videoSizeSettings`. (1) One concept, a video's size as one choice. (2) One
+  reason to change, what a pick does to the two sides. (3) A store in, three
+  settings out. (4) and (5) The controls need not know of undo or refused text.
+  (6) Tested alone. (7) One consumer, `sections.ts`: it stands on cohesion, the
+  three settings sharing one count of picks. (8) No copy. (9) One function. (10)
+  No flags. (11) Named for what it gives.
+- `VIDEO_SIZES` and `videoSizeFor`. (1) One concept, the sizes offered. (2) One
+  reason to change, which they are. (3) A picture's size in, a size within the
+  limits out. (4) and (5) The section need not know the limits. (6) Pure. (7)
+  One consumer, the section: kept from its markup. (8) No copy. (9) Two names.
+  (10) No flags. (11) Named for what they give.
+- `Offer` on `ExportRefusal`, and the exporter's `accept`. (1) One concept, what
+  can be made instead. (2) One reason to change, which are offered. (3) An offer
+  in, an export or a refusal out. (4) and (5) The buttons need not know of
+  codecs. (6) Tested with stand-ins. (7) Two consumers, the exporter and its
+  controls. (8) No copy: it is a start like any other. (9) One call. (10) No
+  flags. (11) Named as the act.
+None has two answers of "no". §16.4's look back: the kit's `resets`, `inTurn`
+and `fitSetting` are each used once more, unchanged and with no flag.
+The log is archived to 45, its oldest entry moved word for word, as the owner
+asked for at each landing (2026-12-21, CORE-20).
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2: 1.4.6, the offers' words at 7.8:1; 1.4.11, the preview's edge at
+  3.3:1 on white; 2.1.3 and 2.5.5, the select, switch and buttons; 3.3.1 and
+  3.3.3, the refusal and its offers; and from WCAG itself 1.3.1, 2.4.3, 3.2.2,
+  3.3.2, 4.1.2 and 4.1.3.
+- Carbon: "Component first" (its select, toggle and tertiary button).
+- Nielsen: 1, the preview shows the video; 3, one undo for one pick; 9, a
+  refusal says what can be done and does it.
+- The app opinion: Line 1, the store the one owner of the project.
+- House conventions: Minimal change, Documentation and Testing.
+- JSDoc: rules 1 and 2, a doc comment on each export.
+
+**Assumption:** CORE-08.A29 — Text labels goes in now: the item's first
+criterion asks for "what to include", wish CORE-04.15 gave the switch to this
+item, and the lead's note of 17 December names it; he had not ruled on it then
+— undo: take the switch out; a label can still be Off stop by stop.
+**Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
+video and an HTML page, as Show image does — undo: in exports alone.
+**Assumption:** CORE-08.A31 — the sizes are one select, not v3's four buttons,
+and choosing an image does not set the size (CORE-20.A6 stands). The owner's
+wish CORE-20.2, which he kept, is retired as paid: the image's size is a choice
+there — undo: buttons over the same setting; the wish put back.
+**Assumption:** CORE-08.A32 — Show image is the one control for leaving the
+image out, with a line under Video export naming it — undo: a second switch over
+the same setting.
+**Assumption:** CORE-08.A33 — an offer sits in the refusal, not in a dialog, and
+changes that file only, where v3 changed the project's size too — undo: a
+dialog; set Width and Height.
+**Assumption:** CORE-08.A34 — criterion 5 is widened by name to
+`src/editor/shell/settings.ts`, `previewLogic.ts`, `Preview.tsx` and
+`frameLook.css` there, `src/editor/kit/controls.ts`,
+`src/features/export/model/`, `src/features/catalogue.editor.ts`,
+`src/adapters/html/page.ts`, `src/adapters/io/older.ts` and `older/`, and
+`frame.ts`, `words.ts`, `standins.ts` and `page.test.ts` in `src/exported/` —
+undo: the item
+cannot build this stage without them (wish CORE-08.8).
+**Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
+the video is and as CORE-10.A17 has the exported page — undo: the browser's own
+colour.
+**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page:
+Format, progress, Cancel, the download and refusals in words
+**Deferred:** CORE-08
+
+## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
+**Decision:** From the outline a person adds and deletes routes and points,
+moves both in their order and types a point's place, by keyboard or pointer; and
+Escape lets go of the chosen points but keeps their route, because the owner
+answered "Keep the route".
+**Rationale:** The owner sent Escape to this stage's design (22 Dec 2026, "In
+stage 5's design (Recommended)"). Asked on 24 Dec 2026 "What should Escape do to
+the chosen route?", he answered, word for word, "Keep the route". Before, the
+next click, or Select all then Delete, worked on Route 1 even while Route 2 was
+being drawn. Now Escape, and Cmd or Ctrl+click on the only chosen point, leave
+the route chosen (`editKeys.ts`, `pen.ts`). The cost, told to him: no key gets
+back to "no route chosen", so the grey dots on a chosen route's bends stay on
+the picture during Play, never in an export; wish CORE-07.39.
+Under the tree, while "Scene" is open or there are no routes, stand a line that
+says what is chosen, four buttons ("Add route", "Add point", "Delete point",
+"Delete route") and, with one point chosen, "Horizontal position (%)" and
+"Vertical position (%)" (`OutlineEdit.tsx`; what they decide is `editNow.ts` and
+`placeSetting.ts`, proved without the page). The buttons act on the store's one
+selection, never on the row that last had focus, so Delete on a row still does
+nothing (CORE-07.A20). On a row Alt with Up or Down moves the route or the
+point, in the lists' own words. Each is one undo step.
+Wish CORE-07.6's two smaller points are settled too: where points of two routes
+lie equally near a click the chosen route's is taken (`hit.ts`), and Select all
+names the route where there are several (`words.ts`).
+Escape's change uncovered a fault, mended here: on "Move point up" it now only
+turns the button off, and the browser takes focus from such a button a frame
+later, when the lists' keeper had already looked, so focus was left on the page
+(2.4.3). The keeper now looks in the frame, and in the one after (`Lists.tsx`).
+Proof on the page, in `tests/a11y/project.mjs`: the state
+`outline-place-refused`; the journeys `outline-edit-by-keys` (2.1.1, one Undo
+for each edit among it, and 2.4.3), `outline-moves-heard` (4.1.3) and
+`outline-edit-by-pointer` (2.5.2); the outline's rows in `list-keys-compose`
+(wish CORE-07.29) and the arrows across row 200 in the state
+`outline-long-route` (wish CORE-07.30). Four journeys that used Escape to choose
+no route reach it another way, each assertion kept:
+`edit-keys-on-the-chosen-route`, `move-button-escape-focus`,
+`route-order-by-pointer-2-of-2-given-up-and-owed-clicks` and
+`point-order-by-pointer`. No fault was planted to see the new journeys red.
+Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
+`sceneOutlineApp.test.js`, by line), on v4's controls: where a new point goes
+follows what is chosen (308), in `editNow.test.ts`; a refused number changes
+nothing and is said (App 161), a place off the picture is taken as far as a
+project can store one and refused past it (596; App 253, 333), and two decimals
+are shown while the exact value stands (App 1245, 1255), in
+`placeSetting.test.ts`; deleting what is not chosen keeps the choice (App 759),
+in `command.test.ts`. The rest wait for stage 6 or v4's crowds.
+The held input UI-06, weighed: J-06, an empty state names the keyboard's way, is
+met by the line and "Add route" shown with no routes; C-2, a refused field keeps
+its red mark, is met by the kit's own field; the rest are v3's stylesheet and
+its crowd fields, not on v4's page.
+The abstraction plan's §16.1, for `stepPoint` (`lists/stepPoint.ts`, moved out
+of `Lists.tsx`): one concept, a point moved along its run and what happened
+said; one reason to change, those words; its contract is a store, an announcer,
+a point and a number of places in, its new row out; the caller need know nothing
+of runs or refusals; it couples the outline to the lists' words, which is the
+point; it is tested without the page; its two consumers are the lists and the
+outline; two copies would let the words drift; it is smaller than what it holds;
+it takes no flag; it is named for what an author does. `addPointAfter`
+(`canvas/commands.ts`) has one consumer and stands on cohesion with the canvas's
+other commands. `placeSetting` repeats the small fitting `shell/settings.ts`
+keeps private, as that file was another writer's; duplication is the safer here.
+Paths beyond criterion 4's `src/editor/outline/**`, named as widened (wish
+CORE-07.16): `src/editor/App.tsx` (one line, the announcer, lent by the
+orchestrator); in `src/editor/canvas/`, `commands.ts`, `dom.ts`, `editKeys.ts`,
+`hit.ts`, `pen.ts`, `words.ts`; in `src/editor/lists/`, `Lists.tsx`,
+`stepPoint.ts`, `listLogic.ts`, `rowPress.ts`; in `src/editor/shell/`,
+`keys.ts`, `dispatch.ts`, `keydown.ts`; `src/editor/store/command.ts`; their
+tests; `tests/a11y/project.mjs` and `project/a11y/coverage.json`; and
+`project/decisions-2026-12.md` and `project/archive-index.md`, as
+`tools/archive.mjs` moved the log's oldest entry there, which the owner asked
+for at each landing (21 Dec 2026, CORE-20).
+An Opus review of c381e58 (24 Dec 2026) gave nine findings, each true at source
+and each mended: a step in `point-order-by-pointer` that pressed a button no
+longer drawn; a refused place's words at 5.0:1, now 7.8:1; the outline's words
+heard by no test, so its announcer is now required and `outline-moves-heard`
+hears it; Undo proved for the moves and deletes alone, now for each add and a
+typed place; "Add point" landing on earlier stops from the eleventh press, now
+the nearest free place; a walk of the route at each choice, now kept; five
+sentences that still said Escape clears the selection; long lines; and two paths
+unnamed here. The first two were also all that CI's run on c381e58 found
+(51643211818: 675 browser tests passed, 3 failed, the words measured at 5.00:1).
+Its two doubts are met too: `scroll-margin-block` for a control met at the
+window's foot, and more space over the editing's first line. A second look at
+the mends gave four more, true and mended: two journeys claimed criteria the
+catalogue does not let a keyboard journey claim, so the browser run would not
+have started; "Add point" after a point far off the picture stacked stops; two
+places still said Escape clears the selection; and A26 said "free" too broadly.
+The lines over 120 characters this stage did not write are left as they were.
+No earlier decision ruled what Escape does to the route, so none is superseded;
+two of CORE-12's entries (7 Dec 2026) mention it clearing the selection.
+Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.2, 2.5.7, 3.3.1, 4.1.3; 44 px
+targets; 7:1 text); Nielsen 1 (the line), 3 (Undo for each) and 9 (a refusal
+gives the range), and 5 by Undo in place of a question; house conventions, 80
+characters for Markdown and 120 for code; JSDoc on each export; Carbon's Button
+and number field on its tokens.
+Not confirmed: a real screen reader, touch, Safari and Firefox (A11Y-03).
+**Assumption:** CORE-07.A23 — the editing shows only while "Scene" is open, or
+with no routes — undo: one condition in `Outline.tsx`
+**Assumption:** CORE-07.A24 — the two adds keep focus on their button, and the
+new row becomes the tree's tab stop; the two deletes give focus to the next row,
+else the one before, else the parent — undo: `showAdded` and `gone`,
+`Outline.tsx`
+**Assumption:** CORE-07.A25 — the deletes ask nothing first, as Delete on the
+picture asks nothing; Undo restores — undo: ask in a dialog
+**Assumption:** CORE-07.A26 — "Add point" goes halfway along the line the lead
+walks first from the chosen point; with no line onward, 5% right and down of it,
+or the nearest place on the picture free of its own route's points; in an empty
+route, the middle of the picture — undo: `addPointAfter`, `canvas/commands.ts`
+**Assumption:** CORE-07.A27 — "Delete route" on the chosen route chooses the
+next, else the one before — undo: `removeRoute`, `store/command.ts`
+**Assumption:** CORE-07.A28 — a click equally near points of two routes takes
+the chosen route's — undo: the tie in `hitTest`, `canvas/hit.ts`
+**Assumption:** CORE-07.A29 — the outline has no Move buttons, which the lists
+have; a route already first or last does not move and nothing is said, as in the
+route list — undo: add them; announce it in `move`, `Outline.tsx`
+**Supersedes:** none
+**Deferred:** CORE-07
+
+## 2026-12-24 — PLAN-10 — Phase 8, features as modules, opens beside Phase 7
+**Decision:** Phase 8 opens under Current with thirteen items, each one
+builder's own folder; one new item, FEAT-08, makes the place added features are
+kept, checked and drawn, and edits the save, the player and the panels once for
+all of them, so the rest can be built side by side. Because the owner opened
+the phase today and main cannot hold an added feature yet.
+**Rationale:** The owner's words, typed to lead 5 at about 01:45 UTC on
+2026-12-24 (the lane's `JOE-MESSAGE-2026-12-24-0145-turbo.md`): "I open Phase
+8, features as modules, today. Write PLAN-8, have Codex check it, and start
+every Phase 8 item that does not depend on an unfinished Phase 7 stage. Phase 7
+keeps first call on the drive. Phase 9 stays closed." That is the instruction
+to plan and execute which `verbs/plan.md` step 5 names.
+
+The ID. His "Write PLAN-8" is the plan of Phase 8. The IDs PLAN-8 and PLAN-9
+are spent: both name decisions of November 2026 and shipped lines in
+`project/trajectory.md`. So this entry takes the next free number, PLAN-10. It
+supersedes no list: no earlier entry listed Phase 8's items as a phase's.
+
+What the review found, each at dec3530:
+- `src/core/model/scene.ts` (`ROUTE_SETTINGS`, `SCENE_SETTINGS`) names each
+  core module, so a file can hold no other; Open would refuse one as unknown.
+- `src/core/feature/contract.ts` has `group: 'core'` alone, and
+  `stopSettings`, `lineSettings` and `startSettings` that nothing composes or
+  hands to a module.
+- `src/player/compose.ts` runs every module on every route; none can be absent.
+- `src/editor/panels/sections.ts`, `routeSections.ts` and `stopSections.ts`
+  fit settings field by field for the core's modules.
+- Two features need what another module works out, and none may import another:
+  Line glow needs the part of the line drawn at a moment
+  (`src/features/line/model/line.ts`), and pop, grow and pulse change the size
+  of a marker only `src/features/markers/draw/markers.ts` draws.
+- The architecture plan's §8 counted all this as already there ("The core is
+  not edited") and its §19 gave FEAT-01 no core path. So "one folder and one
+  line in each catalogue" becomes true only once FEAT-08 is built.
+- v3's features that v4 saves and draws with no control: the line's shape, the
+  head's size and turn, the size of everything, one line's speed; and with no
+  port at all: Auto-position, choosing a picture for a head or a marker, and
+  Clear all.
+- `src/adapters/render/context.ts` has no radial gradient, which v3's arrival
+  glow, reveal and soft edges are drawn with.
+
+The cut. FEAT-01 is cut in four, so that each has one builder: FEAT-08, FEAT-09
+(Line glow, with D161), FEAT-10 (Arrival effects) and FEAT-01 (the Add list).
+CORE-22 and CORE-23 give the v3 controls above a home. The other seven are the
+architecture plan's own. Each item's file names its paths, its stages, and each
+shared file with the reason it is touched.
+
+The order, and what waits. CORE-11 and FEAT-04's first two stages need nothing
+that is not on main. FEAT-08 starts on the branch core-08/stage-4, not on main:
+both write `src/adapters/io/format.ts`, `src/adapters/html/page.ts` and
+`src/exported/frame.ts`. It needs nothing that stage does, but it lands after
+it, and so does all that stands on it. FEAT-09, FEAT-10, FEAT-03, FEAT-06 and
+FEAT-02 start from FEAT-08's first commit; their panels, FEAT-04's too, and all
+of FEAT-01 stand on its third stage. CORE-22 and CORE-23 wait for the owner's
+word, and CORE-23 lands after CORE-22, since both edit the Lead section. On
+unfinished Phase 7 stages wait: FEAT-01's stage 3 (CORE-07's stages 5 and 6),
+FEAT-02's stage 4 (CORE-07's stage 5), CORE-11's stage 4 (CORE-07's stage 5,
+whose keys and gestures it describes) and CORE-23 (CORE-08's stage 4, CORE-07's
+stage 5). FEAT-05 waits for FEAT-04; FEAT-07 for FEAT-05, its stage 2 for
+FEAT-02's stage 4 too. CORE-11 lands before FEAT-01, as both edit
+`src/editor/App.tsx`. No item needs CORE-10's stages 5 or 6, or DEF-103 to
+DEF-106. CORE-07's stage 6 will edit the stop panel (`src/editor/panels/`) that
+FEAT-08's stage 3, FEAT-01 and CORE-22 also edit: whichever is built second
+starts from the first one's branch.
+
+Landing. FEAT-08 lands before any item that adds a catalogue line. Two such
+items never land at once: the second merges main first, and each adds its line
+as it merges. A feature may land before the Add list does; its journeys open a
+project that already holds it.
+
+Assumptions, each with its undo:
+- A1: this plan's ID is PLAN-10. Undo: a new entry under another ID.
+- A2: CORE-22 and CORE-23 join the phase, though he did not name them, since v3
+  is the measure of what is missing. Neither is built before his word. Undo:
+  move their lines to Next.
+- A3: FEAT-01 is cut in four. Undo: fold FEAT-08 to FEAT-10 back into it.
+- A4: the save format's version goes up once, in FEAT-08, and not again for
+  each feature: an older preview meets either the newer version or a feature it
+  does not know, and refuses both whole. Undo: raise it with each feature.
+- A5: an item may be built on another's branch before that lands, so FEAT-04
+  and FEAT-06 start earlier than §19 has them. Undo: hold them to §19's order.
+
+Wishes. PLAN-7.2 — promoted to FEAT-01 — its criterion line is now in every
+item of the phase. CORE-12.13 — promoted to CORE-22 — the line's shape.
+CORE-12.14 — promoted to CORE-22 — the head's controls; its picture half to
+CORE-23. CORE-04.14 — promoted to CORE-22 — Auto-position. CORE-13.4 — promoted
+to CORE-23 — pictures drawn everywhere. PUB-01.2 — promoted to CORE-11 — the
+version shown. CORE-04.16 — promoted to FEAT-10 — sampling inside an effect's
+window. CORE-02.1 — promoted to FEAT-04 — how long a crowd repeats. New:
+PLAN-10.1, what v3 lets an author do that no item holds. PLAN-6.1 (laps that
+vary) stays a wish by his own words. No guarded file needs a change.
+
+Codex (gpt-6-astra, read-only, 2026-12-24) checked commit 88eaacc in two runs.
+Its verdict there was CHANGES NEEDED: FEAT-04's first two stages could start as
+cut, FEAT-08 and CORE-11 could not. Each of its fourteen findings was checked
+against the code, held, and is mended in the items: FEAT-08's paths (autosave's
+own check, the panels that draw a section) and its contract (the picture's
+shape, less motion passed in, the followed route's whole timeline); CORE-11's
+paths, its version and its privacy words; FEAT-03's test file; CORE-23's
+background and its catalogue line; FEAT-07's first stage; the stages that wait
+for FEAT-08's third; the two pairs that share a file. On the version it asked
+for a mark built into the page and the publish paths to go with it; the item
+leaves the way to its builder, since the commit built in and compared with
+version.json's own needs no change to publishing. Its walk through v3's
+controls found ten things with no home. Four joined items (one line's own look,
+the reveal's six controls, an area's fill, a hidden crowd); five are wish
+PLAN-10.1; a casing and a glow at once is not taken up, since the owner's words
+in D161 ask for one edge that softens. The mended items have not been checked
+again. Standards: record-only; no digest rule applies.
+**Supersedes:** none
+**Items:** FEAT-08, CORE-11, FEAT-04, FEAT-09, FEAT-10, FEAT-03, FEAT-06, FEAT-02, FEAT-01, CORE-22, CORE-23, FEAT-05, FEAT-07
+**Deferred:** none
+
+## 2026-12-24 — REFRESH-517 — The project takes pm-skills 5.1.8 by the refresh
+**Decision:** The project goes from pm-skills 5.1.4 to 5.1.8, build fbc7483, by
+the releases' refresh route, because the owner ordered every project upgraded
+and 5.1.8 mends the fault for which he held 5.1.7; a close now runs the gate by
+`node tools/land.mjs check <ID> --staged`.
+**Rationale:** The owner's words, all of 2026-12-23. In canon's request to this
+project, which quotes him: "then upgrade all projects". Typed to lead 5, at
+about 10:05 UTC: "The refresh's own writes to tools/ and verbs/ have my word."
+and "sooner is better please". By card, by 12:36 UTC, on 5.1.7: "Hold for the
+mend (Recommended)". By card, by about 23:05 UTC, on 5.1.8: "Yes, between
+landings (Recommended)", the card saying "Your hold was for this mend. Lead 5
+moves the update from 5.1.7 to 5.1.8, and it goes back to Codex. It changes the
+landing tool itself, so it waits for a quiet moment between two landings, and
+you're still asked before it merges." So this entry holds no word of his for the
+merge: it waits for him.
+The refresh ran twice on this branch. The first run took 5.1.7 (canon's tag
+v5.1.7, commit ca80af0). Codex reviewed that on 56ba372 and sent it back, and it
+never reached `main`. The second took 5.1.8 (tag v5.1.8, commit fbc7483, its
+`pm_skills/VERSION` 5.1.8), from a fresh full clone outside the repository, with
+`main` at e306a8b merged in first. The Upgrade actions of 5.1.5 to 5.1.8 were
+read. The second run's lines, word for word:
+"written: 3 replaced (tools/VERSION, tools/brief.mjs, tools/land.mjs)"
+"kept by decision: tools/a11y-coverage.mjs (its own line); tools/a11y-report.mjs
+(its own line); tools/a11y-run.mjs (its own line); tools/a11y-sample.mjs (its
+own line)"
+Against `main` the two runs together replace 12 files (the stamp; the tools
+brief, drive, harness, land, lanes, migrate and run; the verbs close, drive,
+intake and plan) and add `project/model-policy.md`. Each of the 13 is byte-equal
+to 5.1.8's, and so is every other installed tool and verb, `AGENTS.md` and
+`CLAUDE.md`, but for the two accessibility tools named below. One refresh
+straight from 5.1.4, tried on a throwaway copy of `main`, gives the same files.
+No file was refused, no settings file changed, and none was edited by hand.
+Codex's blocker on 5.1.7: `land` read the gate's recorded run once, before its
+waits for the second model and for CI, so a run of the same tree that went red
+meanwhile did not stop it. 5.1.8 mends it. In `tools/land.mjs` the record is
+read before the waits (lines 1009 and 1010) and again, by `stillGreen` (line
+1011), directly before each request that would publish: the arming of a merge
+(line 1218), the merge asked for outright (line 1220) and the tool's own push to
+`main` (line 1252, the push being line 1253). This project's landings take the
+last, since GitHub holds no required checks on `main`. Where the run is gone or
+is another, the call stops before that request. Shown here, beyond the reading:
+canon's own test of it, run from the clone, passes with 5.1.8's tool, and with
+5.1.7's tool put in its place it fails, the item landing; and `land` run with
+Git and GitHub stubbed pushes with 5.1.7's text and stops with 5.1.8's, on both
+of the routes tried, the push and the arming.
+The gap canon leaves, and names in its own wish ONE-GATE.2: a run that removes
+the record after that last read, while the push is made, or once GitHub is armed
+to merge, is not seen by that call. And an older run that ends green can write
+its record back after a newer one failed. The landing under way still stops,
+since it asks for the very run its pass names, but a later `check` would take
+that older run.
+This item's own landing never reaches those reads: a change to `tools/` or
+`verbs/` stops at the floor and is the owner's to merge by hand. So `check` is
+run again just before that merge.
+Codex's eight limits on 5.1.7, in its order. (1) A closed item's brief sent
+readers to a line `main` does not have: gone, `tools/brief.mjs` line 77 now
+names this branch's history too, where this item's line is. (2) The phase closed
+with no recall and no next item: both are below. (3) Archiving put off: done,
+the log is at 45. (4) The policy names gpt-6.3-astra and the rules file
+gpt-6-astra: still so, wish REFRESH-517.3, the owner's. (5) Claude's effort not
+named: named in this close's Verify line. (6) Lines past 80 and 120 characters:
+still so in canon's own files, which nobody edits here, and in the lines whose
+format is one line. (7) Checker warnings with no follow-up named: named in the
+close's message. (8) No tests with the new tools: not this project's to add;
+canon tests them in canon, and the refresh installs no test.
+The accessibility tools, compared by hand with the pack's at v5.1.8 (wish
+REFRESH-503.1), which 5.1.8 does not change: coverage and report are byte-equal;
+run and sample are 5.1.4's. The pack's run reads every file's ESLint
+configuration in one process, where ours starts ESLint once a file, and both of
+the pack's let `A11Y_PORT` through to the run's children: wish REFRESH-517.2.
+The model policy is canon's, signed by the owner in canon; nothing is signed
+here. It was added because the profile's Harness line names both harnesses. The
+checker now warns of a commit that ships an item with no `Checked:` line.
+The digest: this project keeps its earlier JSDoc digest, its profile line, its
+By-task row and its exceptions; the new one is the owner's (REFRESH-517.1).
+The gate's flag is `--staged`, not `--fresh`: `scripts/gate.mjs` reads Git only
+to sort the change, from the merge base with `origin/main` to the working tree,
+staged files included. `--fresh` stays for what the record cannot see: an
+ignored file, an installed package, the browser or the machine.
+For the owner, none of it done here: the merge; REFRESH-517.1; REFRESH-517.2;
+and REFRESH-517.3, whether the rules file gets the policy's By-task row, `|
+briefing a session or second model; any close | project/model-policy.md | 400 |
+the owner |`, and which Codex model is meant. No settings step is due: `node
+tools/harness.mjs --widen --print` lists nothing to widen, and `node
+tools/land.mjs setup`, without `--apply`, says the merge settings are already as
+the landing wants them.
+The phase closes by rule 11: its one item, this one, is done. The next item is
+CORE-19, because it is the first open line of Phase 7, which is already under
+way. Recall, local, 7 of 8, the answers made before the result was written: (1)
+REFRESH-517, GATE-08, GATE-07 and CORE-12, newest first
+(`project/trajectory.md`); (2) this entry, and its why above; (3) three wishes,
+REFRESH-517.1 to .3 (`project/wish-list.md`); (4) CORE-19, in Phase 7
+(`project/backlog.md`), scored 1, because its item file's Now still waits for a
+check and a round that are past: it landed as ffc9255. Repair: wish
+REFRESH-517.4.
+The log is archived to 45, one entry of 2026-12-17 (CORE-12), as the owner asked
+at each landing (CORE-20, 2026-12-21).
+Digest rules applied: house conventions (80-character Markdown lines; a wish
+line for what lies outside the item).
+Added on 2026-12-24, after the merge: the owner approved it by card, by about
+00:22 UTC that day, "Yes, merge it (Recommended)". It landed as dec3530, so the
+merge no longer waits for him; the three wishes named above still do.
+**Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
+**Deferred:** none

@@ -43,11 +43,12 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 Next step: stage 3, the module: first A1 as the owner changed it (with any start
 marked, dots set off from marked starts alone), then its settings, end, centre,
-dots drawn and catalogue line. It stands on FEAT-08's stage 1.
+dots drawn and catalogue line. It stands on FEAT-08's stage 1. The owner's
+answers on its plan: this item's decision of 2026-12-25.
 
 Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but future feature may include expressions that make it varied", keeps every lap the same at v4.0 (A24), as PLAN-6 of 2026-11-19 reads it; laps that vary are a wish-list line for later.
 
