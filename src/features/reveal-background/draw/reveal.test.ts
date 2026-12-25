@@ -8,7 +8,7 @@ import type { Frame } from '../../../adapters/render/layers';
 import { isolated } from '../../../adapters/render/context';
 import { Recorder } from '../../../adapters/render/recorder';
 import type { Reveal } from '../model/reveal';
-import { REVEAL_BACKGROUND_DRAWINGS } from './reveal';
+import { REVEAL_BACKGROUND_DRAWINGS, stampStep } from './reveal';
 
 const mask = (() => {
   const layer = REVEAL_BACKGROUND_DRAWINGS.backgroundMask;
@@ -184,5 +184,156 @@ describe('the angle of view in the background mask', () => {
     expect(drawn([view], FRAME, [2, 0, 0, 2, -100, -50])[2]).toContain('@ 2 0 0 2 -100 -50');
     const spotlight = revealed([{ x: 0.35, y: 0.5 }]);
     expect(drawn([view, spotlight])).toEqual([...drawn([view]), ...drawn([spotlight])]);
+  });
+});
+
+describe('what stays uncovered behind the lead', () => {
+  type Marks = Extract<Reveal['passed'], { form: 'marks' }>;
+  type Mark = Marks['strands'][number]['marks'][number];
+  const WHITE = 'rgba(255, 255, 255, 0)';
+  /** Marks from `from`, one canvas pixel apart along the picture's middle: the picture is 100 across. */
+  const marksOf = (count: number, from = 0, more: (i: number) => Partial<Mark> = () => ({})): Mark[] =>
+    Array.from({ length: count }, (_, i) => ({
+      n: from + i, at: { x: (from + i) / 100, y: 0.5 }, heading: null, weight: 1, ...more(i),
+    }));
+  const passedBy = (marks: readonly Mark[], heads: Marks['heads'] = [0]): Marks => ({
+    form: 'marks', strands: [{ marks, follows: null }], spacing: 1 / 100, heads,
+  });
+  const discs = (lines: readonly string[]) =>
+    lines.filter((line) => line.startsWith('arc')).map((line) => Number(line.split(' ')[1]));
+  /** Each slice drawn, by where its arc starts and ends. */
+  const slices = (lines: readonly string[]) =>
+    lines.filter((line) => line.startsWith('arc')).map((line) => line.split(' ').slice(4, 6).map(Number));
+
+  test('a hard spotlight leaves one stroke as wide as itself, a line a piece, up to the lead, its disc on top', () => {
+    const [a, b, c] = [{ x: 0.1, y: 0.5 }, { x: 0.3, y: 0.5 }, { x: 0.3, y: 0.9 }];
+    const lines = [{ samples: [a, b], upTo: 1 }, { samples: [b, { x: 0.3, y: 0.7 }, c], upTo: 0.75 }];
+    const at = { x: 0.3, y: 0.8 };
+    expect(drawn([{ ...revealed([at]), passed: { form: 'stroke', lines } }])).toEqual([
+      'beginPath',
+      'moveTo 60 50 @ 1 0 0 1 0 0',
+      'lineTo 80 50 @ 1 0 0 1 0 0',
+      'moveTo 80 50 @ 1 0 0 1 0 0',
+      'lineTo 80 70 @ 1 0 0 1 0 0',
+      'lineTo 80 80 @ 1 0 0 1 0 0',
+      'stroke | @ 1 0 0 1 0 0 | strokeStyle=white lineWidth=30 lineCap=round lineJoin=round',
+      ...drawn([revealed([at])]),
+    ]);
+  });
+
+  test.each([
+    ['a hard spotlight', 'mean side', 0, 1 / 8],
+    ['a half soft one', 'mean side', 0.5, 1 / 4],
+    ['a wholly soft one', 'mean side', 1, 1 / 2],
+    ['a hard view', 'diagonal', 0, 1 / 64],
+    ['v3’s view, half fading', 'diagonal', 0.5, 1 / 32],
+    ['a view fading from the lead', 'diagonal', 1, 1 / 16],
+  ] as const)('%s is stamped at a set share of its radius', (_, across, softness, step) => {
+    expect(stampStep({ across, softness })).toBe(step);
+  });
+
+  test('stamps stand at the same marks however far the lead has gone, a set step apart', () => {
+    // The radius is 15 and the softness a half, so a stamp is due every 3.75 pixels: every third mark, none closer.
+    const soft = (count: number): Reveal => ({ ...revealed([], 0.5), passed: passedBy(marksOf(count), []) });
+    expect(discs(drawn([soft(10)]))).toEqual([50, 53, 56, 59]);
+    expect(discs(drawn([soft(12)]))).toEqual([50, 53, 56, 59]);
+    expect(discs(drawn([soft(13)]))).toEqual([50, 53, 56, 59, 62]);
+    // A line that starts between two stamps keeps the walk's own count.
+    const second = { ...revealed([], 0.5), passed: passedBy(marksOf(6, 10), []) };
+    expect(discs(drawn([second]))).toEqual([62, 65]);
+  });
+
+  test('a stamp is as lit as its mark, and the shape at the lead is whole', () => {
+    const marks = marksOf(4, 0, (i) => ({ weight: i === 0 ? 0.25 : 1 }));
+    const fills = drawn([{ ...revealed([{ x: 0.03, y: 0.5 }], 0.5), passed: passedBy(marks) }]).filter((line) =>
+      line.startsWith('fill'),
+    );
+    const first = fills.map((line) => /; 0 (.*), 1 rgba/.exec(line)?.[1]);
+    expect(first).toEqual(['rgba(255, 255, 255, 0.25)', 'white', 'white']);
+    expect(fills.every((line) => line.includes(`1 ${WHITE}`))).toBe(true);
+  });
+
+  const [right, down] = [[{ x: 0, y: 0.5 }, { x: 1, y: 0.5 }], [{ x: 0.5, y: 0 }, { x: 0.5, y: 1 }]] as const;
+  /** Going right, turned toward down by this much. */
+  const turned = (weight: number) => ({ course: right, toward: down, weight });
+  const DEGREE = Math.PI / 180;
+  const narrow = { ...viewed({ x: 0.5, y: 0.5 }, { x: 1, y: 0.5 }, 0), halfAngle: DEGREE / 2, heads: [] };
+
+  test('a view turning a corner leaves no gap: each stamp takes in every way it looked since the one before', () => {
+    // One degree wide and stamped every sixteenth of its reach, 3 pixels, over a quarter turn in 24.
+    const marks = marksOf(25, 0, (i) => ({ heading: turned(i / 24) }));
+    const at = { x: 0.24, y: 0.5 };
+    const view = { ...narrow, softness: 1, heads: [{ at, heading: turned(1) }], passed: passedBy(marks) };
+    const drawnSlices = slices(drawn([view]));
+    expect(drawnSlices).toHaveLength(10);
+    drawnSlices.slice(1).forEach(([from = NaN], i) => {
+      expect(from).toBeLessThan(drawnSlices[i]?.[1] ?? NaN);
+    });
+    expect(drawnSlices[0]?.[0]).toBeCloseTo(-DEGREE / 2, 2);
+    expect(drawnSlices.at(-1)?.[1]).toBeCloseTo(Math.PI / 2 + DEGREE / 2, 2);
+  });
+
+  test('a way looked between two stamps and turned back from is taken in too', () => {
+    const marks = marksOf(4, 0, (i) => ({ heading: turned([0, 0.5, 0, 0][i] ?? 0) }));
+    const [, second] = slices(drawn([{ ...narrow, softness: 1, passed: passedBy(marks, []) }]));
+    expect(second?.[0]).toBeCloseTo(-DEGREE / 2, 2);
+    expect(second?.[1]).toBeCloseTo(Math.PI / 4 + DEGREE / 2, 2);
+  });
+
+  test('it turns the short way across the turn of the circle', () => {
+    // From 170 degrees to 190, which the canvas gives as -170: 20 degrees between them and not 340.
+    const away = (degrees: number) => {
+      const [x, y] = [0.5 + Math.cos(degrees * DEGREE) / 4, 0.5 + Math.sin(degrees * DEGREE) / 4];
+      return { course: [{ x: 0.5, y: 0.5 }, { x, y }] as const, toward: null, weight: 0 };
+    };
+    const marks = marksOf(4, 0, (i) => ({ heading: away(i < 2 ? 170 : 190) }));
+    const [, second] = slices(drawn([{ ...narrow, softness: 1, passed: passedBy(marks, []) }]));
+    expect((second?.[1] ?? NaN) - (second?.[0] ?? NaN)).toBeCloseTo(21 * DEGREE, 2);
+  });
+
+  test('a branch goes on from the way the lead looked on the line in, and each head from its own branch', () => {
+    const strands: Marks['strands'] = [
+      { marks: marksOf(2, 0, () => ({ heading: turned(0) })), follows: null },
+      { marks: marksOf(2, 2, () => ({ heading: turned(0.5) })), follows: 0 },
+      { marks: marksOf(2, 4, () => ({ heading: turned(0) })), follows: 0 },
+    ];
+    const heads = [1, 1].map((weight) => ({ at: { x: 0.5, y: 0.5 }, heading: turned(weight) }));
+    const passed: Marks = { form: 'marks', strands, spacing: 1 / 100, heads: [1, 2] };
+    // Stamped at marks 0 and 3; no mark of the third line is due yet, so its head takes in all from the line in.
+    const [, branch, one, other] = slices(drawn([{ ...narrow, softness: 1, heads, passed }]));
+    const [half, eighth, quarter] = [DEGREE / 2, Math.PI / 4, Math.PI / 2];
+    expect(branch).toEqual([-half, eighth + half].map((angle) => expect.closeTo(angle, 2) as unknown));
+    expect(one).toEqual([eighth - half, quarter + half].map((angle) => expect.closeTo(angle, 2) as unknown));
+    expect(other).toEqual([-half, quarter + half].map((angle) => expect.closeTo(angle, 2) as unknown));
+  });
+
+  test('never throws, whatever marks, lines and frame it is handed, and leaves out a place that is none', () => {
+    const any = fc.oneof(fc.double(), fc.constantFrom(NaN, Infinity, -Infinity, 0));
+    const place = fc.record({ x: any, y: any });
+    const course = fc.tuple(place, place);
+    const heading = fc.option(fc.record({ course, toward: fc.option(course), weight: any }));
+    const weight = fc.double({ min: 0, max: 1, noNaN: true });
+    const mark = fc.record({ n: fc.nat(5000), at: place, heading, weight });
+    const strand = fc.record({ marks: fc.array(mark, { maxLength: 4 }), follows: fc.option(fc.nat(3)) });
+    const marks = fc.record({
+      form: fc.constant('marks' as const),
+      strands: fc.array(strand, { maxLength: 3 }),
+      spacing: any,
+      heads: fc.array(fc.option(fc.nat(3)), { maxLength: 3 }),
+    });
+    const line = fc.record({ samples: fc.array(place, { maxLength: 4 }), upTo: weight });
+    const stroke = fc.record({ form: fc.constant('stroke' as const), lines: fc.array(line, { maxLength: 3 }) });
+    fc.assert(
+      fc.property(fc.oneof(marks, stroke), any, any, (passed, width, height) => {
+        const frame = { ...FRAME, size: { width, height }, bounds: { ...FRAME.bounds, width, height } };
+        for (const shape of [revealed([{ x: 0.25, y: 0.5 }], 0.5), viewed({ x: 0.25, y: 0.5 }, { x: 0.5, y: 0.5 })]) {
+          expect(() => drawn([{ ...shape, passed }], frame)).not.toThrow();
+          expect(() => drawn([{ ...shape, passed }])).not.toThrow();
+        }
+      }),
+      { numRuns: 500 },
+    );
+    const bad = marksOf(4, 0, (i) => (i === 0 ? { at: { x: NaN, y: 0.5 } } : {}));
+    expect(discs(drawn([{ ...revealed([], 0.5), passed: passedBy(bad, []) }]))).toEqual([53]);
   });
 });

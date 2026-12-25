@@ -1,4 +1,4 @@
-// FEAT-03, stage 1: the reveal's scenes, each drawn through the real catalogue and composer and compared with its
+// FEAT-03: the reveal's scenes, each drawn through the real catalogue and composer and compared with its
 // recording in `goldens/` (FEAT-08.A5, src/player/featureScenes.test.ts). What a reveal uncovers is under each frame's
 // `## its mask`, and the frame then cuts the background, and nothing else, to that surface. The first scene draws the
 // line whole, so its recording shows the line, the markers and the labels standing while the picture is hidden; the
@@ -22,7 +22,8 @@ interface Walked {
   readonly reveal: Partial<Settings>;
 }
 
-function walked(nextId: IdSource, { places, joins, startsAtMs = 0, walkMs, appearance = 'hidden', reveal }: Walked): Route {
+function walked(nextId: IdSource, plan: Walked): Route {
+  const { places, joins, startsAtMs = 0, walkMs, appearance = 'hidden', reveal } = plan;
   const points = places.map(({ label = '', pauseMs = 0, ...at }) => ({ ...newPoint(nextId, at), label, pauseMs }));
   const idOf = (at: number) => points[at]?.id ?? '';
   const lines = joins.map(([from, to]) => newLine(nextId, idOf(from), idOf(to)));
@@ -43,9 +44,19 @@ function sceneOf(...routes: readonly Walked[]): Scene {
   return { ...newScene(nextId), routes: routes.map((route) => walked(nextId, route)) };
 }
 
+/** Round a corner, then to a fork. */
+const CORNER_AND_FORK = {
+  places: [
+    { x: 0.15, y: 0.5, kind: 'stop' }, { x: 0.35, y: 0.5, kind: 'stop' }, { x: 0.35, y: 0.25, kind: 'stop' },
+    { x: 0.8, y: 0.25, kind: 'stop' }, { x: 0.35, y: 0.8, kind: 'stop' },
+  ],
+  joins: [[0, 1], [1, 2], [2, 3], [2, 4]],
+  walkMs: 4000,
+} as const;
+
 export const SCENES: readonly FeatureScene[] = [
-  // Nothing is uncovered till the lead sets off at 1 s, then a soft disc goes along with it, and waits with it at the
-  // middle stop.
+  // Nothing is uncovered till the lead sets off at 1 s; then a soft disc goes along with it, growing for a second (at
+  // 1.5 s it is seven eighths of its size), and waits with it at the middle stop.
   {
     name: 'soft-spotlight',
     scene: sceneOf({
@@ -59,20 +70,12 @@ export const SCENES: readonly FeatureScene[] = [
       appearance: 'whole',
       reveal: { spotlightSoftness: 50 },
     }),
-    moments: [500],
+    moments: [500, 1500],
   },
-  // Round a corner, then to a fork, where each branch has a view of its own.
+  // At the fork each branch has a view of its own.
   {
     name: 'view-at-a-fork',
-    scene: sceneOf({
-      places: [
-        { x: 0.15, y: 0.5, kind: 'stop' }, { x: 0.35, y: 0.5, kind: 'stop' }, { x: 0.35, y: 0.25, kind: 'stop' },
-        { x: 0.8, y: 0.25, kind: 'stop' }, { x: 0.35, y: 0.8, kind: 'stop' },
-      ],
-      joins: [[0, 1], [1, 2], [2, 3], [2, 4]],
-      walkMs: 4000,
-      reveal: { shape: 'angle of view' },
-    }),
+    scene: sceneOf({ ...CORNER_AND_FORK, reveal: { shape: 'angle of view' } }),
     moments: [1000, 1900],
   },
   // Two routes, a reveal each, on the one mask: both places are uncovered.
@@ -92,5 +95,16 @@ export const SCENES: readonly FeatureScene[] = [
         reveal: { shape: 'angle of view', viewDropOff: 0 },
       },
     ),
+  },
+  // What stays, each past the fork: a hard spotlight's one stroke; half the walk fading behind a softer one; and a
+  // view, whose stamps turn the corner with no gap.
+  { name: 'spotlight-that-stays', scene: sceneOf({ ...CORNER_AND_FORK, reveal: { stays: true } }) },
+  {
+    name: 'half-a-trail',
+    scene: sceneOf({ ...CORNER_AND_FORK, reveal: { stays: true, spotlightSoftness: 50, spotlightTrail: 50 } }),
+  },
+  {
+    name: 'view-that-stays',
+    scene: sceneOf({ ...CORNER_AND_FORK, reveal: { shape: 'angle of view', viewDropOff: 100, stays: true } }),
   },
 ];

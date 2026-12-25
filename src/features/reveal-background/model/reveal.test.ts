@@ -174,7 +174,9 @@ describe('where the spotlight is', () => {
     // v3/tests/visibilityRevealMasks.test.js:405, seek equals play.
     const route = opened(ROW);
     const moments = [0, 400, 1_300, 2_000, 3_999, 5_000];
-    const forms: Partial<Settings>[] = [{}, { stays: true }, { stays: true, spotlightTrail: 40 }, { stays: true, shape: 'angle of view' }];
+    const stays = { stays: true };
+    const view = { ...stays, shape: 'angle of view' as const };
+    const forms: Partial<Settings>[] = [{}, stays, { ...stays, spotlightTrail: 40 }, view];
     for (const own of forms) {
       // One timeline for each way through, so what is kept under it is asked in both orders.
       const [there, back] = [inputAt(route, 0, own), inputAt(route, 0, own)];
@@ -349,7 +351,8 @@ describe('how it grows as the lead sets off', () => {
 
 describe('what stays uncovered behind the lead', () => {
   const VIEW: Partial<Settings> = { shape: 'angle of view', stays: true };
-  const passedAt = (route: Route, ms: number, own: Partial<Settings>) => revealAt(route, ms, { stays: true, ...own }).passed;
+  const passedAt = (route: Route, ms: number, own: Partial<Settings>) =>
+    revealAt(route, ms, { stays: true, ...own }).passed;
   function marksAt(route: Route, ms: number, own: Partial<Settings>) {
     const passed = passedAt(route, ms, own);
     if (passed?.form !== 'marks') throw new Error('no marks');
@@ -396,7 +399,8 @@ describe('what stays uncovered behind the lead', () => {
     expect(spacing).toBe(1 / 4096);
     expect(marks).toHaveLength(Math.floor(0.3 * 4096) + 1);
     expect(marks.map(({ n }) => n)).toEqual(marks.map((_, i) => i));
-    expect(marks.every(({ at, n, heading, weight }) => Math.abs(at.x - 0.1 - n / 4096) < 1e-9 && heading === null && weight === 1)).toBe(true);
+    expect(marks.every(({ at, n }) => Math.abs(at.x - 0.1 - n / 4096) < 1e-9)).toBe(true);
+    expect(marks.every(({ heading, weight }) => heading === null && weight === 1)).toBe(true);
     expect([strands.map(({ follows }) => follows), heads]).toEqual([[null, 0], [1]]);
   });
 
@@ -412,7 +416,7 @@ describe('what stays uncovered behind the lead', () => {
 
   test('the trail is the spotlight’s alone: an angle of view that stays never fades', () => {
     const { strands } = marksAt(opened(ROW), 3_000, { ...VIEW, spotlightTrail: 10 });
-    expect(strands.flatMap(({ marks }) => marks.map(({ weight }) => weight)).every((weight) => weight === 1)).toBe(true);
+    expect(strands.every(({ marks }) => marks.length > 0 && marks.every(({ weight }) => weight === 1))).toBe(true);
   });
 
   test('at a fork each branch follows the line in, and each head ends its own branch', () => {
@@ -443,8 +447,8 @@ describe('what stays uncovered behind the lead', () => {
           if (head === undefined) throw new Error('a head on the line');
           const own = headingOf(timeline, head, moment, total);
           const [from, to] = own.course;
-          const near = ({ x, y }: typeof from) => ({ x: expect.closeTo(x, 9) as unknown, y: expect.closeTo(y, 9) as unknown });
-          expect(heading?.course).toEqual([near(from), near(to)]);
+          const near = (value: number) => expect.closeTo(value, 9) as unknown;
+          expect(heading?.course).toEqual([from, to].map(({ x, y }) => ({ x: near(x), y: near(y) })));
           expect(heading?.toward).toEqual(own.toward);
           expect(heading?.weight).toBeCloseTo(own.weight, 6);
         }

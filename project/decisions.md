@@ -25,6 +25,48 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-03 — Stage 2's drawing: what the lead uncovered stays uncovered
+**Decision:** Both shapes can now leave the picture uncovered behind the lead,
+drawn as one stroke for a hard spotlight and as stamps a set share of the
+shape's size apart for any other, because a stamp at every sample, as v3 drew
+them, would cost too much on v4's long routes. The stage is not closed: the
+exported page's frame test waits for FEAT-08's stage 2.
+**Rationale:** On the branch feat-03/stage-2.
+
+- `draw/reveal.ts`. Stamps go by a mark's number along the walk, not by where
+  the lead is, so they stand still as it moves. They are an eighth of a hard
+  spotlight's radius apart and up to a half of a soft one's; a sixty-fourth of
+  a hard view's reach and up to a sixteenth of a fading one's. A view's stamp
+  takes in every way the lead has looked since the one before, so a corner or a
+  fork leaves no gap: v3 filled such gaps by a second rule of its own.
+- Three scenes join stage 1's: a hard spotlight that stays, half a trail, and a
+  view that stays, each past a corner and a fork; and the soft spotlight has a
+  moment in its first second, at 0.875 of its size (TST-03.3, turned round).
+  Nine sets of settings were also looked at in Chromium from a throwaway page:
+  no gap, no jump in what stays, no report.
+- Timed in Chromium on this Mac, a 1920 by 1080 frame late in a route of 1,500
+  lines and 49,468 samples, thirty pictures long, other lanes working beside
+  it: 9 ms with no reveal; 11 at the lead alone; 20 to 33 for a spotlight that
+  stays; 95 to 100 for a view that stays at its default reach. The first frame
+  after such a route changes takes about 0.65 s with a view that stays, as the
+  way the lead faced is worked out at every mark, and is then kept. A route of
+  ordinary length was not timed; its stamps are fewer in proportion.
+
+**Assumption:** FEAT-03.A7 — the lead is not held while the shape grows in its
+first second, where v3's reveal forms held it — undo: a start time for the
+lead a second later, or the core's wait asked for at the first stop.
+**Assumption:** FEAT-03.A8 — an angle of view that stays faces as the lead did,
+in place of v3's second rule for its aim, which ignored turns under 5 degrees —
+undo: another sum in `aimsOf`, `model/reveal.ts`.
+**Assumption:** FEAT-03.A9 — soft shapes laid over each other build up toward
+solid, as in v3, so a fading trail looks whole until near its end — undo: draw
+each strength once, on a surface of its own.
+**Assumption:** FEAT-03.A10 — a view with no drop-off that stays has slightly
+toothed long edges, a tooth at most a sixty-fourth of its reach apart — undo: a
+smaller share in `stampStep`, at a cost in time.
+**Supersedes:** none
+**Deferred:** FEAT-03
+
 ## 2026-12-25 — FEAT-03 — Stage 2 begun: the walk marked once, the model's reveal forms
 **Decision:** What stays uncovered behind the lead is worked out from marks set
 once at even steps along the walk, not from a disc at every sample as in v3,

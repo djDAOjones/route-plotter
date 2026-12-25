@@ -10,7 +10,13 @@
 //   route with nowhere to walk uncovers nothing, where v3 drew the picture whole;
 // - what stays uncovered is what the shape at the lead has shown: an angle of view that stays looks the way the lead
 //   faced at each place, where v3 aimed it by a rule of its own (MotionVisibilityService.js:1113-1246).
-import type { AddedRouteBasis, AddedRouteInput, AddedRouteModel, Evaluation, NoSettings } from '../../../core/feature/contract';
+import type {
+  AddedRouteBasis,
+  AddedRouteInput,
+  AddedRouteModel,
+  Evaluation,
+  NoSettings,
+} from '../../../core/feature/contract';
 import type { Size } from '../../../core/geometry/transform';
 import type { ImagePoint } from '../../../core/geometry/units';
 import { boolean, choice, group, number } from '../../../core/schema/field';
@@ -70,7 +76,8 @@ const FIELDS = {
   }),
   spotlightTrail: number({
     description:
-      'How much of the walk behind the lead a spotlight that stays keeps uncovered, as a share of the whole walk: 100 never fades.',
+      'How much of the walk a spotlight that stays keeps uncovered behind the lead, as a share of the whole: ' +
+      '100 never fades.',
     min: 1,
     max: WHOLE_TRAIL,
     default: WHOLE_TRAIL,
@@ -155,7 +162,7 @@ export function revealRadii(
 /** v3's intro (RenderingService.js:89): how long the shape takes to grow once the lead has set off. */
 const INTRO_MS = 1_000;
 
-/** How much of its size the shape has, this long after the lead set off: v3's ease-out cubic (RenderingService.js:93-100). */
+/** How much of its size the shape has, this long after set-off: v3's ease-out cubic (RenderingService.js:93-100). */
 function grown(sinceMs: number): number {
   if (sinceMs >= INTRO_MS) return 1;
   if (!(sinceMs > 0)) return 0;

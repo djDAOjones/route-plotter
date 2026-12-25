@@ -1,0 +1,658 @@
+# the start: 0 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+restore
+# a quarter: 1500 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 747.06 378.855
+rotate -1.593
+beginPath
+moveTo 8 0 @ -0.022 -1 1 -0.022 747.06 378.855
+lineTo -4 4 @ -0.022 -1 1 -0.022 747.06 378.855
+lineTo -2 0 @ -0.022 -1 1 -0.022 747.06 378.855
+lineTo -4 -4 @ -0.022 -1 1 -0.022 747.06 378.855
+closePath @ -0.022 -1 1 -0.022 747.06 378.855
+fill | @ -0.022 -1 1 -0.022 747.06 378.855 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 456 540 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(456 540 75 456 540 150; 0 rgba(255, 255, 255, 0.4973787836864353), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 493.359 540.99 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(493.359 540.99 75 493.359 540.99 150; 0 rgba(255, 255, 255, 0.5378941467340725), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 530.718 541.95 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(530.718 541.95 75 530.718 541.95 150; 0 rgba(255, 255, 255, 0.578406176110392), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 568.081 542.787 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(568.081 542.787 75 568.081 542.787 150; 0 rgba(255, 255, 255, 0.6189185234504166), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 605.446 543.46 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(605.446 543.46 75 605.446 543.46 150; 0 rgba(255, 255, 255, 0.6594314476504297), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 642.816 543.9 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(642.816 543.9 75 642.816 543.9 150; 0 rgba(255, 255, 255, 0.6999456849244295), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 680.187 543.963 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(680.187 543.963 75 680.187 543.963 150; 0 rgba(255, 255, 255, 0.7404639597027034), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 717.55 543.229 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(717.55 543.229 75 717.55 543.229 150; 0 rgba(255, 255, 255, 0.7810067544861625), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 746.402 529.805 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(746.402 529.805 75 746.402 529.805 150; 0 rgba(255, 255, 255, 0.836173871530453), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 748.096 492.483 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(748.096 492.483 75 748.096 492.483 150; 0 rgba(255, 255, 255, 0.8767968766973162), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 748.231 455.112 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(748.231 455.112 75 748.231 455.112 150; 0 rgba(255, 255, 255, 0.9173197740887161), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 747.818 417.743 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(747.818 417.743 75 747.818 417.743 150; 0 rgba(255, 255, 255, 0.9578351526603769), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 747.094 380.378 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(747.094 380.378 75 747.094 380.378 150; 0 rgba(255, 255, 255, 0.9983484911250377), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 747.06 378.855 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(747.06 378.855 75 747.06 378.855 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# the middle: 3000 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1090.279 270
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1090.279 270
+lineTo -4 4 @ 1 0 0 1 1090.279 270
+lineTo -2 0 @ 1 0 0 1 1090.279 270
+lineTo -4 -4 @ 1 0 0 1 1090.279 270
+closePath @ 1 0 0 1 1090.279 270
+fill | @ 1 0 0 1 1090.279 270 | fillStyle=#111111
+restore
+save
+translate 744 616.279
+rotate 1.571
+beginPath
+moveTo 8 0 @ 0 1 -1 0 744 616.279
+lineTo -4 4 @ 0 1 -1 0 744 616.279
+lineTo -2 0 @ 0 1 -1 0 744 616.279
+lineTo -4 -4 @ 0 1 -1 0 744 616.279
+closePath @ 0 1 -1 0 744 616.279
+fill | @ 0 1 -1 0 744 616.279 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 748.231 455.112 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(748.231 455.112 75 748.231 455.112 150; 0 rgba(255, 255, 255, 0.03013199792668586), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 747.818 417.743 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(747.818 417.743 75 747.818 417.743 150; 0 rgba(255, 255, 255, 0.07064737649834663), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 747.094 380.378 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(747.094 380.378 75 747.094 380.378 150; 0 rgba(255, 255, 255, 0.11116071496300739), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 746.161 343.018 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(746.161 343.018 75 746.161 343.018 150; 0 rgba(255, 255, 255, 0.1516732295272778), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 745.075 305.662 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(745.075 305.662 75 745.075 305.662 150; 0 rgba(255, 255, 255, 0.1921853113092018), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 745.694 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(745.694 270 75 745.694 270 150; 0 rgba(255, 255, 255, 0.23462873709025445), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 783.066 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(783.066 270 75 783.066 270 150; 0 rgba(255, 255, 255, 0.3176366576151448), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 820.437 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(820.437 270 75 820.437 270 150; 0 rgba(255, 255, 255, 0.4006445781400356), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 857.809 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(857.809 270 75 857.809 270 150; 0 rgba(255, 255, 255, 0.4836524986649259), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 895.181 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(895.181 270 75 895.181 270 150; 0 rgba(255, 255, 255, 0.5666604191898168), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 932.553 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(932.553 270 75 932.553 270 150; 0 rgba(255, 255, 255, 0.6496683397147072), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 969.925 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(969.925 270 75 969.925 270 150; 0 rgba(255, 255, 255, 0.7326762602395975), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1007.297 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1007.297 270 75 1007.297 270 150; 0 rgba(255, 255, 255, 0.8156841807644883), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1044.669 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1044.669 270 75 1044.669 270 150; 0 rgba(255, 255, 255, 0.8986921012893789), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1082.04 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1082.04 270 75 1082.04 270 150; 0 rgba(255, 255, 255, 0.9817000218142695), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 296.387 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 296.387 75 744 296.387 150; 0 rgba(255, 255, 255, 0.28947656508993425), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 333.759 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 333.759 75 744 333.759 150; 0 rgba(255, 255, 255, 0.37248448561482506), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 371.131 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 371.131 75 744 371.131 150; 0 rgba(255, 255, 255, 0.4554924061397153), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 408.503 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 408.503 75 744 408.503 150; 0 rgba(255, 255, 255, 0.5385003266646061), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 445.875 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 445.875 75 744 445.875 150; 0 rgba(255, 255, 255, 0.621508247189497), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 483.247 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 483.247 75 744 483.247 150; 0 rgba(255, 255, 255, 0.7045161677143876), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 520.618 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 520.618 75 744 520.618 150; 0 rgba(255, 255, 255, 0.7875240882392778), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 557.99 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 557.99 75 744 557.99 150; 0 rgba(255, 255, 255, 0.8705320087641688), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 595.362 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 595.362 75 744 595.362 150; 0 rgba(255, 255, 255, 0.9535399292890592), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1090.279 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1090.279 270 75 1090.279 270 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 616.279 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 616.279 75 744 616.279 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# three quarters: 4500 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1392 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1392 270
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1392 270
+lineTo -4 4 @ 1 0 0 1 1392 270
+lineTo -2 0 @ 1 0 0 1 1392 270
+lineTo -4 -4 @ 1 0 0 1 1392 270
+closePath @ 1 0 0 1 1392 270
+fill | @ 1 0 0 1 1392 270 | fillStyle=#111111
+restore
+save
+translate 744 864
+rotate 1.571
+beginPath
+moveTo 8 0 @ 0 1 -1 0 744 864
+lineTo -4 4 @ 0 1 -1 0 744 864
+lineTo -2 0 @ 0 1 -1 0 744 864
+lineTo -4 -4 @ 0 1 -1 0 744 864
+closePath @ 0 1 -1 0 744 864
+fill | @ 0 1 -1 0 744 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 932.553 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(932.553 270 75 932.553 270 150; 0 rgba(255, 255, 255, 0.03947733219030214), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 969.925 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(969.925 270 75 969.925 270 150; 0 rgba(255, 255, 255, 0.1224852527151925), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1007.297 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1007.297 270 75 1007.297 270 150; 0 rgba(255, 255, 255, 0.20549317324008332), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1044.669 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1044.669 270 75 1044.669 270 150; 0 rgba(255, 255, 255, 0.2885010937649739), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1082.04 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1082.04 270 75 1082.04 270 150; 0 rgba(255, 255, 255, 0.3715090142898645), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1119.412 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1119.412 270 75 1119.412 270 150; 0 rgba(255, 255, 255, 0.4545169348147553), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1156.784 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1156.784 270 75 1156.784 270 150; 0 rgba(255, 255, 255, 0.5375248553396454), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1194.156 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1194.156 270 75 1194.156 270 150; 0 rgba(255, 255, 255, 0.6205327758645363), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1231.528 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1231.528 270 75 1231.528 270 150; 0 rgba(255, 255, 255, 0.7035406963894273), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1268.9 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1268.9 270 75 1268.9 270 150; 0 rgba(255, 255, 255, 0.7865486169143181), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1306.272 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1306.272 270 75 1306.272 270 150; 0 rgba(255, 255, 255, 0.8695565374392085), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1343.644 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1343.644 270 75 1343.644 270 150; 0 rgba(255, 255, 255, 0.9462969218685422), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1381.015 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1381.015 270 75 1381.015 270 150; 0 rgba(255, 255, 255, 0.9878008821309874), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 445.875 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 445.875 75 744 445.875 150; 0 rgba(255, 255, 255, 0.011317239665092016), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 483.247 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 483.247 75 744 483.247 150; 0 rgba(255, 255, 255, 0.0943251601899826), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 520.618 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 520.618 75 744 520.618 150; 0 rgba(255, 255, 255, 0.17733308071487275), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 557.99 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 557.99 75 744 557.99 150; 0 rgba(255, 255, 255, 0.2603410012397638), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 595.362 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 595.362 75 744 595.362 150; 0 rgba(255, 255, 255, 0.34334892176465415), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 632.734 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 632.734 75 744 632.734 150; 0 rgba(255, 255, 255, 0.4263568422895445), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 670.106 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 670.106 75 744 670.106 150; 0 rgba(255, 255, 255, 0.5093647628144353), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 707.478 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 707.478 75 744 707.478 150; 0 rgba(255, 255, 255, 0.5923726833393261), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 744.85 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 744.85 75 744 744.85 150; 0 rgba(255, 255, 255, 0.6753806038642169), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 782.222 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 782.222 75 744 782.222 150; 0 rgba(255, 255, 255, 0.7583885243891073), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 819.593 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 819.593 75 744 819.593 150; 0 rgba(255, 255, 255, 0.8413964449139972), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 856.965 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 856.965 75 744 856.965 150; 0 rgba(255, 255, 255, 0.924404365438888), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1392 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1392 270 75 1392 270 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 864 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 864 75 744 864 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# the end: 6000 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1392 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1392 270
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1392 270
+lineTo -4 4 @ 1 0 0 1 1392 270
+lineTo -2 0 @ 1 0 0 1 1392 270
+lineTo -4 -4 @ 1 0 0 1 1392 270
+closePath @ 1 0 0 1 1392 270
+fill | @ 1 0 0 1 1392 270 | fillStyle=#111111
+restore
+save
+translate 744 864
+rotate 1.571
+beginPath
+moveTo 8 0 @ 0 1 -1 0 744 864
+lineTo -4 4 @ 0 1 -1 0 744 864
+lineTo -2 0 @ 0 1 -1 0 744 864
+lineTo -4 -4 @ 0 1 -1 0 744 864
+closePath @ 0 1 -1 0 744 864
+fill | @ 0 1 -1 0 744 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 932.553 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(932.553 270 75 932.553 270 150; 0 rgba(255, 255, 255, 0.03947733219030214), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 969.925 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(969.925 270 75 969.925 270 150; 0 rgba(255, 255, 255, 0.1224852527151925), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1007.297 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1007.297 270 75 1007.297 270 150; 0 rgba(255, 255, 255, 0.20549317324008332), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1044.669 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1044.669 270 75 1044.669 270 150; 0 rgba(255, 255, 255, 0.2885010937649739), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1082.04 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1082.04 270 75 1082.04 270 150; 0 rgba(255, 255, 255, 0.3715090142898645), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1119.412 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1119.412 270 75 1119.412 270 150; 0 rgba(255, 255, 255, 0.4545169348147553), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1156.784 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1156.784 270 75 1156.784 270 150; 0 rgba(255, 255, 255, 0.5375248553396454), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1194.156 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1194.156 270 75 1194.156 270 150; 0 rgba(255, 255, 255, 0.6205327758645363), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1231.528 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1231.528 270 75 1231.528 270 150; 0 rgba(255, 255, 255, 0.7035406963894273), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1268.9 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1268.9 270 75 1268.9 270 150; 0 rgba(255, 255, 255, 0.7865486169143181), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1306.272 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1306.272 270 75 1306.272 270 150; 0 rgba(255, 255, 255, 0.8695565374392085), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1343.644 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1343.644 270 75 1343.644 270 150; 0 rgba(255, 255, 255, 0.9462969218685422), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1381.015 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1381.015 270 75 1381.015 270 150; 0 rgba(255, 255, 255, 0.9878008821309874), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 445.875 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 445.875 75 744 445.875 150; 0 rgba(255, 255, 255, 0.011317239665092016), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 483.247 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 483.247 75 744 483.247 150; 0 rgba(255, 255, 255, 0.0943251601899826), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 520.618 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 520.618 75 744 520.618 150; 0 rgba(255, 255, 255, 0.17733308071487275), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 557.99 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 557.99 75 744 557.99 150; 0 rgba(255, 255, 255, 0.2603410012397638), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 595.362 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 595.362 75 744 595.362 150; 0 rgba(255, 255, 255, 0.34334892176465415), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 632.734 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 632.734 75 744 632.734 150; 0 rgba(255, 255, 255, 0.4263568422895445), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 670.106 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 670.106 75 744 670.106 150; 0 rgba(255, 255, 255, 0.5093647628144353), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 707.478 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 707.478 75 744 707.478 150; 0 rgba(255, 255, 255, 0.5923726833393261), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 744.85 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 744.85 75 744 744.85 150; 0 rgba(255, 255, 255, 0.6753806038642169), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 782.222 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 782.222 75 744 782.222 150; 0 rgba(255, 255, 255, 0.7583885243891073), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 819.593 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 819.593 75 744 819.593 150; 0 rgba(255, 255, 255, 0.8413964449139972), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 856.965 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 856.965 75 744 856.965 150; 0 rgba(255, 255, 255, 0.924404365438888), 1 rgba(255, 255, 255, 0))
+beginPath
+arc 1392 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1392 270 75 1392 270 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 864 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 864 75 744 864 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore

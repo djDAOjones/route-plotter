@@ -130,7 +130,10 @@ describe('how much of the walk is done', () => {
 
 describe('where the walk is marked', () => {
   const gaps = (marks: readonly { readonly at: { readonly x: number; readonly y: number } }[], aspect = 1) =>
-    marks.slice(1).map(({ at }, i) => Math.hypot(at.x - (marks[i]?.at.x ?? 0), (at.y - (marks[i]?.at.y ?? 0)) * aspect));
+    marks.slice(1).map(({ at }, i) => {
+      const before = marks[i]?.at ?? { x: 0, y: 0 };
+      return Math.hypot(at.x - before.x, (at.y - before.y) * aspect);
+    });
 
   test('at even steps from its start, a picture’s width over the most marks apart on a short route', () => {
     const course = courseOf(walk(ROW), 1);

@@ -1,0 +1,2289 @@
+# the start: 0 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+restore
+# a quarter: 1500 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 747.06 378.855
+rotate -1.593
+beginPath
+moveTo 8 0 @ -0.022 -1 1 -0.022 747.06 378.855
+lineTo -4 4 @ -0.022 -1 1 -0.022 747.06 378.855
+lineTo -2 0 @ -0.022 -1 1 -0.022 747.06 378.855
+lineTo -4 -4 @ -0.022 -1 1 -0.022 747.06 378.855
+closePath @ -0.022 -1 1 -0.022 747.06 378.855
+fill | @ -0.022 -1 1 -0.022 747.06 378.855 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+moveTo 456 540 @ 1 0 0 1 0 0
+lineTo 458.845 540.053 @ 1 0 0 1 0 0
+lineTo 461.693 540.124 @ 1 0 0 1 0 0
+lineTo 464.54 540.2 @ 1 0 0 1 0 0
+lineTo 467.388 540.277 @ 1 0 0 1 0 0
+lineTo 470.235 540.355 @ 1 0 0 1 0 0
+lineTo 473.083 540.434 @ 1 0 0 1 0 0
+lineTo 475.93 540.513 @ 1 0 0 1 0 0
+lineTo 478.778 540.591 @ 1 0 0 1 0 0
+lineTo 481.625 540.67 @ 1 0 0 1 0 0
+lineTo 484.473 540.748 @ 1 0 0 1 0 0
+lineTo 487.32 540.826 @ 1 0 0 1 0 0
+lineTo 490.168 540.903 @ 1 0 0 1 0 0
+lineTo 493.015 540.981 @ 1 0 0 1 0 0
+lineTo 495.863 541.057 @ 1 0 0 1 0 0
+lineTo 498.711 541.133 @ 1 0 0 1 0 0
+lineTo 501.558 541.209 @ 1 0 0 1 0 0
+lineTo 504.406 541.284 @ 1 0 0 1 0 0
+lineTo 507.253 541.359 @ 1 0 0 1 0 0
+lineTo 510.101 541.433 @ 1 0 0 1 0 0
+lineTo 512.949 541.506 @ 1 0 0 1 0 0
+lineTo 515.796 541.579 @ 1 0 0 1 0 0
+lineTo 518.644 541.651 @ 1 0 0 1 0 0
+lineTo 521.492 541.723 @ 1 0 0 1 0 0
+lineTo 524.339 541.793 @ 1 0 0 1 0 0
+lineTo 527.187 541.864 @ 1 0 0 1 0 0
+lineTo 530.035 541.933 @ 1 0 0 1 0 0
+lineTo 532.883 542.002 @ 1 0 0 1 0 0
+lineTo 535.73 542.07 @ 1 0 0 1 0 0
+lineTo 538.578 542.137 @ 1 0 0 1 0 0
+lineTo 541.426 542.204 @ 1 0 0 1 0 0
+lineTo 544.274 542.27 @ 1 0 0 1 0 0
+lineTo 547.122 542.335 @ 1 0 0 1 0 0
+lineTo 549.969 542.399 @ 1 0 0 1 0 0
+lineTo 552.817 542.462 @ 1 0 0 1 0 0
+lineTo 555.665 542.525 @ 1 0 0 1 0 0
+lineTo 558.513 542.587 @ 1 0 0 1 0 0
+lineTo 561.361 542.647 @ 1 0 0 1 0 0
+lineTo 564.209 542.707 @ 1 0 0 1 0 0
+lineTo 567.057 542.766 @ 1 0 0 1 0 0
+lineTo 569.905 542.824 @ 1 0 0 1 0 0
+lineTo 572.753 542.881 @ 1 0 0 1 0 0
+lineTo 575.601 542.938 @ 1 0 0 1 0 0
+lineTo 578.449 542.993 @ 1 0 0 1 0 0
+lineTo 581.297 543.047 @ 1 0 0 1 0 0
+lineTo 584.145 543.1 @ 1 0 0 1 0 0
+lineTo 586.993 543.152 @ 1 0 0 1 0 0
+lineTo 589.841 543.203 @ 1 0 0 1 0 0
+lineTo 592.689 543.253 @ 1 0 0 1 0 0
+lineTo 595.537 543.301 @ 1 0 0 1 0 0
+lineTo 598.385 543.348 @ 1 0 0 1 0 0
+lineTo 601.233 543.395 @ 1 0 0 1 0 0
+lineTo 604.082 543.44 @ 1 0 0 1 0 0
+lineTo 606.93 543.483 @ 1 0 0 1 0 0
+lineTo 609.778 543.525 @ 1 0 0 1 0 0
+lineTo 612.626 543.566 @ 1 0 0 1 0 0
+lineTo 615.474 543.605 @ 1 0 0 1 0 0
+lineTo 618.322 543.643 @ 1 0 0 1 0 0
+lineTo 621.171 543.68 @ 1 0 0 1 0 0
+lineTo 624.019 543.714 @ 1 0 0 1 0 0
+lineTo 626.867 543.747 @ 1 0 0 1 0 0
+lineTo 629.715 543.779 @ 1 0 0 1 0 0
+lineTo 632.564 543.809 @ 1 0 0 1 0 0
+lineTo 635.412 543.836 @ 1 0 0 1 0 0
+lineTo 638.26 543.862 @ 1 0 0 1 0 0
+lineTo 641.108 543.887 @ 1 0 0 1 0 0
+lineTo 643.957 543.908 @ 1 0 0 1 0 0
+lineTo 646.805 543.928 @ 1 0 0 1 0 0
+lineTo 649.653 543.946 @ 1 0 0 1 0 0
+lineTo 652.501 543.962 @ 1 0 0 1 0 0
+lineTo 655.35 543.974 @ 1 0 0 1 0 0
+lineTo 658.198 543.985 @ 1 0 0 1 0 0
+lineTo 661.046 543.993 @ 1 0 0 1 0 0
+lineTo 663.894 543.998 @ 1 0 0 1 0 0
+lineTo 666.742 543.999 @ 1 0 0 1 0 0
+lineTo 669.59 543.998 @ 1 0 0 1 0 0
+lineTo 672.439 543.994 @ 1 0 0 1 0 0
+lineTo 675.286 543.986 @ 1 0 0 1 0 0
+lineTo 678.134 543.975 @ 1 0 0 1 0 0
+lineTo 680.982 543.959 @ 1 0 0 1 0 0
+lineTo 683.83 543.94 @ 1 0 0 1 0 0
+lineTo 686.677 543.916 @ 1 0 0 1 0 0
+lineTo 689.525 543.887 @ 1 0 0 1 0 0
+lineTo 692.372 543.853 @ 1 0 0 1 0 0
+lineTo 695.219 543.813 @ 1 0 0 1 0 0
+lineTo 698.066 543.767 @ 1 0 0 1 0 0
+lineTo 700.912 543.714 @ 1 0 0 1 0 0
+lineTo 703.758 543.654 @ 1 0 0 1 0 0
+lineTo 706.603 543.587 @ 1 0 0 1 0 0
+lineTo 709.448 543.51 @ 1 0 0 1 0 0
+lineTo 712.292 543.423 @ 1 0 0 1 0 0
+lineTo 715.134 543.324 @ 1 0 0 1 0 0
+lineTo 717.975 543.212 @ 1 0 0 1 0 0
+lineTo 720.815 543.085 @ 1 0 0 1 0 0
+lineTo 723.651 542.941 @ 1 0 0 1 0 0
+lineTo 726.483 542.774 @ 1 0 0 1 0 0
+lineTo 729.308 542.578 @ 1 0 0 1 0 0
+lineTo 732.122 542.352 @ 1 0 0 1 0 0
+lineTo 734.914 542.074 @ 1 0 0 1 0 0
+lineTo 737.66 541.733 @ 1 0 0 1 0 0
+lineTo 740.27 541.298 @ 1 0 0 1 0 0
+lineTo 742.308 540.803 @ 1 0 0 1 0 0
+lineTo 742.94 540.583 @ 1 0 0 1 0 0
+lineTo 743.459 540.351 @ 1 0 0 1 0 0
+lineTo 744 540 @ 1 0 0 1 0 0
+moveTo 744 540 @ 1 0 0 1 0 0
+lineTo 744.306 539.615 @ 1 0 0 1 0 0
+lineTo 744.615 539.022 @ 1 0 0 1 0 0
+lineTo 745.236 537.129 @ 1 0 0 1 0 0
+lineTo 745.77 534.542 @ 1 0 0 1 0 0
+lineTo 746.173 531.802 @ 1 0 0 1 0 0
+lineTo 746.493 529.012 @ 1 0 0 1 0 0
+lineTo 746.753 526.2 @ 1 0 0 1 0 0
+lineTo 746.974 523.376 @ 1 0 0 1 0 0
+lineTo 747.16 520.545 @ 1 0 0 1 0 0
+lineTo 747.321 517.71 @ 1 0 0 1 0 0
+lineTo 747.461 514.871 @ 1 0 0 1 0 0
+lineTo 747.584 512.031 @ 1 0 0 1 0 0
+lineTo 747.691 509.188 @ 1 0 0 1 0 0
+lineTo 747.784 506.345 @ 1 0 0 1 0 0
+lineTo 747.866 503.5 @ 1 0 0 1 0 0
+lineTo 747.938 500.655 @ 1 0 0 1 0 0
+lineTo 748.001 497.809 @ 1 0 0 1 0 0
+lineTo 748.055 494.963 @ 1 0 0 1 0 0
+lineTo 748.102 492.116 @ 1 0 0 1 0 0
+lineTo 748.142 489.269 @ 1 0 0 1 0 0
+lineTo 748.175 486.422 @ 1 0 0 1 0 0
+lineTo 748.202 483.574 @ 1 0 0 1 0 0
+lineTo 748.224 480.727 @ 1 0 0 1 0 0
+lineTo 748.241 477.879 @ 1 0 0 1 0 0
+lineTo 748.254 475.031 @ 1 0 0 1 0 0
+lineTo 748.262 472.183 @ 1 0 0 1 0 0
+lineTo 748.266 469.336 @ 1 0 0 1 0 0
+lineTo 748.266 466.487 @ 1 0 0 1 0 0
+lineTo 748.262 463.639 @ 1 0 0 1 0 0
+lineTo 748.254 460.791 @ 1 0 0 1 0 0
+lineTo 748.244 457.943 @ 1 0 0 1 0 0
+lineTo 748.231 455.095 @ 1 0 0 1 0 0
+lineTo 748.214 452.247 @ 1 0 0 1 0 0
+lineTo 748.194 449.399 @ 1 0 0 1 0 0
+lineTo 748.172 446.55 @ 1 0 0 1 0 0
+lineTo 748.148 443.702 @ 1 0 0 1 0 0
+lineTo 748.12 440.854 @ 1 0 0 1 0 0
+lineTo 748.09 438.006 @ 1 0 0 1 0 0
+lineTo 748.058 435.158 @ 1 0 0 1 0 0
+lineTo 748.024 432.309 @ 1 0 0 1 0 0
+lineTo 747.988 429.461 @ 1 0 0 1 0 0
+lineTo 747.949 426.613 @ 1 0 0 1 0 0
+lineTo 747.909 423.765 @ 1 0 0 1 0 0
+lineTo 747.867 420.917 @ 1 0 0 1 0 0
+lineTo 747.823 418.069 @ 1 0 0 1 0 0
+lineTo 747.777 415.221 @ 1 0 0 1 0 0
+lineTo 747.73 412.373 @ 1 0 0 1 0 0
+lineTo 747.681 409.525 @ 1 0 0 1 0 0
+lineTo 747.63 406.677 @ 1 0 0 1 0 0
+lineTo 747.578 403.829 @ 1 0 0 1 0 0
+lineTo 747.525 400.981 @ 1 0 0 1 0 0
+lineTo 747.469 398.133 @ 1 0 0 1 0 0
+lineTo 747.412 395.285 @ 1 0 0 1 0 0
+lineTo 747.355 392.437 @ 1 0 0 1 0 0
+lineTo 747.295 389.589 @ 1 0 0 1 0 0
+lineTo 747.234 386.741 @ 1 0 0 1 0 0
+lineTo 747.173 383.893 @ 1 0 0 1 0 0
+lineTo 747.11 381.045 @ 1 0 0 1 0 0
+lineTo 747.06 378.855 @ 1 0 0 1 0 0
+stroke | @ 1 0 0 1 0 0 | strokeStyle=white lineWidth=300 lineCap=round lineJoin=round
+beginPath
+arc 747.06 378.855 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(747.06 378.855 149.5 747.06 378.855 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# the middle: 3000 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1090.279 270
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1090.279 270
+lineTo -4 4 @ 1 0 0 1 1090.279 270
+lineTo -2 0 @ 1 0 0 1 1090.279 270
+lineTo -4 -4 @ 1 0 0 1 1090.279 270
+closePath @ 1 0 0 1 1090.279 270
+fill | @ 1 0 0 1 1090.279 270 | fillStyle=#111111
+restore
+save
+translate 744 616.279
+rotate 1.571
+beginPath
+moveTo 8 0 @ 0 1 -1 0 744 616.279
+lineTo -4 4 @ 0 1 -1 0 744 616.279
+lineTo -2 0 @ 0 1 -1 0 744 616.279
+lineTo -4 -4 @ 0 1 -1 0 744 616.279
+closePath @ 0 1 -1 0 744 616.279
+fill | @ 0 1 -1 0 744 616.279 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+moveTo 456 540 @ 1 0 0 1 0 0
+lineTo 458.845 540.053 @ 1 0 0 1 0 0
+lineTo 461.693 540.124 @ 1 0 0 1 0 0
+lineTo 464.54 540.2 @ 1 0 0 1 0 0
+lineTo 467.388 540.277 @ 1 0 0 1 0 0
+lineTo 470.235 540.355 @ 1 0 0 1 0 0
+lineTo 473.083 540.434 @ 1 0 0 1 0 0
+lineTo 475.93 540.513 @ 1 0 0 1 0 0
+lineTo 478.778 540.591 @ 1 0 0 1 0 0
+lineTo 481.625 540.67 @ 1 0 0 1 0 0
+lineTo 484.473 540.748 @ 1 0 0 1 0 0
+lineTo 487.32 540.826 @ 1 0 0 1 0 0
+lineTo 490.168 540.903 @ 1 0 0 1 0 0
+lineTo 493.015 540.981 @ 1 0 0 1 0 0
+lineTo 495.863 541.057 @ 1 0 0 1 0 0
+lineTo 498.711 541.133 @ 1 0 0 1 0 0
+lineTo 501.558 541.209 @ 1 0 0 1 0 0
+lineTo 504.406 541.284 @ 1 0 0 1 0 0
+lineTo 507.253 541.359 @ 1 0 0 1 0 0
+lineTo 510.101 541.433 @ 1 0 0 1 0 0
+lineTo 512.949 541.506 @ 1 0 0 1 0 0
+lineTo 515.796 541.579 @ 1 0 0 1 0 0
+lineTo 518.644 541.651 @ 1 0 0 1 0 0
+lineTo 521.492 541.723 @ 1 0 0 1 0 0
+lineTo 524.339 541.793 @ 1 0 0 1 0 0
+lineTo 527.187 541.864 @ 1 0 0 1 0 0
+lineTo 530.035 541.933 @ 1 0 0 1 0 0
+lineTo 532.883 542.002 @ 1 0 0 1 0 0
+lineTo 535.73 542.07 @ 1 0 0 1 0 0
+lineTo 538.578 542.137 @ 1 0 0 1 0 0
+lineTo 541.426 542.204 @ 1 0 0 1 0 0
+lineTo 544.274 542.27 @ 1 0 0 1 0 0
+lineTo 547.122 542.335 @ 1 0 0 1 0 0
+lineTo 549.969 542.399 @ 1 0 0 1 0 0
+lineTo 552.817 542.462 @ 1 0 0 1 0 0
+lineTo 555.665 542.525 @ 1 0 0 1 0 0
+lineTo 558.513 542.587 @ 1 0 0 1 0 0
+lineTo 561.361 542.647 @ 1 0 0 1 0 0
+lineTo 564.209 542.707 @ 1 0 0 1 0 0
+lineTo 567.057 542.766 @ 1 0 0 1 0 0
+lineTo 569.905 542.824 @ 1 0 0 1 0 0
+lineTo 572.753 542.881 @ 1 0 0 1 0 0
+lineTo 575.601 542.938 @ 1 0 0 1 0 0
+lineTo 578.449 542.993 @ 1 0 0 1 0 0
+lineTo 581.297 543.047 @ 1 0 0 1 0 0
+lineTo 584.145 543.1 @ 1 0 0 1 0 0
+lineTo 586.993 543.152 @ 1 0 0 1 0 0
+lineTo 589.841 543.203 @ 1 0 0 1 0 0
+lineTo 592.689 543.253 @ 1 0 0 1 0 0
+lineTo 595.537 543.301 @ 1 0 0 1 0 0
+lineTo 598.385 543.348 @ 1 0 0 1 0 0
+lineTo 601.233 543.395 @ 1 0 0 1 0 0
+lineTo 604.082 543.44 @ 1 0 0 1 0 0
+lineTo 606.93 543.483 @ 1 0 0 1 0 0
+lineTo 609.778 543.525 @ 1 0 0 1 0 0
+lineTo 612.626 543.566 @ 1 0 0 1 0 0
+lineTo 615.474 543.605 @ 1 0 0 1 0 0
+lineTo 618.322 543.643 @ 1 0 0 1 0 0
+lineTo 621.171 543.68 @ 1 0 0 1 0 0
+lineTo 624.019 543.714 @ 1 0 0 1 0 0
+lineTo 626.867 543.747 @ 1 0 0 1 0 0
+lineTo 629.715 543.779 @ 1 0 0 1 0 0
+lineTo 632.564 543.809 @ 1 0 0 1 0 0
+lineTo 635.412 543.836 @ 1 0 0 1 0 0
+lineTo 638.26 543.862 @ 1 0 0 1 0 0
+lineTo 641.108 543.887 @ 1 0 0 1 0 0
+lineTo 643.957 543.908 @ 1 0 0 1 0 0
+lineTo 646.805 543.928 @ 1 0 0 1 0 0
+lineTo 649.653 543.946 @ 1 0 0 1 0 0
+lineTo 652.501 543.962 @ 1 0 0 1 0 0
+lineTo 655.35 543.974 @ 1 0 0 1 0 0
+lineTo 658.198 543.985 @ 1 0 0 1 0 0
+lineTo 661.046 543.993 @ 1 0 0 1 0 0
+lineTo 663.894 543.998 @ 1 0 0 1 0 0
+lineTo 666.742 543.999 @ 1 0 0 1 0 0
+lineTo 669.59 543.998 @ 1 0 0 1 0 0
+lineTo 672.439 543.994 @ 1 0 0 1 0 0
+lineTo 675.286 543.986 @ 1 0 0 1 0 0
+lineTo 678.134 543.975 @ 1 0 0 1 0 0
+lineTo 680.982 543.959 @ 1 0 0 1 0 0
+lineTo 683.83 543.94 @ 1 0 0 1 0 0
+lineTo 686.677 543.916 @ 1 0 0 1 0 0
+lineTo 689.525 543.887 @ 1 0 0 1 0 0
+lineTo 692.372 543.853 @ 1 0 0 1 0 0
+lineTo 695.219 543.813 @ 1 0 0 1 0 0
+lineTo 698.066 543.767 @ 1 0 0 1 0 0
+lineTo 700.912 543.714 @ 1 0 0 1 0 0
+lineTo 703.758 543.654 @ 1 0 0 1 0 0
+lineTo 706.603 543.587 @ 1 0 0 1 0 0
+lineTo 709.448 543.51 @ 1 0 0 1 0 0
+lineTo 712.292 543.423 @ 1 0 0 1 0 0
+lineTo 715.134 543.324 @ 1 0 0 1 0 0
+lineTo 717.975 543.212 @ 1 0 0 1 0 0
+lineTo 720.815 543.085 @ 1 0 0 1 0 0
+lineTo 723.651 542.941 @ 1 0 0 1 0 0
+lineTo 726.483 542.774 @ 1 0 0 1 0 0
+lineTo 729.308 542.578 @ 1 0 0 1 0 0
+lineTo 732.122 542.352 @ 1 0 0 1 0 0
+lineTo 734.914 542.074 @ 1 0 0 1 0 0
+lineTo 737.66 541.733 @ 1 0 0 1 0 0
+lineTo 740.27 541.298 @ 1 0 0 1 0 0
+lineTo 742.308 540.803 @ 1 0 0 1 0 0
+lineTo 742.94 540.583 @ 1 0 0 1 0 0
+lineTo 743.459 540.351 @ 1 0 0 1 0 0
+lineTo 744 540 @ 1 0 0 1 0 0
+moveTo 744 540 @ 1 0 0 1 0 0
+lineTo 744.306 539.615 @ 1 0 0 1 0 0
+lineTo 744.615 539.022 @ 1 0 0 1 0 0
+lineTo 745.236 537.129 @ 1 0 0 1 0 0
+lineTo 745.77 534.542 @ 1 0 0 1 0 0
+lineTo 746.173 531.802 @ 1 0 0 1 0 0
+lineTo 746.493 529.012 @ 1 0 0 1 0 0
+lineTo 746.753 526.2 @ 1 0 0 1 0 0
+lineTo 746.974 523.376 @ 1 0 0 1 0 0
+lineTo 747.16 520.545 @ 1 0 0 1 0 0
+lineTo 747.321 517.71 @ 1 0 0 1 0 0
+lineTo 747.461 514.871 @ 1 0 0 1 0 0
+lineTo 747.584 512.031 @ 1 0 0 1 0 0
+lineTo 747.691 509.188 @ 1 0 0 1 0 0
+lineTo 747.784 506.345 @ 1 0 0 1 0 0
+lineTo 747.866 503.5 @ 1 0 0 1 0 0
+lineTo 747.938 500.655 @ 1 0 0 1 0 0
+lineTo 748.001 497.809 @ 1 0 0 1 0 0
+lineTo 748.055 494.963 @ 1 0 0 1 0 0
+lineTo 748.102 492.116 @ 1 0 0 1 0 0
+lineTo 748.142 489.269 @ 1 0 0 1 0 0
+lineTo 748.175 486.422 @ 1 0 0 1 0 0
+lineTo 748.202 483.574 @ 1 0 0 1 0 0
+lineTo 748.224 480.727 @ 1 0 0 1 0 0
+lineTo 748.241 477.879 @ 1 0 0 1 0 0
+lineTo 748.254 475.031 @ 1 0 0 1 0 0
+lineTo 748.262 472.183 @ 1 0 0 1 0 0
+lineTo 748.266 469.336 @ 1 0 0 1 0 0
+lineTo 748.266 466.487 @ 1 0 0 1 0 0
+lineTo 748.262 463.639 @ 1 0 0 1 0 0
+lineTo 748.254 460.791 @ 1 0 0 1 0 0
+lineTo 748.244 457.943 @ 1 0 0 1 0 0
+lineTo 748.231 455.095 @ 1 0 0 1 0 0
+lineTo 748.214 452.247 @ 1 0 0 1 0 0
+lineTo 748.194 449.399 @ 1 0 0 1 0 0
+lineTo 748.172 446.55 @ 1 0 0 1 0 0
+lineTo 748.148 443.702 @ 1 0 0 1 0 0
+lineTo 748.12 440.854 @ 1 0 0 1 0 0
+lineTo 748.09 438.006 @ 1 0 0 1 0 0
+lineTo 748.058 435.158 @ 1 0 0 1 0 0
+lineTo 748.024 432.309 @ 1 0 0 1 0 0
+lineTo 747.988 429.461 @ 1 0 0 1 0 0
+lineTo 747.949 426.613 @ 1 0 0 1 0 0
+lineTo 747.909 423.765 @ 1 0 0 1 0 0
+lineTo 747.867 420.917 @ 1 0 0 1 0 0
+lineTo 747.823 418.069 @ 1 0 0 1 0 0
+lineTo 747.777 415.221 @ 1 0 0 1 0 0
+lineTo 747.73 412.373 @ 1 0 0 1 0 0
+lineTo 747.681 409.525 @ 1 0 0 1 0 0
+lineTo 747.63 406.677 @ 1 0 0 1 0 0
+lineTo 747.578 403.829 @ 1 0 0 1 0 0
+lineTo 747.525 400.981 @ 1 0 0 1 0 0
+lineTo 747.469 398.133 @ 1 0 0 1 0 0
+lineTo 747.412 395.285 @ 1 0 0 1 0 0
+lineTo 747.355 392.437 @ 1 0 0 1 0 0
+lineTo 747.295 389.589 @ 1 0 0 1 0 0
+lineTo 747.234 386.741 @ 1 0 0 1 0 0
+lineTo 747.173 383.893 @ 1 0 0 1 0 0
+lineTo 747.11 381.045 @ 1 0 0 1 0 0
+lineTo 747.045 378.198 @ 1 0 0 1 0 0
+lineTo 746.979 375.35 @ 1 0 0 1 0 0
+lineTo 746.913 372.502 @ 1 0 0 1 0 0
+lineTo 746.845 369.654 @ 1 0 0 1 0 0
+lineTo 746.776 366.807 @ 1 0 0 1 0 0
+lineTo 746.706 363.959 @ 1 0 0 1 0 0
+lineTo 746.635 361.111 @ 1 0 0 1 0 0
+lineTo 746.563 358.264 @ 1 0 0 1 0 0
+lineTo 746.49 355.416 @ 1 0 0 1 0 0
+lineTo 746.416 352.568 @ 1 0 0 1 0 0
+lineTo 746.341 349.721 @ 1 0 0 1 0 0
+lineTo 746.265 346.873 @ 1 0 0 1 0 0
+lineTo 746.188 344.026 @ 1 0 0 1 0 0
+lineTo 746.111 341.178 @ 1 0 0 1 0 0
+lineTo 746.032 338.331 @ 1 0 0 1 0 0
+lineTo 745.953 335.483 @ 1 0 0 1 0 0
+lineTo 745.872 332.636 @ 1 0 0 1 0 0
+lineTo 745.791 329.788 @ 1 0 0 1 0 0
+lineTo 745.71 326.941 @ 1 0 0 1 0 0
+lineTo 745.627 324.094 @ 1 0 0 1 0 0
+lineTo 745.544 321.246 @ 1 0 0 1 0 0
+lineTo 745.46 318.399 @ 1 0 0 1 0 0
+lineTo 745.375 315.551 @ 1 0 0 1 0 0
+lineTo 745.289 312.704 @ 1 0 0 1 0 0
+lineTo 745.203 309.857 @ 1 0 0 1 0 0
+lineTo 745.117 307.01 @ 1 0 0 1 0 0
+lineTo 745.029 304.162 @ 1 0 0 1 0 0
+lineTo 744.941 301.315 @ 1 0 0 1 0 0
+lineTo 744.853 298.468 @ 1 0 0 1 0 0
+lineTo 744.764 295.621 @ 1 0 0 1 0 0
+lineTo 744.675 292.773 @ 1 0 0 1 0 0
+lineTo 744.586 289.926 @ 1 0 0 1 0 0
+lineTo 744.496 287.079 @ 1 0 0 1 0 0
+lineTo 744.407 284.232 @ 1 0 0 1 0 0
+lineTo 744.318 281.385 @ 1 0 0 1 0 0
+lineTo 744.229 278.537 @ 1 0 0 1 0 0
+lineTo 744.143 275.69 @ 1 0 0 1 0 0
+lineTo 744.061 272.843 @ 1 0 0 1 0 0
+lineTo 744 270 @ 1 0 0 1 0 0
+moveTo 744 270 @ 1 0 0 1 0 0
+lineTo 746.88 270 @ 1 0 0 1 0 0
+lineTo 749.76 270 @ 1 0 0 1 0 0
+lineTo 752.64 270 @ 1 0 0 1 0 0
+lineTo 755.52 270 @ 1 0 0 1 0 0
+lineTo 758.4 270 @ 1 0 0 1 0 0
+lineTo 761.28 270 @ 1 0 0 1 0 0
+lineTo 764.16 270 @ 1 0 0 1 0 0
+lineTo 767.04 270 @ 1 0 0 1 0 0
+lineTo 769.92 270 @ 1 0 0 1 0 0
+lineTo 772.8 270 @ 1 0 0 1 0 0
+lineTo 775.68 270 @ 1 0 0 1 0 0
+lineTo 778.56 270 @ 1 0 0 1 0 0
+lineTo 781.44 270 @ 1 0 0 1 0 0
+lineTo 784.32 270 @ 1 0 0 1 0 0
+lineTo 787.2 270 @ 1 0 0 1 0 0
+lineTo 790.08 270 @ 1 0 0 1 0 0
+lineTo 792.96 270 @ 1 0 0 1 0 0
+lineTo 795.84 270 @ 1 0 0 1 0 0
+lineTo 798.72 270 @ 1 0 0 1 0 0
+lineTo 801.6 270 @ 1 0 0 1 0 0
+lineTo 804.48 270 @ 1 0 0 1 0 0
+lineTo 807.36 270 @ 1 0 0 1 0 0
+lineTo 810.24 270 @ 1 0 0 1 0 0
+lineTo 813.12 270 @ 1 0 0 1 0 0
+lineTo 816 270 @ 1 0 0 1 0 0
+lineTo 818.88 270 @ 1 0 0 1 0 0
+lineTo 821.76 270 @ 1 0 0 1 0 0
+lineTo 824.64 270 @ 1 0 0 1 0 0
+lineTo 827.52 270 @ 1 0 0 1 0 0
+lineTo 830.4 270 @ 1 0 0 1 0 0
+lineTo 833.28 270 @ 1 0 0 1 0 0
+lineTo 836.16 270 @ 1 0 0 1 0 0
+lineTo 839.04 270 @ 1 0 0 1 0 0
+lineTo 841.92 270 @ 1 0 0 1 0 0
+lineTo 844.8 270 @ 1 0 0 1 0 0
+lineTo 847.68 270 @ 1 0 0 1 0 0
+lineTo 850.56 270 @ 1 0 0 1 0 0
+lineTo 853.44 270 @ 1 0 0 1 0 0
+lineTo 856.32 270 @ 1 0 0 1 0 0
+lineTo 859.2 270 @ 1 0 0 1 0 0
+lineTo 862.08 270 @ 1 0 0 1 0 0
+lineTo 864.96 270 @ 1 0 0 1 0 0
+lineTo 867.84 270 @ 1 0 0 1 0 0
+lineTo 870.72 270 @ 1 0 0 1 0 0
+lineTo 873.6 270 @ 1 0 0 1 0 0
+lineTo 876.48 270 @ 1 0 0 1 0 0
+lineTo 879.36 270 @ 1 0 0 1 0 0
+lineTo 882.24 270 @ 1 0 0 1 0 0
+lineTo 885.12 270 @ 1 0 0 1 0 0
+lineTo 888 270 @ 1 0 0 1 0 0
+lineTo 890.88 270 @ 1 0 0 1 0 0
+lineTo 893.76 270 @ 1 0 0 1 0 0
+lineTo 896.64 270 @ 1 0 0 1 0 0
+lineTo 899.52 270 @ 1 0 0 1 0 0
+lineTo 902.4 270 @ 1 0 0 1 0 0
+lineTo 905.28 270 @ 1 0 0 1 0 0
+lineTo 908.16 270 @ 1 0 0 1 0 0
+lineTo 911.04 270 @ 1 0 0 1 0 0
+lineTo 913.92 270 @ 1 0 0 1 0 0
+lineTo 916.8 270 @ 1 0 0 1 0 0
+lineTo 919.68 270 @ 1 0 0 1 0 0
+lineTo 922.56 270 @ 1 0 0 1 0 0
+lineTo 925.44 270 @ 1 0 0 1 0 0
+lineTo 928.32 270 @ 1 0 0 1 0 0
+lineTo 931.2 270 @ 1 0 0 1 0 0
+lineTo 934.08 270 @ 1 0 0 1 0 0
+lineTo 936.96 270 @ 1 0 0 1 0 0
+lineTo 939.84 270 @ 1 0 0 1 0 0
+lineTo 942.72 270 @ 1 0 0 1 0 0
+lineTo 945.6 270 @ 1 0 0 1 0 0
+lineTo 948.48 270 @ 1 0 0 1 0 0
+lineTo 951.36 270 @ 1 0 0 1 0 0
+lineTo 954.24 270 @ 1 0 0 1 0 0
+lineTo 957.12 270 @ 1 0 0 1 0 0
+lineTo 960 270 @ 1 0 0 1 0 0
+lineTo 962.88 270 @ 1 0 0 1 0 0
+lineTo 965.76 270 @ 1 0 0 1 0 0
+lineTo 968.64 270 @ 1 0 0 1 0 0
+lineTo 971.52 270 @ 1 0 0 1 0 0
+lineTo 974.4 270 @ 1 0 0 1 0 0
+lineTo 977.28 270 @ 1 0 0 1 0 0
+lineTo 980.16 270 @ 1 0 0 1 0 0
+lineTo 983.04 270 @ 1 0 0 1 0 0
+lineTo 985.92 270 @ 1 0 0 1 0 0
+lineTo 988.8 270 @ 1 0 0 1 0 0
+lineTo 991.68 270 @ 1 0 0 1 0 0
+lineTo 994.56 270 @ 1 0 0 1 0 0
+lineTo 997.44 270 @ 1 0 0 1 0 0
+lineTo 1000.32 270 @ 1 0 0 1 0 0
+lineTo 1003.2 270 @ 1 0 0 1 0 0
+lineTo 1006.08 270 @ 1 0 0 1 0 0
+lineTo 1008.96 270 @ 1 0 0 1 0 0
+lineTo 1011.84 270 @ 1 0 0 1 0 0
+lineTo 1014.72 270 @ 1 0 0 1 0 0
+lineTo 1017.6 270 @ 1 0 0 1 0 0
+lineTo 1020.48 270 @ 1 0 0 1 0 0
+lineTo 1023.36 270 @ 1 0 0 1 0 0
+lineTo 1026.24 270 @ 1 0 0 1 0 0
+lineTo 1029.12 270 @ 1 0 0 1 0 0
+lineTo 1032 270 @ 1 0 0 1 0 0
+lineTo 1034.88 270 @ 1 0 0 1 0 0
+lineTo 1037.76 270 @ 1 0 0 1 0 0
+lineTo 1040.64 270 @ 1 0 0 1 0 0
+lineTo 1043.52 270 @ 1 0 0 1 0 0
+lineTo 1046.4 270 @ 1 0 0 1 0 0
+lineTo 1049.28 270 @ 1 0 0 1 0 0
+lineTo 1052.16 270 @ 1 0 0 1 0 0
+lineTo 1055.04 270 @ 1 0 0 1 0 0
+lineTo 1057.92 270 @ 1 0 0 1 0 0
+lineTo 1060.8 270 @ 1 0 0 1 0 0
+lineTo 1063.68 270 @ 1 0 0 1 0 0
+lineTo 1066.56 270 @ 1 0 0 1 0 0
+lineTo 1069.44 270 @ 1 0 0 1 0 0
+lineTo 1072.32 270 @ 1 0 0 1 0 0
+lineTo 1075.2 270 @ 1 0 0 1 0 0
+lineTo 1078.08 270 @ 1 0 0 1 0 0
+lineTo 1080.96 270 @ 1 0 0 1 0 0
+lineTo 1083.84 270 @ 1 0 0 1 0 0
+lineTo 1086.72 270 @ 1 0 0 1 0 0
+lineTo 1089.6 270 @ 1 0 0 1 0 0
+lineTo 1090.279 270 @ 1 0 0 1 0 0
+moveTo 744 270 @ 1 0 0 1 0 0
+lineTo 744 272.883 @ 1 0 0 1 0 0
+lineTo 744 275.767 @ 1 0 0 1 0 0
+lineTo 744 278.65 @ 1 0 0 1 0 0
+lineTo 744 281.534 @ 1 0 0 1 0 0
+lineTo 744 284.417 @ 1 0 0 1 0 0
+lineTo 744 287.301 @ 1 0 0 1 0 0
+lineTo 744 290.184 @ 1 0 0 1 0 0
+lineTo 744 293.068 @ 1 0 0 1 0 0
+lineTo 744 295.951 @ 1 0 0 1 0 0
+lineTo 744 298.835 @ 1 0 0 1 0 0
+lineTo 744 301.718 @ 1 0 0 1 0 0
+lineTo 744 304.602 @ 1 0 0 1 0 0
+lineTo 744 307.485 @ 1 0 0 1 0 0
+lineTo 744 310.369 @ 1 0 0 1 0 0
+lineTo 744 313.252 @ 1 0 0 1 0 0
+lineTo 744 316.136 @ 1 0 0 1 0 0
+lineTo 744 319.019 @ 1 0 0 1 0 0
+lineTo 744 321.903 @ 1 0 0 1 0 0
+lineTo 744 324.786 @ 1 0 0 1 0 0
+lineTo 744 327.67 @ 1 0 0 1 0 0
+lineTo 744 330.553 @ 1 0 0 1 0 0
+lineTo 744 333.437 @ 1 0 0 1 0 0
+lineTo 744 336.32 @ 1 0 0 1 0 0
+lineTo 744 339.204 @ 1 0 0 1 0 0
+lineTo 744 342.087 @ 1 0 0 1 0 0
+lineTo 744 344.971 @ 1 0 0 1 0 0
+lineTo 744 347.854 @ 1 0 0 1 0 0
+lineTo 744 350.738 @ 1 0 0 1 0 0
+lineTo 744 353.621 @ 1 0 0 1 0 0
+lineTo 744 356.505 @ 1 0 0 1 0 0
+lineTo 744 359.388 @ 1 0 0 1 0 0
+lineTo 744 362.272 @ 1 0 0 1 0 0
+lineTo 744 365.155 @ 1 0 0 1 0 0
+lineTo 744 368.039 @ 1 0 0 1 0 0
+lineTo 744 370.922 @ 1 0 0 1 0 0
+lineTo 744 373.806 @ 1 0 0 1 0 0
+lineTo 744 376.689 @ 1 0 0 1 0 0
+lineTo 744 379.573 @ 1 0 0 1 0 0
+lineTo 744 382.456 @ 1 0 0 1 0 0
+lineTo 744 385.34 @ 1 0 0 1 0 0
+lineTo 744 388.223 @ 1 0 0 1 0 0
+lineTo 744 391.107 @ 1 0 0 1 0 0
+lineTo 744 393.99 @ 1 0 0 1 0 0
+lineTo 744 396.874 @ 1 0 0 1 0 0
+lineTo 744 399.757 @ 1 0 0 1 0 0
+lineTo 744 402.641 @ 1 0 0 1 0 0
+lineTo 744 405.524 @ 1 0 0 1 0 0
+lineTo 744 408.408 @ 1 0 0 1 0 0
+lineTo 744 411.291 @ 1 0 0 1 0 0
+lineTo 744 414.175 @ 1 0 0 1 0 0
+lineTo 744 417.058 @ 1 0 0 1 0 0
+lineTo 744 419.942 @ 1 0 0 1 0 0
+lineTo 744 422.825 @ 1 0 0 1 0 0
+lineTo 744 425.709 @ 1 0 0 1 0 0
+lineTo 744 428.592 @ 1 0 0 1 0 0
+lineTo 744 431.476 @ 1 0 0 1 0 0
+lineTo 744 434.359 @ 1 0 0 1 0 0
+lineTo 744 437.243 @ 1 0 0 1 0 0
+lineTo 744 440.126 @ 1 0 0 1 0 0
+lineTo 744 443.01 @ 1 0 0 1 0 0
+lineTo 744 445.893 @ 1 0 0 1 0 0
+lineTo 744 448.777 @ 1 0 0 1 0 0
+lineTo 744 451.66 @ 1 0 0 1 0 0
+lineTo 744 454.544 @ 1 0 0 1 0 0
+lineTo 744 457.427 @ 1 0 0 1 0 0
+lineTo 744 460.311 @ 1 0 0 1 0 0
+lineTo 744 463.194 @ 1 0 0 1 0 0
+lineTo 744 466.078 @ 1 0 0 1 0 0
+lineTo 744 468.961 @ 1 0 0 1 0 0
+lineTo 744 471.845 @ 1 0 0 1 0 0
+lineTo 744 474.728 @ 1 0 0 1 0 0
+lineTo 744 477.612 @ 1 0 0 1 0 0
+lineTo 744 480.495 @ 1 0 0 1 0 0
+lineTo 744 483.379 @ 1 0 0 1 0 0
+lineTo 744 486.262 @ 1 0 0 1 0 0
+lineTo 744 489.146 @ 1 0 0 1 0 0
+lineTo 744 492.029 @ 1 0 0 1 0 0
+lineTo 744 494.913 @ 1 0 0 1 0 0
+lineTo 744 497.796 @ 1 0 0 1 0 0
+lineTo 744 500.68 @ 1 0 0 1 0 0
+lineTo 744 503.563 @ 1 0 0 1 0 0
+lineTo 744 506.447 @ 1 0 0 1 0 0
+lineTo 744 509.33 @ 1 0 0 1 0 0
+lineTo 744 512.214 @ 1 0 0 1 0 0
+lineTo 744 515.097 @ 1 0 0 1 0 0
+lineTo 744 517.981 @ 1 0 0 1 0 0
+lineTo 744 520.864 @ 1 0 0 1 0 0
+lineTo 744 523.748 @ 1 0 0 1 0 0
+lineTo 744 526.631 @ 1 0 0 1 0 0
+lineTo 744 529.515 @ 1 0 0 1 0 0
+lineTo 744 532.398 @ 1 0 0 1 0 0
+lineTo 744 535.282 @ 1 0 0 1 0 0
+lineTo 744 538.165 @ 1 0 0 1 0 0
+lineTo 744 541.049 @ 1 0 0 1 0 0
+lineTo 744 543.932 @ 1 0 0 1 0 0
+lineTo 744 546.816 @ 1 0 0 1 0 0
+lineTo 744 549.699 @ 1 0 0 1 0 0
+lineTo 744 552.583 @ 1 0 0 1 0 0
+lineTo 744 555.466 @ 1 0 0 1 0 0
+lineTo 744 558.35 @ 1 0 0 1 0 0
+lineTo 744 561.233 @ 1 0 0 1 0 0
+lineTo 744 564.117 @ 1 0 0 1 0 0
+lineTo 744 567 @ 1 0 0 1 0 0
+lineTo 744 569.883 @ 1 0 0 1 0 0
+lineTo 744 572.767 @ 1 0 0 1 0 0
+lineTo 744 575.65 @ 1 0 0 1 0 0
+lineTo 744 578.534 @ 1 0 0 1 0 0
+lineTo 744 581.417 @ 1 0 0 1 0 0
+lineTo 744 584.301 @ 1 0 0 1 0 0
+lineTo 744 587.184 @ 1 0 0 1 0 0
+lineTo 744 590.068 @ 1 0 0 1 0 0
+lineTo 744 592.951 @ 1 0 0 1 0 0
+lineTo 744 595.835 @ 1 0 0 1 0 0
+lineTo 744 598.718 @ 1 0 0 1 0 0
+lineTo 744 601.602 @ 1 0 0 1 0 0
+lineTo 744 604.485 @ 1 0 0 1 0 0
+lineTo 744 607.369 @ 1 0 0 1 0 0
+lineTo 744 610.252 @ 1 0 0 1 0 0
+lineTo 744 613.136 @ 1 0 0 1 0 0
+lineTo 744 616.019 @ 1 0 0 1 0 0
+lineTo 744 616.279 @ 1 0 0 1 0 0
+stroke | @ 1 0 0 1 0 0 | strokeStyle=white lineWidth=300 lineCap=round lineJoin=round
+beginPath
+arc 1090.279 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1090.279 270 149.5 1090.279 270 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 616.279 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 616.279 149.5 744 616.279 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# three quarters: 4500 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1392 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1392 270
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1392 270
+lineTo -4 4 @ 1 0 0 1 1392 270
+lineTo -2 0 @ 1 0 0 1 1392 270
+lineTo -4 -4 @ 1 0 0 1 1392 270
+closePath @ 1 0 0 1 1392 270
+fill | @ 1 0 0 1 1392 270 | fillStyle=#111111
+restore
+save
+translate 744 864
+rotate 1.571
+beginPath
+moveTo 8 0 @ 0 1 -1 0 744 864
+lineTo -4 4 @ 0 1 -1 0 744 864
+lineTo -2 0 @ 0 1 -1 0 744 864
+lineTo -4 -4 @ 0 1 -1 0 744 864
+closePath @ 0 1 -1 0 744 864
+fill | @ 0 1 -1 0 744 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+moveTo 456 540 @ 1 0 0 1 0 0
+lineTo 458.845 540.053 @ 1 0 0 1 0 0
+lineTo 461.693 540.124 @ 1 0 0 1 0 0
+lineTo 464.54 540.2 @ 1 0 0 1 0 0
+lineTo 467.388 540.277 @ 1 0 0 1 0 0
+lineTo 470.235 540.355 @ 1 0 0 1 0 0
+lineTo 473.083 540.434 @ 1 0 0 1 0 0
+lineTo 475.93 540.513 @ 1 0 0 1 0 0
+lineTo 478.778 540.591 @ 1 0 0 1 0 0
+lineTo 481.625 540.67 @ 1 0 0 1 0 0
+lineTo 484.473 540.748 @ 1 0 0 1 0 0
+lineTo 487.32 540.826 @ 1 0 0 1 0 0
+lineTo 490.168 540.903 @ 1 0 0 1 0 0
+lineTo 493.015 540.981 @ 1 0 0 1 0 0
+lineTo 495.863 541.057 @ 1 0 0 1 0 0
+lineTo 498.711 541.133 @ 1 0 0 1 0 0
+lineTo 501.558 541.209 @ 1 0 0 1 0 0
+lineTo 504.406 541.284 @ 1 0 0 1 0 0
+lineTo 507.253 541.359 @ 1 0 0 1 0 0
+lineTo 510.101 541.433 @ 1 0 0 1 0 0
+lineTo 512.949 541.506 @ 1 0 0 1 0 0
+lineTo 515.796 541.579 @ 1 0 0 1 0 0
+lineTo 518.644 541.651 @ 1 0 0 1 0 0
+lineTo 521.492 541.723 @ 1 0 0 1 0 0
+lineTo 524.339 541.793 @ 1 0 0 1 0 0
+lineTo 527.187 541.864 @ 1 0 0 1 0 0
+lineTo 530.035 541.933 @ 1 0 0 1 0 0
+lineTo 532.883 542.002 @ 1 0 0 1 0 0
+lineTo 535.73 542.07 @ 1 0 0 1 0 0
+lineTo 538.578 542.137 @ 1 0 0 1 0 0
+lineTo 541.426 542.204 @ 1 0 0 1 0 0
+lineTo 544.274 542.27 @ 1 0 0 1 0 0
+lineTo 547.122 542.335 @ 1 0 0 1 0 0
+lineTo 549.969 542.399 @ 1 0 0 1 0 0
+lineTo 552.817 542.462 @ 1 0 0 1 0 0
+lineTo 555.665 542.525 @ 1 0 0 1 0 0
+lineTo 558.513 542.587 @ 1 0 0 1 0 0
+lineTo 561.361 542.647 @ 1 0 0 1 0 0
+lineTo 564.209 542.707 @ 1 0 0 1 0 0
+lineTo 567.057 542.766 @ 1 0 0 1 0 0
+lineTo 569.905 542.824 @ 1 0 0 1 0 0
+lineTo 572.753 542.881 @ 1 0 0 1 0 0
+lineTo 575.601 542.938 @ 1 0 0 1 0 0
+lineTo 578.449 542.993 @ 1 0 0 1 0 0
+lineTo 581.297 543.047 @ 1 0 0 1 0 0
+lineTo 584.145 543.1 @ 1 0 0 1 0 0
+lineTo 586.993 543.152 @ 1 0 0 1 0 0
+lineTo 589.841 543.203 @ 1 0 0 1 0 0
+lineTo 592.689 543.253 @ 1 0 0 1 0 0
+lineTo 595.537 543.301 @ 1 0 0 1 0 0
+lineTo 598.385 543.348 @ 1 0 0 1 0 0
+lineTo 601.233 543.395 @ 1 0 0 1 0 0
+lineTo 604.082 543.44 @ 1 0 0 1 0 0
+lineTo 606.93 543.483 @ 1 0 0 1 0 0
+lineTo 609.778 543.525 @ 1 0 0 1 0 0
+lineTo 612.626 543.566 @ 1 0 0 1 0 0
+lineTo 615.474 543.605 @ 1 0 0 1 0 0
+lineTo 618.322 543.643 @ 1 0 0 1 0 0
+lineTo 621.171 543.68 @ 1 0 0 1 0 0
+lineTo 624.019 543.714 @ 1 0 0 1 0 0
+lineTo 626.867 543.747 @ 1 0 0 1 0 0
+lineTo 629.715 543.779 @ 1 0 0 1 0 0
+lineTo 632.564 543.809 @ 1 0 0 1 0 0
+lineTo 635.412 543.836 @ 1 0 0 1 0 0
+lineTo 638.26 543.862 @ 1 0 0 1 0 0
+lineTo 641.108 543.887 @ 1 0 0 1 0 0
+lineTo 643.957 543.908 @ 1 0 0 1 0 0
+lineTo 646.805 543.928 @ 1 0 0 1 0 0
+lineTo 649.653 543.946 @ 1 0 0 1 0 0
+lineTo 652.501 543.962 @ 1 0 0 1 0 0
+lineTo 655.35 543.974 @ 1 0 0 1 0 0
+lineTo 658.198 543.985 @ 1 0 0 1 0 0
+lineTo 661.046 543.993 @ 1 0 0 1 0 0
+lineTo 663.894 543.998 @ 1 0 0 1 0 0
+lineTo 666.742 543.999 @ 1 0 0 1 0 0
+lineTo 669.59 543.998 @ 1 0 0 1 0 0
+lineTo 672.439 543.994 @ 1 0 0 1 0 0
+lineTo 675.286 543.986 @ 1 0 0 1 0 0
+lineTo 678.134 543.975 @ 1 0 0 1 0 0
+lineTo 680.982 543.959 @ 1 0 0 1 0 0
+lineTo 683.83 543.94 @ 1 0 0 1 0 0
+lineTo 686.677 543.916 @ 1 0 0 1 0 0
+lineTo 689.525 543.887 @ 1 0 0 1 0 0
+lineTo 692.372 543.853 @ 1 0 0 1 0 0
+lineTo 695.219 543.813 @ 1 0 0 1 0 0
+lineTo 698.066 543.767 @ 1 0 0 1 0 0
+lineTo 700.912 543.714 @ 1 0 0 1 0 0
+lineTo 703.758 543.654 @ 1 0 0 1 0 0
+lineTo 706.603 543.587 @ 1 0 0 1 0 0
+lineTo 709.448 543.51 @ 1 0 0 1 0 0
+lineTo 712.292 543.423 @ 1 0 0 1 0 0
+lineTo 715.134 543.324 @ 1 0 0 1 0 0
+lineTo 717.975 543.212 @ 1 0 0 1 0 0
+lineTo 720.815 543.085 @ 1 0 0 1 0 0
+lineTo 723.651 542.941 @ 1 0 0 1 0 0
+lineTo 726.483 542.774 @ 1 0 0 1 0 0
+lineTo 729.308 542.578 @ 1 0 0 1 0 0
+lineTo 732.122 542.352 @ 1 0 0 1 0 0
+lineTo 734.914 542.074 @ 1 0 0 1 0 0
+lineTo 737.66 541.733 @ 1 0 0 1 0 0
+lineTo 740.27 541.298 @ 1 0 0 1 0 0
+lineTo 742.308 540.803 @ 1 0 0 1 0 0
+lineTo 742.94 540.583 @ 1 0 0 1 0 0
+lineTo 743.459 540.351 @ 1 0 0 1 0 0
+lineTo 744 540 @ 1 0 0 1 0 0
+moveTo 744 540 @ 1 0 0 1 0 0
+lineTo 744.306 539.615 @ 1 0 0 1 0 0
+lineTo 744.615 539.022 @ 1 0 0 1 0 0
+lineTo 745.236 537.129 @ 1 0 0 1 0 0
+lineTo 745.77 534.542 @ 1 0 0 1 0 0
+lineTo 746.173 531.802 @ 1 0 0 1 0 0
+lineTo 746.493 529.012 @ 1 0 0 1 0 0
+lineTo 746.753 526.2 @ 1 0 0 1 0 0
+lineTo 746.974 523.376 @ 1 0 0 1 0 0
+lineTo 747.16 520.545 @ 1 0 0 1 0 0
+lineTo 747.321 517.71 @ 1 0 0 1 0 0
+lineTo 747.461 514.871 @ 1 0 0 1 0 0
+lineTo 747.584 512.031 @ 1 0 0 1 0 0
+lineTo 747.691 509.188 @ 1 0 0 1 0 0
+lineTo 747.784 506.345 @ 1 0 0 1 0 0
+lineTo 747.866 503.5 @ 1 0 0 1 0 0
+lineTo 747.938 500.655 @ 1 0 0 1 0 0
+lineTo 748.001 497.809 @ 1 0 0 1 0 0
+lineTo 748.055 494.963 @ 1 0 0 1 0 0
+lineTo 748.102 492.116 @ 1 0 0 1 0 0
+lineTo 748.142 489.269 @ 1 0 0 1 0 0
+lineTo 748.175 486.422 @ 1 0 0 1 0 0
+lineTo 748.202 483.574 @ 1 0 0 1 0 0
+lineTo 748.224 480.727 @ 1 0 0 1 0 0
+lineTo 748.241 477.879 @ 1 0 0 1 0 0
+lineTo 748.254 475.031 @ 1 0 0 1 0 0
+lineTo 748.262 472.183 @ 1 0 0 1 0 0
+lineTo 748.266 469.336 @ 1 0 0 1 0 0
+lineTo 748.266 466.487 @ 1 0 0 1 0 0
+lineTo 748.262 463.639 @ 1 0 0 1 0 0
+lineTo 748.254 460.791 @ 1 0 0 1 0 0
+lineTo 748.244 457.943 @ 1 0 0 1 0 0
+lineTo 748.231 455.095 @ 1 0 0 1 0 0
+lineTo 748.214 452.247 @ 1 0 0 1 0 0
+lineTo 748.194 449.399 @ 1 0 0 1 0 0
+lineTo 748.172 446.55 @ 1 0 0 1 0 0
+lineTo 748.148 443.702 @ 1 0 0 1 0 0
+lineTo 748.12 440.854 @ 1 0 0 1 0 0
+lineTo 748.09 438.006 @ 1 0 0 1 0 0
+lineTo 748.058 435.158 @ 1 0 0 1 0 0
+lineTo 748.024 432.309 @ 1 0 0 1 0 0
+lineTo 747.988 429.461 @ 1 0 0 1 0 0
+lineTo 747.949 426.613 @ 1 0 0 1 0 0
+lineTo 747.909 423.765 @ 1 0 0 1 0 0
+lineTo 747.867 420.917 @ 1 0 0 1 0 0
+lineTo 747.823 418.069 @ 1 0 0 1 0 0
+lineTo 747.777 415.221 @ 1 0 0 1 0 0
+lineTo 747.73 412.373 @ 1 0 0 1 0 0
+lineTo 747.681 409.525 @ 1 0 0 1 0 0
+lineTo 747.63 406.677 @ 1 0 0 1 0 0
+lineTo 747.578 403.829 @ 1 0 0 1 0 0
+lineTo 747.525 400.981 @ 1 0 0 1 0 0
+lineTo 747.469 398.133 @ 1 0 0 1 0 0
+lineTo 747.412 395.285 @ 1 0 0 1 0 0
+lineTo 747.355 392.437 @ 1 0 0 1 0 0
+lineTo 747.295 389.589 @ 1 0 0 1 0 0
+lineTo 747.234 386.741 @ 1 0 0 1 0 0
+lineTo 747.173 383.893 @ 1 0 0 1 0 0
+lineTo 747.11 381.045 @ 1 0 0 1 0 0
+lineTo 747.045 378.198 @ 1 0 0 1 0 0
+lineTo 746.979 375.35 @ 1 0 0 1 0 0
+lineTo 746.913 372.502 @ 1 0 0 1 0 0
+lineTo 746.845 369.654 @ 1 0 0 1 0 0
+lineTo 746.776 366.807 @ 1 0 0 1 0 0
+lineTo 746.706 363.959 @ 1 0 0 1 0 0
+lineTo 746.635 361.111 @ 1 0 0 1 0 0
+lineTo 746.563 358.264 @ 1 0 0 1 0 0
+lineTo 746.49 355.416 @ 1 0 0 1 0 0
+lineTo 746.416 352.568 @ 1 0 0 1 0 0
+lineTo 746.341 349.721 @ 1 0 0 1 0 0
+lineTo 746.265 346.873 @ 1 0 0 1 0 0
+lineTo 746.188 344.026 @ 1 0 0 1 0 0
+lineTo 746.111 341.178 @ 1 0 0 1 0 0
+lineTo 746.032 338.331 @ 1 0 0 1 0 0
+lineTo 745.953 335.483 @ 1 0 0 1 0 0
+lineTo 745.872 332.636 @ 1 0 0 1 0 0
+lineTo 745.791 329.788 @ 1 0 0 1 0 0
+lineTo 745.71 326.941 @ 1 0 0 1 0 0
+lineTo 745.627 324.094 @ 1 0 0 1 0 0
+lineTo 745.544 321.246 @ 1 0 0 1 0 0
+lineTo 745.46 318.399 @ 1 0 0 1 0 0
+lineTo 745.375 315.551 @ 1 0 0 1 0 0
+lineTo 745.289 312.704 @ 1 0 0 1 0 0
+lineTo 745.203 309.857 @ 1 0 0 1 0 0
+lineTo 745.117 307.01 @ 1 0 0 1 0 0
+lineTo 745.029 304.162 @ 1 0 0 1 0 0
+lineTo 744.941 301.315 @ 1 0 0 1 0 0
+lineTo 744.853 298.468 @ 1 0 0 1 0 0
+lineTo 744.764 295.621 @ 1 0 0 1 0 0
+lineTo 744.675 292.773 @ 1 0 0 1 0 0
+lineTo 744.586 289.926 @ 1 0 0 1 0 0
+lineTo 744.496 287.079 @ 1 0 0 1 0 0
+lineTo 744.407 284.232 @ 1 0 0 1 0 0
+lineTo 744.318 281.385 @ 1 0 0 1 0 0
+lineTo 744.229 278.537 @ 1 0 0 1 0 0
+lineTo 744.143 275.69 @ 1 0 0 1 0 0
+lineTo 744.061 272.843 @ 1 0 0 1 0 0
+lineTo 744 270 @ 1 0 0 1 0 0
+moveTo 744 270 @ 1 0 0 1 0 0
+lineTo 746.88 270 @ 1 0 0 1 0 0
+lineTo 749.76 270 @ 1 0 0 1 0 0
+lineTo 752.64 270 @ 1 0 0 1 0 0
+lineTo 755.52 270 @ 1 0 0 1 0 0
+lineTo 758.4 270 @ 1 0 0 1 0 0
+lineTo 761.28 270 @ 1 0 0 1 0 0
+lineTo 764.16 270 @ 1 0 0 1 0 0
+lineTo 767.04 270 @ 1 0 0 1 0 0
+lineTo 769.92 270 @ 1 0 0 1 0 0
+lineTo 772.8 270 @ 1 0 0 1 0 0
+lineTo 775.68 270 @ 1 0 0 1 0 0
+lineTo 778.56 270 @ 1 0 0 1 0 0
+lineTo 781.44 270 @ 1 0 0 1 0 0
+lineTo 784.32 270 @ 1 0 0 1 0 0
+lineTo 787.2 270 @ 1 0 0 1 0 0
+lineTo 790.08 270 @ 1 0 0 1 0 0
+lineTo 792.96 270 @ 1 0 0 1 0 0
+lineTo 795.84 270 @ 1 0 0 1 0 0
+lineTo 798.72 270 @ 1 0 0 1 0 0
+lineTo 801.6 270 @ 1 0 0 1 0 0
+lineTo 804.48 270 @ 1 0 0 1 0 0
+lineTo 807.36 270 @ 1 0 0 1 0 0
+lineTo 810.24 270 @ 1 0 0 1 0 0
+lineTo 813.12 270 @ 1 0 0 1 0 0
+lineTo 816 270 @ 1 0 0 1 0 0
+lineTo 818.88 270 @ 1 0 0 1 0 0
+lineTo 821.76 270 @ 1 0 0 1 0 0
+lineTo 824.64 270 @ 1 0 0 1 0 0
+lineTo 827.52 270 @ 1 0 0 1 0 0
+lineTo 830.4 270 @ 1 0 0 1 0 0
+lineTo 833.28 270 @ 1 0 0 1 0 0
+lineTo 836.16 270 @ 1 0 0 1 0 0
+lineTo 839.04 270 @ 1 0 0 1 0 0
+lineTo 841.92 270 @ 1 0 0 1 0 0
+lineTo 844.8 270 @ 1 0 0 1 0 0
+lineTo 847.68 270 @ 1 0 0 1 0 0
+lineTo 850.56 270 @ 1 0 0 1 0 0
+lineTo 853.44 270 @ 1 0 0 1 0 0
+lineTo 856.32 270 @ 1 0 0 1 0 0
+lineTo 859.2 270 @ 1 0 0 1 0 0
+lineTo 862.08 270 @ 1 0 0 1 0 0
+lineTo 864.96 270 @ 1 0 0 1 0 0
+lineTo 867.84 270 @ 1 0 0 1 0 0
+lineTo 870.72 270 @ 1 0 0 1 0 0
+lineTo 873.6 270 @ 1 0 0 1 0 0
+lineTo 876.48 270 @ 1 0 0 1 0 0
+lineTo 879.36 270 @ 1 0 0 1 0 0
+lineTo 882.24 270 @ 1 0 0 1 0 0
+lineTo 885.12 270 @ 1 0 0 1 0 0
+lineTo 888 270 @ 1 0 0 1 0 0
+lineTo 890.88 270 @ 1 0 0 1 0 0
+lineTo 893.76 270 @ 1 0 0 1 0 0
+lineTo 896.64 270 @ 1 0 0 1 0 0
+lineTo 899.52 270 @ 1 0 0 1 0 0
+lineTo 902.4 270 @ 1 0 0 1 0 0
+lineTo 905.28 270 @ 1 0 0 1 0 0
+lineTo 908.16 270 @ 1 0 0 1 0 0
+lineTo 911.04 270 @ 1 0 0 1 0 0
+lineTo 913.92 270 @ 1 0 0 1 0 0
+lineTo 916.8 270 @ 1 0 0 1 0 0
+lineTo 919.68 270 @ 1 0 0 1 0 0
+lineTo 922.56 270 @ 1 0 0 1 0 0
+lineTo 925.44 270 @ 1 0 0 1 0 0
+lineTo 928.32 270 @ 1 0 0 1 0 0
+lineTo 931.2 270 @ 1 0 0 1 0 0
+lineTo 934.08 270 @ 1 0 0 1 0 0
+lineTo 936.96 270 @ 1 0 0 1 0 0
+lineTo 939.84 270 @ 1 0 0 1 0 0
+lineTo 942.72 270 @ 1 0 0 1 0 0
+lineTo 945.6 270 @ 1 0 0 1 0 0
+lineTo 948.48 270 @ 1 0 0 1 0 0
+lineTo 951.36 270 @ 1 0 0 1 0 0
+lineTo 954.24 270 @ 1 0 0 1 0 0
+lineTo 957.12 270 @ 1 0 0 1 0 0
+lineTo 960 270 @ 1 0 0 1 0 0
+lineTo 962.88 270 @ 1 0 0 1 0 0
+lineTo 965.76 270 @ 1 0 0 1 0 0
+lineTo 968.64 270 @ 1 0 0 1 0 0
+lineTo 971.52 270 @ 1 0 0 1 0 0
+lineTo 974.4 270 @ 1 0 0 1 0 0
+lineTo 977.28 270 @ 1 0 0 1 0 0
+lineTo 980.16 270 @ 1 0 0 1 0 0
+lineTo 983.04 270 @ 1 0 0 1 0 0
+lineTo 985.92 270 @ 1 0 0 1 0 0
+lineTo 988.8 270 @ 1 0 0 1 0 0
+lineTo 991.68 270 @ 1 0 0 1 0 0
+lineTo 994.56 270 @ 1 0 0 1 0 0
+lineTo 997.44 270 @ 1 0 0 1 0 0
+lineTo 1000.32 270 @ 1 0 0 1 0 0
+lineTo 1003.2 270 @ 1 0 0 1 0 0
+lineTo 1006.08 270 @ 1 0 0 1 0 0
+lineTo 1008.96 270 @ 1 0 0 1 0 0
+lineTo 1011.84 270 @ 1 0 0 1 0 0
+lineTo 1014.72 270 @ 1 0 0 1 0 0
+lineTo 1017.6 270 @ 1 0 0 1 0 0
+lineTo 1020.48 270 @ 1 0 0 1 0 0
+lineTo 1023.36 270 @ 1 0 0 1 0 0
+lineTo 1026.24 270 @ 1 0 0 1 0 0
+lineTo 1029.12 270 @ 1 0 0 1 0 0
+lineTo 1032 270 @ 1 0 0 1 0 0
+lineTo 1034.88 270 @ 1 0 0 1 0 0
+lineTo 1037.76 270 @ 1 0 0 1 0 0
+lineTo 1040.64 270 @ 1 0 0 1 0 0
+lineTo 1043.52 270 @ 1 0 0 1 0 0
+lineTo 1046.4 270 @ 1 0 0 1 0 0
+lineTo 1049.28 270 @ 1 0 0 1 0 0
+lineTo 1052.16 270 @ 1 0 0 1 0 0
+lineTo 1055.04 270 @ 1 0 0 1 0 0
+lineTo 1057.92 270 @ 1 0 0 1 0 0
+lineTo 1060.8 270 @ 1 0 0 1 0 0
+lineTo 1063.68 270 @ 1 0 0 1 0 0
+lineTo 1066.56 270 @ 1 0 0 1 0 0
+lineTo 1069.44 270 @ 1 0 0 1 0 0
+lineTo 1072.32 270 @ 1 0 0 1 0 0
+lineTo 1075.2 270 @ 1 0 0 1 0 0
+lineTo 1078.08 270 @ 1 0 0 1 0 0
+lineTo 1080.96 270 @ 1 0 0 1 0 0
+lineTo 1083.84 270 @ 1 0 0 1 0 0
+lineTo 1086.72 270 @ 1 0 0 1 0 0
+lineTo 1089.6 270 @ 1 0 0 1 0 0
+lineTo 1092.48 270 @ 1 0 0 1 0 0
+lineTo 1095.36 270 @ 1 0 0 1 0 0
+lineTo 1098.24 270 @ 1 0 0 1 0 0
+lineTo 1101.12 270 @ 1 0 0 1 0 0
+lineTo 1104 270 @ 1 0 0 1 0 0
+lineTo 1106.88 270 @ 1 0 0 1 0 0
+lineTo 1109.76 270 @ 1 0 0 1 0 0
+lineTo 1112.64 270 @ 1 0 0 1 0 0
+lineTo 1115.52 270 @ 1 0 0 1 0 0
+lineTo 1118.4 270 @ 1 0 0 1 0 0
+lineTo 1121.28 270 @ 1 0 0 1 0 0
+lineTo 1124.16 270 @ 1 0 0 1 0 0
+lineTo 1127.04 270 @ 1 0 0 1 0 0
+lineTo 1129.92 270 @ 1 0 0 1 0 0
+lineTo 1132.8 270 @ 1 0 0 1 0 0
+lineTo 1135.68 270 @ 1 0 0 1 0 0
+lineTo 1138.56 270 @ 1 0 0 1 0 0
+lineTo 1141.44 270 @ 1 0 0 1 0 0
+lineTo 1144.32 270 @ 1 0 0 1 0 0
+lineTo 1147.2 270 @ 1 0 0 1 0 0
+lineTo 1150.08 270 @ 1 0 0 1 0 0
+lineTo 1152.96 270 @ 1 0 0 1 0 0
+lineTo 1155.84 270 @ 1 0 0 1 0 0
+lineTo 1158.72 270 @ 1 0 0 1 0 0
+lineTo 1161.6 270 @ 1 0 0 1 0 0
+lineTo 1164.48 270 @ 1 0 0 1 0 0
+lineTo 1167.36 270 @ 1 0 0 1 0 0
+lineTo 1170.24 270 @ 1 0 0 1 0 0
+lineTo 1173.12 270 @ 1 0 0 1 0 0
+lineTo 1176 270 @ 1 0 0 1 0 0
+lineTo 1178.88 270 @ 1 0 0 1 0 0
+lineTo 1181.76 270 @ 1 0 0 1 0 0
+lineTo 1184.64 270 @ 1 0 0 1 0 0
+lineTo 1187.52 270 @ 1 0 0 1 0 0
+lineTo 1190.4 270 @ 1 0 0 1 0 0
+lineTo 1193.28 270 @ 1 0 0 1 0 0
+lineTo 1196.16 270 @ 1 0 0 1 0 0
+lineTo 1199.04 270 @ 1 0 0 1 0 0
+lineTo 1201.92 270 @ 1 0 0 1 0 0
+lineTo 1204.8 270 @ 1 0 0 1 0 0
+lineTo 1207.68 270 @ 1 0 0 1 0 0
+lineTo 1210.56 270 @ 1 0 0 1 0 0
+lineTo 1213.44 270 @ 1 0 0 1 0 0
+lineTo 1216.32 270 @ 1 0 0 1 0 0
+lineTo 1219.2 270 @ 1 0 0 1 0 0
+lineTo 1222.08 270 @ 1 0 0 1 0 0
+lineTo 1224.96 270 @ 1 0 0 1 0 0
+lineTo 1227.84 270 @ 1 0 0 1 0 0
+lineTo 1230.72 270 @ 1 0 0 1 0 0
+lineTo 1233.6 270 @ 1 0 0 1 0 0
+lineTo 1236.48 270 @ 1 0 0 1 0 0
+lineTo 1239.36 270 @ 1 0 0 1 0 0
+lineTo 1242.24 270 @ 1 0 0 1 0 0
+lineTo 1245.12 270 @ 1 0 0 1 0 0
+lineTo 1248 270 @ 1 0 0 1 0 0
+lineTo 1250.88 270 @ 1 0 0 1 0 0
+lineTo 1253.76 270 @ 1 0 0 1 0 0
+lineTo 1256.64 270 @ 1 0 0 1 0 0
+lineTo 1259.52 270 @ 1 0 0 1 0 0
+lineTo 1262.4 270 @ 1 0 0 1 0 0
+lineTo 1265.28 270 @ 1 0 0 1 0 0
+lineTo 1268.16 270 @ 1 0 0 1 0 0
+lineTo 1271.04 270 @ 1 0 0 1 0 0
+lineTo 1273.92 270 @ 1 0 0 1 0 0
+lineTo 1276.8 270 @ 1 0 0 1 0 0
+lineTo 1279.68 270 @ 1 0 0 1 0 0
+lineTo 1282.56 270 @ 1 0 0 1 0 0
+lineTo 1285.44 270 @ 1 0 0 1 0 0
+lineTo 1288.32 270 @ 1 0 0 1 0 0
+lineTo 1291.2 270 @ 1 0 0 1 0 0
+lineTo 1294.08 270 @ 1 0 0 1 0 0
+lineTo 1296.96 270 @ 1 0 0 1 0 0
+lineTo 1299.84 270 @ 1 0 0 1 0 0
+lineTo 1302.72 270 @ 1 0 0 1 0 0
+lineTo 1305.6 270 @ 1 0 0 1 0 0
+lineTo 1308.48 270 @ 1 0 0 1 0 0
+lineTo 1311.36 270 @ 1 0 0 1 0 0
+lineTo 1314.24 270 @ 1 0 0 1 0 0
+lineTo 1317.12 270 @ 1 0 0 1 0 0
+lineTo 1320 270 @ 1 0 0 1 0 0
+lineTo 1322.88 270 @ 1 0 0 1 0 0
+lineTo 1325.76 270 @ 1 0 0 1 0 0
+lineTo 1328.64 270 @ 1 0 0 1 0 0
+lineTo 1331.52 270 @ 1 0 0 1 0 0
+lineTo 1334.4 270 @ 1 0 0 1 0 0
+lineTo 1337.28 270 @ 1 0 0 1 0 0
+lineTo 1340.16 270 @ 1 0 0 1 0 0
+lineTo 1343.04 270 @ 1 0 0 1 0 0
+lineTo 1345.92 270 @ 1 0 0 1 0 0
+lineTo 1348.8 270 @ 1 0 0 1 0 0
+lineTo 1351.68 270 @ 1 0 0 1 0 0
+lineTo 1354.56 270 @ 1 0 0 1 0 0
+lineTo 1357.44 270 @ 1 0 0 1 0 0
+lineTo 1360.32 270 @ 1 0 0 1 0 0
+lineTo 1363.2 270 @ 1 0 0 1 0 0
+lineTo 1366.08 270 @ 1 0 0 1 0 0
+lineTo 1368.96 270 @ 1 0 0 1 0 0
+lineTo 1371.84 270 @ 1 0 0 1 0 0
+lineTo 1374.72 270 @ 1 0 0 1 0 0
+lineTo 1377.6 270 @ 1 0 0 1 0 0
+lineTo 1380.48 270 @ 1 0 0 1 0 0
+lineTo 1383.36 270 @ 1 0 0 1 0 0
+lineTo 1386.24 270 @ 1 0 0 1 0 0
+lineTo 1389.12 270 @ 1 0 0 1 0 0
+lineTo 1392 270 @ 1 0 0 1 0 0
+moveTo 744 270 @ 1 0 0 1 0 0
+lineTo 744 272.883 @ 1 0 0 1 0 0
+lineTo 744 275.767 @ 1 0 0 1 0 0
+lineTo 744 278.65 @ 1 0 0 1 0 0
+lineTo 744 281.534 @ 1 0 0 1 0 0
+lineTo 744 284.417 @ 1 0 0 1 0 0
+lineTo 744 287.301 @ 1 0 0 1 0 0
+lineTo 744 290.184 @ 1 0 0 1 0 0
+lineTo 744 293.068 @ 1 0 0 1 0 0
+lineTo 744 295.951 @ 1 0 0 1 0 0
+lineTo 744 298.835 @ 1 0 0 1 0 0
+lineTo 744 301.718 @ 1 0 0 1 0 0
+lineTo 744 304.602 @ 1 0 0 1 0 0
+lineTo 744 307.485 @ 1 0 0 1 0 0
+lineTo 744 310.369 @ 1 0 0 1 0 0
+lineTo 744 313.252 @ 1 0 0 1 0 0
+lineTo 744 316.136 @ 1 0 0 1 0 0
+lineTo 744 319.019 @ 1 0 0 1 0 0
+lineTo 744 321.903 @ 1 0 0 1 0 0
+lineTo 744 324.786 @ 1 0 0 1 0 0
+lineTo 744 327.67 @ 1 0 0 1 0 0
+lineTo 744 330.553 @ 1 0 0 1 0 0
+lineTo 744 333.437 @ 1 0 0 1 0 0
+lineTo 744 336.32 @ 1 0 0 1 0 0
+lineTo 744 339.204 @ 1 0 0 1 0 0
+lineTo 744 342.087 @ 1 0 0 1 0 0
+lineTo 744 344.971 @ 1 0 0 1 0 0
+lineTo 744 347.854 @ 1 0 0 1 0 0
+lineTo 744 350.738 @ 1 0 0 1 0 0
+lineTo 744 353.621 @ 1 0 0 1 0 0
+lineTo 744 356.505 @ 1 0 0 1 0 0
+lineTo 744 359.388 @ 1 0 0 1 0 0
+lineTo 744 362.272 @ 1 0 0 1 0 0
+lineTo 744 365.155 @ 1 0 0 1 0 0
+lineTo 744 368.039 @ 1 0 0 1 0 0
+lineTo 744 370.922 @ 1 0 0 1 0 0
+lineTo 744 373.806 @ 1 0 0 1 0 0
+lineTo 744 376.689 @ 1 0 0 1 0 0
+lineTo 744 379.573 @ 1 0 0 1 0 0
+lineTo 744 382.456 @ 1 0 0 1 0 0
+lineTo 744 385.34 @ 1 0 0 1 0 0
+lineTo 744 388.223 @ 1 0 0 1 0 0
+lineTo 744 391.107 @ 1 0 0 1 0 0
+lineTo 744 393.99 @ 1 0 0 1 0 0
+lineTo 744 396.874 @ 1 0 0 1 0 0
+lineTo 744 399.757 @ 1 0 0 1 0 0
+lineTo 744 402.641 @ 1 0 0 1 0 0
+lineTo 744 405.524 @ 1 0 0 1 0 0
+lineTo 744 408.408 @ 1 0 0 1 0 0
+lineTo 744 411.291 @ 1 0 0 1 0 0
+lineTo 744 414.175 @ 1 0 0 1 0 0
+lineTo 744 417.058 @ 1 0 0 1 0 0
+lineTo 744 419.942 @ 1 0 0 1 0 0
+lineTo 744 422.825 @ 1 0 0 1 0 0
+lineTo 744 425.709 @ 1 0 0 1 0 0
+lineTo 744 428.592 @ 1 0 0 1 0 0
+lineTo 744 431.476 @ 1 0 0 1 0 0
+lineTo 744 434.359 @ 1 0 0 1 0 0
+lineTo 744 437.243 @ 1 0 0 1 0 0
+lineTo 744 440.126 @ 1 0 0 1 0 0
+lineTo 744 443.01 @ 1 0 0 1 0 0
+lineTo 744 445.893 @ 1 0 0 1 0 0
+lineTo 744 448.777 @ 1 0 0 1 0 0
+lineTo 744 451.66 @ 1 0 0 1 0 0
+lineTo 744 454.544 @ 1 0 0 1 0 0
+lineTo 744 457.427 @ 1 0 0 1 0 0
+lineTo 744 460.311 @ 1 0 0 1 0 0
+lineTo 744 463.194 @ 1 0 0 1 0 0
+lineTo 744 466.078 @ 1 0 0 1 0 0
+lineTo 744 468.961 @ 1 0 0 1 0 0
+lineTo 744 471.845 @ 1 0 0 1 0 0
+lineTo 744 474.728 @ 1 0 0 1 0 0
+lineTo 744 477.612 @ 1 0 0 1 0 0
+lineTo 744 480.495 @ 1 0 0 1 0 0
+lineTo 744 483.379 @ 1 0 0 1 0 0
+lineTo 744 486.262 @ 1 0 0 1 0 0
+lineTo 744 489.146 @ 1 0 0 1 0 0
+lineTo 744 492.029 @ 1 0 0 1 0 0
+lineTo 744 494.913 @ 1 0 0 1 0 0
+lineTo 744 497.796 @ 1 0 0 1 0 0
+lineTo 744 500.68 @ 1 0 0 1 0 0
+lineTo 744 503.563 @ 1 0 0 1 0 0
+lineTo 744 506.447 @ 1 0 0 1 0 0
+lineTo 744 509.33 @ 1 0 0 1 0 0
+lineTo 744 512.214 @ 1 0 0 1 0 0
+lineTo 744 515.097 @ 1 0 0 1 0 0
+lineTo 744 517.981 @ 1 0 0 1 0 0
+lineTo 744 520.864 @ 1 0 0 1 0 0
+lineTo 744 523.748 @ 1 0 0 1 0 0
+lineTo 744 526.631 @ 1 0 0 1 0 0
+lineTo 744 529.515 @ 1 0 0 1 0 0
+lineTo 744 532.398 @ 1 0 0 1 0 0
+lineTo 744 535.282 @ 1 0 0 1 0 0
+lineTo 744 538.165 @ 1 0 0 1 0 0
+lineTo 744 541.049 @ 1 0 0 1 0 0
+lineTo 744 543.932 @ 1 0 0 1 0 0
+lineTo 744 546.816 @ 1 0 0 1 0 0
+lineTo 744 549.699 @ 1 0 0 1 0 0
+lineTo 744 552.583 @ 1 0 0 1 0 0
+lineTo 744 555.466 @ 1 0 0 1 0 0
+lineTo 744 558.35 @ 1 0 0 1 0 0
+lineTo 744 561.233 @ 1 0 0 1 0 0
+lineTo 744 564.117 @ 1 0 0 1 0 0
+lineTo 744 567 @ 1 0 0 1 0 0
+lineTo 744 569.883 @ 1 0 0 1 0 0
+lineTo 744 572.767 @ 1 0 0 1 0 0
+lineTo 744 575.65 @ 1 0 0 1 0 0
+lineTo 744 578.534 @ 1 0 0 1 0 0
+lineTo 744 581.417 @ 1 0 0 1 0 0
+lineTo 744 584.301 @ 1 0 0 1 0 0
+lineTo 744 587.184 @ 1 0 0 1 0 0
+lineTo 744 590.068 @ 1 0 0 1 0 0
+lineTo 744 592.951 @ 1 0 0 1 0 0
+lineTo 744 595.835 @ 1 0 0 1 0 0
+lineTo 744 598.718 @ 1 0 0 1 0 0
+lineTo 744 601.602 @ 1 0 0 1 0 0
+lineTo 744 604.485 @ 1 0 0 1 0 0
+lineTo 744 607.369 @ 1 0 0 1 0 0
+lineTo 744 610.252 @ 1 0 0 1 0 0
+lineTo 744 613.136 @ 1 0 0 1 0 0
+lineTo 744 616.019 @ 1 0 0 1 0 0
+lineTo 744 618.903 @ 1 0 0 1 0 0
+lineTo 744 621.786 @ 1 0 0 1 0 0
+lineTo 744 624.67 @ 1 0 0 1 0 0
+lineTo 744 627.553 @ 1 0 0 1 0 0
+lineTo 744 630.437 @ 1 0 0 1 0 0
+lineTo 744 633.32 @ 1 0 0 1 0 0
+lineTo 744 636.204 @ 1 0 0 1 0 0
+lineTo 744 639.087 @ 1 0 0 1 0 0
+lineTo 744 641.971 @ 1 0 0 1 0 0
+lineTo 744 644.854 @ 1 0 0 1 0 0
+lineTo 744 647.738 @ 1 0 0 1 0 0
+lineTo 744 650.621 @ 1 0 0 1 0 0
+lineTo 744 653.505 @ 1 0 0 1 0 0
+lineTo 744 656.388 @ 1 0 0 1 0 0
+lineTo 744 659.272 @ 1 0 0 1 0 0
+lineTo 744 662.155 @ 1 0 0 1 0 0
+lineTo 744 665.039 @ 1 0 0 1 0 0
+lineTo 744 667.922 @ 1 0 0 1 0 0
+lineTo 744 670.806 @ 1 0 0 1 0 0
+lineTo 744 673.689 @ 1 0 0 1 0 0
+lineTo 744 676.573 @ 1 0 0 1 0 0
+lineTo 744 679.456 @ 1 0 0 1 0 0
+lineTo 744 682.34 @ 1 0 0 1 0 0
+lineTo 744 685.223 @ 1 0 0 1 0 0
+lineTo 744 688.107 @ 1 0 0 1 0 0
+lineTo 744 690.99 @ 1 0 0 1 0 0
+lineTo 744 693.874 @ 1 0 0 1 0 0
+lineTo 744 696.757 @ 1 0 0 1 0 0
+lineTo 744 699.641 @ 1 0 0 1 0 0
+lineTo 744 702.524 @ 1 0 0 1 0 0
+lineTo 744 705.408 @ 1 0 0 1 0 0
+lineTo 744 708.291 @ 1 0 0 1 0 0
+lineTo 744 711.175 @ 1 0 0 1 0 0
+lineTo 744 714.058 @ 1 0 0 1 0 0
+lineTo 744 716.942 @ 1 0 0 1 0 0
+lineTo 744 719.825 @ 1 0 0 1 0 0
+lineTo 744 722.709 @ 1 0 0 1 0 0
+lineTo 744 725.592 @ 1 0 0 1 0 0
+lineTo 744 728.476 @ 1 0 0 1 0 0
+lineTo 744 731.359 @ 1 0 0 1 0 0
+lineTo 744 734.243 @ 1 0 0 1 0 0
+lineTo 744 737.126 @ 1 0 0 1 0 0
+lineTo 744 740.01 @ 1 0 0 1 0 0
+lineTo 744 742.893 @ 1 0 0 1 0 0
+lineTo 744 745.777 @ 1 0 0 1 0 0
+lineTo 744 748.66 @ 1 0 0 1 0 0
+lineTo 744 751.544 @ 1 0 0 1 0 0
+lineTo 744 754.427 @ 1 0 0 1 0 0
+lineTo 744 757.311 @ 1 0 0 1 0 0
+lineTo 744 760.194 @ 1 0 0 1 0 0
+lineTo 744 763.078 @ 1 0 0 1 0 0
+lineTo 744 765.961 @ 1 0 0 1 0 0
+lineTo 744 768.845 @ 1 0 0 1 0 0
+lineTo 744 771.728 @ 1 0 0 1 0 0
+lineTo 744 774.612 @ 1 0 0 1 0 0
+lineTo 744 777.495 @ 1 0 0 1 0 0
+lineTo 744 780.379 @ 1 0 0 1 0 0
+lineTo 744 783.262 @ 1 0 0 1 0 0
+lineTo 744 786.146 @ 1 0 0 1 0 0
+lineTo 744 789.029 @ 1 0 0 1 0 0
+lineTo 744 791.913 @ 1 0 0 1 0 0
+lineTo 744 794.796 @ 1 0 0 1 0 0
+lineTo 744 797.68 @ 1 0 0 1 0 0
+lineTo 744 800.563 @ 1 0 0 1 0 0
+lineTo 744 803.447 @ 1 0 0 1 0 0
+lineTo 744 806.33 @ 1 0 0 1 0 0
+lineTo 744 809.214 @ 1 0 0 1 0 0
+lineTo 744 812.097 @ 1 0 0 1 0 0
+lineTo 744 814.981 @ 1 0 0 1 0 0
+lineTo 744 817.864 @ 1 0 0 1 0 0
+lineTo 744 820.748 @ 1 0 0 1 0 0
+lineTo 744 823.631 @ 1 0 0 1 0 0
+lineTo 744 826.515 @ 1 0 0 1 0 0
+lineTo 744 829.398 @ 1 0 0 1 0 0
+lineTo 744 832.282 @ 1 0 0 1 0 0
+lineTo 744 835.165 @ 1 0 0 1 0 0
+lineTo 744 838.049 @ 1 0 0 1 0 0
+lineTo 744 840.932 @ 1 0 0 1 0 0
+lineTo 744 843.816 @ 1 0 0 1 0 0
+lineTo 744 846.699 @ 1 0 0 1 0 0
+lineTo 744 849.583 @ 1 0 0 1 0 0
+lineTo 744 852.466 @ 1 0 0 1 0 0
+lineTo 744 855.35 @ 1 0 0 1 0 0
+lineTo 744 858.233 @ 1 0 0 1 0 0
+lineTo 744 861.117 @ 1 0 0 1 0 0
+lineTo 744 864 @ 1 0 0 1 0 0
+stroke | @ 1 0 0 1 0 0 | strokeStyle=white lineWidth=300 lineCap=round lineJoin=round
+beginPath
+arc 1392 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1392 270 149.5 1392 270 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 864 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 864 149.5 744 864 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# the end: 6000 ms of 6000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 456 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 540 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1392 270 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 744 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1392 270
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1392 270
+lineTo -4 4 @ 1 0 0 1 1392 270
+lineTo -2 0 @ 1 0 0 1 1392 270
+lineTo -4 -4 @ 1 0 0 1 1392 270
+closePath @ 1 0 0 1 1392 270
+fill | @ 1 0 0 1 1392 270 | fillStyle=#111111
+restore
+save
+translate 744 864
+rotate 1.571
+beginPath
+moveTo 8 0 @ 0 1 -1 0 744 864
+lineTo -4 4 @ 0 1 -1 0 744 864
+lineTo -2 0 @ 0 1 -1 0 744 864
+lineTo -4 -4 @ 0 1 -1 0 744 864
+closePath @ 0 1 -1 0 744 864
+fill | @ 0 1 -1 0 744 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+moveTo 456 540 @ 1 0 0 1 0 0
+lineTo 458.845 540.053 @ 1 0 0 1 0 0
+lineTo 461.693 540.124 @ 1 0 0 1 0 0
+lineTo 464.54 540.2 @ 1 0 0 1 0 0
+lineTo 467.388 540.277 @ 1 0 0 1 0 0
+lineTo 470.235 540.355 @ 1 0 0 1 0 0
+lineTo 473.083 540.434 @ 1 0 0 1 0 0
+lineTo 475.93 540.513 @ 1 0 0 1 0 0
+lineTo 478.778 540.591 @ 1 0 0 1 0 0
+lineTo 481.625 540.67 @ 1 0 0 1 0 0
+lineTo 484.473 540.748 @ 1 0 0 1 0 0
+lineTo 487.32 540.826 @ 1 0 0 1 0 0
+lineTo 490.168 540.903 @ 1 0 0 1 0 0
+lineTo 493.015 540.981 @ 1 0 0 1 0 0
+lineTo 495.863 541.057 @ 1 0 0 1 0 0
+lineTo 498.711 541.133 @ 1 0 0 1 0 0
+lineTo 501.558 541.209 @ 1 0 0 1 0 0
+lineTo 504.406 541.284 @ 1 0 0 1 0 0
+lineTo 507.253 541.359 @ 1 0 0 1 0 0
+lineTo 510.101 541.433 @ 1 0 0 1 0 0
+lineTo 512.949 541.506 @ 1 0 0 1 0 0
+lineTo 515.796 541.579 @ 1 0 0 1 0 0
+lineTo 518.644 541.651 @ 1 0 0 1 0 0
+lineTo 521.492 541.723 @ 1 0 0 1 0 0
+lineTo 524.339 541.793 @ 1 0 0 1 0 0
+lineTo 527.187 541.864 @ 1 0 0 1 0 0
+lineTo 530.035 541.933 @ 1 0 0 1 0 0
+lineTo 532.883 542.002 @ 1 0 0 1 0 0
+lineTo 535.73 542.07 @ 1 0 0 1 0 0
+lineTo 538.578 542.137 @ 1 0 0 1 0 0
+lineTo 541.426 542.204 @ 1 0 0 1 0 0
+lineTo 544.274 542.27 @ 1 0 0 1 0 0
+lineTo 547.122 542.335 @ 1 0 0 1 0 0
+lineTo 549.969 542.399 @ 1 0 0 1 0 0
+lineTo 552.817 542.462 @ 1 0 0 1 0 0
+lineTo 555.665 542.525 @ 1 0 0 1 0 0
+lineTo 558.513 542.587 @ 1 0 0 1 0 0
+lineTo 561.361 542.647 @ 1 0 0 1 0 0
+lineTo 564.209 542.707 @ 1 0 0 1 0 0
+lineTo 567.057 542.766 @ 1 0 0 1 0 0
+lineTo 569.905 542.824 @ 1 0 0 1 0 0
+lineTo 572.753 542.881 @ 1 0 0 1 0 0
+lineTo 575.601 542.938 @ 1 0 0 1 0 0
+lineTo 578.449 542.993 @ 1 0 0 1 0 0
+lineTo 581.297 543.047 @ 1 0 0 1 0 0
+lineTo 584.145 543.1 @ 1 0 0 1 0 0
+lineTo 586.993 543.152 @ 1 0 0 1 0 0
+lineTo 589.841 543.203 @ 1 0 0 1 0 0
+lineTo 592.689 543.253 @ 1 0 0 1 0 0
+lineTo 595.537 543.301 @ 1 0 0 1 0 0
+lineTo 598.385 543.348 @ 1 0 0 1 0 0
+lineTo 601.233 543.395 @ 1 0 0 1 0 0
+lineTo 604.082 543.44 @ 1 0 0 1 0 0
+lineTo 606.93 543.483 @ 1 0 0 1 0 0
+lineTo 609.778 543.525 @ 1 0 0 1 0 0
+lineTo 612.626 543.566 @ 1 0 0 1 0 0
+lineTo 615.474 543.605 @ 1 0 0 1 0 0
+lineTo 618.322 543.643 @ 1 0 0 1 0 0
+lineTo 621.171 543.68 @ 1 0 0 1 0 0
+lineTo 624.019 543.714 @ 1 0 0 1 0 0
+lineTo 626.867 543.747 @ 1 0 0 1 0 0
+lineTo 629.715 543.779 @ 1 0 0 1 0 0
+lineTo 632.564 543.809 @ 1 0 0 1 0 0
+lineTo 635.412 543.836 @ 1 0 0 1 0 0
+lineTo 638.26 543.862 @ 1 0 0 1 0 0
+lineTo 641.108 543.887 @ 1 0 0 1 0 0
+lineTo 643.957 543.908 @ 1 0 0 1 0 0
+lineTo 646.805 543.928 @ 1 0 0 1 0 0
+lineTo 649.653 543.946 @ 1 0 0 1 0 0
+lineTo 652.501 543.962 @ 1 0 0 1 0 0
+lineTo 655.35 543.974 @ 1 0 0 1 0 0
+lineTo 658.198 543.985 @ 1 0 0 1 0 0
+lineTo 661.046 543.993 @ 1 0 0 1 0 0
+lineTo 663.894 543.998 @ 1 0 0 1 0 0
+lineTo 666.742 543.999 @ 1 0 0 1 0 0
+lineTo 669.59 543.998 @ 1 0 0 1 0 0
+lineTo 672.439 543.994 @ 1 0 0 1 0 0
+lineTo 675.286 543.986 @ 1 0 0 1 0 0
+lineTo 678.134 543.975 @ 1 0 0 1 0 0
+lineTo 680.982 543.959 @ 1 0 0 1 0 0
+lineTo 683.83 543.94 @ 1 0 0 1 0 0
+lineTo 686.677 543.916 @ 1 0 0 1 0 0
+lineTo 689.525 543.887 @ 1 0 0 1 0 0
+lineTo 692.372 543.853 @ 1 0 0 1 0 0
+lineTo 695.219 543.813 @ 1 0 0 1 0 0
+lineTo 698.066 543.767 @ 1 0 0 1 0 0
+lineTo 700.912 543.714 @ 1 0 0 1 0 0
+lineTo 703.758 543.654 @ 1 0 0 1 0 0
+lineTo 706.603 543.587 @ 1 0 0 1 0 0
+lineTo 709.448 543.51 @ 1 0 0 1 0 0
+lineTo 712.292 543.423 @ 1 0 0 1 0 0
+lineTo 715.134 543.324 @ 1 0 0 1 0 0
+lineTo 717.975 543.212 @ 1 0 0 1 0 0
+lineTo 720.815 543.085 @ 1 0 0 1 0 0
+lineTo 723.651 542.941 @ 1 0 0 1 0 0
+lineTo 726.483 542.774 @ 1 0 0 1 0 0
+lineTo 729.308 542.578 @ 1 0 0 1 0 0
+lineTo 732.122 542.352 @ 1 0 0 1 0 0
+lineTo 734.914 542.074 @ 1 0 0 1 0 0
+lineTo 737.66 541.733 @ 1 0 0 1 0 0
+lineTo 740.27 541.298 @ 1 0 0 1 0 0
+lineTo 742.308 540.803 @ 1 0 0 1 0 0
+lineTo 742.94 540.583 @ 1 0 0 1 0 0
+lineTo 743.459 540.351 @ 1 0 0 1 0 0
+lineTo 744 540 @ 1 0 0 1 0 0
+moveTo 744 540 @ 1 0 0 1 0 0
+lineTo 744.306 539.615 @ 1 0 0 1 0 0
+lineTo 744.615 539.022 @ 1 0 0 1 0 0
+lineTo 745.236 537.129 @ 1 0 0 1 0 0
+lineTo 745.77 534.542 @ 1 0 0 1 0 0
+lineTo 746.173 531.802 @ 1 0 0 1 0 0
+lineTo 746.493 529.012 @ 1 0 0 1 0 0
+lineTo 746.753 526.2 @ 1 0 0 1 0 0
+lineTo 746.974 523.376 @ 1 0 0 1 0 0
+lineTo 747.16 520.545 @ 1 0 0 1 0 0
+lineTo 747.321 517.71 @ 1 0 0 1 0 0
+lineTo 747.461 514.871 @ 1 0 0 1 0 0
+lineTo 747.584 512.031 @ 1 0 0 1 0 0
+lineTo 747.691 509.188 @ 1 0 0 1 0 0
+lineTo 747.784 506.345 @ 1 0 0 1 0 0
+lineTo 747.866 503.5 @ 1 0 0 1 0 0
+lineTo 747.938 500.655 @ 1 0 0 1 0 0
+lineTo 748.001 497.809 @ 1 0 0 1 0 0
+lineTo 748.055 494.963 @ 1 0 0 1 0 0
+lineTo 748.102 492.116 @ 1 0 0 1 0 0
+lineTo 748.142 489.269 @ 1 0 0 1 0 0
+lineTo 748.175 486.422 @ 1 0 0 1 0 0
+lineTo 748.202 483.574 @ 1 0 0 1 0 0
+lineTo 748.224 480.727 @ 1 0 0 1 0 0
+lineTo 748.241 477.879 @ 1 0 0 1 0 0
+lineTo 748.254 475.031 @ 1 0 0 1 0 0
+lineTo 748.262 472.183 @ 1 0 0 1 0 0
+lineTo 748.266 469.336 @ 1 0 0 1 0 0
+lineTo 748.266 466.487 @ 1 0 0 1 0 0
+lineTo 748.262 463.639 @ 1 0 0 1 0 0
+lineTo 748.254 460.791 @ 1 0 0 1 0 0
+lineTo 748.244 457.943 @ 1 0 0 1 0 0
+lineTo 748.231 455.095 @ 1 0 0 1 0 0
+lineTo 748.214 452.247 @ 1 0 0 1 0 0
+lineTo 748.194 449.399 @ 1 0 0 1 0 0
+lineTo 748.172 446.55 @ 1 0 0 1 0 0
+lineTo 748.148 443.702 @ 1 0 0 1 0 0
+lineTo 748.12 440.854 @ 1 0 0 1 0 0
+lineTo 748.09 438.006 @ 1 0 0 1 0 0
+lineTo 748.058 435.158 @ 1 0 0 1 0 0
+lineTo 748.024 432.309 @ 1 0 0 1 0 0
+lineTo 747.988 429.461 @ 1 0 0 1 0 0
+lineTo 747.949 426.613 @ 1 0 0 1 0 0
+lineTo 747.909 423.765 @ 1 0 0 1 0 0
+lineTo 747.867 420.917 @ 1 0 0 1 0 0
+lineTo 747.823 418.069 @ 1 0 0 1 0 0
+lineTo 747.777 415.221 @ 1 0 0 1 0 0
+lineTo 747.73 412.373 @ 1 0 0 1 0 0
+lineTo 747.681 409.525 @ 1 0 0 1 0 0
+lineTo 747.63 406.677 @ 1 0 0 1 0 0
+lineTo 747.578 403.829 @ 1 0 0 1 0 0
+lineTo 747.525 400.981 @ 1 0 0 1 0 0
+lineTo 747.469 398.133 @ 1 0 0 1 0 0
+lineTo 747.412 395.285 @ 1 0 0 1 0 0
+lineTo 747.355 392.437 @ 1 0 0 1 0 0
+lineTo 747.295 389.589 @ 1 0 0 1 0 0
+lineTo 747.234 386.741 @ 1 0 0 1 0 0
+lineTo 747.173 383.893 @ 1 0 0 1 0 0
+lineTo 747.11 381.045 @ 1 0 0 1 0 0
+lineTo 747.045 378.198 @ 1 0 0 1 0 0
+lineTo 746.979 375.35 @ 1 0 0 1 0 0
+lineTo 746.913 372.502 @ 1 0 0 1 0 0
+lineTo 746.845 369.654 @ 1 0 0 1 0 0
+lineTo 746.776 366.807 @ 1 0 0 1 0 0
+lineTo 746.706 363.959 @ 1 0 0 1 0 0
+lineTo 746.635 361.111 @ 1 0 0 1 0 0
+lineTo 746.563 358.264 @ 1 0 0 1 0 0
+lineTo 746.49 355.416 @ 1 0 0 1 0 0
+lineTo 746.416 352.568 @ 1 0 0 1 0 0
+lineTo 746.341 349.721 @ 1 0 0 1 0 0
+lineTo 746.265 346.873 @ 1 0 0 1 0 0
+lineTo 746.188 344.026 @ 1 0 0 1 0 0
+lineTo 746.111 341.178 @ 1 0 0 1 0 0
+lineTo 746.032 338.331 @ 1 0 0 1 0 0
+lineTo 745.953 335.483 @ 1 0 0 1 0 0
+lineTo 745.872 332.636 @ 1 0 0 1 0 0
+lineTo 745.791 329.788 @ 1 0 0 1 0 0
+lineTo 745.71 326.941 @ 1 0 0 1 0 0
+lineTo 745.627 324.094 @ 1 0 0 1 0 0
+lineTo 745.544 321.246 @ 1 0 0 1 0 0
+lineTo 745.46 318.399 @ 1 0 0 1 0 0
+lineTo 745.375 315.551 @ 1 0 0 1 0 0
+lineTo 745.289 312.704 @ 1 0 0 1 0 0
+lineTo 745.203 309.857 @ 1 0 0 1 0 0
+lineTo 745.117 307.01 @ 1 0 0 1 0 0
+lineTo 745.029 304.162 @ 1 0 0 1 0 0
+lineTo 744.941 301.315 @ 1 0 0 1 0 0
+lineTo 744.853 298.468 @ 1 0 0 1 0 0
+lineTo 744.764 295.621 @ 1 0 0 1 0 0
+lineTo 744.675 292.773 @ 1 0 0 1 0 0
+lineTo 744.586 289.926 @ 1 0 0 1 0 0
+lineTo 744.496 287.079 @ 1 0 0 1 0 0
+lineTo 744.407 284.232 @ 1 0 0 1 0 0
+lineTo 744.318 281.385 @ 1 0 0 1 0 0
+lineTo 744.229 278.537 @ 1 0 0 1 0 0
+lineTo 744.143 275.69 @ 1 0 0 1 0 0
+lineTo 744.061 272.843 @ 1 0 0 1 0 0
+lineTo 744 270 @ 1 0 0 1 0 0
+moveTo 744 270 @ 1 0 0 1 0 0
+lineTo 746.88 270 @ 1 0 0 1 0 0
+lineTo 749.76 270 @ 1 0 0 1 0 0
+lineTo 752.64 270 @ 1 0 0 1 0 0
+lineTo 755.52 270 @ 1 0 0 1 0 0
+lineTo 758.4 270 @ 1 0 0 1 0 0
+lineTo 761.28 270 @ 1 0 0 1 0 0
+lineTo 764.16 270 @ 1 0 0 1 0 0
+lineTo 767.04 270 @ 1 0 0 1 0 0
+lineTo 769.92 270 @ 1 0 0 1 0 0
+lineTo 772.8 270 @ 1 0 0 1 0 0
+lineTo 775.68 270 @ 1 0 0 1 0 0
+lineTo 778.56 270 @ 1 0 0 1 0 0
+lineTo 781.44 270 @ 1 0 0 1 0 0
+lineTo 784.32 270 @ 1 0 0 1 0 0
+lineTo 787.2 270 @ 1 0 0 1 0 0
+lineTo 790.08 270 @ 1 0 0 1 0 0
+lineTo 792.96 270 @ 1 0 0 1 0 0
+lineTo 795.84 270 @ 1 0 0 1 0 0
+lineTo 798.72 270 @ 1 0 0 1 0 0
+lineTo 801.6 270 @ 1 0 0 1 0 0
+lineTo 804.48 270 @ 1 0 0 1 0 0
+lineTo 807.36 270 @ 1 0 0 1 0 0
+lineTo 810.24 270 @ 1 0 0 1 0 0
+lineTo 813.12 270 @ 1 0 0 1 0 0
+lineTo 816 270 @ 1 0 0 1 0 0
+lineTo 818.88 270 @ 1 0 0 1 0 0
+lineTo 821.76 270 @ 1 0 0 1 0 0
+lineTo 824.64 270 @ 1 0 0 1 0 0
+lineTo 827.52 270 @ 1 0 0 1 0 0
+lineTo 830.4 270 @ 1 0 0 1 0 0
+lineTo 833.28 270 @ 1 0 0 1 0 0
+lineTo 836.16 270 @ 1 0 0 1 0 0
+lineTo 839.04 270 @ 1 0 0 1 0 0
+lineTo 841.92 270 @ 1 0 0 1 0 0
+lineTo 844.8 270 @ 1 0 0 1 0 0
+lineTo 847.68 270 @ 1 0 0 1 0 0
+lineTo 850.56 270 @ 1 0 0 1 0 0
+lineTo 853.44 270 @ 1 0 0 1 0 0
+lineTo 856.32 270 @ 1 0 0 1 0 0
+lineTo 859.2 270 @ 1 0 0 1 0 0
+lineTo 862.08 270 @ 1 0 0 1 0 0
+lineTo 864.96 270 @ 1 0 0 1 0 0
+lineTo 867.84 270 @ 1 0 0 1 0 0
+lineTo 870.72 270 @ 1 0 0 1 0 0
+lineTo 873.6 270 @ 1 0 0 1 0 0
+lineTo 876.48 270 @ 1 0 0 1 0 0
+lineTo 879.36 270 @ 1 0 0 1 0 0
+lineTo 882.24 270 @ 1 0 0 1 0 0
+lineTo 885.12 270 @ 1 0 0 1 0 0
+lineTo 888 270 @ 1 0 0 1 0 0
+lineTo 890.88 270 @ 1 0 0 1 0 0
+lineTo 893.76 270 @ 1 0 0 1 0 0
+lineTo 896.64 270 @ 1 0 0 1 0 0
+lineTo 899.52 270 @ 1 0 0 1 0 0
+lineTo 902.4 270 @ 1 0 0 1 0 0
+lineTo 905.28 270 @ 1 0 0 1 0 0
+lineTo 908.16 270 @ 1 0 0 1 0 0
+lineTo 911.04 270 @ 1 0 0 1 0 0
+lineTo 913.92 270 @ 1 0 0 1 0 0
+lineTo 916.8 270 @ 1 0 0 1 0 0
+lineTo 919.68 270 @ 1 0 0 1 0 0
+lineTo 922.56 270 @ 1 0 0 1 0 0
+lineTo 925.44 270 @ 1 0 0 1 0 0
+lineTo 928.32 270 @ 1 0 0 1 0 0
+lineTo 931.2 270 @ 1 0 0 1 0 0
+lineTo 934.08 270 @ 1 0 0 1 0 0
+lineTo 936.96 270 @ 1 0 0 1 0 0
+lineTo 939.84 270 @ 1 0 0 1 0 0
+lineTo 942.72 270 @ 1 0 0 1 0 0
+lineTo 945.6 270 @ 1 0 0 1 0 0
+lineTo 948.48 270 @ 1 0 0 1 0 0
+lineTo 951.36 270 @ 1 0 0 1 0 0
+lineTo 954.24 270 @ 1 0 0 1 0 0
+lineTo 957.12 270 @ 1 0 0 1 0 0
+lineTo 960 270 @ 1 0 0 1 0 0
+lineTo 962.88 270 @ 1 0 0 1 0 0
+lineTo 965.76 270 @ 1 0 0 1 0 0
+lineTo 968.64 270 @ 1 0 0 1 0 0
+lineTo 971.52 270 @ 1 0 0 1 0 0
+lineTo 974.4 270 @ 1 0 0 1 0 0
+lineTo 977.28 270 @ 1 0 0 1 0 0
+lineTo 980.16 270 @ 1 0 0 1 0 0
+lineTo 983.04 270 @ 1 0 0 1 0 0
+lineTo 985.92 270 @ 1 0 0 1 0 0
+lineTo 988.8 270 @ 1 0 0 1 0 0
+lineTo 991.68 270 @ 1 0 0 1 0 0
+lineTo 994.56 270 @ 1 0 0 1 0 0
+lineTo 997.44 270 @ 1 0 0 1 0 0
+lineTo 1000.32 270 @ 1 0 0 1 0 0
+lineTo 1003.2 270 @ 1 0 0 1 0 0
+lineTo 1006.08 270 @ 1 0 0 1 0 0
+lineTo 1008.96 270 @ 1 0 0 1 0 0
+lineTo 1011.84 270 @ 1 0 0 1 0 0
+lineTo 1014.72 270 @ 1 0 0 1 0 0
+lineTo 1017.6 270 @ 1 0 0 1 0 0
+lineTo 1020.48 270 @ 1 0 0 1 0 0
+lineTo 1023.36 270 @ 1 0 0 1 0 0
+lineTo 1026.24 270 @ 1 0 0 1 0 0
+lineTo 1029.12 270 @ 1 0 0 1 0 0
+lineTo 1032 270 @ 1 0 0 1 0 0
+lineTo 1034.88 270 @ 1 0 0 1 0 0
+lineTo 1037.76 270 @ 1 0 0 1 0 0
+lineTo 1040.64 270 @ 1 0 0 1 0 0
+lineTo 1043.52 270 @ 1 0 0 1 0 0
+lineTo 1046.4 270 @ 1 0 0 1 0 0
+lineTo 1049.28 270 @ 1 0 0 1 0 0
+lineTo 1052.16 270 @ 1 0 0 1 0 0
+lineTo 1055.04 270 @ 1 0 0 1 0 0
+lineTo 1057.92 270 @ 1 0 0 1 0 0
+lineTo 1060.8 270 @ 1 0 0 1 0 0
+lineTo 1063.68 270 @ 1 0 0 1 0 0
+lineTo 1066.56 270 @ 1 0 0 1 0 0
+lineTo 1069.44 270 @ 1 0 0 1 0 0
+lineTo 1072.32 270 @ 1 0 0 1 0 0
+lineTo 1075.2 270 @ 1 0 0 1 0 0
+lineTo 1078.08 270 @ 1 0 0 1 0 0
+lineTo 1080.96 270 @ 1 0 0 1 0 0
+lineTo 1083.84 270 @ 1 0 0 1 0 0
+lineTo 1086.72 270 @ 1 0 0 1 0 0
+lineTo 1089.6 270 @ 1 0 0 1 0 0
+lineTo 1092.48 270 @ 1 0 0 1 0 0
+lineTo 1095.36 270 @ 1 0 0 1 0 0
+lineTo 1098.24 270 @ 1 0 0 1 0 0
+lineTo 1101.12 270 @ 1 0 0 1 0 0
+lineTo 1104 270 @ 1 0 0 1 0 0
+lineTo 1106.88 270 @ 1 0 0 1 0 0
+lineTo 1109.76 270 @ 1 0 0 1 0 0
+lineTo 1112.64 270 @ 1 0 0 1 0 0
+lineTo 1115.52 270 @ 1 0 0 1 0 0
+lineTo 1118.4 270 @ 1 0 0 1 0 0
+lineTo 1121.28 270 @ 1 0 0 1 0 0
+lineTo 1124.16 270 @ 1 0 0 1 0 0
+lineTo 1127.04 270 @ 1 0 0 1 0 0
+lineTo 1129.92 270 @ 1 0 0 1 0 0
+lineTo 1132.8 270 @ 1 0 0 1 0 0
+lineTo 1135.68 270 @ 1 0 0 1 0 0
+lineTo 1138.56 270 @ 1 0 0 1 0 0
+lineTo 1141.44 270 @ 1 0 0 1 0 0
+lineTo 1144.32 270 @ 1 0 0 1 0 0
+lineTo 1147.2 270 @ 1 0 0 1 0 0
+lineTo 1150.08 270 @ 1 0 0 1 0 0
+lineTo 1152.96 270 @ 1 0 0 1 0 0
+lineTo 1155.84 270 @ 1 0 0 1 0 0
+lineTo 1158.72 270 @ 1 0 0 1 0 0
+lineTo 1161.6 270 @ 1 0 0 1 0 0
+lineTo 1164.48 270 @ 1 0 0 1 0 0
+lineTo 1167.36 270 @ 1 0 0 1 0 0
+lineTo 1170.24 270 @ 1 0 0 1 0 0
+lineTo 1173.12 270 @ 1 0 0 1 0 0
+lineTo 1176 270 @ 1 0 0 1 0 0
+lineTo 1178.88 270 @ 1 0 0 1 0 0
+lineTo 1181.76 270 @ 1 0 0 1 0 0
+lineTo 1184.64 270 @ 1 0 0 1 0 0
+lineTo 1187.52 270 @ 1 0 0 1 0 0
+lineTo 1190.4 270 @ 1 0 0 1 0 0
+lineTo 1193.28 270 @ 1 0 0 1 0 0
+lineTo 1196.16 270 @ 1 0 0 1 0 0
+lineTo 1199.04 270 @ 1 0 0 1 0 0
+lineTo 1201.92 270 @ 1 0 0 1 0 0
+lineTo 1204.8 270 @ 1 0 0 1 0 0
+lineTo 1207.68 270 @ 1 0 0 1 0 0
+lineTo 1210.56 270 @ 1 0 0 1 0 0
+lineTo 1213.44 270 @ 1 0 0 1 0 0
+lineTo 1216.32 270 @ 1 0 0 1 0 0
+lineTo 1219.2 270 @ 1 0 0 1 0 0
+lineTo 1222.08 270 @ 1 0 0 1 0 0
+lineTo 1224.96 270 @ 1 0 0 1 0 0
+lineTo 1227.84 270 @ 1 0 0 1 0 0
+lineTo 1230.72 270 @ 1 0 0 1 0 0
+lineTo 1233.6 270 @ 1 0 0 1 0 0
+lineTo 1236.48 270 @ 1 0 0 1 0 0
+lineTo 1239.36 270 @ 1 0 0 1 0 0
+lineTo 1242.24 270 @ 1 0 0 1 0 0
+lineTo 1245.12 270 @ 1 0 0 1 0 0
+lineTo 1248 270 @ 1 0 0 1 0 0
+lineTo 1250.88 270 @ 1 0 0 1 0 0
+lineTo 1253.76 270 @ 1 0 0 1 0 0
+lineTo 1256.64 270 @ 1 0 0 1 0 0
+lineTo 1259.52 270 @ 1 0 0 1 0 0
+lineTo 1262.4 270 @ 1 0 0 1 0 0
+lineTo 1265.28 270 @ 1 0 0 1 0 0
+lineTo 1268.16 270 @ 1 0 0 1 0 0
+lineTo 1271.04 270 @ 1 0 0 1 0 0
+lineTo 1273.92 270 @ 1 0 0 1 0 0
+lineTo 1276.8 270 @ 1 0 0 1 0 0
+lineTo 1279.68 270 @ 1 0 0 1 0 0
+lineTo 1282.56 270 @ 1 0 0 1 0 0
+lineTo 1285.44 270 @ 1 0 0 1 0 0
+lineTo 1288.32 270 @ 1 0 0 1 0 0
+lineTo 1291.2 270 @ 1 0 0 1 0 0
+lineTo 1294.08 270 @ 1 0 0 1 0 0
+lineTo 1296.96 270 @ 1 0 0 1 0 0
+lineTo 1299.84 270 @ 1 0 0 1 0 0
+lineTo 1302.72 270 @ 1 0 0 1 0 0
+lineTo 1305.6 270 @ 1 0 0 1 0 0
+lineTo 1308.48 270 @ 1 0 0 1 0 0
+lineTo 1311.36 270 @ 1 0 0 1 0 0
+lineTo 1314.24 270 @ 1 0 0 1 0 0
+lineTo 1317.12 270 @ 1 0 0 1 0 0
+lineTo 1320 270 @ 1 0 0 1 0 0
+lineTo 1322.88 270 @ 1 0 0 1 0 0
+lineTo 1325.76 270 @ 1 0 0 1 0 0
+lineTo 1328.64 270 @ 1 0 0 1 0 0
+lineTo 1331.52 270 @ 1 0 0 1 0 0
+lineTo 1334.4 270 @ 1 0 0 1 0 0
+lineTo 1337.28 270 @ 1 0 0 1 0 0
+lineTo 1340.16 270 @ 1 0 0 1 0 0
+lineTo 1343.04 270 @ 1 0 0 1 0 0
+lineTo 1345.92 270 @ 1 0 0 1 0 0
+lineTo 1348.8 270 @ 1 0 0 1 0 0
+lineTo 1351.68 270 @ 1 0 0 1 0 0
+lineTo 1354.56 270 @ 1 0 0 1 0 0
+lineTo 1357.44 270 @ 1 0 0 1 0 0
+lineTo 1360.32 270 @ 1 0 0 1 0 0
+lineTo 1363.2 270 @ 1 0 0 1 0 0
+lineTo 1366.08 270 @ 1 0 0 1 0 0
+lineTo 1368.96 270 @ 1 0 0 1 0 0
+lineTo 1371.84 270 @ 1 0 0 1 0 0
+lineTo 1374.72 270 @ 1 0 0 1 0 0
+lineTo 1377.6 270 @ 1 0 0 1 0 0
+lineTo 1380.48 270 @ 1 0 0 1 0 0
+lineTo 1383.36 270 @ 1 0 0 1 0 0
+lineTo 1386.24 270 @ 1 0 0 1 0 0
+lineTo 1389.12 270 @ 1 0 0 1 0 0
+lineTo 1392 270 @ 1 0 0 1 0 0
+moveTo 744 270 @ 1 0 0 1 0 0
+lineTo 744 272.883 @ 1 0 0 1 0 0
+lineTo 744 275.767 @ 1 0 0 1 0 0
+lineTo 744 278.65 @ 1 0 0 1 0 0
+lineTo 744 281.534 @ 1 0 0 1 0 0
+lineTo 744 284.417 @ 1 0 0 1 0 0
+lineTo 744 287.301 @ 1 0 0 1 0 0
+lineTo 744 290.184 @ 1 0 0 1 0 0
+lineTo 744 293.068 @ 1 0 0 1 0 0
+lineTo 744 295.951 @ 1 0 0 1 0 0
+lineTo 744 298.835 @ 1 0 0 1 0 0
+lineTo 744 301.718 @ 1 0 0 1 0 0
+lineTo 744 304.602 @ 1 0 0 1 0 0
+lineTo 744 307.485 @ 1 0 0 1 0 0
+lineTo 744 310.369 @ 1 0 0 1 0 0
+lineTo 744 313.252 @ 1 0 0 1 0 0
+lineTo 744 316.136 @ 1 0 0 1 0 0
+lineTo 744 319.019 @ 1 0 0 1 0 0
+lineTo 744 321.903 @ 1 0 0 1 0 0
+lineTo 744 324.786 @ 1 0 0 1 0 0
+lineTo 744 327.67 @ 1 0 0 1 0 0
+lineTo 744 330.553 @ 1 0 0 1 0 0
+lineTo 744 333.437 @ 1 0 0 1 0 0
+lineTo 744 336.32 @ 1 0 0 1 0 0
+lineTo 744 339.204 @ 1 0 0 1 0 0
+lineTo 744 342.087 @ 1 0 0 1 0 0
+lineTo 744 344.971 @ 1 0 0 1 0 0
+lineTo 744 347.854 @ 1 0 0 1 0 0
+lineTo 744 350.738 @ 1 0 0 1 0 0
+lineTo 744 353.621 @ 1 0 0 1 0 0
+lineTo 744 356.505 @ 1 0 0 1 0 0
+lineTo 744 359.388 @ 1 0 0 1 0 0
+lineTo 744 362.272 @ 1 0 0 1 0 0
+lineTo 744 365.155 @ 1 0 0 1 0 0
+lineTo 744 368.039 @ 1 0 0 1 0 0
+lineTo 744 370.922 @ 1 0 0 1 0 0
+lineTo 744 373.806 @ 1 0 0 1 0 0
+lineTo 744 376.689 @ 1 0 0 1 0 0
+lineTo 744 379.573 @ 1 0 0 1 0 0
+lineTo 744 382.456 @ 1 0 0 1 0 0
+lineTo 744 385.34 @ 1 0 0 1 0 0
+lineTo 744 388.223 @ 1 0 0 1 0 0
+lineTo 744 391.107 @ 1 0 0 1 0 0
+lineTo 744 393.99 @ 1 0 0 1 0 0
+lineTo 744 396.874 @ 1 0 0 1 0 0
+lineTo 744 399.757 @ 1 0 0 1 0 0
+lineTo 744 402.641 @ 1 0 0 1 0 0
+lineTo 744 405.524 @ 1 0 0 1 0 0
+lineTo 744 408.408 @ 1 0 0 1 0 0
+lineTo 744 411.291 @ 1 0 0 1 0 0
+lineTo 744 414.175 @ 1 0 0 1 0 0
+lineTo 744 417.058 @ 1 0 0 1 0 0
+lineTo 744 419.942 @ 1 0 0 1 0 0
+lineTo 744 422.825 @ 1 0 0 1 0 0
+lineTo 744 425.709 @ 1 0 0 1 0 0
+lineTo 744 428.592 @ 1 0 0 1 0 0
+lineTo 744 431.476 @ 1 0 0 1 0 0
+lineTo 744 434.359 @ 1 0 0 1 0 0
+lineTo 744 437.243 @ 1 0 0 1 0 0
+lineTo 744 440.126 @ 1 0 0 1 0 0
+lineTo 744 443.01 @ 1 0 0 1 0 0
+lineTo 744 445.893 @ 1 0 0 1 0 0
+lineTo 744 448.777 @ 1 0 0 1 0 0
+lineTo 744 451.66 @ 1 0 0 1 0 0
+lineTo 744 454.544 @ 1 0 0 1 0 0
+lineTo 744 457.427 @ 1 0 0 1 0 0
+lineTo 744 460.311 @ 1 0 0 1 0 0
+lineTo 744 463.194 @ 1 0 0 1 0 0
+lineTo 744 466.078 @ 1 0 0 1 0 0
+lineTo 744 468.961 @ 1 0 0 1 0 0
+lineTo 744 471.845 @ 1 0 0 1 0 0
+lineTo 744 474.728 @ 1 0 0 1 0 0
+lineTo 744 477.612 @ 1 0 0 1 0 0
+lineTo 744 480.495 @ 1 0 0 1 0 0
+lineTo 744 483.379 @ 1 0 0 1 0 0
+lineTo 744 486.262 @ 1 0 0 1 0 0
+lineTo 744 489.146 @ 1 0 0 1 0 0
+lineTo 744 492.029 @ 1 0 0 1 0 0
+lineTo 744 494.913 @ 1 0 0 1 0 0
+lineTo 744 497.796 @ 1 0 0 1 0 0
+lineTo 744 500.68 @ 1 0 0 1 0 0
+lineTo 744 503.563 @ 1 0 0 1 0 0
+lineTo 744 506.447 @ 1 0 0 1 0 0
+lineTo 744 509.33 @ 1 0 0 1 0 0
+lineTo 744 512.214 @ 1 0 0 1 0 0
+lineTo 744 515.097 @ 1 0 0 1 0 0
+lineTo 744 517.981 @ 1 0 0 1 0 0
+lineTo 744 520.864 @ 1 0 0 1 0 0
+lineTo 744 523.748 @ 1 0 0 1 0 0
+lineTo 744 526.631 @ 1 0 0 1 0 0
+lineTo 744 529.515 @ 1 0 0 1 0 0
+lineTo 744 532.398 @ 1 0 0 1 0 0
+lineTo 744 535.282 @ 1 0 0 1 0 0
+lineTo 744 538.165 @ 1 0 0 1 0 0
+lineTo 744 541.049 @ 1 0 0 1 0 0
+lineTo 744 543.932 @ 1 0 0 1 0 0
+lineTo 744 546.816 @ 1 0 0 1 0 0
+lineTo 744 549.699 @ 1 0 0 1 0 0
+lineTo 744 552.583 @ 1 0 0 1 0 0
+lineTo 744 555.466 @ 1 0 0 1 0 0
+lineTo 744 558.35 @ 1 0 0 1 0 0
+lineTo 744 561.233 @ 1 0 0 1 0 0
+lineTo 744 564.117 @ 1 0 0 1 0 0
+lineTo 744 567 @ 1 0 0 1 0 0
+lineTo 744 569.883 @ 1 0 0 1 0 0
+lineTo 744 572.767 @ 1 0 0 1 0 0
+lineTo 744 575.65 @ 1 0 0 1 0 0
+lineTo 744 578.534 @ 1 0 0 1 0 0
+lineTo 744 581.417 @ 1 0 0 1 0 0
+lineTo 744 584.301 @ 1 0 0 1 0 0
+lineTo 744 587.184 @ 1 0 0 1 0 0
+lineTo 744 590.068 @ 1 0 0 1 0 0
+lineTo 744 592.951 @ 1 0 0 1 0 0
+lineTo 744 595.835 @ 1 0 0 1 0 0
+lineTo 744 598.718 @ 1 0 0 1 0 0
+lineTo 744 601.602 @ 1 0 0 1 0 0
+lineTo 744 604.485 @ 1 0 0 1 0 0
+lineTo 744 607.369 @ 1 0 0 1 0 0
+lineTo 744 610.252 @ 1 0 0 1 0 0
+lineTo 744 613.136 @ 1 0 0 1 0 0
+lineTo 744 616.019 @ 1 0 0 1 0 0
+lineTo 744 618.903 @ 1 0 0 1 0 0
+lineTo 744 621.786 @ 1 0 0 1 0 0
+lineTo 744 624.67 @ 1 0 0 1 0 0
+lineTo 744 627.553 @ 1 0 0 1 0 0
+lineTo 744 630.437 @ 1 0 0 1 0 0
+lineTo 744 633.32 @ 1 0 0 1 0 0
+lineTo 744 636.204 @ 1 0 0 1 0 0
+lineTo 744 639.087 @ 1 0 0 1 0 0
+lineTo 744 641.971 @ 1 0 0 1 0 0
+lineTo 744 644.854 @ 1 0 0 1 0 0
+lineTo 744 647.738 @ 1 0 0 1 0 0
+lineTo 744 650.621 @ 1 0 0 1 0 0
+lineTo 744 653.505 @ 1 0 0 1 0 0
+lineTo 744 656.388 @ 1 0 0 1 0 0
+lineTo 744 659.272 @ 1 0 0 1 0 0
+lineTo 744 662.155 @ 1 0 0 1 0 0
+lineTo 744 665.039 @ 1 0 0 1 0 0
+lineTo 744 667.922 @ 1 0 0 1 0 0
+lineTo 744 670.806 @ 1 0 0 1 0 0
+lineTo 744 673.689 @ 1 0 0 1 0 0
+lineTo 744 676.573 @ 1 0 0 1 0 0
+lineTo 744 679.456 @ 1 0 0 1 0 0
+lineTo 744 682.34 @ 1 0 0 1 0 0
+lineTo 744 685.223 @ 1 0 0 1 0 0
+lineTo 744 688.107 @ 1 0 0 1 0 0
+lineTo 744 690.99 @ 1 0 0 1 0 0
+lineTo 744 693.874 @ 1 0 0 1 0 0
+lineTo 744 696.757 @ 1 0 0 1 0 0
+lineTo 744 699.641 @ 1 0 0 1 0 0
+lineTo 744 702.524 @ 1 0 0 1 0 0
+lineTo 744 705.408 @ 1 0 0 1 0 0
+lineTo 744 708.291 @ 1 0 0 1 0 0
+lineTo 744 711.175 @ 1 0 0 1 0 0
+lineTo 744 714.058 @ 1 0 0 1 0 0
+lineTo 744 716.942 @ 1 0 0 1 0 0
+lineTo 744 719.825 @ 1 0 0 1 0 0
+lineTo 744 722.709 @ 1 0 0 1 0 0
+lineTo 744 725.592 @ 1 0 0 1 0 0
+lineTo 744 728.476 @ 1 0 0 1 0 0
+lineTo 744 731.359 @ 1 0 0 1 0 0
+lineTo 744 734.243 @ 1 0 0 1 0 0
+lineTo 744 737.126 @ 1 0 0 1 0 0
+lineTo 744 740.01 @ 1 0 0 1 0 0
+lineTo 744 742.893 @ 1 0 0 1 0 0
+lineTo 744 745.777 @ 1 0 0 1 0 0
+lineTo 744 748.66 @ 1 0 0 1 0 0
+lineTo 744 751.544 @ 1 0 0 1 0 0
+lineTo 744 754.427 @ 1 0 0 1 0 0
+lineTo 744 757.311 @ 1 0 0 1 0 0
+lineTo 744 760.194 @ 1 0 0 1 0 0
+lineTo 744 763.078 @ 1 0 0 1 0 0
+lineTo 744 765.961 @ 1 0 0 1 0 0
+lineTo 744 768.845 @ 1 0 0 1 0 0
+lineTo 744 771.728 @ 1 0 0 1 0 0
+lineTo 744 774.612 @ 1 0 0 1 0 0
+lineTo 744 777.495 @ 1 0 0 1 0 0
+lineTo 744 780.379 @ 1 0 0 1 0 0
+lineTo 744 783.262 @ 1 0 0 1 0 0
+lineTo 744 786.146 @ 1 0 0 1 0 0
+lineTo 744 789.029 @ 1 0 0 1 0 0
+lineTo 744 791.913 @ 1 0 0 1 0 0
+lineTo 744 794.796 @ 1 0 0 1 0 0
+lineTo 744 797.68 @ 1 0 0 1 0 0
+lineTo 744 800.563 @ 1 0 0 1 0 0
+lineTo 744 803.447 @ 1 0 0 1 0 0
+lineTo 744 806.33 @ 1 0 0 1 0 0
+lineTo 744 809.214 @ 1 0 0 1 0 0
+lineTo 744 812.097 @ 1 0 0 1 0 0
+lineTo 744 814.981 @ 1 0 0 1 0 0
+lineTo 744 817.864 @ 1 0 0 1 0 0
+lineTo 744 820.748 @ 1 0 0 1 0 0
+lineTo 744 823.631 @ 1 0 0 1 0 0
+lineTo 744 826.515 @ 1 0 0 1 0 0
+lineTo 744 829.398 @ 1 0 0 1 0 0
+lineTo 744 832.282 @ 1 0 0 1 0 0
+lineTo 744 835.165 @ 1 0 0 1 0 0
+lineTo 744 838.049 @ 1 0 0 1 0 0
+lineTo 744 840.932 @ 1 0 0 1 0 0
+lineTo 744 843.816 @ 1 0 0 1 0 0
+lineTo 744 846.699 @ 1 0 0 1 0 0
+lineTo 744 849.583 @ 1 0 0 1 0 0
+lineTo 744 852.466 @ 1 0 0 1 0 0
+lineTo 744 855.35 @ 1 0 0 1 0 0
+lineTo 744 858.233 @ 1 0 0 1 0 0
+lineTo 744 861.117 @ 1 0 0 1 0 0
+lineTo 744 864 @ 1 0 0 1 0 0
+stroke | @ 1 0 0 1 0 0 | strokeStyle=white lineWidth=300 lineCap=round lineJoin=round
+beginPath
+arc 1392 270 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1392 270 149.5 1392 270 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+arc 744 864 150 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(744 864 149.5 744 864 150; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
