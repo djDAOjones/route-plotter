@@ -54,6 +54,11 @@ const CORNER_AND_FORK = {
   walkMs: 4000,
 } as const;
 
+function darkened(scene: Scene): Scene {
+  const { background } = scene.settings;
+  return { ...scene, settings: { ...scene.settings, background: { ...background, tint: -40 } } };
+}
+
 export const SCENES: readonly FeatureScene[] = [
   // Nothing is uncovered till the lead sets off at 1 s; then a soft disc goes along with it, growing for a second (at
   // 1.5 s it is seven eighths of its size), and waits with it at the middle stop.
@@ -106,5 +111,15 @@ export const SCENES: readonly FeatureScene[] = [
   {
     name: 'view-that-stays',
     scene: sceneOf({ ...CORNER_AND_FORK, reveal: { shape: 'angle of view', viewDropOff: 100, stays: true } }),
+  },
+  // The picture darkened: the frame cuts the tint with the picture, so what is hidden is not a dark rectangle (R9).
+  {
+    name: 'darkened-picture',
+    scene: darkened(sceneOf({
+      places: [{ x: 0.2, y: 0.5, kind: 'stop' }, { x: 0.8, y: 0.5, kind: 'stop' }],
+      joins: [[0, 1]],
+      walkMs: 2000,
+      reveal: {},
+    })),
   },
 ];

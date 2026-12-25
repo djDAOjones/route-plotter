@@ -14,12 +14,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
@@ -65,12 +65,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
@@ -136,12 +136,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
@@ -227,12 +227,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
@@ -326,12 +326,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
@@ -425,12 +425,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
@@ -496,12 +496,12 @@ beginPath
 restore
 save
 beginPath
-resetTransform
-drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
 beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
 beginPath
 restore
 save
