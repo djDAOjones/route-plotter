@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Project } from '../../adapters/io/format';
 import { Recorder } from '../../adapters/render/recorder';
-import type { Probe } from '../../adapters/video/codecs';
+import { VIDEO_WORDS, type Probe } from '../../adapters/video/codecs';
 import type { EncoderInit, EncoderLike } from '../../adapters/video/encode';
 import type { ChunkLike, Muxer } from '../../adapters/video/mux';
 import type { Size } from '../../core/geometry/transform';
@@ -15,7 +15,8 @@ import type { LoadPicture, Picture } from '../shell/previewLogic';
 import { setSceneSetting } from '../store/command';
 import { createStore, type Store } from '../store/store';
 import {
-  EXPORT_WORDS, ExportRefusal, runExport, type ExportAnswer, type ExportParts, type ExportRequest, type Rounding,
+  EXPORT_WORDS, ExportRefusal, runExport, smallerSizes, type ExportAnswer, type ExportParts, type ExportRequest,
+  type Rounding,
 } from './exportJob';
 
 function counter(prefix: string): IdSource {
@@ -85,10 +86,14 @@ function held<T>() {
 /** A few turns of the event loop, for anything not held to run. */
 const turns = () => new Promise<void>((resolve) => { setTimeout(resolve, 5); });
 
-/** The probe's answer for the size and rate it was asked about. */
-const webm = (asked: { width: number; height: number; frameRate: number }): Probe => ({
-  ok: true, format: 'webm', mimeType: 'video/webm', muxCodec: 'vp8', label: 'VP8, software',
-  config: { codec: 'vp8', width: asked.width, height: asked.height, framerate: asked.frameRate },
+/** The probe's answer for the format, size and rate it was asked about; an MP4's names are H.264's. */
+const taken = (asked: { format: 'mp4' | 'webm'; width: number; height: number; frameRate: number }): Probe => ({
+  ok: true, format: asked.format, mimeType: `video/${asked.format}`, label: 'a stand-in',
+  muxCodec: asked.format === 'mp4' ? 'avc' : 'vp8',
+  config: {
+    codec: asked.format === 'mp4' ? 'avc1.640033' : 'vp8',
+    width: asked.width, height: asked.height, framerate: asked.frameRate,
+  },
 });
 
 /** A WebCodecs encoder stand-in: each frame encoded comes straight back out as a chunk. */
@@ -127,17 +132,23 @@ interface Options {
   /** Called in the loop's wait after each frame, with that frame's index. */
   readonly between?: (frameIndex: number) => void;
   readonly catalogue?: Catalogue;
+  /** What the browser can encode; everything, when it is not said. */
+  readonly takes?: (asked: { format: string; width: number; height: number; frameRate: number }) => boolean;
+  /** What the probe says of a video the browser does not take. */
+  readonly reason?: string;
 }
 
 /** The store, the parts, and all they saw; `drawn` holds each frame's drawing, taken when the loop reads it. */
-function harness({ store = storeOf(), load, between, catalogue }: Options = {}) {
+function harness({
+  store = storeOf(), load, between, catalogue, takes = () => true, reason = 'refused',
+}: Options = {}) {
   const recorder = new Recorder();
   const drawn: string[][] = [];
   const pictures: ReturnType<typeof pictureOf>[] = [];
   const canvases: TestCanvas[] = [];
   const encoders: FakeEncoder[] = [];
   const frameSizes: Size[] = [];
-  const probes: { width: number; height: number; frameRate: number; signal?: AbortSignal }[] = [];
+  const probes: { format: string; width: number; height: number; frameRate: number; signal?: AbortSignal }[] = [];
   const muxer = {
     add: vi.fn(() => Promise.resolve()),
     finalize: vi.fn(() => Promise.resolve(new Uint8Array([7, 7]))),
@@ -150,7 +161,10 @@ function harness({ store = storeOf(), load, between, catalogue }: Options = {}) 
     return Promise.resolve(made.picture);
   }));
   const parts: ExportParts<TestCanvas, FakeFrame> = {
-    probe: (asked) => { probes.push(asked); return Promise.resolve(webm(asked)); },
+    probe: (asked) => {
+      probes.push(asked);
+      return Promise.resolve(takes(asked) ? taken(asked) : { ok: false, format: asked.format, reason });
+    },
     loadPicture: loads,
     makeCanvas: (size) => {
       const canvas: TestCanvas = {
@@ -177,11 +191,14 @@ function harness({ store = storeOf(), load, between, catalogue }: Options = {}) 
   return { store, run, drawn, pictures, canvases, encoders, frameSizes, probes, muxer, loadMuxer, loads, reports };
 }
 
+/** The sizes Video size offers, one of each shape. */
+const SHAPES = [[1920, 1080], [1080, 1080], [1080, 1920]] as const;
+
 /** Whether a frame's first mark after its clear is the white laid behind it (point 5). */
-const onWhite = (frame: readonly string[]): boolean => {
+const onWhite = (frame: readonly string[], whole = 'fillRect 0 0 1920 1080'): boolean => {
   const marks = frame.filter((line) => line.includes(' | @ '));
-  return marks[0]?.startsWith('clearRect 0 0 1920 1080') === true
-    && marks[1] === 'fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff';
+  return marks[0]?.startsWith(whole.replace('fillRect', 'clearRect')) === true
+    && marks[1] === `${whole} | @ 1 0 0 1 0 0 | fillStyle=#ffffff`;
 };
 
 const errorOf = (answer: ExportAnswer): string =>
@@ -206,6 +223,46 @@ describe('the export job (CORE-08 stage 2)', () => {
     expect(store.getState().project.images).toEqual([tall]); // the edits did happen
     expect(edited.drawn).toHaveLength(20);
     expect(edited.drawn).toEqual(plain.drawn);
+  });
+
+  // v3's exportSizeDuringExport.test.js: the size chosen during an export, with the picture in and the routes alone.
+  it.each([true, false])('1. DEF-53: a change between frames is the next video’s; Show image %s', async (showImage) => {
+    const begun = () => {
+      const { scene, images } = upTheMiddle([wide]);
+      const routes = scene.routes.map((route) => ({
+        ...route, points: route.points.map((point) => ({ ...point, label: 'Harbour' })),
+      }));
+      const store = storeOf({ scene: { ...scene, routes }, images });
+      store.dispatch(setSceneSetting('background', 'showImage', showImage));
+      return store;
+    };
+    const plain = harness({ store: begun() });
+    expect(await plain.run()).toMatchObject({ kind: 'done', frames: 20 });
+    const store = begun();
+    const edited = harness({
+      store,
+      between: (frameIndex) => {
+        if (frameIndex === 2) {
+          store.dispatch(setSceneSetting('export', 'width', 1080));
+          store.dispatch(setSceneSetting('export', 'height', 1920));
+        }
+        if (frameIndex === 4) store.dispatch(setSceneSetting('background', 'showImage', !showImage));
+        if (frameIndex === 6) store.dispatch(setSceneSetting('export', 'textLabels', false));
+      },
+    });
+    expect(await edited.run()).toMatchObject({ kind: 'done', frames: 20 });
+    expect(edited.drawn).toEqual(plain.drawn);
+    expect(edited.frameSizes).toEqual(Array(20).fill({ width: 1920, height: 1080 }));
+    const next = harness({ store });
+    expect(await next.run()).toMatchObject({ kind: 'done' });
+    const pictured = (frames: string[][]) =>
+      frames.some((frame) => frame.some((line) => line.startsWith('drawImage image(')));
+    expect([pictured(edited.drawn), pictured(next.drawn)]).toEqual([showImage, !showImage]);
+    const labelled = (frames: readonly string[][]) =>
+      frames.some((frame) => frame.some((line) => line.includes('Harbour')));
+    // Labels are changed after frame 6: they are still drawn to the end of this video, and in none of the next.
+    expect([labelled(edited.drawn.slice(-1)), labelled(next.drawn)]).toEqual([true, false]);
+    expect(next.frameSizes[0]).toEqual({ width: 1080, height: 1920 });
   });
 
   it('2. DEF-99.1: a stop selected in the store draws exactly what nothing selected draws (no ring)', async () => {
@@ -363,22 +420,29 @@ describe('the export job (CORE-08 stage 2)', () => {
     expect(job.probes.map((asked) => asked.signal)).toEqual([stop.signal]);
   });
 
-  it('5. INTAKE.17: Show image off keeps every place; only the background’s own drawing goes', async () => {
-    const shown = harness();
+  it.each(SHAPES)('5. INTAKE.17: at %d by %d, Show image off keeps every place', async (width, height) => {
+    const sized = () => {
+      const store = storeOf();
+      store.dispatch(setSceneSetting('export', 'width', width));
+      store.dispatch(setSceneSetting('export', 'height', height));
+      return store;
+    };
+    const whole = `fillRect 0 0 ${String(width)} ${String(height)}`;
+    const shown = harness({ store: sized() });
     await shown.run();
-    const store = storeOf();
+    const store = sized();
     store.dispatch(setSceneSetting('background', 'showImage', false));
     const hidden = harness({ store });
     expect(await hidden.run()).toMatchObject({ kind: 'done' });
     const picture = (line: string) => line.startsWith('drawImage image(200x100)');
-    const fills = (frame: readonly string[]) => frame.filter((line) => line.startsWith('fillRect 0 0 1920 1080')).length;
+    const fills = (frame: readonly string[]) => frame.filter((line) => line.startsWith(whole)).length;
     // The white behind every frame (point 5) is one fill; the background's margin, a second, is its own drawing.
-    expect([...shown.drawn, ...hidden.drawn].every(onWhite)).toBe(true);
+    expect([...shown.drawn, ...hidden.drawn].every((frame) => onWhite(frame, whole))).toBe(true);
     expect(shown.drawn.every((frame) => frame.some(picture) && fills(frame) === 2)).toBe(true);
     expect(hidden.drawn.some((frame) => frame.some(picture) || fills(frame) !== 1)).toBe(false);
     /** A frame less the background module's drawing: its white margin (saved, unmoved, restored) and the picture. */
     const withoutBackground = (frame: readonly string[]) => {
-      const margin = frame.map((line) => line.startsWith('fillRect 0 0 1920 1080')).lastIndexOf(true);
+      const margin = frame.map((line) => line.startsWith(whole)).lastIndexOf(true);
       expect(frame.slice(margin - 2, margin + 2).map((line) => line.split(' ')[0])).toEqual(
         ['save', 'resetTransform', 'fillRect', 'restore'],
       );
@@ -396,7 +460,7 @@ describe('the export job (CORE-08 stage 2)', () => {
     const hidden = harness({ store });
     expect(await hidden.run()).toMatchObject({ kind: 'done', frames: 20 });
     expect(hidden.drawn).toHaveLength(20);
-    for (const { drawn } of [bare, hidden]) expect(drawn.every(onWhite)).toBe(true);
+    for (const { drawn } of [bare, hidden]) expect(drawn.every((frame) => onWhite(frame))).toBe(true);
     expect(bare.canvases[0]?.context.state()).toMatchObject({ depth: 0, styles: {} }); // nothing left for the next frame
   });
 
@@ -487,5 +551,147 @@ describe('the export job (CORE-08 stage 2)', () => {
     expect(job.loads).not.toHaveBeenCalled();
     expect(job.canvases).toHaveLength(0);
     expect(job.encoders).toHaveLength(0);
+  });
+});
+
+describe('the size offered in place of an MP4 refused (CORE-08 stage 4, point 9)', () => {
+  const storeAt = (width: number, height: number): Store => {
+    const store = storeOf();
+    store.dispatch(setSceneSetting('export', 'width', width));
+    store.dispatch(setSceneSetting('export', 'height', height));
+    return store;
+  };
+  const offersOf = (answer: ExportAnswer) =>
+    (answer.kind === 'failed' && answer.error instanceof ExportRefusal ? answer.error.offers : null)
+      ?.map(({ format, size }) => `${format} ${String(size.width)}x${String(size.height)}`);
+  /** A browser that takes H.264 to 9,437,184 pixels a frame (level 5.1) and any WebM. */
+  const level51 = ({ format, width, height }: { format: string; width: number; height: number }) =>
+    format === 'webm' || width * height <= 9_437_184;
+
+  it('sizes keep the shape within two pixels, are even, smaller than asked, and largest first', () => {
+    expect(smallerSizes({ width: 7680, height: 4320 })).toEqual([
+      { width: 4000, height: 2250 }, { width: 3840, height: 2160 }, { width: 2560, height: 1440 },
+      { width: 1920, height: 1080 }, { width: 1280, height: 720 },
+    ]);
+    expect(smallerSizes({ width: 1920, height: 1080 })).toEqual([{ width: 1280, height: 720 }]);
+    expect(smallerSizes({ width: 1280, height: 720 })).toEqual([]);
+    // Each scales by a float that falls a hair short of a whole side: 4000 by 2250, not 3998, and 1920, not 1918.
+    expect(smallerSizes({ width: 4224, height: 2376 })[0]).toEqual({ width: 4000, height: 2250 });
+    expect(smallerSizes({ width: 3520, height: 1980 })[1]).toEqual({ width: 1920, height: 1080 });
+    for (const [width, height] of [[7680, 300], [500, 4320], [4320, 4320], [5000, 3334]] as const) {
+      expect(smallerSizes({ width, height })).not.toEqual([]);
+      for (const size of smallerSizes({ width, height })) {
+        expect([size.width % 2, size.height % 2]).toEqual([0, 0]);
+        expect(size.width * size.height).toBeLessThan(width * height);
+        expect(Math.min(Math.abs(size.height - (size.width * height) / width),
+          Math.abs(size.width - (size.height * width) / height))).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('are the largest smaller MP4 the browser takes, then a WebM at the full size; nothing is made', async () => {
+    const job = harness({ store: storeAt(7680, 4320), takes: level51 });
+    const answer = await job.run({ format: 'mp4' });
+    expect(offersOf(answer)).toEqual(['mp4 4000x2250', 'webm 7680x4320']);
+    expect(errorOf(answer)).toBe('refused');
+    expect(job.probes.map(({ format, width, frameRate }) => [format, width, frameRate])).toEqual([
+      ['mp4', 7680, 10], ['mp4', 4000, 10], ['webm', 7680, 10],
+    ]);
+    expect([job.loads.mock.calls.length, job.canvases.length, job.encoders.length]).toEqual([0, 0, 0]);
+  });
+
+  it('step down while the browser refuses, and hold only what it takes', async () => {
+    const small = harness({
+      store: storeAt(7680, 4320), takes: ({ format, width }) => format === 'mp4' && width <= 1920,
+    });
+    const onlySmaller = await small.run({ format: 'mp4' });
+    expect([offersOf(onlySmaller), errorOf(onlySmaller)]).toEqual([['mp4 1920x1080'], EXPORT_WORDS.onlySmaller]);
+    const fullHd = harness({ takes: ({ format, width }) => format === 'webm' || width <= 1280 });
+    expect(offersOf(await fullHd.run({ format: 'mp4' }))).toEqual(['mp4 1280x720', 'webm 1920x1080']);
+    const noH264 = harness({ takes: ({ format }) => format === 'webm' });
+    const onlyWebm = await noH264.run({ format: 'mp4' });
+    expect([offersOf(onlyWebm), errorOf(onlyWebm)]).toEqual([['webm 1920x1080'], EXPORT_WORDS.onlyWebm]);
+    const none = harness({ store: storeAt(7680, 4320), takes: () => false });
+    const neither = await none.run({ format: 'mp4' });
+    expect([offersOf(neither), errorOf(neither)]).toEqual([[], EXPORT_WORDS.neither]);
+    const { noWebCodecs } = VIDEO_WORDS;
+    const old = await harness({ takes: () => false, reason: noWebCodecs }).run({ format: 'mp4' });
+    expect([offersOf(old), errorOf(old)]).toEqual([[], noWebCodecs]);
+    const webmRefused = harness({ takes: () => false });
+    expect(offersOf(await webmRefused.run({ format: 'webm' }))).toEqual([]);
+    expect(webmRefused.probes).toHaveLength(1);
+  });
+
+  it('an offer refused in its turn is answered with a WebM at the scene’s size, not the offer’s', async () => {
+    const store = storeAt(7679, 4320);
+    const offer = {
+      format: 'mp4' as const, size: { width: 4000, height: 2250 }, insteadOf: { width: 7679, height: 4320 },
+    };
+    const again = harness({ store, takes: ({ format }) => format === 'webm' });
+    expect(offersOf(await again.run({ format: 'mp4', offer }))).toEqual(['webm 7678x4320']);
+  });
+
+  it('Cancel in any turn of its probes ends it as cancelled, and nothing more is probed', async () => {
+    const takes = ({ format }: { format: string }) => format === 'webm';
+    let finished = false;
+    for (let at = 0; !finished; at += 1) {
+      const job = harness({ store: storeAt(7680, 4320), takes });
+      const stop = new AbortController();
+      let settled = false;
+      const answer = job.run({ format: 'mp4', signal: stop.signal }).finally(() => { settled = true; });
+      for (let turn = 0; turn < at; turn += 1) await Promise.resolve();
+      finished = settled;
+      const probed = job.probes.length;
+      stop.abort();
+      const ended = await answer;
+      if (finished) { expect(ended.kind).toBe('failed'); break; }
+      // The answer may already be given and not yet read: then it stands.
+      if (ended.kind === 'cancelled') expect(job.probes, `Cancel after ${String(at)} turns`).toHaveLength(probed);
+      else expect(probed, `Cancel after ${String(at)} turns`).toBe(7);
+    }
+  });
+
+  it('taken, is made at its size, the scene’s unchanged; refused in words once the scene’s has changed', async () => {
+    const store = storeAt(7680, 4320);
+    const refused = await harness({ store, takes: level51 }).run({ format: 'mp4' });
+    const error = refused.kind === 'failed' ? refused.error : null;
+    const offer = error instanceof ExportRefusal ? error.offers[0] : undefined;
+    if (offer === undefined) throw new Error('nothing was offered');
+    const accepted = harness({ store, takes: level51 });
+    expect(await accepted.run({ format: offer.format, offer })).toMatchObject({
+      kind: 'done', size: { width: 4000, height: 2250 }, rounded: null,
+    });
+    expect(accepted.canvases.map(({ size }) => size)).toEqual([{ width: 4000, height: 2250 }]);
+    expect(store.getState().project.scene.settings.export).toMatchObject({ width: 7680, height: 4320 });
+
+    store.dispatch(setSceneSetting('export', 'height', 4000));
+    const stale = harness({ store, takes: level51 });
+    expect(errorOf(await stale.run({ format: offer.format, offer }))).toBe(EXPORT_WORDS.sizeChanged);
+    expect(stale.probes).toHaveLength(0);
+  });
+});
+
+describe('the routes alone, in each shape (CORE-08 stage 4)', () => {
+  it.each(SHAPES)('at %d by %d: white, with no picture and no label', async (width, height) => {
+    const { scene, images } = upTheMiddle([wide]);
+    const routes = scene.routes.map((route) => ({
+      ...route, points: route.points.map((point) => ({ ...point, label: 'Harbour' })),
+    }));
+    const store = storeOf({ scene: { ...scene, routes }, images });
+    store.dispatch(setSceneSetting('export', 'width', width));
+    store.dispatch(setSceneSetting('export', 'height', height));
+    const says = (frames: string[][], word: string) =>
+      frames.some((frame) => frame.some((line) => line.includes(word)));
+    const all = harness({ store });
+    await all.run();
+    expect([says(all.drawn, 'Harbour'), says(all.drawn, 'drawImage image(200x100)')]).toEqual([true, true]);
+    store.dispatch(setSceneSetting('background', 'showImage', false));
+    store.dispatch(setSceneSetting('export', 'textLabels', false));
+    const alone = harness({ store });
+    expect(await alone.run()).toMatchObject({ kind: 'done', frames: all.drawn.length, size: { width, height } });
+    expect([says(alone.drawn, 'Harbour'), says(alone.drawn, 'drawImage image(200x100)')]).toEqual([false, false]);
+    expect(says(alone.drawn, 'stroke')).toBe(true);
+    const behind = `fillRect 0 0 ${String(width)} ${String(height)}`;
+    expect(alone.drawn.every((frame) => frame.filter((line) => line.startsWith(behind)).length === 1)).toBe(true);
   });
 });

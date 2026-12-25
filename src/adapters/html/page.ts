@@ -8,8 +8,9 @@
 //    ever put in with String.replace, which would expand a `$&` the author typed. The language's tag is letters, digits
 //    and hyphens, or no page is made.
 // 2. The page is made to be shared, so this is left out of it: the picture when it does not show, the ids of pictures
-//    the scene does not name, and the words of two kinds of label the map never draws, a bend's and those of a stop
-//    whose labels are `off`. The rest of the scene goes in, drawn or not: a label it ends before reaching stays.
+//    the scene does not name, and the words of the labels the map never draws: a bend's, those of a stop whose labels
+//    are `off`, and every label while the scene's Text labels is off (CORE-08 stage 4). The rest of the
+//    scene goes in, drawn or not: a label it ends before reaching stays.
 // 3. v3's security policy, whole: the page asks for nothing over the network, whatever is in it.
 // 4. A page whose script never runs says so: with scripting off, in the summary's place; with a script the browser
 //    cannot read, in the failure part, by the last script, which is written in the oldest syntax for that reason.
@@ -101,10 +102,13 @@ function dataUrl(type: ImageType, bytes: Uint8Array): string {
 
 type Route = Scene['routes'][number];
 
-/** The route less two kinds of label the map never draws: a bend's, and a stop's under an appearance of `off`. */
-function withoutHiddenLabels(route: Route): Route {
+/**
+ * The route less the labels the map never draws: a bend's, a stop's under an appearance of `off`, and every one when
+ * the scene's Text labels (`textLabels`) is off.
+ */
+function withoutHiddenLabels(route: Route, textLabels: boolean): Route {
   const shows = ({ kind, labelAppearance }: Route['points'][number]) =>
-    kind === 'stop' && (labelAppearance ?? route.settings.labels.appearance) !== 'off';
+    textLabels && kind === 'stop' && (labelAppearance ?? route.settings.labels.appearance) !== 'off';
   return { ...route, points: route.points.map((point) => (shows(point) ? point : { ...point, label: '' })) };
 }
 
@@ -113,7 +117,7 @@ function withoutHiddenLabels(route: Route): Route {
  * page, and is what the editor looks for in a player's text; the player's own copy is in src/exported/frame.ts.
  * It is given the next number whenever that shape changes (src/exported/page.test.ts holds the two together).
  */
-export const PAGE_SHAPE = 'route-plotter-page:1;';
+export const PAGE_SHAPE = 'route-plotter-page:2;';
 
 /** Those of the project's pictures that the scene names. One in a field missed here fails the second check below. */
 function namedBy(scene: Scene, pictures: readonly string[]): string[] {
@@ -158,7 +162,9 @@ export function buildPage(content: PageContent): BuiltPage {
   if (!checked.ok) return { ok: false, reason: 'scene' };
   const used = namedBy(checked.value, pictures);
   if (!checkScene(checked.value, used).ok) return { ok: false, reason: 'scene' };
-  const scene = { ...checked.value, routes: checked.value.routes.map(withoutHiddenLabels) };
+  const { textLabels } = checked.value.settings.export;
+  const routes = checked.value.routes.map((route) => withoutHiddenLabels(route, textLabels));
+  const scene = { ...checked.value, routes };
 
   const words = SEEN.test(typed) ? typed.trim() : UNTITLED;
   const title = escaped(words);

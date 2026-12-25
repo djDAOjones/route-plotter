@@ -74,9 +74,10 @@ function boxesIn(entries: readonly string[]): number[][] {
 }
 
 /** A frame through the composer on a 400 × 300 picture (drawn 1,440 × 1,080 at 1080p, from x = 240). */
-function framed(route: Route, sceneMs = 5_000, size = HD, catalogue: Catalogue = CATALOGUE) {
+function framed(route: Route, sceneMs = 5_000, size = HD, catalogue: Catalogue = CATALOGUE, textLabels = true) {
   const recorder = new Recorder();
-  const scene = { ...newScene(counter()), routes: [route] };
+  const { settings } = newScene(counter());
+  const scene = { routes: [route], settings: { ...settings, export: { ...settings.export, textLabels } } };
   const image = { width: 400, height: 300, source };
   const surface = () => ({ context: new Recorder(), image: source });
   const reports = compose(recorder, { scene, sceneMs, seed: 7, size, image, surface }, catalogue);
@@ -367,4 +368,21 @@ test('a label below full opacity is drawn at it, its box at that times the backg
   ]);
   expect(drawn([{ at: { x: 0.5, y: 0.5 }, text: 'Hi', opacity: 0 }])).toEqual([]);
   expect(drawn([{ at: { x: Number.NaN, y: 0.5 }, text: 'Hi', opacity: 1 }])).toEqual([]);
+});
+
+test('with the scene’s Text labels off no label is ever drawn, and everything else is, unmoved', () => {
+  const route = routeOf(PAIR);
+  let labelled = 0;
+  for (const sceneMs of [0, 700, 2_000, 5_000, 12_000]) {
+    const on = framed(route, sceneMs);
+    const off = framed(route, sceneMs, HD, CATALOGUE, false);
+    const unlabelled = framed({ ...route, points: route.points.map((point) => ({ ...point, label: '' })) }, sceneMs);
+    labelled += on.written.length;
+    expect([off.written, off.boxes, off.reports]).toEqual([[], [], []]);
+    // What reaches the canvas: each such call is written with the transform and styles it was drawn under.
+    const marks = (entries: readonly string[]) => entries.filter((entry) => entry.includes(' | @ '));
+    expect(marks(off.entries).length).toBeGreaterThan(0);
+    expect(marks(off.entries)).toEqual(marks(unlabelled.entries));
+  }
+  expect(labelled).toBeGreaterThan(4);
 });

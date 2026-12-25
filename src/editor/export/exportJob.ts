@@ -40,18 +40,43 @@
 //    (CORE-08 stage 3's mend of a limit Codex reproduced on stage 2).
 // 8. The job's own refusals (nothing to play, a probe that found no encoder, a picture that failed) are an
 //    `ExportRefusal`, whose message is words for the author with what to do; any other error is not.
-// 9. It does not claim to withstand code written to break it.
+// 9. CORE-08 stage 4 (wish CORE-08.1; v3's size dialog, v3/src/controllers/UIController.js:719): when no encoder takes
+//    an MP4 at the size and rate asked, the refusal carries what the browser would take instead (`offers`), each
+//    confirmed by a probe of its own: the largest smaller MP4 of the same shape (`smallerSizes`), then a WebM at the
+//    full size. A browser that takes neither, or that cannot encode at all, offers nothing. With only the WebM to offer
+//    the refusal says so (v3's second dialog, UIController.js:743) and advises no smaller size; with no WebM to offer
+//    it does not advise the other format. Cancel ends these probes as it does the first. An export of an offer
+//    (`request.offer`) is made at the offer's size, and the project's own size is never changed; if that size has been
+//    changed since, the offer is of a video the scene no longer has, so it is refused in words.
+// 10. It does not claim to withstand code written to break it.
 import { sizeOf } from '../../adapters/io/images';
 import type { DrawContext } from '../../adapters/render/context';
-import type { Probe, VideoFormat } from '../../adapters/video/codecs';
+import { VIDEO_WORDS, type Probe, type VideoFormat } from '../../adapters/video/codecs';
 import { encodeVideo, type EncodeParts, type FrameLike } from '../../adapters/video/encode';
 import { framePlan, type FrameSample } from '../../adapters/video/framePlan';
 import { playLength } from '../../core/clock/clock';
 import type { Size } from '../../core/geometry/transform';
 import type { Catalogue } from '../../features/catalogue';
 import { compose, contentEnd, type FrameReport, type Surface } from '../../player/compose';
-import { backgroundOf, frameShape, SEED, type LoadPicture, type Picture } from '../shell/previewLogic';
+import { backgroundOf, BEHIND, frameShape, SEED, type LoadPicture, type Picture } from '../shell/previewLogic';
 import type { Store } from '../store/store';
+
+/**
+ * The sizes, in pixels a frame, a smaller MP4 is tried at, largest first (point 9): v3's 9,000,000, just under H.264
+ * level 5.1's most; then 4K, 1440p, Full HD and 720p, which a browser may take at a frame rate or a width it refuses
+ * above.
+ */
+const SMALLER_MP4 = [9_000_000, 3840 * 2160, 2560 * 1440, 1920 * 1080, 1280 * 720] as const;
+
+/** `size` made smaller to each of SMALLER_MP4 it is over, its shape kept to a pixel or two and its sides even. */
+export function smallerSizes({ width, height }: Size): Size[] {
+  // A hair over, so a side that is whole but for a float's near miss is not rounded down a step (as videoSizeFor).
+  const even = (side: number) => Math.max(2, 2 * Math.floor(side / 2 + 1e-6));
+  return SMALLER_MP4.filter((pixels) => pixels < width * height).map((pixels) => {
+    const scale = Math.sqrt(pixels / (width * height));
+    return { width: even(width * scale), height: even(height * scale) };
+  });
+}
 
 /** What the author is told when the job refuses, and when it rounds the size. */
 export const EXPORT_WORDS = {
@@ -62,10 +87,23 @@ export const EXPORT_WORDS = {
   rounded: (from: Size, to: Size) =>
     `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, ` +
     'which the encoder needs.',
+  /** An MP4 refused with only a WebM to offer: no smaller size is advised, as no smaller MP4 was found. */
+  onlyWebm: 'This browser cannot make an MP4 of this video. Choose WebM instead.',
+  /** An MP4 refused with only a smaller MP4 to offer: the other format is not advised, as it was refused too. */
+  onlySmaller: 'This browser cannot make this video as an MP4 or a WebM at this size. Choose a smaller size.',
+  /** An MP4 refused with nothing to offer: the other format is not advised, as it was asked for and refused too. */
+  neither: 'This browser cannot make this video as an MP4 or a WebM. Choose a smaller size.',
+  sizeChanged:
+    'The video size has changed since this was offered. Press Export video to export at the size it has now.',
 } as const;
 
-/** What lies behind a frame where nothing is drawn: no picture, or Show image off (point 5). */
-const BEHIND = '#ffffff';
+/** A video the browser will take in place of one it refused (point 9): its format and size, and the size refused. */
+export interface Offer {
+  readonly format: VideoFormat;
+  readonly size: Size;
+  /** The scene's own export size when this was offered. */
+  readonly insteadOf: Size;
+}
 
 /** A size rounded down to even sides: from what, to what, and the words that say so. */
 export interface Rounding {
@@ -74,9 +112,17 @@ export interface Rounding {
   readonly words: string;
 }
 
-/** A refusal in the job's own words (claim point 8): its message says what happened and what to do. */
+/**
+ * A refusal in the job's own words (claim point 8): its message says what happened and what to do, and `offers` what
+ * the browser would take instead (point 9), most often nothing.
+ */
 export class ExportRefusal extends Error {
   override readonly name = 'ExportRefusal';
+  readonly offers: readonly Offer[];
+  constructor(words: string, { offers = [], ...options }: ErrorOptions & { readonly offers?: readonly Offer[] } = {}) {
+    super(words, options);
+    this.offers = offers;
+  }
 }
 
 /** The canvas the frames are drawn on, the video's size: its context, a blank surface for the mask, and its release. */
@@ -108,6 +154,8 @@ export interface ExportParts<C extends ExportCanvas, F extends FrameLike> {
 export interface ExportRequest {
   readonly store: Pick<Store, 'getState'>;
   readonly format: VideoFormat;
+  /** The offer taken, when the export is of one: made at its size, not the scene's (point 9). */
+  readonly offer?: Offer;
   readonly signal?: AbortSignal;
   readonly onProgress?: (percent: number) => void;
   /** Told once, before the picture is loaded, when a side was rounded down to even. */
@@ -184,7 +232,7 @@ const failed = (words: string, cause?: unknown): ExportAnswer => ({
 export async function runExport<C extends ExportCanvas, F extends FrameLike>(
   request: ExportRequest, parts: ExportParts<C, F>,
 ): Promise<ExportAnswer> {
-  const { store, format, signal, onProgress, onRounded, onReports } = request;
+  const { store, format, offer, signal, onProgress, onRounded, onReports } = request;
   let picture: Picture | null = null;
   let canvas: C | null = null;
   try {
@@ -196,8 +244,13 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
     const placed: Size | null = header === null ? null : { width: header.width, height: header.height };
 
     // 3. The size, each odd side rounded down to even.
-    const asked = frameShape(scene);
-    const size: Size = { width: asked.width & ~1, height: asked.height & ~1 };
+    const shape = frameShape(scene);
+    if (offer !== undefined && (offer.insteadOf.width !== shape.width || offer.insteadOf.height !== shape.height)) {
+      return failed(EXPORT_WORDS.sizeChanged);
+    }
+    const asked = offer?.size ?? shape;
+    const evened = ({ width, height }: Size): Size => ({ width: width & ~1, height: height & ~1 });
+    const size = evened(asked);
     const rounded: Rounding | null = size.width === asked.width && size.height === asked.height
       ? null
       : { from: { width: asked.width, height: asked.height }, to: size, words: EXPORT_WORDS.rounded(asked, size) };
@@ -208,12 +261,36 @@ export async function runExport<C extends ExportCanvas, F extends FrameLike>(
     if (!Number.isFinite(lengthMs) || lengthMs <= 0) return failed(EXPORT_WORDS.nothingToPlay);
     const { frameRate } = scene.settings.export;
 
-    const asking = { format, ...size, frameRate, ...(signal === undefined ? {} : { signal }) };
-    const probed = await waitFor(() => parts.probe(asking), signal, () => undefined);
+    const asking = (what: VideoFormat, at: Size) => waitFor(
+      () => parts.probe({ format: what, ...at, frameRate, ...(signal === undefined ? {} : { signal }) }),
+      signal,
+      () => undefined,
+    );
+    const probed = await asking(format, size);
     if (probed.kind !== 'given') return probed;
     if (signal?.aborted) return { kind: 'cancelled' };
     const probe = probed.value;
-    if (!probe.ok) return failed(probe.reason);
+    if (!probe.ok) {
+      // 9. What the browser would take instead, each asked of it.
+      const offers: Offer[] = [];
+      const offered = async (what: VideoFormat, at: Size): Promise<boolean> => {
+        const answer = signal?.aborted ? null : await asking(what, at);
+        if (answer?.kind !== 'given' || !answer.value.ok) return false;
+        offers.push({ format: what, size: at, insteadOf: { width: shape.width, height: shape.height } });
+        return true;
+      };
+      if (format === 'mp4') {
+        for (const smaller of smallerSizes(size)) if (await offered('mp4', smaller)) break;
+        await offered('webm', evened(shape)); // the scene's own size, though what was refused was a smaller offer
+      }
+      if (signal?.aborted) return { kind: 'cancelled' };
+      const can = (what: VideoFormat) => offers.some((offer) => offer.format === what);
+      const asProbed = format !== 'mp4' || probe.reason === VIDEO_WORDS.noWebCodecs || (can('mp4') && can('webm'));
+      const reason = asProbed
+        ? probe.reason
+        : can('mp4') ? EXPORT_WORDS.onlySmaller : can('webm') ? EXPORT_WORDS.onlyWebm : EXPORT_WORDS.neither;
+      return { kind: 'failed', error: new ExportRefusal(reason, { offers }) };
+    }
     if (rounded !== null) onRounded?.(rounded);
 
     // 2. The picture, before frame 0.

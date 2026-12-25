@@ -1904,3 +1904,198 @@ time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
 time added, so each save is a new dated file — undo: v3's name
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
+**Decision:** Export video goes on the page after the Video export section: a
+Format Select (MP4 or WebM), the Export video button, a progress bar and
+Cancel while it runs, the download, and refusals in words, over stage 2's job
+and stage 1's encoder, through one exporter the page's session makes; the
+author keeps editing while it runs. v3's "MP4 resolution too large" dialog is
+held to stage 4 (wish CORE-08.1); because the brief (lane
+`BRIEF-309-core-08-stage-3.md`) and the plan's stage 3 ask for exactly that,
+and its size line moves the dialog when the chat's context passes 100k.
+**Rationale:** The context passed 100k before any building (97.5k of it the
+chat's tools and prompt), so the size line held the dialog, as written, not
+cut silently; an MP4 refused for its size still gets the probe's words, which
+name a smaller size or the other format. Playwright's Chromium has no H.264
+encoder or decoder (every H.264 setting answered false), so the journeys prove
+WebM and MP4 is proved in Chrome by hand. In a browser: a WebM encoded, played
+back at the export's size and length, unchanged by Width edited during the
+run (DEF-58); two exports straight after opening give the same first, middle
+and last frame, 0 values differing (REL-725.2); Cancel by button and by Escape
+inside the controls; nothing to play refused. Stage 2's limits mended: a
+Cancel while the muxer is cleaned up no longer replaces an encoder's failure
+(a test red without the mend); `probeCodec` takes a signal and tries no
+candidate after Cancel; the picture's failure words give a way out. Digest
+rules applied: house conventions and JSDoc (a purpose comment on every
+export); Nielsen 1 (progress shown and said), 3 (Cancel), 9 (each refusal says
+what to do); Carbon's Select, button, progress bar and notification; WCAG 2.2
+AAA by the pack, which failed Carbon's radios (2.1.1, 2.5.5, 1.4.11, 1.4.1,
+2.4.11, 2.4.12), as PROBE-282 found for the swatches. The abstraction plan's
+§16.1: `createExporter` is one concept, one export at a time over the job, with
+one consumer, the panel; it takes its parts as stage 2's job does, so Node
+tests every ending. The owner's answers by card in the chat "Questions
+walkthrough 2", by 00:25 UTC on 22 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md`), word for word:
+to whether video export sets coverage's `media` feature present, "Keep it
+absent (Recommended)", which overrides STACK-08's note that an export people
+watch sets it; the note now says why an exported file does not count. To
+CORE-08.A10 to A13 and A16 to A18, this stage's visible choices, each put to
+him with its recommendation, "Accept all seven (Recommended)". To CORE-08.A1 to
+A9, A14 and A15, on a card that also held CORE-07.A1 to A5 and CORE-21.A1 to
+A5, "Accept all 21": the card told him they would be recorded as reviewed
+without his seeing them, so he accepted them by number, unread, and the
+recommended option, to step through them, was not taken. A1 to A9 were written
+inside the paragraphs of stage 1's and stage 2's entries, which the checker
+does not count and which are not edited; they are given their own lines here,
+word for word, so the review can name them. Lead 3 ruled A18 kept before the
+card. To CORE-08.A19 and A20, by card in the chat "Questions walkthrough 4" at
+15:34 UTC on 22 Dec 2026 (the lane's
+`JOE-ANSWERS-2026-12-22-1534-core-08-a19-a20.md`), word for word: to A19, what
+lies behind the route in a video from a project with no picture, "White, as
+with Show image off (Recommended)", the card having told him that the editor's
+preview stays a very pale grey (#f4f4f4) while the video is pure white until
+stage 4 turns the preview white; to A20, how that white is drawn, "Accept as
+built (Recommended)".
+**Assumption:** CORE-08.A1 — (stage 1's entry, 2026-12-17) the loop answers
+`done`, `cancelled` or `failed` and never rejects, where v3 threw — undo: throw
+on failure
+**Assumption:** CORE-08.A2 — (stage 1's entry) mediabunny is reached through a
+one-line plain JavaScript loader typed narrowly beside it, as io types jszip,
+because its own types clash with v4's DOM library — undo: read mediabunny's
+types once v4's library takes them
+**Assumption:** CORE-08.A3 — (stage 1's entry) v3's two-second still start is
+not ported, since Hold at start does that job — undo: add a start buffer to the
+frame plan
+**Assumption:** CORE-08.A4 — (stage 1's entry) the loader is named
+`#mediabunny` through `package.json`'s `imports` and typed by an ambient
+`declare module`, the shape knip reads as a declaration (a module-shaped `.d.ts`
+beside the `.js` was reported unused; mediabunny's `exports` closes jszip's
+untyped-subpath shape) — undo: import `./mediabunny.js` and list its `.d.ts` in
+knip's ignore
+**Assumption:** CORE-08.A5 — (stage 2's entry, 2026-12-18) the job probes the
+encoder itself, as only it knows the rounded size — undo: take a ready `Probe`
+and refuse one of another size
+**Assumption:** CORE-08.A6 — (stage 2's entry) a module's reports go to a
+required `onReports` for each frame with any, and the export goes on — undo:
+collect them into the answer
+**Assumption:** CORE-08.A7 — (stage 2's entry) a picture whose header cannot be
+read is loaded and closed but the frame takes no image, as the preview does —
+undo: refuse in words
+**Assumption:** CORE-08.A8 — (stage 2's entry) only a length of 0 or less is
+refused as nothing to play, so an empty scene with Hold at end exports the
+background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
+export items) — undo: refuse a scene with no line, or leave it to stage 3's
+`hasSomethingToPlay`
+**Assumption:** CORE-08.A9 — (stage 2's entry) the composer's `catalogue` is an
+optional part, handed in only by the report test — undo: drop it for a real
+failing scene
+**Assumption:** CORE-08.A10 — Format is a Select, as Scene length is — undo:
+ARIA radios on the kit's `radioKey` and `radioTabStop`
+**Assumption:** CORE-08.A11 — Export video stays on while an export runs and a
+second press is refused in words ("A video export is already running.") —
+undo: disable it
+**Assumption:** CORE-08.A12 — Escape cancels only with focus inside the
+export's controls, where v3 took Escape for the whole window — undo: a window
+listener
+**Assumption:** CORE-08.A13 — a refusal is an alert notification and not said
+through the queue as well, so it is heard once, as Open's — undo: say it too
+**Assumption:** CORE-08.A14 — a frame's reports are gathered and given to the
+page's `reportError` once, at the end — undo: one per frame
+**Assumption:** CORE-08.A15 — frames are drawn on an OffscreenCanvas, and the
+file's object URL is let go 40 s after the click — undo: a page canvas, or let
+it go at once
+**Assumption:** CORE-08.A16 — nothing to play is the Play button's rule
+(`hasSomethingToPlay`), which answers A8's weighing: a blank project is
+refused, as in v3 — undo: the job's 0-second rule alone
+**Assumption:** CORE-08.A17 — progress is said in v3's words, "Exporting WebM
+25%", not "Exporting video" — undo: change the words
+**Assumption:** CORE-08.A18 — a disabled Format Select keeps the theme's strong
+lower border (3.3:1) where Carbon makes it transparent (1.10:1 under the pack's
+1.4.11) — undo: exempt disabled controls in the pack's helpers, which WCAG
+allows
+**Assumption:** CORE-08.A19 — a video's background is white wherever no picture
+is drawn, in a scene with no picture as with Show image off: a review found it
+black there, where the editor shows pale grey and the default head all but
+vanished. The owner was asked only what lies behind the route with Show image
+off, and chose "White (Recommended)", in preview and video (by card, 21 Dec
+2026, the lane's `JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md`); a scene
+with no picture is this reading of it, and the preview stays pale grey until
+stage 4 — undo: take `behind` out of `exportJob.ts`'s frame, or give it the
+editor's grey
+**Assumption:** CORE-08.A20 — that white is asked of the composer, by a new
+optional field of its frame request, `behind`, which names no asker and only the
+video passes; laid under each finished frame by the job alone, it slowed a
+software canvas's video by a quarter and took two browser tests past 60 s —
+undo: drop the field and lay the white under each frame in `exportJob.ts`
+**Supersedes:** none
+**Deferred:** none
+**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18, CORE-08.A19, CORE-08.A20
+
+## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
+**Decision:** Open takes a v4 file of save format 1 up to this preview's,
+each scene field it lacks at its declared default, through the schema's own
+`filled`; anything else wrong is refused as before. A newer format is refused,
+saying a newer preview made it. Recovery restores the same way. This amends
+PLAN-7 and D82, under which a preview opened its own format only.
+The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
+list of fields; a value outside its range, a missing id or reference, and a
+file lacking its mark (`app`, `format`, `version`) are refused; the images
+are never filled. A file Save would refuse once filled is refused by Open, in
+its too-large words, so a file opened can always be saved.
+**Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
+exists, later previews open older files and fill anything missing with its
+default": "Yes, once Save exists (Recommended)". Filling through the
+declarations keeps the check the one judge, so a field declared later is
+filled with no change to Open. Seven fixtures, the journeys' golden as Save
+wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
+open equal to today's golden, and open, save, open is stable. The abstraction
+plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
+field's default where a value lacks it, the one `defaultOf` gives a new entity;
+(2) one reason to change, what a declaration holds; (3) its contract is its doc
+comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
+nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
+tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
+cohesion with the schema, as fill.ts's header says; (8) duplication is not
+safer, as a second list would drift from the declarations; (9) one function
+over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
+test was seen red on the old Open; six planted faults are each caught
+(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
+under 15 MB opened and, filled, could not be saved; Open now measures the
+project as Save writes it (written.ts) and refuses past Save's limits. A file
+an app build wrote that this preview opened before needs no filling, so it is
+saved to the same bytes and opens as before. Filling also skips a list past its
+count, and copies a frozen value. The owner reviewed A6 by card at about 10:13
+UTC on 22 Dec 2026: "Refuse at Open (Recommended)", to a card that said "As
+built: the app says the file is too large and opens nothing, so anything that
+opens can be saved. That rare project couldn't be opened in this version.
+Nothing you can open today is lost." (not chosen: "Raise the limit a little"
+and "Save smaller files").
+Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
+below were written inline here until then and are restated, unchanged, one to
+a field.
+**Assumption:** CORE-21.A1 — every format from 1 to this one is filled, this
+one too, since version 2 was raised once for CORE-13 and its later stages added
+fields without a raise (the fixtures prove such files exist) — undo: fill only
+formats below this one
+**Assumption:** CORE-21.A2 — the mark (`app`, `format`, `version`) and the
+images are never filled; a file lacking one is refused — undo: fill them too
+**Assumption:** CORE-21.A3 — a format of 0, below 0 or fractional is left to
+the check (invalid), no longer "another preview" — undo: refuse it as another
+preview's again
+**Assumption:** CORE-21.A4 — a file opened from an earlier format is not
+counted as changed, and Save then writes this one — undo: mark it changed on
+open
+**Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
+`newer-preview`, read by io alone, so no page code changes — undo: keep the old
+name
+**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
+by Open in its too-large words, saying as this preview would save it — undo:
+open it, and let Save say why it cannot save it
+Digest rules applied: Nielsen's error wording (each refusal says what happened,
+why and what to do), JSDoc on each export, house conventions (120 characters
+for code, 80 for Markdown).
+**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
+with what Phase 6 taught written into each item
+**Reviewed:** CORE-21.A6
+**Deferred:** none

@@ -184,7 +184,8 @@ Five more planted faults each turned a test red at once, 55 in all; 105 tests.
 GitHub's run of the pull request failed once, on `export-twice-same-frames`, a
 journey of CORE-08's: the last frames of two exports differed by up to 10 of
 255. Its other run of the same commit passed, as did the gate here, and nothing
-the page loads imports the crowd. Not touched here: wish FEAT-04.3.
+the page loads imports the crowd. Not touched here: CORE-08
+has mended it since, and wish CORE-08.25 watches it.
 **Supersedes:** none
 **Deferred:** FEAT-04
 
@@ -355,6 +356,228 @@ every point, in `legs.ts`, and with it a bend that sends dots another way
 starts at its own set time — undo: `releaseStartMs`
 **Supersedes:** none
 **Deferred:** FEAT-04
+
+## 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews CORE-08.A29 to A35 and CORE-07.A23 to A29
+**Decision:** CORE-08's stage 5, Save project, is struck, because CORE-07 built
+it and it is in the editor; CORE-08.A29 to A35 and CORE-07.A24 to A29 stand as
+built; and CORE-07.A23 is changed, so that "Add route" always shows, all as the
+owner answered.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, as that chat wrote them down (the lane's
+JOE-ANSWERS-2026-12-24-questions-walkthrough.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- By 20:51: to whether stage 5 is struck, "Strike it (Recommended)" (not chosen:
+  "Keep stage 5").
+- By 21:52: to CORE-08.A30, "Hide everywhere (Recommended)" (not chosen: "Hide
+  in exports only"); to A31, "Accept as built (Recommended)", the card saying
+  "The size never changes without you choosing it. The wish is closed as done."
+  (not chosen: "Set size from the image"; "Accept, but keep the wish"), so wish
+  CORE-20.2 stays retired; to A29, A32, A33, A34 and A35, "Accept all five
+  (Recommended)", the card saying "All five stay as built and are recorded as
+  reviewed by you, including the wider set of files in A34." (not chosen: "Step
+  through them").
+- By 21:51: to CORE-07.A25 and A27, "Accept both (Recommended)" (not chosen:
+  "Ask before deleting"; "Choose nothing after"); to A24, A26, A28 and A29,
+  "Accept all four (Recommended)", the card saying "All four stay as built and
+  are recorded as reviewed by you. Each has a written way to undo it." (not
+  chosen: "Step through them"); to A23, "Always show Add route (Recommended)",
+  the card saying "A small change in the next CORE-07 stage. The other add and
+  delete buttons stay inside "Scene", so the panel stays short." (not chosen:
+  "Accept as built"; "Always show all four").
+CORE-07's are recorded here because this lands before CORE-07's next stage, and
+the drive starts no new item while so many wait. A23 is the one change to an
+earlier entry, CORE-07's stage 5, and the rest of that entry stands; the change
+is wish CORE-08.26, for CORE-07's next stage. No code changes with this entry.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
+outline; Escape keeps the route
+**Reviewed:** CORE-07.A23, CORE-07.A24, CORE-07.A25, CORE-07.A26, CORE-07.A27,
+CORE-07.A28, CORE-07.A29, CORE-08.A29, CORE-08.A30, CORE-08.A31, CORE-08.A32,
+CORE-08.A33, CORE-08.A34, CORE-08.A35
+**Deferred:** CORE-07, CORE-08
+
+## 2026-12-24 — CORE-08 — Stage 4: the video's size and what is in it
+**Decision:** Video export gains "Video size" presets, a "Text labels" switch
+and, when an MP4 is refused for its size, a smaller MP4 or a WebM to press for;
+the preview is white behind the route, because an author must see the video they
+will get, and a refusal must lead to one they can have.
+**Rationale:** What was built, by file.
+- `src/features/export/model/export.ts` lists the sizes: 1920 by 1080 (16:9),
+  1080 by 1080 (1:1) and 1080 by 1920 (9:16). `ExportSection.tsx` beside it
+  shows them as one select over Width and Height, with the image's own size
+  while the project has one ("as the image") and a typed size as "custom".
+- `src/editor/shell/settings.ts` (`videoSizeSettings`) makes the two sides one
+  choice: one pick is one undo step, and gives up text refused in either field.
+  `src/editor/panels/sections.ts` reads the image's size, and
+  `src/features/catalogue.editor.ts` hands both in, as a feature may not reach
+  another.
+- Text labels is a scene setting, `export.textLabels`, on at first. Off, the
+  composer (`src/player/compose.ts`) leaves the labels layer out, so the
+  preview, a video and an HTML page all lose them; the words stay in the
+  project. The HTML page's data holds none of them (`src/adapters/html/page.ts`)
+  and its summary lists none (`src/exported/words.ts`).
+- The save format goes to version 3 and the page's shape, `PAGE_SHAPE`, to 2.
+  Version 1 and 2 files open with the switch on; the last version 2 golden is
+  kept as `src/adapters/io/older/v2-87f78d7.project.json`.
+- The preview's box is painted white in its style, with a thin line round it.
+  The canvas stays clear, since the browser pack reads its undrawn pixels.
+- `src/editor/export/exportJob.ts` answers an MP4 refused for its size with
+  offers: the first the browser takes of five smaller sizes of the same shape,
+  and WebM at the full size if it takes that. `exporterLogic.ts` says the
+  refusal and the offers as one message, and `ExportVideo.tsx` shows a button
+  for each. An accepted offer changes that one file, never the project; if the
+  size has changed since, it is refused in words; and an offer that comes to
+  nothing gives Format back to what the author had chosen. When only WebM can
+  be made the refusal says so and advises no smaller size (v3's second dialog);
+  when a WebM cannot, it does not advise the other format.
+
+An offer still shows once the size has changed, and is refused if pressed: it is
+what the refusal above it says, and taking a button away as the author edits
+could take keyboard focus with it.
+The image's size is scaled, its shape kept, where a video cannot be that large
+or small; the choice then reads "(the image's shape)".
+Leaving the image out (v3's path-only) stays under one control, "Show image",
+which Video export now names in a line of help. Labels have their own switch.
+v3's third switch, Camera movement, has nothing to act on until FEAT-06 (wish
+CORE-08.24).
+Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
+two frames is the next video's (`exportJob.test.ts`, with the image and without
+it; v3's `exportSizeDuringExport.test.js` is in the tree, and the item's note of
+18 December that says it is not is wrong). DEF-99.1: its test stands, unchanged.
+REL-725.2: its journey is mended, as said below. INTAKE.17: with Show image off
+every place is kept, now read at the three sizes (`exportJob.test.ts`).
+Tried by hand in the app's own browser, on the build, on 24 December: the
+presets and the image's size each reshaped the preview; Show image off left it
+white; Text labels off and on took the labels and brought them back; a 7680 by
+4320 MP4 was refused with "Export MP4 at 4000 by 2250" and "Export WebM at 7680
+by 4320", the first of which made an MP4 with the project still at 7680 by 4320.
+Made again on 25 December, that file loaded at 4000 by 2250 and played to its
+end in Chrome.
+A review by Claude, read-only, found two blockers, both mended: the offers'
+buttons were Carbon's blue on white, 5.0:1 against 7:1 (1.4.6), and a refused
+offer left Format at WebM, so that the advice shown made the wrong file. It also
+found that an offer refused in its turn offered a WebM at the smaller size, and
+a button wider than a narrow panel with large text: both mended.
+A second, by the lane's Opus helpers, found no blocker and eleven faults. Ten
+are mended: a cancelled offer, or one whose download failed, also left Format
+changed; a smaller size was advised where none could be made; the accessibility
+coverage did not name the two controls; places were compared at one size only;
+the help promised "the routes alone" with labels still drawn; "as the image" was
+said of a scaled size; the forced colours choice was not put to the owner (A35);
+a type was written twice; v3's tests had no account (the item's note); and some
+comments were out of date. The eleventh, an offer that stays after the size
+changes, is kept, as said above. A second look at those mends found no blocker
+and six slips in tests, comments and this record, all mended. A third, on the
+merged tree, found no blocker: no test held that a page's data leaves the labels
+out, and a refusal with nothing to offer advised the other format; both mended.
+The first whole browser run was red on one fault of the pack's own: two sizes
+typed into the select within a second were read as one word. CORE-07's stage 5
+landed first and is merged in, both lanes' lines kept; Escape pressed in the
+export's own controls still cancels it and does nothing else.
+REL-725.2's journey, `export-twice-same-frames`, had failed by chance on GitHub
+three times in about 73 runs. The likely cause, found by reading Chromium: it
+drew a video's frame as soon as `seeked` came, which can be before the new frame
+is in place, so one file's old frame was compared with the other's new one. The
+pack's reader (`tests/a11y/project.mjs`, `frameAt`) now waits until the browser
+says the frame asked for is the one showing, and fails in words if it never
+comes. The tolerance stays 0, and it asks more than before: with a seek planted
+to land one frame early, both files showed the same wrong frame, which the old
+test would have passed and this one fails. That it cures the chance failure on
+Linux is not yet proved: wish CORE-08.25.
+What this changes in stage 3's entry of 21 December: a refusal for size now
+comes with offers and, where no smaller size can be made, no longer advises one;
+the "MP4 resolution too large" dialog held there is these offers; and the
+preview is white, not pale grey. The rest of that entry stands.
+Two of CORE-10's reviewed assumptions change with it, both only while Text
+labels is off. CORE-10.A12 (2026-12-23, its stage 3) had every label but two
+kinds go into the page's data: now none does. CORE-10.A28 (2026-12-23, its stage
+4) gives the sentence on sharing in full: its "Left out" now also names every
+label when Text labels is off, as the owner's answer to CORE-08.A30 has it.
+PLAN-10's A4 stands too: this raises the save format for a setting of the core,
+to 3, and FEAT-08 raises it once for all the features, to 4.
+Codex (gpt-6-astra), round 1 on c2bbadf, asked for one change: under the pointer
+an offer's words turned white at once while Carbon faded its ground in over 70
+ms, 2.93:1 half way, under AA's 4.5:1. The two now change together, and the
+offer's journey fails if a fade comes back. Mended with it, from its limits and
+a helper's reading of the same commit: 720p is tried too, so a refused 1920 by
+1080 can be offered an MP4; a size is no longer a step short for a float's near
+miss (3998 by 2250); with no WebM to offer, none is advised; the pack's reader
+no longer takes the frame before for the one asked for, and waits for the first
+frame as for the rest; one shared type is used and one doc comment added. Kept:
+the offers' colours are written out, as the lists' "Add point" and the
+recovery's "Restore" are, since Carbon's own blue for this button is 5.0:1. Not
+mended here, as the files are other items': a stop's Label still reads "On" with
+Text labels off (wish CORE-08.27), and the same fade on those two buttons
+(CORE-08.28). What the tests leave is CORE-08.29.
+The abstraction plan's §16.1 for the three new parts with a rule of their own,
+its eleven questions in turn. The other new names are pieces of a module that
+has its answers already: `BEHIND`, one colour the preview and the video share;
+`pictureSizeOf`, a reading beside the panel's others; `smallerSizes` and
+`sizeChoices`, pure steps exported for their tests; and `SizeWord`, the kit's
+type for a size.
+- `videoSizeSettings`. (1) One concept, a video's size as one choice. (2) One
+  reason to change, what a pick does to the two sides. (3) A store in, three
+  settings out. (4) and (5) The controls need not know of undo or refused text.
+  (6) Tested alone. (7) One consumer, `sections.ts`: it stands on cohesion, the
+  three settings sharing one count of picks. (8) No copy. (9) One function. (10)
+  No flags. (11) Named for what it gives.
+- `VIDEO_SIZES` and `videoSizeFor`. (1) One concept, the sizes offered. (2) One
+  reason to change, which they are. (3) A picture's size in, a size within the
+  limits out. (4) and (5) The section need not know the limits. (6) Pure. (7)
+  One consumer, the section: kept from its markup. (8) No copy. (9) Two names.
+  (10) No flags. (11) Named for what they give.
+- `Offer` on `ExportRefusal`, and the exporter's `accept`. (1) One concept, what
+  can be made instead. (2) One reason to change, which are offered. (3) An offer
+  in, an export or a refusal out. (4) and (5) The buttons need not know of
+  codecs. (6) Tested with stand-ins. (7) Two consumers, the exporter and its
+  controls. (8) No copy: it is a start like any other. (9) One call. (10) No
+  flags. (11) Named as the act.
+None has two answers of "no". §16.4's look back: the kit's `resets`, `inTurn`
+and `fitSetting` are each used once more, unchanged and with no flag.
+The log is archived to 45, its oldest entry moved word for word, as the owner
+asked for at each landing (2026-12-21, CORE-20).
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2: 1.4.6, the offers' words at 7.8:1; 1.4.11, the preview's edge at
+  3.3:1 on white; 2.1.3 and 2.5.5, the select, switch and buttons; 3.3.1 and
+  3.3.3, the refusal and its offers; and from WCAG itself 1.3.1, 2.4.3, 3.2.2,
+  3.3.2, 4.1.2 and 4.1.3.
+- Carbon: "Component first" (its select, toggle and tertiary button).
+- Nielsen: 1, the preview shows the video; 3, one undo for one pick; 9, a
+  refusal says what can be done and does it.
+- The app opinion: Line 1, the store the one owner of the project.
+- House conventions: Minimal change, Documentation and Testing.
+- JSDoc: rules 1 and 2, a doc comment on each export.
+
+**Assumption:** CORE-08.A29 — Text labels goes in now: the item's first
+criterion asks for "what to include", wish CORE-04.15 gave the switch to this
+item, and the lead's note of 17 December names it; he had not ruled on it then
+— undo: take the switch out; a label can still be Off stop by stop.
+**Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
+video and an HTML page, as Show image does — undo: in exports alone.
+**Assumption:** CORE-08.A31 — the sizes are one select, not v3's four buttons,
+and choosing an image does not set the size (CORE-20.A6 stands). The owner's
+wish CORE-20.2, which he kept, is retired as paid: the image's size is a choice
+there — undo: buttons over the same setting; the wish put back.
+**Assumption:** CORE-08.A32 — Show image is the one control for leaving the
+image out, with a line under Video export naming it — undo: a second switch over
+the same setting.
+**Assumption:** CORE-08.A33 — an offer sits in the refusal, not in a dialog, and
+changes that file only, where v3 changed the project's size too — undo: a
+dialog; set Width and Height.
+**Assumption:** CORE-08.A34 — criterion 5 is widened by name to
+`src/editor/shell/settings.ts`, `previewLogic.ts`, `Preview.tsx` and
+`frameLook.css` there, `src/editor/kit/controls.ts`,
+`src/features/export/model/`, `src/features/catalogue.editor.ts`,
+`src/adapters/html/page.ts`, `src/adapters/io/older.ts` and `older/`, and
+`frame.ts`, `words.ts`, `standins.ts` and `page.test.ts` in `src/exported/` —
+undo: the item
+cannot build this stage without them (wish CORE-08.8).
+**Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
+the video is and as CORE-10.A17 has the exported page — undo: the browser's own
+colour.
+**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page:
+Format, progress, Cancel, the download and refusals in words
+**Deferred:** CORE-08
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
 **Decision:** From the outline a person adds and deletes routes and points,
@@ -2915,198 +3138,3 @@ open to his later word. The other sixteen are recorded with their own items.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
-
-## 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
-**Decision:** Export video goes on the page after the Video export section: a
-Format Select (MP4 or WebM), the Export video button, a progress bar and
-Cancel while it runs, the download, and refusals in words, over stage 2's job
-and stage 1's encoder, through one exporter the page's session makes; the
-author keeps editing while it runs. v3's "MP4 resolution too large" dialog is
-held to stage 4 (wish CORE-08.1); because the brief (lane
-`BRIEF-309-core-08-stage-3.md`) and the plan's stage 3 ask for exactly that,
-and its size line moves the dialog when the chat's context passes 100k.
-**Rationale:** The context passed 100k before any building (97.5k of it the
-chat's tools and prompt), so the size line held the dialog, as written, not
-cut silently; an MP4 refused for its size still gets the probe's words, which
-name a smaller size or the other format. Playwright's Chromium has no H.264
-encoder or decoder (every H.264 setting answered false), so the journeys prove
-WebM and MP4 is proved in Chrome by hand. In a browser: a WebM encoded, played
-back at the export's size and length, unchanged by Width edited during the
-run (DEF-58); two exports straight after opening give the same first, middle
-and last frame, 0 values differing (REL-725.2); Cancel by button and by Escape
-inside the controls; nothing to play refused. Stage 2's limits mended: a
-Cancel while the muxer is cleaned up no longer replaces an encoder's failure
-(a test red without the mend); `probeCodec` takes a signal and tries no
-candidate after Cancel; the picture's failure words give a way out. Digest
-rules applied: house conventions and JSDoc (a purpose comment on every
-export); Nielsen 1 (progress shown and said), 3 (Cancel), 9 (each refusal says
-what to do); Carbon's Select, button, progress bar and notification; WCAG 2.2
-AAA by the pack, which failed Carbon's radios (2.1.1, 2.5.5, 1.4.11, 1.4.1,
-2.4.11, 2.4.12), as PROBE-282 found for the swatches. The abstraction plan's
-§16.1: `createExporter` is one concept, one export at a time over the job, with
-one consumer, the panel; it takes its parts as stage 2's job does, so Node
-tests every ending. The owner's answers by card in the chat "Questions
-walkthrough 2", by 00:25 UTC on 22 Dec 2026 (the lane's
-`JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md`), word for word:
-to whether video export sets coverage's `media` feature present, "Keep it
-absent (Recommended)", which overrides STACK-08's note that an export people
-watch sets it; the note now says why an exported file does not count. To
-CORE-08.A10 to A13 and A16 to A18, this stage's visible choices, each put to
-him with its recommendation, "Accept all seven (Recommended)". To CORE-08.A1 to
-A9, A14 and A15, on a card that also held CORE-07.A1 to A5 and CORE-21.A1 to
-A5, "Accept all 21": the card told him they would be recorded as reviewed
-without his seeing them, so he accepted them by number, unread, and the
-recommended option, to step through them, was not taken. A1 to A9 were written
-inside the paragraphs of stage 1's and stage 2's entries, which the checker
-does not count and which are not edited; they are given their own lines here,
-word for word, so the review can name them. Lead 3 ruled A18 kept before the
-card. To CORE-08.A19 and A20, by card in the chat "Questions walkthrough 4" at
-15:34 UTC on 22 Dec 2026 (the lane's
-`JOE-ANSWERS-2026-12-22-1534-core-08-a19-a20.md`), word for word: to A19, what
-lies behind the route in a video from a project with no picture, "White, as
-with Show image off (Recommended)", the card having told him that the editor's
-preview stays a very pale grey (#f4f4f4) while the video is pure white until
-stage 4 turns the preview white; to A20, how that white is drawn, "Accept as
-built (Recommended)".
-**Assumption:** CORE-08.A1 — (stage 1's entry, 2026-12-17) the loop answers
-`done`, `cancelled` or `failed` and never rejects, where v3 threw — undo: throw
-on failure
-**Assumption:** CORE-08.A2 — (stage 1's entry) mediabunny is reached through a
-one-line plain JavaScript loader typed narrowly beside it, as io types jszip,
-because its own types clash with v4's DOM library — undo: read mediabunny's
-types once v4's library takes them
-**Assumption:** CORE-08.A3 — (stage 1's entry) v3's two-second still start is
-not ported, since Hold at start does that job — undo: add a start buffer to the
-frame plan
-**Assumption:** CORE-08.A4 — (stage 1's entry) the loader is named
-`#mediabunny` through `package.json`'s `imports` and typed by an ambient
-`declare module`, the shape knip reads as a declaration (a module-shaped `.d.ts`
-beside the `.js` was reported unused; mediabunny's `exports` closes jszip's
-untyped-subpath shape) — undo: import `./mediabunny.js` and list its `.d.ts` in
-knip's ignore
-**Assumption:** CORE-08.A5 — (stage 2's entry, 2026-12-18) the job probes the
-encoder itself, as only it knows the rounded size — undo: take a ready `Probe`
-and refuse one of another size
-**Assumption:** CORE-08.A6 — (stage 2's entry) a module's reports go to a
-required `onReports` for each frame with any, and the export goes on — undo:
-collect them into the answer
-**Assumption:** CORE-08.A7 — (stage 2's entry) a picture whose header cannot be
-read is loaded and closed but the frame takes no image, as the preview does —
-undo: refuse in words
-**Assumption:** CORE-08.A8 — (stage 2's entry) only a length of 0 or less is
-refused as nothing to play, so an empty scene with Hold at end exports the
-background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
-export items) — undo: refuse a scene with no line, or leave it to stage 3's
-`hasSomethingToPlay`
-**Assumption:** CORE-08.A9 — (stage 2's entry) the composer's `catalogue` is an
-optional part, handed in only by the report test — undo: drop it for a real
-failing scene
-**Assumption:** CORE-08.A10 — Format is a Select, as Scene length is — undo:
-ARIA radios on the kit's `radioKey` and `radioTabStop`
-**Assumption:** CORE-08.A11 — Export video stays on while an export runs and a
-second press is refused in words ("A video export is already running.") —
-undo: disable it
-**Assumption:** CORE-08.A12 — Escape cancels only with focus inside the
-export's controls, where v3 took Escape for the whole window — undo: a window
-listener
-**Assumption:** CORE-08.A13 — a refusal is an alert notification and not said
-through the queue as well, so it is heard once, as Open's — undo: say it too
-**Assumption:** CORE-08.A14 — a frame's reports are gathered and given to the
-page's `reportError` once, at the end — undo: one per frame
-**Assumption:** CORE-08.A15 — frames are drawn on an OffscreenCanvas, and the
-file's object URL is let go 40 s after the click — undo: a page canvas, or let
-it go at once
-**Assumption:** CORE-08.A16 — nothing to play is the Play button's rule
-(`hasSomethingToPlay`), which answers A8's weighing: a blank project is
-refused, as in v3 — undo: the job's 0-second rule alone
-**Assumption:** CORE-08.A17 — progress is said in v3's words, "Exporting WebM
-25%", not "Exporting video" — undo: change the words
-**Assumption:** CORE-08.A18 — a disabled Format Select keeps the theme's strong
-lower border (3.3:1) where Carbon makes it transparent (1.10:1 under the pack's
-1.4.11) — undo: exempt disabled controls in the pack's helpers, which WCAG
-allows
-**Assumption:** CORE-08.A19 — a video's background is white wherever no picture
-is drawn, in a scene with no picture as with Show image off: a review found it
-black there, where the editor shows pale grey and the default head all but
-vanished. The owner was asked only what lies behind the route with Show image
-off, and chose "White (Recommended)", in preview and video (by card, 21 Dec
-2026, the lane's `JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md`); a scene
-with no picture is this reading of it, and the preview stays pale grey until
-stage 4 — undo: take `behind` out of `exportJob.ts`'s frame, or give it the
-editor's grey
-**Assumption:** CORE-08.A20 — that white is asked of the composer, by a new
-optional field of its frame request, `behind`, which names no asker and only the
-video passes; laid under each finished frame by the job alone, it slowed a
-software canvas's video by a quarter and took two browser tests past 60 s —
-undo: drop the field and lay the white under each frame in `exportJob.ts`
-**Supersedes:** none
-**Deferred:** none
-**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18, CORE-08.A19, CORE-08.A20
-
-## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
-**Decision:** Open takes a v4 file of save format 1 up to this preview's,
-each scene field it lacks at its declared default, through the schema's own
-`filled`; anything else wrong is refused as before. A newer format is refused,
-saying a newer preview made it. Recovery restores the same way. This amends
-PLAN-7 and D82, under which a preview opened its own format only.
-The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
-list of fields; a value outside its range, a missing id or reference, and a
-file lacking its mark (`app`, `format`, `version`) are refused; the images
-are never filled. A file Save would refuse once filled is refused by Open, in
-its too-large words, so a file opened can always be saved.
-**Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
-exists, later previews open older files and fill anything missing with its
-default": "Yes, once Save exists (Recommended)". Filling through the
-declarations keeps the check the one judge, so a field declared later is
-filled with no change to Open. Seven fixtures, the journeys' golden as Save
-wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
-open equal to today's golden, and open, save, open is stable. The abstraction
-plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
-field's default where a value lacks it, the one `defaultOf` gives a new entity;
-(2) one reason to change, what a declaration holds; (3) its contract is its doc
-comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
-nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
-tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
-cohesion with the schema, as fill.ts's header says; (8) duplication is not
-safer, as a second list would drift from the declarations; (9) one function
-over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
-test was seen red on the old Open; six planted faults are each caught
-(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
-under 15 MB opened and, filled, could not be saved; Open now measures the
-project as Save writes it (written.ts) and refuses past Save's limits. A file
-an app build wrote that this preview opened before needs no filling, so it is
-saved to the same bytes and opens as before. Filling also skips a list past its
-count, and copies a frozen value. The owner reviewed A6 by card at about 10:13
-UTC on 22 Dec 2026: "Refuse at Open (Recommended)", to a card that said "As
-built: the app says the file is too large and opens nothing, so anything that
-opens can be saved. That rare project couldn't be opened in this version.
-Nothing you can open today is lost." (not chosen: "Raise the limit a little"
-and "Save smaller files").
-Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
-below were written inline here until then and are restated, unchanged, one to
-a field.
-**Assumption:** CORE-21.A1 — every format from 1 to this one is filled, this
-one too, since version 2 was raised once for CORE-13 and its later stages added
-fields without a raise (the fixtures prove such files exist) — undo: fill only
-formats below this one
-**Assumption:** CORE-21.A2 — the mark (`app`, `format`, `version`) and the
-images are never filled; a file lacking one is refused — undo: fill them too
-**Assumption:** CORE-21.A3 — a format of 0, below 0 or fractional is left to
-the check (invalid), no longer "another preview" — undo: refuse it as another
-preview's again
-**Assumption:** CORE-21.A4 — a file opened from an earlier format is not
-counted as changed, and Save then writes this one — undo: mark it changed on
-open
-**Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
-`newer-preview`, read by io alone, so no page code changes — undo: keep the old
-name
-**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
-by Open in its too-large words, saying as this preview would save it — undo:
-open it, and let Save say why it cannot save it
-Digest rules applied: Nielsen's error wording (each refusal says what happened,
-why and what to do), JSDoc on each export, house conventions (120 characters
-for code, 80 for Markdown).
-**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
-with what Phase 6 taught written into each item
-**Reviewed:** CORE-21.A6
-**Deferred:** none
