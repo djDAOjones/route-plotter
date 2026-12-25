@@ -99,10 +99,11 @@ export function rippleWaits({ settings, core, own, shape }: BeforeTiming): Reado
 const HIDES_AFTER: readonly Basis['core']['markers']['appearance'][] = ['until arrival', 'at arrival'];
 
 /** A pop's, a grow's or a pulse's sizes, or null for any other effect and for a pulse that never changes. */
-function swellOf({ effect, pulseAmplitude: amplitude, pulseCycleMs: cycleMs }: Values<typeof SETTINGS>, stay: Stay) {
+function swellOf({ effect, pulseAmplitude, pulseCycleMs }: Values<typeof SETTINGS>, stay: Stay) {
   if (effect === 'pop') return popOf(stay);
   if (effect === 'grow') return growOf(stay);
-  return effect === 'pulse' && amplitude > 0 ? pulseOf({ amplitude, cycleMs }, stay) : null;
+  if (effect !== 'pulse' || pulseAmplitude === 0) return null;
+  return pulseOf({ amplitude: pulseAmplitude, cycleMs: pulseCycleMs }, stay);
 }
 
 /** A stop's effect; `goesOn` holds the points the lead goes on from, as a marker at an end of the walk never hides. */
@@ -111,12 +112,12 @@ function plannedAt(basis: Basis, goesOn: ReadonlySet<string>, stop: Stop): Plann
   const time = route.timeline.points.get(stop.id);
   const chosen = chosenAt(basis, stop);
   if (time === undefined) return null;
-  const { arriveMs: startMs, departMs } = time;
-  const { id: pointId } = stop;
+  const startMs = time.arriveMs;
+  const pointId = stop.id;
   const hides = HIDES_AFTER.includes(core.markers.appearance) && goesOn.has(pointId);
-  const swell = swellOf(chosen, { pauseMs: departMs - startMs, hides });
+  const swell = swellOf(chosen, { pauseMs: time.departMs - startMs, hides });
   if (swell !== null) return { pointId, startMs, endMs: startMs + swell.endMs, swell };
-  const { effect, rippleThickness: thickness, rippleSize: percent } = chosen;
+  const { effect, rippleThickness, rippleSize } = chosen;
   const { size, colour } = markerOf(core, stop);
   const shared = { at: { x: stop.x, y: stop.y }, colour };
   if (effect === 'glow') {
@@ -127,11 +128,12 @@ function plannedAt(basis: Basis, goesOn: ReadonlySet<string>, stop: Stop): Plann
     return { pointId, startMs, endMs: startMs + GLOW_MS, lookAt };
   }
   if (effect !== 'ripple') return null;
+  const look = { kind: 'ring', ...shared, thickness: rippleThickness } as const;
   const lookAt = (ms: number): ArrivalEffect | null => {
-    const ring = rippleAt(ms, percent);
-    return ring && { kind: 'ring', ...shared, thickness, radius: size * ring.radius, opacity: ring.opacity };
+    const ring = rippleAt(ms, rippleSize);
+    return ring && { ...look, radius: size * ring.radius, opacity: ring.opacity };
   };
-  return { pointId, startMs, endMs: startMs + rippleMs(percent), lookAt };
+  return { pointId, startMs, endMs: startMs + rippleMs(rippleSize), lookAt };
 }
 
 /** Each stop's effect, set up once for a timeline and kept while all it was read from is the same (CORE-15). */

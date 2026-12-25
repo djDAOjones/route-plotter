@@ -101,7 +101,7 @@ function rig({ escapeDoes = true, editDoes = true, draftEnters = true } = {}) {
   const saveProject = () => {
     ran.push('saveProject');
   };
-  // The page's Escape (keydown.ts): true when it cancelled a drag or cleared the selection.
+  // The page's Escape (keydown.ts): true when it cancelled a drag or let go of the points.
   const escape = () => {
     ran.push('escape');
     return escapeDoes;
@@ -543,7 +543,7 @@ describe('a nudge burst ended by anything else (point 8; CORE-06, brief 125, rul
 // opens over the editor; it opens the chooser from every kind of place, a typing field included, but not while a dialog
 // is open. What a test here cannot show: whether Chrome hands a real Cmd or Ctrl+O to the page at all.
 describe('Escape’s one path (point 6; CORE-06, brief 115, ruling U)', () => {
-  it('calls the page’s Escape once and is taken when it did something (a drag cancelled or the selection cleared)', () => {
+  it('calls the page’s Escape once and is taken when it did something (a drag cancelled or the points let go)', () => {
     for (const mac of PLATFORMS) {
       const { ran, key } = rig();
       expect(key(press('Escape'), { mac })).toBe(true);

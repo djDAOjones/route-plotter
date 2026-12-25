@@ -256,7 +256,9 @@ export function Preview({ drawer, inputs, subscribe, store, announce, pause }: P
   return (
     <>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- D245: the owner chose `application` for this one box, a canvas the pointer draws on with one tab stop; the strict set counts that role as not interactive. */}
-    <div ref={boxRef} className="preview" role="application" aria-label={PREVIEW_NAME} tabIndex={0} style={{ aspectRatio: aspect, width, background: BEHIND }}>
+    <div ref={boxRef} className="preview" role="application" aria-label={PREVIEW_NAME} tabIndex={0}
+      style={{ aspectRatio: aspect, width, background: BEHIND }}
+    >
       <canvas ref={canvas} className="preview__canvas" style={moving ? { touchAction: 'none', cursor: 'crosshair' } : { touchAction: 'none' }} />
     </div>
     {menu && (

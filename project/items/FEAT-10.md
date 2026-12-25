@@ -53,16 +53,14 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: finish stage 1 once FEAT-08's composer, and its contract's member
-for a wait, are on its branch: merge it, hand `rippleWaits` to that member, add
-the feature's one line in `src/features/catalogue.ts` with its scenes and
-their recordings in one commit, then close once FEAT-08's stage 1 is on main.
-The editor's catalogue line waits for stage 3. The ripple and the glow are
-built, reviewed once and mended on the branch feat-10/stage-1, in no catalogue
-yet (the decisions, 24 and 25 Dec). Stage 2's pop, grow and pulse are worked
-out and tested on feat-10/stage-2, on top of it, and not drawn: that waits for
-`Frame.markerScales`, with one read in the markers' drawing. FEAT-10.A1 to A9
-wait for the owner's review.
+Next step: finish stage 1 once FEAT-08's contract has its member for a wait:
+merge `feat-08/stage-1` again, hand `rippleWaits` to that member, and record a
+ripple holding the lead; then close, once FEAT-08's stage 1 is on main. On the
+branch feat-10/stage-1 the ripple and the glow are built, reviewed once, in
+`src/features/catalogue.ts` and recorded in three scenes (the decisions, 24
+and 25 Dec). The editor's catalogue line waits for stage 3. Stage 2's pop, grow
+and pulse are on feat-10/stage-2, on top of it. FEAT-10.A1 to A9 wait for the
+owner's review.
 
 Open question: None.
 
