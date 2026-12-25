@@ -25,6 +25,40 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — The flash bound is held at normal speed only
+**Decision:** Stage 1 lands with its effects' timing as built and the flash
+bound (WCAG 2.3.2) claimed at normal speed only; the bound at every playback
+speed is unfinished, and no screen may add an effect until it is built and
+tested; by the orchestrator, owner review pending, because he told it to take
+every decision.
+**Rationale:** Codex, in the landing's round 1 on 57490e54: the record and the
+commit message said that no effect flashes more than three times in any second
+at any setting, and the test plays each effect at normal speed. A scene can be
+played faster, and its effects then flash faster in real time.
+
+- Reproduced by counting each effect's flashes in a real second at every speed
+  offered, 0.25× to 2× on an exported page (`src/exported/words.ts`) and up to
+  4× in the preview (`src/editor/transport/transport.ts`). At 2× a 500% ripple
+  flashes four times, as does each up to about 660%. At 4× the default, 1000%,
+  does, as does each up to about 1,330%. At 1.5× a 500% ripple is at the
+  limit, three. A glow flashes once.
+- The owner's answer on several effects' flashes together (FEAT-10.A5, wish
+  FEAT-10.2) does not cover one effect played faster.
+- Nobody can meet it yet: no screen adds an effect. Criterion 6 stays open.
+- The claims are corrected where they stood: two entries below, wish FEAT-10.2,
+  the item file, the note in `model/settings.ts` and the titles of the flash
+  tests in `model/shapes.test.ts`. No assertion is changed.
+
+Standards: WCAG 2.2 (2.3.2, three flashes: met at normal speed only); house
+conventions (80 characters for Markdown).
+**Assumption:** FEAT-10.A11 — the flash bound in real time at every playback
+speed, 2× on an exported page and 4× in the preview, is built and tested before
+the stage that lets a person add an effect lands; until then no screen adds one
+— undo: let that stage land with the bound at normal speed only, and say so to
+the owner as an exception to WCAG 2.3.2.
+**Supersedes:** none
+**Deferred:** FEAT-10
+
 ## 2026-12-25 — FEAT-10 — An effect past 24 hours plays whole
 **Decision:** A part that finishes may run up to ten minutes past the last
 lead's end, even past 24 hours, so an effect at a late last stop is no longer
@@ -189,14 +223,16 @@ Superseded in the entry named below, on these points alone, the rest standing:
 - `src/features/markers/draw/markers.test.ts` came with 52499b2, outside the
   item's list of paths, and was not named then. The list is his and is as he
   left it.
-- Flashes are, as before, bounded for each effect, not for several
-  together (wish FEAT-10.2). What the outline shows is wish FEAT-10.3.
+- Flashes are, as before, bounded for each effect at normal speed, not for
+  several together (wish FEAT-10.2) nor when played faster (FEAT-10.4). What the
+  outline shows is wish FEAT-10.3.
 - The scenes test is to refuse a scene whose feature the catalogue lacks, so
   stage 1's one catalogue line, in `src/features/catalogue.ts`, comes in the
   commit that records them. The editor's line waits for stage 3.
 
 Standards: house conventions (a focused test for each fault mended); WCAG 2.2
-(2.3.2, three flashes: no effect flashes more than it did).
+(2.3.2, three flashes, at normal speed only: no effect flashes more than it
+did).
 **Assumption:** FEAT-10.A4 — a ripple where the lead starts holds nothing, as in
 v3 (R13) — undo: list the start in `rippleWaits` again, and have
 `src/core/timing/timeline.ts` take a pause there.
@@ -1130,8 +1166,9 @@ and ripple rows, which stops count, the scene waiting;
   same three on a stop, each empty until set. Ranges and defaults are v3's
   controls'; a value outside them is refused at Open.
 - Flashes (WCAG 2.3.2): a ring lasts as long as it is large, so the least size,
-  500%, starts two a second. That least size is the bound, and a test holds
-  it. It bounds each effect, not several stops' effects at once.
+  500%, starts two a second at normal speed. That least size is the bound, and
+  a test holds it, at that speed only. It bounds each effect, not several stops'
+  effects at once, nor one played faster (wish FEAT-10.4).
 - Less motion: a settled ripple or glow is gone, so nothing is drawn; the end
   is the same for every viewer.
 - As v3: no effect while markers are set never to show; an effect still plays
@@ -1148,7 +1185,8 @@ A trial in a scratch copy, on the composer's draft e36cea6, composed a frame
 with the ripple under the markers and gave the content's end from both effects.
 
 Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes).
+and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes, at normal speed
+only).
 **Assumption:** FEAT-10.A1 — a route's effect is none until its author chooses
 one, as v3's was, so a feature just added draws nothing yet — undo: another
 default in `src/features/arrival-effects/model/settings.ts`, free until the
@@ -3180,42 +3218,3 @@ all five of this branch.
 **Supersedes:** none
 **Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
 **Deferred:** CORE-07
-
-## 2026-12-23 — CORE-08 — A press of Save after a stop is heard
-**Decision:** Save, pressed after a stop while the older save is still being
-made, now takes back the stop's words and says "Saving project...", because
-"Correct the value in the field, then save again." could be said, and stay the
-last heard, after the value had been corrected and that press taken (WCAG 4.1.3,
-AA).
-**Rationale:** Six of Codex's 30 limits were weighed, each reproduced first on
-the real saver, exporter and queue. The bar for a mend here: an A or AA failure,
-or a test that can fail by chance, and small.
-1. `saveLogic.ts:219`, a failure by a strict reading, mended. The press joined
-the save being made and said nothing, as any second press does, and left the
-stop waiting; the save's own result put it right only at its end. The stop is
-cleared, waiting or showing, and the busy line's words are told as a result is,
-so what the save comes to takes their place. A second press with no stop before
-it still says nothing. CORE-08.A24 and A26 stand: a stop is still the last said
-until Save is pressed again. The walks take that press with a pause after it:
-every state Save and the queue can reach is now 20,018 by 253,353 runs, with no
-fault; the same walk of the code before finds 12,474.
-2. `project.mjs:3693`, a test that can fail by chance: mended on main by a job
-of its own (fbbdb29), whose own two limits, wishes CORE-08.9 and CORE-08.10, are
-paid by the entry "Three browser journeys hold what they wait for".
-3. `announce.ts:207`, not a failure, left (CORE-08.2, 5 and 6): the message
-waits only while the presses go on, and is said in its turn once they stop (4 s
-in the run of 60 presses); a refused box has the focus and shows its error at
-once. The mend, leaving an unheard refusal where it waits, changes what
-CORE-08.A23 says, "in the later place".
-4. `announce.ts:147`, not a failure, left (CORE-08.2): what is heard is the
-cancelled export's own notice, which CORE-08.A21 keeps, before "Video export
-cancelled", and is said whether or not the second export runs.
-5. `announce.ts:143`, not a failure, left (CORE-08.6): the words are true, still
-showing and being read. Clearing them to say them again would cut them short.
-6. `exporterLogic.ts:300`, not a failure, left (CORE-08.6): late, never lost, as
-the entry below has it. A newer end taking the older back would bound the wait
-and lose a true result.
-Digest rules applied: in the entry "Export video stops at a refused text", for
-all five of this branch.
-**Supersedes:** none
-**Deferred:** CORE-08

@@ -1,5 +1,6 @@
 // FEAT-10 stage 1: the ripple's and the glow's shapes over their own time, ported from v3's beacons with their tests
-// (v3/tests/sceneEnd.test.js:221–254, the glow's and the ripple's rows), and the bound on flashes (WCAG 2.3.2).
+// (v3/tests/sceneEnd.test.js:221–254, the glow's and the ripple's rows), and the bound on flashes
+// (WCAG 2.3.2) at normal speed alone: played faster, a ripple can pass it (FEAT-10.A11, wish FEAT-10.4).
 import { describe, expect, test } from 'vitest';
 import { SETTINGS } from './settings';
 import { glowAt, GLOW_MS, rippleAt, rippleMs } from './shapes';
@@ -47,7 +48,7 @@ describe('the glow: it blooms for a second and fades over two', () => {
   });
 });
 
-describe('no effect flashes more than three times in any second, at any setting (WCAG 2.3.2)', () => {
+describe('at normal speed, no effect flashes more than three times in any second (WCAG 2.3.2)', () => {
   /** The most times an effect comes into view within any one second, read every 5 ms. */
   function flashes(shown: (ms: number) => boolean, lengthMs: number): number {
     const starts: number[] = [];
@@ -55,7 +56,7 @@ describe('no effect flashes more than three times in any second, at any setting 
     return Math.max(0, ...starts.map((from) => starts.filter((ms) => ms >= from && ms <= from + 1000).length));
   }
 
-  test('a ripple, at every size its setting takes: the smallest is the fastest', () => {
+  test('a ripple, at sizes 100% apart from its least to its most: the smallest is the fastest', () => {
     const { min, max } = SETTINGS.rippleSize;
     for (let size = min; size <= max; size += 100) {
       expect(flashes((ms) => rippleAt(ms, size) !== null, rippleMs(size)), `${size}%`).toBeLessThanOrEqual(3);

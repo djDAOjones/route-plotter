@@ -19,8 +19,9 @@ export const SETTINGS = {
     unit: 'pixels',
     description: 'How thick a ripple’s rings are drawn.',
   }),
-  // The least size is also the flash bound (WCAG 2.3.2): a ring lasts as long as it is large, so at 500% two start in
-  // a second, and at 333% three would. Lowering it is a change to that bound (shapes.test.ts).
+  // The least size is also the flash bound (WCAG 2.3.2) at normal speed: a ring lasts as long as it is large, so at
+  // 500% two start in a second, and at 333% three would. Lowering it is a change to that bound (shapes.test.ts). It
+  // does not hold for a scene played faster (FEAT-10.A11, wish FEAT-10.4).
   rippleSize: number({
     default: 1000,
     min: 500,

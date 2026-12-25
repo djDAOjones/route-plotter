@@ -21,10 +21,10 @@ and pulse.
 - [ ] The recorded frames sample inside each effect's window, so none is missed
   (wish CORE-04.16, INTAKE.21).
 - [ ] No effect flashes more than three times in any second at any setting
-  (WCAG 2.3.2). A viewer who asks for less motion sees each effect settled,
-  never moving, in the preview and the exported page, as v3 did
-  (BeaconRenderer.js:965); a video never changes with its author's computer.
-  FEAT-08 hands the wish in.
+  (WCAG 2.3.2): open, held at normal speed only (FEAT-10.4). A viewer who asks
+  for less motion sees each effect settled, never moving, in the preview and the
+  exported page, as v3 did (BeaconRenderer.js:965); a video never changes with
+  its author's computer. FEAT-08 hands the wish in.
 - [ ] The preview, a video and an exported page show the same effect at the
   same moment.
 - [ ] It changes only these paths: src/features/arrival-effects/**; one line
@@ -46,7 +46,7 @@ and pulse.
 - [x] Stage 1: ripple and glow: timing, end, drawing
 - [ ] Stage 2: pop, grow and pulse through the marker's size
 - [ ] Stage 3, on FEAT-08's stage 3: the stop's section, the route's values,
-  the journeys
+  the journeys; only once the flash bound holds at every playback speed
 
 Tick a stage in the commit that lands it on main.
 
@@ -54,10 +54,12 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: stage 2, pop, grow and pulse through the marker's size. It is built
-on the branch feat-10/stage-2 and held: it takes main's tree as stage 1 landed
-it, plus its own changes. Stage 3 then waits for FEAT-08's stage 3. The editor's
-catalogue line is stage 3's too, so no screen adds an arrival effect yet.
+Next step: stage 2, built on the branch feat-10/stage-2 and held: it takes
+main's tree as stage 1 landed it, plus its own changes. No screen adds an effect
+before stage 3, which waits for FEAT-08's stage 3 and for unfinished work: the
+flash bound fails when played faster. Four flashes in a real second: a 500%
+ripple at 2× on an exported page, the default 1000% at 4× in the preview (wish
+FEAT-10.4, FEAT-10.A11).
 
 Open question: None.
 
@@ -92,3 +94,7 @@ Open question: None.
   3; to R14, a glow's end, "Yes, fade right out (Recommended)"; to FEAT-10.A9,
   what holds the lead, "No, only ripples (Recommended)"; to FEAT-10.A8, how a
   pulse ends, "Smoothly, as built (Recommended)". The last two bind stage 2.
+- 2026-12-25 — The landing's Codex round 1 sent stage 1 back: the record said
+  that the flash bound was checked, and the test checks it at normal speed only.
+  The timing is unchanged in this stage, the claims are corrected, and the rest
+  is FEAT-10.A11, by the orchestrator, owner review pending.
