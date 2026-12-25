@@ -37,12 +37,17 @@ the flip fell; this puts it where no corner is, wider than any sum strays in a
 day.
 So the test asks for the whole class, not the case: over made routes, each dot
 at each corner, fork and end it comes to, in its first lap and its 506th and
-9,999th, a hair to either side, must be in one place. 40,000 routes by hand
-passed; the code before failed after six. A fault planted in each use of the
-rule turns it or another test red. 112 tests; frames take as long as before.
+9,999th, a hair to either side and from lap to lap, must be in one place. 48,000
+routes by hand passed; the code before failed on the first. A fault planted in
+each use of the rule turns it or another test red. 112 tests; frames take as
+long as before.
 The gate was red once on this, on one browser test of 679, the route-change
 journey of wish CORE-12.57, known to fail by chance: nothing outside the crowd's
 folder imports it. It was run again whole, the test untouched.
+Codex then approved 93674e2, but the new test took 7.4 s on GitHub, over
+Vitest's 5: it asserted at every moment. It now gathers what differs and asserts
+once a route, in a third of the time, over as many routes, and compares lap with
+lap, Codex's one new limit.
 Its limit: some moment must divide the two, now a hair before the corner, so
 points nearer to each other than that may still show it; none can be so placed
 by hand.

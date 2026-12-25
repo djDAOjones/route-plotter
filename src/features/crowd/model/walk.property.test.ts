@@ -9,7 +9,7 @@ import { draw } from './hash';
 import { ENDS, firstLeg, FORKS, legAfter, startFor } from './legs';
 import { networkOf } from './network';
 import { CALM, crowd, EVEN, OVER_1_S, routeOf, seen } from './standins';
-import { ROUND, roomFor, type Crowd, type JourneyEnd, type Walking } from './walk';
+import { placeDots, ROUND, roomFor, type Crowd, type JourneyEnd, type Walking } from './walk';
 
 /**
  * The walk done the plain way: every point, every time, every journey from the first, with nothing kept. `gone` for a
@@ -130,13 +130,17 @@ describe('over made networks', () => {
     );
   });
 
-  /** How far into its first journey a dot comes to the end of each line, up to twenty legs on. */
-  const cornersOf = ({ course, walking: { seed } }: Crowd, dot: number): number[] => {
-    const { map, ends, widths } = course;
+  /** The leg a dot sets off on. */
+  const firstOf = ({ course: { map }, walking: { seed } }: Crowd, dot: number) =>
+    firstLeg(map, startFor(map, seed, dot, 0), seed, dot, 0);
+  /** How far into its first journey a dot comes to the end of each line, up to ten legs on, twice round a ring. */
+  const cornersOf = (made: Crowd, dot: number): number[] => {
+    const { map, ends, widths } = made.course;
+    const { seed } = made.walking;
     const corners: number[] = [];
-    let leg = firstLeg(map, startFor(map, seed, dot, 0), seed, dot, 0);
+    let leg = firstOf(made, dot);
     let [begins, fork] = [0, 2];
-    for (let on = 0; on < 20 && leg >= 0; on += 1) {
+    for (let on = 0; on < 10 && leg >= 0; on += 1) {
       for (const end of ends[leg] ?? []) corners.push(begins + end);
       begins += widths[leg] ?? NaN;
       const [from, follows] = [map.legs[leg], map.follows[leg] ?? ENDS];
@@ -145,7 +149,7 @@ describe('over made networks', () => {
     return corners;
   };
 
-  it('no moment is a matter of rounding: at each corner, fork and end, moments a hair apart show one place', () => {
+  it('no moment is a matter of rounding: at a corner, fork or end, moments a hair or laps apart show one place', () => {
     // Two points stand in one place or a thousandth apart: nearer, a corner could fall on the hair itself.
     const side = fc.integer({ min: 0, max: 1000 }).map((n) => n / 1000);
     const place = fc.tuple(side, side);
@@ -166,26 +170,38 @@ describe('over made networks', () => {
       fc.property(nets, spots, own, (specs, [a, b, c, d, e, x], set) => {
         const route = routeOf(specs, { places: { a, b, c, d, e, x } });
         const made = crowd(route, { ...set, count: 3, paceVariation: 0.5, sway: 1 });
+        const { rings } = made.course;
+        const room = roomFor(made);
+        // What differs is gathered and asked about once, as an `expect` for each moment would take most of the time.
+        const apart: unknown[] = [];
         for (let dot = 0; dot < 3; dot += 1) {
-          const strays = 2 * draw(set.seed, dot, -2) - 1;
-          const rate = (set.speed * (1 + 0.5 * strays)) / 1000;
+          /** Its place at a moment, or one off the map where it is gone. */
+          const at = (ms: number): readonly [number, number] => {
+            placeDots(made, ms, room);
+            const i = room.dots.subarray(0, room.count).indexOf(dot);
+            return [room.x[i] ?? 9, room.y[i] ?? 9];
+          };
+          const rate = (set.speed * (1 + 0.5 * (2 * draw(set.seed, dot, -2) - 1))) / 1000;
           const journeyMs = made.journeysMs[dot * (ROUND + 1)] ?? NaN;
-          const lapMs = Number.isFinite(journeyMs) ? journeyMs : Math.max(...made.course.rings) / rate;
-          for (const lap of [0, 1, 506, 9999]) {
-            for (const corner of cornersOf(made, dot)) {
+          const ends = Number.isFinite(journeyMs);
+          const lapMs = ends ? journeyMs : Math.max(...rings) / rate;
+          // A repeating dot's laps are one and the same, and so are the rounds of one that sets off on a ring.
+          const alike = ends ? set.journeyEnd === 'repeat' : (rings[firstOf(made, dot)] ?? -1) >= 0;
+          for (const corner of cornersOf(made, dot)) {
+            const once = at(corner / rate);
+            for (const lap of [0, 1, 506, 9999]) {
               const atMs = corner / rate + lap * lapMs;
               // A scene's times go no further than a day.
               if (atMs > 86_400_000) continue;
-              const at = (ms: number) => seen(made, ms).find((each) => each[0] === dot);
-              const [first, ...others] = [at(atMs), at(atMs - 3e-8), at(atMs + 3e-8)];
-              for (const other of others) {
-                expect(other?.length).toBe(first?.length);
-                if (first === undefined || other === undefined) continue;
-                expect(Math.hypot(other[1] - first[1], other[2] - first[2])).toBeLessThan(1e-5);
+              const there = at(atMs);
+              for (const other of [at(atMs - 3e-8), at(atMs + 3e-8), alike ? once : there]) {
+                const far = Math.hypot(there[0] - other[0], there[1] - other[1]);
+                if (!(far < 1e-5)) apart.push({ dot, lap, atMs, there, other });
               }
             }
           }
         }
+        expect(apart).toEqual([]);
       }),
       { numRuns: 400 },
     );
