@@ -13,6 +13,7 @@ import { treeProblem } from '../../adapters/io/json';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
 import { LIMITS } from '../../core/config/limits';
 import type { Branch, OrderRefusal, Span } from '../../core/model/commands/order';
+import type { ValueDraft } from '../kit/draft';
 import { renameStop, withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
@@ -444,9 +445,10 @@ export function renameStands(
 }
 
 /** The open rename: its stop, the text typed, the error shown under the field (null while none is), and whether it has
- *  been refused since it opened. `refused` stays true while the text is corrected, so a save can enter the correction
- *  (CORE-07.A16): the error clears as the text is typed right, before anything is entered. `typed` is whether its text
- *  has been changed from its stop's label, for `renameHolds`: typed back to the label, it is as if never typed in. */
+ *  been refused since it opened: `refused` stays true while the text is corrected, the error clearing as it is typed
+ *  right, and tells which field was refused first (kit/draft.ts, point 4). `typed` is whether its text has been changed
+ *  from its stop's label: typed back to the label, it is as if never typed in. What a save enters of it is
+ *  `settleDrafts`' to say, not either's (CORE-07.A38). */
 export interface OpenRename {
   readonly on: RenameOn;
   readonly draft: string;
@@ -460,14 +462,6 @@ export interface OpenRename {
  *  (restoreBreaks; round 5 of the count begun again, finding 1). */
 export function openRename(on: RenameOn, label: string): OpenRename {
   return { on, draft: flatBreaks(label), problem: null, refused: false, typed: false };
-}
-
-/** Whether a save, or an export, must enter `rename` before it reads the project (kit/draft.ts, point 4): it was
- *  refused, or its text was typed and is not `label`, its stop's label now (CORE-07.A38). One opened and never typed
- *  in, or typed back, is not held, though an Undo, or the stop's other rename entered, may change the label under it:
- *  entered, it would put the old label back. */
-export function renameHolds(rename: OpenRename, label: string | undefined): boolean {
-  return rename.refused || (rename.typed && label !== undefined && rename.draft !== flatBreaks(label));
 }
 
 /** The stop `on` names in `project`, or undefined once it is gone. */
@@ -486,11 +480,21 @@ export function retypeRename(project: Project, rename: OpenRename, draft: string
   return { ...rename, draft, problem, typed: point !== undefined && draft !== flatBreaks(point.label) };
 }
 
-/** Enters `rename`'s text as its stop's label, in one undo step, as Enter does and as a save does for one it holds
- *  (`renameHolds`): whether the label changed, or the rename as refused, with why. Round 3 of the count begun again,
- *  finding 3: the label's own line endings are put back where the edit left them (restoreBreaks). Round 9, finding 4: a
- *  label past the length limit, or one that would take the project past what Save writes, is refused here, rather than
- *  leaving a project Save refuses (renameCheck). A stop gone has nothing to enter, so it stops nothing. */
+/** `rename`, last typed in at `at`, as the draft a save or an export settles with any other open on its stop
+ *  (`settleDrafts`, kit/draft.ts), or null once its stop is gone. */
+export function renameDraft(project: Project, rename: OpenRename, at: number): ValueDraft | null {
+  const { on, draft: text, typed } = rename;
+  const point = stopOf(project, on);
+  if (point === undefined) return null;
+  const refused = typed && renameCheck(project, on.route, point, text, LIMITS.textLength).problem !== null;
+  return { of: JSON.stringify([on.route, on.point]), value: flatBreaks(point.label), text, typed, refused, at };
+}
+
+/** Enters `rename`'s text as its stop's label, in one undo step, as Enter does and as a save does for one the rule
+ *  enters (`settleDrafts`): whether the label changed, or the rename as refused, with why. Round 3 of the count begun
+ *  again, finding 3: the label's own line endings are put back where the edit left them (restoreBreaks). Round 9,
+ *  finding 4: a label past the length limit, or one that would take the project past what Save writes, is refused here,
+ *  rather than leaving a project Save refuses (renameCheck). A stop gone has nothing to enter, so it stops nothing. */
 export function enterRename(
   store: Pick<Store, 'getState' | 'dispatch'>,
   rename: OpenRename,

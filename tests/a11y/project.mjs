@@ -8461,10 +8461,13 @@ const PROJECT = {
       // sees, so a save enters it, as Enter would. In pen-drawn, Stop 1's rename opened by F2 in the outline, "Quay"
       // typed and Cmd or Ctrl+S pressed in it: the file holds "Quay", "Stop renamed" then "Project saved" are said, the
       // rename closes and focus is on the stop's row, as at Enter (2.4.3). Then "Pier" the same way in the points list,
-      // and "Mole" there by "Save project", focus kept on the button. Red with the rename held only once refused
-      // (`renameHolds`, listLogic.ts). Last (round 2), both renames opened on Stop 1, "Dock" typed in the outline's,
+      // and "Mole" there by "Save project", focus kept on the button. Red with the rename held only once refused.
+      // Then (round 2), both renames opened on Stop 1, "Dock" typed in the outline's,
       // "Pool" in the list's, then "Lock" in the outline's again: the chord's file holds "Lock", the text typed last,
       // and both close. Red with the drafts entered in the order each was first held (`enterDraft`, kit/draft.ts).
+      // Last (round 3), both opened again, the outline's refused for its length, "Weir" typed in the list's and "Lock",
+      // the label, typed back in the outline's: the chord's file holds "Weir", and the outline's is left open with
+      // focus in it (`settleDrafts`, kit/draft.ts).
       name: 'save-with-typed-rename',
       method: 'j-order',
       rows: ['2.4.3'],
@@ -8501,11 +8504,14 @@ const PROJECT = {
         await saves('Pier', RENAME, inList, chord, onRow(inList), "the stop's row in the points list");
         const button = () => page.locator(SAVE).click();
         await saves('Mole', RENAME, inList, button, () => focusOn(page, SAVE), '"Save project"');
-        for (const [row, field] of [[inOutline, OUTLINE_RENAME], [inList, RENAME]]) {
-          await row.focus();
-          await press('F2');
-          await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
-        }
+        const openBoth = async () => {
+          for (const [row, field] of [[inOutline, OUTLINE_RENAME], [inList, RENAME]]) {
+            await row.focus();
+            await press('F2');
+            await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+          }
+        };
+        await openBoth();
         await page.locator(OUTLINE_RENAME).fill('Dock');
         await page.locator(RENAME).fill('Pool');
         await page.locator(OUTLINE_RENAME).fill('Lock');
@@ -8518,10 +8524,25 @@ const PROJECT = {
           if (await page.locator(field).count()) wrong.push(`the save of two renames of one stop left ${field} open`);
         if (!(await onRow(inOutline)()))
           wrong.push("the save of two renames left focus off the stop's row in the outline");
+        await openBoth();
+        await page.locator(OUTLINE_RENAME).fill('x'.repeat(100_001));
+        await page.locator(OUTLINE_RENAME).press('Enter');
+        if (!(await renameError(page, OUTLINE_RENAME)).invalid) wrong.push("the outline's rename was not refused");
+        await page.locator(RENAME).fill('Weir');
+        await page.locator(OUTLINE_RENAME).fill('Lock');
+        const { buffer: again } = await saveDownload(page, chord);
+        const kept = again ? await savedProjectJson(again) : null;
+        if (!kept?.includes('"label":"Weir"'))
+          wrong.push(`"Weir", the other typed back: the save ${kept ? 'did not hold it' : 'made no file'}`);
+        await twoFrames(page);
+        if (await page.locator(RENAME).count()) wrong.push(`the save of "Weir" left ${RENAME} open`);
+        if (!(await focusOn(page, OUTLINE_RENAME)))
+          wrong.push('the save of "Weir" left focus off the rename typed back');
         record('2.4.3', !wrong.length, wrong.join('; ')
           || 'a label typed in a stop\'s rename and not entered, in the outline and in the points list: Cmd/Ctrl+S '
           + 'saved it, closed the rename and left focus on the stop\'s row, and "Save project" kept focus on the '
-          + 'button; each said "Stop renamed" then "Project saved"; typed in both, the text typed last was saved');
+          + 'button; each said "Stop renamed" then "Project saved"; typed in both, the text typed last was saved; '
+          + 'one refused and typed back to the label stayed open and the other\'s text was saved');
       },
     },
     {

@@ -9,9 +9,9 @@ import { newScene } from '../../core/model/scene';
 import { checkPage } from '../../exported/frame';
 import { addPoint } from '../canvas/commands';
 import { createNumberField } from '../kit/controls';
-import { countTyping, enterDraft, holdDraft, holdRefused } from '../kit/draft';
+import { countTyping, enterDraft, holdDraft, holdRefused, type ValueDraft } from '../kit/draft';
 import { renameStop } from '../lists/commands';
-import { enterRename, openRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, renameDraft, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore } from '../store/store';
@@ -58,11 +58,11 @@ function page() {
     void exporter.start(); // the player has come, so all of a press happens at once
   };
   /** Holds a field on the page as its view does while it shows its refusal. */
-  const hold = (name: string, enter: () => boolean, typed?: () => number) => {
+  const hold = (name: string, enter: () => boolean, draft?: () => ValueDraft | null) => {
     held.push(holdRefused({
       enter,
       input: () => ({ focus: () => { focused.now = name; }, matches: () => focused.now === name }),
-      ...(typed === undefined ? {} : { typed }),
+      ...(draft === undefined ? {} : { draft }),
     }));
   };
   const field = createNumberField(fittedOf(store).export.width, undefined, () => undefined);
@@ -119,7 +119,7 @@ describe('Export HTML beside a text the page refused', () => {
     const opened = (name: string) => {
       let rename = openRename({ opening: 0, route, point }, 'Gate');
       let at = 0;
-      hold(name, () => enterRename(store, rename).ok, () => at);
+      hold(name, () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename, at));
       return (draft: string) => {
         at = countTyping();
         rename = retypeRename(store.getState().project, rename, draft);
@@ -131,6 +131,32 @@ describe('Export HTML beside a text the page refused', () => {
     outline('Quayside');
     press();
     expect(made).toEqual([{ width: 1920, label: 'Quayside' }]);
+  });
+
+  it('two renames open on one stop, one refused and typed back: the page has the other’s text', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      let at = 0;
+      const enter = () => {
+        const entered = enterRename(store, rename);
+        if (!entered.ok) rename = entered.rename;
+        return entered.ok;
+      };
+      hold(name, enter, () => renameDraft(store.getState().project, rename, at));
+      const type = (draft: string) => {
+        at = countTyping();
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+      return { enter, type };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline.type('x'.repeat(LIMITS.textLength + 1));
+    expect(outline.enter()).toBe(false);
+    list.type('Pier');
+    outline.type('Gate');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Pier' }]);
   });
 
   it('a refused rename stops it; corrected and not entered, the page has the new label', () => {
@@ -147,7 +173,7 @@ describe('Export HTML beside a text the page refused', () => {
     };
     type('x'.repeat(LIMITS.textLength + 1));
     expect(enter()).toBe(false);
-    hold('rename', enter);
+    hold('rename', enter, () => (rename === null ? null : renameDraft(store.getState().project, rename, 0)));
     press();
     expect(focused.now).toBe('rename');
     expect(said).toEqual([HTML_WORDS.stopped]);

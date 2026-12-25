@@ -10,9 +10,9 @@ import { addPoint } from '../canvas/commands';
 import type { ExportAnswer } from '../export/exportJob';
 import { createExporter, EXPORTER_WORDS } from '../export/exporterLogic';
 import { createNumberField } from '../kit/controls';
-import { countTyping, enterDraft, holdRefused } from '../kit/draft';
+import { countTyping, enterDraft, holdRefused, type ValueDraft } from '../kit/draft';
 import { renameStop } from '../lists/commands';
-import { enterRename, openRename, renameHolds, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, renameDraft, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore } from '../store/store';
@@ -42,11 +42,11 @@ function page({ canPlay = true } = {}) {
   const said: string[] = [];
   const focused = { now: 'export-video' };
   /** Holds a field on the page as its view does while it shows its refusal. */
-  const hold = (name: string, enter: () => boolean, typed?: () => number) => {
+  const hold = (name: string, enter: () => boolean, draft?: () => ValueDraft | null) => {
     const letGo = holdRefused({
       enter,
       input: () => ({ focus: () => { focused.now = name; }, matches: () => focused.now === name }),
-      ...(typed === undefined ? {} : { typed }),
+      ...(draft === undefined ? {} : { draft }),
     });
     held.push(letGo);
     return letGo;
@@ -102,7 +102,7 @@ function renameRefused() {
   };
   type(TOO_LONG);
   expect(enter()).toBe(false);
-  hold('rename', enter);
+  hold('rename', enter, () => (rename === null ? null : renameDraft(store.getState().project, rename, 0)));
   return { ...parts, type };
 }
 
@@ -149,7 +149,7 @@ describe('Export video beside a text the page refused (CORE-08.4)', () => {
   it('a rename typed and never entered: the video has the new label (CORE-07.A38)', () => {
     const { made, said, store, route, point, hold, press } = page();
     const rename = retypeRename(store.getState().project, openRename({ opening: 0, route, point }, 'Gate'), 'Market');
-    if (renameHolds(rename, 'Gate')) hold('rename', () => enterRename(store, rename).ok);
+    hold('rename', () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename, 1));
     press();
     expect(made).toEqual([{ width: 1920, label: 'Market' }]);
     expect(said).toEqual([STARTED]);
@@ -160,7 +160,7 @@ describe('Export video beside a text the page refused (CORE-08.4)', () => {
     const opened = (name: string) => {
       let rename = openRename({ opening: 0, route, point }, 'Gate');
       let at = 0;
-      hold(name, () => enterRename(store, rename).ok, () => at);
+      hold(name, () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename, at));
       return (draft: string) => {
         at = countTyping();
         rename = retypeRename(store.getState().project, rename, draft);
@@ -172,6 +172,32 @@ describe('Export video beside a text the page refused (CORE-08.4)', () => {
     outline('Quayside');
     press();
     expect(made).toEqual([{ width: 1920, label: 'Quayside' }]);
+  });
+
+  it('two renames open on one stop, one refused and typed back: the video has the other’s text', () => {
+    const { store, route, point, made, press, hold } = page();
+    const opened = (name: string) => {
+      let rename = openRename({ opening: 0, route, point }, 'Gate');
+      let at = 0;
+      const enter = () => {
+        const entered = enterRename(store, rename);
+        if (!entered.ok) rename = entered.rename;
+        return entered.ok;
+      };
+      hold(name, enter, () => renameDraft(store.getState().project, rename, at));
+      const type = (draft: string) => {
+        at = countTyping();
+        rename = retypeRename(store.getState().project, rename, draft);
+      };
+      return { enter, type };
+    };
+    const [outline, list] = [opened('outline'), opened('list')];
+    outline.type('x'.repeat(LIMITS.textLength + 1));
+    expect(outline.enter()).toBe(false);
+    list.type('Pier');
+    outline.type('Gate');
+    press();
+    expect(made).toEqual([{ width: 1920, label: 'Pier' }]);
   });
 
   it('two refused: focus goes to the first refused, or stays in the one that has it', () => {

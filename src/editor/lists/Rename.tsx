@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { travelOrder } from '../../core/model/commands/order';
 import type { Route } from '../../core/model/scene';
 import type { Announce, Withdraw } from '../kit/announce';
-import { countTyping, holdRefused } from '../kit/draft';
+import { countTyping, holdRefused, type ValueDraft } from '../kit/draft';
 import type { Store } from '../store/store';
 import { focusLater } from './lateFocus';
 import {
@@ -17,7 +17,7 @@ import {
   inRename,
   openRename,
   pointName,
-  renameHolds,
+  renameDraft,
   renameKey,
   renameStands,
   retypeRename,
@@ -110,16 +110,16 @@ export function useRename(options: RenameOptions): Renaming {
     if (!entered.ok) setRename(entered.rename);
     return entered.ok;
   };
-  // CORE-07: a rename whose text is typed and not its stop's label, or once refused, corrected or not, is held
-  // (kit/draft.ts, point 4; `renameHolds`) until it is entered or closed, so Save's chord and button and the exports
-  // enter it first, or stop with focus back in it. Entered so, the field closes: focus in it, or on its buttons, goes
-  // to the stop's row, as at Enter, unless another field still refuses its text and takes it (point 5, so the move is
-  // given back, not made here); focus elsewhere ("Save project") stays. The ref lets one hold always enter the latest
-  // text; a first refusal takes the hold anew, so that a field refused before it still comes before it.
-  // `typedAt` is when its text was last typed, so that of two renames open on one stop the one typed last is the one
-  // saved.
+  // CORE-07: an open rename is held (kit/draft.ts, point 4) until it is entered or closed, so Save's chord and button
+  // and the exports settle it with any other open on its stop, by the one rule (`settleDrafts`, CORE-07.A38), before
+  // they read the project. Entered so, the field closes: focus in it, or on its buttons, goes to the stop's row, as at
+  // Enter, unless another field still refuses its text and takes it (point 5, so the move is given back, not made
+  // here); focus elsewhere ("Save project") stays. The ref lets one hold always give the latest text. The hold is
+  // taken anew as its text is first typed, and as it is first refused, so that a field refused before it still comes
+  // before it. `typedAt` is when its text was last typed.
   const typedAt = useRef(0);
   const enterHeld = useRef<() => boolean | (() => void)>(() => true);
+  const draftHeld = useRef<() => ValueDraft | null>(() => null);
   useLayoutEffect(() => {
     enterHeld.current = () => {
       if (!commitRename(true)) return false;
@@ -130,20 +130,25 @@ export function useRename(options: RenameOptions): Renaming {
         back(rename.on);
       };
     };
+    draftHeld.current = () =>
+      rename === null || !stands ? null : renameDraft(store.getState().project, rename, typedAt.current);
   });
-  const refused = rename !== null && rename.refused;
-  const labelNow = route?.points.find((each) => each.id === rename?.on.point)?.label;
-  const renameHeld = rename !== null && stands && renameHolds(rename, labelNow);
+  const renameHeld = rename !== null && stands;
+  const refused = renameHeld && rename.refused;
+  const begun = refused || (renameHeld && rename.typed);
   useLayoutEffect(
     () =>
       renameHeld
         ? holdRefused({
             enter: () => enterHeld.current(),
             input: () => field.current,
-            typed: () => typedAt.current,
+            draft: () => draftHeld.current(),
+            passed: () => {
+              setRename((now) => (now === null ? now : { ...now, typed: false }));
+            },
           })
         : undefined,
-    [renameHeld, refused],
+    [renameHeld, begun, refused],
   );
   // The open rename's stop, by the row it stands on in its route's travel order, as the lists and the outline name it.
   const order = useMemo(() => (route === undefined || !stands ? [] : travelOrder(route)), [route, stands]);
