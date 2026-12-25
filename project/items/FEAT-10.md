@@ -84,3 +84,6 @@ Open question: None.
   08:00, I am going to bed so cannot answer any questions".
 - 2026-12-25 — The list of files widened on the owner's word, by card: "Yes, add
   them (Recommended)", the tests of the two markers files.
+- 2026-12-25 — `src/core/timing/sceneLength.ts` and its test join the paths, for
+  stage 1 alone, by the orchestrator, owner review pending (FEAT-10.A10): an
+  effect that ran past 24 hours was cut short there.

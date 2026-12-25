@@ -3366,3 +3366,55 @@ is being made, does stop — undo: in `exporterLogic.ts`, ask `enterDraft` befor
 the check that an export runs
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-23 — CORE-08 — How late and how often an export is heard, put right
+**Decision:** Codex's 30 named limits on stage 3 are recorded one by one, and
+three statements of the records are put right, the first being that a message is
+heard 22 s late at worst: there is no fixed bound, because each finished video
+is said by a name of its own.
+**Rationale:** Codex gpt-6-astra approved the landing in round 2 of 7 with 30
+named limits (the item's note of this day lists each with its file and line).
+Two were false statements in `project/a11y/coverage.json`, put right there: an
+export's refusal is a notice said once in the status region, no alert
+(CORE-08.A22), and the page's downloads are two, Save's and the video's. One was
+paid by the entry below. The rest are in wishes CORE-08.2, 3, 5, 6, 7 and 8.
+How late. The landing's message says "up to about 16 s in the walks and 22 s at
+worst", and the card on which the owner accepted CORE-08.A21 to A24 and A26 said
+the same. The 16 s is the walks'. The 22 s counted one older ending, or three
+refused fields, and is no bound: a message waits 2 s for the one showing and 2 s
+for each ahead of it, and every video finished and not yet said is ahead of it
+under its own name. Codex's case, 30 exports each finished as it started, a
+second apart, is heard 33 s late, reproduced on the real exporter and queue;
+60 are 63 s late. At one a second each adds 1 s, at 1.5 s apart each adds half a
+second, and at 2 s apart or slower videos with no size notice add nothing (the
+last 6 s late).
+Two finished in one second share a name and are said once. A test of
+`exporterHeard.test.ts` holds these figures, and that every end is heard, in
+order. That is of videos finished with nothing else to say, and it would take
+about 20 in 20 seconds to pass 22 s.
+When a result is late. It is late by 2 s for each message still unsaid ahead of
+it. News told again in the same words takes its older copy back, so starts,
+cancels, second presses and refusals in one wording never add up. What has words
+of its own does, whenever it comes faster than it can be said: the end of each
+video finished; the notice of each different odd size, which a cancelled export
+leaves waiting (CORE-08.A21) as a finished one does; each failure that says
+something new; and other features' must-hear messages. So thirty exports of
+different odd sizes, each cancelled, a second apart, leave the last "Video
+export cancelled" 35 s late, and 60 leave it 65 s; at 2 s apart it is 8 s for
+either. Finished instead, each leaves a notice and an end: thirty leave the last
+end 93 s late a second apart and 64 s at 2 s apart, and only from 4 s apart does
+nothing add up (10 s). And a refusal or a stop pressed again and again with an
+edit between goes back to the end each time, so it is first said once the
+presses stop (118 s in one run, CORE-08.6). Late is not lost: whatever must be
+heard and is not taken back, by the same news told again or by news that makes
+it out of date (an export started after a stop, one failed after its size
+notice), is said in its turn. Run on the real exporter and queue.
+How often. The item's note of 22 Dec says a repeated refusal "is now said
+again". It is, once the first has shown for its 2 s. Pressed again sooner, as
+Codex did 500 ms apart, it merges into the words still showing and is said once:
+they are true, and being read.
+The comments in `exporterLogic.ts` (point 11) and `announce.ts` say so now too.
+No behaviour changes here. Digest rules applied: in the entry "Export video
+stops at a refused text", for all five of this branch.
+**Supersedes:** none
+**Deferred:** CORE-08

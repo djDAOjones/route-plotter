@@ -216,6 +216,20 @@ describe('the scene waits for the last effect to settle', () => {
     },
   );
 
+  test.each([['glow', {}, 3000], ['ripple', {}, 4000], ['ripple', { rippleSize: 4000 }, 16_000]] as const)(
+    'a %s (%o) past 24 hours plays whole, its lead starting as late as a file allows (Codex)',
+    (effect, own, afterMs) => {
+      const stop = { effect, ...own, rippleWait: false };
+      const { settings, ...rest } = opened({ stops: { 2: stop }, points: { 2: { pauseMs: 0 } } });
+      const route = { ...rest, settings: { ...settings, lead: { ...settings.lead, startsAtMs: 86_400_000 } } };
+      const end = arrivalAt(route, 2) + afterMs;
+      expect(end).toBeGreaterThan(86_400_000 + afterMs);
+      expect(endOf(route)).toBe(end);
+      const timelines = [routeTimeline(route, ASPECT)];
+      expect(contentEndMs({ routes: [route] }, ASPECT, [{ endsAtMs: end }], timelines)).toBe(end);
+    },
+  );
+
   test('every stop counts, not only the last: the latest to settle is the end', () => {
     const route = opened({ stops: { 1: { effect: 'ripple', rippleSize: 4000 }, 2: { effect: 'glow' } } });
     expect(endOf(route)).toBe(Math.max(arrivalAt(route, 1) + 16_000, arrivalAt(route, 2) + 3000));
