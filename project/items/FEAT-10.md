@@ -43,7 +43,7 @@ and pulse.
 
 ## Stages
 
-- [ ] Stage 1: ripple and glow: timing, end, drawing
+- [x] Stage 1: ripple and glow: timing, end, drawing
 - [ ] Stage 2: pop, grow and pulse through the marker's size
 - [ ] Stage 3, on FEAT-08's stage 3: the stop's section, the route's values,
   the journeys
@@ -54,12 +54,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: close stage 1, which has all its parts on the branch
-feat-10/stage-1: the gate, then Codex's review, then the landing once FEAT-08's
-stage 1 is on main. The ripple, with its wait, and the glow are in
-`src/features/catalogue.ts` and recorded in four scenes (the decisions, 24 and
-25 Dec). The editor's catalogue line waits for stage 3, so no screen adds them
-yet. The owner has reviewed FEAT-10.A1 to A7 (25 Dec).
+Next step: stage 2, pop, grow and pulse through the marker's size. It is built
+on the branch feat-10/stage-2 and held: it takes main's tree as stage 1 landed
+it, plus its own changes. Stage 3 then waits for FEAT-08's stage 3. The editor's
+catalogue line is stage 3's too, so no screen adds an arrival effect yet.
 
 Open question: None.
 
@@ -87,3 +85,10 @@ Open question: None.
 - 2026-12-25 — `src/core/timing/sceneLength.ts` and its test join the paths, for
   stage 1 alone, by the orchestrator, owner review pending (FEAT-10.A10): an
   effect that ran past 24 hours was cut short there.
+- 2026-12-25 — Stage 1 closed: the ripple, with its wait, and the glow, recorded
+  in four scenes. The owner's answers on it, by card, word for word: to
+  FEAT-10.A3, "On (Recommended)"; to R13, a ripple where the lead starts, "No,
+  not the first (Recommended)", and the switch's wording must say so, in stage
+  3; to R14, a glow's end, "Yes, fade right out (Recommended)"; to FEAT-10.A9,
+  what holds the lead, "No, only ripples (Recommended)"; to FEAT-10.A8, how a
+  pulse ends, "Smoothly, as built (Recommended)". The last two bind stage 2.

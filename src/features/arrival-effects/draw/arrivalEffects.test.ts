@@ -39,10 +39,12 @@ describe('the arrival effects’ layer', () => {
     expect(calls).not.toMatch(/fill/);
   });
 
-  test('a glow: from half the marker out, the colour at its opacity, 0.8 of that, half that again and none, so all of it fades', () => {
+  test('a glow: from half the marker out, the colour at its opacity, 0.8 of that, half that again and none, '
+    + 'so all of it fades', () => {
     const calls = drawn(glow);
     expect(calls).toMatch(/arc 100 100 144 0 6\.283 clockwise/);
-    const stops = '0 rgba(255, 136, 0, 0.5), 0.3 rgba(255, 136, 0, 0.4), 0.6 rgba(255, 136, 0, 0.2), 1 rgba(255, 136, 0, 0)';
+    const stops = '0 rgba(255, 136, 0, 0.5), 0.3 rgba(255, 136, 0, 0.4), '
+      + '0.6 rgba(255, 136, 0, 0.2), 1 rgba(255, 136, 0, 0)';
     expect(calls).toContain(`radial(100 100 8 100 100 144; ${stops})`);
     expect(calls).not.toMatch(/stroke/);
   });

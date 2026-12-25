@@ -189,7 +189,8 @@ describe('whose settings a stop takes', () => {
     }
   });
 
-  // v3's own limits (v3/tests/rangeConstants.test.js:131–132), as numbers: read from the settings, a wrong one would pass.
+  // v3's own limits (v3/tests/rangeConstants.test.js:131–132), as numbers: read from the settings, a wrong one would
+  // pass.
   test.each([{ rippleThickness: 1 }, { rippleThickness: 10 }, { rippleSize: 500 }, { rippleSize: 4000 }])(
     'each number opens at its least and its most, on the route and on a stop: %o',
     (limit) => {
@@ -288,7 +289,8 @@ describe('a ripple holds the lead at its stop until its last ring has gone (the 
     },
   );
 
-  test('but not where the lead starts, where no pause is taken: the ripple plays and the lead sets off (FEAT-10.A4)', () => {
+  test('but not where the lead starts, where no pause is taken: the ripple plays and the lead '
+    + 'sets off (FEAT-10.A4)', () => {
     const route = opened({ route: { effect: 'ripple' }, points: pauses(0) });
     expect(waitsOf(route)).toEqual({ 1: 4000, 2: 4000, 3: 4000, 4: 4000 });
     const { arriveMs, departMs } = routeTimeline(held(route), ASPECT).points.get(route.leadStart ?? '') ?? {};
@@ -369,8 +371,12 @@ describe('a frame is its moment’s alone', () => {
     const changes: Readonly<Record<string, Partial<Route>>> = {
       'its own settings': { features: reset.features },
       'the markers’': { settings: { ...settings, markers: { ...settings.markers, size: 13 } } },
-      'the line’s, whose colour the markers take': { settings: { ...settings, line: { ...settings.line, colour: '#123456' } } },
-      'the points, which hold what a stop sets': { points: points.map((point, i) => (i === 1 ? own.points[1] ?? point : point)) },
+      'the line’s, whose colour the markers take': {
+        settings: { ...settings, line: { ...settings.line, colour: '#123456' } },
+      },
+      'the points, which hold what a stop sets': {
+        points: points.map((point, i) => (i === 1 ? own.points[1] ?? point : point)),
+      },
     };
     const timeline = routeTimeline(route, ASPECT);
     const ms = arrivalAt(route, 1) + 250;
