@@ -25,6 +25,8 @@ import { LINE } from './line/model/line';
 import { MARKER_DRAWINGS } from './markers/draw/markers';
 import { MARKERS } from './markers/model/markers';
 import { PAUSES } from './pauses/model/pauses';
+import { REVEAL_BACKGROUND_DRAWINGS } from './reveal-background/draw/reveal';
+import { REVEAL_BACKGROUND } from './reveal-background/model/reveal';
 
 /** A route module: its model and what it draws, layer by layer. */
 export interface RouteFeature<S extends Fields, R> extends RouteFeatureModel<S, R> {
@@ -66,7 +68,7 @@ export const CATALOGUE: Catalogue = {
     { ...PAUSES, layers: {} },
   ],
   scene: [{ ...BACKGROUND, layers: BACKGROUND_DRAWINGS }, CLOCK, EXPORT],
-  added: { route: [], scene: [] },
+  added: { route: [{ ...REVEAL_BACKGROUND, layers: REVEAL_BACKGROUND_DRAWINGS }], scene: [] },
 };
 
 /** The first field, by its path, that no added feature may keep (FEAT-08.A3), at any depth: an id or a reference. */

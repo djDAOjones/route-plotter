@@ -1,0 +1,519 @@
+# the start: 0 ms of 4000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 384 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 1536 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+# a quarter: 1000 ms of 4000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 384 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 1536 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 960 216
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 960 216
+lineTo -4 4 @ 1 0 0 1 960 216
+lineTo -2 0 @ 1 0 0 1 960 216
+lineTo -4 -4 @ 1 0 0 1 960 216
+closePath @ 1 0 0 1 960 216
+fill | @ 1 0 0 1 960 216 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+save
+translate 960 864
+rotate 3.142
+beginPath
+moveTo 8 0 @ -1 0 0 -1 960 864
+lineTo -4 4 @ -1 0 0 -1 960 864
+lineTo -2 0 @ -1 0 0 -1 960 864
+lineTo -4 -4 @ -1 0 0 -1 960 864
+closePath @ -1 0 0 -1 960 864
+fill | @ -1 0 0 -1 960 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 960 216 225 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(960 216 224.5 960 216 225; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+save
+beginPath
+beginPath
+moveTo 960 864 @ 1 0 0 1 0 0
+arc 960 864 550.727 2.618 3.665 clockwise @ 1 0 0 1 0 0
+closePath @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(960 864 550.227 960 864 550.727; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# the middle: 2000 ms of 4000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 384 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1536 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 1536 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 384 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1536 216
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1536 216
+lineTo -4 4 @ 1 0 0 1 1536 216
+lineTo -2 0 @ 1 0 0 1 1536 216
+lineTo -4 -4 @ 1 0 0 1 1536 216
+closePath @ 1 0 0 1 1536 216
+fill | @ 1 0 0 1 1536 216 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+save
+translate 384 864
+rotate 3.142
+beginPath
+moveTo 8 0 @ -1 0 0 -1 384 864
+lineTo -4 4 @ -1 0 0 -1 384 864
+lineTo -2 0 @ -1 0 0 -1 384 864
+lineTo -4 -4 @ -1 0 0 -1 384 864
+closePath @ -1 0 0 -1 384 864
+fill | @ -1 0 0 -1 384 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 1536 216 225 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1536 216 224.5 1536 216 225; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+save
+beginPath
+beginPath
+moveTo 384 864 @ 1 0 0 1 0 0
+arc 384 864 550.727 2.618 3.665 clockwise @ 1 0 0 1 0 0
+closePath @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(384 864 550.227 384 864 550.727; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# three quarters: 3000 ms of 4000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 384 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1536 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 1536 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 384 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1536 216
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1536 216
+lineTo -4 4 @ 1 0 0 1 1536 216
+lineTo -2 0 @ 1 0 0 1 1536 216
+lineTo -4 -4 @ 1 0 0 1 1536 216
+closePath @ 1 0 0 1 1536 216
+fill | @ 1 0 0 1 1536 216 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+save
+translate 384 864
+rotate 3.142
+beginPath
+moveTo 8 0 @ -1 0 0 -1 384 864
+lineTo -4 4 @ -1 0 0 -1 384 864
+lineTo -2 0 @ -1 0 0 -1 384 864
+lineTo -4 -4 @ -1 0 0 -1 384 864
+closePath @ -1 0 0 -1 384 864
+fill | @ -1 0 0 -1 384 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 1536 216 225 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1536 216 224.5 1536 216 225; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+save
+beginPath
+beginPath
+moveTo 384 864 @ 1 0 0 1 0 0
+arc 384 864 550.727 2.618 3.665 clockwise @ 1 0 0 1 0 0
+closePath @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(384 864 550.227 384 864 550.727; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+# the end: 4000 ms of 4000
+resetTransform
+clearRect 0 0 1920 1080 | @ 1 0 0 1 0 0
+save
+setTransform 1 0 0 1 0 0
+save
+beginPath
+save
+resetTransform
+fillRect 0 0 1920 1080 | @ 1 0 0 1 0 0 | fillStyle=#ffffff
+restore
+drawImage image(400x300) 240 0 1440 1080 | @ 1 0 0 1 0 0 | imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+resetTransform
+drawImage image(400x300) 0 0 1920 1080 | @ 1 0 0 1 0 0 | globalCompositeOperation=destination-in imageSmoothingQuality=high
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 384 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 1536 216 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+beginPath
+arc 1536 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+arc 384 864 8 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=#d55e00
+stroke | @ 1 0 0 1 0 0 | strokeStyle=#ffffff lineWidth=2
+beginPath
+restore
+save
+beginPath
+save
+translate 1536 216
+rotate 0
+beginPath
+moveTo 8 0 @ 1 0 0 1 1536 216
+lineTo -4 4 @ 1 0 0 1 1536 216
+lineTo -2 0 @ 1 0 0 1 1536 216
+lineTo -4 -4 @ 1 0 0 1 1536 216
+closePath @ 1 0 0 1 1536 216
+fill | @ 1 0 0 1 1536 216 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+save
+translate 384 864
+rotate 3.142
+beginPath
+moveTo 8 0 @ -1 0 0 -1 384 864
+lineTo -4 4 @ -1 0 0 -1 384 864
+lineTo -2 0 @ -1 0 0 -1 384 864
+lineTo -4 -4 @ -1 0 0 -1 384 864
+closePath @ -1 0 0 -1 384 864
+fill | @ -1 0 0 -1 384 864 | fillStyle=#111111
+restore
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+save
+beginPath
+beginPath
+restore
+restore
+## its mask
+setTransform 1 0 0 1 0 0
+save
+beginPath
+beginPath
+arc 1536 216 225 0 6.283 clockwise @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(1536 216 224.5 1536 216 225; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
+save
+beginPath
+beginPath
+moveTo 384 864 @ 1 0 0 1 0 0
+arc 384 864 550.727 2.618 3.665 clockwise @ 1 0 0 1 0 0
+closePath @ 1 0 0 1 0 0
+fill | @ 1 0 0 1 0 0 | fillStyle=radial(384 864 550.227 384 864 550.727; 0 white, 1 rgba(255, 255, 255, 0))
+beginPath
+restore
