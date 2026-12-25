@@ -12,8 +12,8 @@ import { numbersFrom } from './standins';
 
 const LENGTH = 12_900;
 
-/** Two stops in a scene of `LENGTH`, whatever the lead takes. */
-function sceneOf(): Scene {
+/** Two stops in a scene of `lengthMs`, whatever the lead takes. */
+function sceneOf(lengthMs: number): Scene {
   let n = 0;
   const nextId = () => `id${++n}`;
   const scene = newScene(nextId);
@@ -21,7 +21,7 @@ function sceneOf(): Scene {
   if (from === undefined || to === undefined) throw new Error('two points');
   const lines = [newLine(nextId, from.id, to.id)];
   const route = { ...newRoute(nextId), points: [from, to], leadStart: from.id, lines };
-  const clock = { ...scene.settings.clock, length: 'fixed' as const, fixedLengthMs: LENGTH };
+  const clock = { ...scene.settings.clock, length: 'fixed' as const, fixedLengthMs: lengthMs };
   return { ...scene, routes: [route], settings: { ...scene.settings, clock } };
 }
 
@@ -52,8 +52,8 @@ class Part extends EventTarget {
 /** What a press may have besides its key. */
 type Keys = Partial<Omit<Press, 'key' | 'target' | 'preventDefault'>>;
 
-/** A bound page, its time at 0, its scene paused at the start. */
-function setUp() {
+/** A page to bind, its time at 0, its scene paused at the start. */
+function setUp(lengthMs = LENGTH) {
   let nowMs = 0;
   let waits: { readonly atMs: number; readonly run: () => void }[] = [];
   const clock = {
@@ -75,11 +75,12 @@ function setUp() {
   const surface = (): Surface => { throw new Error('no surface is needed'); };
   const canvas = { width: 300, height: 150, style: { width: '', height: '' } };
   const report = (problem: unknown) => { throw problem; };
-  const page = { scene: sceneOf(), background: null, language: 'en' };
+  const page = { scene: sceneOf(lengthMs), background: null, language: 'en' };
   const context = new Recorder();
   const player = createPlayer(page, { canvas, context, surface, frames: frames.source, picture: null, report });
   let listener: ((press: Press) => void) | null = null;
-  const bind = () => { bindControls({ player, parts, clock, keys: (listen) => { listener = listen; } }); };
+  const keys = (listen: (press: Press) => void) => { listener = listen; };
+  const bind = () => { bindControls({ player, parts, clock, keys }); };
   /** Lets time go on, a frame every 20 ms. */
   const pass = (ms: number) => {
     for (const endMs = nowMs + ms; nowMs < endMs;) {
@@ -117,7 +118,7 @@ function setUp() {
   const at = () => player.playback.playback();
   const heard = () => parts.spoken.changes.map(({ words }) => words);
   const valueText = () => parts.timeline.attributes.get('aria-valuetext');
-  return { player, parts, bind, pass, press, point, drag, choose, at, heard, valueText, now: clock.now };
+  return { player, parts, clock, keys, bind, pass, press, point, drag, choose, at, heard, valueText, now: clock.now };
 }
 
 /** A bound page at 6 seconds in, playing or not, with nothing said yet. */
@@ -148,6 +149,38 @@ describe('bound', () => {
     page.parts.speed.addEventListener = () => { throw new Error('no list of speeds'); };
     expect(page.bind).toThrow('no list of speeds');
     expect(page.parts.controls.hidden).toBe(true);
+  });
+
+  test('the controls are still hidden as the keys, the playing and its end are each bound', () => {
+    const page = setUp();
+    const { player, parts, clock } = page;
+    const seen: [string, boolean][] = [];
+    const noted = (name: string) => { seen.push([name, parts.controls.hidden]); };
+    bindControls({
+      parts,
+      clock,
+      player: {
+        transport: player.transport,
+        playback: {
+          playback: player.playback.playback,
+          subscribe: (listener) => { noted('the playing'); return player.playback.subscribe(listener); },
+        },
+        whenComplete: (listener) => { noted('its end'); player.whenComplete(listener); },
+      },
+      keys: () => { noted('the keys'); },
+    });
+    expect(seen.sort()).toEqual([['its end', true], ['the keys', true], ['the playing', true]]);
+    expect(parts.controls.hidden).toBe(false);
+  });
+
+  test('a scene of no length holds the timeline at its start, a number all the while', () => {
+    const page = setUp();
+    const { player, parts, clock, keys } = page;
+    bindControls({ parts, clock, keys, player: { ...player, transport: { ...player.transport, length: () => 0 } } });
+    expect(parts.timeline.value).toBe('0');
+    expect(page.valueText()).toBe('0:00 of 0:00');
+    page.press('End');
+    expect(parts.timeline.value).toBe('0');
   });
 });
 
@@ -510,6 +543,44 @@ describe('what is said', () => {
     expect(page.heard()).toEqual(['Moved to 0:00 of 0:12']);
   });
 
+  // CORE-10.9: the first move's words are due 400 ms after its press, the second press comes at 320.
+  test('an arrow takes back the words of the move before it, once those have rested and are not yet said', () => {
+    const page = midway();
+    page.press('ArrowRight');
+    page.pass(320);
+    page.press('ArrowRight');
+    page.pass(1000);
+    expect(page.heard()).toEqual(['Moved to 0:08 of 0:12']);
+  });
+
+  test('an arrow takes back a skip not yet said, but not that the skip stopped the playing', () => {
+    const page = midway(true);
+    page.press('Home');
+    page.pass(40);
+    page.press('ArrowRight');
+    page.pass(1000);
+    expect(page.heard()).toEqual(['Animation paused', 'Moved to 0:01 of 0:12']);
+  });
+
+  // CORE-10.8.
+  test('a key on the timeline that moves nothing takes back no place not yet said, which is still true', () => {
+    for (const [key, words] of [['Home', 'Skipped to start'], ['End', 'Skipped to end']] as const) {
+      const page = midway();
+      page.press(key);
+      for (const again of key === 'Home' ? ['ArrowLeft', 'PageDown', 'Home'] : ['ArrowRight', 'PageUp', 'End']) {
+        page.press(again, page.parts.timeline);
+      }
+      page.pass(1000);
+      expect(page.heard()).toEqual([words]);
+    }
+    const page = midway();
+    page.player.transport.seek(500);
+    page.press('ArrowLeft');
+    page.press('ArrowLeft', page.parts.timeline);
+    page.pass(1000);
+    expect(page.heard()).toEqual(['Moved to 0:00 of 0:12']);
+  });
+
   test('whatever is said next, or a move of the timeline, takes back a move not yet said', () => {
     const next: Readonly<Record<string, (page: ReturnType<typeof setUp>) => void>> = {
       'Playing animation': (page) => { page.press(' '); },
@@ -632,13 +703,14 @@ const ACTS: readonly ((page: Bound) => Omit<Happening, 'atMs'>)[] = [
     const moved = atMs !== from;
     return { may: moved ? [`Moved to 0:${String(Math.floor(atMs / 1000)).padStart(2, '0')} of 0:12`] : [], moved };
   }),
-  ...['Home', 'End', 'ArrowLeft', 'PageUp'].map((key) => (page: Bound) => {
-    page.press(key, page.parts.timeline);
-    return { may: [], moved: true };
-  }),
-  ...[300, 990].map((value) => (page: Bound) => {
-    page.drag(value);
-    return { may: [], moved: true };
+  // The timeline may be moved to where it is already, which moves nothing.
+  ...[
+    ...['Home', 'End', 'ArrowLeft', 'PageUp'].map((key) => (page: Bound) => { page.press(key, page.parts.timeline); }),
+    ...[300, 990].map((value) => (page: Bound) => { page.drag(value); }),
+  ].map((move) => (page: Bound) => {
+    const from = page.at().atMs;
+    move(page);
+    return { may: [], moved: page.at().atMs !== from };
   }),
   (page: Bound) => {
     page.choose(2);

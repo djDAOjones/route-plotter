@@ -72,12 +72,13 @@ export async function open(page: Page, state: State) {
   if (state.setup) await state.setup({ page });
 }
 
-// A screenshot of a box in CSS pixels, decoded through the browser's own canvas, so no image library is needed.
+// A screenshot of a box in CSS pixels, decoded through the browser's own canvas, so no image library is needed. It is
+// read as an image, never fetched (CORE-10 stage 5): an exported page's own policy lets no data: address be fetched.
 type Box = { x: number; y: number; width: number; height: number };
 async function pixels(page: Page, clip: Box) {
   const png = await page.screenshot({ clip, animations: 'disabled', caret: 'hide', scale: 'css' });
   return page.evaluate(async (s) => {
-    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob());
+    const img = new Image(); img.src = `data:image/png;base64,${s}`; await img.decode();
     const c = new OffscreenCanvas(img.width, img.height), x = c.getContext('2d')!; x.drawImage(img, 0, 0);
     return { w: img.width, h: img.height, data: [...x.getImageData(0, 0, img.width, img.height).data] };
   }, png.toString('base64'));
@@ -676,7 +677,7 @@ export async function targetRows(page: Page): Promise<Rows> {
 // Changed pixels between the unfocused and focused element, decoded through the browser's own canvas.
 async function changedPixels(page: Page, clip: { x: number; y: number; width: number; height: number }, before: Buffer, after: Buffer) {
   return page.evaluate(async ({ a, b }) => {
-    const decode = async (s: string) => { const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${s}`)).blob()); const c = new OffscreenCanvas(img.width, img.height); const x = c.getContext('2d')!; x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+    const decode = async (s: string) => { const img = new Image(); img.src = `data:image/png;base64,${s}`; await img.decode(); const c = new OffscreenCanvas(img.width, img.height); const x = c.getContext('2d')!; x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
     const [p, q] = [await decode(a), await decode(b)];
     const lum = (d: Uint8ClampedArray, i: number) => { const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]); };
     let changed = 0, strong = 0;

@@ -11,10 +11,10 @@
 // 4. The speed chosen is the speed played at. The transport goes back to normal at each stop (DEF-15), so it is set
 //    again after each start, read from the page's list, which cannot then show another.
 // 5. Something is said only for what happened, once, and the newest wins. The timeline and the speeds say their own
-//    values, so nothing more is said for them. A move by the page's arrows is said once they rest; anything said, or a
-//    move of the timeline, before then takes it back. A speed chosen does not: the move is still true. A skip not yet
-//    said is taken back by a move of the timeline; if the playing had stopped too, that is said in its place, so the
-//    last words heard never have a stopped scene playing.
+//    values, so nothing more is said for them. A move by the page's arrows is said once they rest; anything said, or
+//    another move, before it is said takes it back. A speed chosen does not, nor does a key on the timeline that moves
+//    nothing: the move is still true. A skip not yet said is taken back by a move of either kind; if the playing had
+//    stopped too, that is said in its place, so the last words heard never have a stopped scene playing.
 // 6. A key that the focused control uses itself is left to it, as is one pressed with a modifier or already taken.
 //    Held down, only the arrows and the Page keys repeat; a held Enter would play and pause at the keyboard's rate.
 // 7. The controls are shown last, once every one of them answers.
@@ -114,8 +114,17 @@ function createVoice(region: Text, after: PageClock['after']) {
     placeWaits = true;
     put(words);
   };
+  /** The place not yet said is no longer true: takes it back, but not that playing stopped. */
+  const dropPlace = () => {
+    dropMove();
+    if (!placeWaits) return;
+    placeWaits = false;
+    endTurn();
+    if (news !== null) say(news);
+  };
   return {
     say,
+    dropPlace,
     /** Says where a skip went; `stopped` when it also paused a playing scene, which those words tell as well. */
     saySkipped: (words: string, stopped: boolean) => {
       if (stopped) news = SPOKEN.paused;
@@ -123,16 +132,8 @@ function createVoice(region: Text, after: PageClock['after']) {
     },
     /** Says where the arrows moved to, once they rest. */
     sayMoved: (words: string) => {
-      dropMove();
+      dropPlace();
       endRest = after(MOVED_REST_MS, () => { sayPlace(words); });
-    },
-    /** The timeline moved, and says its own value: takes back a place not yet said, but not that playing stopped. */
-    dropPlace: () => {
-      dropMove();
-      if (!placeWaits) return;
-      placeWaits = false;
-      endTurn();
-      if (news !== null) say(news);
     },
   };
 }
@@ -191,9 +192,11 @@ export function bindControls({ player, parts, clock, keys }: Controlled): void {
   };
   const skipToStart = () => { skip(0, SPOKEN.skippedToStart); };
   const skipToEnd = () => { skip(lengthMs, SPOKEN.skippedToEnd); };
+  /** The focused timeline says its own value, so a move takes back a place not yet said; with none, it is still true. */
   const moveTimeline = (toMs: number) => {
+    const from = playback.playback().atMs;
     transport.seek(toMs);
-    voice.dropPlace();
+    if (playback.playback().atMs !== from) voice.dropPlace();
     show(true);
   };
   const movePage = (byMs: number) => {
