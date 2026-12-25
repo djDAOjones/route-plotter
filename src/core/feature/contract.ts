@@ -237,6 +237,12 @@ export interface AddedSceneInput<S extends Fields, P extends Fields> extends Add
   readonly contentEndMs: number;
   /** Whether the viewer asked for less motion: handed in, never read from the browser. No end is told it. */
   readonly lessMotion: boolean;
+  /**
+   * How large the picture is placed, the core background's `placement`: 1 is the image fitted to the frame, 2 twice
+   * that. It is here because a view shows that much less of a larger picture, so one that must keep something in sight,
+   * as the camera its lead, cannot tell how far it may trail without it.
+   */
+  readonly placement: number;
 }
 
 /** An added scene feature's model: evaluated once a frame, while the scene holds its settings. */

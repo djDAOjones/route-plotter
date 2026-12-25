@@ -556,12 +556,20 @@ describe('what an added scene feature is given', () => {
     const { input, basis } = given(of, [], [], { lessMotion: true });
     const always = ['aspect', 'followed', 'scale', 'seed', 'settings'];
     expect(Object.keys(basis).sort()).toEqual(always);
-    const atAMoment = ['contentEndMs', 'lessMotion', 'timeMs', 'travellerAt'];
+    const atAMoment = ['contentEndMs', 'lessMotion', 'placement', 'timeMs', 'travellerAt'];
     expect(Object.keys(input).sort()).toEqual([...always, ...atAMoment].sort());
     expect([input.lessMotion, input.timeMs, input.contentEndMs]).toEqual([true, 1000, contentEnd(request(of))]);
     for (const told of [basis, input]) expect([told.aspect, told.scale]).toEqual([0.5, SCALE]);
     expect(input.settings).toBe(of.features?.camera);
     expect(given(of, []).input.lessMotion).toBe(false);
+  });
+
+  test('how large the background places the picture, the frame’s own factor', () => {
+    const of = scene([], ['camera']);
+    const { background } = of.settings;
+    expect(given(of, []).input.placement).toBe(1);
+    const larger = { ...of, settings: { ...of.settings, background: { ...background, zoom: 250 } } };
+    expect(given(larger, []).input.placement).toBe(2.5);
   });
 
   test('an added traveller is asked at the time given, with the lead then and the viewer’s wish', () => {

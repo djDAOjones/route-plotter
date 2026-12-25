@@ -25,6 +25,189 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-06 — Stage 1 closes: what is held, and what stays open
+**Decision:** Stage 1, the view that follows a lead, closes on main's composer
+as FEAT-08 and FEAT-10 landed it, with every criterion of the item left open,
+because each also asks for something a later stage builds or an open app shows.
+**Rationale:** Codex read it twice, 008aa64 and 54d7275a; the second reading
+found nothing to mend, and drew 160 scenes of its own in which every place seen
+without the camera was seen with it. The five recordings came out the same on
+the composer as it landed.
+
+What the tests hold: one moment gives one view, whatever was drawn before it and
+at 25, 30 or 50 frames a second; the lead's place is on the frame wherever the
+frame can show it, at the settings and moments the entry below lists; and
+"Camera movement" off, 1 time or a viewer's wish for less motion each show the
+whole picture.
+
+What they do not, and where it is kept:
+- That a still view queues no frame, and that 10,000 stops play with a camera:
+  FEAT-06.7, once the app opens a project that holds one (FEAT-08's stage 2).
+- The paused preview's switch and the preview's motion, both the owner's
+  choices: FEAT-06.4 and FEAT-06.5.
+- How the view looks as it starts or stops at the frame's edge: nobody has seen
+  it on screen, since no screen adds a camera before stage 3.
+
+Standards: house conventions (80 characters for Markdown); JSDoc rules 1 and 2;
+app opinion (no React in the core or the player).
+**Supersedes:** none
+**Deferred:** FEAT-06
+
+## 2026-12-25 — FEAT-06 — The camera is told how large the picture is placed
+**Decision:** Every added scene feature is told how large the background's zoom
+places the picture, and the camera divides its reach by it, because without it a
+fast lead left the frame once the background was drawn larger.
+**Rationale:** Codex's first reading, of 008aa64: on a 1920 by 1080 picture and
+frame, with the background at 200 per cent, the camera at 16 times and the lead
+at speed 4 from (0.1, 0.5) to (0.9, 0.5), the lead was at x 2112 at 100 ms, off
+the frame. The camera could not know: only the core's background is told its own
+zoom.
+
+- `placement` joins `AddedSceneInput` (`src/core/feature/contract.ts`): 1 is the
+  picture fitted to the frame. `sceneStage` in `src/player/compose.ts` hands on
+  what the core's modules, which run first, have given. No core module is told
+  it, and no recording changes.
+- **For the other features' builders:** a test that makes an `AddedSceneInput`
+  by hand now supplies `placement`, 1 where the background's zoom is not what it
+  tests.
+- Proved through the composer (`src/player/cameraModule.test.ts`), written first
+  and seen to fail: Codex's case; then the lead's place on the frame with the
+  background at 50, 100 and 400 per cent, the camera at 1, 2 and 16 times, and
+  the lead at speeds 0.001, 0.2 and 4 and at the shortest total time, together,
+  across, up and aslant, on pictures of three shapes in a 16:9 frame, at eight
+  moments of each.
+- Not held, and not a fault: a picture drawn past the frame has parts no view
+  goes to, since the view stops at the frame's edge (the owner's answer to
+  FEAT-08.A2). A lead on such a part is not seen, with a camera or without. So
+  the item's criterion "stays in view at every zoom and speed" stays open.
+
+FEAT-06.6 — retired — paid: the camera is told, and its reach allows for it.
+FEAT-08.5 — retired — paid: the camera reads the main head's path once for a
+kept timeline (`model/headPath.ts`), 0.01 ms a frame in Node at 10,000 stops;
+FEAT-06.1 keeps the part still open, for stage 4.
+
+Standards: house conventions (a focused test for the fault mended; 80 characters
+for Markdown); JSDoc rules 1 and 2; app opinion (no React in the core or the
+player).
+**Assumption:** FEAT-06.A9 — two shared files and two of the player's tests join
+the paths this stage may change (`src/core/feature/contract.ts`,
+`src/player/compose.ts`, `src/player/addedFeatures.test.ts` and
+`src/player/cameraModule.test.ts`), by the orchestrator, owner review pending —
+undo: take out the member and the composer's line, leave the criterion open and
+file wish FEAT-06.6 again.
+**Supersedes:** 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews
+A1 to A4
+**Deferred:** none
+
+## 2026-12-25 — FEAT-06 — The owner reviews FEAT-06.A5 and A6
+**Decision:** The lead kept within 0.6 of the way to the view's edge, but for
+where the view is held inside the frame, and "Camera movement" kept with the
+camera and flattening preview and video alike, stand as built, because the owner
+accepted both by card.
+**Rationale:** His answer by card in the chat "Questions walkthrough" on 25 Dec
+2026, between about 02:00 and 02:10, word for word as that chat wrote it down:
+"Accept all three (Recommended)", on one card that described FEAT-06.A5,
+FEAT-06.A6 and FEAT-09.A5. Nothing changes in the module.
+**Supersedes:** none
+**Reviewed:** FEAT-06.A5, FEAT-06.A6
+**Deferred:** none
+
+## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, its scenes recorded
+**Decision:** The camera is in the catalogue and five scenes of it are recorded
+through the composer, so stage 1 is whole; the app still refuses a project that
+holds one, because opening added features is FEAT-08's stage 2.
+**Rationale:** One line in `src/features/catalogue.ts`, in the commit that holds
+the recordings, as FEAT-08's scenes test asks. The editor's catalogue has no
+place for an added feature yet: that line is stage 3's.
+
+The scenes (`src/features/camera/scenes.ts`): across, a rest, then up; out of a
+corner of the picture; the closest zoom at the fastest speed; a fork whose ways
+rejoin; and movement off. The line is hidden in them, since what the camera
+does is all in each frame's transform. Read before the commit: in all 39 frames
+the lead is on screen, at 16 times and 4 widths a second too; two moments of one
+rest draw one view; the picture's corner is not left behind; and with movement
+off nothing is transformed. No frame gives a report, and no recording of the
+core's changed.
+
+Not proved here: that a still view queues no frame (DEF-44.1), and play at
+10,000 stops by CORE-15's method. Both need a project with a camera open in the
+app (FEAT-06.7).
+
+Standards: house conventions (a recording is read before it is committed);
+JSDoc rules 1 and 2; app opinion (no React in the model).
+**Supersedes:** none
+**Deferred:** FEAT-06
+
+## 2026-12-25 — FEAT-06 — The lead stays in view; the owner reviews A1 to A4
+**Decision:** The camera smooths its view less where it would otherwise lose the
+lead, and gains a "Camera movement" setting that shows the whole picture and
+keeps every zoom, because the owner chose both by card; FEAT-06.A1, A3 and A4
+stand, and A2 is for viewers of a shared page alone.
+**Rationale:** A read-only review found that the average trails a steady lead
+by 300 ms of its travel at every zoom, while half the view shrinks as 0.5/zoom.
+Measured on 25 Dec on a 16:9 picture: at 16 times and the usual speed the lead
+was 1.9 half-views away going across and 3.4 going up; at 2 times it was lost
+from about 0.9 widths a second across. No test asked that it stay in view; one
+does now, over zooms 1.01 to 16 and speeds 0.001 to 4, across, up and aslant.
+
+The owner's answers by card in the chat "Questions walkthrough" on 25 Dec 2026,
+by 01:47, word for word as that chat wrote them down. To R6, how to keep a fast
+lead in view: "Smooth the view less (Recommended)"; "Only when it would
+otherwise lose the lead. Cost: sharper camera movement when zoomed in close or
+moving fast." (not chosen: "Let the view run ahead"; "Limit the zoom by
+speed"). To R3 and A2, a viewer of a shared page who asks for less motion:
+"Whole picture, still (Recommended)". To R7, his own editor: "No, viewers only
+(Recommended)"; "Your preview always shows the camera, so it matches your
+video. Cost: strong movement in your preview even if your computer asks for
+less, and the plan must change, since it says the preview obeys." To R8,
+version 3's "Camera movement" switch: "Yes, bring it back (Recommended)"; "You
+can make a flat video without losing your zooms. Cost: one more setting." To
+R5, the paused preview: "Video's view, with help (Recommended)"; "Hidden parts
+show faintly, and a switch shows the whole picture so you can reach every stop."
+To A1, A3 and A4: "Accept all three (Recommended)". On the notes the tools do
+not count, "Accept all seven (Recommended)": one is that the view may start or
+stop a little sharply at the frame's edge, to be judged on screen.
+
+R7 changes nothing in the module, which goes by the wish it is handed; R5 and R7
+are in the editor's files (FEAT-06.4, FEAT-06.5).
+
+The rest of the review, mended with it. The main head is read from its own path
+(`model/headPath.ts`), set up once for a kept timeline: it is the walk's first
+unbroken run of lines, and tests hold it equal to `leadAt` every 10 ms over a
+pause, a bend, a fork, a rejoin, a loop and a line that takes no time. One
+evaluation in Node at 10,000 stops goes from 23 ms to 0.01, which let the window
+be sampled each 10 ms, not 50, so a very fast leg no longer jerks. Where the
+route ends at a join, settling counts from the main head's own arrival. An
+earlier draw at another size or shape changes nothing (UI-06.11).
+
+A camera just added shows the whole picture until it has a route (FEAT-06.2).
+
+Not held: a background zoom above about 167 per cent makes the view smaller than
+the module is told, so a fast lead can still leave it (FEAT-06.6).
+
+Tried in a scratch copy on FEAT-08's composer draft (e36cea6), not committed:
+the lead stayed between the middle and 0.6 of the way to the edge at 16 times
+and speed 4, with no reports. Planted faults: nine failed a test each; of three
+that did not, none could change an answer, and two showed guards not needed,
+now gone. Not run: the gate, a browser, Codex.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2; app opinion (no React in the model).
+**Assumption:** FEAT-06.A5 — on each axis the lead is kept within 0.6 of the way
+from the view's centre to its edge, which leaves room for its head; nearer the
+frame's edge the composer holds the view inside the frame (FEAT-08.A2) and the
+lead may come closer to the view's edge: 0.76 of the way at the start of the
+scene `out-of-a-corner`. On a wide picture at the usual speed the 0.6 is felt
+from about 5 times across and 3 up — undo: another share, `LEAD_WITHIN` in
+`src/features/camera/model/camera.ts`.
+**Assumption:** FEAT-06.A6 — "Camera movement" is kept with the camera and
+flattens the preview and the video alike, where v3 kept it with the export —
+undo: drop `movement` from the camera and give the export its own switch.
+**Supersedes:** 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the
+lead
+**Reviewed:** FEAT-06.A1, FEAT-06.A2, FEAT-06.A3, FEAT-06.A4
+**Deferred:** FEAT-06
+
 ## 2026-12-25 — FEAT-10 — The flash bound is held at normal speed only
 **Decision:** Stage 1 lands with its effects' timing as built and the flash
 bound (WCAG 2.3.2) claimed at normal speed only; the bound at every playback
@@ -1280,6 +1463,58 @@ their drawing, in stage 2, so no choice does nothing — undo: list all five.
 **Supersedes:** none
 **Deferred:** none
 
+## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead
+**Decision:** The camera is an added scene feature that keeps a route's id and
+one zoom, and its view is the lead's place averaged over the last 600 ms of
+scene time, because v3's easing by frame and by wall clock drew one instant
+differently. It is in no catalogue yet, so the app does not show it.
+**Rationale:** Built on FEAT-08's contract at 5a662ab, which fits: nothing in
+its files needs changing. The window is thirteen samples, one each 50 ms, both
+ends included, taken through `travellerAt`; the mean is a running one, so a
+place that does not change comes back exactly. The composer keeps the view in
+the frame (FEAT-08.A2).
+
+The followed route is kept by name (FEAT-08.A3). With none chosen, one that is
+gone or one with no points, the view is the whole picture, and not a report: it
+is a state an author can be in, for stage 3's panel to say.
+
+Settling: `end` is the window after the main head's last arrival, and not
+before `followed(ref).endMs` (FEAT-08.A6). A last pause of 600 ms or more so
+adds nothing. At 1 times nothing moves, and no time is added.
+
+v3's tests (`v3/tests/cameraDomain.test.js`): the pins at :273, :305, :324 and
+:350 stand inverted, one view whatever was drawn before and at any frame rate.
+The flat view at 1 times is written new, since v3 has it as a helper and not as
+a test. The pin at :361 (DEF-05) is of zoom at stops, stage 2's. Seven faults
+planted in the module each failed a test.
+
+Cost, in Node, one frame's evaluation: 0.2 ms at 100 stops, 1.8 at 1,000 and 23
+at 10,000, nearly all of it the core's `leadAt`, asked thirteen times
+(FEAT-06.1).
+
+Not proved: the view applied by the composer, a recorded scene, and that a
+still view queues no frame in the app; each waits for FEAT-08's next commit.
+
+Asked of the owner in this session's chat, not holding up the build: what a
+viewer who asked for less motion sees (FEAT-06.A2).
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; app opinion (no React in the model).
+**Assumption:** FEAT-06.A1 — a camera just added looks at 2 times, not v3's 1,
+since at 1 adding it would show nothing — undo: the default in
+`src/features/camera/model/camera.ts`, free until the camera lands.
+**Assumption:** FEAT-06.A2 — a viewer who asked for less motion sees the whole
+picture, still, where v3 moved it all the same — undo: drop the test of
+`lessMotion` in the module.
+**Assumption:** FEAT-06.A3 — a scene lasts until the view has settled, so up to
+600 ms longer where the last stop's pause is shorter than that — undo: `end`
+gives null, and the view stops just short of the last stop.
+**Assumption:** FEAT-06.A4 — the camera has one zoom of its own, which holds
+wherever no stop sets another (stage 2) and for a crowd (stage 4) — undo: keep
+zoom on the stops alone, as v3, and a crowd's apart.
+**Supersedes:** none
+**Deferred:** none
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
@@ -2435,770 +2670,4 @@ Added on 2026-12-24, after the merge: the owner approved it by card, by about
 00:22 UTC that day, "Yes, merge it (Recommended)". It landed as dec3530, so the
 merge no longer waits for him; the three wishes named above still do.
 **Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
-**Deferred:** none
-
-## 2026-12-23 — PUB-01 — What to try is read from the landing's own message
-**Decision:** The publishing step takes "What to try" from each landing's own
-commit message, and from its pull request only where the message has no such
-section, because GitHub ties no pull request to a squash that `tools/land.mjs`
-pushes, so previews lost their steps.
-**Rationale:** The criterion: "Each published preview comes with a short list of
-what is new and what to try." The step asked GitHub for the pull requests of
-each commit. `tools/land.mjs` pushes the squash itself and closes the pull
-request unmerged, and GitHub's answer for such a commit is an empty list: read
-for b329203, aaae16d and 4cd5d15, and for every other landing by the tool that
-was looked at. The first published landing made so was f110ba4 (preview.27, 8
-December), whose pull request, #222, had the section. From preview.27 to
-preview.65 all but three, 31, 42 and 48, show only the plain default; those
-three came through pull requests GitHub merged. Of the other 36, 25 had the
-section in the landing's message too, which the step now reads, and four (27,
-28, 30 and 34) in the pull request alone; 29, 45 and 54 had none to lose, and
-four (32, 33, 40 and 51) were not traced.
-The section now ends at the next heading, at the lines on Codex's review, the
-proof or the standards, or at a trailer, since the messages often have no
-heading after it. An item is a numbered or bulleted line with its wrapped lines,
-or a paragraph; before, each line was one item and five the most, so a wrapped
-step would have come out in pieces. The newest landing with a section still
-wins, and one that says only that nothing is new is an answer.
-The list is public, so an item is left out whole when it names what reads as a
-path outside the repository or a lane file, or is over 600 characters; control
-and hidden characters go; markup stays the words it is. A plain name with no
-folder and no number, such as notes.md, cannot be told from a repository file
-and would pass.
-When and whether it publishes is unchanged. The old and the new code, replayed
-read-only on GitHub's own records at the eight landings up to b329203 and at
-main's tip then, a034220, gave the same decision, reason and commits nine times
-out of nine; the old gave no steps for any of the eight, the new gives 3, 1, 3,
-3, 7, 1, 6 and 6 items, newest first.
-Tests: eleven new. Ten were red on the old code first; the other holds that an
-address, a repository path or a time is not left out. One assertion went, that
-seven lines "a" to "g" give five items: it held the rule this entry replaces,
-and the most is held by a new test.
-Tried again on 24 December, the same way, at the sources of preview.62 to 66,
-the newest five: the same decision, reason and commits five times out of five,
-and the old code gave the one plain line each of them holds. The new gives 3, 3,
-1, 3 and 7 items. At first it gave preview.66 an eighth, the paragraph on who
-had reviewed the change: that message begins it "Codex reviewed this change
-once", and the section ended only at "Codex reviews this change". It now ends at
-either, and at "Codex has not reviewed this"; the test of where it ends was red
-on those words first. Of the 32 landings since 18 November whose message has a
-section, no other let such a line in.
-The owner's review of both assumptions below, by card in the chat "Questions
-walkthrough 5" by about 21:47 UTC on 23 Dec 2026, word for word: "Accept all
-nine (Recommended)" (not chosen: "Name file from the title"), nine with
-CORE-10.A27 and A30 to A35, which the entry on the title box's language records.
-The option said: "Recorded as reviewed by you, each with a written way to undo
-it. A31 follows your earlier choice that the title isn't saved with the
-project."
-Found on the way: no page draws the list. It stands in the address's
-`version.json` and in the publish's commit message alone (wish PUB-01.7).
-Seen in Chromium on a copy of the build, with the eight steps drafted for
-CORE-10's stage 4: `version.json` opened by itself at 320 px, text at 100% and
-200%, shows all eight whole and does not scroll sideways, but as plain data, not
-as a list a screen reader could count; the editor and the progress page neither
-ask for that file nor show a step.
-Digest rules applied, each digest in `project/digests/`:
-- WCAG 2.2 AAA (`wcag-2.2-aaa.md`), the app opinion (`app-opinion.md`), Carbon
-  (`carbon.md`) and Nielsen (`nielsen.md`): none applies. No screen, control or
-  word of the app changes.
-- JSDoc (`jsdoc.md`): rules 1 and 2, on the two exported functions.
-- House conventions (`house-conventions.md`): Code style, 120 characters for
-  code and 80 for Markdown; Naming, UPPER_SNAKE_CASE for a constant; Minimal
-  change; Testing, a focused test for the regression.
-- Node (`node.md`): none applies. No version, dependency or script is touched.
-**Assumption:** PUB-01.A1 — a preview's list has at most ten items, each whole
-and of at most 600 characters: the longest real lists have eight steps, a line
-may lead into them, and the longest real step has 417 characters — undo:
-`TRY_MOST` and `TRY_LONGEST` in `scripts/publish.mjs`
-**Assumption:** PUB-01.A2 — where a landing's message and its pull request both
-have the section, the message's is shown, as it is what was checked and landed —
-undo: in `tryFromLandings`, ask for the pull request first
-**Supersedes:** none
-**Reviewed:** PUB-01.A1, PUB-01.A2
-**Deferred:** PUB-01
-
-## 2026-12-23 — CORE-10 — Stage 4, Codex round 1: the title box's language
-**Decision:** The "Page title" box marks its own text with the language chosen
-for it, because Codex found that it stayed marked as English whatever was
-chosen, a WCAG 2.2 failure at AA; and the owner has reviewed CORE-10.A23 to A35.
-**Rationale:** Codex (round 1, on e2567d7: revise) named one blocker, in its
-words: "The editor leaves non-English page titles marked as English." "Assistive
-technology cannot determine the title's chosen language when the author reviews
-the field. This breaches WCAG 3.1.2, AA."
-Mended in `src/editor/export/ExportHtml.tsx`: the box's `<input>` has the
-language chosen as its own `lang`. "Another, or several" gives an empty one,
-which says that the language is not known, as the exported page does. The label
-and the help are the editor's English and carry none. It follows the choice at
-once, and is English again when another project is opened. One text is English
-whatever is chosen: "Route animation", which the page takes as its own words
-(CORE-10.A23), so the box and the file agree. The title is shown nowhere else in
-the editor and never spoken in its news: a file is named by its time.
-What is claimed on 3.1.2 is claimed for the title box and the exported page, not
-for the whole editor. The author's stop labels have no language of their own in
-the editor: in the points list, the outline, the box that renames one, the
-switches named "Line to" a stop, and the words said as a point moves. The
-criterion excuses a proper name, not a label that is a sentence in another
-language, and there the editor falls short. That is so since CORE-12 stage 1 and
-was not recorded; this stage shows no label in the editor, so it is no new
-failure, and it is not mended here. It is now in the coverage's "languages" and
-in wish CORE-10.14, with the smallest mend. The choice made here cannot simply
-be used there: it is the exported page's, starts as English, is not saved, and
-goes back at each Open, so for most projects it would say English of words
-nobody has said are English.
-Proved: two unit tests on the drawn markup, and the browser journey
-`export-html`, which reads the box, its label and its help in the page as each
-language is picked, the last choice, Welsh, then English. All were red before
-the mend. Four faults planted one at a time: no `lang`; the `lang` on a wrapper,
-so that the label and the help took it; and the last choice leaving the
-attribute out, each red in Node and in that journey; and "Route animation"
-marked as chosen, red in Node alone. Claude's reviewer of the mend found it
-holds, and tried 459 pairs of title and choice against `buildPage`: the box and
-the file differ only when the title has nothing to see in it. Tried by nobody: a
-real screen reader changing its voice, Firefox and Safari.
-Codex's ten limits. Two mended: lines over the limit that this branch added, but
-for wishes (each one line), the archive index (a tool's) and the coverage's
-evidence (one string each); and a false claim, that the ids of pictures chosen
-but not drawn "are random and name no file". The editor makes each at random,
-but keeps an opened project's as they are, so such an id can hold a name. It is
-corrected in the entry below; the same words in "Stage 3: the builder of the
-exported page" are superseded by these, and nothing else there is. One is
-answered by the owner, below: the sentence on sharing names neither those ids
-nor the size of a background that does not show, and he accepted it whole. The
-other seven are in wishes CORE-10.11 and CORE-10.13; one of them showed the
-entry below to claim Carbon's tokens where lengths are written, now put right.
-The owner's answers, by card in the chat "Questions walkthrough 5" on 23 Dec
-2026, word for word. By about 21:40 UTC: to CORE-10.A24, "Yes, leave it out
-there (Recommended)" (not chosen: "Keep the title in"); to A26, "Accept as built
-(Recommended)" (not chosen: "Use v3's short names"); to A23, A25 and A16's true
-limit, "Accept all three (Recommended)" (not chosen: "Check pictures fully"). By
-about 21:47 UTC: to A28, the sentence on sharing, given in full, "Yes, use these
-words (Recommended)" (not chosen: "Make it shorter"); the option said: "A
-reviewer checked each part against real exported files and found it all true. If
-the Text labels switch goes in, the "Left out" part will also mention labels
-when that switch is off."; to A29, "Accept for now (Recommended)" (not chosen:
-"Add right-to-left soon"); to A27 and A30 to A35, "Accept all nine
-(Recommended)" (not chosen: "Name file from the title"), nine with PUB-01.A1 and
-A2, which another branch records. Wish CORE-10.12 asked for these answers and is
-closed by them.
-No module or export is new, so the abstraction plan's questions do not arise.
-Standards applied, each digest by its rule:
-- WCAG 2.2: 3.1.2, Language of Parts (AA), from the criterion itself, as the
-  digest does not list it, for the title box alone: the editor's stop labels
-  fall short of it, as said above.
-- The app opinion: Level (an AA failure blocks, so it is mended).
-- House conventions: Code style, Minimal change, Documentation (the tie to WCAG)
-  and Testing (what stays unproved is named).
-- Carbon: "Component first": its text input, which passes `lang` to its box.
-- Nielsen, JSDoc and Node: nothing they rule on changed.
-
-**Supersedes:** 2026-12-23 — CORE-10 — Stage 3: the builder of the exported page
-**Reviewed:** CORE-10.A23, CORE-10.A24, CORE-10.A25, CORE-10.A26, CORE-10.A27,
-CORE-10.A28, CORE-10.A29, CORE-10.A30, CORE-10.A31, CORE-10.A32, CORE-10.A33,
-CORE-10.A34, CORE-10.A35
-**Deferred:** CORE-10
-
-## 2026-12-23 — CORE-10 — Stage 4: Export HTML in the editor
-**Decision:** The editor's Export region gains "HTML page": a title, the
-language of the title and labels, a sentence on what a shared file holds, and
-"Export HTML", which downloads one page that plays by itself, because an author
-must be able to make the page stage 3 can build and must know what they give
-away with it; criterion 4 is widened by name to the two files that wire it in.
-**Rationale:** What was built, all in `src/editor/export/` unless said.
-`htmlExporterLogic.ts` is the rule: a press reads the project, the title and the
-language once, before anything is waited for, so that an edit, an Open or a new
-title made meanwhile changes nothing in the file; it asks `buildPage` for the
-page and hands it to the download Export video uses; it refuses in words; and it
-says each piece of news once, through the queue. `playerText.ts` and
-`playerFile.ts` load the player's script as the editor opens, keep it, and try
-again at a press if that failed. `pageLanguages.ts` is the list.
-`ExportHtml.tsx` and `exportHtmlLook.css` draw it.
-`src/editor/shell/session.ts` makes the exporter and `src/editor/App.tsx` places
-it (+3 lines), outside Export video's controls, whose Escape cancels a video.
-The owner's answers it builds on, word for word: the sharing sentence, "Sentence
-by the button (Recommended)"; the title, "A Page title box (Recommended)"; the
-language, "Ask, in stage 4 (Recommended)"; and, of what stays in the file,
-"Accept, and tell author (Recommended)".
-What a shared page holds that the sentence does not name, and an author might
-not expect: the width and height of a background that Show image leaves out, and
-the ids of pictures chosen but not drawn. The editor makes each id at random,
-but keeps an opened project's as they are, so one can hold a name. The page also
-holds the scene's other settings: colours, sizes, and the video's width, height
-and frame rate. The sentence at first said that picture file names are left out.
-A picture's own stored details can hold one (a review put one in and read it
-back from the page), so that clause is gone (CORE-10.A28).
-Two reviews of the first half, Claude's, changing nothing. Logic (three
-blockers), each mended:
-- An editor the browser had kept could take a newer player and say "complete"
-  over a page that could not start; the live site lets a page be kept for ten
-  minutes. The page's data now carries a mark for its shape, `PAGE_SHAPE`, and
-  so does the player's script. The editor refuses a player without its own mark,
-  in words, and the player refuses a page without its own.
-- The clause on file names, above.
-- A comment of `exporterLogic.ts`, point 11, was made false by this stage's news
-  in the same queue, and two of `pageParts.ts` by the page it now hands over.
-Accessibility (one blocker), mended: Manx, Cornish and Scots were listed as
-"gv", "kw" and "sco", since Chrome has no names for them (WCAG 2.4.6, AA). Every
-name is now written in the module. Its two wishes are mended too: the language
-chosen wraps in its box at 320 px with text at 200%, and an old "complete" line
-goes at each press, so none stands beside a stop.
-A third review read those mends and found two faults in tests and comments, none
-that an author or viewer meets: the test that holds the mark beside the shape
-stayed green when a field of a mark was added or renamed, or an empty field
-changed its kind (its scene now has something in every field, and its name says
-to give `PAGE_SHAPE` the next number), and two comments were false. It moved
-through ten scenes in Chromium by the timeline and the keys, never left to play
-on, in this player and in the published one, the same in pixels and words, and
-gave `buildPage` 4,000 misshapen scenes: none throws. That last is one of
-Codex's limits on stage 3 (`routes: null` threw): the scene is now checked
-before it is read.
-Two last reviews read the browser run's entries and these records, and found no
-fault in the app. Each fault they named is mended: false or incomplete sentences
-here, in the accessibility coverage's evidence and in one journey's, and two
-journeys whose list of the panel's fields left out all of "HTML page", where
-only its title box is no part of them.
-The mark is written in two files, `src/adapters/html/page.ts` and
-`src/exported/frame.ts`, held equal by a test, as the parts' ids are. Neither
-may import the other, and of the folders both may read, `src/core/` and
-`src/adapters/render/`, criterion 4 names neither. Lead 5 accepts this.
-Codex's other limits on stage 3 (round 2, approve). Mended: a title of invisible
-characters (CORE-10.A35). Met by the list, which passes exactly `en` for
-English: `EN` and `en-GB`. Missing Supersedes line: this entry's own, below. In
-wish CORE-10.11: private-use language tags, and long lines in two records. The
-rest were recorded already, in CORE-10.10, in A26 and in this item's notes.
-Supersession, in part. This entry supersedes "Stage 3: the builder of the
-exported page" in three things alone, and all else in it stands: CORE-10.A14,
-which CORE-10.A24 narrowed, though the entry that took A24 says "Supersedes:
-none", which Codex named; CORE-10.A18, whose question the author is now asked
-(A29); and CORE-10.A13, widened by A35.
-One check of CORE-08's changes, `export-running` (its stage 3's state), because
-this stage's section lengthens its run, by three more stops for the walk by Tab.
-"forced colours: export-running" took 59.0 s of its 60 in this branch's first
-whole run, and 46.7 s in stage 3's; how much of that was the machine is not
-known. Measured by step: opening the state takes 4.3 s, five times over, as the
-status region's own messages do; the rest was the page's answers to the test,
-each kept waiting behind a frame of an export running free, so that walk alone
-took over 20 s. The export is now held after its first frame (`exportHeld`).
-Narrowed, three runs each on the same busy Mac: 57.8 s and twice past 60 before;
-27.5, 26.5 and 26.5 s after. It checks what it checked before, but for a percent
-that no test read moving. Wish CORE-08.23 is paid in part; its three other
-checks still run free, and stay in it.
-Proved in Node: the exporter, its words, its waits and the queue's order, the
-keeping of the player, the list, the markup of each state, and the language
-going back on Open. 57 faults planted in the first half, 57 red.
-Proved in the gate's browser run, in Chromium alone: three states
-(`export-html-waiting`, `-refused`, `-done`) and six journeys: `export-html`,
-`-by-keyboard`, `-refused-then-made`, `-stopped-by-refused-text`,
-`-beside-a-video`, and `video-started-while-a-page-waits`. Faults planted one at
-a time in builds of a copy: 32 of 33 went red there, at least four on each new
-journey, three on each new state and two on each of the two changed journeys
-(`fields-and-status`, `keyboard-task`). The last, a chosen language that clears
-the line under the button, went through the browser run and every unit test, and
-a unit test now sees it. Two more would have gone through and are now asked for:
-a page that holds another version's player, and a button that is off while the
-page waits. An old line left beside the last one, which a reviewer planted and
-no journey saw, is asked for too. Each new journey, and the states that wait,
-stay green with a step 15 s late.
-Proved by hand in Chromium, on the built editor, and in no gate: 56 checks: a
-page made by keyboard and opened from disk with no network, its title and
-language, its playing, what it leaves out, each refusal, the title's keys, axe,
-reflow and targets at six widths and settings, the chosen language whole at 320
-px with text at 200%, and a video started while a page waits. Each check was
-also seen red on a build with a fault planted, 32 faults in all; three of the
-checks by the run stopping there.
-Not proved: how an exported page looks and works in the gate, which is stage
-5's; a real screen reader; Firefox and Safari; how long a page with a 16 MB
-picture holds the editor still.
-The abstraction plan's §16.1, its eleven questions, for each new module or
-export:
-- `playerText.ts` (`keepPlayer`, `playerIn`, `PlayerText`, `OtherPlayer`). (1)
-  One concept, the player's script as the editor holds it. (2) One reason to
-  change, what makes a script the right one. (3) A loader in, the text or a wait
-  for it out; a response in, its text or a named error out. (4) and (5) The
-  exporter need not know of loads, statuses or marks. (6) Tested alone, with no
-  browser. (7) One consumer each of its two functions, `session.ts` and the
-  loader: they stand on a trust boundary, a text from outside going into a page
-  others open, as the module's head says. (8) Nothing is written twice. (9) Two
-  functions. (10) No flags. (11) Named for what they do.
-- `playerFile.ts` (`loadPlayer`). (1) One concept, the browser's request for it.
-  (2) One reason to change, how it is asked for. (3) Nothing in, the text out.
-  (4) and (5) The address, the cache and the 30 s limit are its own. (6) It
-  names the browser's globals, so only the browser run reaches it: the one "no".
-  (7) One consumer, `session.ts`: it stands on side effects kept apart. (8) No
-  copy. (9) One function. (10) No flags. (11) Named for its act.
-- `htmlExporterLogic.ts` (`createHtmlExporter`, `HtmlExporter`, `HTML_WORDS`).
-  (1) One concept, Export HTML's rule. (2) One reason to change, that rule. (3)
-  Its points, 1 to 11. (4) and (5) The controls need not know of the store, the
-  queue or the page's builder. (6) Tested alone, every part handed in. (7) One
-  consumer, the session, as Export video's has: it stands on logic kept apart
-  from the page. (8) Its words are in one table, but for the refusal of another
-  version's player, written beside it; three of Export video's are used, not
-  copied. (9) Five calls and a read. (10) No flags. (11) Named as Export video's
-  is.
-- `pageLanguages.ts` (`PAGE_LANGUAGES`, `ENGLISH`). (1) One concept, the
-  languages offered. (2) One reason to change, which they are. (3) Two
-  constants. (4) and (5) A tag's owner need not know its name. (6) Tested alone.
-  (7) Two consumers, the exporter and the controls. (8) A second list would
-  drift. (9) Two names. (10) No flags. (11) Named for what it lists.
-- `ExportHtml.tsx` (`ExportHtml`). (1) One concept, the section. (2) One reason
-  to change, what it shows. (3) The exporter in. (4) and (5) It reads the
-  exporter's state and nothing else. (6) Its markup in Node, its acts in the
-  browser run. (7) One consumer, `App.tsx`: it stands on cohesion, the section's
-  markup apart from its rule, as its head says. (8) The notice's look is Export
-  video's, shared and not copied. (9) One component. (10) No flags. (11) Named
-  as its button is.
-- `stampedName` and `whatOf` (`exporterLogic.ts`), the first taken out of
-  `fileName`, the second only exported. (1) One concept each, a file's dated
-  name and an error's words. (2) One reason each. (3) A time and an ending in, a
-  name out; anything thrown in, words out. (4), (5) and (6) Pure, and tested
-  through their users. (7) Two consumers each, the two exports. (8) Two copies
-  would drift. (9) One function each. (10) No flags. (11) Named for what they
-  give.
-- `PAGE_SHAPE`, a constant on both sides, as said above: (7) two consumers, (8)
-  written twice, held equal by a test. It is no function and hides nothing.
-None has two answers of "no", nor a sign of §16.2. §16.4's look back:
-`createTeller`, `enterDraft` and Export video's `download` are each used once
-more, unchanged and with no flag; `exportHeld` now serves four journeys and one
-state, and its first consumer's reasons still hold. In `tests/a11y/project.mjs`,
-exporting nothing: `playerHeld` holds the player's request and its limit, for
-two journeys and a state, and each fails if it held nothing.
-Standards applied, each digest in `project/digests/` by its rule:
-- WCAG 2.2, by its digest: 1.4.6, 1.4.8, 2.1.3, 2.4.10, 2.4.12, 2.4.13, 2.5.5,
-  2.5.8, 3.2.5, 3.3.1, 3.3.3 and 3.3.5. From WCAG 2.2 itself, as the digest does
-  not list them: 1.3.1, 1.3.2, 1.3.5, 1.4.3, 1.4.4, 1.4.10, 1.4.11, 1.4.12,
-  2.1.1, 2.4.3, 2.4.6, 3.1.2, 3.2.2, 3.3.2, 4.1.2 and 4.1.3, each for what this
-  stage builds; 3.1.2 for the title box and the exported page alone, not for the
-  editor's stop labels (the entry above). No exception is taken.
-- Carbon: "Component first": its text input, select, button and inline
-  notification. "Spacing": its steps, but for the select's padding, where 28 px
-  leaves room for the arrow at 320 px. "Tokens, not literals": met by the gap
-  alone; the other spaces are written as lengths (wish CORE-10.13).
-  "Type": its own.
-- Nielsen: 1, a wait, an end and a refusal are each shown and said; 2 and 4,
-  Export video's words and ways; 5, what cannot play is refused before a file is
-  made; 6, languages by name; 9, each refusal says what is wrong and what to do;
-  10, a line of help under each field.
-- The app opinion: Level (an AA failure blocks, so all were mended); Both kinds,
-  44 px targets, and nothing fetched but the app's own file; The editor (Carbon
-  and React, and a logic part with no page); Line 1, the store the one owner of
-  the project; Line 3, as its recorded exception reads it: the player still
-  holds no editor part, React or Carbon.
-- House conventions: Code style (120 characters in code, 80 in Markdown),
-  Naming, Minimal change, Documentation (the ties to WCAG) and Testing (what is
-  unproved is named).
-- JSDoc: rules 1 and 2, a doc comment on each export; rules 3 to 6 by the
-  recorded exception.
-- Node: none applies. The line, `engines` and the packages are unchanged.
-
-**Assumption:** CORE-10.A27 — criterion 4 is widened by name to
-`src/editor/App.tsx` and `src/editor/shell/session.ts` — undo: restore it; wire
-in an item of its own.
-**Assumption:** CORE-10.A28 — the sentence on sharing reads, in full: "The HTML
-file holds your routes, timings and labels, including lines and markers you have
-hidden and labels that are never reached, and your whole background picture,
-with any details stored inside it, such as where a photo was taken and on which
-camera. Left out: labels set to Off, and the background picture when Show image
-is off. Nothing is uploaded: this leaves your browser only if you share the
-file." — undo: other words.
-**Assumption:** CORE-10.A29 — the author is asked the language of the title and
-labels, English at first, from a fixed list with none written right to left,
-whose last choice marks them as not known — undo: take the choice out.
-**Assumption:** CORE-10.A30 — the file is `route-animation-<time>.html`, stamped
-as the video's is, never named from the title — undo: v3's
-`route-animation.html`.
-**Assumption:** CORE-10.A31 — the title and language go back to their first
-values when another project is opened or a saved session restored, so one
-project's title never goes out on another's page — undo: keep them for the
-visit.
-**Assumption:** CORE-10.A32 — Export HTML works while a video is being made —
-undo: refuse it until the video ends.
-**Assumption:** CORE-10.A33 — with nothing to play the button stays on and a
-press is refused in words, as Export video's is — undo: disable it.
-**Assumption:** CORE-10.A34 — the start is said only when the press has to wait
-— undo: say it at every press.
-**Assumption:** CORE-10.A35 — a title of only characters that show nothing
-(zero-width spaces, direction marks, controls, the empty braille pattern) counts
-as blank — undo: only spaces do.
-**Supersedes:** 2026-12-23 — CORE-10 — Stage 3: the builder of the exported page
-**Deferred:** CORE-10
-
-## 2026-12-23 — CORE-10 — Stage 3, Codex round 1: language and timeline width
-**Decision:** The exported page marks the author's title and labels with the
-language `buildPage` is told they are in, and gives its timeline a row to itself
-where the times would crowd it out, because Codex found each to fail WCAG 2.2 at
-AA.
-**Rationale:** Codex (round 1, on 1abdc1b: revise) named two blockers, in its
-words. (1) "Non-English passages have no language marking": "A valid scene
-containing "Tournez à gauche après le pont." exports successfully, with that
-sentence in the summary and no language override. Assistive technology cannot
-determine its language, contrary to WCAG 3.1.2 (AA)." (2) "Large text and
-spacing can collapse the timeline": "At 320 CSS pixels, with 32px text and
-0.12em letter spacing, native system-font measurements put the readouts and gaps
-above 311px; the controls provide only 288px. No width remains for seeking along
-the slider. This loses operation under text-spacing overrides, contrary to WCAG
-1.4.12 (AA)."
-(1), mended. The page stays in English, as its own words are. The owner has
-since answered CORE-10.A18 (the entry below): "Ask, in stage 4 (Recommended)",
-one language for "the title and labels together". `buildPage` now takes that
-language as a tag. When it is not English the title is marked with it on the tab
-and in the heading, and the player marks each label where it writes it, in the
-summary (`src/exported/summary.ts`, new). The canvas's name then has no title in
-it, and its description is the summary's counts alone, since neither can be
-marked in part. The tag goes in the page's data, and both the builder and the
-player's `checkPage` take only a well-formed one or an empty one: letters,
-digits and hyphens, so none can add markup or script. The list that asks the
-author is stage 4's; until then nothing in the editor calls `buildPage`.
-Every place is found by a test, not by eye: `src/exported/page.test.ts` builds a
-page from each of 60 made scenes, in three languages, runs the player's own
-summary code on it, and holds that each text and attribute with the author's
-words in it is marked with their language and that nothing else is.
-(2), reproduced in Chromium 141 before the mend: a scene of 1440:00 at 320 px,
-text at 200% and 1.4.12's spacing left the timeline 0 px, and the page scrolled
-sideways (337 px in 320). Now it has 288 px there. The mend's reviewer measured
-at least 224 px over a sweep of 320 to 1500 px wide (the least at 341 px, text
-at 100%, with that spacing), and 244 px or more over 40 named layouts. Where the
-timeline and its label have under 32 rem the times stand under it; a browser
-that cannot measure that (no container queries) shows them there always.
-Codex's limits. The list of speeds cut "0.25 times normal" at 320 px and 200%:
-mended in Chromium, where the list the page now draws itself wraps its words.
-Firefox's own style sheet forces no wrap, so there the longest words are still
-cut at that width and size, as before the mend; Safari is untried. A scene was
-checked after its hidden labels were blanked: mended, it is checked before. The
-tests' reader of a page kept the last of two like attributes: mended, it refuses
-them. The picture check reads the header alone: left, and said beside
-CORE-10.A16 below; what follows from it, and the three limits already in wish
-CORE-10.10, stay in that wish.
-Proved in Node: 73 new tests in the two folders (293); 27 planted faults each
-turned a test red. The player grew from 67,759 to 68,203 bytes. Proved by hand
-in Chromium alone, and in no gate until stage 5: the whole try-out again, 59
-checks, 30 of them new, each also red on a page with its fault planted. Of the
-30, 20 are layouts from 320 to 1280 px wide, text at 100% and 200%, with that
-spacing and without, each at the end of a scene a day long with the longest
-speed chosen; the rest are the list's words whole, its arrow by its pixels,
-forced colours included, a French page's every word and its language at rest,
-while it plays, and after End, an arrow and Skip to start, a page whose language
-is not known, axe on the French page, and damaged data. Tried by nobody: a real
-screen reader changing its voice, Firefox (what is said of it above is read from
-its style sheet) and Safari.
-Two reviewers, Claude's, read this mend, changing nothing, and found no blocker.
-By what they found, the slider's least width, the words on the list of speeds
-and three long lines in this file are put right, and stage 4 is told that
-English is exactly `en`. One wish was tried and left. A label that mixes Arabic
-with a Latin name shows its two Arabic halves in swapped places, though the tree
-reads it in order. `dir="auto"` on each label's list item put the words right in
-Chromium, but moved the item's number past the list's right edge: at 320 px the
-page scrolled sideways (322 px in 320, and 338 with text at 200%) and the number
-was cut. It needs more than the attribute, so it waits in wish CORE-10.10.
-The abstraction plan's §16.1, its eleven questions, for the one new module:
-- `src/exported/summary.ts` (`writeSummary`, with `Writable`, what it needs of
-  an element). (1) One concept, the summary as the page shows it. (2) One reason
-  to change, how it is written there. (3) The two parts, a maker of elements,
-  the page and its length in; the summary written. (4) `player.ts` need know
-  nothing of languages. (5) It names no global of the browser's: the elements
-  are handed in. (6) Tested alone, on stand-ins. (7) One consumer, `player.ts`:
-  it stands on side effects kept apart, as its head says, since no test reaches
-  that file. (8) Nothing is written twice. (9) One function. (10) No flags. (11)
-  Named for what it writes.
-No answer is "no" but (7)'s, and there is no sign of §16.2. §16.4's look back
-falls to stage 5. `LANGUAGE` (`src/exported/words.ts`) is one word, not an
-abstraction; it and the tag's pattern are written on both sides of the boundary,
-as the ids are, and a test holds each pair equal.
-Standards applied, each digest by its rule:
-- WCAG 2.2: from the criteria themselves, as the digest lists none of them:
-  3.1.2, Language of Parts (AA); 1.4.12, Text Spacing (AA); 1.4.4, 1.4.10,
-  1.4.11 (the list's arrow), 1.1.1 and 4.1.2 (the canvas's name and
-  description). By the digest: 2.5.5, the list's and the timeline's targets
-  still 44 px. No exception is taken.
-- Carbon: "Component first": the list of speeds is still the browser's own, with
-  its look alone drawn here. "Spacing": the room for its arrow is 28 px, no step
-  of Carbon's, so that "0.25 times" fits a line at 320 px and 200%.
-- Nielsen: 5, a language that is no tag is refused at export.
-- The app opinion: Level (an AA failure blocks, so both were mended, not wished
-  for); The editor's player line, still true of the built player.
-- House conventions: Code style, Minimal change, Documentation (the ties to
-  WCAG) and Testing (what stays unproved is named).
-- JSDoc: rules 1 and 2, on each export added or changed; rules 3 to 6 by the
-  recorded exception.
-- Node: none applies. The line, `engines` and the packages are unchanged.
-
-**Assumption:** CORE-10.A23 — the title and each label are marked only when
-their language is not "en", which the page is in already; an empty tag marks
-them as not known; and "Route animation" is taken as the page's own words, even
-if typed, and stays English — undo: mark them always
-**Assumption:** CORE-10.A24 — when the author's language is not English the
-canvas is named "Animated route map" alone, which narrows A14, and is described
-by the counts alone; the heading and the summary's lists hold the rest, marked —
-undo: keep the title and the labels in both, read as English
-**Assumption:** CORE-10.A25 — a language tag is a language of two or three
-letters, then a script, a region and variants if it has them; a page is not made
-with any other, nor played — undo: take every tag that BCP 47 allows
-**Assumption:** CORE-10.A26 — with little room the times stand under the
-timeline, not at its ends, and the page draws its list of speeds so that long
-words wrap in Chromium; Firefox's own style sheet forces no wrap, so there, at
-320 px wide with text at 200%, the longest words are still cut, as before the
-mend; Safari is untried — undo: the times under it at every width
-**Supersedes:** none
-**Deferred:** CORE-10
-
-## 2026-12-23 — CORE-10 — Stage 3: the builder of the exported page
-**Decision:** One pure function writes Export HTML's whole page, with the player
-in it, and refuses by name what cannot stand in one; since the page is made to
-be shared, a hidden picture, the ids of unused pictures and the labels
-CORE-10.A12 names stay out of it.
-**Rationale:** `src/adapters/html/page.ts` (`buildPage`) takes the title, the
-scene, the background's bytes, the ids of the project's pictures and the
-player's script as text, and gives the page's HTML, or a reason: `scene`,
-`background` or `player` (and since Codex round 1, the entry above, `language`).
-It fetches nothing, reads no page and asks no time; loading the player, the
-button, the file's name and the words for each refusal are stage 4's. The look
-is `src/adapters/html/styles.ts`.
-The owner's answers it builds on, word for word: 22 Dec, the title, "A Page
-title box (Recommended)", which stage 4 adds; the hidden picture, "Leave it out
-(Recommended)" (UI-08); own pictures and the drone, "Dots for now (Recommended)"
-(CORE-10.A3).
-Safety: the title is escaped; the data is JSON with no `<` in it, v3's rule; a
-player whose text could end its own script element is refused, never edited; the
-security policy is v3's, whole. The picture's exact bytes go in, their type and
-stated size read by the same readers Save uses. With Show image off its bytes
-stay out and its size stays in, or the scene would be measured as a square.
-The builder and the player may not import each other, so each keeps its own ids
-and words; `src/exported/page.test.ts`, the one place that may read both, holds
-them equal, with each part's kind, state and place, and holds the page's data to
-draw and say what the scene handed in does, over 150 made scenes.
-If the script never runs: with scripting off a line stands in the summary's
-place, where it also describes the canvas; if the browser cannot read the
-player's script, the page's last script, in ES5, fills in the reason and then
-shows the failure part.
-Wishes: CORE-10.6 and CORE-10.7 — retired — paid by this stage: the parts' test
-names `failure` and `failureReason`, and the four promises are in the head of
-`src/exported/parts.ts` and in the page. CORE-10.2 is paid in part and says what
-is left. CORE-10.9 records the one limit Codex named when it approved stage 2;
-it is not mended here, and nothing in this stage depends on it: the page only
-gives the player its empty status region.
-Proved in Node: 78 new tests in the two folders, and three over the real built
-player (`tests/bundle/page.test.mjs`); a page without a picture is about 75 KB,
-67,759 bytes of it the player. 66 planted faults each turned a test red. Its
-review then planted four that turned none red: in the scripting-off words, the
-language, the zoom and the failure part's place. Four of the 78 now hold those,
-and seven faults planted in them each turned one red.
-Proved by hand, in Chromium alone, on pages opened from their files: 29 checks,
-each also red on a page with its fault planted. It plays with a picture and
-without; the keys; no request and nothing in the console; axe with no finding at
-A, AA or AAA; names, roles and states; no loss at 320 by 256, with text at 200%,
-with WCAG 1.4.12's spacing and with both, under a 200-letter label; targets,
-contrast, focus ring and forced colours by their pixels; Play as wide as Pause;
-scripting off; a broken player; damaged data; a hostile title and label.
-Unproved until stage 5 puts an exported page in the gate: all of that try-out,
-which is not in the gate. Tried by nobody: a real screen reader, touch, Firefox
-and Safari.
-The abstraction plan's §16.1, its eleven questions, for each new module or
-export:
-- `src/adapters/html/page.ts` (`buildPage`, with `PageContent` and `BuiltPage`,
-  what goes in and what comes out). (1) One concept, the exported page. (2) One
-  reason to change, what the page holds. (3) Its contract is its types and the
-  points at its head. (4) Its caller need know nothing of escaping, of
-  which labels or pictures stay out, nor of the parts. (5) It touches no page,
-  clock or network. (6) Tested alone in `page.test.ts` beside it. (7) One
-  consumer to come, stage 4's button: it stands on a trust boundary, the
-  author's text and bytes going into a page others open, as its head says. (8)
-  The ids and words are written twice, since the boundary rules part the two
-  sides; a test holds them equal. (9) One function over all of it. (10) No
-  flags. (11) Named for what it makes.
-- `src/adapters/html/styles.ts` (`STYLES`). (1) One concept, the page's look.
-  (2) One reason to change, the look. (3) A constant; its head says what each
-  choice is for. (4) `page.ts` must know its class names, and two things more:
-  it writes `data-widest` on Play, the wider of the button's two words, and puts
-  the failure part before the picture's box. (5) It imports nothing. (6) Its
-  effect needs a browser, so it is tried by hand now and tested in stage 5: the
-  one "no". (7) One consumer: it stands on cohesion, the look apart from the
-  safety. (8) Its colours are written again, since an adapter may not reach
-  the theme, and the page's look may part from the editor's. (9) One constant.
-  (10) No flags. (11) Named for what it is.
-- `src/adapters/html/standins.ts` (`tagsOf`, `partOf`, `Tag`), for tests alone.
-  (1) One concept, reading a built page. (2) One reason to change, what a page
-  may hold. (3) HTML in, its elements out; it throws at what it does not know.
-  (4) and (5) A test need not know how tags are written. (6) It is pure. (7) Two
-  consumers, the page's two tests. (8) Two readers could differ in what they
-  miss. (9) Two functions. (10) No flags. (11) Named for tags and parts.
-- `anyPage` (`src/exported/standins.ts`), moved there unchanged in what it makes
-  from `words.test.ts`. (1) One concept, a made scene of any kind. (2) One
-  reason to change, the kinds made. (3) A seed in, a checked page out. (4) and
-  (5) A test need know only its seed. (6) It is pure but for its count of ids.
-  (7) Two consumers, `words.test.ts` and `page.test.ts`. (8) Two makers would
-  drift. (9) One function. (10) No flags. (11) Named for what it gives.
-None has two answers of "no", nor a sign of §16.2. §16.4's look back falls to
-stage 5, the first to open a page in the gate.
-Standards applied, each digest by its rule:
-- WCAG 2.2, by its digest: 1.4.6, 1.4.8, 1.4.9, 2.1.3, 2.4.10, 2.4.12, 2.4.13,
-  2.5.5, 2.5.7 (the timeline also works by a click or a key), 2.5.8, 3.2.5 and
-  2.3.3 (nothing moves but the scene, on Play). From WCAG 2.2 itself, as the
-  digest does not list them: 1.1.1, 1.3.1, 1.3.2, 1.4.3, 1.4.4, 1.4.10, 1.4.11,
-  1.4.12, 2.4.2, 3.1.1, 4.1.2 and 4.1.3. No exception is taken.
-- Carbon: "Component first": the controls are the browser's own, since the app
-  opinion keeps Carbon out of the player; the timeline's track and thumb are
-  drawn again, as Chromium's own track measured 1.93:1 against the 3:1 the page
-  promises. "Spacing": 4, 8 and 16 px round the parts and between the controls;
-  in rem, at the usual size, 8 and 16 px inside a button or the list of speeds,
-  48 px for the indent of the summary's list, and 36 px between its paragraphs,
-  which is WCAG 1.4.8's and no step of Carbon's. "Tokens, not literals" cannot
-  apply: the page can reach no token, so its colours are copied: white, the
-  text's colour and two greys from v3's page, the two blues from v4's theme, the
-  focus ring from Carbon, and the grey under a pointer from v4's menus. "Type":
-  IBM Plex is not used, as the page loads no font.
-- Nielsen: 1, status visible (the page says when it cannot start, and why); 2
-  and 4, the glossary's words, one for each concept; 5, a page that could not
-  play is refused at export; 8, nothing on the page but the picture, its
-  controls and its summary; 9, each failure gives the cause and what to do next.
-- The app opinion: Level (AAA aim; an AA failure blocks); Both kinds, 44 px
-  targets and contrast measured, and nothing fetched; The editor's player line
-  (no React, no Carbon, no network); Line 3, the builder being an adapter that
-  reaches the core and adapters alone.
-- House conventions: Code style, Naming, Minimal change, Documentation (the ties
-  to WCAG) and Testing (what stays unproved is named).
-- JSDoc: rules 1 and 2, a doc comment that says why on each export; rules 3 to 6
-  by the recorded exception.
-- Node: none applies. The line, `engines` and the packages are unchanged.
-
-What a shared page still holds, though its author may think it does not, as
-CORE-10.A12 leaves it in: labels that no moment reaches (the scene ends first,
-or the label fades in on a stop no line joins); the points and settings of
-hidden lines, and of a hidden lead or hidden markers; the ids of pictures chosen
-but not drawn, which are random and name no file; a hidden background's width
-and height; and a shown photo's own bytes, so the parts zoomed out of view and
-whatever the photo records of itself, such as its place and its camera. Stage
-4's sentence on sharing is to tell the author, as the owner chose.
-
-The owner reviewed A12 to A22 by one card of four questions in the chat
-"Questions walkthrough 5", by 13:41 UTC on 23 Dec 2026, word for word. To A12,
-what an exported page leaves out: "Accept, and tell author (Recommended)"; the
-option said: "Keep it as built. The sentence you chose for beside the Export
-button will say these things are in the file. That sentence's exact words come
-to you with stage 4." The card named what stays in the file: "labels the
-animation never reaches, the points and settings of hidden lines and markers, a
-hidden background's size, and the whole background photo, including zoomed-out
-parts and its own details such as place and camera." It did not name one item of
-the list above, the ids of pictures chosen but not drawn (not chosen: "Leave out
-more"). To A18, the page's language: "Ask, in stage 4 (Recommended)"; the option
-said: "Accepts English for the page's own words, and adds a language list beside
-the Page title box, starting at English. It covers the title and labels
-together, so not a mix of languages. Stage 4's plan already has this as a last
-step that can be dropped." (not chosen: "Always English"). So stage 4 builds the
-list. To A13, A14 and A15, the title and the words: "Accept all three
-(Recommended)"; the option said: "Recorded as reviewed by you, each with a
-written way to undo it." (not chosen: "Show the title on the page"). To A16,
-A17, A19, A20, A21 and A22, the look and the refusals: "Accept all six
-(Recommended)"; the option said: "Recorded as reviewed by you, each with a
-written way to undo it. The reviewers called all six safe readings." (not
-chosen: "Accept, but add a dark look").
-
-Beside A16, its true limit, which Codex named after the owner's review: "real"
-is judged by a picture's first bytes and stated size alone, so a file whose
-header is sound and whose picture is not, or one that states 100,000 by 100,000
-pixels, is exported, not refused; the editor held each of its pictures to the
-project's limits, and decoded it, when it came in. Beside A22: Codex found it
-untrue as first built, since a fault in a label the page leaves out was left out
-with it; the scene is now checked before any label is, so A22 is true as it
-reads.
-
-**Assumption:** CORE-10.A12 — two kinds of label the map never draws, a stop's
-whose labels are `off` (its own setting or its route's) and a bend's, are left
-blank in the page's data, as a hidden picture is left out, since the page is
-made to be shared; every other label goes in, one that no moment reaches
-included — undo: keep every label
-**Assumption:** CORE-10.A13 — a blank title becomes "Route animation"; spaces at
-its ends are dropped — undo: refuse a blank title in stage 4
-**Assumption:** CORE-10.A14 — the title is on the tab, in the canvas's name as
-v3 had it ("Animated route map: …"), and in a level 1 heading kept from sight,
-as v3's page showed none — undo: show the heading
-**Assumption:** CORE-10.A15 — with scripting off the page reads "This page needs
-JavaScript to play the route. Open it in a browser with JavaScript turned on." —
-undo: other words
-**Assumption:** CORE-10.A16 — a picture that is not a real PNG, JPEG or WebP is
-refused, as v3 did, not exported without it — undo: export without it
-**Assumption:** CORE-10.A17 — white lies behind the route where nothing is
-drawn, forced colours included, as in the video — undo: the browser's own colour
-**Assumption:** CORE-10.A18 — the page is marked as English, the language of its
-own words; the author's labels and title are not marked, as the project does not
-say their language. WCAG 3.1.2 (language of parts, AA) bears on it: a title or
-label in another language is marked as English, though proper names are exempt;
-stage 4, where an author could be asked the page's language, is to settle it —
-undo: ask the author in stage 4
-**Assumption:** CORE-10.A19 — one light look, whatever the device prefers —
-undo: add a dark one
-**Assumption:** CORE-10.A20 — with scripting on, a page that cannot start says
-why at its top, and its empty picture is not shown — undo: keep the empty
-picture above the reason
-**Assumption:** CORE-10.A21 — the picture's box is never under 60% of the
-window's height, so a long list of labels is scrolled to and does not shrink the
-picture — undo: a least height of 12 rem alone
-**Assumption:** CORE-10.A22 — a scene that its own check would refuse is refused
-at export, not written into a page that could only say it is damaged — undo:
-write the page
-**Supersedes:** none
-**Reviewed:** CORE-10.A12, CORE-10.A13, CORE-10.A14, CORE-10.A15, CORE-10.A16,
-CORE-10.A17, CORE-10.A18, CORE-10.A19, CORE-10.A20, CORE-10.A21, CORE-10.A22
-**Deferred:** CORE-10
-
-## 2026-12-23 — CORE-08 — Two more browser journeys hold what they wait for
-**Decision:** `save-heard-past-an-export` holds its export and the status
-region's turns, and `outline-buttons-go`, a journey of CORE-07, opens each
-project only once that region is empty, because each could go red with nothing
-wrong in the app; `export-a-video` now fails unless frames are left to draw. No
-app code changes.
-**Rationale:** Codex named the first (round 1 on what became 4cd5d15), and four
-more limits. GitHub showed the second: red there on 23 Dec 2026, "the project of
-150 stops was not opened by the chord", on a branch that changes nothing under
-`tests/a11y` or `src/editor`.
-`save-heard-past-an-export`. It refuses a text in Height while an export runs,
-then presses Escape on "Cancel". The export ran free, so one that ended first
-took "Cancel" away. Shown on purpose: with Escape 40 s late, or 15 s late on an
-eighth of the video, the old journey waits for a "Cancel" that has gone until
-the test's 60 s are up. Now the export is held after its first frame until
-Escape has cancelled it (`exportHeld`), and the region's turns from before the
-export to the last press (`turnsHeld`), so all that follows its start waits, as
-the journey says. A hold that took nothing fails it. It takes 11.5 s, 13.1 s
-with the page slowed four times, and is green with 15 s put before each of its
-28 steps in turn. Red with each of nine faults planted in a copy: a stopped save
-never said, an older "Project saved" heard last, an export the refusal cancels,
-"Cancel" missing or gone at the refusal, Escape ignored, the cancel never said,
-and two that leave a hold nothing to hold.
-`outline-buttons-go`. Its own Undo and Redo are each said for 2 s, and "Project
-opened" waits behind up to three such messages, 6 s; the journey gave it 6 s
-from the choice of the file. Here it came after 4.5 s, and 4.9 s with the page
-slowed six times. With a file that takes 1 s to read it was red in GitHub's
-words, the project open all the same. It now waits for the region to be empty
-before each project, and reads from a record of all that is said, so a late look
-misses nothing. It takes 16.4 s, 27.7 s slowed four times, and is green with a
-file that takes 10 s to read and with 15 s before each of 40 steps in turn. Red
-with five faults planted: "Project opened" never said, the chord dead, focus
-lost when a button goes or when it is turned off, and focus taken back from
-where the user put it (with both of the app's guards against that out; with one
-out it holds, and is green).
-`export-a-video`. Its check passed an export held at its last frame, too late
-for the edits to show. Held there on purpose it was green, and is now red.
-The other limits. The drawn walks of `saveAndExportHeard.test.ts` picked from
-5,040 numbers, which do not go evenly into thirteen choices as their comment
-said; they now pick from 720,720, which do, and 40,000 walks find no fault. Two
-assertions have their indentation back. Criterion 5's paths are the owner's
-(CORE-08.8).
-What is left to the machine's speed is time limits: the 60 s of every browser
-test, and inside it a shorter wait at each step, of 3 to 24 s, for one thing the
-page does. A page so slow that it runs into one is red with nothing wrong in the
-app. Other checks still run an export free (CORE-08.23) or wait 6 s for "Project
-opened" (CORE-07.38).
-The abstraction plan's §16.1 and §16.4: no new abstraction. `exportHeld` and
-`turnsHeld` gain a second and a third consumer, which is the look back §16.4
-asks: each does the same thing for it with no flag, and `exportHeld` no longer
-rests on side-effect isolation alone. Neither shows a sign of §16.2.
-Digest rules applied, each digest in `project/digests/`:
-- WCAG 2.2 AAA (`wcag-2.2-aaa.md`): none is newly met or claimed; the journeys
-  prove what they did, 4.1.3 and 2.4.3, which are WCAG's own, on the same page.
-- The app opinion (`app-opinion.md`), Carbon (`carbon.md`) and Nielsen
-  (`nielsen.md`): none applies. No screen, control or word of the app changes.
-- JSDoc (`jsdoc.md`): rule 2, the comments say why; no export is added.
-- House conventions (`house-conventions.md`): Code style, 2-space indentation,
-  120 characters for code and 80 for Markdown (a wish is one line by its own
-  grammar); Naming, UPPER_SNAKE_CASE for a constant; Minimal change, the two
-  holds used and no new one; Testing, a fault planted for each claim.
-- Node (`node.md`): none applies. No version, dependency or script is touched.
-**Supersedes:** none
 **Deferred:** none

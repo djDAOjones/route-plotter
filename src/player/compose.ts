@@ -146,6 +146,8 @@ interface SceneMoment {
   readonly travellerAt: (allowed: readonly TravellerRef[]) => (ref: TravellerRef, timeMs: number) => ImagePoint | null;
   readonly contentEndMs: number;
   readonly lessMotion: boolean;
+  /** What places the picture so far: the core's modules run first, so an added one is told the frame's own. */
+  readonly placement: number;
 }
 
 interface BoundScene extends Bound {
@@ -472,8 +474,9 @@ function sceneStage(run: Run, { routes, scenes, contentEnd, contentMs, lessMotio
   const evaluated: Evaluated[] = [];
   let view: View | undefined;
   let placement: number | undefined;
+  const placedAt = () => (placement !== undefined && sound(placement, 0) ? placement : 1);
   for (const module of scenes) {
-    const moment = { timeMs: contentMs, travellerAt, contentEndMs: contentEnd, lessMotion };
+    const moment = { timeMs: contentMs, travellerAt, contentEndMs: contentEnd, lessMotion, placement: placedAt() };
     const result = attempt(() => module.evaluate(moment));
     if (!result.ok) {
       run.fail(null, module.id, result.reason);
@@ -487,7 +490,7 @@ function sceneStage(run: Run, { routes, scenes, contentEnd, contentMs, lessMotio
     view ??= offered;
     placement ??= placed;
   }
-  return { evaluated, view: view ?? null, placement: placement !== undefined && sound(placement, 0) ? placement : 1 };
+  return { evaluated, view: view ?? null, placement: placedAt() };
 }
 
 const NO_IMAGES: ReadonlyMap<string, CanvasImageSource> = new Map();
