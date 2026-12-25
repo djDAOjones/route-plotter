@@ -35,7 +35,10 @@ interface Marker {
   readonly course: Course | null;
 }
 
-/** What the markers draw in a frame: a marker for each stop shown, each in its own look. */
+/**
+ * What the markers draw in a frame: a marker for each stop, each in its own look, one at no size (scale 0) included.
+ * The drawing passes that one over, not the evaluation, since an arrival effect may give it a size there (FEAT-10).
+ */
 export interface MarkersDrawing {
   readonly markers: readonly Marker[];
 }
@@ -85,7 +88,10 @@ function setUpOf(settings: Settings, route: RouteInput<Settings>['route']): SetU
   };
 }
 
-/** The module's evaluation, once a route a frame: the stops' markers now, each in its own look; none when the settings say never. */
+/**
+ * The module's evaluation, once a route a frame: the stops' markers now, each in its own look; none at all when the
+ * settings say never.
+ */
 function evaluate({ settings, route, timeMs }: RouteInput<Settings>): Evaluation<MarkersDrawing> {
   const { appearance } = settings;
   if (appearance === 'never') return { ok: true, value: { markers: [] } };
@@ -93,8 +99,10 @@ function evaluate({ settings, route, timeMs }: RouteInput<Settings>): Evaluation
   const { stops, timing } = kept(route.timeline, reads, () => setUpOf(settings, route));
   const scaleOf = timing(timeMs);
   const markers = stops
-    .map(({ pointId, look, at, course }) => ({ pointId, look, at, scale: appearance === 'always' ? 1 : scaleOf(pointId, appearance), course }))
-    .filter((marker) => marker.scale > 0);
+    .map(({ pointId, look, at, course }) => {
+      const scale = appearance === 'always' ? 1 : scaleOf(pointId, appearance);
+      return { pointId, look, at, scale, course };
+    });
   return { ok: true, value: { markers } };
 }
 

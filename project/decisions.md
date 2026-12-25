@@ -25,6 +25,230 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — The flash bound is held at normal speed only
+**Decision:** Stage 1 lands with its effects' timing as built and the flash
+bound (WCAG 2.3.2) claimed at normal speed only; the bound at every playback
+speed is unfinished, and no screen may add an effect until it is built and
+tested; by the orchestrator, owner review pending, because he told it to take
+every decision.
+**Rationale:** Codex, in the landing's round 1 on 57490e54: the record and the
+commit message said that no effect flashes more than three times in any second
+at any setting, and the test plays each effect at normal speed. A scene can be
+played faster, and its effects then flash faster in real time.
+
+- Reproduced by counting each effect's flashes in a real second at every speed
+  offered, 0.25× to 2× on an exported page (`src/exported/words.ts`) and up to
+  4× in the preview (`src/editor/transport/transport.ts`). At 2× a 500% ripple
+  flashes four times, as does each up to about 660%. At 4× the default, 1000%,
+  does, as does each up to about 1,330%. At 1.5× a 500% ripple is at the
+  limit, three. A glow flashes once.
+- The owner's answer on several effects' flashes together (FEAT-10.A5, wish
+  FEAT-10.2) does not cover one effect played faster.
+- Nobody can meet it yet: no screen adds an effect. Criterion 6 stays open.
+- The claims are corrected where they stood: two entries below, wish FEAT-10.2,
+  the item file, the note in `model/settings.ts` and the titles of the flash
+  tests in `model/shapes.test.ts`. No assertion is changed.
+
+Standards: WCAG 2.2 (2.3.2, three flashes: met at normal speed only); house
+conventions (80 characters for Markdown).
+**Assumption:** FEAT-10.A11 — the flash bound in real time at every playback
+speed, 2× on an exported page and 4× in the preview, is built and tested before
+the stage that lets a person add an effect lands; until then no screen adds one
+— undo: let that stage land with the bound at normal speed only, and say so to
+the owner as an exception to WCAG 2.3.2.
+**Supersedes:** none
+**Deferred:** FEAT-10
+
+## 2026-12-25 — FEAT-10 — An effect past 24 hours plays whole
+**Decision:** A part that finishes may run up to ten minutes past the last
+lead's end, even past 24 hours, so an effect at a late last stop is no longer
+cut short; one shared file is added to this stage for it, by the orchestrator,
+owner review pending, because the owner told it to take every decision.
+**Rationale:** Codex's second reading, of ff76c28f: a lead that starts at
+86,398,500 ms and walks for a second reaches a stop whose glow lasts three, and
+the scene ended at 86,400,000 ms with the glow still full. `contentEndMs` held
+every part to 24 hours (`LIMITS.timeMs`), but not the leads, which may end
+later.
+
+- The most is now the later of 24 hours and the last lead's end plus the longest
+  pause a stop may have (`LIMITS.pauseMs`). An effect starts as a lead arrives
+  and lasts 16 s at most, so none is cut; and a part that would never end is
+  still held, so no scene is endless. Animation that cycles is bounded as it
+  was.
+- This changes one rule of the CORE-02 entry named below, and that for a part
+  that finishes only: it said that every time a part reports is held to
+  `LIMITS.timeMs`. All else in that entry stands, its bound on animation that
+  cycles included (Codex's third reading, of b0c02d0a).
+- Written first and seen to fail: Codex's case. Then a glow, a ripple and the
+  largest ripple, each on a lead that starts at 24 hours. No earlier test is
+  changed.
+
+Standards: house conventions (a focused test for each fault mended; 80
+characters for Markdown, for which three headings of this item are shortened);
+JSDoc rules 1 and 2.
+**Assumption:** FEAT-10.A10 — `src/core/timing/sceneLength.ts` and its test join
+the paths this stage may change, as no other writer is at work there — undo: put
+the bound back to `LIMITS.timeMs` alone, drop the two tests for it, and keep
+Codex's case as a wish.
+**Supersedes:** 2026-11-19 — CORE-02 — Geometry, the lead's timing and the
+clock: one clock, image widths, a bounded scene length
+**Deferred:** none
+
+## 2026-12-25 — FEAT-10 — Stage 1 on FEAT-08 as it landed; waits in bulk
+**Decision:** Stage 1 stands on the contract as it landed on main, unchanged by
+it; and FEAT-08.A8 stands too, looked at again as its wish asked, because even
+the most waits a route can hold leave it a finite length, timed at once.
+**Rationale:** FEAT-08.6 asked for a second look when the first feature that
+waits lands. The orchestrator accepted A8 saying that no feature on main asks
+for waits in bulk. This one can: the route's own effect may be a ripple, and
+then every stop but the lead's start waits.
+
+- The most is 10,000 stops at the largest ripple (4000%), 16 s each: measured on
+  the composer, the lead takes 44.7 hours and is timed in about 0.1 s. At the
+  first size, 4 s each, it takes 11.4 hours; with no ripple, 4.4.
+- A length past 24 hours is no new thing: the limit holds the pauses an author
+  types and not the time spent moving, so a route could pass it already.
+- No wait comes near the 10 minutes FEAT-08 now caps each at, so the cap changes
+  nothing here. The four recordings are unchanged on the landed composer.
+- Codex's first reading, of 19da440, found nothing that would stop a landing and
+  one small point, two fields over 80 characters, now wrapped.
+
+Standards: house conventions (80 characters for Markdown).
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — FEAT-10 — The owner reviews A1 to A7; the file list grows
+**Decision:** The owner accepts all seven of stage 1's assumptions as built, and
+the item's list of files gains the tests of the two markers files, because he
+was asked and chose so.
+**Rationale:** His answers by card in the chat "Questions walkthrough" on
+2026-12-25, word for word in the lane's
+`JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`, sections 3, 6, 8 and 10.
+
+- A1 and A2, no effect at first and three joining later: "Accept all four
+  (Recommended)", on a card shared with FEAT-02.A4 and FEAT-09.A1.
+- A3, the wait's switch: "On (Recommended)". Not chosen: "Off".
+- A4 (R13), whether a first stop's ripple holds the lead: "No, not the first
+  (Recommended)"; the card said "the switch's wording must say so", and it does.
+  Not chosen: "Yes, hold it there too".
+- A6 (R14), the glow: "Yes, fade right out (Recommended)". Not chosen: "No,
+  leave it". The card called it a change; it was built the same night.
+- A7 (R15), the two tests: "Yes, add them (Recommended)". Not chosen: "No".
+- A5, markers set to never, with v3's extra half second dropped and no limit on
+  several effects' flashes together: "Accept all seven (Recommended)". The
+  option also said: "overlapping flashes could go above three a second for
+  viewers sensitive to flashing". Not chosen: "Accept, but limit flashes". Wish
+  FEAT-10.2 stays, for the accessibility work before v4.0.
+
+No code changes: each is as built.
+**Reviewed:** FEAT-10.A1, FEAT-10.A2, FEAT-10.A3, FEAT-10.A4, FEAT-10.A5,
+FEAT-10.A6, FEAT-10.A7
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — FEAT-10 — A ripple now holds the lead
+**Decision:** `rippleWaits` is handed to the contract's member for a wait
+(`pauses`), so the lead stays at a rippling stop until its last ring has gone,
+in the preview, a video and the exported page alike; stage 1 has all its parts.
+**Rationale:** FEAT-08's member, taken in at b7edf5f, fits the feature's side as
+it was: a stop takes the longest of its own pause and the waits asked for it,
+and the player and the exported page's words time a route by one function. The
+type the feature kept for it gives way to the contract's `AddedRouteUntimed`.
+
+- A fourth scene records it, at a stop with no pause of its own: the lead is
+  there from the ring's start to 3,990 ms, and on its way by 4,500 ms. The
+  other three recordings are unchanged.
+- Still to come before the landing: the gate, Codex's review, and FEAT-08's
+  stage 1 on main.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — FEAT-10 — The catalogue's line and the recorded scenes
+**Decision:** The app now holds the arrival effects, by one line in
+`src/features/catalogue.ts`, with three recorded scenes in the same commit;
+nothing in the editor adds them yet, and a ripple's wait still waits for its
+member of FEAT-08's contract.
+**Rationale:** Built on FEAT-08's composer and scenes test, taken in at 521184f,
+which refuses scenes whose feature the catalogue lacks, and was seen to.
+
+- The scenes (`src/features/arrival-effects/scenes.ts`): a ripple round a stop
+  on the walk, a glow at its last stop, a ripple on a branch. Each names moments
+  counted from the lead's arrival, so a recorded frame falls inside each
+  effect's window whatever the scene's length (the item's fifth criterion;
+  wishes CORE-04.16 and INTAKE.21). The effects' calls were read in every frame,
+  against the times and sizes worked out by hand.
+- Both ripples have their wait switched off, so that applying the wait changes
+  no recording. The scene of a ripple holding the lead comes with it.
+- A glow's opacities are written in thousandths. A screen has 256 steps, so
+  nothing looks different, and a recording no longer hangs on a sum's last bit.
+- The wait's proof gains a join and the walk's last stop.
+- The determinism guard (`src/core/model/purity.test.ts`) had failed since
+  e668787, unseen, as only narrow runs were made: it takes a field renamed while
+  it is unpacked for a global. A false alarm; the line is written without it.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — FEAT-10 — Four points of a review mended, the feature's id first
+**Decision:** The feature's id is `arrival-effects`, its folder's name, because
+a saved file will hold it for good and its scenes are found by it; a ripple
+where the lead starts asks for no wait, and a glow fades away whole.
+**Rationale:** A read-only review of e668787 (the lane's `REVIEW-feat-10.md`)
+found no blocker; each point was checked at source. The owner was asleep and
+had left word, as the orchestrator quoted it: "continue development through to
+08:00, I am going to bed so cannot answer any questions". So each choice of his
+takes the answer recommended on the lane's `OWNER-REVIEW-2.md` (R13 to R15),
+as an assumption below, and waits for his review.
+
+Superseded in the entry named below, on these points alone, the rest standing:
+- the id, `arrivalEffects` there; the layer keeps that name;
+- the settings, four on the route and on a stop since `rippleWait`;
+- the ripple's wait, "not built" there: worked out since, by the entry of
+  24 Dec 2026 on the switch.
+
+- The start (R13): `rippleWaits` listed it at 4 s, though the core takes no
+  pause there, so whatever shows or adds up the waits would have been wrong.
+  The switch's description says so now.
+- The glow (R14): its heart was solid until its last frame, as v3's, and
+  reached past the marker: at the default size, about 80% solid at the marker's
+  edge just before it vanished. All of it now takes the glow's own opacity.
+- The tests: each of the four things a set-up is kept by, changed alone on one
+  kept timeline; v3's limits as numbers, opened at each end. Both pass on the
+  code as it was, so each was shown to fail on a planted fault.
+- `src/features/markers/draw/markers.test.ts` came with 52499b2, outside the
+  item's list of paths, and was not named then. The list is his and is as he
+  left it.
+- Flashes are, as before, bounded for each effect at normal speed, not for
+  several together (wish FEAT-10.2) nor when played faster (FEAT-10.4). What the
+  outline shows is wish FEAT-10.3.
+- The scenes test is to refuse a scene whose feature the catalogue lacks, so
+  stage 1's one catalogue line, in `src/features/catalogue.ts`, comes in the
+  commit that records them. The editor's line waits for stage 3.
+
+Standards: house conventions (a focused test for each fault mended); WCAG 2.2
+(2.3.2, three flashes, at normal speed only: no effect flashes more than it
+did).
+**Assumption:** FEAT-10.A4 — a ripple where the lead starts holds nothing, as in
+v3 (R13) — undo: list the start in `rippleWaits` again, and have
+`src/core/timing/timeline.ts` take a pause there.
+**Assumption:** FEAT-10.A5 — with markers set never to show, a ripple is not
+drawn and holds nothing, where v3 still held the lead — undo: drop the first
+line of `rippleWaits`.
+**Assumption:** FEAT-10.A6 — a glow fades away whole, where v3's heart stayed
+solid and then vanished (R14) — undo: the plain colour at the gradient's start
+in `src/features/arrival-effects/draw/arrivalEffects.ts`.
+**Assumption:** FEAT-10.A7 — the test of the markers' drawing stays beside what
+it tests, though the item's paths do not name it (R15) — undo: write the same
+test in `src/player`, then take this one away.
+**Supersedes:** 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in
+use yet
+**Deferred:** none
+
 ## 2026-12-25 — PLAN-10 — The owner gives the orchestrator every decision
 **Decision:** While the owner's word of 25 December stands, the orchestrator
 takes every decision, logs each with a grade for his review, and has Codex check
@@ -893,6 +1117,84 @@ the orchestrator took the recommended option on the owner's word of 25 Dec 2026
 **Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
 outline; Escape keeps the route
 **Deferred:** CORE-07
+
+## 2026-12-24 — FEAT-10 — A ripple holds the lead by a switch: its own side
+**Decision:** A ripple holds the lead at its stop until its last ring has
+gone, by its own switch, and never cuts a longer pause short, because the owner
+chose it; the feature works the waits out, and nothing applies them until
+FEAT-08's contract has a member that asks for them.
+**Rationale:** The owner's answer to Q6, by card in the chat "Questions
+walkthrough" on 2026-12-24 (the lane's
+`JOE-ANSWERS-2026-12-24-questions-walkthrough.md`, section 10), relayed by the
+orchestrator: "Yes, with a switch (Recommended)". The card said it would have
+its own switch and would never shorten a longer pause. Not chosen: "No wait".
+
+- `rippleWait` is the route's, and a stop's own where it sets one.
+- `rippleWaits` gives the pause each held stop takes, by point id: four rings'
+  time, 4 s at the default size. A stop whose own pause is as long or longer
+  is left out, so putting these in place of the pauses cuts none short.
+- It is worked out before there is a timeline, from the settings and the
+  route's points alone, and is told no viewer's wish for less motion, so the
+  lead keeps the same times for everyone.
+- v3's half second past the last ring is not added: the answer says until the
+  last ring has gone.
+- Where the lead starts, no pause is taken, as in v3 and `src/core/timing`, so
+  a ripple there holds nothing.
+- A glow asks for no wait.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Assumption:** FEAT-10.A3 — the switch is on until an author turns it off, as
+v3's was (`v3/index.html:311`), since the card did not say — undo: another
+default in `src/features/arrival-effects/model/settings.ts`, free until the
+feature is in the catalogue.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in use yet
+**Decision:** The ripple and the glow are a route feature, `arrivalEffects`,
+its timing read from the route's own timeline and its shapes v3's; markers at
+no size now stay in the markers' evaluation and are passed over in the drawing,
+because pop, grow and pulse must give such a stop a size there.
+**Rationale:** Built on FEAT-08's contract as it stands at 4015688, which fits
+with no change. Ported with v3's tests (`v3/tests/sceneEnd.test.js`, the glow
+and ripple rows, which stops count, the scene waiting;
+`v3/tests/goldenFrames.test.js`, no order of visits changes a frame;
+`v3/tests/shortHexGlow.test.js`, the glow's colour stops).
+
+- Settings: the route's `effect`, `rippleThickness` and `rippleSize`, and the
+  same three on a stop, each empty until set. Ranges and defaults are v3's
+  controls'; a value outside them is refused at Open.
+- Flashes (WCAG 2.3.2): a ring lasts as long as it is large, so the least size,
+  500%, starts two a second at normal speed. That least size is the bound, and
+  a test holds it, at that speed only. It bounds each effect, not several stops'
+  effects at once, nor one played faster (wish FEAT-10.4).
+- Less motion: a settled ripple or glow is gone, so nothing is drawn; the end
+  is the same for every viewer.
+- As v3: no effect while markers are set never to show; an effect still plays
+  at a stop whose marker's style is none.
+- Not built: v3's wait during a ripple, which is the owner's question (asked by
+  FEAT-08). So a default ripple, 4 s, outlasts a default pause, 1.5 s, and the
+  lead goes on while it plays.
+- The marker's size and colour are read a second time here, as no feature may
+  import another's `lookOf`: wish FEAT-10.1.
+
+Waits for FEAT-08's composer: `Frame.markerScales`, which the markers' drawing
+will read at stage 2; the feature's recorded scenes; and the catalogue's lines.
+A trial in a scratch copy, on the composer's draft e36cea6, composed a frame
+with the ripple under the markers and gave the content's end from both effects.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes, at normal speed
+only).
+**Assumption:** FEAT-10.A1 — a route's effect is none until its author chooses
+one, as v3's was, so a feature just added draws nothing yet — undo: another
+default in `src/features/arrival-effects/model/settings.ts`, free until the
+feature is in the catalogue.
+**Assumption:** FEAT-10.A2 — pop, grow and pulse join the list of effects with
+their drawing, in stage 2, so no choice does nothing — undo: list all five.
+**Supersedes:** none
+**Deferred:** none
 
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
@@ -2916,688 +3218,3 @@ all five of this branch.
 **Supersedes:** none
 **Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
 **Deferred:** CORE-07
-
-## 2026-12-23 — CORE-08 — A press of Save after a stop is heard
-**Decision:** Save, pressed after a stop while the older save is still being
-made, now takes back the stop's words and says "Saving project...", because
-"Correct the value in the field, then save again." could be said, and stay the
-last heard, after the value had been corrected and that press taken (WCAG 4.1.3,
-AA).
-**Rationale:** Six of Codex's 30 limits were weighed, each reproduced first on
-the real saver, exporter and queue. The bar for a mend here: an A or AA failure,
-or a test that can fail by chance, and small.
-1. `saveLogic.ts:219`, a failure by a strict reading, mended. The press joined
-the save being made and said nothing, as any second press does, and left the
-stop waiting; the save's own result put it right only at its end. The stop is
-cleared, waiting or showing, and the busy line's words are told as a result is,
-so what the save comes to takes their place. A second press with no stop before
-it still says nothing. CORE-08.A24 and A26 stand: a stop is still the last said
-until Save is pressed again. The walks take that press with a pause after it:
-every state Save and the queue can reach is now 20,018 by 253,353 runs, with no
-fault; the same walk of the code before finds 12,474.
-2. `project.mjs:3693`, a test that can fail by chance: mended on main by a job
-of its own (fbbdb29), whose own two limits, wishes CORE-08.9 and CORE-08.10, are
-paid by the entry "Three browser journeys hold what they wait for".
-3. `announce.ts:207`, not a failure, left (CORE-08.2, 5 and 6): the message
-waits only while the presses go on, and is said in its turn once they stop (4 s
-in the run of 60 presses); a refused box has the focus and shows its error at
-once. The mend, leaving an unheard refusal where it waits, changes what
-CORE-08.A23 says, "in the later place".
-4. `announce.ts:147`, not a failure, left (CORE-08.2): what is heard is the
-cancelled export's own notice, which CORE-08.A21 keeps, before "Video export
-cancelled", and is said whether or not the second export runs.
-5. `announce.ts:143`, not a failure, left (CORE-08.6): the words are true, still
-showing and being read. Clearing them to say them again would cut them short.
-6. `exporterLogic.ts:300`, not a failure, left (CORE-08.6): late, never lost, as
-the entry below has it. A newer end taking the older back would bound the wait
-and lose a true result.
-Digest rules applied: in the entry "Export video stops at a refused text", for
-all five of this branch.
-**Supersedes:** none
-**Deferred:** CORE-08
-
-## 2026-12-23 — CORE-08 — How late and how often an export is heard, put right
-**Decision:** Codex's 30 named limits on stage 3 are recorded one by one, and
-three statements of the records are put right, the first being that a message is
-heard 22 s late at worst: there is no fixed bound, because each finished video
-is said by a name of its own.
-**Rationale:** Codex gpt-6-astra approved the landing in round 2 of 7 with 30
-named limits (the item's note of this day lists each with its file and line).
-Two were false statements in `project/a11y/coverage.json`, put right there: an
-export's refusal is a notice said once in the status region, no alert
-(CORE-08.A22), and the page's downloads are two, Save's and the video's. One was
-paid by the entry below. The rest are in wishes CORE-08.2, 3, 5, 6, 7 and 8.
-How late. The landing's message says "up to about 16 s in the walks and 22 s at
-worst", and the card on which the owner accepted CORE-08.A21 to A24 and A26 said
-the same. The 16 s is the walks'. The 22 s counted one older ending, or three
-refused fields, and is no bound: a message waits 2 s for the one showing and 2 s
-for each ahead of it, and every video finished and not yet said is ahead of it
-under its own name. Codex's case, 30 exports each finished as it started, a
-second apart, is heard 33 s late, reproduced on the real exporter and queue;
-60 are 63 s late. At one a second each adds 1 s, at 1.5 s apart each adds half a
-second, and at 2 s apart or slower videos with no size notice add nothing (the
-last 6 s late).
-Two finished in one second share a name and are said once. A test of
-`exporterHeard.test.ts` holds these figures, and that every end is heard, in
-order. That is of videos finished with nothing else to say, and it would take
-about 20 in 20 seconds to pass 22 s.
-When a result is late. It is late by 2 s for each message still unsaid ahead of
-it. News told again in the same words takes its older copy back, so starts,
-cancels, second presses and refusals in one wording never add up. What has words
-of its own does, whenever it comes faster than it can be said: the end of each
-video finished; the notice of each different odd size, which a cancelled export
-leaves waiting (CORE-08.A21) as a finished one does; each failure that says
-something new; and other features' must-hear messages. So thirty exports of
-different odd sizes, each cancelled, a second apart, leave the last "Video
-export cancelled" 35 s late, and 60 leave it 65 s; at 2 s apart it is 8 s for
-either. Finished instead, each leaves a notice and an end: thirty leave the last
-end 93 s late a second apart and 64 s at 2 s apart, and only from 4 s apart does
-nothing add up (10 s). And a refusal or a stop pressed again and again with an
-edit between goes back to the end each time, so it is first said once the
-presses stop (118 s in one run, CORE-08.6). Late is not lost: whatever must be
-heard and is not taken back, by the same news told again or by news that makes
-it out of date (an export started after a stop, one failed after its size
-notice), is said in its turn. Run on the real exporter and queue.
-How often. The item's note of 22 Dec says a repeated refusal "is now said
-again". It is, once the first has shown for its 2 s. Pressed again sooner, as
-Codex did 500 ms apart, it merges into the words still showing and is said once:
-they are true, and being read.
-The comments in `exporterLogic.ts` (point 11) and `announce.ts` say so now too.
-No behaviour changes here. Digest rules applied: in the entry "Export video
-stops at a refused text", for all five of this branch.
-**Supersedes:** none
-**Deferred:** CORE-08
-
-## 2026-12-23 — CORE-08 — Export video stops at a refused text, as Save does
-**Decision:** "Export video", pressed while a field or a rename on the page
-shows a text it refused, exports nothing, puts focus in that box and says why,
-because the owner chose for CORE-08.A25 "Match Save, just after (Recommended)".
-**Rationale:** The card he answered on 23 Dec 2026 said: "Export video lands as
-it is, so nothing is held up. A small follow-up then makes it stop and take you
-to the box, as Save does. Until then a video could use an old value without
-saying so." This is that follow-up; CORE-08.A25 ends here, and wish CORE-08.4 is
-paid and leaves the wish-list.
-Save's mechanism is used, not a second one: the session hands the exporter the
-kit's `enterDraft` (`src/editor/kit/draft.ts`), which enters what is typed and
-corrected, keeps a refused text as it is and puts focus in the first box that
-refuses. The exporter asks it at each press at rest (`exporterLogic.ts` point
-13), so a corrected rename not yet entered is in the video too. The words are
-Save's, of a video: "Video not exported. Correct the value in the field, then
-export again." They are said through the exporter's teller as a result that must
-be heard (CORE-08.A24), and shown where Save's are: the box shows its own
-refusal, and nothing is added under "Export video". They have a key of their
-own, as Save's stop has, and the next press that is not stopped takes them back,
-so "Correct the value" is not heard once the corrected value has been taken.
-With nothing to play as well, the stop comes first and the other refusal at the
-next press. The formats, progress, Cancel, the download and the other refusals
-are as they were.
-Proof: `src/editor/shell/exportDraft.test.ts`, on the real Width field, rename,
-store, `enterDraft` and exporter, was red on main in seven of its eight tests:
-the job was run with Width 1920 while the field showed 9999999. The walks take
-the stop at every position: among the export's own events, 542,880 and 368,640
-walks (they were 177,600 and 69,984), a second press beside a refused text among
-them; beside Save's, 144,864 new ones and the 40,000 drawn. No fault. They now
-also hold that a stop is not said after a press that was not stopped, that no
-progress is the last heard with none running, and that the job runs once for
-each start. Two planted faults, the stop's words not taken back and the stop
-said as routine, turned four walks red each. The journey
-export-stopped-by-refused-text was red on a page built from main's source, where
-two videos were made beside the refused text. One journey rested on what the
-owner has changed: save-heard-past-an-export started its export with Height
-already refused. It now refuses Height once the export runs; what it asks is the
-same. No screen reader was used.
-The abstraction plan's §16.1 and §16.4. This branch adds no module and no export
-to `src/`, but for one test file, `exportDraft.test.ts`, which exports nothing;
-so there is no new abstraction there to answer for. It gives two that stood one
-more use each, which is the look back §16.4 asks. `enterDraft` (`draft.ts`) now
-stops Export video as well as Save: the same concept, the same answer (false,
-focus moved) and no flag for either, so it stays as it is. `createTeller`
-(`announce.ts`) tells Export video's stop, and "Saving project..." after one, by
-the rule it had, with a key and no flag; it stays too. Neither shows a sign of
-§16.2. The two holds this branch adds to the browser tests are answered for in
-the entry "Three browser journeys hold what they wait for".
-Digest rules applied, for the five entries of this branch, each digest by its
-rule:
-- WCAG 2.2: 3.3.1, in the digest's checklist for forms (the box says what is
-  wrong); 2.1.3, in its list for controls (the stop is reached by keyboard as by
-  pointer); and, from WCAG 2.2 itself, as the digest does not list it, 4.1.3.
-- The app opinion: Level ("an AA failure blocks"), by which one of Codex's
-  limits was mended and the rest, none an AA failure, were left as wishes; and
-  The editor, whose export stays plain TypeScript.
-- Carbon: "Component first". No control, colour, space or type is added or
-  changed: the button and the field that shows its refusal are the Carbon ones
-  that stood, so its other rules have nothing here to apply to.
-- Nielsen: 1, status visible (the stop is said); 4, consistency (Save's way and
-  Save's words); 9, errors (what is wrong, and what to do next).
-- JSDoc: rule 1, a doc comment on what an exported shape gains (`enterDraft` and
-  `EXPORTER_WORDS.stopped`), no export being new; rule 2, the comments say why.
-- House conventions: Code style, 120 characters for code and 80 for Markdown (a
-  wish, a Reviewed field, a table's row and a string in `coverage.json` are one
-  line by their own grammar, so they may run on); Naming, camelCase for
-  functions and UPPER_SNAKE_CASE for constants; Minimal change, Save's mechanism
-  used and not a second one; Documentation, the ties to WCAG written where the
-  code meets them; Testing, a focused test for the stop, and what stays unproved
-  named.
-- Node: none applies. No version, dependency or script is touched.
-**Assumption:** CORE-08.A27 — while an export runs, "Export video" pressed
-beside a refused text says "A video export is already running.", as before, and
-moves no focus: none could start whatever the box holds, and "Video not
-exported" would be the last heard with one running; Save, pressed while a save
-is being made, does stop — undo: in `exporterLogic.ts`, ask `enterDraft` before
-the check that an export runs
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-23 — CORE-10 — Stage 2: the exported page's controls, keys and words
-**Decision:** The exported page plays, pauses, skips, moves and changes speed by
-button, timeline and key, says what it did, and describes its scene by the
-counts and the labels that show, in route order, which overrides v3's rule that
-no label is given.
-**Rationale:** The owner, 22 Dec 2026, 01:16 UTC, word for word: "Counts and
-labels (Recommended)", the card saying "The counts, plus the labels of stops
-that show one, in route order. This overrides v3's choice to leave labels out"
-(v3's rule: `v3/src/player/playerAccessibility.js`).
-`src/exported/words.ts` holds every word, the summary as data;
-`src/exported/controls.ts` all of the behaviour, the page handed in, so it is
-tested in Node on the real player; `src/exported/player.ts` finds the page's
-parts, fills them in and binds them, and shows the controls last. The words are
-the editor's own where it says the same thing, held equal by a test, and the
-glossary's (UI-06.7: no polygon, no vertex). The keys:
-
-| Key | On the page | On the timeline |
-| --- | --- | --- |
-| Space | play or pause | the same |
-| Home | Skip to start | to the start |
-| End | pause, skip to end | to the end |
-| Left, Right | 1 s | 5 s |
-| Down, Up | none | 5 s |
-| Page Down, Page Up | none | 10 s |
-
-The owner left K out (CORE-10.A5). A press with a modifier, or already taken, is
-left alone. Held, only the arrows and the Page keys repeat. A held Enter on a
-focused button does not, though a browser would repeat it into play, pause,
-play.
-A start that fails names one of two causes and what to do next. The words the
-page's markup needs are in `words.ts` and what the markup promises the player is
-in the head of `src/exported/parts.ts`, both for stage 3.
-What no test reaches until stage 5 opens a page: `src/exported/player.ts`, real
-focus, real keys and speech. No accessibility entry is added yet, as there is no
-page to run one on. How a screen reader speaks a focused timeline while the
-scene plays is not confirmed.
-Codex's four limits on stage 1b are in wish CORE-10.3; the first is mended here:
-`src/exported/previewFrames.test.ts` lets only a route's own line differ in
-width in a narrow page, by the preview's least. A marker's outline planted at
-99 px passed the old test and fails the new one.
-Mended after three read-only reviews, before it landed. The summary left out a
-label that had begun to fade in on a stop the lead does not reach (155 labels
-over 3,000 made scenes): it now asks the labels' own module which show, and a
-test holds it equal to what the composer draws over 400 made scenes. "Playing
-animation" could be the last words heard on a stopped scene, when a skip was
-followed within 100 ms by a move of the timeline: how the playing stopped is now
-said in the skip's place, and a test walks 2,000 runs of controls used from 0 ms
-apart.
-A review of those mends found two more, mended here. A speed chosen within
-300 ms of an arrow on the page took back a "Moved to" that was still true, and
-nothing ever said it (WCAG 4.1.3, AA). The stage's brief had asked for that, in
-its line "later actions drop it"; this departs from the line, knowingly: only
-something newer said, or a move of the timeline, now takes back a move not yet
-said, since a speed changes no place. The choice of a speed itself still says
-nothing in the status region, so CORE-10.A7 means what the owner reviewed. The
-walk now also asks that nothing still true goes unsaid, and was red on the code
-before. And the head of `src/exported/parts.ts` said a test holds the builder's
-ids equal to the player's: there is no builder and no such test until stage 3,
-and it now says so. What that review left is wish CORE-10.8.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1's
-eleven questions, so, for this stage's four:
-- `src/exported/controls.ts` (`bindControls`, with its parts, its key press and
-  its clock handed in). (1) One concept, what the page's controls do and say.
-  (2) One reason to change, a control's behaviour. (3) Its contract is the seven
-  points at its head: the player, the parts, the clock and the keys go in, and
-  nothing comes out. (4) Its caller, `player.ts`, need know only the parts'
-  names, not the rules of focus, speech or held thumbs. (5) It touches no
-  `document`, window or timer, only what it is handed. (6) Tested alone in
-  `controls.test.ts`. (7) One consumer in the page: it stands on side-effect
-  isolation, as its head says, and its test is the second caller. (8) Its
-  nearest like, the editor's transport and its announcements, may not be
-  reached from here (the boundary rules) and differs on purpose: the editor
-  queues messages, the page keeps the newest; so the two stay apart. (9) One
-  function over all of the behaviour. (10) No flags or modes from its caller.
-  (11) Named for the page's controls. `createVoice`, inside it and not
-  exported, is the region's one writer.
-- `src/exported/words.ts` (`summaryOf` and the words). (1) One concept, what the
-  page shows or says in words. (2) One reason to change, the wording. (3) A
-  checked page and its length in, blocks of text out; the rest are constants and
-  three formats of a time. (4) No caller need know which labels show. (5) It
-  makes no element, and asks the labels' own module through the catalogue. (6)
-  Tested alone in `words.test.ts`. (7) Two consumers today, `controls.ts` and
-  `player.ts`; stage 3's test will be a third. (8) The words the editor says too
-  are written twice, since the page may not reach the editor: safer than
-  coupling them, with a test holding them equal. (9) Smaller than what it hides,
-  the walk and the labels' fades. (10) No flags. (11) Named for what it holds.
-- `whenComplete` (`src/exported/frame.ts`). (1) One concept, a playing that
-  reached its end by itself. (2) One reason to change, what counts as an end.
-  (3) A listener in; one call at each such end, after its last frame. (4) and
-  (5) The caller need not tell an end from a Pause, a skip or a move, nor know
-  the transport's `ended`. (6) Tested in `frame.test.ts`. (7) One consumer,
-  `controls.ts`: it stands on cohesion, since only the player sees the
-  transport's own ends; the reason is point 6 of its file's head. (8) No copy is
-  kept. (9) One method. (10) No flags. (11) Named for what the page says,
-  "Animation complete".
-- `src/exported/standins.ts` (`numbersFrom`), for tests alone. (1) One concept,
-  numbers that look random and are the same at every run. (2) One reason to
-  change, how they are made. (3) A seed in, a function out. (4) and (5) A test
-  need know only its seed. (6) It is pure. (7) Two consumers, `words.test.ts`
-  and `controls.test.ts`. (8) `src/core/geometry/lineShape.ts` has the same sum
-  inside it for a line's shape, which saved scenes depend on; a test's numbers
-  must be free to change, so the two stay apart. (9) One function. (10) No
-  flags. (11) Named for what it gives. The stand-in elements themselves are not
-  in it: `controls.test.ts` alone uses them, so they stay there.
-None has two answers of "no", nor a sign of §16.2. §16.4's look back after one
-wave falls to stage 5, the first to open a page with them.
-Standards applied, each digest by its rule:
-- WCAG 2.2: 2.1.3, in the digest's checklist for controls, and 2.5.7, in its
-  list of criteria; from WCAG 2.2 itself, as the digest does not list them,
-  1.1.1, 2.1.1, 2.1.4, 4.1.2 and 4.1.3.
-- Carbon: "Component first", whose custom control "needs a reason": the page's
-  are the browser's own button, range and select, since the app opinion keeps
-  Carbon out of the player; and "Accessibility", which leaves keyboard paths and
-  no autoplay to the product: every control has its keys, and the page never
-  starts by itself. Its type, spacing and tokens wait for stage 3's look.
-- Nielsen: 1, status visible (what happened is said; Play reads Pause); 3,
-  control and freedom (each move can be moved back); 4, consistency (one word
-  for each concept, the editor's); 7, efficiency (the keys); 9, errors (the
-  cause and what to do next).
-- The app opinion: Level (an AA failure blocks); The editor, whose last line is
-  the player's (no React, no Carbon, no network) and whose keys stand down in
-  widgets that own them; and Line 3, by its recorded exception (the labels'
-  module is reached through the player-safe catalogue).
-- JSDoc: rule 1, a doc comment on each export the stage adds, and rule 2, the
-  comments say why.
-- House conventions: Code style, 120 characters for code and 80 for Markdown
-  (a wish is one line by its own list's rule, so it runs on); Naming, files and
-  functions in camelCase and constants in UPPER_SNAKE_CASE; Minimal change, an
-  abstraction only where it isolates fragile logic or is reused, as answered
-  above; Documentation, the ties to WCAG written where the code meets them;
-  Testing, a focused test for each regression, and what stays unproved named.
-The owner reviewed A7, A8, A9, A10 and A11 by card in the chat "Questions
-walkthrough 4", by 09:45 UTC on 23 Dec 2026, word for word: "Accept all five
-(Recommended)"; the option said: "All stay as built, including the three
-differences from v3 (A7, A8, A9), and are recorded as reviewed by you. Each has
-a written way to undo it." The card described each in a sentence and said no
-real screen reader has been tried (not chosen: "Step through them"). The owner
-read them as they stood before the mends above, which change none of the five.
-The owner reviewed A6 by a card of its own in the same chat, by 10:23 UTC on 23
-Dec 2026, as it reads below, word for word: "Accept as built (Recommended)"; the
-option said: "The summary follows what the page draws, labels beyond the edge
-included. Recorded as reviewed by you, with a written way to undo it." The card
-gave each clause of A6 in plain words (not chosen: "Leave out labels past the
-edge"; "Count everything").
-**Assumption:** CORE-10.A6 — a route with no points is neither counted nor
-numbered; v3's crowds, networks and areas are not counted, since v4 has none
-yet; and a stop counts as showing a label only if the page draws that label at
-some moment of the scene, by the labels' own rule: one that fades in counts once
-it starts to show, a little before the lead is there, and not when the scene
-ends before that; one drawn beyond the picture's edge counts too — undo: count
-them all
-**Assumption:** CORE-10.A7 — nothing is said when the page is ready, and nothing
-more is said for the timeline and the speeds than their own values, where v3
-said a message for each — undo: v3's messages
-**Assumption:** CORE-10.A8 — the timeline follows the playing while it has
-focus, as the editor's own does (`src/editor/kit/SettingSlider.tsx` never asks
-about focus), a departure from v3's page, which froze it
-(`v3/src/player/playerEntry.js:102-104`); a frozen one would show and say a
-moment the scene has left. Its value in words changes at most once a second by
-the clock while the scene plays, at any speed, and at once for what the person
-does or when the playing stops; the keys count from the moment playing now. The
-editor's own words change at each second of the scene, with no such limit —
-undo: freeze it while focused
-**Assumption:** CORE-10.A9 — a focused button keeps only Space and Enter, as in
-the editor, so the other keys work after a click on Play, where v3's button kept
-every key; the list of speeds keeps all — undo: a button keeps every key
-**Assumption:** CORE-10.A10 — a person who asks for less motion still sees the
-scene play, since only their own Play starts it — undo: open the page at the end
-**Assumption:** CORE-10.A11 — an arrow pressed at an end, which moves nothing,
-says nothing — undo: say where the page is
-**Supersedes:** none
-**Reviewed:** CORE-10.A6, CORE-10.A7, CORE-10.A8, CORE-10.A9, CORE-10.A10,
-CORE-10.A11
-**Deferred:** CORE-10
-
-## 2026-12-23 — CORE-07 — In the Routes and Points lists a chosen row is told by its edge, not by its edge's colour, and with focus too
-**Decision:** The two lists take the outline's two rules for a chosen row: with
-colours forced a row not chosen has no edge to be seen, and with focus a chosen
-row's edge is 8 px, 5 of them inside the ring; because without them a chosen row
-fell short of WCAG 2.2 AA (1.4.1 and 1.4.11), which blocks.
-**Rationale:** The owner's order by card, 02:03 UTC on 23 Dec 2026, word for
-word: "With the two spoken faults (Recommended)"; so it rides with CORE-08's
-change of this date. In `listLook.css`, before: with colours forced the browser
-drew a row's clear edge in CanvasText, 21:1, so every row had an edge and only
-its colour told the chosen one; and the 3 px ring, in the edge's own blue, left
-1 px of its 4 to be seen. Now, as `outlineLook.css` has it, the edge of a row
-not chosen is Canvas there, and a chosen row with focus takes 4 px of its
-padding for its edge, so nothing in it moves. Size, order, drag and the Move
-buttons are as they were.
-Read off the pixels in both lists: a chosen row's edge against its ground is
-3.79:1 in a light and a dark scheme (the page has one look), 11.31:1 with
-colours forced on white and 8.73:1 on black, the same beside the ring with
-focus, where it was 1.00:1 in all four; a row not chosen reads 1.00:1.
-Held by a kept function of the state `outline-stop-chosen` (`listMarksSeen`),
-which runs at 320 px, turned, under text spacing and with colours forced, and
-was red in all four before; and by two tests of the sheet. The shared state cue
-(`stateCues`, `tests/a11y/helpers.ts`) had passed the lists since stage 1 of
-CORE-12: it asks whether the pixels a choice changes stand out from those beside
-them, not whether anything but their colour changed, and it reads each row with
-focus taken away. It still cannot see either fault anywhere else (wish
-CORE-07.36).
-Wish CORE-07.26 — retired — paid by this entry.
-Digest rules applied: WCAG 2.2, 1.4.1 and 1.4.11; the app opinion's Level ("an
-AA failure blocks").
-**Supersedes:** none
-**Deferred:** CORE-07
-
-## 2026-12-23 — CORE-08 — The last heard of the saved sessions and of a stop's rename is what the last answer did
-**Decision:** Every result of answering a saved session and of renaming a stop
-is told by the kit's `createTeller`, because the last heard of the sessions
-could be untrue and a refused rename could go unheard (WCAG 4.1.3, an AA
-failure, which blocks).
-**Rationale:** The owner's order by card, "After the work in hand
-(Recommended)": the two defects of wish CORE-08.5, fixed together as the next
-small job. It is CORE-08's, since that wish names them and CORE-08.A24 is the
-rule that mends them. It touches `src/editor/recovery/` and `src/editor/lists/`,
-which the item's fifth criterion does not list; his order names both features.
-Only how the messages are keyed, told and taken back changes: what Restore,
-Keep for later, Discard and a rename do, their focus and dialogs, and their
-words but for CORE-08.A28's two sentences, are as they were, and
-`src/editor/kit/announce.ts` is unchanged.
-The sessions (`offerLogic.ts`, point 11). Before: discard, keep, discard ended
-on "kept for later"; keep, discard, keep on "discarded"; one that would not
-restore on "restored"; the same failure twice within 2 s was said once, so
-"Restoring the saved session..." was last; and "Discard cancelled", a routine
-message, could be pushed out. Now each result is keyed by its own words, since
-each is of another session and an older one stays true. An older one still
-waiting is taken back only where it would be heard late: when an answer fails
-(failures are assertive, so they go ahead of it), when a Restore or a Discard
-starts (its busy line is read at once) and at "Look again". So of discard, keep,
-discard with messages waiting, only "discarded" is heard, once: the second
-Discard takes back the "kept for later" still waiting, which is heard only if it
-was said before that press. That is CORE-08.A24's cost, a newer result replacing
-an older one unheard.
-Found by the review, and mended here: a Restore refused beside another change
-spoke a field's very words, so while the field's copy showed it was never heard
-(this branch's own fault); and "Look again" that finds none said nothing. Both
-have words of their own now (CORE-08.A28).
-A stop's rename (`renameSaid.ts`, new, called by `Lists.tsx`). A refusal,
-"Finish renaming ... first", a bend's "has no label" and "Stop renamed" are
-must-hear. A refusal still waiting is taken back once its rename is entered,
-refused again or closed, since it says to shorten a text that has gone.
-Tests: `offerHeard.test.ts` and `renameHeard.test.ts` walk each feature on the
-real queue beside Save's and an export's messages: 358,952 walks of the
-sessions, 71,688 of them with a field refused among the answers, and 172,748 of
-the rename. Each also takes every state its answers and the queue can reach,
-among routine messages alone, by fewer answers than there are. The sessions'
-(38,937 states by 463,782 runs) takes seven ways an answer ends: restored and
-not (its read failed), kept for later, Discard cancelled, discarded and not (the
-delete failed), and refused beside another change. Those are one of each way a
-result is told. The code has eighteen ways, and the test file names fourteen of
-them: its other seven are failures told as those are, in other words (a Restore
-whose project the editor cannot take, whose record cannot be read, whose lock
-the browser refuses, whose session another tab has, that an Open overtook, or
-that would lose changes not kept; and a Discard whose session another tab has),
-and the drawn walks take all fourteen. The four it leaves out: a Restore whose
-session is no longer there, whose pictures cannot be read or whose project
-cannot be opened, and a Discard whose lock the browser refuses
-(`src/adapters/storage/recovery.ts:254`, `:258`, `:260` and `:441`). No fault
-hides there: each comes back as a refusal in words, and `offerLogic.ts` tells it
-by the same line as the other failures (`say(answer.message, true)`). Run once
-by hand with all fourteen: 93,098 states by 1,761,053 runs, no fault, but a
-minute long; and on a copy with all eighteen: 131,530 states by 3,014,589 runs,
-and 40,000 drawn walks, no fault. The rename's (21,514 by 231,403 runs) leaves
-out a bend's words and Save's, which its other walks take. No fault, no
-exception. With the code before, every named sequence and every walk of the
-sessions fails; so do the rename's walks and all but one of its named sequences,
-with the messages told as they were. Three planted faults in the sessions' code
-and two in the rename's each turn their walks red. The journeys
-`sessions-last-answer-heard` and `rename-refusal-heard` hold the page's own
-part, and both fail on the page built from main. No screen reader was used:
-"heard" means written to the status region.
-Wish CORE-12.28 — retired — paid by this entry for the rename and "Finish
-renaming ... first"; its other refusals, a route or a point not moved or not
-added and the transport's "nothing to play", are now in wish CORE-08.5, which is
-rewritten to what is left.
-Digest rules applied: the app opinion's Level ("an AA failure blocks");
-Nielsen 1; house conventions.
-**Assumption:** CORE-08.A28 — two sentences are new, for the owner to see. A
-Restore refused because another change is held says "This saved session was not
-restored. Another change is in progress. Finish it, then try again.", on its row
-and aloud: the last two sentences alone are a field's refusal too, and said
-while the field's copy showed they were never heard, so "Restoring the saved
-session..." was the last heard with nothing restored. And "Look again" that
-finds none says "No saved sessions were found.", aloud only, since the offer
-goes from the page and an earlier "could not be read" stayed the last heard —
-undo: for the first, in `offerLogic.ts` give `held` back `WORDS.gestureOpen`
-alone, which brings that fault back; for the second, take out `look`'s line that
-says `noneFound`. Each undo turns tests and walks red that then have to be
-changed with it (each tried on a copy, 23 Dec 2026). The first, four: in
-`offerLogic.test.ts` the test of a Restore refused while a change is held, and
-in `offerHeard.test.ts` one named sequence and two walks (a field refused among
-the answers, and the drawn one); no browser journey asks for that sentence. The
-second, five: in `offerLogic.test.ts` the test of "Look again" finding none, and
-in `offerHeard.test.ts` one named sequence and three walks (from a failed
-listing, the drawn one, and every state); and in the browser the journey
-`the-offer-says-each-answer-once`, which fails too
-**Supersedes:** none
-**Deferred:** CORE-08
-
-## 2026-12-23 — CORE-08 — The export journey no longer passes or fails by the machine's speed
-**Decision:** The browser journey `export-a-video` holds its export from ending
-until "Exporting WebM 75%" has been said, and reads the status region only once
-it is empty again, because main's Verify went red by chance when a fast machine
-ended the export sooner; no app code changes.
-**Rationale:** Verify on main at 3df1899 (run 51257915519, 06:02 UTC on 23 Dec
-2026) failed on this one test of 611, and the publish was skipped. The region
-said the start, 25%, 50% and the end; the test wanted 75% too. The app was
-right. Each message keeps the region 2 s, so 75% is said 6 s after the start at
-the soonest; an export that ends sooner takes back the lines still waiting, so
-none is read after its end: `exporterLogic.ts` point 4, "withdrawn at the end"
-in the item's table of messages, and in line with CORE-08.A24, reviewed by the
-owner, where the newest result takes back "the older still unheard". The test's comment had it that a busier machine only exports more slowly;
-the hazard was a faster one. The test took 9.0 s in the red run, and 10.9 and
-13.1 s in two green ones on GitHub. Codex had named it in round 2 of stage 3's
-review, among the limits: "a faster encoder can correctly finish and withdraw
-progress before the test hears all three". Proved here with the test as it was
-and its scene cut from 480 s to 220: red in the same words; cut to 150 and to
-100, red with 50% missing too.
-The hold is in the test alone: in the page it makes the browser's own
-`VideoEncoder` answer its one flush, after the last frame, only once the line has
-been said, or after 20 s, as a slow encoder would. So the journey still asks for
-the start, 25, 50 and 75% and the end, each once, in turn and nothing else, and
-its edit during the export no longer races the export's end either. Accepting
-fewer lines was not chosen: it would have asked less of the page. The old journey read the region as soon as the end was said, and passed
-with a progress line planted after it; the new one fails.
-What the journey no longer meets by chance, an export that ends with lines
-waiting, has a unit test on the real queue (`exporterLogic.test.ts`): 256 ways
-for an export to end, with none, one, two or all three lines heard; what was
-heard stands, then the end, then nothing. `exporterHeard.test.ts` could not
-prove that: it leaves the progress lines out of what it judges.
-Planted in the app, one at a time, each red in the journey: a line said twice, a
-line after the end, no end, no progress, no 75%; and with the taking back left
-out, the unit test is red and `exporterHeard.test.ts` is not.
-Digest rule applied: WCAG 4.1.3, status messages.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-23 — CORE-07 — Stage 4: the outline on the page, read and choose
-**Decision:** The page has an Outline region above the lists: at rest one closed
-row, "Scene", that opens to every route and each route's points, read there and
-chosen from there by pointer or keyboard, and nothing more yet; because the
-owner answered "Closed line above lists (Recommended)".
-**Rationale:** The owner's answer by card on 21 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md, item 1), word for word:
-"Closed line above lists (Recommended)", the card saying "One closed line above
-Routes and Points that opens to the whole scene." Both lists stay.
-`src/editor/outline/Outline.tsx` draws stage 1's rows as a tree;
-`outlineView.ts` holds what a key does, which rows are drawn and what choosing a
-row selects, opens or closes, without a page; a choice goes to the store's one
-selection, a point's by the points list's own function, and is never an undo
-step. The tree is our own on Carbon's tokens, as the lists are (D325): Carbon's
-`TreeView` stops every key pressed in it, Save's chord among them, and gives a
-row no place in its set. Its rows stand flat, each saying its level, its place
-in its set, whether it is open and whether it is chosen; one row takes Tab.
-`[role="treeitem"]` joins the menu's items in `keydown.ts`, so Shift with an
-arrow on a row does not nudge the chosen stop and Shift with Space does not
-play.
-Proof on the page, in `tests/a11y/project.mjs`: two states,
-`outline-stop-chosen` (three levels, a stop chosen whose label is 95 characters
-long) and `outline-long-route` (450 stops, rows 201 to 400 of 453 drawn). The
-first is held to every check a state is given; the second to every one but the
-state cues, since its rows are the first's and 200 of them pass that check's
-limit of 20. And three journeys: `outline-by-keys` (2.1.1, 2.4.3),
-`outline-by-pointer` (2.5.2) and, from the stage's review, `outline-buttons-go`
-(2.4.3, below). The states and the first two journeys were each seen red under
-planted faults, ten in all that bite where meant: the role left out of
-`keydown.ts` (Shift with an arrow moved the stop, Shift with Space played), Left
-going to the row above, a choice elsewhere opening its route, an Open leaving
-the outline open, names that do not wrap, no edge with colours forced, rows and
-a button too low, the tree with no name, and "Show earlier rows" going to the
-first row (the lane's PROBE-339/plants.txt). The pack's checks of targets and of
-state cues now read tree rows too (`tests/a11y/helpers.ts`, one selector each).
-What those found, all mended here. In the outline: with focus, the ring left 1
-px of a chosen row's 4 px edge in the same blue, so a row with focus barely said
-whether it was chosen (1.4.11); that edge is now 8 px with focus. The line
-"Showing rows 201 to 400 of 453." stood 8 px from the help under it (1.4.8,
-AAA); it now stands over its two buttons. In the lists, on main before this
-stage: a stop chosen whose label has a long run with no space made the page 677
-px wide in a window of 320 (1.4.10, AA), as the line that quotes the label under
-"Move point down" did not wrap; and a name of three lines or more stood 2 px
-over the row above (2.4.12, AAA). Two declarations in `listLook.css` mend them
-(`listLook.test.ts`).
-Two journeys older than the stage, `stop-rename` and
-`route-order-by-pointer`'s second, now scroll a route's row into view before
-they aim a drag at it. A rename opens under the points and the browser scrolls
-it into view; the outline makes the column 100 px taller, so in a window of 1280
-by 800 that now leaves Route 1's row above the window. The same happens without
-the outline at 1280 by 720, 1366 by 650 and 320 by 640 (measured): it starts at
-a greater height, and no way of working is lost. A person scrolls back and
-drags, the field with focus is in the window at every size measured, and Alt
-with an arrow and the two "Move route" buttons stand. No step or check of either
-journey was taken out.
-Main was merged with CORE-08's Export video on the page (`3ddde9d`). Each side
-had counted its own additions alone; on the page built from both, the reading
-order at rest is 30 blocks, "Outline" and "Format" both new, Tab makes 21 stops,
-"Scene", "Format" and "Export video" the new ones, and the walk at 320 px with a
-refusal showing meets 22 controls, none outside the window or covered. Three
-snapshots taken after a step in Export video's states (a cancel, WebM picked,
-MP4 picked) had been written with no outline on the page; the whole run failed
-on them, and each now lists "Scene" too. No check was loosened. In the code only a header comment of `App.tsx` had met; Save and
-Export video are main's, unchanged.
-With the outline open and long, 200 rows are about 15,000 px high in a window
-1280 px wide, where each stop's words take two lines, and the lists stand under
-them. By keyboard they are one Tab away, or up to three past the two buttons. By
-pointer, while the first 200 rows are drawn, a press on the arrow of "Scene"
-closes the outline and brings them back, nothing chosen being lost; past row
-200 "Scene" is not drawn, so "Show earlier rows" comes first, once for each 200
-rows, or the lists are reached by scrolling, as they stand right under the
-buttons. No AA rule asks for more, and the points list does the same to what
-stands under it. A quick way back is part of wish CORE-07.28.
-The stage's three reviews (the lane's REVIEW-core-07-s4-*.md) found one fault of
-AA, mended here: with focus on "Show earlier rows" or "Show later rows",
-anything but its own press that took the button away or turned it off (Undo,
-Redo, Delete, an Open by its chord, a route closed by a click that brings no
-focus) left focus on the page's body, where Space plays (2.4.3). Focus now goes
-to the row that takes Tab (`focusLost`, `outlineView.ts`); the journey
-`outline-buttons-go` was red in each of those ways before the mend. A held Space
-or Enter acting once on a row, true before, now has its unit test. What the
-reviews left is wish CORE-07.28.
-The plan's §16.1, for `Outline` with `outlineView.ts`: one concept, the scene as
-rows to read and choose from; one reason to change, what a row says or does; its
-contract is a store and its subscription in, and only selections out; its one
-consumer is the page (`App.tsx`), which the plan's outline slot asks for, so it
-stands on cohesion and not on two users; it needs no flag; what it decides is
-tested without the page. No new abstraction is shared.
-Paths beyond criterion 4's `src/editor/outline/**`, named as widened:
-`src/editor/App.tsx` (the mount), `src/editor/shell/keydown.ts` (one role),
-`src/editor/lists/listLook.css` and its new test, `tests/a11y/project.mjs`,
-`tests/a11y/helpers.ts` and `project/a11y/coverage.json`.
-Not confirmed: how a real screen reader speaks the tree, and Safari and Firefox
-(A11Y-03). What the lists still show of the same two faults of marks is wish
-CORE-07.26; a function of stage 1 that nothing uses is wish CORE-07.27.
-The owner reviewed A17 to A21 by card on 22 Dec 2026, by 18:51 UTC (the lane's
-JOE-ANSWERS-2026-12-22-1851-core-07-a13-a21.md). On A17, word for word: "No,
-only mark it (Recommended)", the card saying "As built. The row is marked if the
-outline is already open there; otherwise it stays closed. Nothing moves on the
-page as you work. Opening a project closes the outline." (not chosen: "Yes, open
-to show it"). On A18, A19, A20 and A21, word for word: "Accept all four
-(Recommended)", each described on the card, which said "All stay as being built
-and are recorded as reviewed by you. Each has a written way to undo it." (not
-chosen: "Step through them").
-A22 is not yet reviewed. The stage's accessibility review found that with A18
-alone a person using a touch screen reader, with no keyboard, could open a route
-of 450 stops and not close it: the arrow is hidden from assistive technology,
-and a press on an open route's row did nothing. The route list still keeps the
-points chosen when its chosen route is pressed; the outline lets go of them, or
-a person with a stop chosen could not get to the press that closes. A
-double-click on a closed route opens and closes it, as one on "Scene" does. The
-line of help says it: "do so again on a route to close it". So pressing the row
-of a route whose stop is chosen moves the settings from "Stop 1" to "Every
-stop", as its heading says: the next setting changed there is every stop's. No
-undo step is made, and nothing of the project changes, by the press itself.
-Digest rules applied: WCAG 2.2, AAA the aim (44 px rows, 7:1 text, a 3 px ring);
-house conventions, 80 characters for Markdown and 120 for code; JSDoc on each
-export; Carbon's tokens.
-**Assumption:** CORE-07.A17 — a choice made elsewhere marks its row in the
-outline but opens nothing; opening a project closes the outline — undo: open the
-outline to the chosen row
-**Assumption:** CORE-07.A18 — the arrow keys move focus only; a click, Space or
-Enter chooses one row; choosing a closed route opens it, so people using a touch
-screen reader can open one — undo: choosing never opens (one line in `enter`,
-`Outline.tsx`)
-**Assumption:** CORE-07.A19 — at most 200 rows are drawn, with "Show earlier
-rows" and "Show later rows" under the tree; an arrow key past the edge moves on
-— undo: draw all (`ROW_LIMIT`, `outlineView.ts`)
-**Assumption:** CORE-07.A20 — on a row, Delete, Backspace and Cmd or Ctrl+D do
-nothing, as focus may be off the selected point — undo: let them through (two
-lines in `outlineKeyAct`)
-**Assumption:** CORE-07.A21 — his "One closed line above Routes and Points that
-opens to the whole scene" is a closed row named "Scene" under the heading
-"Outline"; the reading is the brief writer's, not his words — undo: drop the
-heading, or name the row otherwise
-**Assumption:** CORE-07.A22 — a click, Space or Enter on the row of an open
-route that is all that is chosen closes it; with a stop of it chosen, the first
-press chooses the route alone and closes nothing, and the next closes it; the
-row of a closed route, pressed with a stop of it chosen in the lists, opens it
-and lets go of the stop too, where under A18 the stop stayed chosen; this amends
-A18, which he accepted on 22 Dec — undo: `opensTo` closes no route, `choiceOf`
-keeps the points chosen (one line in each, `outlineView.ts`), and "do so again
-on a route to close it" goes from the line of help under the tree
-(`OUTLINE_HELP`, the same file), which would then be untrue
-**Supersedes:** none
-**Reviewed:** CORE-07.A17, CORE-07.A18, CORE-07.A19, CORE-07.A20, CORE-07.A21
-**Deferred:** CORE-07
-
-## 2026-12-23 — CORE-08 — The owner reviews CORE-08.A21 to A26 and GATE-08.A2 to A4: all kept, Export video to match Save next
-**Decision:** CORE-08.A21 to A24 and A26, and GATE-08.A2 to A4, stand as built;
-CORE-08.A25 stands for this landing only, and a small follow-up straight after
-it makes Export video stop beside a refused text and take the author to the box,
-as Save does; because the owner answered so by card.
-**Rationale:** The owner's answers by card in the chat "Questions walkthrough 4"
-at 01:00 UTC on 23 Dec 2026, word for word. To CORE-08.A25: "Match Save, just
-after (Recommended)"; the card said: "Export video lands as it is, so nothing is
-held up. A small follow-up then makes it stop and take you to the box, as Save
-does. Until then a video could use an old value without saying so." To
-CORE-08.A21, A22, A23, A24 and A26: "Accept all five (Recommended)"; each was
-described, and the card said: "The cost: when a lot happens at once, a message
-can be spoken up to about 16 seconds late, or 22 in the worst case. Nobody has
-tried it with a real screen reader yet." To GATE-08.A2, A3 and A4: "Accept all
-three (Recommended)"; the card said: "No checks were dropped." GATE-08 landed at
-525f71a and nothing of it changes; its three are recorded here as GATE-08.A1 was
-in CORE-19's review entry of 18 Dec. To the two faults on main in wish
-CORE-08.5: "After the work in hand (Recommended)"; the card said: "Fixed
-together as the next small job, once Export video, the exported page's next part
-and the outline have landed, and before any new stage starts." He answered while
-the last fault in Save's part was still being mended, as the card said; the two
-entries below are that mend and its review's, and neither changes what A24 or
-A26 says.
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A25, CORE-08.A26, GATE-08.A2, GATE-08.A3, GATE-08.A4
-**Deferred:** CORE-08
