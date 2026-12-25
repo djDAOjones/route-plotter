@@ -97,11 +97,11 @@ each Open the store tells of, the same ids or not; (4) a caller need not know
 the store's news or its kinds; (5) it takes the store and no more; (6) no: a
 hook's effect runs only on a page; the store's news is tested in
 `store.test.ts`, what is done with the number in `lists.test.ts`, and the two
-together by the journey `stop-rename`, which opens the same project over a draft;
-(7) two consumers, the list and the outline; (8) duplication is not safer: a copy that
-missed an Open would keep a draft from another project; (9) one argument and one
-number over an effect; (10) no flag; (11) named for the store's Opens. One "no"
-in eleven, under the plan's two.
+together by the journey `stop-rename`, which opens the same project over a
+draft; (7) two consumers, the list and the outline; (8) duplication is not
+safer: a copy that missed an Open would keep a draft from another project; (9)
+one argument and one number over an effect; (10) no flag; (11) named for the
+store's Opens. One "no" in eleven, under the plan's two.
 In full for stage 5's two, as Codex asked (CORE-07.43). Both
 `addPointAfter` and `placeSetting` hold one concept, where a point added goes
 and a point's place as a setting, with one reason to change; each hides its
