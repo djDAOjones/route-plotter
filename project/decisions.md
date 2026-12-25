@@ -574,17 +574,17 @@ held when typed back to the label, and was entered over the other's text. The
 cause of all three rounds is one: what a save enters was decided for each rename
 alone (`renameHolds`), never for the two together. One pure function now decides
 it for every rename open on a stop, `settleDrafts` in `kit/draft.ts`: given each
-one's text, whether typed, refused as it is now, when last typed in and whether
-it has focus, and the label, it says which text stands, which close, which stay
-open and which takes focus. `enterDraft` asks it, and so do Save and both
-exports through it; `renameHolds` is gone.
+one's text, when it was last typed in if it is the person's own, whether it is
+refused as the project is then and whether it has focus, and the label, it says
+which text stands, which close, which stay open and which takes focus.
+`enterDraft` asks it, and so do Save and both exports through it; `renameHolds`
+is gone.
 A38 left two rows open, each settled so that no typed text is lost. While one of
 a stop's renames is refused, the other was entered though the save stopped, so
 the label changed under the refused one, and the old label typed back there then
 overwrote the other's text; now neither is entered and both stay open. And a
 text typed that has since come to be the label (by an Undo, say) is left open,
-as typed back; once the other's is entered it counts as never typed in, or the
-next save would put the old label back.
+as typed back.
 Every combination is a row of `renameRule.test.ts`: eight ways a rename can come
 to a save (not typed in; typed back; refused, then typed back; typed; refused,
 then corrected; the same text in both; too long; too long and refused), in the
@@ -604,6 +604,33 @@ stop, store or React; (6) tested without the page; (7) one caller, `enterDraft`,
 for three commands; (8) duplication is not safer: three rounds came of a rule
 spread over three files; (9) two arguments over a body of seven lines; (10) no
 flag; (11) named for what it does to the drafts.
+Its round 4, on 389ce183, found a fourth, blocking: "Dock" typed in both,
+entered by Enter in the list, saved and undone, came back at the next save,
+since the outline's was marked no longer typed only when a save entered the
+other's. Whether a text is the person's own was a flag that went stale. It is
+now one number for each rename, when it was last typed in, put to 0 as soon as
+the label reads as the text does, by any way: `holdRename`
+(`lists/renameHold.ts`) holds an open rename and hears every change the store
+makes. It cannot be told at the save, which does not know the labels between.
+The table could not show this, as it holds one moment; now sequences are played,
+against what this entry says told from all that has happened: each round's own,
+every one of up to four steps out of thirteen, begun in the outline since the
+two renames are alike, with a save after, and 5,000 longer ones from a fixed
+seed. Before the mend round 4's were red, and four of the short ones, all of
+that kind.
+Its two limits are mended. A refusal is asked for as the rule needs it, never
+kept, and a value that refuses is settled after the others, which may leave it
+room, so one save does for both. Two stops whose ids join to the same words no
+longer share a field's key (`stopKey`). On the page the journey
+`save-with-typed-rename` ends with round 4's case, not seen red.
+The eleven questions for `holdRename`: (1) one concept, an open rename held for
+a save; (2) one reason to change, when a text is the person's own; (3) contract:
+a store and a rename's reader, changer, entry and field in, the call that lets
+it go out; (4) a caller need not know what is heard; (5) it knows the store and
+the hold, no React; (6) tested without the page; (7) one caller, `useRename`,
+which the list and the outline use, and the tests; (8) duplication is not safer:
+a copy that missed one way the label changes would bring this fault back; (9)
+two arguments over two subscriptions; (10) no flag; (11) named for what it does.
 The entry superseded is so in one part only, that a rename is held only once
 refused (CORE-07.A16); the rest of it stands.
 Standards: WCAG 2.2 (3.3.1, 3.3.3); Nielsen 5 (typed words are not lost); house
@@ -615,14 +642,15 @@ label, refused before or not, is left open and enters nothing. With both renames
 of one stop open and typed in, the list's and the outline's, each is entered, in
 the order last typed in, so the text typed last is the one saved and Undo brings
 the other back; while either is refused neither is entered, both stay open and
-focus goes to the refused one; one typed back, or whose text has come to be the
-label, counts as never typed in, then and at a later save; and a draft still
-open when the other is entered by Enter is entered over it by the next save, as
-Enter in it would. It supersedes one part of CORE-07.A16, that a rename is held
-only once refused; the rest of A16, which the owner reviewed, stands, and Open's
-chord still drops typed text, his "Drop it on open (Recommended)". The
-orchestrator took it on the owner's word of 25 Dec 2026, his review pending —
-undo: `renameDraft`, `listLogic.ts`, gives `typed` only for a rename once
+focus goes to the refused one; one typed back, or whose text has at any time
+since come to be the label, by whatever way, counts as never typed in, then and
+at a later save, so a label undone stays undone; and a draft still open when the
+other is entered by Enter is entered over it by the next save, as Enter in it
+would. It supersedes one part of CORE-07.A16, that a rename is held only once
+refused; the rest of A16, which the owner reviewed, stands, and Open's chord
+still drops typed text, his "Drop it on open (Recommended)". The orchestrator
+took it on the owner's word of 25 Dec 2026, his review pending — undo:
+`renameDraft`, `listLogic.ts`, gives `typedAt` as 0 but for a rename once
 refused
 **Supersedes:** 2026-12-22 — CORE-07 — Codex round 2's limits on Save: the two a
 person meets are mended, the rest named as wishes
@@ -771,8 +799,9 @@ Save keeps; that mend, and a second fault it showed, are in the same entry. Its
 limit on "New line" is mended by the lists' own `focusLater`, a third user of
 it: focus moved between the press and the next frame stays (3.2.5). On the page,
 green at the gate and not seen red: `stop-rename-new-line`.
-Its round 3, on 72907b3, found the last of that kind, blocking; the rule is now
-one function with every combination tested, in the same entry.
+Its rounds 3 and 4, on 72907b3 and 389ce183, each found one more of that kind,
+blocking; the rule is now one function, every combination and every short
+sequence tested, in the same entry.
 Wish CORE-07.2 is paid off by A38 and struck, and CORE-08.26, "Add route" always
 in sight, by the first paragraph above. Wishes this stage touches and
 leaves open: CORE-07.20, CORE-13.7 (a second "Reverse line" button), CORE-07.27
@@ -814,13 +843,12 @@ presses. That state held 59 controls until CORE-08's stage 4 added
 order. The walk still ends at the page's end, on coming round or at a trap.
 Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
 the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
-`src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
-`renameSaid.ts` and their tests, one new, `rename.test.ts`, and `listLook.css`
-and its test; one line in `src/editor/App.tsx`;
-`src/editor/panels/StopPanel.tsx` and its test
-(an id); a comment in `src/editor/canvas/dom.ts`; `src/editor/kit/draft.ts`;
-`saveDraft.test.ts`, `exportDraft.test.ts` and `renameRule.test.ts` in
-`src/editor/shell/`;
+`src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `renameHold.ts`, `lateFocus.ts`,
+`listLogic.ts`, `renameSaid.ts` and their tests, one new, `rename.test.ts`, and
+`listLook.css` and its test; one line in `src/editor/App.tsx`;
+`src/editor/panels/StopPanel.tsx` and its test (an id); a comment in
+`src/editor/canvas/dom.ts`; `src/editor/kit/draft.ts`; `saveDraft.test.ts`,
+`exportDraft.test.ts` and `renameRule.test.ts` in `src/editor/shell/`;
 `src/editor/export/htmlExporterDraft.test.ts`; `tests/a11y/project.mjs` and
 `project/a11y/coverage.json`.
 Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.7, 3.2.5, 3.3.1, 3.3.3, 4.1.2,

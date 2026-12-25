@@ -9,7 +9,7 @@ import { newScene } from '../../core/model/scene';
 import { checkPage } from '../../exported/frame';
 import { addPoint } from '../canvas/commands';
 import { createNumberField } from '../kit/controls';
-import { countTyping, enterDraft, holdDraft, holdRefused, type ValueDraft } from '../kit/draft';
+import { enterDraft, holdDraft, holdRefused, type ValueDraft } from '../kit/draft';
 import { renameStop } from '../lists/commands';
 import { enterRename, openRename, renameDraft, retypeRename, type OpenRename } from '../lists/listLogic';
 import { fittedOf } from '../panels/sections';
@@ -118,10 +118,8 @@ describe('Export HTML beside a text the page refused', () => {
     const { store, route, point, made, press, hold } = page();
     const opened = (name: string) => {
       let rename = openRename({ opening: 0, route, point }, 'Gate');
-      let at = 0;
-      hold(name, () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename, at));
+      hold(name, () => enterRename(store, rename).ok, () => renameDraft(store.getState().project, rename));
       return (draft: string) => {
-        at = countTyping();
         rename = retypeRename(store.getState().project, rename, draft);
       };
     };
@@ -137,15 +135,13 @@ describe('Export HTML beside a text the page refused', () => {
     const { store, route, point, made, press, hold } = page();
     const opened = (name: string) => {
       let rename = openRename({ opening: 0, route, point }, 'Gate');
-      let at = 0;
       const enter = () => {
         const entered = enterRename(store, rename);
         if (!entered.ok) rename = entered.rename;
         return entered.ok;
       };
-      hold(name, enter, () => renameDraft(store.getState().project, rename, at));
+      hold(name, enter, () => renameDraft(store.getState().project, rename));
       const type = (draft: string) => {
-        at = countTyping();
         rename = retypeRename(store.getState().project, rename, draft);
       };
       return { enter, type };
@@ -173,7 +169,7 @@ describe('Export HTML beside a text the page refused', () => {
     };
     type('x'.repeat(LIMITS.textLength + 1));
     expect(enter()).toBe(false);
-    hold('rename', enter, () => (rename === null ? null : renameDraft(store.getState().project, rename, 0)));
+    hold('rename', enter, () => (rename === null ? null : renameDraft(store.getState().project, rename)));
     press();
     expect(focused.now).toBe('rename');
     expect(said).toEqual([HTML_WORDS.stopped]);

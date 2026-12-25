@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { newPoint, newRoute, newScene, type IdSource } from '../../core/model/scene';
 import { createStore } from '../store/store';
-import { inRename } from './listLogic';
+import { inRename, stopKey } from './listLogic';
 import { useRename } from './Rename';
 
 const ids = ((): IdSource => {
@@ -79,4 +79,10 @@ describe('the list’s rename and the outline’s, both open', () => {
     expect(known('stop-rename')).toEqual(controls.slice(0, 3).map(({ id }) => id));
     expect(known('outline-rename')).toEqual(controls.slice(3).map(({ id }) => id));
   });
+});
+
+it('two stops never share a key, whatever their ids hold, so each one’s rename is a field of its own', () => {
+  const key = (route: string, point: string) => stopKey({ opening: 0, route, point });
+  expect(key('A B', 'C')).not.toBe(key('A', 'B C'));
+  expect(key('A","B', 'C')).not.toBe(key('A', 'B","C'));
 });

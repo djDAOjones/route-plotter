@@ -13,7 +13,7 @@ import { treeProblem } from '../../adapters/io/json';
 import { ARCHIVE_LIMITS } from '../../adapters/io/limits';
 import { LIMITS } from '../../core/config/limits';
 import type { Branch, OrderRefusal, Span } from '../../core/model/commands/order';
-import type { ValueDraft } from '../kit/draft';
+import { countTyping, type ValueDraft } from '../kit/draft';
 import { renameStop, withStopLabel } from './commands';
 import type { Selection } from '../store/selection';
 import type { Store } from '../store/store';
@@ -446,48 +446,65 @@ export function renameStands(
 
 /** The open rename: its stop, the text typed, the error shown under the field (null while none is), and whether it has
  *  been refused since it opened: `refused` stays true while the text is corrected, the error clearing as it is typed
- *  right, and tells which field was refused first (kit/draft.ts, point 4). `typed` is whether its text has been changed
- *  from its stop's label: typed back to the label, it is as if never typed in. What a save enters of it is
- *  `settleDrafts`' to say, not either's (CORE-07.A38). */
+ *  right, and tells which field was refused first (kit/draft.ts, point 4). `typedAt` is when its text was last typed,
+ *  by `countTyping`, or 0 while it holds none of the person's own: not typed in, or its stop's label has read as it
+ *  does since, typed back or changed to it (`renameInStep`). What a save enters is `settleDrafts`' to say
+ *  (CORE-07.A38). */
 export interface OpenRename {
   readonly on: RenameOn;
   readonly draft: string;
   readonly problem: string | null;
   readonly refused: boolean;
-  readonly typed: boolean;
+  readonly typedAt: number;
 }
 
 /** `on`'s rename as it opens on a stop labelled `label`: nothing typed, nothing refused. The draft holds LF endings
  *  only, as the text area does, so a caret's offsets are the draft's own; the label's own endings are put back on save
  *  (restoreBreaks; round 5 of the count begun again, finding 1). */
 export function openRename(on: RenameOn, label: string): OpenRename {
-  return { on, draft: flatBreaks(label), problem: null, refused: false, typed: false };
+  return { on, draft: flatBreaks(label), problem: null, refused: false, typedAt: 0 };
 }
 
 /** The stop `on` names in `project`, or undefined once it is gone. */
 const stopOf = (project: Project, on: RenameOn) =>
   project.scene.routes.find((each) => each.id === on.route)?.points.find((each) => each.id === on.point);
 
-/** `rename` with its text now `draft`. Round 4 of the count begun again, finding 3: while the field shows a problem,
- *  each change asks again, so the problem shown is always the draft's own (a shorter draft may still be too large to
- *  save; New line may cure one). */
-export function retypeRename(project: Project, rename: OpenRename, draft: string): OpenRename {
+/** `rename` as the project now leaves it: once its text reads as its stop's label does, it holds none of the person's
+ *  own, whatever the label becomes after (CORE-07.A38). The same rename while nothing changes. */
+export function renameInStep(project: Project, rename: OpenRename): OpenRename {
+  const point = stopOf(project, rename.on);
+  const reads = point !== undefined && rename.draft === flatBreaks(point.label);
+  return reads && rename.typedAt > 0 ? { ...rename, typedAt: 0 } : rename;
+}
+
+/** `rename` with its text now `draft`, typed at `typedAt`. Round 4 of the count begun again, finding 3: while the field
+ *  shows a problem, each change asks again, so the problem shown is always the draft's own (a shorter draft may still
+ *  be too large to save; New line may cure one). */
+export function retypeRename(
+  project: Project,
+  rename: OpenRename,
+  draft: string,
+  typedAt: number = countTyping(),
+): OpenRename {
   const point = stopOf(project, rename.on);
   const problem =
     rename.problem === null || point === undefined
       ? null
       : renameCheck(project, rename.on.route, point, draft, LIMITS.textLength).problem;
-  return { ...rename, draft, problem, typed: point !== undefined && draft !== flatBreaks(point.label) };
+  return renameInStep(project, { ...rename, draft, problem, typedAt });
 }
 
-/** `rename`, last typed in at `at`, as the draft a save or an export settles with any other open on its stop
- *  (`settleDrafts`, kit/draft.ts), or null once its stop is gone. */
-export function renameDraft(project: Project, rename: OpenRename, at: number): ValueDraft | null {
-  const { on, draft: text, typed } = rename;
+/** The stop `on` names, told apart from every other: an id may hold any character, a space too. */
+export const stopKey = (on: RenameOn) => JSON.stringify([on.route, on.point]);
+
+/** `rename` as the draft a save or an export settles with any other open on its stop (`settleDrafts`, kit/draft.ts), or
+ *  null once its stop is gone. */
+export function renameDraft(project: Project, rename: OpenRename): ValueDraft | null {
+  const { on, draft: text, typedAt } = rename;
   const point = stopOf(project, on);
   if (point === undefined) return null;
-  const refused = typed && renameCheck(project, on.route, point, text, LIMITS.textLength).problem !== null;
-  return { of: JSON.stringify([on.route, on.point]), value: flatBreaks(point.label), text, typed, refused, at };
+  const refused = () => renameCheck(project, on.route, point, text, LIMITS.textLength).problem !== null;
+  return { of: stopKey(on), value: flatBreaks(point.label), text, typedAt, refused };
 }
 
 /** Enters `rename`'s text as its stop's label, in one undo step, as Enter does and as a save does for one the rule

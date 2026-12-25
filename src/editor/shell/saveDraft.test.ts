@@ -16,11 +16,12 @@ import type { Decode } from '../../adapters/io/images';
 import { openProject } from '../../adapters/io/open';
 import { LIMITS } from '../../core/config/limits';
 import { newScene, type IdSource } from '../../core/model/scene';
-import { countTyping, enterDraft, holdDraft, holdRefused } from '../kit/draft';
+import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
 import { createNumberField } from '../kit/controls';
 import { addPoint } from '../canvas/commands';
 import { renameStop } from '../lists/commands';
-import { enterRename, openRename, renameDraft, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { holdRename } from '../lists/renameHold';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore, type Store } from '../store/store';
@@ -185,19 +186,17 @@ function renaming() {
   const opened = (name: string) => {
     let rename: OpenRename | null = null;
     let held = '';
-    let typedAt = 0;
     let clear = () => undefined as void;
-    const draft = () => (rename === null ? null : renameDraft(store.getState().project, rename, typedAt));
-    const passed = () => { if (rename !== null) show({ ...rename, typed: false }); };
+    const change = (to: (now: OpenRename) => OpenRename) => { if (rename !== null) show(to(rename)); };
     const show = (next: OpenRename | null) => {
-      const now = next === null ? '' : `${String(next.typed || next.refused)} ${String(next.refused)}`;
-      if (now !== held) {
-        clear();
-        clear = next === null ? () => undefined : holdRefused({ enter, input: onPage(name, focused), draft, passed });
-        onTestFinished(clear);
-      }
-      held = now;
+      const now = next === null ? '' : `${String(next.typedAt > 0 || next.refused)} ${String(next.refused)}`;
       rename = next;
+      if (now === held) return;
+      held = now;
+      clear();
+      const input = onPage(name, focused);
+      clear = next === null ? () => undefined : holdRename(store, { read: () => rename, change, enter, input });
+      onTestFinished(clear);
     };
     const enter = () => {
       if (rename === null) return true;
@@ -207,7 +206,6 @@ function renaming() {
       return focused.now !== name || (() => { focused.now = 'row'; });
     };
     const type = (draft: string) => {
-      typedAt = countTyping();
       if (rename !== null) show(retypeRename(store.getState().project, rename, draft));
     };
     show(openRename({ opening: 0, route, point }, label() ?? ''));

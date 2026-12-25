@@ -38,12 +38,12 @@ let holder: (() => boolean) | null = null;
 /** One open field's text for a value that other open fields may edit too (point 4). */
 export interface OpenDraft {
   readonly text: string;
-  /** Whether it was typed: false for one only opened, or typed back to the value. */
-  readonly typed: boolean;
-  /** Whether the value refuses it as it is now; a refusal since corrected, or typed back, is none. */
-  readonly refused: boolean;
-  /** When it was last typed in, by `countTyping`. */
-  readonly at: number;
+  /** When it was last typed in, by `countTyping`, or 0 while it holds no text of the person's own: only opened, or the
+   *  value has read as it does since. */
+  readonly typedAt: number;
+  /** Whether the value refuses it, as the project is when asked; never one kept from before. Asked only of a text to be
+   *  entered, since it may measure the whole project. */
+  readonly refused: () => boolean;
   /** Whether its field has focus. */
   readonly focused: boolean;
 }
@@ -72,11 +72,11 @@ export interface Settled<Draft> {
  *   overwrite them.
  */
 export function settleDrafts<Draft extends OpenDraft>(value: string, drafts: readonly Draft[]): Settled<Draft> {
-  const enters = drafts.filter((draft) => draft.typed && draft.text !== value);
-  const refuses = enters.filter((draft) => draft.refused);
+  const enters = drafts.filter((draft) => draft.typedAt > 0 && draft.text !== value);
+  const refuses = enters.filter((draft) => draft.refused());
   const focus = refuses.find((draft) => draft.focused) ?? refuses[0] ?? null;
   if (focus !== null) return { text: null, closes: [], stays: drafts, refuses, focus };
-  const closes = enters.sort((one, other) => one.at - other.at);
+  const closes = enters.sort((one, other) => one.typedAt - other.typedAt);
   const stays = drafts.filter((draft) => !closes.includes(draft));
   return { text: closes.at(-1)?.text ?? null, closes, stays, refuses, focus };
 }
@@ -99,15 +99,12 @@ interface RefusedField {
   /** A rename's draft, for `settleDrafts`, or null once its stop is gone; without it, a number field, whose value no
    *  other field on the page holds: it is asked to enter its text, before any rename. */
   readonly draft?: () => ValueDraft | null;
-  /** The save entered another draft of the same value while this one read as that value did: it now counts as never
-   *  typed in, so the next save does not put the old value back. */
-  readonly passed?: () => void;
 }
 
 /** How many typings have been counted. */
 let typings = 0;
 
-/** Counts one change of a rename's text, and gives back its number, higher than any before it (point 4). */
+/** Counts one change of a rename's text, and gives back its number, from 1 and higher than any before it (point 4). */
 export function countTyping(): number {
   typings += 1;
   return typings;
@@ -177,17 +174,20 @@ export function enterDraft(): boolean {
     return answer !== false;
   };
   for (const field of held) if (field.draft === undefined && !ask(field)) stopping.add(field);
-  // The drafts of each value are settled together, the value typed in longest ago first.
-  const drafts = draftsOf(held);
-  for (const of of new Set([...drafts].sort((one, other) => one.at - other.at).map((draft) => draft.of))) {
-    const open = drafts.filter((draft) => draft.of === of);
-    const { text, closes, stays, refuses, focus } = settleDrafts(open[0]?.value ?? '', open);
+  // The drafts of each value are settled together, the value typed in longest ago first. One that refuses waits until
+  // the others are entered, which may leave it room, and is settled as the project then is.
+  const settle = (of: string, last: boolean): boolean => {
+    const open = draftsOf(held).filter((draft) => draft.of === of);
+    const { closes, refuses, focus } = settleDrafts(open[0]?.value ?? '', open);
+    if (focus !== null && !last) return false;
     for (const { field } of refuses) ask(field);
-    // One that the rule enters may still be refused: another value, entered just before it, left it no room.
     const stop = focus ?? closes.find(({ field }) => !ask(field));
     if (stop !== undefined) stopping.add(stop.field);
-    else if (text !== null) for (const { field } of stays) took(() => field.passed?.());
-  }
+    return true;
+  };
+  const byTyping = draftsOf(held).sort((one, other) => one.typedAt - other.typedAt);
+  const waiting = [...new Set(byTyping.map((draft) => draft.of))].filter((of) => !settle(of, false));
+  for (const of of waiting) settle(of, true);
   const first = held.find((field) => stopping.has(field));
   if (first === undefined) {
     for (const move of moves) took(move);

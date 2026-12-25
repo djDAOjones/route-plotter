@@ -8465,9 +8465,10 @@ const PROJECT = {
       // Then (round 2), both renames opened on Stop 1, "Dock" typed in the outline's,
       // "Pool" in the list's, then "Lock" in the outline's again: the chord's file holds "Lock", the text typed last,
       // and both close. Red with the drafts entered in the order each was first held (`enterDraft`, kit/draft.ts).
-      // Last (round 3), both opened again, the outline's refused for its length, "Weir" typed in the list's and "Lock",
+      // Then (round 3), both opened again, the outline's refused for its length, "Weir" typed in the list's and "Lock",
       // the label, typed back in the outline's: the chord's file holds "Weir", and the outline's is left open with
-      // focus in it (`settleDrafts`, kit/draft.ts).
+      // focus in it (`settleDrafts`, kit/draft.ts). Last (round 4), "Dune" typed in both, entered by Enter in the
+      // list's and undone: the chord's file holds "Weir" still (`holdRename`, lists/renameHold.ts).
       name: 'save-with-typed-rename',
       method: 'j-order',
       rows: ['2.4.3'],
@@ -8538,11 +8539,27 @@ const PROJECT = {
         if (await page.locator(RENAME).count()) wrong.push(`the save of "Weir" left ${RENAME} open`);
         if (!(await focusOn(page, OUTLINE_RENAME)))
           wrong.push('the save of "Weir" left focus off the rename typed back');
+        await page.locator(OUTLINE_RENAME).fill('Dune');
+        await inList.focus();
+        await press('F2');
+        await page.locator(RENAME).fill('Dune');
+        await page.locator(RENAME).press('Enter');
+        await twoFrames(page);
+        await inList.focus();
+        await press(UNDO);
+        await twoFrames(page);
+        const { buffer: undone } = await saveDownload(page, chord);
+        const after = undone ? await savedProjectJson(undone) : null;
+        if (!after?.includes('"label":"Weir"'))
+          wrong.push(`"Dune" entered in one and undone: the save ${after ? 'put it back' : 'made no file'}`);
+        if (!(await page.locator(OUTLINE_RENAME).count()))
+          wrong.push('the save after the Undo closed the other rename');
         record('2.4.3', !wrong.length, wrong.join('; ')
           || 'a label typed in a stop\'s rename and not entered, in the outline and in the points list: Cmd/Ctrl+S '
           + 'saved it, closed the rename and left focus on the stop\'s row, and "Save project" kept focus on the '
           + 'button; each said "Stop renamed" then "Project saved"; typed in both, the text typed last was saved; '
-          + 'one refused and typed back to the label stayed open and the other\'s text was saved');
+          + 'one refused and typed back to the label stayed open and the other\'s text was saved; one whose text had '
+          + 'been the label, then undone, was not saved again');
       },
     },
     {

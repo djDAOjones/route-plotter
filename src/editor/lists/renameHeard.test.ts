@@ -364,7 +364,7 @@ describe('a stop’s rename, as it is heard (WCAG 4.1.3)', () => {
 describe('two renames open, one in the list and one in the outline (WCAG 4.1.3)', () => {
   const on = { opening: 0, route: ROUTE.id, point: STOP.id };
   const refused = (draft: string, problem: string | null) =>
-    ({ ok: false, rename: { on, draft, problem, refused: true, typed: true } }) as const;
+    ({ ok: false, rename: { on, draft, problem, refused: true, typedAt: 1 } }) as const;
   const before = (draft: string): OpenRename => openRename(on, draft);
   /** A page with a message showing, so what the two renames say waits behind it. */
   async function both() {
