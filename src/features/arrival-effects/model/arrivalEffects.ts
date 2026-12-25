@@ -89,7 +89,7 @@ export function rippleWaits({ settings, core, own, shape }: BeforeTiming): Reado
 function plannedAt(basis: Basis, stop: Stop): Planned | null {
   const { core, route } = basis;
   const startMs = route.timeline.points.get(stop.id)?.arriveMs;
-  const { effect, rippleThickness: thickness, rippleSize: percent } = chosenAt(basis, stop);
+  const { effect, rippleThickness, rippleSize } = chosenAt(basis, stop);
   if (startMs === undefined || effect === 'none') return null;
   const { size, colour } = markerOf(core, stop);
   const shared = { at: { x: stop.x, y: stop.y }, colour };
@@ -100,11 +100,12 @@ function plannedAt(basis: Basis, stop: Stop): Planned | null {
     };
     return { startMs, endMs: startMs + GLOW_MS, lookAt };
   }
+  const look = { kind: 'ring', ...shared, thickness: rippleThickness } as const;
   const lookAt = (ms: number): ArrivalEffect | null => {
-    const ring = rippleAt(ms, percent);
-    return ring && { kind: 'ring', ...shared, thickness, radius: size * ring.radius, opacity: ring.opacity };
+    const ring = rippleAt(ms, rippleSize);
+    return ring && { ...look, radius: size * ring.radius, opacity: ring.opacity };
   };
-  return { startMs, endMs: startMs + rippleMs(percent), lookAt };
+  return { startMs, endMs: startMs + rippleMs(rippleSize), lookAt };
 }
 
 /** Each stop's effect, set up once for a timeline and kept while all it was read from is the same (CORE-15). */

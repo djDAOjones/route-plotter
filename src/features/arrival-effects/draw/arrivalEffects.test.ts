@@ -47,6 +47,11 @@ describe('the arrival effects’ layer', () => {
     expect(calls).not.toMatch(/stroke/);
   });
 
+  test('a glow’s opacities are written in thousandths, so a recording never hangs on the last bit of a sum', () => {
+    const calls = drawn({ ...glow, opacity: 0.0850827729680027 });
+    expect(calls.match(/0\.\d+(?=\))/g)).toEqual(['0.085', '0.068', '0.034']);
+  });
+
   test('one effect’s opacity never reaches the next', () => {
     expect(drawn(ring, glow).split('\n').find((call) => call.includes('radial('))).not.toMatch(/globalAlpha=0\.5/);
   });

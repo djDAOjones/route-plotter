@@ -29,10 +29,12 @@ interface Made {
   readonly stops?: Readonly<Record<number, object>>;
   readonly points?: Readonly<Record<number, Partial<Point>>>;
   readonly markers?: Partial<Route['settings']['markers']>;
+  /** Whether the walk and its branch meet again: lines on from 2 and from 3 to 4, which is then the last stop. */
+  readonly joined?: boolean;
 }
 
 /** A scene of one route, as a file holds it: read back only through the check at Open. */
-function saved({ route: own, stops = {}, points: over = {}, markers }: Made): unknown {
+function saved({ route: own, stops = {}, points: over = {}, markers, joined = false }: Made): unknown {
   let n = 0;
   const nextId = () => `id${String((n += 1))}`;
   const places = [[0.1, 0.5], [0.4, 0.5], [0.9, 0.5], [0.4, 0.8], [0.8, 0.1]] as const;
@@ -42,7 +44,8 @@ function saved({ route: own, stops = {}, points: over = {}, markers }: Made): un
     ...(stops[i] && { features: { [id]: { ...UNSET, ...stops[i] } } }),
   }));
   const at = (i: number) => points[i]?.id ?? '';
-  const lines = [newLine(nextId, at(0), at(1)), newLine(nextId, at(1), at(2)), newLine(nextId, at(1), at(3))];
+  const ways = [[0, 1], [1, 2], [1, 3], ...(joined ? [[2, 4], [3, 4]] : [])];
+  const lines = ways.map(([from = 0, to = 0]) => newLine(nextId, at(from), at(to)));
   const plain = newRoute(nextId);
   const settings = { ...plain.settings, markers: { ...plain.settings.markers, ...markers } };
   const route = { ...plain, points, lines, leadStart: at(0), settings, features: { [id]: { ...PLAIN, ...own } } };
@@ -273,6 +276,21 @@ describe('a ripple holds the lead at its stop until its last ring has gone (the 
     const { arriveMs, departMs } = routeTimeline(held(route), ASPECT).points.get(route.leadStart ?? '') ?? {};
     expect(departMs).toBe(arriveMs);
     expect(drawn(route, arrivalAt(route, 0) + 250)).toHaveLength(1);
+  });
+
+  test('at a join, from its latest arrival, and at the walk’s last stop, which the lead’s end then counts', () => {
+    const made = { route: { effect: 'ripple' }, points: pauses(0), joined: true } as const;
+    const route = held(opened(made));
+    const timeline = routeTimeline(route, ASPECT);
+    const { id: stop } = route.points[4] ?? { id: '' };
+    const { arriveMs = 0, departMs } = timeline.points.get(stop) ?? {};
+    const ins = timeline.lines.filter(({ to }) => to === stop).map((line) => line.arriveMs);
+    expect(ins).toHaveLength(2);
+    expect(new Set(ins).size).toBe(2);
+    expect(arriveMs).toBe(Math.max(...ins));
+    expect([departMs, timeline.endMs, endOf(route)]).toEqual([arriveMs + 4000, arriveMs + 4000, arriveMs + 4000]);
+    const last = (ms: number) => drawn(route, ms).filter(({ at }) => at.x === route.points[4]?.x);
+    expect([last(arriveMs - 1).length, last(arriveMs + 250).length, last(arriveMs + 3900).length]).toEqual([0, 1, 1]);
   });
 
   test('by its switch, on at first; a stop’s own wins over the route’s, either way', () => {

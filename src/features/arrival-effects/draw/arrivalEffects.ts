@@ -10,10 +10,13 @@ import type { ArrivalEffect, ArrivalEffectsDrawing } from '../model/arrivalEffec
 /** v3's glow at its most solid, past its heart. */
 const PEAK_OPACITY = 0.8;
 
-/** A saved colour (`#rrggbb`, the one form v4 saves) at an opacity, as a gradient's stop takes it. */
+/**
+ * A saved colour (`#rrggbb`, the one form v4 saves) at an opacity, as a gradient's stop takes it. Thousandths are finer
+ * than a screen's 256 steps, and keep a recorded frame from hanging on the last bit of a sum.
+ */
 function faded(colour: string, opacity: number): string {
   const [red, green, blue] = [1, 3, 5].map((from) => Number.parseInt(colour.slice(from, from + 2), 16));
-  return `rgba(${String(red)}, ${String(green)}, ${String(blue)}, ${String(opacity)})`;
+  return `rgba(${String(red)}, ${String(green)}, ${String(blue)}, ${String(Math.round(opacity * 1000) / 1000)})`;
 }
 
 function ring(context: DrawContext, effect: ArrivalEffect & { kind: 'ring' }, scale: number) {
