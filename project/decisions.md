@@ -25,6 +25,113 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-08 — Stage 1 closed: the composer, the scenes test, the ripple's wait and the hidden tint
+**Decision:** Stage 1 is complete: the composer binds, ends, evaluates and
+draws an added feature only where it is held, one test records each feature's
+own scenes, a feature may ask the lead to wait at stops, and a reveal hides the
+tint with the picture, because the phase's features need these four from one
+place and the owner has answered every question that held one of them.
+**Rationale:** It builds what the two entries of 24 December below settled;
+where this differs, this is right. The catalogue still adds nothing, so every
+recorded frame of the core is unchanged and a person sees nothing new.
+
+The owner's answers, by card in the chat "Questions walkthrough", as that chat
+wrote them down (the lane's JOE-ANSWERS-2026-12-24-questions-walkthrough.md and
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- 24 Dec, by 21:55. To FEAT-08.A1, the order of glows and arrival effects:
+  "Beneath everything (Recommended)" (not chosen: "Each route on top in turn").
+  To A2, the view kept inside the frame: "Stop at the frame edge (Recommended)"
+  (not chosen: "Let the camera go past"). To A3, no picture and no fixed link
+  to a stop in an added feature's settings: "Accept (Recommended)", the card
+  saying it gets hard to undo once people have saved such projects (not chosen:
+  "Allow links to stops"). To A4, A5, A6 and A7: "Accept all four
+  (Recommended)" (not chosen: "Step through them").
+- 24 Dec, by 21:55. To whether a ripple holds the lead until its last ring has
+  gone: "Yes, with a switch (Recommended)", the card saying it would have its
+  own switch and would never shorten a longer pause (not chosen: "No wait"). To
+  whether the lead's heading may move into the shared core: "Yes, move it
+  (Recommended)" (not chosen: "No, keep it apart"); FEAT-03 moves it, and pays
+  wish FEAT-08.1. To whether criterion 5 may say height over width: "Yes,
+  change the wording (Recommended)" (not chosen: "No, keep the wording"); the
+  item's file is changed.
+- 24 Dec, by 21:55. To PLAN-10.A1, A3, A4 and A5: "Accept all four
+  (Recommended)". They stand in PLAN-10's prose and not as fields, so the
+  Reviewed line below cannot name them.
+- 25 Dec. To R9, whether a part a reveal hides also hides Darken and Lighten:
+  "Yes, hide it too (Recommended)", its text "Hidden parts show nothing at all.
+  Cost: a small change in a shared file." (not chosen: "No, leave the tint").
+- 25 Dec. To R16, whether a project holds at most 20,000 crowd dots in all, as
+  in version 3: "Yes, 20,000 in all (Recommended)", its text "Cost: one more
+  check, built with FEAT-08's files." (not chosen: "No overall limit"). It is
+  owed by stage 2, before any file can hold a crowd: wish FEAT-08.4.
+- 25 Dec. To the seven notes no tool counts: "Accept all seven (Recommended)".
+  One is the composer's: the view may start or stop a little sharply at the
+  frame's edge, to be judged on screen with FEAT-06.
+
+The tint. In `src/player/compose.ts` the mask's cut, and the colour laid behind
+it, follow the `backgroundEffects` layer and no longer the background's, so one
+cut takes both. The background's own drawing is not told of a reveal. It pays
+wish FEAT-03.3, which is on FEAT-03's branch and is retired there.
+
+The wait. `pauses` is an optional member of `AddedRouteModel`, asked before a
+route is timed, so it is given no timeline (`AddedRouteUntimed`).
+- `routeTiming` in `src/player/compose.ts` is the one place a route is timed.
+  Frames and the exported page's summary (`src/exported/words.ts`) both use it,
+  so the summary names no label the lead is held short of. `summaryOf` takes an
+  optional third argument, the catalogue, as `compose` does.
+- Each stop takes the longest of its own pause and the waits asked. A wait that
+  is not finite, or at a bend, changes nothing; one at the lead's start
+  lengthens nothing, since a start's pause is never taken. A longer wait than a
+  stop's longest pause (`LIMITS.pauseMs`, 10 minutes) is taken as that, or one
+  faulty feature could make the scene endless.
+- `pauses` is declared with no `this`, so the composer may know it by its
+  identity: the waits are kept under the route's own timeline, by the route and
+  each asking feature's id and function, and asked for once while the route is
+  the same frozen one. A failure is kept with them, and every frame reports it.
+- `src/core/timing` is not edited. The default in `sceneLength.ts` stays, as
+  only tests reach it.
+
+The scenes test, `src/player/featureScenes.test.ts`, asks more than the entry
+of 24 December said: a scene's name is a file's name and used once in its
+folder; a further moment is a time; a scene holds its own folder's feature and
+passes the check at Open; a frame that gives any report fails; and a recording
+that is no scene's fails, recording or comparing. A feature's line therefore
+goes into the catalogue before its scenes, in one commit.
+
+A pin made exact, none weakened: `src/player/keptSetUp.test.ts` counts a marker
+as showing only at a scale above 0, since FEAT-10 lists markers at scale 0.
+
+Speed: a frame of 10,000 points is not timed yet; it is timed before the landing.
+
+A fresh reader (Claude Opus) read the stage at a6ee3ca and broke the composer
+one line at a time. It found no wrong frame, and two faults, both mended in
+670d9c5: the wait had no upper limit, and ten promises of the contract had no
+test that would fail, among them the wish for less motion reaching a scene
+feature and the lead read through a wait. Each now has one, and sixteen such
+breaks each turn a test red.
+
+The review of the paper (the lane's `REVIEW-feat-08-design.md`) is answered but
+for its point 9, what an editing overlay reads of added settings, which is
+stage 3's. Codex reads the whole stage at its landing.
+
+§16.1 for the one new shared part, `pauses` with `routeTiming`: yes to each but
+question 7, answered as for the contracts, on cohesion with the composer; one
+optional member more on a route model, five in all.
+
+Standards: house conventions (120 characters for code; a focused test for each
+new part); JSDoc rules 1 and 2 (every export says why); app opinion (the player
+and the core stay free of React).
+**Assumption:** FEAT-08.A8 — a wait that a feature asks for is not counted in
+the 24-hour limit on a route's pauses (`routePausesMs` in
+`src/core/config/limits.ts`), which holds what an author types; each is held to
+the 10 minutes of one pause, so the length stays finite — undo: add the waits
+up in `routeTiming` and report the feature that passes the limit.
+**Supersedes:** none
+**Reviewed:** FEAT-08.A1, FEAT-08.A2, FEAT-08.A3, FEAT-08.A4, FEAT-08.A5,
+FEAT-08.A6, FEAT-08.A7
+**Deferred:** FEAT-08
+
 ## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
 **Decision:** The shape is built as settled, but for what follows, because a
 review of the paper found four gaps two features would fill differently, and
