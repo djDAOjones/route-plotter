@@ -117,6 +117,113 @@ undo: drop `movement` from the camera and give the export its own switch.
 **Reviewed:** FEAT-06.A1, FEAT-06.A2, FEAT-06.A3, FEAT-06.A4
 **Deferred:** FEAT-06
 
+## 2026-12-25 — FEAT-08 — Stage 1 closed: the composer, the scenes test, the ripple's wait and the hidden tint
+**Decision:** Stage 1 is complete: the composer binds, ends, evaluates and
+draws an added feature only where it is held, one test records each feature's
+own scenes, a feature may ask the lead to wait at stops, and a reveal hides the
+tint with the picture, because the phase's features need these four from one
+place and the owner has answered every question that held one of them.
+**Rationale:** It builds what the two entries of 24 December below settled;
+where this differs, this is right. The catalogue still adds nothing, so every
+recorded frame of the core is unchanged and a person sees nothing new.
+
+The owner's answers, by card in the chat "Questions walkthrough", as that chat
+wrote them down (the lane's JOE-ANSWERS-2026-12-24-questions-walkthrough.md and
+JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- 24 Dec, by 21:55. To FEAT-08.A1, the order of glows and arrival effects:
+  "Beneath everything (Recommended)" (not chosen: "Each route on top in turn").
+  To A2, the view kept inside the frame: "Stop at the frame edge (Recommended)"
+  (not chosen: "Let the camera go past"). To A3, no picture and no fixed link
+  to a stop in an added feature's settings: "Accept (Recommended)", the card
+  saying it gets hard to undo once people have saved such projects (not chosen:
+  "Allow links to stops"). To A4, A5, A6 and A7: "Accept all four
+  (Recommended)" (not chosen: "Step through them").
+- 24 Dec, by 21:55. To whether a ripple holds the lead until its last ring has
+  gone: "Yes, with a switch (Recommended)", the card saying it would have its
+  own switch and would never shorten a longer pause (not chosen: "No wait"). To
+  whether the lead's heading may move into the shared core: "Yes, move it
+  (Recommended)" (not chosen: "No, keep it apart"); FEAT-03 moves it, and pays
+  wish FEAT-08.1. To whether criterion 5 may say height over width: "Yes,
+  change the wording (Recommended)" (not chosen: "No, keep the wording"); the
+  item's file is changed.
+- 24 Dec, by 21:55. To PLAN-10.A1, A3, A4 and A5: "Accept all four
+  (Recommended)". They stand in PLAN-10's prose and not as fields, so the
+  Reviewed line below cannot name them.
+- 25 Dec. To R9, whether a part a reveal hides also hides Darken and Lighten:
+  "Yes, hide it too (Recommended)", its text "Hidden parts show nothing at all.
+  Cost: a small change in a shared file." (not chosen: "No, leave the tint").
+- 25 Dec. To R16, whether a project holds at most 20,000 crowd dots in all, as
+  in version 3: "Yes, 20,000 in all (Recommended)", its text "Cost: one more
+  check, built with FEAT-08's files." (not chosen: "No overall limit"). It is
+  owed by stage 2, before any file can hold a crowd: wish FEAT-08.4.
+- 25 Dec. To the seven notes no tool counts: "Accept all seven (Recommended)".
+  One is the composer's: the view may start or stop a little sharply at the
+  frame's edge, to be judged on screen with FEAT-06.
+
+The tint. In `src/player/compose.ts` the mask's cut, and the colour laid behind
+it, follow the `backgroundEffects` layer and no longer the background's, so one
+cut takes both. The background's own drawing is not told of a reveal. It pays
+wish FEAT-03.3, which is on FEAT-03's branch and is retired there.
+
+The wait. `pauses` is an optional member of `AddedRouteModel`, asked before a
+route is timed, so it is given no timeline (`AddedRouteUntimed`).
+- `routeTiming` in `src/player/compose.ts` is the one place a route is timed.
+  Frames and the exported page's summary (`src/exported/words.ts`) both use it,
+  so the summary names no label the lead is held short of. `summaryOf` takes an
+  optional third argument, the catalogue, as `compose` does.
+- Each stop takes the longest of its own pause and the waits asked. A wait that
+  is not finite, or at a bend, changes nothing; one at the lead's start
+  lengthens nothing, since a start's pause is never taken. A longer wait than a
+  stop's longest pause (`LIMITS.pauseMs`, 10 minutes) is taken as that, or one
+  faulty feature could make the scene endless.
+- `pauses` is declared with no `this`, so the composer may know it by its
+  identity: the waits are kept under the route's own timeline, by the route and
+  each asking feature's id and function, and asked for once while the route is
+  the same frozen one. A failure is kept with them, and every frame reports it.
+- `src/core/timing` is not edited. The default in `sceneLength.ts` stays, as
+  only tests reach it.
+
+The scenes test, `src/player/featureScenes.test.ts`, asks more than the entry
+of 24 December said: a scene's name is a file's name and used once in its
+folder; a further moment is a time; a scene holds its own folder's feature and
+passes the check at Open; a frame that gives any report fails; and a recording
+that is no scene's fails, recording or comparing. A feature's line therefore
+goes into the catalogue before its scenes, in one commit.
+
+A pin made exact, none weakened: `src/player/keptSetUp.test.ts` counts a marker
+as showing only at a scale above 0, since FEAT-10 lists markers at scale 0.
+
+Speed: a frame of 10,000 points is not timed yet; it is timed before the landing.
+
+A fresh reader (Claude Opus) read the stage at a6ee3ca and broke the composer
+one line at a time. It found no wrong frame, and two faults, both mended in
+670d9c5: the wait had no upper limit, and ten promises of the contract had no
+test that would fail, among them the wish for less motion reaching a scene
+feature and the lead read through a wait. Each now has one, and sixteen such
+breaks each turn a test red.
+
+The review of the paper (the lane's `REVIEW-feat-08-design.md`) is answered but
+for its point 9, what an editing overlay reads of added settings, which is
+stage 3's. Codex reads the whole stage at its landing.
+
+§16.1 for the one new shared part, `pauses` with `routeTiming`: yes to each but
+question 7, answered as for the contracts, on cohesion with the composer; one
+optional member more on a route model, five in all.
+
+Standards: house conventions (120 characters for code; a focused test for each
+new part); JSDoc rules 1 and 2 (every export says why); app opinion (the player
+and the core stay free of React).
+**Assumption:** FEAT-08.A8 — a wait that a feature asks for is not counted in
+the 24-hour limit on a route's pauses (`routePausesMs` in
+`src/core/config/limits.ts`), which holds what an author types; each is held to
+the 10 minutes of one pause, so the length stays finite — undo: add the waits
+up in `routeTiming` and report the feature that passes the limit.
+**Supersedes:** none
+**Reviewed:** FEAT-08.A1, FEAT-08.A2, FEAT-08.A3, FEAT-08.A4, FEAT-08.A5,
+FEAT-08.A6, FEAT-08.A7
+**Deferred:** FEAT-08
+
 ## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead, by itself
 **Decision:** The camera is an added scene feature that keeps a route's id and
 one zoom, and its view is the lead's place averaged over the last 600 ms of
@@ -482,9 +589,9 @@ CORE-08.24).
 Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
 two frames is the next video's (`exportJob.test.ts`, with the image and without
 it; v3's `exportSizeDuringExport.test.js` is in the tree, and the item's note of
-18 December that says it is not is wrong). DEF-99.1 and REL-725.2: their tests
-stand, unchanged. INTAKE.17: with Show image off every place is kept, now read
-at the three sizes (`exportJob.test.ts`).
+18 December that says it is not is wrong). DEF-99.1: its test stands, unchanged.
+REL-725.2: its journey is mended, as said below. INTAKE.17: with Show image off
+every place is kept, now read at the three sizes (`exportJob.test.ts`).
 Tried by hand in the app's own browser, on the build, on 24 December: the
 presets and the image's size each reshaped the preview; Show image off left it
 white; Text labels off and on took the labels and brought them back; a 7680 by
@@ -512,6 +619,22 @@ The first whole browser run was red on one fault of the pack's own: two sizes
 typed into the select within a second were read as one word. CORE-07's stage 5
 landed first and is merged in, both lanes' lines kept; Escape pressed in the
 export's own controls still cancels it and does nothing else.
+REL-725.2's journey, `export-twice-same-frames`, had failed by chance on GitHub
+three times in about 73 runs. The likely cause, found by reading Chromium: it
+drew a video's frame as soon as `seeked` came, which can be before the new frame
+is in place, so one file's old frame was compared with the other's new one. The
+pack's reader (`tests/a11y/project.mjs`, `frameAt`) now draws only once the
+browser says the frame asked for is the one showing, and fails in words if it
+never comes. The tolerance stays 0, and it asks more than before: with a seek
+planted to stop short, both files showed the same old frame, which the old test
+would have passed and this one fails. That it cures the chance failure on Linux
+is not yet proved: wish CORE-08.25.
+What this changes in stage 3's entry of 21 December: a refusal for size now
+comes with offers and, where no smaller size can be made, no longer advises one;
+the "MP4 resolution too large" dialog held there is these offers; and the
+preview is white, not pale grey. The rest of that entry stands. PLAN-10's A4
+stands too: this raises the save format for a setting of the core, to 3, and
+FEAT-08 raises it once for all the features, to 4.
 The abstraction plan's §16.1 for the three new parts with a rule of their own,
 its eleven questions in turn. The other new names are pieces of a module that
 has its answers already: `BEHIND`, one colour the preview and the video share;
@@ -577,7 +700,7 @@ cannot build this stage without them (wish CORE-08.8).
 **Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
 the video is and as CORE-10.A17 has the exported page — undo: the browser's own
 colour.
-**Supersedes:** none
+**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
 **Deferred:** CORE-08
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route

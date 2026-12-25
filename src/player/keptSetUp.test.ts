@@ -165,9 +165,16 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
   test('a changed look is never served stale: each setting the markers and labels read, changed alone, at a moment it shows', () => {
     const route = firstOf(frozenCopy(sceneOf()));
     const timeline = routeTimeline(route, ASPECT);
-    // A moment at which a marker and a label show, so each change of their look is seen.
+    // A moment at which a marker and a label show, so each change of their look is seen. A marker shows at a scale
+    // above 0; the core lists none at 0 today, and FEAT-10's effects, which grow a marker from nothing, will. A label has
+    // no scale, and shows by being listed.
+    const drawn = (each: unknown): boolean => {
+      if (typeof each !== 'object' || each === null || !('scale' in each)) return true;
+      return typeof each.scale === 'number' && each.scale > 0;
+    };
     const shows = (drawing: unknown): boolean =>
-      typeof drawing === 'object' && drawing !== null && Object.values(drawing).some((list: unknown) => Array.isArray(list) && list.length > 0);
+      typeof drawing === 'object' && drawing !== null &&
+      Object.values(drawing).some((list: unknown) => Array.isArray(list) && list.some(drawn));
     const ms = momentsOf(route).find((at) => {
       const { markers, labels } = evaluate(route, at, timeline);
       return shows(markers) && shows(labels);
