@@ -259,3 +259,5 @@
 - FEAT-08.2 — A start on a bend has no stop panel (only stops count there), so a crowd's share on such a start has nowhere to be set: the owner's choice, before this item's stage 3 and FEAT-04's stage 5 — (from: FEAT-08, 2026-12-24)
 - FEAT-08.3 — An added setting whose range is narrowed later has no home: `src/adapters/io/lower.ts` lowers core fields alone, by name — (from: FEAT-08, 2026-12-24)
 - FEAT-10.1 — A stop's marker size and colour are worked out in two places, `lookOf` (`src/features/markers/model/look.ts`) and `markerOf` (`src/features/arrival-effects/model/arrivalEffects.ts`), as no feature may import another: one shared reading in `src/core/` would keep an effect's colour its marker's if that rule changes — (from: FEAT-10, 2026-12-24)
+- FEAT-10.2 — Each arrival effect stays under three flashes a second (WCAG 2.3.2), but nothing bounds several effects playing over one another at stops close together — (from: FEAT-10, 2026-12-25)
+- FEAT-10.3 — The outline and the stop's panel show a stop's saved pause, not the longer wait its ripple asks for: settle it in stage 3, when the switch has a control — (from: FEAT-10, 2026-12-25)

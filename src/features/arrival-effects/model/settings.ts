@@ -34,7 +34,9 @@ export const SETTINGS = {
   // adds none.
   rippleWait: boolean({
     default: true,
-    description: 'Whether the lead waits at a stop until its ripple’s last ring has gone; a longer pause stays whole.',
+    description:
+      'Whether the lead waits at a stop until its ripple’s last ring has gone; a longer pause stays whole. '
+      + 'Where the lead starts, it never waits.',
   }),
 } satisfies Fields;
 

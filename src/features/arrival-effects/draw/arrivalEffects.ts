@@ -1,7 +1,7 @@
 // FEAT-10 stage 1: what the arrival effects draw, in their own layer under every marker (FEAT-08.A1): a ripple's ring
 // or a glow round a stop's place, each length in reference pixels times the frame's render scale. Ported from v3
-// (v3/src/services/BeaconRenderer.js:338–368, :435–461). The glow is solid at its heart, as v3's is, where the marker
-// covers it.
+// (v3/src/services/BeaconRenderer.js:338–368, :435–461), but for the glow's heart: v3 kept it solid to the end, and it
+// reaches past the marker, so the glow vanished in one frame; here all of it fades (FEAT-10.A6).
 import type { DrawContext } from '../../../adapters/render/context';
 import type { Drawings } from '../../../adapters/render/layers';
 import { imageToCanvas } from '../../../core/geometry/transform';
@@ -31,7 +31,7 @@ function glow(
   const { colour } = effect;
   const opacity = effect.opacity * PEAK_OPACITY;
   const gradient = context.createRadialGradient(x, y, (effect.size * scale) / 2, x, y, effect.radius * scale);
-  gradient.addColorStop(0, colour);
+  gradient.addColorStop(0, faded(colour, effect.opacity));
   gradient.addColorStop(0.3, faded(colour, opacity));
   gradient.addColorStop(0.6, faded(colour, opacity / 2));
   gradient.addColorStop(1, faded(colour, 0));

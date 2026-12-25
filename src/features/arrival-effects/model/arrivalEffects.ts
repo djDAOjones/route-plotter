@@ -62,7 +62,9 @@ function chosenAt({ settings, own }: Pick<Basis, 'settings' | 'own'>, stop: Stop
   };
 }
 
-// v3 drew no effect while markers were set never to show (v3/src/services/RenderingService.js:1390–1394).
+// v3 drew no effect while markers were set never to show (v3/src/services/RenderingService.js:1390–1394). It still held
+// the lead for the ripple nobody saw (v3/src/core/PlayerCore.js:233); here one that is not drawn holds nothing
+// (FEAT-10.A5).
 const playsNone = (core: Basis['core']): boolean => core.markers.appearance === 'never';
 
 /** What a wait is worked out from: everything the feature is given of a route but its timeline, which waits for it. */
@@ -70,7 +72,8 @@ type BeforeTiming = Pick<Basis, 'settings' | 'core' | 'own'> & { readonly shape:
 
 /**
  * How long the lead is to pause at each stop its ripple holds it at, by point id: until the last ring has gone. A stop
- * whose own pause is as long or longer is left out, so whoever puts these in place of the pauses cuts none short. It is
+ * whose own pause is as long or longer is left out, so whoever puts these in place of the pauses cuts none short; and
+ * so is the stop the lead starts at, where no pause is taken (`pass`, src/core/timing/timeline.ts; FEAT-10.A4). It is
  * told no viewer's wish for less motion, so the lead keeps the same times for everyone.
  */
 export function rippleWaits({ settings, core, own, shape }: BeforeTiming): ReadonlyMap<string, number> {
@@ -78,7 +81,8 @@ export function rippleWaits({ settings, core, own, shape }: BeforeTiming): Reado
   return new Map(shape.points.flatMap((stop) => {
     const { effect, rippleSize, rippleWait } = chosenAt({ settings, own }, stop);
     const lastsMs = rippleMs(rippleSize);
-    return effect === 'ripple' && rippleWait && lastsMs > stop.pauseMs ? [[stop.id, lastsMs] as const] : [];
+    const holds = effect === 'ripple' && rippleWait && stop.id !== shape.leadStart;
+    return holds && lastsMs > stop.pauseMs ? [[stop.id, lastsMs] as const] : [];
   }));
 }
 
@@ -123,7 +127,7 @@ function planOf(basis: Basis): readonly Planned[] {
 export const ARRIVAL_EFFECTS: AddedRouteModel<
   typeof SETTINGS, typeof STOP_SETTINGS, NoSettings, ArrivalEffectsDrawing
 > = {
-  id: 'arrivalEffects',
+  id: 'arrival-effects',
   title: 'Arrival effects',
   description: 'A ripple or a glow round a stop’s marker as the lead arrives.',
   group: 'at stops',

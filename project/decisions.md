@@ -25,6 +25,57 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-10 — Four points of a review mended, the feature's id first
+**Decision:** The feature's id is `arrival-effects`, its folder's name, because
+a saved file will hold it for good and its scenes are found by it; a ripple
+where the lead starts asks for no wait, and a glow fades away whole.
+**Rationale:** A read-only review of e668787 (the lane's `REVIEW-feat-10.md`)
+found no blocker; each point was checked at source. The owner was asleep and
+had left word, as the orchestrator quoted it: "continue development through to
+08:00, I am going to bed so cannot answer any questions". So each choice of his
+takes the answer recommended on the lane's `OWNER-REVIEW-2.md` (R13 to R15),
+as an assumption below, and waits for his review.
+
+Superseded in the entry named below, on these points alone, the rest standing:
+- the id, `arrivalEffects` there; the layer keeps that name;
+- the settings, four on the route and on a stop since `rippleWait`;
+- the ripple's wait, "not built" there: worked out since, by the entry of
+  24 Dec 2026 on the switch.
+
+- The start (R13): `rippleWaits` listed it at 4 s, though the core takes no
+  pause there, so whatever shows or adds up the waits would have been wrong.
+  The switch's description says so now.
+- The glow (R14): its heart was solid until its last frame, as v3's, and
+  reached past the marker: at the default size, about 80% solid at the marker's
+  edge just before it vanished. All of it now takes the glow's own opacity.
+- The tests: each of the four things a set-up is kept by, changed alone on one
+  kept timeline; v3's limits as numbers, opened at each end. Both pass on the
+  code as it was, so each was shown to fail on a planted fault.
+- `src/features/markers/draw/markers.test.ts` came with 52499b2, outside the
+  item's list of paths, and was not named then. The list is his and is as he
+  left it.
+- Flashes are, as before, bounded for each effect, not for several
+  together (wish FEAT-10.2). What the outline shows is wish FEAT-10.3.
+- The scenes test is to refuse a scene whose feature the catalogue lacks, so
+  stage 1's one catalogue line, in `src/features/catalogue.ts`, comes in the
+  commit that records them. The editor's line waits for stage 3.
+
+Standards: house conventions (a focused test for each fault mended); WCAG 2.2
+(2.3.2, three flashes: no effect flashes more than it did).
+**Assumption:** FEAT-10.A4 — a ripple where the lead starts holds nothing, as in
+v3 (R13) — undo: list the start in `rippleWaits` again, and have
+`src/core/timing/timeline.ts` take a pause there.
+**Assumption:** FEAT-10.A5 — with markers set never to show, a ripple is not
+drawn and holds nothing, where v3 still held the lead — undo: drop the first
+line of `rippleWaits`.
+**Assumption:** FEAT-10.A6 — a glow fades away whole, where v3's heart stayed
+solid and then vanished (R14) — undo: the plain colour at the gradient's start
+in `src/features/arrival-effects/draw/arrivalEffects.ts`.
+**Assumption:** FEAT-10.A7 — the test of the markers' drawing stays beside what
+it tests, though the item's paths do not name it (R15) — undo: write the same
+test in `src/player`, then take this one away.
+**Supersedes:** 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not yet in the catalogue
+**Deferred:** none
 ## 2026-12-24 — FEAT-10 — A ripple holds the lead, by a switch: the feature's side
 **Decision:** A ripple holds the lead at its stop until its last ring has
 gone, by its own switch, and never cuts a longer pause short, because the owner

@@ -51,14 +51,16 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 Next step: finish stage 1 once FEAT-08's composer, and its contract's member
 for a wait, are on its branch: merge it, hand `rippleWaits` to that member, add
-the feature's scenes and their recordings, then the two catalogue lines in
-the closing commit, once FEAT-08's stage 1 is on main. The ripple and the glow
-are built and tested on the branch feat-10/stage-1, in no catalogue yet (the
-decisions, 24 Dec).
+the feature's one line in `src/features/catalogue.ts` with its scenes and
+their recordings in one commit, then close once FEAT-08's stage 1 is on main.
+The editor's catalogue line waits for stage 3. The ripple and the glow are
+built, reviewed once and mended on the branch feat-10/stage-1, in no catalogue
+yet (the decisions, 24 and 25 Dec); FEAT-10.A1 to A7 wait for the owner's
+review.
 
 Open question: None.
 
