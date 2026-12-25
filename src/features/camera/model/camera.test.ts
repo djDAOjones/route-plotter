@@ -68,6 +68,7 @@ function inputOf(routes: readonly Route[], settings: Settings, timeMs = 0, lessM
     timeMs,
     lessMotion,
     contentEndMs: 0,
+    placement: 1,
     travellerAt: (ref, ms) => {
       const route = owner(ref);
       return route === undefined ? null : placeOf(route, ms);

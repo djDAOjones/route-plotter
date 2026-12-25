@@ -79,14 +79,14 @@ const within = (value: number, of: number, reach: number) => Math.min(Math.max(v
 /**
  * The centre at a moment: the average, which trails a steady lead by half the window's travel however close the camera
  * looks, held near enough to the lead's place now that the lead stays in view (the owner's R6: smooth the view less
- * when it would lose the lead). The view reaches at least 0.5/zoom of the picture each way, while the picture is drawn
- * no larger than fits the frame.
+ * when it would lose the lead). With the picture placed at `placement` times the size that fits the frame, the view
+ * reaches at least 0.5/(zoom × placement) of it each way.
  */
-function centreAt(path: HeadPath, timeMs: number, zoom: number): ImagePoint {
+function centreAt(path: HeadPath, timeMs: number, zoom: number, placement: number): ImagePoint {
   const placeAt = (ms: number) => placeOn(path, ms);
   const lead = placeAt(timeMs);
   const mean = smoothed(placeAt, timeMs);
-  const reach = (LEAD_WITHIN * 0.5) / zoom;
+  const reach = (LEAD_WITHIN * 0.5) / (zoom * placement);
   return { x: within(mean.x, lead.x, reach), y: within(mean.y, lead.y, reach) };
 }
 
@@ -112,7 +112,7 @@ export const CAMERA: AddedSceneModel<typeof CAMERA_FIELDS, NoSettings, View> = {
     const lead = input.lessMotion ? null : followedPath(input);
     const { zoom } = input.settings;
     if (lead === null) return { ok: true, value: WHOLE_PICTURE };
-    return { ok: true, value: { centre: centreAt(lead.path, input.timeMs, zoom), zoom } };
+    return { ok: true, value: { centre: centreAt(lead.path, input.timeMs, zoom, input.placement), zoom } };
   },
   end,
   view: (value) => value,
