@@ -4812,8 +4812,8 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the twenty-eight controls at 320 px with the notice showing, none outside the window or covered '
-              + 'in any part',
+            name: 'walk the twenty-eight controls at 320 px with the notice showing, none outside the window or '
+              + 'covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -9423,8 +9423,9 @@ const PROJECT = {
           + '"Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box '
           + '(type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in '
           + 'the region under the visible heading "Preview"; the scene panel\'s, each by its visible label, seen '
-          + `and tied to it: the switches "Show image" and "Text labels" (aria-labelledby), the sliders ${drawnAs('slider')}, `
-          + `the choices "Scene length" and "Video size" and the number fields ${drawnAs('field')} (the Fixed length field shown with a project `
+          + 'and tied to it: the switches "Show image" and "Text labels" (aria-labelledby), the sliders '
+          + `${drawnAs('slider')}, the choices "Scene length" and "Video size" and the number fields `
+          + `${drawnAs('field')} (the Fixed length field shown with a project `
           + 'of fixed length opened); the route panel\'s and the stop panel\'s, each by its visible label, seen and '
           + 'tied to it, and their swatches by their groups\' legends ("Colour", "Head colour", "Marker colour"), '
           + 'seen, the colour picked said under each (the stop panel\'s More read open); the outline\'s two place '
@@ -17039,7 +17040,10 @@ const PROJECT = {
         await silent();
         const third = (await heard()).slice(soFar);
         if (third.includes(TOO_LONG)) wrong.push('the outline\'s refusal was said after Escape had closed its field');
-        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : 'the refusal was said once behind and ahead of other messages, and not once its field had gone; the'} status region said, in turn, ${[...first, ...second, ...third].map((t) => JSON.stringify(t)).join(', ')}`);
+        const inTurn = [...first, ...second, ...third].map((t) => JSON.stringify(t)).join(', ');
+        const found = wrong.length ? wrong.join('; ')
+          : 'the refusal was said once behind and ahead of other messages, and not once its field had gone';
+        record('4.1.3', !wrong.length, `${found}; the status region said, in turn, ${inTurn}`);
       },
     },
     {
