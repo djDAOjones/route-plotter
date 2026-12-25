@@ -254,6 +254,7 @@
 - CORE-07.45 — A way back from "Stop settings" — (from: CORE-07, 2026-12-25)
 - CORE-07.46 — Delete a line, by pointer or key — (from: CORE-07, 2026-12-25)
 - CORE-07.47 — Marks, lead and kind, by outline — (from: CORE-07, 2026-12-25)
+- CORE-07.48 — Fewer Tab stops in a long route — (from: CORE-07, 2026-12-25)
 - REFRESH-517.1 — Owner: new doc-comments digest? — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)

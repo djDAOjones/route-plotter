@@ -329,6 +329,14 @@ CORE-07.41 (`placeAside`, `src/editor/canvas/commands.ts`): from an empty
 route the 400th "Add point" in a row lies on the one before, though a corner is
 free, since the search looks in eight directions only. CORE-07.44: the heading
 of stage 5's entry, and the wish lines it added, pass 80 characters.
+A last one, CORE-07.48, from the walk below: the state `outline-long-route`
+takes 61 presses of Tab to cross, so fewer Tab stops there, one for each list,
+say, moved by the arrow keys, are worth weighing before the features add more.
+GitHub's gate on 9f57ddd turned one check red, `keyboard walk:
+outline-long-route` (2.1.1), by the check's own cap: its walk stopped at 60
+presses. That state held 59 controls until CORE-08's stage 4 added
+`export-size` and `export-text-labels`. On the dev page Tab reached all 61 in
+order. The walk still ends at the page's end, on coming round or at a trap.
 Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
 the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
 `src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
@@ -363,6 +371,11 @@ so no typed label is lost — undo: one condition in `OutlineEdit.tsx`
 **Assumption:** CORE-07.A36 — Cmd or Ctrl with Space, Enter or a click adds or
 takes away a point's row, and on a route's row or "Scene" the keys do nothing —
 undo: one branch in `outlineKeyAct`, `outlineView.ts`
+**Assumption:** CORE-07.A37 — the browser tests' Tab walk (`tabWalk`, shared, in
+`tests/a11y/helpers.ts`) may take 120 presses, not 60, as `outline-long-route`
+has 61 controls; criterion 4 does not name that file, so it is named here, and
+the orchestrator took the recommended option on the owner's word of 25 Dec 2026
+— undo: put 60 back
 **Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
 outline; Escape keeps the route
 **Deferred:** CORE-07
