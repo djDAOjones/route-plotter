@@ -103,9 +103,11 @@ Outside the third criterion's paths, by name: `project/architecture.md`, whose
 line on the adapters now names the report; and `project/decisions-2026-12.md`
 with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
 entry, on the owner's standing word (CORE-20, 2026-12-21).
-Proved: 48 tests; eighteen faults planted one at a time, eighteen red, by a
-script run by hand whose output is not kept. A copy with no history, stood
-inside another repository, built in no commit: tried by hand, held by no test.
+Proved: 51 tests; eighteen faults planted one at a time, eighteen red, by a
+script run by hand whose output is not kept. Three of the tests answer Codex's
+read of a6673c6 on 25 Dec, each seen red first: a pixel ratio too large or too
+small to be a number once rounded is null, and a copy with no history, stood
+inside another repository, builds in no commit.
 Not proved: the mark in a published page, which stage 2 shows. No shared
 abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
 house-conventions, a focused test for each new utility and minimal change;

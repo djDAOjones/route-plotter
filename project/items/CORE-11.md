@@ -60,3 +60,6 @@ Open question: None.
   3943a30, gave nine findings, none a blocker, and a second look at 81e93b9
   gave five more, of words and line lengths; each was checked at source and
   mended, and its decision says what changed.
+- 2026-12-25 — Codex read stage 1 at a6673c6: nothing that would stop a landing,
+  three findings to mend and one small. The three are mended; the small one, long
+  lines, is the exception the close names. No new instruction of the owner's.

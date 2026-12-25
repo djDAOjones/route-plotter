@@ -10,9 +10,14 @@ const record = { app: 'Route Plotter', version: '4.0.0-preview.67', preview: 67,
 interface NodeProcess {
   cwd: () => string;
   env: Record<string, string | undefined>;
-  getBuiltinModule: (name: 'node:child_process') => {
+  execPath: string;
+  getBuiltinModule: ((name: 'node:child_process') => {
     execFileSync: (file: string, words: string[], options: object) => string;
-  };
+  }) & ((name: 'node:fs') => {
+    mkdtempSync: (prefix: string) => string;
+    copyFileSync: (from: string, to: string) => void;
+    rmSync: (folder: string, options: object) => void;
+  });
 }
 declare const process: NodeProcess;
 
@@ -26,6 +31,14 @@ function headOf(folder: string): string {
   } catch {
     return '';
   }
+}
+
+/** The commit that `folder`'s own copy of vite.config.mjs builds into the editor, read by a Node of its own. */
+function builtIn(folder: string): string {
+  const read = `const { default: config } = await import(${JSON.stringify(`file://${folder}/vite.config.mjs`)});
+    console.log(JSON.parse(config({ mode: 'production' }).define.BUILT_FROM));`;
+  return process.getBuiltinModule('node:child_process').execFileSync(process.execPath,
+    ['--input-type=module', '-e', read], { cwd: folder, encoding: 'utf8' }).trim();
 }
 
 describe('the version of the page that is open', () => {
@@ -60,5 +73,18 @@ describe('the version of the page that is open', () => {
 
   it('is read from the config, which holds the commit this folder is at, or nothing where git knows none', () => {
     expect(builtFrom()).toBe(headOf(process.cwd()));
+  });
+
+  // The copy stands in this repository's own node_modules, where it finds its packages and git ignores it.
+  it('is nothing in a copy with no history of its own, never the commit of the repository it stands in', () => {
+    const files = process.getBuiltinModule('node:fs');
+    const copy = files.mkdtempSync(`${process.cwd()}/node_modules/.core-11-no-history-`);
+    try {
+      files.copyFileSync(`${process.cwd()}/vite.config.mjs`, `${copy}/vite.config.mjs`);
+      expect(builtIn(copy)).toBe('');
+      expect(builtIn(process.cwd()), 'the same reading, where there is a history').toBe(headOf(process.cwd()));
+    } finally {
+      files.rmSync(copy, { recursive: true, force: true });
+    }
   });
 });

@@ -150,6 +150,12 @@ describe('the diagnostics report', () => {
       .toMatchObject({ viewport: { width: 1024, height: null }, devicePixelRatio: 1.333 });
   });
 
+  it.each([Number.MAX_VALUE, 0.0004])('gives a pixel ratio of %s, no number once rounded, as null', (ratio) => {
+    const report = reportOf({ ...FACTS, devicePixelRatio: ratio }, NOW);
+    expect(report.environment.devicePixelRatio).toBeNull();
+    expect(JSON.parse(reportText(report))).toEqual(report);
+  });
+
   it('asks nothing of the network', () => {
     const asked = vi.fn();
     vi.stubGlobal('fetch', asked);

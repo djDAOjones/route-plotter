@@ -96,8 +96,11 @@ function browserText(value: unknown, longest: number): string {
 const lengthOf = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : null;
 
-const ratioOf = (value: unknown): number | null =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value * 1000) / 1000 : null;
+/** A pixel ratio to three places, judged once rounded: one too small or too large to be a number then is not known. */
+function ratioOf(value: unknown): number | null {
+  const ratio = typeof value === 'number' ? Math.round(value * 1000) / 1000 : 0;
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : null;
+}
 
 /** The report made from the facts at `now`; a date that is no date throws, rather than be written down. */
 export function reportOf(facts: TechnicalFacts, now: Date): Report {
