@@ -25,6 +25,18 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-06 — The owner reviews FEAT-06.A5 and A6
+**Decision:** The lead kept within 0.6 of the way to the view's edge, and
+"Camera movement" kept with the camera and flattening preview and video alike,
+stand as built, because the owner accepted both by card.
+**Rationale:** His answer by card in the chat "Questions walkthrough" on 25 Dec
+2026, between about 02:00 and 02:10, word for word as that chat wrote it down:
+"Accept all three (Recommended)", on one card that described FEAT-06.A5,
+FEAT-06.A6 and FEAT-09.A5. Nothing changes in the module.
+**Supersedes:** none
+**Reviewed:** FEAT-06.A5, FEAT-06.A6
+**Deferred:** none
+
 ## 2026-12-25 — FEAT-06 — Stage 1 joins the catalogue, with its scenes recorded
 **Decision:** The camera is in the catalogue and five scenes of it are recorded
 through the composer, so stage 1 is whole; the app still refuses a project that

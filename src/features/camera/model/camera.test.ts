@@ -131,7 +131,8 @@ describe('the settings', () => {
   });
 
   test('it names the lead it follows, so a removal can name the camera first; with no route, nothing', () => {
-    expect(CAMERA.refersTo({ routeId: 'r1', zoom: 1, movement: false })).toEqual([{ routeId: 'r1', featureId: 'lead' }]);
+    const kept = { routeId: 'r1', zoom: 1, movement: false };
+    expect(CAMERA.refersTo(kept)).toEqual([{ routeId: 'r1', featureId: 'lead' }]);
     expect(CAMERA.refersTo({ routeId: '', zoom: 4, movement: true })).toEqual([]);
   });
 });

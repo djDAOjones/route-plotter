@@ -44,7 +44,7 @@ export function headPath(timeline: Timeline): HeadPath | null {
   });
 }
 
-/** Where the main head is at a moment, as `leadAt` has it: at rest between its lines, and at the start for no number. */
+/** Where the main head is at a moment, as `leadAt` has it: at rest between its lines, at the start for no number. */
 export function placeOn({ start, legs }: HeadPath, timeMs: number): ImagePoint {
   // The last line it has entered, by halving: no line departs before the one it follows.
   let entered = 0;

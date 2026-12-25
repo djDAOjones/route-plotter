@@ -41,10 +41,8 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: finish stage 1 once FEAT-08's composer is in: its line in
-`src/features/catalogue.ts` and its recorded scenes in one commit, then the
-close. The editor's catalogue line is stage 3's. The module is built and its
-review mended (the decisions, 2026-12-25).
+Next step: close stage 1, which is built: Codex's read-only check, then one
+gate, then the close. Stage 2, zoom at stops, is built on a branch of its own.
 
 Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
 
@@ -69,3 +67,10 @@ Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the 
   that no frame is queued waits for the composer). To come: DEF-05's camera
   half, in stage 2 (the main head is followed; zooms at stops are not built),
   DEF-69 in stages 2 and 3, DEF-19 and DEF-68 in stage 3.
+- 2026-12-25 — Stage 1 built, not yet gated. The owner's instructions in force for it,
+  verbatim, by card on 25 Dec: "Smooth the view less (Recommended)"; "Whole
+  picture, still (Recommended)", for a viewer of a shared page; "No, viewers
+  only (Recommended)", of his own editor; "Yes, bring it back (Recommended)", of
+  "Camera movement"; and "Accept all three (Recommended)", twice: of FEAT-06.A1,
+  A3 and A4, then of FEAT-06.A5, A6 and FEAT-09.A5. New wishes: FEAT-06.2 to
+  FEAT-06.7.

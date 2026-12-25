@@ -38,7 +38,7 @@ type Settings = Values<typeof CAMERA_FIELDS>;
 /** How far back the smoothing looks, in the scene's time (the plan's §5). */
 const WINDOW_MS = 600;
 
-/** How many steps the window is sampled in: one each 10 ms, both its ends included, so a very fast leg does not jerk. */
+/** How many steps the window is sampled in: one each 10 ms, both ends included, so a very fast leg does not jerk. */
 const STEPS = 60;
 
 /** How far from the view's centre to its edge the lead may be, on either axis: the rest is room for its head. */
@@ -111,7 +111,8 @@ export const CAMERA: AddedSceneModel<typeof CAMERA_FIELDS, NoSettings, View> = {
   evaluate: (input) => {
     const lead = input.lessMotion ? null : followedPath(input);
     const { zoom } = input.settings;
-    return { ok: true, value: lead === null ? WHOLE_PICTURE : { centre: centreAt(lead.path, input.timeMs, zoom), zoom } };
+    if (lead === null) return { ok: true, value: WHOLE_PICTURE };
+    return { ok: true, value: { centre: centreAt(lead.path, input.timeMs, zoom), zoom } };
   },
   end,
   view: (value) => value,
