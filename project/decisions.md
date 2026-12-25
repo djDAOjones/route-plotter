@@ -203,8 +203,9 @@ the tree. "Stop settings" moves focus to the stop panel. With one point chosen a
 "Line" select names each of its lines from it ("To Stop 3", "From Bend 1"), over
 a button for each item of the picture's own line menu, run as that menu runs it.
 Cmd or Ctrl with Space, Enter or a click adds a point's row to those chosen, and
-two chosen can be joined. D271 (27 Nov 2026) kept that menu and left the keys
-owed; this pays them (2.1.1) and changes nothing in the menu.
+two chosen can be joined, unless they are already or the project is at its most
+lines, the button then off and saying which. D271 (27 Nov 2026) kept that menu
+and left the keys owed; this pays them (2.1.1) and changes nothing in the menu.
 What is drawn is `OutlineEdit.tsx` and `OutlineLines.tsx`; what it decides is
 `stopNow.ts`, `lineNow.ts` and `outlineView.ts`, proved without the page.
 A fault mended at source: the lists' "Add route" and "Add point" gave focus to
@@ -312,10 +313,28 @@ the number fields; the words under the field and its red edge stay.
 The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met
 by the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
 rest are v3's stylesheet and its crowd fields, not on v4's page.
-Wishes this stage touches and leaves open: CORE-07.2 (a label typed and never
-refused is left out of Save: the outline's field is a second place for it),
-CORE-07.20, CORE-13.7 (a second "Reverse line" button), CORE-07.27 and
-CORE-10.14 (a label in a third place with no language of its own).
+The landing's Codex round 1, on 69b853f, sent the stage back with two blocking
+findings and one limit; all three are mended. (1) Save left out a label typed
+and never refused, said "Project saved" and kept the old one, in the outline as
+in the list. A rename whose typed text is not its stop's label is now held as a
+refused one is (`renameHolds`, `listLogic.ts`), so Save and both exports enter
+it first (CORE-07.A38). One test's expectation is turned round, a changed rule
+and not a loosened test, seen red first: `saveDraft.test.ts`, "typed and never
+refused", asserted that the file kept "Gate"; it now asserts that the file holds
+"Market" and the rename has closed. New there: past the limit and never entered,
+no file; not typed in, or typed back, left open. On the page: the journey
+`save-with-typed-rename`. (2) The rename's field showed the label as English
+(3.1.2, AA). Its text area alone now has `lang=""`, a language not known, seen
+red in `rename.test.ts`. The line options, the stop's help and the join, which
+the finding names too, show no word of a label: each names a point by its row
+(`rowNameOf`), proved with labels in French in `outlineEdit.test.ts`. (3) Join
+at the project's 20,000 lines was on, and failed with "try again"; it is now off
+and says "A project holds at most 20,000 lines." (`joinOf`).
+Wish CORE-07.2 is paid off by the first and struck. Wishes this stage touches
+and leaves open: CORE-07.20, CORE-13.7 (a second "Reverse line" button),
+CORE-07.27 and CORE-10.14 (a label with no language of its own in the lists, the
+outline's rows, the "Line to" switches and the spoken words, all there before
+this stage), narrowed by the rename's field.
 Its three new wishes, said in full here so that each line keeps to 80
 characters. CORE-07.45: "Stop settings" moves focus to the stop panel, and
 Shift+Tab, past what stands between, is the only way back: a "Back to outline"
@@ -376,6 +395,15 @@ undo: one branch in `outlineKeyAct`, `outlineView.ts`
 has 61 controls; criterion 4 does not name that file, so it is named here, and
 the orchestrator took the recommended option on the owner's word of 25 Dec 2026
 — undo: put 60 back
+**Assumption:** CORE-07.A38 — a save or an export enters a stop's rename whose
+typed text is not the stop's label, refused before or not, as Enter would, one
+Undo step, and stops if it is refused; one not typed in, or typed back to the
+label, is left open and enters nothing; with a stop's label typed in both the
+list and the outline, the one typed last wins. It supersedes one part of
+CORE-07.A16, that a rename is held only once refused; the rest of A16, which the
+owner reviewed, stands, and Open's chord still drops typed text, his "Drop it on
+open (Recommended)". The orchestrator took it on the owner's word of 25 Dec
+2026, his review pending — undo: `renameHolds` gives back `rename.refused` alone
 **Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
 outline; Escape keeps the route
 **Deferred:** CORE-07

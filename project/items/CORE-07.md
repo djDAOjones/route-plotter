@@ -201,3 +201,9 @@ when Tab or a shortcut reaches their own controls (criterion 2)?
   taking all decision but keeping a log of decisions for review, graded by
   importance", one assumption more, CORE-07.A37: the browser tests' shared Tab
   walk may take 120 presses. Left open: wishes CORE-07.41 and .44 to .48.
+- 2026-12-25 — The landing's Codex round 1 on that close (69b853f) asked for
+  three mends, made: Save and the exports enter a rename typed and not entered
+  (CORE-07.A38, which supersedes part of CORE-07.A16), the rename's field is
+  marked as of a language not known, and Join at the most lines says why. No new
+  instruction of the owner's: the word quoted above is the one in force. Wish
+  CORE-07.2 is paid off; CORE-10.14 is narrowed by the rename's field.
