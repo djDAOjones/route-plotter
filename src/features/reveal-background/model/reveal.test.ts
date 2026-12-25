@@ -10,6 +10,7 @@ import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '.
 import { defaultsOf, type Values } from '../../../core/schema/field';
 import { headingOf, walkWidths } from '../../../core/timing/heading';
 import { composeTimeline, leadAt } from '../../../core/timing/timeline';
+import { courseOf } from './course';
 import { REVEAL_BACKGROUND, revealRadii } from './reveal';
 
 const ADDED: Added = { route: { [REVEAL_BACKGROUND.id]: REVEAL_BACKGROUND }, scene: {} };
@@ -101,6 +102,8 @@ describe('what is saved', () => {
     [{ spotlightSize: 1, spotlightSoftness: 0, viewAngle: 1, viewDistance: 1, viewDropOff: 0 }],
     [{ spotlightSize: 25, spotlightSoftness: 100, viewAngle: 180, viewDistance: 100, viewDropOff: 100 }],
     [{ shape: 'angle of view', spotlightSize: 12.5, viewAngle: 33.3 }],
+    [{ stays: true, spotlightTrail: 1 }],
+    [{ stays: true, spotlightTrail: 62.5 }],
   ])('opens %j and holds it as saved', (some) => {
     const settings = { ...DEFAULTS, ...some };
     const verdict = opening(ROW, settings);
@@ -120,6 +123,10 @@ describe('what is saved', () => {
     ['viewDistance', { viewDistance: 100.1 }],
     ['viewDropOff', { viewDropOff: -1 }],
     ['viewDropOff', { viewDropOff: 100.1 }],
+    ['spotlightTrail', { spotlightTrail: 0.9 }],
+    ['spotlightTrail', { spotlightTrail: 100.1 }],
+    ['stays', { stays: 'yes' }],
+    ['stays', { stays: undefined }],
   ])('refuses a %s outside v3’s range, or missing, by its place: %j', (name, some) => {
     const verdict = opening(ROW, { ...DEFAULTS, ...some });
     if (verdict.ok) throw new Error('it opened');
@@ -167,9 +174,15 @@ describe('where the spotlight is', () => {
     // v3/tests/visibilityRevealMasks.test.js:405, seek equals play.
     const route = opened(ROW);
     const moments = [0, 400, 1_300, 2_000, 3_999, 5_000];
-    const played = moments.map((ms) => revealAt(route, ms));
-    const back = [...moments].reverse().map((ms) => revealAt(route, ms)).reverse();
-    expect(back).toEqual(played);
+    const forms: Partial<Settings>[] = [{}, { stays: true }, { stays: true, spotlightTrail: 40 }, { stays: true, shape: 'angle of view' }];
+    for (const own of forms) {
+      // One timeline for each way through, so what is kept under it is asked in both orders.
+      const [there, back] = [inputAt(route, 0, own), inputAt(route, 0, own)];
+      const at = (kept: Input, timeMs: number) =>
+        REVEAL_BACKGROUND.evaluate({ ...kept, timeMs, lead: leadAt(kept.route.timeline, timeMs) });
+      const played = moments.map((ms) => at(there, ms));
+      expect([...moments].reverse().map((ms) => at(back, ms)).reverse()).toEqual(played);
+    }
   });
 
   test('never a throw, whatever the moment and the settings (TST-03.4)', () => {
@@ -191,12 +204,19 @@ describe('where the spotlight is', () => {
       viewAngle: from(1, 180),
       viewDistance: from(1, 100),
       viewDropOff: from(0, 100),
+      stays: fc.boolean(),
+      spotlightTrail: from(1, 100),
     });
     fc.assert(
       fc.property(fc.constantFrom(...routes), moment, settings, (route, ms, own) => {
-        const { heads, size, softness, halfAngle } = revealAt(route, ms, own);
+        const { heads, size, softness, halfAngle, passed } = revealAt(route, ms, own);
         expect(heads.every(({ at: { x, y } }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
         expect([size, softness, halfAngle].every(Number.isFinite)).toBe(true);
+        expect(passed === null).toBe(!own.stays);
+        if (passed?.form !== 'marks') return;
+        const weights = passed.strands.flatMap(({ marks }) => marks.map(({ weight }) => weight));
+        expect(weights.every((weight) => weight > 0 && weight <= 1)).toBe(true);
+        expect(passed.heads).toHaveLength(heads.length);
       }),
       { numRuns: 500 },
     );
@@ -302,6 +322,152 @@ describe('how large it is', () => {
   });
 });
 
-test('it adds no time of its own: the lead’s walk is counted already', () => {
-  expect(REVEAL_BACKGROUND.end(inputAt(opened(ROW), 0))).toBeNull();
+const FORK: Plan = { places: [[0.1, 0.5], [0.5, 0.5], [0.9, 0.2], [0.9, 0.8]], joins: [[0, 1], [1, 2], [1, 3]] };
+
+describe('how it grows as the lead sets off', () => {
+  // v3/tests/visibilityRevealMasks.test.js:389 (TST-03.3) with v3's ease-out cubic, 1 - (1 - t)^3: 0.875 at half way.
+  const outer = (route: Route, ms: number, own: Partial<Settings>) =>
+    revealRadii(revealAt(route, ms, own), { width: 200, height: 100 })?.outer ?? null;
+  const row = opened(ROW);
+  const late = opened({ ...ROW, lead: { startsAtMs: 1_500 } });
+
+  test.each([
+    ['a spotlight', {}, 15],
+    ['a spotlight that stays', { stays: true }, 15],
+    ['a fading spotlight that stays', { stays: true, spotlightTrail: 50 }, 15],
+    ['an angle of view', { shape: 'angle of view' as const }, 55.902],
+    ['an angle of view that stays', { shape: 'angle of view' as const, stays: true }, 55.902],
+  ])('%s: nothing at set-off, 0.875 of its size half a second later, whole at a second', (_, own, whole) => {
+    for (const [route, setOff] of [[row, 0], [late, 1_500]] as const) {
+      expect(outer(route, setOff, own)).toBeNull();
+      expect(outer(route, setOff + 500, own)).toBeCloseTo(whole * 0.875, 2);
+      expect(outer(route, setOff + 1_000, own)).toBeCloseTo(whole, 2);
+      expect(outer(route, setOff + 30_000, own)).toBeCloseTo(whole, 2);
+    }
+  });
+});
+
+describe('what stays uncovered behind the lead', () => {
+  const VIEW: Partial<Settings> = { shape: 'angle of view', stays: true };
+  const passedAt = (route: Route, ms: number, own: Partial<Settings>) => revealAt(route, ms, { stays: true, ...own }).passed;
+  function marksAt(route: Route, ms: number, own: Partial<Settings>) {
+    const passed = passedAt(route, ms, own);
+    if (passed?.form !== 'marks') throw new Error('no marks');
+    return passed;
+  }
+
+  test('nothing, unless it is set to stay', () => {
+    expect(revealAt(opened(ROW), 3_000).passed).toBeNull();
+    expect(revealAt(opened(ROW), 3_000, { shape: 'angle of view', spotlightTrail: 50 }).passed).toBeNull();
+  });
+
+  test('a hard spotlight never fading: a stroke along each line entered, as far as the lead is along it', () => {
+    const route = opened(ROW);
+    const { lines, shapes } = composeTimeline(route, 1);
+    const [first, second] = lines.map(({ lineId }) => shapes.get(lineId)?.samples);
+    // The core's curve makes the two lines a hair unequal, so half way along one is near 0.5 and not at it.
+    const half = expect.closeTo(0.5, 1) as unknown;
+    expect(passedAt(route, 0, {})).toEqual({ form: 'stroke', lines: [] });
+    expect(passedAt(route, 1_000, {})).toEqual({ form: 'stroke', lines: [{ samples: first, upTo: half }] });
+    expect(passedAt(route, 3_000, {})).toEqual({
+      form: 'stroke',
+      lines: [{ samples: first, upTo: 1 }, { samples: second, upTo: half }],
+    });
+  });
+
+  test('at a fork, a stroke along the line in and along each branch', () => {
+    const passed = passedAt(opened(FORK), 3_900, {});
+    if (passed?.form !== 'stroke') throw new Error('no stroke');
+    expect(passed.lines.map(({ upTo }) => upTo === 1)).toEqual([true, false, false]);
+    expect(passed.lines.map(({ samples }) => samples.at(-1)?.y)).toEqual([0.5, 0.2, 0.8]);
+  });
+
+  test.each([['any softness', { spotlightSoftness: 1 }], ['a trail that fades', { spotlightTrail: 99 }]])(
+    'with %s it is marks instead',
+    (_, own) => {
+      expect(passedAt(opened(ROW), 1_000, own)?.form).toBe('marks');
+    },
+  );
+
+  test('a soft spotlight never fading: every mark up to the lead, whole, and none past it', () => {
+    // 0.4 of a picture in 4 s from 0.1: at 3 s the lead is at 0.4, and a mark stands every 1/4096 of a picture.
+    const { strands, spacing, heads } = marksAt(opened(ROW), 3_000, { spotlightSoftness: 50 });
+    const marks = strands.flatMap((strand) => strand.marks);
+    expect(spacing).toBe(1 / 4096);
+    expect(marks).toHaveLength(Math.floor(0.3 * 4096) + 1);
+    expect(marks.map(({ n }) => n)).toEqual(marks.map((_, i) => i));
+    expect(marks.every(({ at, n, heading, weight }) => Math.abs(at.x - 0.1 - n / 4096) < 1e-9 && heading === null && weight === 1)).toBe(true);
+    expect([strands.map(({ follows }) => follows), heads]).toEqual([[null, 0], [1]]);
+  });
+
+  test('a trail of half the walk: evenly less lit the further behind, and gone at half the walk', () => {
+    const { strands } = marksAt(opened(ROW), 3_000, { spotlightTrail: 50 });
+    const marks = strands.flatMap((strand) => strand.marks);
+    // At 3 s three quarters is walked, so what was passed in the first quarter, up to 0.2, is gone.
+    expect(marks[0]?.at.x).toBeGreaterThan(0.2);
+    expect(marks[0]?.at.x).toBeLessThan(0.2 + 2 / 4096);
+    for (const { at, weight } of marks) expect(weight).toBeCloseTo(1 - (0.75 - (at.x - 0.1) / 0.4) / 0.5, 2);
+    expect(marks.at(-1)?.weight).toBeGreaterThan(0.99);
+  });
+
+  test('the trail is the spotlight’s alone: an angle of view that stays never fades', () => {
+    const { strands } = marksAt(opened(ROW), 3_000, { ...VIEW, spotlightTrail: 10 });
+    expect(strands.flatMap(({ marks }) => marks.map(({ weight }) => weight)).every((weight) => weight === 1)).toBe(true);
+  });
+
+  test('at a fork each branch follows the line in, and each head ends its own branch', () => {
+    const { strands, heads } = marksAt(opened(FORK), 3_900, VIEW);
+    expect(strands.map(({ follows }) => follows)).toEqual([null, 0, 0]);
+    expect(heads).toEqual([1, 2]);
+    expect(marksAt(opened(FORK), 500, VIEW).heads).toEqual([0]);
+  });
+
+  test('each of a view’s marks looks the way the lead does as it passes', () => {
+    // The mark's heading is asked of the core with a head made up for it: held here to the lead's own at that moment.
+    const corner: Plan = { places: [[0.1, 0.5], [0.5, 0.5], [0.5, 0.9]], pauseMs: 500 };
+    for (const plan of [corner, FORK]) {
+      const route = opened(plan);
+      const timeline = composeTimeline(route, 1);
+      const total = walkWidths(timeline);
+      const course = courseOf(timeline, 1);
+      const { strands } = marksAt(route, 60_000, VIEW);
+      expect(strands).toHaveLength(timeline.lines.length);
+      strands.forEach(({ marks }, index) => {
+        const line = timeline.lines[index];
+        if (line === undefined) throw new Error('a line');
+        const shares = new Map(course.lines[index]?.marks.map(({ n, share }) => [n, share]));
+        for (const { n, heading } of marks.filter((_, i) => i % 97 === 5)) {
+          const share = shares.get(n) ?? NaN;
+          const moment = leadAt(timeline, line.departMs + share * (line.arriveMs - line.departMs));
+          const head = moment.heads.find(({ lineId }) => lineId === line.lineId);
+          if (head === undefined) throw new Error('a head on the line');
+          const own = headingOf(timeline, head, moment, total);
+          const [from, to] = own.course;
+          const near = ({ x, y }: typeof from) => ({ x: expect.closeTo(x, 9) as unknown, y: expect.closeTo(y, 9) as unknown });
+          expect(heading?.course).toEqual([near(from), near(to)]);
+          expect(heading?.toward).toEqual(own.toward);
+          expect(heading?.weight).toBeCloseTo(own.weight, 6);
+        }
+      });
+    }
+  });
+});
+
+describe('the time it adds', () => {
+  const endOf = (plan: Plan) => REVEAL_BACKGROUND.end(inputAt(opened(plan), 0));
+
+  test('none where the walk lasts a second or more: the lead’s walk is counted already', () => {
+    expect(endOf(ROW)).toBeNull();
+    expect(endOf({ ...ROW, lead: { totalTimeMs: 1_000 } })).toBeNull();
+  });
+
+  test('till it is whole where the walk is shorter, from when the lead sets off', () => {
+    expect(endOf({ ...ROW, lead: { totalTimeMs: 500 } })).toEqual({ endsAtMs: 1_000 });
+    expect(endOf({ ...ROW, lead: { totalTimeMs: 500, startsAtMs: 1_500 } })).toEqual({ endsAtMs: 2_500 });
+  });
+
+  test('none on a route with nowhere to walk', () => {
+    expect(endOf({ places: [] })).toBeNull();
+    expect(endOf({ places: [[0.5, 0.5]] })).toBeNull();
+  });
 });
