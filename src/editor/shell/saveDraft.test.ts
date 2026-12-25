@@ -169,7 +169,7 @@ async function widthIn(bytes: Uint8Array | undefined): Promise<number | undefine
   return fittedOf(createStore({ project: opened.project, nextId: counter('o') })).export.width.read();
 }
 
-/** The page with a rename open on its one stop, "Gate"; once refused it is held, as its view holds it (Lists.tsx). */
+/** The page with a rename open on its one stop, "Gate"; once refused it is held, as its view holds it (Rename.tsx). */
 function renaming() {
   const parts = page();
   const { store, letGo } = parts;

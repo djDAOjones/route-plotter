@@ -254,3 +254,47 @@ describe('the words after a name', () => {
     expect(rowWords({ ...stop, pauseMs: 0 })).toBe('25% across, 50% down, no pause');
   });
 });
+
+// CORE-07 stage 6: F2 renames the stop that has focus; Cmd or Ctrl with Space or Enter adds a point to those chosen
+// or takes it away, so two can be chosen and joined. v3's outline named a waypoint in a form under its row
+// (v3/tests/sceneOutline.test.js:438); v4's key is the points list's own, F2.
+describe('the keys of stage 6', () => {
+  const rows = rowsOf(SCENE_KEY, A);
+  const press = (key: string, at: number, more = {}) => outlineKeyAct({ ...PLAIN, key, ...more }, rows, at);
+
+  it('F2 asks for a rename on a stop’s row and a bend’s, which says it has no label; not on a route’s or the scene’s', () => {
+    expect(rows.map((row) => row.kind)).toEqual(['scene', 'route', 'stop', 'bend', 'route']);
+    expect(press('F2', 2)).toEqual({ act: 'rename' });
+    expect(press('F2', 3)).toEqual({ act: 'rename' });
+    for (const at of [0, 1, 4]) expect(press('F2', at)).toBeNull();
+    // With a modifier it is not the outline's, and held it acts once.
+    for (const held of ['alt', 'shift', 'command']) expect(press('F2', 2, { [held]: true })).toBeNull();
+    expect(press('F2', 2, { repeat: true })).toEqual({ act: 'keep' });
+  });
+
+  it('Cmd or Ctrl with Space or Enter adds or takes away a point’s row; on a route’s or the scene’s, nothing', () => {
+    for (const key of [' ', 'Enter']) {
+      for (const at of [2, 3]) {
+        expect(press(key, at, { command: true })).toEqual({ act: 'toggle' });
+        expect(press(key, at, { command: true, repeat: true })).toEqual({ act: 'keep' });
+        expect(press(key, at, { command: true, shift: true })).toBeNull();
+        expect(press(key, at, { command: true, alt: true })).toBeNull();
+      }
+      for (const at of [0, 1, 4]) expect(press(key, at, { command: true })).toBeNull();
+    }
+  });
+
+  it('a point so added stands after those chosen before it, in the order chosen; chosen again, it is let go', () => {
+    const [, , stop, bend] = rows;
+    if (stop === undefined || bend === undefined) throw new Error('no rows');
+    const one = choiceOf(NOTHING_SELECTED, stop, true);
+    expect(one).toEqual({ route: 'a:1', points: ['S'] });
+    const two = choiceOf(one ?? NOTHING_SELECTED, bend, true);
+    expect(two).toEqual({ route: 'a:1', points: ['S', 'B'] });
+    expect(choiceOf(two ?? NOTHING_SELECTED, stop, true)).toEqual({ route: 'a:1', points: ['B'] });
+    // Without the key the row is chosen alone, as before.
+    expect(choiceOf(two ?? NOTHING_SELECTED, stop)).toEqual({ route: 'a:1', points: ['S'] });
+    // A point of another route starts again there.
+    expect(choiceOf({ route: 'b', points: [] }, stop, true)).toEqual({ route: 'a:1', points: ['S'] });
+  });
+});

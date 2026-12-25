@@ -412,6 +412,13 @@ export function pointTabStop(
   return at >= 0 ? at : Math.max(0, Math.min(focused.index, order.length - 1));
 }
 
+/** Whether the element with `id` is a part of the rename whose field's id is `prefix`: the field, "Cancel rename"
+ *  (`prefix`-cancel) or "New line" (`prefix`-line). CORE-07 stage 6: the list's rename and the outline's may both be
+ *  open, so a save that enters one moves focus only when focus is in that one, never when it is in the other's. */
+export function inRename(prefix: string, id: string | undefined): boolean {
+  return id === prefix || id === `${prefix}-cancel` || id === `${prefix}-line`;
+}
+
 /** The stop a rename is open on (Codex round 5, finding 1): the project's opening it began in (the store's Opens
  *  counted
  *  by the list), its route and its stop. */

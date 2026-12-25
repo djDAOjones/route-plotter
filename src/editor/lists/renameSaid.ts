@@ -10,7 +10,7 @@
 //    them back.
 // 4. A refused text put right and not yet entered leaves its refusal waiting: the label is still the old one, and the
 //    refusal says to press Enter again.
-// renameHeard.test.ts walks them; Lists.tsx calls them, `closed` as the open rename goes.
+// renameHeard.test.ts walks them; Rename.tsx calls them, `closed` as the open rename goes.
 import { createTeller, type Announce, type Withdraw } from '../kit/announce';
 import type { enterRename, OpenRename } from './listLogic';
 

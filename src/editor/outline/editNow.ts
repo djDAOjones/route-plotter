@@ -27,16 +27,21 @@ export interface EditNow {
 
 const inWords = (n: number) => n.toLocaleString('en-GB');
 
-/** Each route's travel order, kept while the store keeps the route object, as outlineRows.ts keeps its rows: a choice
- *  made on 10,000 points walks no route again. */
 const orders = new WeakMap<Route, readonly string[]>();
 
+/** Route `route`'s travel order, kept while the store keeps the route object, as outlineRows.ts keeps its rows: a
+ *  choice made on 10,000 points walks no route again. */
 function orderOf(route: Route): readonly string[] {
   const known = orders.get(route);
   if (known !== undefined) return known;
   const order = travelOrder(route);
   orders.set(route, order);
   return order;
+}
+
+/** Point `id` of `route` as its row names it, without a stop's label, which may be long: the row above shows it. */
+export function rowNameOf(route: Route, id: string): string {
+  return pointName(route.points.find((each) => each.id === id)?.kind ?? 'stop', orderOf(route).indexOf(id), '');
 }
 
 /** What is chosen in `project`, for the buttons and their line. */
@@ -57,9 +62,7 @@ export function editNow(project: Project, selection: Selection): EditNow {
   const order = orderOf(route);
   const after = points.at(-1) ?? order.at(-1) ?? null;
   const canAddPoint = routes.reduce((n, each) => n + each.points.length, 0) < LIMITS.points;
-  // Named without a stop's label, which may be long: the row above shows it.
-  const nameOf = (id: string | null) =>
-    pointName(route.points.find((each) => each.id === id)?.kind ?? 'stop', order.indexOf(id ?? ''), '');
+  const nameOf = (id: string | null) => rowNameOf(route, id ?? '');
   const named = routeName(at);
   const chosen =
     points.length > 1

@@ -26,7 +26,7 @@
 //    entered (a rename) moves no focus itself: it gives back the move its closing asks for, made only when none
 //    refuses. Made by the field, it came a frame later and took focus out of the field that had stopped the save.
 // No React and no browser global, only a field's own focus: the views hold it (SettingField.tsx, and the stop's rename
-// in lists/Lists.tsx), Save's chord and button ask it (`askToSave`, dispatch.ts), and Node proves it through the real
+// in lists/Rename.tsx), Save's chord and button ask it (`askToSave`, dispatch.ts), and Node proves it through the real
 // field, store, saver and opener (src/editor/shell/saveDraft.test.ts).
 
 /** The focused field's entry of its typed text, or null while no number field has focus. */
