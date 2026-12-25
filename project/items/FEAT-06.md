@@ -92,8 +92,9 @@ feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
   stages 2 and 3, DEF-19 and DEF-68 in stage 3.
 - 2026-12-25 — Stage 1 built, not yet gated. The owner's instructions in force
   for it, verbatim, by card on 25 Dec: "Smooth the view less (Recommended)";
-  "Whole picture, still (Recommended)", for a viewer of a shared page; "No, viewers
-  only (Recommended)", of his own editor; "Yes, bring it back (Recommended)", of
-  "Camera movement"; and "Accept all three (Recommended)", twice: of FEAT-06.A1,
+  "Whole picture, still (Recommended)", for a viewer of a shared page; "No,
+  viewers only (Recommended)", of his own editor; "Yes, bring it back
+  (Recommended)", of "Camera movement"; and "Accept all three (Recommended)",
+  twice: of FEAT-06.A1,
   A3 and A4, then of FEAT-06.A5, A6 and FEAT-09.A5. New wishes: FEAT-06.2 to
   FEAT-06.7.
