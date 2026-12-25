@@ -57,7 +57,8 @@ the drive starts no new item while so many wait. A23 is the one change to an
 earlier entry, CORE-07's stage 5, and the rest of that entry stands; the change
 is wish CORE-08.26, for CORE-07's next stage. No code changes with this entry.
 Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
+outline; Escape keeps the route
 **Reviewed:** CORE-07.A23, CORE-07.A24, CORE-07.A25, CORE-07.A26, CORE-07.A27,
 CORE-07.A28, CORE-07.A29, CORE-08.A29, CORE-08.A30, CORE-08.A31, CORE-08.A32,
 CORE-08.A33, CORE-08.A34, CORE-08.A35
@@ -89,14 +90,14 @@ will get, and a refusal must lead to one they can have.
 - The preview's box is painted white in its style, with a thin line round it.
   The canvas stays clear, since the browser pack reads its undrawn pixels.
 - `src/editor/export/exportJob.ts` answers an MP4 refused for its size with
-  offers: the first the browser takes of four smaller sizes of the same shape,
+  offers: the first the browser takes of five smaller sizes of the same shape,
   and WebM at the full size if it takes that. `exporterLogic.ts` says the
   refusal and the offers as one message, and `ExportVideo.tsx` shows a button
   for each. An accepted offer changes that one file, never the project; if the
   size has changed since, it is refused in words; and an offer that comes to
   nothing gives Format back to what the author had chosen. When only WebM can
   be made the refusal says so and advises no smaller size (v3's second dialog);
-  when neither can, it does not advise the other format.
+  when a WebM cannot, it does not advise the other format.
 
 An offer still shows once the size has changed, and is refused if pressed: it is
 what the refusal above it says, and taking a button away as the author edits
@@ -118,7 +119,8 @@ presets and the image's size each reshaped the preview; Show image off left it
 white; Text labels off and on took the labels and brought them back; a 7680 by
 4320 MP4 was refused with "Export MP4 at 4000 by 2250" and "Export WebM at 7680
 by 4320", the first of which made an MP4 with the project still at 7680 by 4320.
-That file was not played.
+Made again on 25 December, that file loaded at 4000 by 2250 and played to its
+end in Chrome.
 A review by Claude, read-only, found two blockers, both mended: the offers'
 buttons were Carbon's blue on white, 5.0:1 against 7:1 (1.4.6), and a refused
 offer left Format at WebM, so that the advice shown made the wrong file. It also
@@ -144,18 +146,37 @@ REL-725.2's journey, `export-twice-same-frames`, had failed by chance on GitHub
 three times in about 73 runs. The likely cause, found by reading Chromium: it
 drew a video's frame as soon as `seeked` came, which can be before the new frame
 is in place, so one file's old frame was compared with the other's new one. The
-pack's reader (`tests/a11y/project.mjs`, `frameAt`) now draws only once the
-browser says the frame asked for is the one showing, and fails in words if it
-never comes. The tolerance stays 0, and it asks more than before: with a seek
-planted to stop short, both files showed the same old frame, which the old test
-would have passed and this one fails. That it cures the chance failure on Linux
-is not yet proved: wish CORE-08.25.
+pack's reader (`tests/a11y/project.mjs`, `frameAt`) now waits until the browser
+says the frame asked for is the one showing, and fails in words if it never
+comes. The tolerance stays 0, and it asks more than before: with a seek planted
+to land one frame early, both files showed the same wrong frame, which the old
+test would have passed and this one fails. That it cures the chance failure on
+Linux is not yet proved: wish CORE-08.25.
 What this changes in stage 3's entry of 21 December: a refusal for size now
 comes with offers and, where no smaller size can be made, no longer advises one;
 the "MP4 resolution too large" dialog held there is these offers; and the
-preview is white, not pale grey. The rest of that entry stands. PLAN-10's A4
-stands too: this raises the save format for a setting of the core, to 3, and
-FEAT-08 raises it once for all the features, to 4.
+preview is white, not pale grey. The rest of that entry stands.
+Two of CORE-10's reviewed assumptions change with it, both only while Text
+labels is off. CORE-10.A12 (2026-12-23, its stage 3) had every label but two
+kinds go into the page's data: now none does. CORE-10.A28 (2026-12-23, its stage
+4) gives the sentence on sharing in full: its "Left out" now also names every
+label when Text labels is off, as the owner's answer to CORE-08.A30 has it.
+PLAN-10's A4 stands too: this raises the save format for a setting of the core,
+to 3, and FEAT-08 raises it once for all the features, to 4.
+Codex (gpt-6-astra), round 1 on c2bbadf, asked for one change: under the pointer
+an offer's words turned white at once while Carbon faded its ground in over 70
+ms, 2.93:1 half way, under AA's 4.5:1. The two now change together, and the
+offer's journey fails if a fade comes back. Mended with it, from its limits and
+a helper's reading of the same commit: 720p is tried too, so a refused 1920 by
+1080 can be offered an MP4; a size is no longer a step short for a float's near
+miss (3998 by 2250); with no WebM to offer, none is advised; the pack's reader
+no longer takes the frame before for the one asked for, and waits for the first
+frame as for the rest; one shared type is used and one doc comment added. Kept:
+the offers' colours are written out, as the lists' "Add point" and the
+recovery's "Restore" are, since Carbon's own blue for this button is 5.0:1. Not
+mended here, as the files are other items': a stop's Label still reads "On" with
+Text labels off (wish CORE-08.27), and the same fade on those two buttons
+(CORE-08.28). What the tests leave is CORE-08.29.
 The abstraction plan's §16.1 for the three new parts with a rule of their own,
 its eleven questions in turn. The other new names are pieces of a module that
 has its answers already: `BEHIND`, one colour the preview and the video share;
@@ -216,12 +237,14 @@ dialog; set Width and Height.
 `frameLook.css` there, `src/editor/kit/controls.ts`,
 `src/features/export/model/`, `src/features/catalogue.editor.ts`,
 `src/adapters/html/page.ts`, `src/adapters/io/older.ts` and `older/`, and
-`frame.ts`, `words.ts` and `standins.ts` in `src/exported/` — undo: the item
+`frame.ts`, `words.ts`, `standins.ts` and `page.test.ts` in `src/exported/` —
+undo: the item
 cannot build this stage without them (wish CORE-08.8).
 **Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
 the video is and as CORE-10.A17 has the exported page — undo: the browser's own
 colour.
-**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
+**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page:
+Format, progress, Cancel, the download and refusals in words
 **Deferred:** CORE-08
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route

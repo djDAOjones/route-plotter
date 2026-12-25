@@ -4233,14 +4233,14 @@ const heardAt = async (heard, words, ms = 10000) => {
 };
 // The downloaded file's bytes, read from where Playwright keeps it.
 const downloadBytes = async (download) => process.getBuiltinModule('node:fs').readFileSync(await download.path());
-// The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the
-// page): whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its
-// end when the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its
-// first frame (0 s), its middle (half the shorter duration) and its last (half a frame before its end) onto a canvas
-// its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and the first
-// video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's pixel
-// there in its last frame, or null where that frame did not come. A frame is drawn only once the browser has said it is
-// the one showing (frameAt); `late` says, in words, where the one asked for never came.
+// The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the page):
+// whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its end when
+// the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its first frame (0
+// s), its middle (half way into the frame at half the shorter duration) and its last (half a frame before its end) onto
+// a canvas its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and
+// the first video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's
+// pixel there in its last frame, or null where that frame did not come. Each frame is waited for until the browser has
+// said it is the one showing (frameAt); `late` says, in words, where one never came, and what is drawn then fails.
 const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 }]) => {
   const load = (b64) => new Promise((resolve) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -4261,10 +4261,10 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   // say that: it can come first, and what is drawn then is the frame from the seek before (CORE-08.25).
   const shown = new Map();
   const watch = (v) => v.requestVideoFrameCallback((_, { mediaTime }) => { shown.set(v, mediaTime); watch(v); });
-  // A seek to `t`, ended once the frame that covers it is the one showing (2 ms for rounding): '' then, or words after
-  // 5 s without it. A seek to where the video is brings no new frame, so the frame already showing counts.
+  // A seek to `t`, ended once the frame that covers it is the one showing: '' then, or words after 5 s without it. The
+  // 2 ms are for rounding, so `t` is 0 or well inside a frame, where the frame before cannot count (it is 40 ms off). A seek to where the video is brings no new frame, so the frame already showing counts.
   const frameAt = async (v, t) => {
-    const covers = () => shown.has(v) && shown.get(v) <= t + 0.002 && shown.get(v) > t - 1 / fps - 0.002;
+    const covers = () => shown.has(v) && shown.get(v) <= t + 0.002 && shown.get(v) > t - 1 / fps + 0.002;
     await seek(v, t);
     for (const end = performance.now() + 5000; !covers() && performance.now() < end;) {
       await new Promise((r) => { setTimeout(r, 10); });
@@ -4287,9 +4287,11 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   for (const b of all) loaded.push(await load(b));
   const facts = [];
   for (const { v, ok } of loaded) {
+    const late = ok ? await frameAt(v, 0) : '';
     facts.push({
       ok,
-      corner: ok ? pixelOf(v) : null,
+      late,
+      corner: ok && !late ? pixelOf(v) : null,
       duration: ok ? await lengthOf(v) : null,
       width: v.videoWidth,
       height: v.videoHeight,
@@ -4302,7 +4304,7 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   const frames = [];
   if (compare && loaded.length === 2 && loaded.every((l) => l.ok)) {
     const d = Math.min(facts[0].duration, facts[1].duration);
-    for (const [what, t] of [['first', 0], ['middle', d / 2], ['last', Math.max(0, d - 0.5 / fps)]]) {
+    for (const [what, t] of [['first', 0], ['middle', (Math.floor((d / 2) * fps) + 0.5) / fps], ['last', Math.max(0, d - 0.5 / fps)]]) {
       const px = [], late = [];
       for (const [i, { v }] of loaded.entries()) {
         const missed = await frameAt(v, t);
@@ -15879,7 +15881,8 @@ const PROJECT = {
           else {
             if (!(Math.abs(length - EXPORT_HEARD_MS) <= 2000 / 25)) wrong.push(`the video lasts ${length.toFixed(0)} ms, not the scene's ${EXPORT_HEARD_MS} ms within two frames`);
             if (f.width !== EXPORT_SIZE.width || f.height !== EXPORT_SIZE.height) wrong.push(`the video is ${f.width} by ${f.height}, not the ${EXPORT_SIZE.width} by ${EXPORT_SIZE.height} it started with`);
-            if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
+            if (f.late) wrong.push(f.late);
+            else if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
             if (!f.last) wrong.push('the last frame could not be read');
             else if (!near(f.last, STOP_1_COLOUR)) {
               wrong.push(`Stop 1 in the last frame is rgba(${f.last.join(', ')}), not its marker's #d55e00: the video `
@@ -16603,10 +16606,16 @@ const PROJECT = {
           await page.locator(EXPORT_VIDEO).click();
           await page.locator(EXPORT_OFFER).waitFor({ timeout: 5000 }).catch(() => undefined);
           const got = await offers();
-          if (JSON.stringify(got) !== JSON.stringify([name])) wrong.push(`${when} the offers were ${JSON.stringify(got)}, not "${name}" alone`);
+          if (JSON.stringify(got) !== JSON.stringify([name])) {
+            wrong.push(`${when} the offers were ${JSON.stringify(got)}, not "${name}" alone`);
+          }
           if (!(await focusOn(page, EXPORT_VIDEO))) wrong.push(`${when} focus was not on "Export video"`);
         };
         await refuses('refused,');
+        // 1.4.3: its words turn white at once under the pointer, so its ground must too (Codex round 1 on stage 4).
+        const fade = await page.locator(EXPORT_OFFER).first()
+          .evaluate((e) => getComputedStyle(e).transitionDuration, undefined, { timeout: 2000 }).catch(() => 'no offer');
+        if (!/^0s(, 0s)*$/.test(fade)) wrong.push(`the offer's colours fade over ${fade}, not at once`);
         const words = ((await exportRefusal(page).first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
         const cause = words.includes(EXPORT_SAYS.title) && words.includes(EXPORT_SAYS.tooLargeCause);
         const choice = words.includes(EXPORT_SAYS.tooLargeChoice);
