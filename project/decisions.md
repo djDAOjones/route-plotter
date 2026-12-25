@@ -29,7 +29,7 @@
 **Decision:** From the outline a person renames a stop, goes to its settings,
 turns, reverses and hides a chosen point's lines and joins two points, by
 keyboard or pointer, because until now only a right-click on the picture reached
-a line; and "Add route" stays in sight with "Scene" closed, as the owner ordered.
+a line; and "Add route" stays in sight with "Scene" closed, as the owner asked.
 **Rationale:** The owner's change to CORE-07.A23, "Always show Add route
 (Recommended)" (24 Dec 2026), is built: with "Scene" closed "Add route" stands
 alone under the tree, the other buttons staying inside "Scene". Its review is
@@ -49,8 +49,13 @@ A fault mended at source: the lists' "Add route" and "Add point" gave focus to
 the new row a frame late, wherever focus had gone by then, which made the
 journey `route-panel-route-change` fail by chance. The late move is now made
 only if focus has not moved since the press (`lateFocus.ts`; 2.4.3, 3.2.5).
-TO WRITE BEFORE THE CLOSE: the proof on the page, once the five journeys and the
-coverage rows exist and the gate has run; nothing below is proved in a browser.
+TO CONFIRM BEFORE THE CLOSE: the gate has not run on any of what follows here.
+Written to prove it on the page: five journeys, `outline-label-by-keys`,
+`outline-settings-by-keys`, `outline-lines-by-keys` (2.1.1, 2.4.3),
+`outline-lines-heard` (4.1.3) and `outline-lines-by-pointer` (2.5.2), and two
+states, `outline-rename-refused` and `outline-lines`, for the gate's checks of
+names, contrast, targets, reflow and forced colours. `add-route-focus` now
+forces the late focus's order.
 Which of v3's outline tests the stage takes (`v3/tests/sceneOutline.test.js` and
 `sceneOutlineApp.test.js`, by line), on the shared rename. A draft stands
 through redraws and through "Scene" closing (438; App 1351, 1375) and ends when
@@ -83,8 +88,8 @@ canvas's commands; the second is itself the safer duplication, of the fitting
 CORE-07.A26 is narrowed as Codex found (CORE-07.42): "on the picture" holds only
 for a point added after one on the picture; after one far off it the next stands
 off it too.
-The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met by
-the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
+The held input UI-06, weighed: C-2, a refused field keeps its red mark, is met
+by the rename's field at 7.8:1; J-06 is met by "Add route" now always shown; the
 rest are v3's stylesheet and its crowd fields, not on v4's page.
 Wishes this stage touches and leaves open: CORE-07.2 (a label typed and never
 refused is left out of Save: the outline's field is a second place for it),
@@ -99,8 +104,8 @@ the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
 `project/a11y/coverage.json`.
 Digest rules applied: WCAG 2.2 (2.1.1, 2.4.3, 2.5.7, 3.2.5, 3.3.1, 3.3.3, 4.1.2,
 4.1.3; 44 px targets; 7:1 text); Nielsen 3 (Undo for each), 4 (one rename, one
-line menu), 5 (a join made already is off), 6 (lines named, not recalled), 7 (F2)
-and 9; Carbon's `Select`, `TextArea` and `Button`; house conventions, 80
+line menu), 5 (a join made already is off), 6 (lines named, not recalled), 7
+(F2) and 9; Carbon's `Select`, `TextArea` and `Button`; house conventions, 80
 characters for Markdown and 120 for code; JSDoc 1 and 2.
 Not confirmed: a real screen reader, touch, Safari and Firefox (A11Y-03).
 **Assumption:** CORE-07.A30 — a stop's marker and pause are reached by "Stop
@@ -3341,38 +3346,4 @@ tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
 `AT_ONCE` in `tests/a11y/playwright.config.ts`.
 **Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
 once on the Mac
-**Deferred:** none
-
-## 2026-12-17 — CORE-07 — Stage 1, the outline's model, is built ahead of CORE-12's close, on the owner's "Start both (Recommended)"
-**Decision:** CORE-07's stage 1 (v3's stable keys and the rows of scene, routes,
-stops and bends, nothing on the page) is built now on a local branch and lands
-once CORE-12 closes, because the owner chose "Start both (Recommended)" for
-CORE-08 stage 1 and CORE-07 stage 1 ahead, and it writes only
-`src/editor/outline/` with no file of another lane.
-**Rationale:** The item's Now line said "Start once CORE-06 and CORE-12 have
-merged"; CORE-06 has, and CORE-12, at stage 7 when this began, closed as
-`3413154` before it landed. Stage 1 needs `travelOrder` from CORE-12's stage 6
-(`bb4a30a`), so it is cut from there, as CORE-09's early start was (D326). The
-stage plan is the lead's (lane `PLAN-LEAD-core-07-stages.md`, read against the
-code by sub-chat 299). Assumptions, each undone by a later commit: CORE-07.A1,
-the scene's row is called "Scene"; CORE-07.A2, a point's key holds its route's
-id and its own, never its kind, label or place, so a stop made a bend, a rename
-or a move along its run keeps its row; CORE-07.A3, a row a closed row hides
-hands focus to the nearest row shown above it, and a key the project no longer
-holds is dropped, as v3's was; CORE-07.A4, a route's row is selected when the
-route is chosen, as in the route list.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1, so,
-for the two modules. `outlineKey` (`outlineKeys.ts`) is one concept, a row's
-stable name; it changes for one reason, what may be in an id; its contract is
-its doc comment's two lines; a caller joins and escapes nothing; it is used by
-every row and by `outlineFocus`. `outlineRows` with `outlineFocus`
-(`outlineRows.ts`) is one concept, the rows an author is shown and where focus
-stands among them; one reason, what the outline lists; a caller hands in the
-project, the selection and the open keys and reads no model. Their one consumer
-is stage 4's page: they stand on cohesion, kept apart from the page so Node
-proves them, as the header says. Both are tested without the page, are smaller
-than what they hide, take no flag and are named for the outline; the names and
-the travel order are the lists' own (`pointName`, `routeName`, `travelOrder`),
-shared and not copied.
-**Supersedes:** none
 **Deferred:** none

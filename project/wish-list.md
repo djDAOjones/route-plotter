@@ -196,7 +196,6 @@
 - CORE-07.13 — Codex round 2 on Save: stage 2's decision names the paths it widened without `tests/a11y/helpers.ts`, which it changed — (from: CORE-07, 2026-12-22)
 - CORE-07.14 — Codex round 2 on Save: the decision on the Save window (2026-12-22) says "Supersedes: none" although it changes the download decision of 2026-12-21, which contract rule 4 asks it to name — (from: CORE-07, 2026-12-22)
 - CORE-07.15 — Codex round 2 on Save (`saveDraft.test.ts:154`, `decisions.md:60`, among other added lines): lines past the 120 characters adopted for code and the 80 for Markdown — (from: CORE-07, 2026-12-22)
-- CORE-07.16 — Codex round 1 on stage 3 (`CORE-07.md:12`): criterion 4 "still restricts changes to `src/editor/outline/**`"; stage 3 changed `src/editor/canvas/` and its record does not reconcile the two — (from: CORE-07, 2026-12-22)
 - CORE-07.17 — Codex round 1 on stage 3 (`decisions.md:38`): the shared `workedRoute` (`src/editor/canvas/pen.ts`) "lacks the assessment required by the abstraction plan's §16.1 and §16.4" — (from: CORE-07, 2026-12-22)
 - CORE-07.18 — Codex round 1 on stage 3: the landing message's Standards line "omits the applicable JSDoc digest rule for the new exports", though each has its purpose comment — (from: CORE-07, 2026-12-22)
 - CORE-07.19 — Codex round 1 on stage 3 (`dom.ts:70`, `dom.test.ts:1981`, `tests/a11y/project.mjs:8176` and `CORE-07.md:23`, as they stood at `0d28d06`, among others): new lines past the 120 characters adopted for code and the 80 for Markdown — (from: CORE-07, 2026-12-22)

@@ -9,7 +9,7 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [ ] The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.
 - [ ] Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.
 - [ ] It is mounted in the shell's outline slot.
-- [ ] It changes only these paths: src/editor/outline/**.
+- [ ] It changes only these paths: src/editor/outline/**, src/editor/canvas/**, src/editor/lists/**, src/editor/shell/**, src/editor/store/command.ts; any further file is named in the record (widened on the owner's "Yes, widen it (Recommended)", 24 Dec 2026).
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
@@ -28,11 +28,11 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: stage 6, a stop's settings and lines from the outline.
+Next step: close stage 6 (Codex's check, the gate, the landing), then stage 7.
 
-Open question: None.
+Open question: Owner: do Play, Save and Export count as done "from the outline" when Tab or a shortcut reaches their own controls (criterion 2)?
 
 ## Context and sources
 
