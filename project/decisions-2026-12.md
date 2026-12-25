@@ -3457,3 +3457,103 @@ Digest rules applied: in the entry "Export video stops at a refused text", for
 all five of this branch.
 **Supersedes:** none
 **Deferred:** CORE-08
+
+## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for
+**Decision:** `export-a-video` holds its export while its edits are made, and
+`rename-refusal-heard` and `sessions-last-answer-heard` hold the status region's
+turns while their steps are taken, because each could still go red on a slow run
+with nothing wrong in the app; no app code changes.
+**Rationale:** Codex named all three (round 1 on fbbdb29 and round 1 on
+8e7536a). Each was first made to fail so: with one step 15 s late, all three
+journeys as they were went red.
+The export. As it was, its Width edit raced the export's end, and it did not
+prove what it is there for: on a page whose running export read the live scene
+at every frame it passed, since the video's size is taken once at the start
+whatever the frames then show. Now the browser's own `scheduler.yield`, asked
+for after each frame, is held after the first of the 12,000 frames until the
+edits are made, and `VideoEncoder`'s flush until "Exporting WebM 75%" has been
+said; neither has a time limit of its own. The edits are two, Width and Route
+1's "Starts at" as a day, and the video's last frame must still draw Stop 1's
+marker. The live scene planted, that marker is white and the journey red; red
+too with the size read live, no 75% line, a line after the end, and an export
+that never yields. Green with the edits 15 s late, with the page slowed four
+times, and with an eighth of the frames, as on a fast machine.
+The other two. The queue gives each message its 2 s by one timer; the page's
+`setTimeout` keeps timers of that length from the first press to the last, then
+starts them whole. So "had to wait" is true by what the queue did, not by how
+soon the test asked, and all that waited is still said in its own time. Red with
+two faults planted in each: in the sessions, main's code before 8e7536a, and
+results that merge into an older copy; in the rename, refusals told as routine,
+and a refusal left waiting as its field closes. A journey whose hold took
+nothing fails and says so.
+What is left to the machine's speed is time limits alone: a journey so slow that
+it runs into one is red though nothing is wrong in the app. The first is the
+60 s every browser test has. Inside it each step has a shorter wait, of 3 to
+20 s, for one thing the page does at once or in its queue's own time. The
+export's wait for its video had 40 s, which a review found ends the journey
+before the 60 s do; it now has 60 s, so the test's own limit comes first. With
+the page slowed seven times export-a-video, the longest of the three, is green
+in 55.1 s (15.9 s at full speed); slowed eight times it is red, "Test timeout of
+60000ms exceeded." Fewer frames is the way out, if a machine that slow ever runs
+it.
+Wish CORE-08.9 — retired — paid by this entry. Wish CORE-08.10 — retired — paid
+by this entry. Wish CORE-08.16 — retired — paid by this entry.
+The abstraction plan's §16.1, for the two holds, both in
+`tests/a11y/project.mjs` and neither exported:
+- `turnsHeld`. (1) One concept, the status region's turns kept from starting.
+  (2) One reason to change, how the queue times a turn. (3) A page in; a call
+  out that starts what was kept and says how many. (4) and (5) A journey need
+  not know of the timer, and the page's own code is untouched. (6) It needs no
+  app, only a page with a timer; no test of its own is kept, but a hold that
+  kept nothing says 0, which fails the journey. (7) Two consumers, the
+  two journeys above. (8) Two copies would have to agree on the queue's 2 s. (9)
+  Two calls. (10) No flags. (11) Named for what it holds.
+- `exportHeld`. (1) One concept, one export held after its first frame and at
+  its end. (2) One reason to change, what an export waits for. (3) A page and
+  the words that let the end go in; `comes`, `now` and `edited` out. (4) and (5)
+  The journey need not know of the encoder or the scheduler. (6) As `turnsHeld`,
+  on a page that encodes a video; `now` says whether it held. (7) One consumer,
+  `export-a-video`: it stands on side-effect isolation, the browser calls it
+  replaces kept in one place, as its comment says. (8) No copy is kept. (9)
+  Three calls. (10) No flags. (11) Named for what it holds.
+Neither has two answers of "no", nor a sign of §16.2. The helper `videosRead`
+now takes its choices by name, with one more, the last frame's pixel; it is no
+new abstraction. §16.4's look back at these two falls to stage 4, the next to
+add an export's journey.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-23 — CORE-08 — The owner reviews CORE-07.A22, CORE-08.A27 and A28
+**Decision:** CORE-07.A22, CORE-08.A27 and CORE-08.A28 stand as built, and
+CORE-08.A21 to A24 and A26 stay as accepted now that the delay is told truly,
+with no fixed worst case; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough 4"
+on 23 Dec 2026, word for word. To the first clause of CORE-07.A22, by 09:43 UTC
+(whether pressing a route already chosen and open closes it): "Yes, a second
+press closes it (Recommended)" (not chosen: "No, keep it as accepted"). To the
+rest of it, by 09:45 UTC (a stop chosen when its route's row is pressed):
+"Accept as built (Recommended)"; the card said: "Changes what you accepted on 22
+Dec. Pressing a route chooses that route, and your 'a second press closes it'
+can always be reached." (not chosen: "Keep the stop chosen"). So all of A22 is
+reviewed. To CORE-08.A27 and A28, by 09:45 UTC: "Accept both (Recommended)"; the
+card said: "Both stay as built and are recorded as reviewed by you. Each has a
+written way to undo it." (not chosen: "Change the wording"; "Step through
+them").
+The delay, by 09:45 UTC: "Keep as accepted (Recommended)"; the card said: "Your
+acceptance stands with the true figures, and the records say so. Nobody is
+likely to finish dozens of exports seconds apart." (not chosen: "Set a limit on
+the delay"). It told him that the "22 in the worst case" he had accepted on was
+wrong and that there is no fixed worst case: the last of thirty videos a second
+apart is heard 33 s late, 93 s if each also gives a size notice, and 64 s even
+at two seconds apart. Those are the figures of the entry below on how late an
+export is heard, run on the real exporter and queue.
+The first card also said that "a quick double-click on a closed route would open
+it and shut it again, unless the fix guards against that". Nothing does: wish
+CORE-07.37.
+Digest rules applied: in the entry "Export video stops at a refused text", for
+all five of this branch.
+**Supersedes:** none
+**Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
+**Deferred:** CORE-07

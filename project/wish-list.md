@@ -258,6 +258,7 @@
 - CORE-07.51 — PLAN-10's record: lines over 80 — (from: CORE-07, 2026-12-25)
 - CORE-07.52 — PLAN-10's 13 warnings: no links — (from: CORE-07, 2026-12-25)
 - CORE-07.53 — PLAN-10's Verify: Claude effort — (from: CORE-07, 2026-12-25)
+- CORE-07.54 — Stage 6's Verify: Claude effort — (from: CORE-07, 2026-12-25)
 - REFRESH-517.1 — Owner: new doc-comments digest? — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.2 — Level a11y-run and a11y-sample — (from: REFRESH-517, 2026-12-23)
 - REFRESH-517.3 — Owner: route the model policy? — (from: REFRESH-517, 2026-12-23)
@@ -280,3 +281,4 @@
 - FEAT-10.2 — At normal speed each arrival effect stays within three flashes a second (WCAG 2.3.2; faster, FEAT-10.4), but nothing bounds several effects playing over one another at stops close together — (from: FEAT-10, 2026-12-25)
 - FEAT-10.3 — The outline and the stop's panel show a stop's saved pause, not the longer wait its ripple asks for: settle it in stage 3, when the switch has a control — (from: FEAT-10, 2026-12-25)
 - FEAT-10.4 — Unfinished, and it blocks the screen: a ripple played faster than normal can flash more than three times in a real second (WCAG 2.3.2, criterion 6). Codex's two cases: a 500% ripple at 2× on an exported page, and the default 1000% ripple at 4× in the preview, each four times; at 2× sizes up to about 660% do, at 4× up to about 1,330%, a glow never. Build and test the bound at every playback speed before stage 3 lands (FEAT-10.A11) — (from: FEAT-10, 2026-12-25)
+- FEAT-10.5 — `settings.ts:23`: 4 rings, not 3 — (from: FEAT-10, 2026-12-25)

@@ -249,6 +249,90 @@ test in `src/player`, then take this one away.
 use yet
 **Deferred:** none
 
+## 2026-12-25 — PLAN-10 — The owner reviews the night's assumptions himself
+**Decision:** CORE-07.A30 to A38, FEAT-04.A11 and A12, FEAT-08.A8, CORE-10.A36
+to A41 and CORE-11.A9 are accepted by the owner himself, with Save's change to
+CORE-07.A16; and Play, Save and Export count as done "from the outline" at their
+own controls; because he answered so by card.
+**Rationale:** The owner's answers by card on 25 Dec 2026, times local (GMT),
+each the label chosen, word for word as the orchestrator wrote them down (the
+lane's JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md, section 11; the
+session writing this did not see the cards). They take the place of "owner
+review pending" in this date's entries on these assumptions, whose other rulings
+and conditions stand.
+- By 19:16, to Save keeping a label being typed, which changes part of A16:
+  "Accept the change (Recommended)" (not chosen: "Put it back"). So the part of
+  A16 that the entry "Save enters a rename as typed, the last typed winning"
+  changed is now his own decision.
+- By 19:18, to CORE-07.A30 to A36 and A38: "Accept them all (Recommended)", the
+  card saying "Recorded as your own review." (not chosen: "Add "Delete line"";
+  "Try them first"). It gave A38 in short: "Save and Export confirm a label
+  you're typing, as Enter would, with one Undo step".
+- By 19:20, to the part of A38 that card left out, two renames of one stop open
+  and typed in: "The last one typed wins (Recommended)", the card saying "Undo
+  brings the other text back. If either label is refused, neither goes in, and
+  focus moves to the refused one." (not chosen: "Allow only one at a time"). One
+  case does not do so yet, as A38 says: wish CORE-07.49.
+- By 19:20, to the rename box marked as of unknown language, and Join's reason
+  at the line limit, neither of which has an id: "Accept both (Recommended)",
+  the card saying "Not yet tested with a real screen reader, and the record says
+  so." (not chosen: "Undo one or both"). That test is still owed (A11Y-03).
+- By 19:18, to FEAT-04.A11 and A12: "Accept both (Recommended)" (not chosen:
+  "Speed 0 finishes at once"; "Match version 3's speeds").
+- By 19:18, to CORE-10.A36 to A41, CORE-11.A9, FEAT-08.A8 and CORE-07.A37:
+  "Accept them all (Recommended)", the card saying "The missing accessibility
+  scan is owed before this phase closes." (not chosen: "Change something"). It
+  described CORE-10.A37 and A41, CORE-11.A9 and FEAT-08.A8, and called the
+  others "mostly about testing". The scan is wish CORE-11.4.
+- By 19:18, to CORE-07's open question on criterion 2, whether Play, Save and
+  Export count as done "from the outline" at their own controls: "Yes, that
+  counts (Recommended)" (not chosen: "No, put them in the outline"). The
+  question is cleared in the item's file.
+CORE-10.A36, A37, A38, A39, A40 and A41 and CORE-11.A9 are not on main yet, so
+the Reviewed line below cannot name them. His review of each is given here; the
+stage that brings the id names it in its own Reviewed line and points here. The
+file does not say in which form the card put A41, which the orchestrator had
+changed by then (the entry "The orchestrator settles A36 to A41, three
+choices"). Standards: record-only; house conventions, 80 characters.
+**Supersedes:** none
+**Reviewed:** CORE-07.A30, CORE-07.A31, CORE-07.A32, CORE-07.A33, CORE-07.A34,
+CORE-07.A35, CORE-07.A36, CORE-07.A37, CORE-07.A38, FEAT-04.A11, FEAT-04.A12,
+FEAT-08.A8
+**Deferred:** CORE-07, CORE-10, CORE-11
+
+## 2026-12-25 — PLAN-10 — The owner says carry on; building stops at 85%
+**Decision:** Building goes on at once and stops at 85% of the week's usage, in
+place of the rule that no builder starts while more than 5 points over the line,
+because the owner chose "Carry on now"; and the hand-written brief is allowed
+for two record slices more, by the orchestrator, owner review pending.
+**Rationale:** His card of 25 Dec 2026, by 19:16 (GMT), on the pause, as the
+orchestrator wrote it down (the same file and section as the entry above):
+"Carry on now", the card saying "Restarts at once and stops at 85% of the week.
+Cost: about 1 to 2 points an hour while building, shared with your other
+projects." It was not the recommended option (not chosen: "When usage is back
+near plan (Recommended)"; "Stay paused"). The card gave usage as 23%, all
+models, at 19:15. At 19:20 he typed: "Carry on now. My latest answers are in
+section 11 of JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md." The entry
+superseded is so in two parts only, its Pace line and the reach of its exception
+on briefs; the rest of it stands. The orchestrator's own additions to his word,
+owner review pending, from its log at 19:40, checked by Codex
+(`CODEX-DECISION-decisions-b4-r1.md`, D7):
+- It reads usage before every start, and every two hours, hourly above 75%.
+  Undo: the two-hourly reading alone.
+- It tells him at 50% and at 70%. Undo: tell him at 85% alone.
+- If Fable alone passes 60% it starts nothing new and asks him, since his other
+  projects share it. Undo: let the 85% alone stop the work.
+- At 85% it stops its background runner and asks the working writer to hand over
+  at its next safe point. Undo: he names another ceiling or pace.
+The exception to `verbs/orchestrate.md`, rule 3, covered the first record of
+PLAN-10 alone. It now covers this one and the next, his answers to the plans'
+questions, because `tools/brief.mjs` still refuses PLAN-10, a closed item. Rule
+1's reading is kept, and no item is invented. Taken at 19:40, on Codex's word to
+extend it by name (the same report, D4). Undo: the record waits for the tool.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — How the orchestrator works on that word
+**Deferred:** none
+
 ## 2026-12-25 — PLAN-10 — The owner gives the orchestrator every decision
 **Decision:** While the owner's word of 25 December stands, the orchestrator
 takes every decision, logs each with a grade for his review, and has Codex check
@@ -3118,103 +3202,3 @@ Digest rules applied, each digest in `project/digests/`:
 - Node (`node.md`): none applies. No version, dependency or script is touched.
 **Supersedes:** none
 **Deferred:** none
-
-## 2026-12-23 — CORE-08 — Three browser journeys hold what they wait for
-**Decision:** `export-a-video` holds its export while its edits are made, and
-`rename-refusal-heard` and `sessions-last-answer-heard` hold the status region's
-turns while their steps are taken, because each could still go red on a slow run
-with nothing wrong in the app; no app code changes.
-**Rationale:** Codex named all three (round 1 on fbbdb29 and round 1 on
-8e7536a). Each was first made to fail so: with one step 15 s late, all three
-journeys as they were went red.
-The export. As it was, its Width edit raced the export's end, and it did not
-prove what it is there for: on a page whose running export read the live scene
-at every frame it passed, since the video's size is taken once at the start
-whatever the frames then show. Now the browser's own `scheduler.yield`, asked
-for after each frame, is held after the first of the 12,000 frames until the
-edits are made, and `VideoEncoder`'s flush until "Exporting WebM 75%" has been
-said; neither has a time limit of its own. The edits are two, Width and Route
-1's "Starts at" as a day, and the video's last frame must still draw Stop 1's
-marker. The live scene planted, that marker is white and the journey red; red
-too with the size read live, no 75% line, a line after the end, and an export
-that never yields. Green with the edits 15 s late, with the page slowed four
-times, and with an eighth of the frames, as on a fast machine.
-The other two. The queue gives each message its 2 s by one timer; the page's
-`setTimeout` keeps timers of that length from the first press to the last, then
-starts them whole. So "had to wait" is true by what the queue did, not by how
-soon the test asked, and all that waited is still said in its own time. Red with
-two faults planted in each: in the sessions, main's code before 8e7536a, and
-results that merge into an older copy; in the rename, refusals told as routine,
-and a refusal left waiting as its field closes. A journey whose hold took
-nothing fails and says so.
-What is left to the machine's speed is time limits alone: a journey so slow that
-it runs into one is red though nothing is wrong in the app. The first is the
-60 s every browser test has. Inside it each step has a shorter wait, of 3 to
-20 s, for one thing the page does at once or in its queue's own time. The
-export's wait for its video had 40 s, which a review found ends the journey
-before the 60 s do; it now has 60 s, so the test's own limit comes first. With
-the page slowed seven times export-a-video, the longest of the three, is green
-in 55.1 s (15.9 s at full speed); slowed eight times it is red, "Test timeout of
-60000ms exceeded." Fewer frames is the way out, if a machine that slow ever runs
-it.
-Wish CORE-08.9 — retired — paid by this entry. Wish CORE-08.10 — retired — paid
-by this entry. Wish CORE-08.16 — retired — paid by this entry.
-The abstraction plan's §16.1, for the two holds, both in
-`tests/a11y/project.mjs` and neither exported:
-- `turnsHeld`. (1) One concept, the status region's turns kept from starting.
-  (2) One reason to change, how the queue times a turn. (3) A page in; a call
-  out that starts what was kept and says how many. (4) and (5) A journey need
-  not know of the timer, and the page's own code is untouched. (6) It needs no
-  app, only a page with a timer; no test of its own is kept, but a hold that
-  kept nothing says 0, which fails the journey. (7) Two consumers, the
-  two journeys above. (8) Two copies would have to agree on the queue's 2 s. (9)
-  Two calls. (10) No flags. (11) Named for what it holds.
-- `exportHeld`. (1) One concept, one export held after its first frame and at
-  its end. (2) One reason to change, what an export waits for. (3) A page and
-  the words that let the end go in; `comes`, `now` and `edited` out. (4) and (5)
-  The journey need not know of the encoder or the scheduler. (6) As `turnsHeld`,
-  on a page that encodes a video; `now` says whether it held. (7) One consumer,
-  `export-a-video`: it stands on side-effect isolation, the browser calls it
-  replaces kept in one place, as its comment says. (8) No copy is kept. (9)
-  Three calls. (10) No flags. (11) Named for what it holds.
-Neither has two answers of "no", nor a sign of §16.2. The helper `videosRead`
-now takes its choices by name, with one more, the last frame's pixel; it is no
-new abstraction. §16.4's look back at these two falls to stage 4, the next to
-add an export's journey.
-Digest rules applied: in the entry "Export video stops at a refused text", for
-all five of this branch.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-23 — CORE-08 — The owner reviews CORE-07.A22, CORE-08.A27 and A28
-**Decision:** CORE-07.A22, CORE-08.A27 and CORE-08.A28 stand as built, and
-CORE-08.A21 to A24 and A26 stay as accepted now that the delay is told truly,
-with no fixed worst case; because the owner answered so by card.
-**Rationale:** The owner's answers by card in the chat "Questions walkthrough 4"
-on 23 Dec 2026, word for word. To the first clause of CORE-07.A22, by 09:43 UTC
-(whether pressing a route already chosen and open closes it): "Yes, a second
-press closes it (Recommended)" (not chosen: "No, keep it as accepted"). To the
-rest of it, by 09:45 UTC (a stop chosen when its route's row is pressed):
-"Accept as built (Recommended)"; the card said: "Changes what you accepted on 22
-Dec. Pressing a route chooses that route, and your 'a second press closes it'
-can always be reached." (not chosen: "Keep the stop chosen"). So all of A22 is
-reviewed. To CORE-08.A27 and A28, by 09:45 UTC: "Accept both (Recommended)"; the
-card said: "Both stay as built and are recorded as reviewed by you. Each has a
-written way to undo it." (not chosen: "Change the wording"; "Step through
-them").
-The delay, by 09:45 UTC: "Keep as accepted (Recommended)"; the card said: "Your
-acceptance stands with the true figures, and the records say so. Nobody is
-likely to finish dozens of exports seconds apart." (not chosen: "Set a limit on
-the delay"). It told him that the "22 in the worst case" he had accepted on was
-wrong and that there is no fixed worst case: the last of thirty videos a second
-apart is heard 33 s late, 93 s if each also gives a size notice, and 64 s even
-at two seconds apart. Those are the figures of the entry below on how late an
-export is heard, run on the real exporter and queue.
-The first card also said that "a quick double-click on a closed route would open
-it and shut it again, unless the fix guards against that". Nothing does: wish
-CORE-07.37.
-Digest rules applied: in the entry "Export video stops at a refused text", for
-all five of this branch.
-**Supersedes:** none
-**Reviewed:** CORE-07.A22, CORE-08.A21, CORE-08.A22, CORE-08.A23, CORE-08.A24, CORE-08.A26, CORE-08.A27, CORE-08.A28
-**Deferred:** CORE-07
