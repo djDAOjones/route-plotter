@@ -149,7 +149,8 @@ describe('over made networks', () => {
     return corners;
   };
 
-  it('no moment is a matter of rounding: at a corner, fork or end, moments a hair or laps apart show one place', () => {
+  // One moment a corner is left out, `CLOSE` before it, where a dot turns: some moment must divide the two (`lapped`).
+  it('no corner, fork or end is a matter of rounding: at each, moments a hair or laps apart show one place', () => {
     // Two points stand in one place or a thousandth apart: nearer, a corner could fall on the hair itself.
     const side = fc.integer({ min: 0, max: 1000 }).map((n) => n / 1000);
     const place = fc.tuple(side, side);

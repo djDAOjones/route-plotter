@@ -111,7 +111,8 @@ const inGrains = (widths: number) => Math.round(widths / GRAIN) * GRAIN;
  * How far into a lap a dot is that has `gone` so far, by whole grains. The same moment of two laps is summed otherwise,
  * and by the last bit could fall at one's end and the other's beginning: so what is `CLOSE` to the end is the
  * beginning, and laps are alike (A24): to the bit, but where a place falls on the very half of a grain, and there by
- * one grain, or by a few for the fastest dots after hours.
+ * one grain, or by a few for the fastest dots after hours. One moment is left, `CLOSE` before each corner, where a
+ * swaying dot turns: within some ten-billionths of a millisecond of it, two laps may still fall to either side.
  */
 function lapped(gone: number, lap: number): number {
   const into = inGrains(gone % lap);
@@ -262,7 +263,8 @@ function putOnJourney(crowd: Crowd, dot: number, journey: number, sinceMs: numbe
       continue;
     }
     const over = lost || follows === ENDS;
-    if (gone <= (over ? ends : ends - CLOSE)) {
+    // Rounded to a grain, a dot not yet at its journey's end may seem past it: it is on its line still, sway and all.
+    if (gone <= (over ? ends + GRAIN : ends - CLOSE)) {
       const at = legOnRun(crowd, dot, ends - gone);
       putOnLeg(course, at, item(toGo, at) - (ends - gone), swayAt(walking, dot, journey, gone), place);
       return;
@@ -324,8 +326,13 @@ export function roomFor({ releasedMs: { length } }: Crowd): Placed {
 
 const held = (at: number) => Math.min(Math.max(at, LIMITS.coordinateMin), LIMITS.coordinateMax);
 
-/** Where every dot is at a moment of the content, written into `placed`. A dot not yet out, or gone, is left out. */
+/**
+ * Where every dot is at a moment of the content, written into `placed`. A dot not yet out, or gone, is left out; so are
+ * all of them at a moment that never comes, as `lastEndMs` is where no dot ends.
+ */
 export function placeDots(crowd: Crowd, atMs: number, placed: Placed): void {
+  placed.count = 0;
+  if (!Number.isFinite(atMs)) return;
   const { releasedMs, walking } = crowd;
   const { journeyEnd } = walking;
   const { place } = placed;

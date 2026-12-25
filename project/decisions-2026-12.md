@@ -1837,3 +1837,70 @@ CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
 CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
 CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
 CORE-20.A27
+
+## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
+**Decision:** "Save project" stands after Open in the header with the preview's
+notice beside it; a press or Cmd or Ctrl+S saves the store's project through
+io's `saveProject` to a new download named
+`route-project-YYYY-MM-DD-HHMMSS.zip`, marks the store saved and says v3's
+"Project saved"; because the owner answered "Yes, after Choose picture
+(Recommended)" to "each save downloads a new dated file, as in v3".
+**Rationale:** The owner's answer by card at 20:41 UTC on 17 Dec 2026 (lane
+`JOE-ANSWERS-2026-12-17-2041-next-four.md`), word for word above; the rest is
+the lead's reading. Built in two parts by sub-chats 305 and 305b. The store's
+`saved(project)` makes the project read at the press the baseline, so
+`changed()` reads false until the next step, an edit made during the save stays
+changed, and Open after a save asks nothing; a project an Open has replaced is
+never marked. The saver (`src/editor/shell/saveLogic.ts`) makes one save at a
+time, holds a refusal for an alert (never the queue) in io's words, and says
+v3's "Project file saved; newer changes remain unsaved." when the store still
+differs; v3 said nothing when an Open had replaced the project, and v4 says
+that second line. The chord is taken everywhere as Open's (D207), so the
+browser's Save Page never opens over the editor, and in a dialog runs nothing.
+Words that said v4 had no Save now name it: Open's question, autosave's
+`notKept` and the Restore refused over unkept changes. Tests seen red first
+under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
+repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
+`src/editor/store/store.ts` and its `store.test.ts`, `src/editor/kit/`
+(Codex's round 1: `draft.ts` and SettingField, so a chord pressed in a number
+field enters its typed text first), `src/editor/shell/` (saver, Save, download,
+session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
+`src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
+noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
+save heard leaves a held route press standing, with its test; and the shared
+`tests/a11y/project.mjs` and `project/a11y/coverage.json`. CORE-07.A1 to A4
+were written inline in stage 1's entry (2026-12-17, CORE-07, "Stage 1, the
+outline's model"), each "undone by a later commit", which the checker does not
+count; they stand below as fields with A5, Save's own, and are not changed.
+The abstraction plan's §16.1, for the new abstraction: `createSaver` is one
+concept, a project into one new file; it changes for one reason, how a save
+is made and told; its contract is its header's claim; its consumers are Save's
+button, Cmd or Ctrl+S and the notice.
+Its download, decoder and clock are handed in (side-effect isolation), which
+lets Node test every ending; it is smaller than what it hides, takes no flag
+and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
+clicked once. Digest rules applied: house conventions (120 characters for
+code, 80 for Markdown, single quotes); JSDoc (a purpose comment on every
+export, `SaveProps`, `Saver` and `SaverOptions` included since Codex's round
+1); Carbon (Button, InlineLoading and InlineNotification as Open's, a refusal
+an alert with one Close); Nielsen 1 (the busy line and "Project saved"), 3
+(Close, one save at a time) and 9 (a failure's words end with what to do
+next, since round 1). Codex's round 1 (revise) found a chord in a number field
+saved the value from before the typing; it now enters the typed text first.
+Its other blocker, a cancelled or failed download still marking the project
+saved, waits on the owner's answer (the lane's `HANDOVER-315-save.md`).
+**Assumption:** CORE-07.A1 — the scene's row in the outline is called "Scene"
+— undo: a later commit renames it
+**Assumption:** CORE-07.A2 — a point's key holds its route's id and its own,
+never its kind, label or place, so a stop made a bend, a rename or a move along
+its run keeps its row — undo: a later commit changes the key
+**Assumption:** CORE-07.A3 — a row a closed row hides hands focus to the
+nearest row shown above it, and a key the project no longer holds is dropped, as
+v3's was — undo: a later commit moves focus elsewhere
+**Assumption:** CORE-07.A4 — a route's row is selected when the route is
+chosen, as in the route list — undo: a later commit unlinks the two
+**Assumption:** CORE-07.A5 — the saved file is named to the second in local
+time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
+time added, so each save is a new dated file — undo: v3's name
+**Supersedes:** none
+**Deferred:** none

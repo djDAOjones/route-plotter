@@ -25,12 +25,44 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-04 — Stages 1 and 2: a review before the landing
+**Decision:** Two departures from v3 that named no defect are assumptions of
+their own, FEAT-04.A11 and A12, and a dot sways up to the very moment its
+journey ends; because four Opus reviewers read 429cdea and found them, while it
+waited for CORE-08 to land first.
+**Rationale:** They found nothing to stop the landing, five things to mend and
+nine small ones. Each was checked at source, and those of code in a test first:
+1. A slow, swaying dot stood on its bare point up to some millionths of a
+   millisecond before its journey ended, as its place is rounded and its end is
+   not. The last line of a journey forgives a grain now.
+2. The corner test's title and `lapped`'s comment claimed too much: they name
+   the one moment left (below). Asked in the engine, two laps do differ there,
+   within a ten-billionth of a millisecond.
+3. to 5. What the quicker test follows, what rounds 3 and 4 supersede, and A11
+   and A12, are written down.
+Of the small ones: a moment that never comes, as `lastEndMs` may be, shows no
+dot, where it threw; DEF-79's test can fail now, and DEF-90 has one; the note on
+`aspect` is in the item for stage 3. Left as they are: a speed test held by the
+clock, beside two that count; long wish lines, as that file has; made routes
+with no fixed seed, as a red run prints its own.
+115 tests. The owner has not seen A11 or A12.
+**Assumption:** FEAT-04.A11 — a crowd at no speed stands where it sets off, for
+ever, where v3 took its journey to last no time and be over at once — undo: a
+journey at no speed lasts 0, in `journeyMs` in `walk.ts`
+**Assumption:** FEAT-04.A12 — a crowd's speed and sway are measured on the
+picture as it looks, as the lead's are, where v3 measured on a square, so its
+dots went slower down a wide picture than across it — undo: v3's square, in
+`courseOf` and `putOnLeg` in `course.ts`
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-24 — FEAT-04 — Stage 2, Codex round 4: where one line meets the next
 **Decision:** A dot nearer than a ten-millionth of the picture's width to the
 end of a line is on the next one, wherever lines meet: along a leg, from leg to
 leg, at a fork and round a ring; because Codex found a swaying dot on one side
 of a corner in one lap and on the other 506 laps on, 40 pixels apart.
-**Rationale:** One blocking finding, reproduced in a test before it was mended.
+**Rationale:** One blocking finding, on 514d705 (the land tool's round 3 of 7;
+its round 4 is the approval below), reproduced in a test before it was mended.
 A dot turns its sway only where one line gives way to another, and there a
 rounded distance was held against one not rounded. Rounds 2 and 3 moved where
 the flip fell; this puts it where no corner is, wider than any sum strays in a
@@ -47,14 +79,19 @@ folder imports it. It was run again whole, the test untouched.
 Codex then approved 93674e2, but the new test took 7.4 s on GitHub, over
 Vitest's 5: it asserted at every moment. It now gathers what differs and asserts
 once a route, in a third of the time, over as many routes, and compares lap with
-lap, Codex's one new limit.
-Its limit: some moment must divide the two, now a hair before the corner, so
-points nearer to each other than that may still show it; none can be so placed
-by hand.
+lap, Codex's one new limit. It follows a dot ten legs now, not twenty: twice
+round a ring made here, and past the end of any other route.
+Its limit: some moment must divide the two, now a hair before the corner, and
+within some ten-billionths of a millisecond of it two laps may still fall to
+either side; a frame hardly ever lands there. Nor can points be placed by hand
+nearer to each other than the hair.
 The smaller limits: the owner's review names what it supersedes, lines over 80
 characters are wrapped, and the close names the builder's model and effort. A1,
 A8 and wish FEAT-04.1 stand as they are.
-**Supersedes:** none
+Of round 2's entry only what it says of `lapped` is superseded, here and by
+round 3: a lap wraps by time now, and `lapped`, for rings and laps ended for
+want of a way out, by the hair above.
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
 **Deferred:** FEAT-04
 
 ## 2026-12-24 — FEAT-04 — The owner reviews FEAT-04.A1 to A10
@@ -106,7 +143,7 @@ not to the bit. The others are A1, A8 and wish FEAT-04.1, as they stand.
 **Supersedes:** none
 **Deferred:** FEAT-04
 
-## 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: the very end of a lap
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
 **Decision:** How far a dot is into a lap, or round a ring, is rounded once to a
 billionth of the picture's width, and the end of a lap is its beginning; because
 Codex found a repeating dot at the end of its line at 950 ms and at the start of
@@ -3072,71 +3109,4 @@ for code, 80 for Markdown).
 **Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
 with what Phase 6 taught written into each item
 **Reviewed:** CORE-21.A6
-**Deferred:** none
-
-## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
-**Decision:** "Save project" stands after Open in the header with the preview's
-notice beside it; a press or Cmd or Ctrl+S saves the store's project through
-io's `saveProject` to a new download named
-`route-project-YYYY-MM-DD-HHMMSS.zip`, marks the store saved and says v3's
-"Project saved"; because the owner answered "Yes, after Choose picture
-(Recommended)" to "each save downloads a new dated file, as in v3".
-**Rationale:** The owner's answer by card at 20:41 UTC on 17 Dec 2026 (lane
-`JOE-ANSWERS-2026-12-17-2041-next-four.md`), word for word above; the rest is
-the lead's reading. Built in two parts by sub-chats 305 and 305b. The store's
-`saved(project)` makes the project read at the press the baseline, so
-`changed()` reads false until the next step, an edit made during the save stays
-changed, and Open after a save asks nothing; a project an Open has replaced is
-never marked. The saver (`src/editor/shell/saveLogic.ts`) makes one save at a
-time, holds a refusal for an alert (never the queue) in io's words, and says
-v3's "Project file saved; newer changes remain unsaved." when the store still
-differs; v3 said nothing when an Open had replaced the project, and v4 says
-that second line. The chord is taken everywhere as Open's (D207), so the
-browser's Save Page never opens over the editor, and in a dialog runs nothing.
-Words that said v4 had no Save now name it: Open's question, autosave's
-`notKept` and the Restore refused over unkept changes. Tests seen red first
-under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
-repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
-`src/editor/store/store.ts` and its `store.test.ts`, `src/editor/kit/`
-(Codex's round 1: `draft.ts` and SettingField, so a chord pressed in a number
-field enters its typed text first), `src/editor/shell/` (saver, Save, download,
-session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
-`src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
-noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
-save heard leaves a held route press standing, with its test; and the shared
-`tests/a11y/project.mjs` and `project/a11y/coverage.json`. CORE-07.A1 to A4
-were written inline in stage 1's entry (2026-12-17, CORE-07, "Stage 1, the
-outline's model"), each "undone by a later commit", which the checker does not
-count; they stand below as fields with A5, Save's own, and are not changed.
-The abstraction plan's §16.1, for the new abstraction: `createSaver` is one
-concept, a project into one new file; it changes for one reason, how a save
-is made and told; its contract is its header's claim; its consumers are Save's
-button, Cmd or Ctrl+S and the notice.
-Its download, decoder and clock are handed in (side-effect isolation), which
-lets Node test every ending; it is smaller than what it hides, takes no flag
-and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
-clicked once. Digest rules applied: house conventions (120 characters for
-code, 80 for Markdown, single quotes); JSDoc (a purpose comment on every
-export, `SaveProps`, `Saver` and `SaverOptions` included since Codex's round
-1); Carbon (Button, InlineLoading and InlineNotification as Open's, a refusal
-an alert with one Close); Nielsen 1 (the busy line and "Project saved"), 3
-(Close, one save at a time) and 9 (a failure's words end with what to do
-next, since round 1). Codex's round 1 (revise) found a chord in a number field
-saved the value from before the typing; it now enters the typed text first.
-Its other blocker, a cancelled or failed download still marking the project
-saved, waits on the owner's answer (the lane's `HANDOVER-315-save.md`).
-**Assumption:** CORE-07.A1 — the scene's row in the outline is called "Scene"
-— undo: a later commit renames it
-**Assumption:** CORE-07.A2 — a point's key holds its route's id and its own,
-never its kind, label or place, so a stop made a bend, a rename or a move along
-its run keeps its row — undo: a later commit changes the key
-**Assumption:** CORE-07.A3 — a row a closed row hides hands focus to the
-nearest row shown above it, and a key the project no longer holds is dropped, as
-v3's was — undo: a later commit moves focus elsewhere
-**Assumption:** CORE-07.A4 — a route's row is selected when the route is
-chosen, as in the route list — undo: a later commit unlinks the two
-**Assumption:** CORE-07.A5 — the saved file is named to the second in local
-time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
-time added, so each save is a new dated file — undo: v3's name
-**Supersedes:** none
 **Deferred:** none

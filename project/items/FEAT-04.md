@@ -83,4 +83,6 @@ Open question: None; his answer to round 2, Q8, "q8) as recommended for now, but
   the scene's fixed length bound it already, and is weighed there.
 - 2026-12-24 — The owner reviewed A1 to A10 (its decision). For stage 3: change
   `startsOf` in `network.ts` for A1, not `endsOf`; a drag must not pay the first
-  walk's time at each step (A8).
+  walk's time at each step (A8). The crowd's `aspect` is the core's, height over
+  width, where FEAT-08's contract says "width to height": match them where they
+  meet. A11 and A12 (25 Dec) still await his review.

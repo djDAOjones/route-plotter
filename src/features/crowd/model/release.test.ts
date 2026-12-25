@@ -53,6 +53,13 @@ describe('releaseTimes', () => {
     );
   });
 
+  it('DEF-90: is as long as it is set, however soon the lead’s walk ends', () => {
+    const lead = composeTimeline(routeOf('a>b'), 1);
+    const long = releaseTimes({ ...EVEN, startsAtMs: 0, lastsMs: 600_000 }, 2, 1, lead);
+    expect(lead.endMs).toBeLessThan(150_000);
+    expect([...long]).toEqual([150_000, 450_000]);
+  });
+
   it('lets every dot out together when the window has no length', () => {
     expect(times({ startsAtMs: 400, lastsMs: 0, unevenness: 1, bias: 1 })).toEqual([400, 400, 400, 400]);
   });
@@ -99,7 +106,7 @@ describe('releaseStartMs: a start set by the lead', () => {
     }
   });
 
-  it('DEF-79: goes by the picture’s proportions, never its size or a canvas’s', () => {
+  it('DEF-79: goes by the picture’s proportions, all it is told of it, so no size or canvas can move it', () => {
     const tall = walked();
     const down = { ...tall, points: tall.points.map((point) => ({ ...point, x: 0.5, y: point.x })) };
     const starts = [[1000, 2000], [1920, 3840], [37, 74]].map(([width = 0, height = 0]) =>
@@ -107,6 +114,7 @@ describe('releaseStartMs: a start set by the lead', () => {
     );
     expect(starts[0]).toBeCloseTo(8000, 6);
     expect(new Set(starts).size).toBe(1);
+    expect(startWith({ pointId: 'b', at: 'arrival' }, down, 1)).toBeCloseTo(4000, 6);
   });
 
   it('falls back to the time the author set when the lead never reaches the point, or it has gone', () => {

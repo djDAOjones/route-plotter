@@ -184,6 +184,18 @@ describe('when a journey ends', () => {
     }
   });
 
+  it('sways up to the very moment its journey ends, never on its bare point a billionth of a second before', () => {
+    const slant = routeOf('a>b', { places: { a: [0, 0], b: [0.3, 0.3] } });
+    for (const journeyEnd of ['disappear', 'repeat', 'respawn'] as const) {
+      for (const speed of [0.02, 0.07, 0.1, 0.13, 0.3]) {
+        const walks = crowd(slant, { count: 1, speed, sway: 1, journeyEnd });
+        const endMs = walks.journeysMs[0] ?? NaN;
+        const before = seen(walks, endMs - 1e-4)[0]?.map((n): unknown => expect.closeTo(n, 5));
+        for (const byMs of [5e-6, 3e-6, 1.6e-6]) expect(seen(walks, endMs - byMs)[0]).toEqual(before);
+      }
+    }
+  });
+
   it('DEF-95: at the greatest speed, half a day in, the end of a lap is its beginning', () => {
     const short = routeOf('a>b', { places: { a: [0.1, 0.3], b: [0.2, 0.3] } });
     const laps = crowd(short, { count: 1, speed: 1000, journeyEnd: 'repeat' });
@@ -287,6 +299,18 @@ describe('when a journey ends', () => {
       expect(all('disappear').lastEndMs).toBe(0);
       for (const end of ['collect', 'respawn', 'repeat'] as const) {
         expect(seen(all(end), 5000)).toEqual([0, 1, 2].map((dot) => [dot, 0.4, 0.6]));
+      }
+    }
+  });
+});
+
+describe('a moment that never comes', () => {
+  it('shows no dot, whatever the crowd: the end of one that has none, or no number at all', () => {
+    const ring = routeOf('a>b b>c c>a');
+    for (const route of [LINE, ring]) {
+      for (const journeyEnd of ['disappear', 'collect', 'respawn', 'repeat'] as const) {
+        const walks = crowd(route, { count: 3, journeyEnd });
+        for (const never of [Infinity, -Infinity, NaN]) expect(seen(walks, never)).toEqual([]);
       }
     }
   });
