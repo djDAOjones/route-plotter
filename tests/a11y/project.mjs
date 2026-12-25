@@ -10853,6 +10853,428 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 6 (2.1.1, 2.4.3): a stop's label from the outline by keys alone. The journeys' project with a
+      // second route. (1) Route 1 chosen, F2 on Route 2's stop opens its rename, named with its route, the choice left
+      // alone; Enter saves, focus back on the row; one Undo takes the label away, Redo gives it back; Escape leaves it.
+      // (2) That stop chosen, "Rename stop", met by Tab, opens the same field, and "Cancel rename" leaves it. (3) A
+      // label of 100,001 characters is refused, the field open and marked, focus in it, the label as it was; a short
+      // one typed over it is taken. (4) "Scene" closed over a label half typed: the field and its text stay; Enter
+      // there saves it, focus going to the one row left, and it shows once "Scene" is open again.
+      name: 'outline-label-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          for (const id of ['2.1.1', '2.4.3'])
+            record(id, false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const reads = async (what, want, into = wrong) => {
+          const off = await outlineComes(page, want);
+          if (off) into.push(`${what}: ${off}`);
+        };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const onto = async (stop, back = false) => {
+          for (let n = 0; n < 14 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        // The last row's name with its label, once it reads `want`: outlineReads leaves labels out.
+        const named = async (what, want) => {
+          const name = page.locator(OUTLINE_ROW).last().locator('.rp-outline-name'), end = Date.now() + 2000;
+          let read = await name.textContent();
+          while (read !== want && Date.now() < end) {
+            await twoFrames(page);
+            read = await name.textContent();
+          }
+          if (read !== want) wrong.push(`${what}: Route 2's stop reads "${read}", not "${want}"`);
+        };
+        // The rename open with focus in its field, named for the stop and its route.
+        const opens = async (what) => {
+          const field = page.locator(OUTLINE_RENAME);
+          await field.waitFor({ timeout: 2000 }).catch(() => {});
+          const label = (await field.count()) ? await page.locator('label[for="outline-rename"]').textContent() : null;
+          if (label !== 'Rename Stop 1 of Route 2')
+            wrong.push(`${what}: the rename is ${label === null ? 'not open' : `named "${label}"`}`);
+          if (!(await focusOn(page, OUTLINE_RENAME))) focus.push(`${what} did not put focus in the rename's field`);
+        };
+        const closes = async (what) => {
+          if (await page.locator(OUTLINE_RENAME).count()) wrong.push(`${what} left the rename open`);
+        };
+        const types = async (text) => { await press(`${COMMAND}+a`); await page.keyboard.type(text); };
+        // (1) F2 on a stop of the route not chosen.
+        await page.locator(SCENE_ROW).focus();
+        await press('Enter', 'ArrowDown', 'Enter', 'End', 'ArrowRight', 'ArrowDown');
+        const rows = ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1', '3 Stop 2', '2 Route 2 open'];
+        const other = [...rows, '3 Stop 1 focused'];
+        await reads('Route 1 chosen, focus on Route 2\'s stop', other);
+        await press('F2');
+        await opens('F2');
+        await types('Quay');
+        await press('Enter');
+        await reads('Enter in the rename', other, focus);
+        await closes('Enter');
+        await named('Enter in the rename', 'Stop 1, Quay');
+        await press(UNDO);
+        await named('one Undo of the rename', 'Stop 1');
+        await press(REDO);
+        await named('Redo of the rename', 'Stop 1, Quay');
+        await press('F2');
+        await opens('F2 again');
+        await types('Pier');
+        await press('Escape');
+        await reads('Escape in the rename', other, focus);
+        await closes('Escape');
+        await named('Escape in the rename', 'Stop 1, Quay');
+        // (2) The two buttons.
+        await press('Enter');
+        const chosen = ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen',
+          '3 Stop 1 chosen focused'];
+        await reads('Route 2\'s stop chosen', chosen);
+        await onto(OUTLINE_RENAME_STOP);
+        await press('Enter');
+        await opens('"Rename stop"');
+        await types('Pier');
+        await onto(OUTLINE_RENAME_CANCEL);
+        await press('Enter');
+        await reads('"Cancel rename"', chosen, focus);
+        await closes('"Cancel rename"');
+        await named('"Cancel rename"', 'Stop 1, Quay');
+        // (3) A label too long.
+        await press('F2');
+        await opens('F2 on the chosen stop');
+        await page.locator(OUTLINE_RENAME).fill('x'.repeat(100_001));
+        await press('Enter');
+        await twoFrames(page);
+        const refused = (await page.locator(OUTLINE_RENAME).count()) ? await renameError(page, OUTLINE_RENAME) : null;
+        if (!refused?.invalid || !refused.shown.includes(TOO_LONG))
+          wrong.push(`a label of 100,001 characters left the field ${refused ? 'not marked and worded' : 'closed'}`);
+        if (!(await focusOn(page, OUTLINE_RENAME))) focus.push('a label refused did not keep focus in the field');
+        await named('a label refused', 'Stop 1, Quay');
+        await types('Pier');
+        if ((await page.locator(OUTLINE_RENAME).count()) && (await renameError(page, OUTLINE_RENAME)).invalid)
+          wrong.push('a short label typed over the refused one left it marked');
+        await press('Enter');
+        await reads('Enter after a refusal', chosen, focus);
+        await named('Enter after a refusal', 'Stop 1, Pier');
+        // (4) "Scene" closed over a label half typed.
+        await press('F2');
+        await types('Dock');
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, true);
+        await press('Home', 'Enter');
+        await reads('"Scene" closed over the rename', ['1 Scene closed focused']);
+        const field = page.locator(OUTLINE_RENAME), kept = (await field.count()) ? await field.inputValue() : null;
+        if (kept !== 'Dock')
+          wrong.push(`"Scene" closed over the rename left its text ${JSON.stringify(kept)}, not "Dock"`);
+        await onto(OUTLINE_RENAME);
+        await press('Enter');
+        await reads('Enter in the rename with "Scene" closed', ['1 Scene closed focused'], focus);
+        await closes('Enter with "Scene" closed');
+        await press('ArrowRight', 'End');
+        await reads('"Scene" opened again', chosen);
+        await named('"Scene" opened again', 'Stop 1, Dock');
+        await press(UNDO);
+        await named('one Undo of the last rename', 'Stop 1, Pier');
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, in the outline: F2 on a stop, its route chosen or not, opens "Rename Stop 1 of Route 2"; '
+          + 'Enter saves the label, one Undo takes it away and Redo gives it back, Escape and "Cancel rename" leave it; '
+          + '"Rename stop" opens the same field; a label of 100,001 characters is refused in words, the label as it '
+          + 'was, and a short one typed over it is taken; a label half typed stands through "Scene" closing and is saved');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || 'focus goes into the rename\'s field as it opens, from F2 and from "Rename stop", stays there at a '
+          + 'refusal, and goes back to the stop\'s row at Enter, Escape and "Cancel rename", or to "Scene" where that '
+          + 'is closed');
+      },
+    },
+    {
+      // CORE-07 stage 6 (2.1.1, 2.4.3): a stop's marker and pause from the outline by keys alone (CORE-07.A30). The
+      // four-point project, Stop 2 chosen. "Stop settings", met by Tab, puts focus on the stop panel's group, whose
+      // heading is that stop; Tab from there meets Marker, made "Square" by its letter, and Pause, made 3 seconds,
+      // which the stop's row then says. Shift+Tab goes all the way back to that row, where one Undo takes the pause
+      // back and a second the marker.
+      name: 'outline-settings-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          for (const id of ['2.1.1', '2.4.3']) record(id, false, 'the project of four points was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const onto = async (stop, most, back = false) => {
+          for (let n = 0; n < most && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        // Marker's words, Pause's number and what Stop 2's row says of its place and pause, once they read `want`.
+        const settings = () => page.evaluate((row) => {
+          const marker = document.querySelector('#stop-marker-style');
+          return [marker?.selectedOptions[0]?.textContent ?? '', document.querySelector('#stop-pause')?.value ?? '',
+            document.querySelectorAll(row)[3]?.querySelector('.rp-outline-detail')?.textContent ?? ''].join(' | ');
+        }, OUTLINE_ROW);
+        const comes = async (what, want) => {
+          const end = Date.now() + 2000;
+          let read = await settings();
+          while (read !== want && Date.now() < end) {
+            await twoFrames(page);
+            read = await settings();
+          }
+          if (read !== want) wrong.push(`${what}: Marker, Pause and the row read "${read}", not "${want}"`);
+        };
+        const off = await chooseStop2(page);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        const rest = await settings(), [marker] = rest.split(' | ');
+        const place = '(75% across, 50% down, pause';
+        if (marker === 'Square' || rest !== `${marker} | 1.5 | ${place} 1.5 seconds)`)
+          wrong.push(`Stop 2 began with "${rest}"`);
+        await onto(OUTLINE_STOP_SETTINGS, 10);
+        await page.keyboard.press('Enter');
+        if (!(await focusOn(page, STOP_SETTINGS))) focus.push('"Stop settings" did not put focus on the stop panel');
+        const heading = await page.locator(STOP_HEADING).textContent();
+        if (heading !== 'Stop 2') wrong.push(`the stop panel is headed "${heading}", not "Stop 2"`);
+        await onto('#stop-marker-style', 1);
+        await page.keyboard.press('s');
+        await comes('"s" on Marker', `Square | 1.5 | ${place} 1.5 seconds)`);
+        await onto('#stop-pause', 6);
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.keyboard.type('3');
+        await page.keyboard.press('Enter');
+        const both = `Square | 3 | ${place} 3 seconds)`;
+        await comes('3 entered in Pause', both);
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, 60, true);
+        const back = await outlineComes(page, fourRead(['', 'chosen focused']));
+        if (back) focus.push(`Shift+Tab from Pause: ${back}`);
+        const seen = await focusedRowSeen(page);
+        if (seen) focus.push(`Shift+Tab from Pause: ${seen}`);
+        await comes('Shift+Tab back to the row', both);
+        await page.keyboard.press(UNDO);
+        await comes('one Undo', `Square | 1.5 | ${place} 1.5 seconds)`);
+        await page.keyboard.press(UNDO);
+        await comes('a second Undo', rest);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, from the outline: "Stop settings" goes to the panel of the stop chosen there, where Marker '
+          + 'is made "Square" and Pause 3 seconds, which its row in the outline says; one Undo takes back each');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || '"Stop settings" puts focus on the stop panel\'s group, Tab goes on to Marker and Pause, and Shift+Tab '
+          + 'comes back to the stop\'s row in the outline, seen whole with its ring');
+      },
+    },
+    {
+      // CORE-07 stage 6 (2.1.1, 2.4.3): a point's lines, and two points joined, from the outline by keys alone. The
+      // four-point project, Stop 2 chosen. (1) "Line", met by Tab, holds a line each way; "t" picks "To Stop 3". (2)
+      // Made two-way, turned round and hidden by its three buttons, each keeping focus as its words change, the line
+      // still picked; one Undo takes each back. (3) Ctrl or Command with Enter on Stop 3's row adds it, the join off
+      // with why, and again lets it go. (4) Stop 3 chosen, Stop 1 added: the join, met by Tab, joins them, turns off
+      // with why under it, and focus goes to the tree's row, not to the page; one Undo takes the line away.
+      name: 'outline-lines-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          for (const id of ['2.1.1', '2.4.3']) record(id, false, 'the project of four points was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const says = (what, off, into = wrong) => { if (off) into.push(`${what}: ${off}`); };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const onto = async (stop, back = false) => {
+          for (let n = 0; n < 14 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        const kept = async (what, stop) => {
+          if (!(await focusOn(page, stop))) focus.push(`${what} did not leave focus on ${stop}`);
+        };
+        says('Stop 2 chosen', await chooseStop2(page));
+        // (1) The line picked.
+        await onto(OUTLINE_LINE);
+        says('"Line" at rest', await lineComes(page, ['From Stop 1 [picked]', 'To Stop 3']));
+        await press('t');
+        const picked = ['From Stop 1', 'To Stop 3 [picked]'];
+        says('"t" on "Line"', await lineComes(page, picked));
+        await kept('"t" on "Line"', OUTLINE_LINE);
+        // (2) Its three buttons.
+        const [twoWay, reverse, hide] = LINE_BUTTONS;
+        for (const [name, button, words, buttons] of [
+          [twoWay, OUTLINE_LINE_DIRECTION, 'To and from Stop 3', ['Make line one way', reverse, hide]],
+          [reverse, OUTLINE_LINE_REVERSE, 'From Stop 3', LINE_BUTTONS],
+          [hide, OUTLINE_LINE_HIDE, 'To Stop 3, hidden', [twoWay, reverse, 'Show line']],
+        ]) {
+          await onto(button);
+          await press('Enter');
+          says(`"${name}"`, await lineComes(page, ['From Stop 1', `${words} [picked]`], buttons));
+          await kept(`"${name}"`, button);
+          await press(UNDO);
+          says(`one Undo of "${name}"`, await lineComes(page, picked));
+          await kept(`Undo of "${name}"`, button);
+        }
+        // (3) A point added to those chosen, and let go.
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, true);
+        await press('ArrowDown', `${COMMAND}+Enter`);
+        says('Stop 3 added', await outlineComes(page, fourRead(['', 'chosen', 'chosen focused'])));
+        says('Stop 3 added',
+          await joinComes(page, 'Join Stop 2 to Stop 3 off: Stop 2 and Stop 3 are joined already.'));
+        await press(`${COMMAND}+Enter`);
+        says('Stop 3 let go', await outlineComes(page, fourRead(['', 'chosen', 'focused'])));
+        says('Stop 3 let go', await joinComes(page, 'none'));
+        // (4) The join.
+        await press('Enter', 'ArrowUp', 'ArrowUp', `${COMMAND}+Enter`);
+        const two = fourRead(['chosen focused', '', 'chosen']);
+        says('Stop 3 and Stop 1 chosen', await outlineComes(page, two));
+        says('Stop 3 and Stop 1 chosen', await joinComes(page, 'Join Stop 3 to Stop 1'));
+        await onto(OUTLINE_JOIN);
+        await press('Enter');
+        says('the join', await joinComes(page, 'Join Stop 3 to Stop 1 off: Stop 3 and Stop 1 are joined already.'));
+        says('the join', await outlineComes(page, two), focus);
+        says('the join', await focusedRowSeen(page), focus);
+        await press(UNDO);
+        says('one Undo of the join', await joinComes(page, 'Join Stop 3 to Stop 1'));
+        says('one Undo of the join', await outlineComes(page, two), focus);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, in the outline: "Line" picks the chosen stop\'s line to Stop 3, and its buttons make it '
+          + 'two-way, reverse it and hide it; Ctrl or Command with Enter adds a point to those chosen and lets it go; '
+          + 'two stops not joined are joined by "Join Stop 3 to Stop 1", and two joined already say so; one Undo takes '
+          + 'back each');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || '"Line", its three buttons and the join are met by Tab in order; each line button keeps focus as its '
+          + 'words change and through its Undo; the join, which turns off, gives focus to the tree\'s row, seen whole '
+          + 'with its ring');
+      },
+    },
+    {
+      // CORE-07 stage 6 (4.1.3): what a line changed, two points joined and a stop renamed in the outline say in the
+      // status region. The four-point project, every text the region is given kept, the region let empty before each
+      // step. Reversing the line, and the join, leave lines out of the lead's way, so a sentence of that follows the
+      // step's own words (canvas/words.ts, D273). A label refused is said as well as shown, and F2 on a bend says why
+      // it opens nothing.
+      name: 'outline-lines-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          record('4.1.3', false, 'the project of four points was not opened');
+          return;
+        }
+        await page.locator(STATUS).evaluate((region) => {
+          window.__said = [];
+          new MutationObserver(() => { window.__said.push(region.textContent ?? ''); })
+            .observe(region, { childList: true, characterData: true, subtree: true });
+        });
+        const wrong = [], heardAll = [];
+        const hears = async (what, words, act) => {
+          const empty = await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS,
+            { timeout: 9000 }).then(() => true, () => false);
+          if (!empty) wrong.push(`${what}: the status region did not come to empty before it`);
+          const from = await page.evaluate(() => window.__said.length);
+          await act();
+          const heard = await page.waitForFunction(([n, w]) => window.__said.slice(n).includes(w), [from, words],
+            { timeout: 6000 }).then(() => true, () => false);
+          if (heard) {
+            heardAll.push(`${what} "${words}"`);
+            return;
+          }
+          const all = await page.evaluate((n) => window.__said.slice(n), from);
+          wrong.push(`${what} said ${JSON.stringify(all)}, not "${words}"`);
+        };
+        const enterOn = (sel) => async () => { await page.locator(sel).focus(); await page.keyboard.press('Enter'); };
+        const f2On = async (n) => { await page.locator(OUTLINE_ROW).nth(n).focus(); await page.keyboard.press('F2'); };
+        const enters = (text) => async () => {
+          await f2On(3);
+          await page.locator(OUTLINE_RENAME).fill(text);
+          await page.keyboard.press('Enter');
+        };
+        const off = await chooseStop2(page);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        await page.locator(OUTLINE_LINE).selectOption({ label: 'To Stop 3' });
+        await hears('"Make line two-way"', 'Line made two-way', enterOn(OUTLINE_LINE_DIRECTION));
+        await hears('"Make line one way"', 'Line made one way', enterOn(OUTLINE_LINE_DIRECTION));
+        await hears('"Reverse line"', 'Line reversed. 2 lines the lead does not walk', enterOn(OUTLINE_LINE_REVERSE));
+        await hears('"Reverse line" again', 'Line reversed. The lead walks every line', enterOn(OUTLINE_LINE_REVERSE));
+        await hears('"Hide line"', 'Line hidden', enterOn(OUTLINE_LINE_HIDE));
+        await hears('"Show line"', 'Line shown', enterOn(OUTLINE_LINE_HIDE));
+        await hears('a label entered', RENAMED, enters('Quay'));
+        await hears('a label of 100,001 characters', TOO_LONG, enters('x'.repeat(100_001)));
+        await page.keyboard.press('Escape');
+        await hears('F2 on Bend 4', NO_BEND_LABEL, () => f2On(5));
+        if (await page.locator(OUTLINE_RENAME).count()) wrong.push('F2 on Bend 4 opened a rename');
+        await outlineTwoChosen(page);
+        await hears('the join', 'Points joined. 1 line the lead does not walk', enterOn(OUTLINE_JOIN));
+        record('4.1.3', !wrong.length, wrong.join('; ')
+          || `what the outline does with a line and a label reaches the status region: ${heardAll.join(', ')}`);
+      },
+    },
+    {
+      // CORE-07 stage 6 (2.5.2): the outline's buttons for a stop and its lines by the pointer. The four-point project,
+      // Stop 2 chosen and its line to Stop 3 picked. Each acts when let go on it, never while held nor when let go
+      // elsewhere: "Rename stop", "Cancel rename", "Stop settings", the line's three, each then undone, and the join of
+      // Stop 3 and Stop 1, chosen by a press and by one with Ctrl or Command held.
+      name: 'outline-lines-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          record('2.5.2', false, 'the project of four points was not opened');
+          return;
+        }
+        const wrong = [];
+        const at = async (locator) => { await locator.scrollIntoViewIfNeeded(); return centreOf(locator); };
+        const line = (words, buttons = LINE_BUTTONS) =>
+          () => lineComes(page, ['From Stop 1', `${words} [picked]`], buttons);
+        const rename = (want) => async () => {
+          await twoFrames(page);
+          const shown = (await page.locator(OUTLINE_RENAME).count()) > 0;
+          return shown === want ? null : `the rename was ${shown ? 'open' : 'not open'}`;
+        };
+        const settings = (want) => async () => {
+          await twoFrames(page);
+          const there = await focusOn(page, STOP_SETTINGS);
+          return there === want ? null : `focus was ${there ? '' : 'not '}on the stop panel's group`;
+        };
+        const acts = async (name, button, before, after) => {
+          const on = await at(page.locator(button)), away = await centreOf(page.locator(OUTLINE_STOP_NOW));
+          await pointer.down(on.x, on.y);
+          await page.waitForTimeout(250);
+          const held = await before();
+          if (held) wrong.push(`"${name}" held: ${held}`);
+          await pointer.move(away.x, away.y);
+          await pointer.up();
+          await page.waitForTimeout(250);
+          const left = await before();
+          if (left) wrong.push(`"${name}" let go elsewhere: ${left}`);
+          const { x, y } = await at(page.locator(button));
+          await pointer.tap(x, y);
+          const done = await after();
+          if (done) wrong.push(`"${name}": ${done}`);
+        };
+        const off = await chooseStop2(page);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        await acts('Rename stop', OUTLINE_RENAME_STOP, rename(false), rename(true));
+        await acts('Cancel rename', OUTLINE_RENAME_CANCEL, rename(true), rename(false));
+        await acts('Stop settings', OUTLINE_STOP_SETTINGS, settings(false), settings(true));
+        await page.locator(OUTLINE_LINE).selectOption({ label: 'To Stop 3' });
+        const [twoWay, reverse, hide] = LINE_BUTTONS, rest = line('To Stop 3');
+        for (const [name, button, after] of [
+          [twoWay, OUTLINE_LINE_DIRECTION, line('To and from Stop 3', ['Make line one way', reverse, hide])],
+          [reverse, OUTLINE_LINE_REVERSE, line('From Stop 3')],
+          [hide, OUTLINE_LINE_HIDE, line('To Stop 3, hidden', [twoWay, reverse, 'Show line'])],
+        ]) {
+          await acts(name, button, rest, after);
+          await page.keyboard.press(UNDO);
+          const undone = await rest();
+          if (undone) wrong.push(`one Undo of "${name}": ${undone}`);
+        }
+        await outlineTwoChosen(page);
+        await acts('Join Stop 3 to Stop 1', OUTLINE_JOIN, () => joinComes(page, 'Join Stop 3 to Stop 1'),
+          () => joinComes(page, 'Join Stop 3 to Stop 1 off: Stop 3 and Stop 1 are joined already.'));
+        record('2.5.2', !wrong.length, wrong.join('; ')
+          || `"Rename stop", "Cancel rename", "Stop settings", "${LINE_BUTTONS.join('", "')}" and "Join Stop 3 to Stop `
+          + '1" in the outline each act when let go on, and neither while held nor when let go elsewhere');
+      },
+    },
+    {
       // CORE-07 stage 4 (2.5.2): the outline by the pointer, and what a choice made elsewhere does to it. The same
       // project. (1) A press on the arrow of "Scene", then of Route 1, opens each and chooses nothing. (2) On Stop 2's
       // row a press held, and one moved off the row before it is let go, do nothing; one let go on it chooses it, the
