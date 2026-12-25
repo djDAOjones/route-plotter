@@ -91,6 +91,25 @@ stop, so a default grow or pulse, about 4 s, outlasts a 1.5 s pause — undo:
 give them waits beside the ripple's in `rippleWaits`.
 **Supersedes:** none
 **Deferred:** none
+## 2026-12-25 — FEAT-10 — A ripple now holds the lead
+**Decision:** `rippleWaits` is handed to the contract's member for a wait
+(`pauses`), so the lead stays at a rippling stop until its last ring has gone,
+in the preview, a video and the exported page alike; stage 1 has all its parts.
+**Rationale:** FEAT-08's member, taken in at b7edf5f, fits the feature's side as
+it was: a stop takes the longest of its own pause and the waits asked for it,
+and the player and the exported page's words time a route by one function. The
+type the feature kept for it gives way to the contract's `AddedRouteUntimed`.
+
+- A fourth scene records it, at a stop with no pause of its own: the lead is
+  there from the ring's start to 3,990 ms, and on its way by 4,500 ms. The
+  other three recordings are unchanged.
+- Still to come before the landing: the gate, Codex's review, and FEAT-08's
+  stage 1 on main.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Supersedes:** none
+**Deferred:** none
 ## 2026-12-25 — FEAT-10 — The catalogue's line and the recorded scenes
 **Decision:** The app now holds the arrival effects, by one line in
 `src/features/catalogue.ts`, with three recorded scenes in the same commit;
@@ -556,9 +575,9 @@ CORE-08.24).
 Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
 two frames is the next video's (`exportJob.test.ts`, with the image and without
 it; v3's `exportSizeDuringExport.test.js` is in the tree, and the item's note of
-18 December that says it is not is wrong). DEF-99.1 and REL-725.2: their tests
-stand, unchanged. INTAKE.17: with Show image off every place is kept, now read
-at the three sizes (`exportJob.test.ts`).
+18 December that says it is not is wrong). DEF-99.1: its test stands, unchanged.
+REL-725.2: its journey is mended, as said below. INTAKE.17: with Show image off
+every place is kept, now read at the three sizes (`exportJob.test.ts`).
 Tried by hand in the app's own browser, on the build, on 24 December: the
 presets and the image's size each reshaped the preview; Show image off left it
 white; Text labels off and on took the labels and brought them back; a 7680 by
@@ -586,6 +605,22 @@ The first whole browser run was red on one fault of the pack's own: two sizes
 typed into the select within a second were read as one word. CORE-07's stage 5
 landed first and is merged in, both lanes' lines kept; Escape pressed in the
 export's own controls still cancels it and does nothing else.
+REL-725.2's journey, `export-twice-same-frames`, had failed by chance on GitHub
+three times in about 73 runs. The likely cause, found by reading Chromium: it
+drew a video's frame as soon as `seeked` came, which can be before the new frame
+is in place, so one file's old frame was compared with the other's new one. The
+pack's reader (`tests/a11y/project.mjs`, `frameAt`) now draws only once the
+browser says the frame asked for is the one showing, and fails in words if it
+never comes. The tolerance stays 0, and it asks more than before: with a seek
+planted to stop short, both files showed the same old frame, which the old test
+would have passed and this one fails. That it cures the chance failure on Linux
+is not yet proved: wish CORE-08.25.
+What this changes in stage 3's entry of 21 December: a refusal for size now
+comes with offers and, where no smaller size can be made, no longer advises one;
+the "MP4 resolution too large" dialog held there is these offers; and the
+preview is white, not pale grey. The rest of that entry stands. PLAN-10's A4
+stands too: this raises the save format for a setting of the core, to 3, and
+FEAT-08 raises it once for all the features, to 4.
 The abstraction plan's §16.1 for the three new parts with a rule of their own,
 its eleven questions in turn. The other new names are pieces of a module that
 has its answers already: `BEHIND`, one colour the preview and the video share;
@@ -651,7 +686,7 @@ cannot build this stage without them (wish CORE-08.8).
 **Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
 the video is and as CORE-10.A17 has the exported page — undo: the browser's own
 colour.
-**Supersedes:** none
+**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
 **Deferred:** CORE-08
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route

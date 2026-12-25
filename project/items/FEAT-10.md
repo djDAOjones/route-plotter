@@ -53,14 +53,13 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: finish stage 1 once FEAT-08's contract has its member for a wait:
-merge `feat-08/stage-1` again, hand `rippleWaits` to that member, and record a
-ripple holding the lead; then close, once FEAT-08's stage 1 is on main. On the
-branch feat-10/stage-1 the ripple and the glow are built, reviewed once, in
-`src/features/catalogue.ts` and recorded in three scenes (the decisions, 24
-and 25 Dec). The editor's catalogue line waits for stage 3. Stage 2's pop, grow
-and pulse are on feat-10/stage-2, on top of it. FEAT-10.A1 to A9 wait for the
-owner's review.
+Next step: close stage 1, which has all its parts on the branch
+feat-10/stage-1: the gate, then Codex's review, then the landing once FEAT-08's
+stage 1 is on main. The ripple, with its wait, and the glow are in
+`src/features/catalogue.ts` and recorded in four scenes (the decisions, 24 and
+25 Dec). The editor's catalogue line waits for stage 3, so no screen adds them
+yet. Stage 2's pop, grow and pulse are built and recorded on feat-10/stage-2, on
+top of it, and land after it. FEAT-10.A1 to A9 wait for the owner's review.
 
 Open question: None.
 
@@ -79,3 +78,7 @@ Open question: None.
   (v3/src/services/RenderingService.js:2162-2205), so they port as functions of
   the moment; the scale of a marker under pop, grow and pulse is read by the
   marker's own drawing there (`getBeaconScaleOverride`).
+- 2026-12-25 — The owner's answer in force on the ripple's wait, by card on 24
+  Dec: "Yes, with a switch (Recommended)". For the night of 24 to 25 Dec, as
+  the orchestrator relayed what he typed: "continue development through to
+  08:00, I am going to bed so cannot answer any questions".

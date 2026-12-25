@@ -4239,7 +4239,8 @@ const downloadBytes = async (download) => process.getBuiltinModule('node:fs').re
 // first frame (0 s), its middle (half the shorter duration) and its last (half a frame before its end) onto a canvas
 // its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and the first
 // video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's pixel
-// there in its last frame, or null where that frame did not come.
+// there in its last frame, or null where that frame did not come. A frame is drawn only once the browser has said it is
+// the one showing (frameAt); `late` says, in words, where the one asked for never came.
 const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 }]) => {
   const load = (b64) => new Promise((resolve) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -4249,12 +4250,29 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
     const done = (ok) => { if (!settledOnce) { settledOnce = true; resolve({ v, ok, url }); } };
     v.muted = true;
     v.preload = 'auto';
+    watch(v);
     v.addEventListener('loadeddata', () => done(true), { once: true });
     v.addEventListener('error', () => done(false), { once: true });
     setTimeout(() => done(false), 10000);
     v.src = url;
   });
   const seek = (v, t) => new Promise((resolve) => { const end = () => resolve(); v.addEventListener('seeked', end, { once: true }); setTimeout(end, 5000); v.currentTime = t; });
+  // The time of the frame each video is showing, as the browser says each time it puts one in place. `seeked` does not
+  // say that: it can come first, and what is drawn then is the frame from the seek before (CORE-08.25).
+  const shown = new Map();
+  const watch = (v) => v.requestVideoFrameCallback((_, { mediaTime }) => { shown.set(v, mediaTime); watch(v); });
+  // A seek to `t`, ended once the frame that covers it is the one showing (2 ms for rounding): '' then, or words after
+  // 5 s without it. A seek to where the video is brings no new frame, so the frame already showing counts.
+  const frameAt = async (v, t) => {
+    const covers = () => shown.has(v) && shown.get(v) <= t + 0.002 && shown.get(v) > t - 1 / fps - 0.002;
+    await seek(v, t);
+    for (const end = performance.now() + 5000; !covers() && performance.now() < end;) {
+      await new Promise((r) => { setTimeout(r, 10); });
+    }
+    if (covers()) return '';
+    const showing = shown.has(v) ? `the one at ${shown.get(v).toFixed(3)} s` : 'none';
+    return `the frame at ${t.toFixed(3)} s never came, and ${showing} was showing`;
+  };
   const lengthOf = async (v) => { if (Number.isFinite(v.duration)) return v.duration; await seek(v, 1e7); const d = v.duration; await seek(v, 0); return d; };
   const pixelOf = (v, x = 0, y = 0) => {
     const g = new OffscreenCanvas(v.videoWidth, v.videoHeight).getContext('2d', { willReadFrequently: true });
@@ -4262,8 +4280,7 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
     return [...g.getImageData(x, y, 1, 1).data];
   };
   const lastOf = async (v, duration) => {
-    await seek(v, Math.max(0, duration - 0.5 / fps));
-    if (v.seeking) return null; // the seek ran out of time: what is drawn is still an earlier frame
+    if (await frameAt(v, Math.max(0, duration - 0.5 / fps))) return null; // what is showing is still an earlier frame
     return pixelOf(v, Math.floor(last[0] * v.videoWidth), Math.floor(last[1] * v.videoHeight));
   };
   const loaded = [];
@@ -4286,9 +4303,10 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   if (compare && loaded.length === 2 && loaded.every((l) => l.ok)) {
     const d = Math.min(facts[0].duration, facts[1].duration);
     for (const [what, t] of [['first', 0], ['middle', d / 2], ['last', Math.max(0, d - 0.5 / fps)]]) {
-      const px = [];
-      for (const { v } of loaded) {
-        await seek(v, t);
+      const px = [], late = [];
+      for (const [i, { v }] of loaded.entries()) {
+        const missed = await frameAt(v, t);
+        if (missed) late.push(`video ${i + 1}: ${missed}`);
         const c = new OffscreenCanvas(v.videoWidth, v.videoHeight), g = c.getContext('2d', { willReadFrequently: true });
         g.drawImage(v, 0, 0);
         px.push(g.getImageData(0, 0, c.width, c.height).data);
@@ -4296,7 +4314,7 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
       let differ = 0, most = 0;
       for (let i = 0; i < px[0].length; i++) { const k = Math.abs(px[0][i] - px[1][i]); if (k) { differ += 1; most = Math.max(most, k); } }
       const w = loaded[0].v.videoWidth, h = loaded[0].v.videoHeight, mid = ((h >> 1) * w + (w >> 1)) * 4;
-      frames.push({ what, t, differ, most, of: px[0].length, centre: [...px[0].slice(mid, mid + 4)] });
+      frames.push({ what, t, late, differ, most, of: px[0].length, centre: [...px[0].slice(mid, mid + 4)] });
     }
   }
   for (const { v, url } of loaded) { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
@@ -16812,7 +16830,8 @@ const PROJECT = {
       // selected; "Export video" pressed and the download received, then pressed again at once and the second received;
       // each end said with its file's name. The two files, each loaded into a <video> from a blob URL in the page (never
       // put on the page), are drawn at their first frame (0 s), their middle and their last (half a frame before the
-      // end) onto a canvas their size, and compared pixel by pixel: every channel of every pixel within
+      // end) onto a canvas their size, each once the browser says that frame is the one showing and a failure in words if
+      // it never comes, and compared pixel by pixel: every channel of every pixel within
       // EXPORT_FRAME_TOLERANCE. The first frame's centre is the picture's colour within 24 a channel (`near`), so the
       // picture is drawn from the first frame on and the comparison is not of two blank frames. The two durations and
       // sizes are the same.
@@ -16844,6 +16863,7 @@ const PROJECT = {
           else {
             if (a.duration !== b.duration || a.width !== b.width || a.height !== b.height) wrong.push(`the two videos differ: ${a.duration} s ${a.width} by ${a.height}, and ${b.duration} s ${b.width} by ${b.height}`);
             if (frames.length !== 3) wrong.push(`${frames.length} frame(s) compared, not three`);
+            for (const f of frames) wrong.push(...f.late);
             for (const f of frames) if (f.most > EXPORT_FRAME_TOLERANCE) wrong.push(`the ${f.what} frames (${f.t.toFixed(3)} s) differ in ${f.differ} of ${f.of} channel values, by up to ${f.most}`);
             const centre = frames[0]?.centre ?? [];
             if (!near(centre, [0, 58, 101])) wrong.push(`the first frame's centre is rgba(${centre.join(', ')}), not the picture's #003a65: the picture is not drawn from the first frame`);

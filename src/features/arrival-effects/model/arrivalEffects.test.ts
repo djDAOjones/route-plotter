@@ -266,6 +266,10 @@ describe('a ripple holds the lead at its stop until its last ring has gone (the 
     return { ...route, points: route.points.map((point, i) => ({ ...point, pauseMs: waits[i] ?? point.pauseMs })) };
   }
 
+  test('through the contract’s one member for it, which every timeline of the player and the page is built by', () => {
+    expect(ARRIVAL_EFFECTS.pauses).toBe(rippleWaits);
+  });
+
   const pauses = (ms: number) => Object.fromEntries([0, 1, 2, 3, 4].map((i) => [i, { pauseMs: ms }]));
 
   test('for as long as its four rings take, at the stops that ripple; a glow asks for nothing', () => {
