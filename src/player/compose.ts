@@ -291,7 +291,11 @@ function drawStage(context: DrawContext, run: Run, evaluated: readonly Evaluated
   context.imageSmoothingQuality = 'high';
   context.setTransform(...matrix);
   let mask: Surface | null = null;
+  const { textLabels } = run.request.scene.settings.export;
   for (const layer of LAYERS) {
+    // The scene's Text labels switch (CORE-08 stage 4): off, the labels' layer is not drawn, whoever asks for the
+    // frame. Nothing else changes: the labels are still worked out, so no time or length moves with the switch.
+    if (layer === 'labels' && !textLabels) continue;
     if (layer === 'backgroundMask') {
       if (!masks) continue;
       // A module that draws in the mask is a reveal: drawing nothing there means it has uncovered nothing yet, so the

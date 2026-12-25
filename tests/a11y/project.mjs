@@ -99,8 +99,9 @@ const HTML_SAYS = {
   languageHelp: 'Tells screen readers how to say them. The page’s own words stay in English.',
   sharing: 'The HTML file holds your routes, timings and labels, including lines and markers you have hidden and '
     + 'labels that are never reached, and your whole background picture, with any details stored inside it, such as '
-    + 'where a photo was taken and on which camera. Left out: labels set to Off, and the background picture when '
-    + 'Show image is off. Nothing is uploaded: this leaves your browser only if you share the file.',
+    + 'where a photo was taken and on which camera. Left out: labels set to Off, every label when Text labels '
+    + 'is off, and the background picture when Show image is off. Nothing is uploaded: this leaves your browser only '
+    + 'if you share the file.',
   started: 'Starting HTML export',
   making: 'Exporting HTML…',
   running: 'An HTML export is already running.',
@@ -119,6 +120,9 @@ const HTML_SAYS = {
 const HTML_LANGUAGES = ['English', 'Bangla', 'Chinese', 'Cornish', 'Dutch', 'French', 'German', 'Greek', 'Gujarati',
   'Hindi', 'Irish', 'Italian', 'Japanese', 'Latin', 'Manx', 'Polish', 'Portuguese', 'Punjabi', 'Romanian', 'Scots',
   'Scottish Gaelic', 'Somali', 'Spanish', 'Turkish', 'Ukrainian', 'Welsh', 'Another, or several'];
+// CORE-08 stage 4: the words under "Text labels", in "Video export": its help, and how to export without the image.
+const TEXT_LABELS_HELP = 'Off hides every stop’s label while editing, playing and in exports. Their words are kept.';
+const WITHOUT_IMAGE = 'To export without the image, on white, turn off Show image under Background.';
 // The reviewed sequences: the text blocks a reader meets, in order (1.3.2); the controls Tab reaches, in order
 // (2.4.3); each route and its title (2.4.2). A change to the shell is reviewed here.
 // CORE-12 stage 1 (brief 259, decided by orchestrator 103): READING and FOCUS are sequences, read in turn. Each runs top
@@ -138,7 +142,9 @@ const READING = [
   // CORE-20: Choose image's line of help, while the project has no picture, under the button, before Show image.
   ['Settings', 'Choose a route to see its line and lead', 'Background', CHOOSE_IMAGE_EMPTY, 'Show image',
     'Off hides the image while editing, playing and in exports.', 'Tint', 'Zoom', 'Timing', 'Scene length',
-    'Hold at start', 'Hold at end', 'Export', 'Video export', 'Width (pixels)', 'Height (pixels)', 'Frames a second',
+    'Hold at start', 'Hold at end', 'Export', 'Video export',
+    // CORE-08 stage 4: "Video size" first in the section, and "Text labels" with its two lines last.
+    'Video size', 'Width (pixels)', 'Height (pixels)', 'Frames a second', 'Text labels', TEXT_LABELS_HELP, WITHOUT_IMAGE,
     // CORE-08 stage 3: Export video's Format choice after the section, its visible label.
     'Format',
     // CORE-10 stage 4: Export HTML's section last: its heading, its two fields' labels and what a shared page holds.
@@ -151,10 +157,13 @@ const FOCUS = [
   // CORE-07 stage 6: "Add route" under the tree, always in sight (the owner's change to CORE-07.A23), met next.
   ['treeitem "Scene" [level=1]', 'button "Add route"', 'option "Route 1 (0 points)"'],
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
-  // CORE-12 stage 3: the scene panel's nine controls at rest (the Fixed length field is shown only while the length is
+  // CORE-12 stage 3: the scene panel's controls at rest (the Fixed length field is shown only while the length is
   // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
   // CORE-20: "Choose image" first in the Background section.
-  ['button "Choose image"', 'switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"', 'slider "Frames a second": "25"',
+  ['button "Choose image"', 'switch "Show image" [checked]', 'slider "Tint": "0"', 'slider "Zoom": "100"', 'combobox "Scene length"', 'slider "Hold at start": "0"', 'slider "Hold at end": "20"',
+    // CORE-08 stage 4: "Video size" before Width, and "Text labels" after "Frames a second".
+    'combobox "Video size"', 'textbox "Width (pixels)": "1920"', 'textbox "Height (pixels)": "1080"',
+    'slider "Frames a second": "25"', 'switch "Text labels" [checked]',
     // CORE-08 stage 3: Export video's two stops at rest: the select "Format" and the button.
     'combobox "Format"', 'button "Export video"',
     // CORE-10 stage 4: Export HTML's three stops, last of all.
@@ -2337,6 +2346,13 @@ const sceneColumn = (fixed = false, route = { none: true },
   '    - heading "Export" [level=2]',
   '    - region "Video export":',
   '      - heading "Video export" [level=3]',
+  '      - text: Video size',
+  '      - combobox "Video size":',
+  '        - option "1920 by 1080 (16:9)" [selected]',
+  '        - option "1080 by 1080 (1:1)"',
+  '        - option "1080 by 1920 (9:16)"',
+  // CORE-08 stage 4: the picture's own size, pictureFile's 200 by 100, offered while the project holds it.
+  ...(pictured ? ['        - option "200 by 100 (as the image)"'] : []),
   '      - text: Width (pixels)',
   '      - textbox "Width (pixels)": "1920"',
   '      - alert',
@@ -2346,6 +2362,10 @@ const sceneColumn = (fixed = false, route = { none: true },
   '      - text: Frames a second 25 10',
   '      - slider "Frames a second": "25"',
   '      - text: "60"',
+  '      - switch "Text labels" [checked]',
+  '      - text: Text labels',
+  `      - paragraph: ${TEXT_LABELS_HELP}`,
+  `      - paragraph: ${WITHOUT_IMAGE}`,
   ...exportVideoTree(video).map((l) => `    ${l}`),
   ...exportHtmlTree(html).map((l) => `    ${l}`),
 ];
@@ -2358,6 +2378,7 @@ const sceneColumn = (fixed = false, route = { none: true },
 // CORE-12 stage 5a: with a route, the stop panel's stated nodes after the route panel's (stopStated): "Every stop"
 // unless `stop` names the stop chosen ([heading, tokens]).
 // CORE-08 stage 3: then the region "Export" with the format selected (`format`, MP4 at first; exportVideoTree).
+// CORE-08 stage 4: first in "Export", its section "Video export": the size selected and the switch "Text labels", on.
 // CORE-10 stage 4: then its region "HTML page" with the language selected (`language`; exportHtmlTree).
 const sceneStated = (fixed, indent, route = null,
   stop = route ? [EVERY_STOP, everyStopTokens()] : null, format = 'MP4', language = 'English') => [
@@ -2370,6 +2391,10 @@ const sceneStated = (fixed, indent, route = null,
   '    - combobox "Scene length":',
   `      - option "${fixed ? 'Fixed length' : 'From content'}" [selected]`,
   '- region "Export":',
+  '  - region "Video export":',
+  '    - combobox "Video size":',
+  '      - option "1920 by 1080 (16:9)" [selected]',
+  '    - switch "Text labels" [checked]',
   '  - combobox "Format":',
   `    - option "${format}" [selected]`,
   '  - region "HTML page":',
@@ -2814,13 +2839,17 @@ const PANEL = [
   { id: 'background-show-image', kind: 'switch', label: 'Show image', help: SHOW_IMAGE_HELP },
   { id: 'background-tint', kind: 'slider', label: 'Tint', ends: ['Darker', 'Lighter'] },
   { id: 'background-zoom', kind: 'slider', label: 'Zoom', ends: ['50%', '400%'] },
-  { id: 'clock-length', kind: 'choice', label: 'Scene length', choices: ['From content', 'Fixed length'] },
+  { id: 'clock-length', kind: 'choice', label: 'Scene length', choices: ['From content', 'Fixed length'], values: ['from content', 'fixed'], typed: ['f', 'f'] },
   { id: 'clock-fixed-length', kind: 'field', fixed: true, label: 'Fixed length (milliseconds)', unit: 'milliseconds', good: '2000', limits: ['1', '86400000'], past: ['0', '86400001'], range: 'Enter a whole number from 1 to 86400000 milliseconds.' },
   { id: 'clock-hold-at-start', kind: 'slider', label: 'Hold at start', ends: ['0 seconds', '10 seconds'] },
   { id: 'clock-hold-at-end', kind: 'slider', label: 'Hold at end', ends: ['0 seconds', '10 seconds'] },
+  // CORE-08 stage 4: a choice's `values` are its first two, and `typed` the start of each one's words, which picks it
+  // where an arrow opens the system's own list instead ("Scene length"'s two both begin with F, which goes to the next).
+  { id: 'export-size', kind: 'choice', label: 'Video size', choices: ['1920 by 1080 (16:9)', '1080 by 1080 (1:1)', '1080 by 1920 (9:16)'], values: ['1920x1080', '1080x1080'], typed: ['1920', '1080'] },
   { id: 'export-width', kind: 'field', label: 'Width (pixels)', unit: 'pixels', good: '1280', limits: ['100', '7680'], past: ['99', '7681'], range: 'Enter a whole number from 100 to 7680 pixels.' },
   { id: 'export-height', kind: 'field', label: 'Height (pixels)', unit: 'pixels', good: '720', limits: ['100', '4320'], past: ['99', '4321'], range: 'Enter a whole number from 100 to 4320 pixels.' },
   { id: 'export-frame-rate', kind: 'slider', label: 'Frames a second', ends: ['10', '60'] },
+  { id: 'export-text-labels', kind: 'switch', label: 'Text labels', help: TEXT_LABELS_HELP },
 ];
 const PANEL_AT_REST = PANEL.filter((s) => !s.fixed).map((s) => s.id);
 // CORE-12 stage 3 (2.5.2, 2.5.7): one scene panel control's pointer journey, as walked on the page (PROBE-271,
@@ -3062,7 +3091,7 @@ const typeOver = async (page, id, text) => {
 // not, at 3:1 against them over at least 6 px (stateCues' measure, helpers.ts). The words alone can meet the last
 // two: a track drawn alike in both states passes. Each fault begins with what it is about (the pack shows 80
 // characters of the first). Throws what it found.
-const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', CHOOSE_IMAGE, '#background-show-image-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
+const panelContent = (fixed) => ['#settings-heading', '#background-heading', '#timing-heading', '#export-heading', '#video-export-heading', CHOOSE_IMAGE, '#background-show-image-help', '#export-text-labels-help', ...PANEL.filter((s) => fixed || !s.fixed).map((s) => `#${s.id}`)];
 const PANEL_WORD = '.rp-switch:has(#background-show-image) > .rp-switch__state';
 // In the page: every element's pointer events forced on (and inert lifted) while `fn` runs, then put back exactly.
 const POINTER_ON = (fn) => {
@@ -3179,13 +3208,16 @@ async function panelKept(page, ids) {
     if (s.kind === 'switch') { await pressed('Space', was === 'true' ? 'false' : 'true'); await pressed('Space', was); }
     else if (s.kind === 'slider') { await pressed('ArrowRight', String(Number(was) + 1)); await pressed('ArrowLeft', was); }
     else if (s.kind === 'choice') {
-      for (const [arrow, want] of was === 'fixed' ? [['ArrowUp', 'from content'], ['ArrowDown', 'fixed']] : [['ArrowDown', 'fixed'], ['ArrowUp', 'from content']]) {
+      const [first, second] = s.values.map((v, i) => [i ? 'ArrowDown' : 'ArrowUp', v, s.typed[i]]);
+      for (const [arrow, want, typed] of was === second[1] ? [first, second] : [second, first]) {
+        // Left and come back to, as pickFormat does: Chromium reads keys typed into a select within a second as one word.
+        await el.evaluate((e) => e.blur());
         await el.focus();
         await page.keyboard.press(arrow);
         await twoFrames(page);
-        if ((await value(id)) !== want) { await page.keyboard.press('f'); await twoFrames(page); }
+        if ((await value(id)) !== want) { await page.keyboard.type(typed); await twoFrames(page); }
         const now = await value(id), kept = await focusOn(page, `#${id}`);
-        if (now !== want || !kept) bad.push(`#${id}: ${arrow} (else the letter F) left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
+        if (now !== want || !kept) bad.push(`#${id}: ${arrow} (else ${JSON.stringify(typed)} typed) left it at ${JSON.stringify(now)}, focus ${kept ? 'kept' : 'lost'}: not ${JSON.stringify(want)}, focus kept`);
         // The Fixed length field, shown while the choice stands at "Fixed length", where the state does not list it.
         const fixed = PANEL.find((p) => p.fixed).id;
         if (now === 'fixed' && !ids.includes(fixed)) {
@@ -4197,6 +4229,7 @@ const outlinePaged = async (page) => {
 const EXPORT_VIDEO = '#export-video';
 const EXPORT_CANCEL = '#export-cancel';
 const EXPORT_OUTCOME = '#export-outcome';
+const EXPORT_OFFER = '#export-offer-webm'; // CORE-08 stage 4: the button that makes the WebM offered
 const FORMAT = '#export-format';
 const EXPORT_RUNNING = '.export-video__running';
 const EXPORT_NOTICE = '.export-video .export-video__notice';
@@ -4214,6 +4247,12 @@ const EXPORT_SAYS = {
   progress: (format, percent) => `Exporting ${format} ${percent}%`,
   done: (name) => `Video export complete: ${name} downloaded.`,
   cancelled: 'Video export cancelled',
+  // CORE-08 stage 4: an MP4 the browser cannot make at its size (the job's own words, with only a WebM to offer), and
+  // the WebM offered in its place, the one offer here: the run's Chromium has no H.264 encoder at any size, so no
+  // smaller MP4 is ever offered.
+  tooLargeCause: 'This browser cannot make an MP4 of this video.',
+  tooLargeChoice: 'Choose WebM instead.',
+  webmAt: (width, height) => `WebM at ${width} by ${height}`,
   rounded: (from, to) => `The video is ${to.width} by ${to.height}: ${from.width} by ${from.height} rounded down to even sides, which the encoder needs.`,
 };
 // The file's name, v3's: route-animation-, the ISO time to the second with : as -, then the format's extension.
@@ -4247,8 +4286,8 @@ const STOP_1_COLOUR = [213, 94, 0]; // the golden's marker, #d55e00
 // silent, since nothing more is told until the end: it answers then, and the journey reads what was said instead.
 // `now` reads where the export is: the frames given to the encoder, the count at which it was held (null: never), and
 // whether it was held at its end. An export not held leaves the check to the machine's speed, which each user of it
-// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Four
-// journeys use it, export-a-video, save-heard-past-an-export, export-html-beside-a-video and
+// fails. An export cancelled while it is held ends at once: the app waits for neither answer after a Cancel. Five
+// journeys use it, export-a-video, save-heard-past-an-export, export-offer-taken, export-html-beside-a-video and
 // video-started-while-a-page-waits, and one state, export-running, which is held at the first place alone.
 const exportHeld = async (page, words) => {
   await page.evaluate(([w, status]) => {
@@ -4285,7 +4324,8 @@ const EXPORT_FRAME_TOLERANCE = 0;
 // The golden (two-stops.project.json) with its export size `width` by `height`, its clock a fixed `fixedMs` when given
 // (else from content: six seconds, LENGTH_MS) and, with `png`, the picture projectFile gives it. Opened as openTwoRoutes
 // opens its project: true once "Project opened" is said and the status region is quiet again.
-const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.height, fixedMs = null, png = null } = {}) => {
+// CORE-08 stage 4: with `label`, both stops say it.
+const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.height, fixedMs = null, png = null, label = null } = {}) => {
   const root = process.env.A11Y_ROOT || process.cwd();
   const zip = new (process.getBuiltinModule('node:module').createRequire(`${root}/package.json`)('jszip'))();
   const golden = JSON.parse(process.getBuiltinModule('node:fs').readFileSync(`${root}/src/editor/shell/goldens/two-stops.project.json`, 'utf8'));
@@ -4293,6 +4333,7 @@ const exportProject = async ({ width = EXPORT_SIZE.width, height = EXPORT_SIZE.h
   if (!settings?.export || !settings?.clock || golden.images?.length !== 0) throw new Error('the golden no longer holds scene.settings.export and .clock and no images');
   settings.export = { ...settings.export, width, height };
   if (fixedMs !== null) settings.clock = { ...settings.clock, length: 'fixed', fixedLengthMs: fixedMs };
+  if (label !== null) for (const point of golden.scene.routes[0].points) point.label = label;
   if (png) {
     golden.images = [{ id: 'golden-5', type: 'image/png' }]; // as projectFile names it
     zip.file('images/1.png', png, { createFolders: false });
@@ -4355,13 +4396,14 @@ const heardAt = async (heard, words, ms = 10000) => {
 };
 // The downloaded file's bytes, read from where Playwright keeps it.
 const downloadBytes = async (download) => process.getBuiltinModule('node:fs').readFileSync(await download.path());
-// The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the
-// page): whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its
-// end when the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its
-// first frame (0 s), its middle (half the shorter duration) and its last (half a frame before its end) onto a canvas
-// its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and the first
-// video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's pixel
-// there in its last frame, or null where that frame did not come.
+// The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the page):
+// whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its end when
+// the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its first frame (0
+// s), its middle (half way into the frame at half the shorter duration) and its last (half a frame before its end) onto
+// a canvas its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and
+// the first video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's
+// pixel there in its last frame, or null where that frame did not come. Each frame is waited for until the browser has
+// said it is the one showing (frameAt); `late` says, in words, where one never came, and what is drawn then fails.
 const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 }]) => {
   const load = (b64) => new Promise((resolve) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -4371,12 +4413,29 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
     const done = (ok) => { if (!settledOnce) { settledOnce = true; resolve({ v, ok, url }); } };
     v.muted = true;
     v.preload = 'auto';
+    watch(v);
     v.addEventListener('loadeddata', () => done(true), { once: true });
     v.addEventListener('error', () => done(false), { once: true });
     setTimeout(() => done(false), 10000);
     v.src = url;
   });
   const seek = (v, t) => new Promise((resolve) => { const end = () => resolve(); v.addEventListener('seeked', end, { once: true }); setTimeout(end, 5000); v.currentTime = t; });
+  // The time of the frame each video is showing, as the browser says each time it puts one in place. `seeked` does not
+  // say that: it can come first, and what is drawn then is the frame from the seek before (CORE-08.25).
+  const shown = new Map();
+  const watch = (v) => v.requestVideoFrameCallback((_, { mediaTime }) => { shown.set(v, mediaTime); watch(v); });
+  // A seek to `t`, ended once the frame that covers it is the one showing: '' then, or words after 5 s without it. The
+  // 2 ms are for rounding, so `t` is 0 or well inside a frame, where the frame before cannot count (it is 40 ms off). A seek to where the video is brings no new frame, so the frame already showing counts.
+  const frameAt = async (v, t) => {
+    const covers = () => shown.has(v) && shown.get(v) <= t + 0.002 && shown.get(v) > t - 1 / fps + 0.002;
+    await seek(v, t);
+    for (const end = performance.now() + 5000; !covers() && performance.now() < end;) {
+      await new Promise((r) => { setTimeout(r, 10); });
+    }
+    if (covers()) return '';
+    const showing = shown.has(v) ? `the one at ${shown.get(v).toFixed(3)} s` : 'none';
+    return `the frame at ${t.toFixed(3)} s never came, and ${showing} was showing`;
+  };
   const lengthOf = async (v) => { if (Number.isFinite(v.duration)) return v.duration; await seek(v, 1e7); const d = v.duration; await seek(v, 0); return d; };
   const pixelOf = (v, x = 0, y = 0) => {
     const g = new OffscreenCanvas(v.videoWidth, v.videoHeight).getContext('2d', { willReadFrequently: true });
@@ -4384,17 +4443,18 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
     return [...g.getImageData(x, y, 1, 1).data];
   };
   const lastOf = async (v, duration) => {
-    await seek(v, Math.max(0, duration - 0.5 / fps));
-    if (v.seeking) return null; // the seek ran out of time: what is drawn is still an earlier frame
+    if (await frameAt(v, Math.max(0, duration - 0.5 / fps))) return null; // what is showing is still an earlier frame
     return pixelOf(v, Math.floor(last[0] * v.videoWidth), Math.floor(last[1] * v.videoHeight));
   };
   const loaded = [];
   for (const b of all) loaded.push(await load(b));
   const facts = [];
   for (const { v, ok } of loaded) {
+    const late = ok ? await frameAt(v, 0) : '';
     facts.push({
       ok,
-      corner: ok ? pixelOf(v) : null,
+      late,
+      corner: ok && !late ? pixelOf(v) : null,
       duration: ok ? await lengthOf(v) : null,
       width: v.videoWidth,
       height: v.videoHeight,
@@ -4407,10 +4467,11 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   const frames = [];
   if (compare && loaded.length === 2 && loaded.every((l) => l.ok)) {
     const d = Math.min(facts[0].duration, facts[1].duration);
-    for (const [what, t] of [['first', 0], ['middle', d / 2], ['last', Math.max(0, d - 0.5 / fps)]]) {
-      const px = [];
-      for (const { v } of loaded) {
-        await seek(v, t);
+    for (const [what, t] of [['first', 0], ['middle', (Math.floor((d / 2) * fps) + 0.5) / fps], ['last', Math.max(0, d - 0.5 / fps)]]) {
+      const px = [], late = [];
+      for (const [i, { v }] of loaded.entries()) {
+        const missed = await frameAt(v, t);
+        if (missed) late.push(`video ${i + 1}: ${missed}`);
         const c = new OffscreenCanvas(v.videoWidth, v.videoHeight), g = c.getContext('2d', { willReadFrequently: true });
         g.drawImage(v, 0, 0);
         px.push(g.getImageData(0, 0, c.width, c.height).data);
@@ -4418,7 +4479,7 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
       let differ = 0, most = 0;
       for (let i = 0; i < px[0].length; i++) { const k = Math.abs(px[0][i] - px[1][i]); if (k) { differ += 1; most = Math.max(most, k); } }
       const w = loaded[0].v.videoWidth, h = loaded[0].v.videoHeight, mid = ((h >> 1) * w + (w >> 1)) * 4;
-      frames.push({ what, t, differ, most, of: px[0].length, centre: [...px[0].slice(mid, mid + 4)] });
+      frames.push({ what, t, late, differ, most, of: px[0].length, centre: [...px[0].slice(mid, mid + 4)] });
     }
   }
   for (const { v, url } of loaded) { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
@@ -4751,7 +4812,7 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the twenty-six controls at 320 px with the notice showing, none outside the window or covered '
+            name: 'walk the twenty-eight controls at 320 px with the notice showing, none outside the window or covered '
               + 'in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
@@ -4760,25 +4821,25 @@ const PROJECT = {
                 const key = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab'; // the pack's tabKey
                 // CORE-12 (sub-chat 256): the route list's one row joined the walk, after the notice's Close and before the
                 // preview, where the Points region stands; it is held to the same window and cover tests as the rest.
-                // CORE-12 stage 3: the scene panel's nine controls at rest joined the walk, after the timeline, each held to the
+                // CORE-12 stage 3: the scene panel's controls at rest joined the walk, after the timeline, each held to the
                 // same window and cover tests as the rest, by its name and by its id (ids, each focused element's own id).
                 // CORE-12 stage 7 (D332, "Preview first, from stage 3 (Recommended)"): under 50rem the preview and play
                 // bar come first in the page, so at 320 px the route row is met after the timeline, before the panel.
                 // CORE-07 stage 2: "Save project" joined the walk after "Open project", before Help, held to the same tests.
-                // CORE-20: "Choose image" first in the scene panel, before its nine, held to the same tests.
+                // CORE-20: "Choose image" first in the scene panel, before its others, held to the same tests.
                 // CORE-07 stage 4: the outline's row, "Scene", joined the walk before the route's, as the region stands over
                 // the lists, held to the same tests.
-                // CORE-08 stage 3: "Format" and "Export video" after the panel's nine, held to the same tests.
+                // CORE-08 stage 3: "Format" and "Export video" after the panel's, held to the same tests.
                 // CORE-10 stage 4: Export HTML's three, last, held to the same tests.
                 // CORE-07 stage 6: the outline's "Add route", drawn while "Scene" is closed too (the owner's change to
-                // CORE-07.A23), joined the walk after "Scene", held to the same tests: twenty-six controls, so one
+                // CORE-07.A23), joined the walk after "Scene", held to the same tests: twenty-eight controls, so one
                 // more press, and the panel's controls stand one place on.
                 const seven = ['Open project', 'Save project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
                   'Skip to end', 'Timeline', 'Scene', 'Add route', 'Route 1 (0 points)', 'Choose image',
                   ...PANEL.filter((c) => !c.fixed).map((c) => c.label), 'Format', 'Export video',
                   'Page title', 'Language of title and labels', 'Export HTML'];
                 const walked = [], problems = [], edges = [], ids = [];
-                for (let i = 0; i < 27; i++) {
+                for (let i = 0; i < 29; i++) {
                   await page.keyboard.press(key);
                   const at = await page.evaluate(() => {
                     const e = document.activeElement;
@@ -5017,7 +5078,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
           // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
-          // playing (g4-mid1, of the pack's 60 s). Here the nine controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
+          // playing (g4-mid1, of the pack's 60 s). Here the panel's controls at rest are only seen (panelSeen, no keys), added to 'focus the preview' below,
           // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // The opened route is still there and operable: Play enabled, and at the route's end the timeline reads the
           // opened file's length, "0:06 of 0:06" (an empty page reads 0:02). The skips' keeps wait (up to 3 s) for the
@@ -5026,7 +5087,7 @@ const PROJECT = {
           { name: 'the opened route: Play enabled, the timeline 0:06 long', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && !(await page.locator(PLAY).isDisabled()); } },
           // Brief 167 (Codex list line 11): the opened route itself, drawn on the canvas at its end (routeShown).
           { name: 'the opened route drawn on the canvas at its end', run: async ({ page }) => { await page.locator(SKIP_END).click(); return (await timelineReads(page, 1000, '0:06 of 0:06')) && routeShown(page); } },
-          { name: "focus the preview, and the scene panel's nine controls seen", run: async ({ page }) => { await page.locator(PREVIEW).focus(); return (await focusOn(page, PREVIEW)) && panelSeenOk(page, PANEL_AT_REST); } },
+          { name: "focus the preview, and the scene panel's controls seen", run: async ({ page }) => { await page.locator(PREVIEW).focus(); return (await focusOn(page, PREVIEW)) && panelSeenOk(page, PANEL_AT_REST); } },
           { name: 'skip to start by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); return skipped(page, 0, '0:00 of 0:06', SKIPPED_TO_START); } },
           { name: 'skip to end by its button', run: async ({ page }) => { await page.locator(SKIP_START).click(); await page.locator(SKIP_END).click(); return skipped(page, 1000, '0:06 of 0:06', SKIPPED_TO_END); } },
           // From the start, Shift+ArrowRight moves the thumb to 4 (of 1000), as the shell's: 24 ms of 6 s, "0:00".
@@ -5119,7 +5180,7 @@ const PROJECT = {
         functions: [
           // CORE-12 stage 3: no panelKept here (its keys and the switch's two states). The orientation test opens the state
           // afresh for each function in both orientations: with it, orientation took 50.9 s on project-open and 56.0 s on
-          // playing (g4-mid1, of the pack's 60 s). Here the ten controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
+          // playing (g4-mid1, of the pack's 60 s). Here the panel's controls, the Fixed length field among them, are only seen (panelSeen, no keys), added to 'pause stops the playback' below,
           // which costs no opening of its own; and kept as content and cue, and read whole by the snapshot.
           // Under each adaptation that runs the keeps (reflow, text spacing, forced colours, both orientations) the opened
           // route is drawn on the canvas as it plays (routePlaying: the playing's first
@@ -5128,7 +5189,7 @@ const PROJECT = {
           // ("Animation paused" said, "Play" shown, the value and words still for 2.5 s). Two, not more: orientation
           // opens the state afresh for each function in both orientations, inside the pack's 60 s a test.
           { name: 'the route drawn on the canvas, and the playback still runs', run: async ({ page }) => (await routePlaying(page)) && playingOn(page) },
-          { name: "pause stops the playback, and the scene panel's ten controls seen", run: async ({ page }) => (await pausedStill(page)) && panelSeenOk(page, PANEL.map((p) => p.id)) },
+          { name: "pause stops the playback, and the scene panel's controls seen, the Fixed length field too", run: async ({ page }) => (await pausedStill(page)) && panelSeenOk(page, PANEL.map((p) => p.id)) },
         ],
       },
     },
@@ -6148,6 +6209,72 @@ const PROJECT = {
       },
     },
     {
+      // CORE-08 stage 4: an MP4 refused for its size, with what the browser would make instead. The golden opened (at
+      // its own 1920 by 1080) and "Export video" pressed at MP4, which the run's Chromium cannot encode: the refusal's
+      // notice, and under it the one button "Export WebM at 1920 by 1080"; the status region quiet again; then a press
+      // on the banner's blank corner, as export-refused's.
+      name: 'export-offered',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: async ({ page }) => {
+        await settled({ page });
+        if (!(await choose(page, await projectFile(undefined, false, true)))) throw new Error('a press on "Open project" opened no file chooser');
+        if (!(await saysOpened(page))) throw new Error(`the status region never said "${OPENED}"`);
+        if (!(await quiet(page))) throw new Error(`the status region did not come back to empty after "${OPENED}"`);
+        await page.locator(EXPORT_VIDEO).click();
+        await page.locator(EXPORT_OFFER).waitFor({ timeout: 5000 });
+        if (!(await quiet(page))) throw new Error('the status region did not come back to empty after the refusal');
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.mouse.click(1, 1);
+      },
+      // Reviewed (CORE-08 stage 4), against the built page's own tree: export-running's lines with MP4 selected and
+      // nothing running, then the refusal's notice as export-refused has it, and the offer's button after its Close.
+      snapshot: [
+        '- banner "Route Plotter":',
+        '  - heading "Route Plotter" [level=1]',
+        '  - button "Open project"',
+        '  - button "Save project"',
+        `  - paragraph: ${SAVE_NOTICE}`,
+        '  - button "Help"',
+        '- main:',
+        ...pointsColumn('Route 1 (2 points)'),
+        '  - region "Preview":',
+        '    - heading "Preview" [level=2]',
+        '    - application "Route animation preview"',
+        '  - group "Playback":',
+        '    - button "Skip to start"',
+        '    - button "Play"',
+        '    - button "Skip to end"',
+        '    - text: Timeline 20:00',
+        '    - slider "Timeline"',
+        '    - text: 20:00',
+        ...sceneColumn(true, { none: true }, [], false, { ending: ['- img "Error"',
+          `- text: ${EXPORT_SAYS.title} ${EXPORT_SAYS.tooLargeCause} ${EXPORT_SAYS.tooLargeChoice}`, '- button "Close"',
+          `- button "Export ${EXPORT_SAYS.webmAt(1920, 1080)}"`] }),
+        '  - status',
+      ].join('\n'),
+      dialogs: [],
+      // Nothing here moves. Selecting WebM is the one state change: its option reads as selected, the offer still shown.
+      interactions: [
+        {
+          name: 'select WebM by the keyboard',
+          run: async ({ page }) => { await pickWebm(page); },
+          snapshot: ['- main:', ...outlineStated('  '), '  - region "Points":', '    - button "Move route up" [disabled]',
+            '    - button "Move route down" [disabled]',
+            ...sceneStated(true, '  ', null, null, 'WebM')].join('\n'),
+        },
+      ],
+      keeps: {
+        content: [`${EXPORT_NOTICE} .cds--inline-notification__title`, `${EXPORT_NOTICE} .cds--inline-notification__subtitle`, EXPORT_OFFER, EXPORT_VIDEO, ...panelContent(true)],
+        functions: [
+          { name: 'Close takes the refusal and its offer away and puts focus on "Export video"', run: async ({ page }) => {
+            await exportRefusal(page).getByRole('button', { name: 'Close' }).click();
+            return (await exportRefusal(page).count()) === 0 && (await page.locator(EXPORT_OFFER).count()) === 0 && focusOn(page, EXPORT_VIDEO);
+          } },
+        ],
+      },
+    },
+    {
       // CORE-08 stage 3: an export's ending shown. long.zip opened, WebM picked and "Export video" pressed, as in
       // export-running; then "Cancel": the line "Video export cancelled" under the button, the select on again; the status
       // region quiet again; a press on the banner's blank corner, as there. A cancelled ending, not a done one, so no
@@ -6560,7 +6687,7 @@ const PROJECT = {
       // off. The preview (CORE-06, brief 112): the pen's tap, read while held, after a press moved off and after a whole
       // press: a point on the up only, in one undo step. Any other control needs its
       // own journey.
-      // CORE-12 stage 3: the scene panel's nine controls at rest are met here, each by its id, and walked by panel-pointer
+      // CORE-12 stage 3: the scene panel's controls at rest are met here, each by its id, and walked by panel-pointer
       // (2.5.2 for each; 2.5.7 for its five sliders), so this journey's 2.5.7 still checks the timeline's drag alone.
       // CORE-07 stage 6: the outline's "Add route", now drawn at rest under the closed tree, is met here too: a route
       // added on the up-event alone.
@@ -6834,7 +6961,7 @@ const PROJECT = {
               + `press${exportId === 'export-html-title' ? '' : '; its list the browser\'s own'}`})`);
             continue;
           }
-          // CORE-12 stage 3: the scene panel's nine controls at rest are panel-pointer's, each walked there by its id;
+          // CORE-12 stage 3: the scene panel's controls at rest are panel-pointer's, each walked there by its id;
           // here each is noted as met, by its id.
           const panelId = await control.evaluate((e, ids) => (ids.includes(e.id) ? e.id : ''), PANEL_AT_REST);
           if (panelId) { metPanel.add(panelId); continue; }
@@ -6926,7 +7053,7 @@ const PROJECT = {
           if (!(await arrives(page, target))) problems.push(`${name}: a whole press did not follow it to ${target} (at ${page.url()})`);
           else done.push(name);
         }
-        // CORE-12 stage 3: each of the scene panel's nine met among the shell's controls, by its id (walked by panel-pointer).
+        // CORE-12 stage 3: each of the scene panel's controls met among the shell's controls, by its id (walked by panel-pointer).
         for (const id of PANEL_AT_REST) if (!metPanel.has(id)) problems.push(`#${id} was not met among the shell's controls`);
         const slid = slider.length > 0;
         record('2.5.7', slid && !problems.some((p) => p.startsWith('slider')), slid ? `of the page's dragging movements, this row checks the timeline's only: its thumb along the track has a single-pointer alternative with the same result: ${compared}; the preview's two (a point's, a group's) have the point's menu "Move" then one click, checked by point-move; the route list's drag has "Move route up" and "Move route down", checked by route-order-by-pointer` : problems.find((p) => p.startsWith('slider')) ?? 'the timeline was not met');
@@ -7332,7 +7459,7 @@ const PROJECT = {
       // under it, visible and tied by aria-describedby. 4.1.3: the shell's one status region, role status, is empty
       // and nothing changes in the 2 s after the shell loads; a real key (Home, with the preview focused) raises
       // the editor's message in it, and focus stays on the preview. A further status region needs its own check here.
-      // CORE-12 stage 3 (3.3.5): the scene panel's fields, PANEL. At rest its nine: the switch "Show image", its help
+      // CORE-12 stage 3 (3.3.5): the scene panel's fields, PANEL. At rest, all but one: the switch "Show image", its help
       // under it, visible and tied by aria-describedby; each slider, its visible label tied to it and its own two
       // visible end words, one each side of its track (the timeline's two times are read from its own slider too, no
       // longer from every slider on the page); the choice "Scene length", its visible label and its two choices; the
@@ -7413,7 +7540,7 @@ const PROJECT = {
           const el = document.getElementById(e.getAttribute('aria-describedby') ?? '');
           return el && el.getBoundingClientRect().height > 0 ? (el.textContent ?? '').trim() : '';
         }, undefined, { timeout: 2000 }).catch(() => 'no field');
-        // CORE-12 stage 3: the scene panel's fields (the comment over this journey). The nine at rest, then the tenth
+        // CORE-12 stage 3: the scene panel's fields (the comment over this journey). Those at rest, then the last
         // with a fixed length; then each number field at its limits.
         await open('shell');
         const panelProblems = [];
@@ -7459,8 +7586,8 @@ const PROJECT = {
         const fieldProblems = [
           renameHelp !== RENAME_HELP && `the rename field's help reads ${JSON.stringify(renameHelp)}, not ${JSON.stringify(RENAME_HELP)}, visible and tied to it by aria-describedby`,
           !onlySwitch
-            && `${fields} field(s), at rest ${rest.join(', ')}; the shell has fifteen, the route list, the timeline, `
-            + `the scene panel's nine, Export video's select "Format", Export HTML's title box and list of languages `
+            && `${fields} field(s), at rest ${rest.join(', ')}; the shell has seventeen, the route list, the timeline, `
+            + `the scene panel's eleven, Export video's select "Format", Export HTML's title box and list of languages `
             + `and the switch in Help: write the check that reaches each other one's help`,
           JSON.stringify(formatHelp) !== JSON.stringify({ label: 'Format', choices: ['MP4', 'WebM'] }) && `the select "Format" reads ${JSON.stringify(formatHelp)}, not its visible label "Format" offering MP4 and WebM`,
           JSON.stringify(htmlHelp) !== JSON.stringify({
@@ -7480,7 +7607,7 @@ const PROJECT = {
           ...panelProblems,
         ].filter(Boolean);
         record('3.3.5', !fieldProblems.length, fieldProblems.length ? fieldProblems.join('; ')
-          : `the shell's fifteen fields have their help: Export HTML's "Page title" and "Language of title and `
+          : `the shell's seventeen fields have their help: Export HTML's "Page title" and "Language of title and `
           + `labels", each its visible label and the help under it, visible and tied to it by `
           + `aria-describedby: ${JSON.stringify(HTML_SAYS.titleHelp)} `
           + `and ${JSON.stringify(HTML_SAYS.languageHelp)}; `
@@ -7492,13 +7619,14 @@ const PROJECT = {
           + `ends, ${timeline.ends.join(' and ')}; Play, disabled with nothing to play, keeps its name and is `
           + `described by the visible line under the play bar: ${JSON.stringify(reason)}; the stop's rename field, `
           + `opened by F2, has its help under it, visible and tied to it: ${JSON.stringify(renameHelp)}; the scene `
-          + `panel's nine at rest, and the Fixed length field with a project of fixed length opened: the switch "Show `
-          + `image", its help under it, visible and tied to it by `
-          + `aria-describedby: ${JSON.stringify(SHOW_IMAGE_HELP)}; the sliders, each its visible label tied to it and `
+          + `panel's eleven at rest, and the Fixed length field with a project of fixed length opened: the switches `
+          + `"Show image" and "Text labels", each its help under it, visible and tied to it by aria-describedby: `
+          + `${JSON.stringify(SHOW_IMAGE_HELP)} and ${JSON.stringify(TEXT_LABELS_HELP)}; the sliders, each its visible label tied to it and `
           + `its own two visible end words, one each side of its `
           + `track (${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}" ${s.ends.join(' and ')}`)
-          .join('; ')}); the choice "Scene length", its visible label tied to it, `
-          + `offering ${PANEL.find((s) => s.kind === 'choice').choices.join(' and ')}; the number fields, each its `
+          .join('; ')}); the choices, each its visible label tied to it, `
+          + `${PANEL.filter((s) => s.kind === 'choice').map((s) => `"${s.label}" offering ${s.choices.join(', ')}`)
+            .join('; ')}; the number fields, each its `
           + `visible label tied to it and carrying its `
           + `unit (${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')}); each number `
           + `field at its limits, by the keyboard: ${refusals.join('; ')}; each refusal's words are shown under the `
@@ -7606,7 +7734,7 @@ const PROJECT = {
       // shell's one task by keyboard (since D209 took its link), turning single-key shortcuts off in Help, runs by Tab,
       // Enter, Space and Escape from a fresh open, and the same keys turn them on again, recovering the shell as it
       // opened; CONF03, the shell presents no process (PROCESSES).
-      // CORE-12 stage 3: 3.2.2 takes in the scene panel's nine settings and the Fixed length field its choice shows,
+      // CORE-12 stage 3: 3.2.2 takes in the scene panel's settings and the Fixed length field its choice shows,
       // each changed by the keyboard (the comment at the check says by which keys); the shell's settings are known
       // each by its id, so a further one fails until its check is written.
       name: 'keyboard-task',
@@ -7634,12 +7762,12 @@ const PROJECT = {
         const settings = atRest + await helpDialog(page).locator(FIELDS).filter({ visible: true }).count();
         // CORE-08 stage 3: and Export video's select "Format" (#export-format).
         // CORE-10 stage 4: and Export HTML's title box and list of languages.
-        if (settings !== 15
+        if (settings !== 17
           || JSON.stringify(settingsAtRest) !== JSON.stringify(
           ['route-list', 'timeline', ...PANEL_AT_REST, 'export-format', 'export-html-title', 'export-html-language'])
           || (await page.locator(ROUTE_LIST).count()) !== 1)
           context.push(`${settings} setting(s), at rest ${settingsAtRest.map((id) => `#${id}`).join(', ')}; the `
-            + `shell has fifteen, the route list, the timeline, the scene panel's nine `
+            + `shell has seventeen, the route list, the timeline, the scene panel's eleven `
             + `(${PANEL_AT_REST.map((id) => `#${id}`).join(', ')}), `
             + `Export video's select "Format", Export HTML's title box and list of languages and the switch in Help: `
             + `write the check for any other`);
@@ -7663,7 +7791,7 @@ const PROJECT = {
           if (page.url() !== start || page.context().pages().length !== pages || (await helpDialog(page).isVisible()) || !(await route.evaluate((e) => e === document.activeElement))) context.push(`${key} on the route list changed the page, opened a window or Help, or moved focus`);
           if ((await route.getAttribute('aria-selected')) !== 'true' || (await page.getByText(NO_ROUTE, { exact: true }).count()) !== 0) context.push(`${key} on the route list did not leave Route 1 chosen with its points shown`);
         }
-        // CORE-12 stage 3: the scene panel's nine settings, and the Fixed length field its choice shows, each changed by
+        // CORE-12 stage 3: the scene panel's settings, and the Fixed length field its choice shows, each changed by
         // the keyboard as walked on the page (PROBE-270): the switch "Show image" by Space, off and on again; each
         // slider by ArrowRight, one step up, and ArrowLeft, back; each number field by a value typed over its own and
         // Enter; the choice "Scene length" by ArrowDown and ArrowUp where a closed select takes the arrows itself, and
@@ -7695,10 +7823,12 @@ const PROJECT = {
         };
         const chosenBy = [];
         const choose2 = async (s, arrow, want) => {
+          const typed = s.typed[s.values.indexOf(want)];
+          await page.locator(`#${s.id}`).evaluate((e) => { e.blur(); e.focus(); }); // as panelKept's, and pickFormat's
           await page.keyboard.press(arrow);
           await kept(s, arrow);
           let by = arrow;
-          if ((await panelValue(s.id)) !== want) { await page.keyboard.press('f'); await kept(s, 'the letter F'); by = `${arrow}, which opens the system's own list, then the letter F`; }
+          if ((await panelValue(s.id)) !== want) { await page.keyboard.type(typed); await kept(s, `${JSON.stringify(typed)} typed`); by = `${arrow}, which opens the system's own list, then ${JSON.stringify(typed)} typed`; }
           const now = await panelValue(s.id);
           if (now !== want) context.push(`${by} on "${s.label}" left it at ${JSON.stringify(now)}, not ${JSON.stringify(want)}`);
           chosenBy.push(by);
@@ -7724,7 +7854,14 @@ const PROJECT = {
             await pressed(s, 'ArrowRight', String(Number(was) + 1));
             await pressed(s, 'ArrowLeft', was);
           } else if (s.kind === 'field') await entered(s);
-          else {
+          else if (s.id === 'export-size') {
+            // CORE-08 stage 4: Video size, to 1:1 and back; each pick is Width's and Height's too.
+            for (const [arrow, want] of [['ArrowDown', s.values[1]], ['ArrowUp', s.values[0]]]) {
+              await choose2(s, arrow, want);
+              const sides = `${await panelValue('export-width')}x${await panelValue('export-height')}`;
+              if (sides !== want) context.push(`"${s.label}" at ${want} left Width and Height at ${sides}`);
+            }
+          } else {
             if (was !== 'from content' || (await panelValue(fixedField.id)) !== null) context.push(`"${s.label}" read ${JSON.stringify(was)} in a new project, the Fixed length field ${(await panelValue(fixedField.id)) === null ? 'not shown' : 'shown'}: not from content, with no such field`);
             await choose2(s, 'ArrowDown', 'fixed');
             const shows = await page.locator(`#${fixedField.id}`).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
@@ -7768,18 +7905,19 @@ const PROJECT = {
               + `${JSON.stringify(await page.locator(id).inputValue())}, not ${JSON.stringify(want)}`);
         }
         record('3.2.2', !context.length, context.length ? context.join('; ')
-          : `the shell's fifteen settings change no context: Export HTML's "Page title", a title with a question mark `
+          : `the shell's seventeen settings change no context: Export HTML's "Page title", a title with a question mark `
           + `typed over it and Enter pressed, and "Language of title and labels", set to Welsh and back to English by `
           + `their letters (same page, no new window, Help shut, focus kept on each); the route list, whose ArrowDown, `
           + `Space, Enter, Home and End choose Route 1 and show its points (same page, no new window, focus kept on `
           + `the row, Help shut); the timeline moved by Shift+Right and Left (same page, no new window, focus kept on `
           + `it), and the switch "Single-key shortcuts" in Help turned off and on by Space (same page, no new window, `
-          + `Help still open, focus still on the switch); and the scene panel's nine, with the Fixed length field its `
+          + `Help still open, focus still on the switch); and the scene panel's eleven, with the Fixed length field its `
           + `choice shows, each changed by the keyboard with the same page, no new window, Help shut and focus kept on `
-          + `the control: the switch "Show image" turned off and on by Space; the sliders "Tint", "Zoom", "Hold at `
+          + `the control: the switches "Show image" and "Text labels" turned off and on by Space; the sliders "Tint", "Zoom", "Hold at `
           + `start", "Hold at end" and "Frames a second" moved one step by ArrowRight and back by ArrowLeft; the `
           + `choice "Scene length" set to "Fixed length" by ${chosenBy[0]}, which shows the Fixed length field and `
           + `leaves focus on the choice, and to "From content" again by ${chosenBy[1]}, which takes the field away; `
+          + `the choice "Video size" set to 1080 by 1080 and back to 1920 by 1080, Width and Height with it; `
           + `the fields "Fixed length", "Width" and "Height" `
           + `given ${PANEL.filter((s) => s.kind === 'field').map((s) => s.good).join(', ')} by typing and Enter; and `
           + `Export video's select "Format", ${formatBy.join(' then ')} selected by its keys, each with the same page, `
@@ -9087,12 +9225,12 @@ const PROJECT = {
       // tables). A further field, or any field inside the dialog, fails both until its check is written here.
       // CORE-12 (Codex round 1): the stop's rename field, opened by F2 in pen-drawn, a text input named by its visible
       // label "Rename Stop 1"; it takes typed text, a stop's label, which is no detail about the user.
-      // CORE-12 stage 3: the scene panel adds ten (PANEL), so the journey reads sixteen fields: nine at rest in the
+      // CORE-12 stage 3: the scene panel adds PANEL's: in stage 3 ten, nine at rest in the
       // shell (the switch "Show image", five sliders, the choice "Scene length" and the number fields "Width" and
       // "Height") and the number field "Fixed length", read with a project of fixed length opened. 3.3.2: each is the
       // kind it is on the page and is named by its visible label, seen (not only present) and tied to it. 1.3.5: the
       // three number fields take typed text, a scene's length and a video's size, no detail about the user; none
-      // carries `autocomplete`.
+      // carries `autocomplete`. CORE-08 stage 4: and "Video size", a choice, and "Text labels", a switch, both in PANEL.
       name: 'inputs-purpose-and-labels',
       method: 'j-forms',
       rows: ['1.3.5', '3.3.2'],
@@ -9154,7 +9292,7 @@ const PROJECT = {
         await page.keyboard.press('F2');
         const renaming = await page.locator(RENAME).waitFor({ state: 'visible', timeout: 2000 }).then(() => true, () => false);
         if (renaming) seen.push(['the rename field open', await read()]);
-        // CORE-12 stage 3: the scene panel's tenth field, Fixed length, is shown only while the scene's length is fixed:
+        // CORE-12 stage 3: the scene panel's last field, Fixed length, is shown only while the scene's length is fixed:
         // a project with a fixed length opened in the shell, and every field read again.
         await open('shell');
         const fixedOpened = (await choose(page, await projectFile(undefined, false, true))) && await saysOpened(page);
@@ -9189,7 +9327,7 @@ const PROJECT = {
           // Codex round 1: the rename field, a text input named by its visible label over it.
           // A text area since round 2 of the count begun again (a label may hold line breaks).
           '#stop-rename': (f) => f.tag === 'textarea' && f.labelledBy === 'Rename Stop 1',
-          // CORE-12 stage 3: the scene panel's ten (PANEL), each what its kind is on the page (the switch a button of
+          // CORE-12 stage 3: the scene panel's (PANEL), each what its kind is on the page (the switch a button of
           // role switch, a slider a range input, the choice a select, a number field a text input) and named by its
           // visible label, seen and tied to it (aria-labelledby for the switch, the label's `for` for the rest).
           ...Object.fromEntries(PANEL.map((s) => [`#${s.id}`, (f) => f.labelSeen && f.labelledBy === s.label && { switch: f.tag === 'button' && f.role === 'switch', slider: f.tag === 'input' && f.type === 'range', choice: f.tag === 'select', field: f.tag === 'input' && f.type === 'text' }[s.kind]])),
@@ -9284,9 +9422,9 @@ const PROJECT = {
           + 'heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label '
           + '"Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box '
           + '(type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in '
-          + 'the region under the visible heading "Preview"; the scene panel\'s ten, each by its visible label, seen '
-          + `and tied to it: the switch "Show image" (aria-labelledby), the sliders ${drawnAs('slider')}, the choice `
-          + `"Scene length" and the number fields ${drawnAs('field')} (the Fixed length field shown with a project `
+          + 'the region under the visible heading "Preview"; the scene panel\'s, each by its visible label, seen '
+          + `and tied to it: the switches "Show image" and "Text labels" (aria-labelledby), the sliders ${drawnAs('slider')}, `
+          + `the choices "Scene length" and "Video size" and the number fields ${drawnAs('field')} (the Fixed length field shown with a project `
           + 'of fixed length opened); the route panel\'s and the stop panel\'s, each by its visible label, seen and '
           + 'tied to it, and their swatches by their groups\' legends ("Colour", "Head colour", "Marker colour"), '
           + 'seen, the colour picked said under each (the stop panel\'s More read open); the outline\'s two place '
@@ -13896,14 +14034,14 @@ const PROJECT = {
       },
     },
     {
-      // 2.1.1 (CORE-12 stage 3, hand-over 266's finding 4): each of the scene panel's nine controls is met by Tab down
+      // 2.1.1 (CORE-12 stage 3, hand-over 266's finding 4): each of the scene panel's controls at rest is met by Tab down
       // the page, by its id, and Shift+Tab from the last meets each of the others in turn, by its id, back up to the
       // first (reach by the keyboard; what each key does on a control is keyboard-task's). Where each stands as it
       // takes focus is read too and fails 2.1.1, but claims nothing for 2.4.12: the catalogue lists only the focus
       // method for 2.4.12, which reads the declared states, and tools/a11y-run.mjs refuses a journey that claims it.
       // No panel control is left part under the window's edge by
       // the scroll its own focus makes. In the shell, at the run's own window, Tab from the top of the page to the
-      // panel's last control, "Frames a second", then Shift+Tab back to its first: each of the panel's controls, as
+      // panel's last control, "Text labels", then Shift+Tab back to its first: each of the panel's controls, as
       // it takes focus, lies whole inside the window with 4 px to spare at the top and the bottom, the room a ring
       // drawn outside it takes. (The browser scrolls by whole pixels: before the panel's scroll margin the control at
       // the fold kept a third of a pixel under it.) A planted fault (no scroll margin) turns it red alone.
@@ -13921,16 +14059,16 @@ const PROJECT = {
           if (at.top < 4 || at.bottom > at.high - 4) wrong.push(`${way}, #${at.id} took focus at ${at.top.toFixed(2)} to ${at.bottom.toFixed(2)} px in a window ${at.high} px high: not whole inside it with 4 px to spare`);
         };
         let at = { id: '' };
-        for (let i = 0; i < 80 && at.id !== 'export-frame-rate'; i += 1) { await tab(); at = await look(); judge(at, 'by Tab'); }
-        if (at.id !== 'export-frame-rate') wrong.push('Tab from the top of the page never met "Frames a second"');
-        // 2.1.1: each of the nine met by Tab, by its id, not only how many.
-        for (const id of PANEL_AT_REST) if (!met.has(id)) wrong.push(`Tab from the top of the page to "Frames a second" never met #${id}`);
+        for (let i = 0; i < 80 && at.id !== 'export-text-labels'; i += 1) { await tab(); at = await look(); judge(at, 'by Tab'); }
+        if (at.id !== 'export-text-labels') wrong.push('Tab from the top of the page never met "Text labels"');
+        // 2.1.1: each of them met by Tab, by its id, not only how many.
+        for (const id of PANEL_AT_REST) if (!met.has(id)) wrong.push(`Tab from the top of the page to "Text labels" never met #${id}`);
         const back = [];
         for (let i = 0; i < 20 && at.id !== 'background-show-image'; i += 1) { await tab(true); at = await look(); judge(at, 'by Shift+Tab'); back.push(at.id); }
-        // 2.1.1: each step back by Shift+Tab, by its id: from "Frames a second" the other eight in turn.
+        // 2.1.1: each step back by Shift+Tab, by its id: from "Text labels" the others in turn.
         const steps = [...PANEL_AT_REST].reverse().slice(1);
-        if (JSON.stringify(back) !== JSON.stringify(steps)) wrong.push(`Shift+Tab from "Frames a second" met ${JSON.stringify(back)}, not the panel's other controls in turn back to its first, ${JSON.stringify(steps)}`);
-        if (met.size < 9) wrong.push(`${met.size} of the panel's controls took focus (${[...met].join(', ')}), not its nine`);
+        if (JSON.stringify(back) !== JSON.stringify(steps)) wrong.push(`Shift+Tab from "Text labels" met ${JSON.stringify(back)}, not the panel's other controls in turn back to its first, ${JSON.stringify(steps)}`);
+        if (met.size < PANEL_AT_REST.length) wrong.push(`${met.size} of the panel's controls took focus (${[...met].join(', ')}), not its ${PANEL_AT_REST.length}`);
         record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `each of the scene panel's ${met.size} controls is met by Tab down the page, and Shift+Tab from the last meets each of the others in turn back to the first; each, taking focus by Tab down the page and by Shift+Tab back, lies whole inside the window with 4 px to spare at its top and bottom`);
       },
     },
@@ -13945,15 +14083,15 @@ const PROJECT = {
       // journeys' project, whose length is from content, chosen: no question is asked (nothing was changed), the field
       // goes, focus is on "Scene length", which reads "From content", and Tab from there meets "Hold at start". A
       // planted fault (no hand-over as the field goes) turns it red alone.
-      // The scene panel's fourteen targets are measured here too (hand-over 266's finding 1; the owner's answer to
+      // The scene panel's sixteen targets are measured here too (hand-over 266's finding 1; the owner's answer to
       // FINDING-264, 8 Dec 2026, "Kit asks for large size (Recommended)") and fail 2.4.3, but claim nothing for 2.5.5:
       // the catalogue lists only the target-size method for 2.5.5, which reads the declared states (the shell at rest,
       // where the Fixed length field is not shown), and tools/a11y-run.mjs refuses a journey that claims it. This is
-      // the journey that opens a project with a fixed length, so all fourteen are there: the file button "Choose image"
+      // the journey that opens a project with a fixed length, so all sixteen are there: the file button "Choose image"
       // (CORE-20), the switch "Show image", the sliders "Tint" and "Zoom", the choice "Scene length", the field "Fixed
       // length", the sliders "Hold at start" and "Hold at end", the fields "Width" and "Height", the slider "Frames a
-      // second", and Export HTML's three (CORE-10 stage 4). With that project open, at the run's own window and at
-      // 320 px wide, each brought into view: the panel's sections hold those fourteen targets and no other, each one's
+      // second", "Video size" and "Text labels" (CORE-08 stage 4) and Export HTML's three (CORE-10 stage 4). With that project open, at the run's own window and at
+      // 320 px wide, each brought into view: the panel's sections hold those sixteen targets and no other, each one's
       // own box is 44 px or more both ways, and a press at its centre lands on it. An element with the `hidden`
       // attribute (Choose image's file input, the kit's FileButton's) is out of the layout, the tab order and the
       // accessibility tree, so it is no target; a known target that went hidden would still turn the whole list's
@@ -13968,12 +14106,12 @@ const PROJECT = {
         const LENGTH = '#clock-length';
         const at = () => page.evaluate(([f, l]) => ({ focus: document.activeElement?.id || document.activeElement?.tagName || 'nothing', field: document.querySelector(f)?.value ?? null, length: document.querySelector(l)?.value ?? null }), [FIELD, LENGTH]);
         if (!(await choose(page, await projectFile(undefined, false, true))) || !(await saysOpened(page))) wrong.push('the project with a fixed length did not open');
-        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's fourteen targets, the
+        // 2.5.5, held here with no row of its own (the comment over this journey): the panel's sixteen targets, the
         // Fixed length field and (CORE-10 stage 4) Export HTML's three among them, measured before the
         // hand-over is walked.
-        const FOURTEEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom',
-          'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-width',
-          'export-height', 'export-frame-rate',
+        const SIXTEEN = ['background-choose-image', 'background-show-image', 'background-tint', 'background-zoom',
+          'clock-length', 'clock-fixed-length', 'clock-hold-at-start', 'clock-hold-at-end', 'export-size', 'export-width',
+          'export-height', 'export-frame-rate', 'export-text-labels',
           'export-html-title', 'export-html-language', 'export-html'];
         const TARGET = 'a[href], button, input:not([type=hidden]):not([hidden]), select, textarea, summary, [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider], [role=spinbutton], [role=combobox], [tabindex]:not([tabindex="-1"])';
         const window0 = page.viewportSize();
@@ -13988,9 +14126,9 @@ const PROJECT = {
             return { id: e.id || e.tagName.toLowerCase(), w: r.width, h: r.height, pressed: hit === e || e.contains(hit) };
           }), TARGET);
           const where = `at ${wide} px wide`;
-          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(FOURTEEN))
+          if (JSON.stringify(met.map((t) => t.id)) !== JSON.stringify(SIXTEEN))
             wrong.push(`${where} the panel's sections held the targets ${JSON.stringify(met.map((t) => t.id))}, not `
-              + `the fourteen this journey knows, in reading order`);
+              + `the sixteen this journey knows, in reading order`);
           for (const t of met) {
             if (t.w < 44 || t.h < 44) wrong.push(`${where} #${t.id} is ${t.w.toFixed(2)} by ${t.h.toFixed(2)} px: under 44 px`);
             if (!t.pressed) wrong.push(`${where} a press at the centre of #${t.id} lands on something else`);
@@ -14027,7 +14165,7 @@ const PROJECT = {
           : `with focus in the Fixed length field (${LONG_MS}), Undo's chord with nothing typed changes nothing, the `
           + `field's own as in any typing field; another project, its length from content, opened under it by Open `
           + `project's chord takes the field away and focus goes to "Scene length", never to the page; Tab from there `
-          + `meets "Hold at start"; the panel's fourteen targets, the Fixed length field shown, are each 44 px or more `
+          + `meets "Hold at start"; the panel's sixteen targets, the Fixed length field shown, are each 44 px or more `
           + `both ways and take a press at their centre: ${read.join('; ')}`);
       },
     },
@@ -14314,10 +14452,10 @@ const PROJECT = {
       },
     },
     {
-      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's ten controls by the pointer, each by its id, each walked as
-      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): the nine
-      // at rest on a fresh shell each, then the tenth, Fixed length, with a project whose length is fixed (its open a
-      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets the nine
+      // 2.5.2 and 2.5.7 (CORE-12 stage 3): the scene panel's controls by the pointer, each by its id, each walked as
+      // panelPointer says (the pointer journey of each kind, and what each was found to do, in its comment): those
+      // at rest on a fresh shell each, then the last, Fixed length, with a project whose length is fixed (its open a
+      // press on "Open project" with the mouse, as the other journeys' opens). pointer-cancellation meets those
       // among the shell's controls and leaves them to this journey. 2.5.2: the switch acts on the up only and one Undo
       // turns it back; the three number fields change nothing by a press; the choice is reached by a press (focus on
       // it) and changed by none, its list and a choice in it being the browser's own and not driven, so no choice by
@@ -16646,7 +16784,8 @@ const PROJECT = {
           else {
             if (!(Math.abs(length - EXPORT_HEARD_MS) <= 2000 / 25)) wrong.push(`the video lasts ${length.toFixed(0)} ms, not the scene's ${EXPORT_HEARD_MS} ms within two frames`);
             if (f.width !== EXPORT_SIZE.width || f.height !== EXPORT_SIZE.height) wrong.push(`the video is ${f.width} by ${f.height}, not the ${EXPORT_SIZE.width} by ${EXPORT_SIZE.height} it started with`);
-            if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
+            if (f.late) wrong.push(f.late);
+            else if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
             if (!f.last) wrong.push('the last frame could not be read');
             else if (!near(f.last, STOP_1_COLOUR)) {
               wrong.push(`Stop 1 in the last frame is rgba(${f.last.join(', ')}), not its marker's #d55e00: the video `
@@ -17349,6 +17488,129 @@ const PROJECT = {
       },
     },
     {
+      // 3.3.1, 3.3.3 and 4.1.3 (CORE-08 stage 4): an MP4 the browser cannot make at its size. The 640 by 360 project
+      // opened and "Export video" pressed at MP4: the notice says what is wrong (3.3.1) and what to do, and under it one
+      // button makes the WebM the browser can (3.3.3); the status region says the refusal and the offer once, as one
+      // message, focus kept on "Export video" (4.1.3). Width changed, then the button pressed: refused in words, since
+      // the size it was offered for has gone, focus back on "Export video". Undone, offered again and pressed by Enter:
+      // focus goes to "Cancel", "Format" reads WebM, one .webm comes, 640 by 360, and the project keeps its size.
+      name: 'export-offer-taken',
+      method: 'j-forms',
+      rows: ['3.3.1', '3.3.3', '4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        if (!(await openForExport(page))) wrong.push('the project did not open');
+        const downloads = countDownloads(page);
+        const heard = await hear(page);
+        const offers = () => page.locator('.export-video__offers button').allTextContents();
+        const name = `Export ${EXPORT_SAYS.webmAt(EXPORT_SIZE.width, EXPORT_SIZE.height)}`;
+        const refuses = async (when) => {
+          await page.locator(EXPORT_VIDEO).click();
+          await page.locator(EXPORT_OFFER).waitFor({ timeout: 5000 }).catch(() => undefined);
+          const got = await offers();
+          if (JSON.stringify(got) !== JSON.stringify([name])) {
+            wrong.push(`${when} the offers were ${JSON.stringify(got)}, not "${name}" alone`);
+          }
+          if (!(await focusOn(page, EXPORT_VIDEO))) wrong.push(`${when} focus was not on "Export video"`);
+        };
+        await refuses('refused,');
+        // 1.4.3: its words turn white at once under the pointer, so its ground must too (Codex round 1 on stage 4).
+        const fade = await page.locator(EXPORT_OFFER).first()
+          .evaluate((e) => getComputedStyle(e).transitionDuration, undefined, { timeout: 2000 }).catch(() => 'no offer');
+        if (!/^0s(, 0s)*$/.test(fade)) wrong.push(`the offer's colours fade over ${fade}, not at once`);
+        const words = ((await exportRefusal(page).first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
+        const cause = words.includes(EXPORT_SAYS.title) && words.includes(EXPORT_SAYS.tooLargeCause);
+        const choice = words.includes(EXPORT_SAYS.tooLargeChoice);
+        const says = EXPORT_SAYS.refused(`${EXPORT_SAYS.tooLargeCause} ${EXPORT_SAYS.tooLargeChoice} You can export ${EXPORT_SAYS.webmAt(EXPORT_SIZE.width, EXPORT_SIZE.height)} instead.`);
+        if (!(await heardAt(heard, says))) wrong.push(`the status region never said ${JSON.stringify(says)}: ${JSON.stringify(await heard())}`);
+        await quiet(page);
+        if ((await heard()).filter((w) => w === says).length !== 1) wrong.push('the refusal was not said once');
+        await typeOver(page, 'export-width', '800');
+        await page.keyboard.press('Enter');
+        await page.locator(EXPORT_OFFER).click();
+        const changed = await page.waitForFunction(([n, w]) => document.querySelector(n)?.textContent?.includes(w), [EXPORT_NOTICE, 'The video size has changed since this was offered.'], { timeout: 5000 }).then(() => true, () => false);
+        if (!changed || (await offers()).length || !(await focusOn(page, EXPORT_VIDEO))) wrong.push('with the width changed, the offer was not refused in words with focus on "Export video"');
+        if (!(await formatPicked(page, 'mp4'))) wrong.push('the offer refused left "Format" at WebM, so "Export video" would make that');
+        await typeOver(page, 'export-width', String(EXPORT_SIZE.width));
+        await page.keyboard.press('Enter');
+        await refuses('refused again,');
+        const held = await exportHeld(page, EXPORT_SAYS.cancelled);
+        await page.locator(EXPORT_OFFER).focus();
+        await page.keyboard.press('Enter');
+        if (!(await exportRunning(page)) || !(await focusOn(page, EXPORT_CANCEL))) wrong.push('the offer pressed by Enter did not start an export with focus on "Cancel"');
+        if (!(await held.comes())) wrong.push('no frame was held, so the export was left to the machine\'s speed');
+        if (!(await formatPicked(page, 'webm')) || (await offers()).length) wrong.push('while it ran "Format" did not read WebM, or an offer still showed');
+        await held.edited();
+        const download = await downloadArrives(downloads, 20000);
+        const { facts: [made] } = download ? await videosRead(page, [await downloadBytes(download)]) : { facts: [null] };
+        if (!download || !EXPORT_NAME.test(download.suggestedFilename()) || !made?.ok || made.width !== EXPORT_SIZE.width || made.height !== EXPORT_SIZE.height || downloads.length !== 1)
+          wrong.push(`the offer made ${downloads.length} file(s), ${JSON.stringify(download?.suggestedFilename())} read ${JSON.stringify(made)}: not one .webm 640 by 360`);
+        const kept = [await page.locator('#export-width').inputValue(), await page.locator('#export-height').inputValue()].join(' by ');
+        if (kept !== `${EXPORT_SIZE.width} by ${EXPORT_SIZE.height}`) wrong.push(`the project's size read ${kept} after it`);
+        record('3.3.1', cause, cause ? `the error identified in text: ${JSON.stringify(EXPORT_SAYS.tooLargeCause)}` : `the notice reads ${JSON.stringify(words)}`);
+        record('3.3.3', choice && !wrong.length, choice && !wrong.length ? `the correction is suggested in words and offered as a button, "${name}", which makes that video` : wrong.join('; ') || `the notice reads ${JSON.stringify(words)}`);
+        record('4.1.3', !wrong.length, wrong.length ? wrong.join('; ') : `the refusal and its offer said once, as one message, with no move of focus: ${JSON.stringify(says)}`);
+      },
+    },
+    {
+      // 2.1.1 (CORE-08 stage 4): the video's size, and what is in it, set by the keyboard alone, the preview showing
+      // each as the video will have it. A picture and a label on both stops, 1920 by 1080: "Video size" offers the
+      // picture's own size too; a height refused, then 1080 by 1080 picked: both fields read it, the refused text gone,
+      // the preview's box square; one Undo puts both back. "Text labels" off by Space: the labels go from the preview
+      // and come back the same when it is on (read with the image off, so fewer pixels are drawn without them). With the
+      // image off the preview is white in its corner, as it is drawn (a screenshot), and its thin line (#8d8d8d, 3.3:1
+      // on white) is round it, so the frame's edge still shows.
+      name: 'video-size-and-what-shows',
+      method: 'keyboard',
+      rows: ['2.1.1'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        const wrong = [];
+        if (!(await openForExport(page, { width: 1920, height: 1080, png: await plainPng(page, 200, 100, '#3366cc'), label: 'Harbour' }))) wrong.push('the project did not open');
+        const SIZE = PANEL.find((s) => s.id === 'export-size');
+        const now = () => page.evaluate(() => ['export-size', 'export-width', 'export-height'].map((id) => document.getElementById(id).value).join(' '));
+        const offered = await page.locator('#export-size').evaluate((e) => [...e.options].map((o) => o.text));
+        if (JSON.stringify(offered) !== JSON.stringify([...SIZE.choices, '200 by 100 (as the image)'])) wrong.push(`"Video size" offered ${JSON.stringify(offered)}`);
+        await typeOver(page, 'export-height', '9999');
+        await page.keyboard.press('Enter');
+        if (!(await fieldReads(page, 'export-height')).invalid) wrong.push('a height of 9999 was not refused');
+        await page.locator('#export-size').focus();
+        await page.keyboard.press('ArrowDown');
+        await twoFrames(page);
+        if ((await now()) !== '1080x1080 1080 1080') await page.keyboard.type(SIZE.typed[1]);
+        await twoFrames(page);
+        if ((await now()) !== '1080x1080 1080 1080' || (await fieldReads(page, 'export-height')).invalid) wrong.push(`1:1 picked by the keyboard left the size and its two sides at ${await now()}, or the refusal still shown`);
+        const square = await boxOf(page);
+        if (Math.abs(square.width - square.height) > 1) wrong.push(`the preview's box was ${square.width} by ${square.height}, not square`);
+        await page.locator('#export-size').evaluate((e) => e.blur());
+        await page.keyboard.press(UNDO);
+        await twoFrames(page);
+        if ((await now()) !== '1920x1080 1920 1080') wrong.push(`one Undo left the size at ${await now()}`);
+        await page.locator(SKIP_END).focus();
+        await page.keyboard.press('Enter');
+        const turn = async (id, on) => {
+          await page.locator(id).focus();
+          await page.keyboard.press('Space');
+          if ((await page.locator(id).getAttribute('aria-checked')) !== String(on)) wrong.push(`Space did not turn ${id} ${on ? 'on' : 'off'}`);
+          await sizeSettled(page);
+          await twoFrames(page);
+          return pixels(page);
+        };
+        const off = await turn('#background-show-image', false);
+        const bare = await turn('#export-text-labels', false);
+        const back = await turn('#export-text-labels', true);
+        if (!(bare.drawn > 0 && bare.drawn < off.drawn - 100 && back.hash === off.hash)) wrong.push(`with the image off the canvas had ${off.drawn} pixels drawn, with Text labels off ${bare.drawn}, on again ${back.drawn}`);
+        await page.evaluate(() => document.activeElement?.blur?.());
+        const look = await page.locator(PREVIEW).evaluate((e) => { e.scrollIntoView({ block: 'center' }); const c = getComputedStyle(e), r = e.getBoundingClientRect(); return { x: r.x, y: r.y, outline: `${c.outlineWidth} ${c.outlineStyle} ${c.outlineColor}` }; });
+        const shot = await page.screenshot({ clip: { x: Math.ceil(look.x) + 4, y: Math.ceil(look.y) + 4, width: 8, height: 8 } });
+        const corner = await page.evaluate(async (b64) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()); const g = new OffscreenCanvas(i.width, i.height).getContext('2d'); g.drawImage(i, 0, 0); return [...new Set([...g.getImageData(0, 0, i.width, i.height).data])].join(' '); }, shot.toString('base64'));
+        if (corner !== '255') wrong.push(`the preview's corner was drawn in channels ${corner}, not white alone`);
+        if (look.outline !== '1px solid rgb(141, 141, 141)') wrong.push(`the preview's edge was ${look.outline}`);
+        record('2.1.1', !wrong.length, wrong.length ? wrong.join('; ') : `by the keyboard alone: "Video size" offers ${offered.join(', ')}; 1:1 picked sets Width and Height, gives up a refused height and makes the preview square, one Undo puts both back; "Text labels" off takes the labels from the preview (${off.drawn} pixels drawn to ${bare.drawn}) and on brings them back the same; "Show image" off leaves it white, its edge ${look.outline}`);
+      },
+    },
+    {
       // 3.3.1, 3.3.3 and 4.1.3 (CORE-08 stage 3): nothing to export is refused in words. In the shell (a new page's empty
       // route: Play is off), a press on "Export video" shows one notice inside Export video, its title "Video not
       // exported" and the exporter's words: what is wrong, "There is nothing to export yet." (3.3.1), and what to do,
@@ -17480,7 +17742,8 @@ const PROJECT = {
       // selected; "Export video" pressed and the download received, then pressed again at once and the second received;
       // each end said with its file's name. The two files, each loaded into a <video> from a blob URL in the page (never
       // put on the page), are drawn at their first frame (0 s), their middle and their last (half a frame before the
-      // end) onto a canvas their size, and compared pixel by pixel: every channel of every pixel within
+      // end) onto a canvas their size, each once the browser says that frame is the one showing and a failure in words if
+      // it never comes, and compared pixel by pixel: every channel of every pixel within
       // EXPORT_FRAME_TOLERANCE. The first frame's centre is the picture's colour within 24 a channel (`near`), so the
       // picture is drawn from the first frame on and the comparison is not of two blank frames. The two durations and
       // sizes are the same.
@@ -17512,6 +17775,7 @@ const PROJECT = {
           else {
             if (a.duration !== b.duration || a.width !== b.width || a.height !== b.height) wrong.push(`the two videos differ: ${a.duration} s ${a.width} by ${a.height}, and ${b.duration} s ${b.width} by ${b.height}`);
             if (frames.length !== 3) wrong.push(`${frames.length} frame(s) compared, not three`);
+            for (const f of frames) wrong.push(...f.late);
             for (const f of frames) if (f.most > EXPORT_FRAME_TOLERANCE) wrong.push(`the ${f.what} frames (${f.t.toFixed(3)} s) differ in ${f.differ} of ${f.of} channel values, by up to ${f.most}`);
             const centre = frames[0]?.centre ?? [];
             if (!near(centre, [0, 58, 101])) wrong.push(`the first frame's centre is rgba(${centre.join(', ')}), not the picture's #003a65: the picture is not drawn from the first frame`);

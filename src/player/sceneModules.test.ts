@@ -144,7 +144,7 @@ describe('the scene’s core modules', () => {
   });
 
   test('the export module gives the frame’s size and aspect from its settings', () => {
-    const settings = { width: 1280, height: 720, frameRate: 30 };
+    const settings = { width: 1280, height: 720, frameRate: 30, textLabels: true };
     expect(EXPORT.evaluate({ settings, timeMs: 0, seed: 0, scale: 1, travellerAt: () => null, contentEndMs: 0 })).toEqual({
       ok: true,
       value: { size: { width: 1280, height: 720 }, aspect: 0.5625, frameRate: 30 },

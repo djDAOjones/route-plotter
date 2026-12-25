@@ -1,9 +1,10 @@
 // CORE-12, stage 3: what the scene panel can author, a project can open (the plan's §15, rule 6; the panels' half for
-// the scene). Each of the panel's ten settings is set through the `Setting` its control is handed (`fittedOf(store)`,
-// one edit, committed, as a control does), to any value its control can give and, by name, to each limit of its range;
-// the project is then saved and opened and is the same project. A step past a limit is refused in the declaration's
-// own words and leaves nothing behind: no value, no undo step. The values are the controls': a slider gives whole
-// positions (the holds in tenths of a second, so whole hundreds of milliseconds), a field any whole number in range.
+// the scene). Each of the panel's eleven settings is set through the `Setting` its control is handed
+// (`fittedOf(store)`, one edit, committed, as a control does), to any value its control can give and, by name, to each
+// limit of its range; the project is then saved and opened and is the same project. A step past a limit is refused in
+// the declaration's own words and leaves nothing behind: no value, no undo step. The values are the controls': a slider
+// gives whole positions (the holds in tenths of a second, so whole hundreds of milliseconds), a field any whole number
+// in range.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { decodeHeader } from '../../adapters/io/fixtures';
@@ -43,10 +44,10 @@ async function savedAndOpened(project: Project): Promise<Project> {
 }
 
 type Scene = Project['scene']['settings'];
-/** What the panel's ten controls hold, by module. */
+/** What the panel's eleven fields hold, by module; Video size is two of them as one choice (settings.test.ts). */
 type Authored = { readonly [M in 'background' | 'clock' | 'export']: Scene[M] };
 
-/** Sets all ten through the panel's settings, each its own step, and proves each took. */
+/** Sets all eleven through the panel's settings, each its own step, and proves each took. */
 function authorAll(store: Store, values: Authored): void {
   const fitted = fittedOf(store);
   const set = <V>(name: string, setting: Setting<V>, value: V): void => {
@@ -63,6 +64,7 @@ function authorAll(store: Store, values: Authored): void {
   set('width', fitted.export.width, values.export.width);
   set('height', fitted.export.height, values.export.height);
   set('frameRate', fitted.export.frameRate, values.export.frameRate);
+  set('textLabels', fitted.export.textLabels, values.export.textLabels);
 }
 
 const { tint, zoom } = BACKGROUND_SETTINGS;
@@ -86,10 +88,12 @@ const authored: fc.Arbitrary<Authored> = fc.record({
     holdAtStartMs: tenths(holdAtStartMs),
     holdAtEndMs: tenths(holdAtEndMs),
   }),
-  export: fc.record({ width: whole(width), height: whole(height), frameRate: whole(frameRate) }),
+  export: fc.record({
+    width: whole(width), height: whole(height), frameRate: whole(frameRate), textLabels: fc.boolean(),
+  }),
 });
 
-/** Every setting at one end of its range; the two that have no range each way round. */
+/** Every setting at one end of its range; the three that have no range each way round. */
 const atLimits = (end: 'min' | 'max'): Authored => ({
   background: { showImage: end === 'max', tint: tint[end], zoom: zoom[end] },
   clock: {
@@ -98,7 +102,7 @@ const atLimits = (end: 'min' | 'max'): Authored => ({
     holdAtStartMs: holdAtStartMs[end],
     holdAtEndMs: holdAtEndMs[end],
   },
-  export: { width: width[end], height: height[end], frameRate: frameRate[end] },
+  export: { width: width[end], height: height[end], frameRate: frameRate[end], textLabels: end === 'max' },
 });
 
 describe('what the scene panel can author, a project can open', () => {
@@ -110,7 +114,7 @@ describe('what the scene panel can author, a project can open', () => {
     expect(await savedAndOpened(project)).toEqual(project);
   });
 
-  it('with the ten settings at any values their controls give, the project saves and opens the same', async () => {
+  it('with the eleven settings at any values their controls give, the project saves and opens the same', async () => {
     await fc.assert(
       fc.asyncProperty(authored, async (values) => {
         const store = storeOf();
@@ -137,7 +141,7 @@ describe('what the scene panel can author, a project can open', () => {
       ['height', fitted.export.height, height, 1],
       ['frameRate', fitted.export.frameRate, frameRate, 1],
     ];
-    expect(ranged.length + 2).toBe(10);
+    expect(ranged.length + 3).toBe(11);
     for (const [name, setting, range, step] of ranged) {
       for (const past of [range.min - step, range.max + step]) {
         const result = author(setting, past);

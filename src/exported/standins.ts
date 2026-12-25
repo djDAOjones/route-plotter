@@ -18,7 +18,10 @@ const APPEARANCES = ['on', 'off', 'fade in', 'fade in and out'] as const;
 let n = 0;
 const nextId = () => `id${++n}`;
 
-/** A page of up to three routes, some forked, looped, cut or empty, whose labels, pauses, holds and length all vary. */
+/**
+ * A page of up to three routes, some forked, looped, cut or empty, whose labels, pauses, holds and length all vary; one
+ * in five has Text labels off.
+ */
 export function anyPage(seed: number): Page {
   const next = numbersFrom(seed);
   const oneOf = <T,>(first: T, ...others: readonly T[]): T =>
@@ -56,8 +59,10 @@ export function anyPage(seed: number): Page {
     length: oneOf<'fixed' | 'from content'>('fixed', 'from content'), fixedLengthMs: oneOf(700, 2500, 6000, 20_000),
     holdAtStartMs: oneOf(0, 500, 1000, 3000), holdAtEndMs: oneOf(0, 0, 2000),
   };
-  const scene = { routes, settings: { ...settings, clock } };
   const background = oneOf(null, { width: 800, height: 500 });
+  // By the page's number, not the next one drawn, so every other choice above is what it was before the switch.
+  const textLabels = seed % 5 !== 0;
+  const scene = { routes, settings: { ...settings, clock, export: { ...settings.export, textLabels } } };
   const checked = checkPage({ shape: PAGE_SHAPE, scene, background, pictures: [], language: 'en' });
   if (!checked.ok) throw new Error(checked.problems.join('; '));
   return checked.page;

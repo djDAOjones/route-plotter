@@ -46,7 +46,7 @@ const LANGUAGE_TAG = /^(?:[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?(?:-(?
  * another shape; the builder's own copy (src/adapters/html/page.ts) is written into the page.
  * It is given the next number whenever that shape changes (src/exported/page.test.ts holds the two together).
  */
-export const PAGE_SHAPE = 'route-plotter-page:1;';
+export const PAGE_SHAPE = 'route-plotter-page:2;';
 
 type CheckedPage = { readonly ok: true; readonly page: Page } | { readonly ok: false; readonly problems: readonly string[] };
 

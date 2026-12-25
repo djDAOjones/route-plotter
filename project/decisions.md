@@ -25,6 +25,40 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-04 — Stages 1 and 2: a review before the landing
+**Decision:** Two departures from v3 that named no defect are assumptions of
+their own, FEAT-04.A11 and A12, and a dot sways up to the very moment its
+journey ends; because four read-only reviewers read 429cdea and found them,
+while it waited for CORE-08 to land first.
+**Rationale:** They found nothing to stop the landing, five things to mend and
+nine small ones. Each was checked at source, and those of code in a test first:
+1. A slow, swaying dot stood on its bare point up to some millionths of a
+   millisecond before its journey ended, as its place is rounded and its end is
+   not. The last line of a journey forgives a grain now.
+2. The corner test's title and `lapped`'s comment claimed too much: they name
+   the one moment left (below). Asked in the engine, two laps do differ there,
+   within a ten-billionth of a millisecond.
+3. to 5. What the quicker test follows, what rounds 3 and 4 supersede, and A11
+   and A12, are written down.
+Of the small ones: a moment that never comes, as `lastEndMs` may be, shows no
+dot, where it threw; DEF-79's test can fail now, and DEF-90 has one; the note on
+`aspect` is in the item for stage 3. Left as they are: a speed test held by the
+clock, beside two that count; long wish lines, as that file has; made routes
+with no fixed seed, as a red run prints its own.
+115 tests. The owner has not seen A11 or A12.
+The first gate over CORE-08's stage 4 was red on the journey of wish CORE-12.57
+alone, as on 24 December; GitHub passed the same commit twice. It was run again
+whole, the test untouched; its cure is on CORE-07's stage 6.
+**Assumption:** FEAT-04.A11 — a crowd at no speed stands where it sets off, for
+ever, where v3 took its journey to last no time and be over at once — undo: a
+journey at no speed lasts 0, in `journeyMs` in `walk.ts`
+**Assumption:** FEAT-04.A12 — a crowd's speed and sway are measured on the
+picture as it looks, as the lead's are, where v3 measured on a square, so its
+dots went slower down a wide picture than across it — undo: v3's square, in
+`courseOf` and `putOnLeg` in `course.ts`
+**Supersedes:** none
+**Deferred:** FEAT-04
+
 ## 2026-12-25 — CORE-07 — Stage 6: label, settings and lines from the outline
 **Decision:** From the outline a person renames a stop, goes to its settings,
 turns, reverses and hides a chosen point's lines and joins two points, by
@@ -158,6 +192,11 @@ button there. CORE-07.46: no line can be deleted on the page, by pointer or key
 line" in the picture's line menu and in the outline. CORE-07.47: a point's
 marks, the lead's start and "stop or bend" are reached by key only from the
 preview's menu (Shift+F10), not from the outline.
+Two more, from Codex's round 1 on stage 5, in full for the same reason.
+CORE-07.41 (`placeAside`, `src/editor/canvas/commands.ts`): from an empty
+route the 400th "Add point" in a row lies on the one before, though a corner is
+free, since the search looks in eight directions only. CORE-07.44: the heading
+of stage 5's entry, and the wish lines it added, pass 80 characters.
 Paths beyond `src/editor/outline/**`, which criterion 4 now allows if named, on
 the owner's "Yes, widen it (Recommended)" (24 Dec 2026; wish CORE-07.16): in
 `src/editor/lists/`, `Lists.tsx`, `Rename.tsx`, `lateFocus.ts`, `listLogic.ts`,
@@ -195,6 +234,598 @@ undo: one branch in `outlineKeyAct`, `outlineView.ts`
 **Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
 outline; Escape keeps the route
 **Deferred:** CORE-07
+
+## 2026-12-24 — CORE-11 — Stage 1: the diagnostics report and the open page's version
+**Decision:** The editor gains, with nothing on the page yet, a diagnostics
+report that can hold ten listed technical facts, the time it was made and the
+version of its shape, and nothing else, and a rule that names the open page's
+version only when the site's `version.json` was built from the commit built into
+that page, because a kept page can stand beside a newer `version.json` and must
+never claim its number.
+**Rationale:** The report (`src/adapters/diagnostics/report.ts`) is v3's
+`DiagnosticsService`, ported with its tests: facts handed in, listed ones alone
+read, none made into text, a browser's text left out whole when it holds a web
+address, a place on a disk or a file's name in a form its patterns know. They
+know more forms than v3's: one inside brackets or after a colon, any folder
+where v3 knew six, and an address with no scheme whose host ends in letters.
+Seven ordinary browser texts pass whole.
+It is a net, not a proof. It lets through a name straight after a "/", as
+"photos/map.png", since Android writes "Build/AP2A.240805.005.A1" so; and an
+address such as "localhost:5173/plan" or "192.168.0.1/plan", and a file such as
+"clip.3gp", since Firefox writes "rv:133.0". A test holds each. So the author is
+to be shown the whole text before it goes anywhere, which stage 3 does.
+A version is taken only in
+the form the publishing step gives one, where v3 took any single word.
+One thing of v3's is not ported: its one frozen bundle, which gave the preview,
+the copy and the download. Here the types alone say read-only, and the caller
+makes the text once and keeps it, which stage 3 does.
+The version (`src/editor/help/version.ts`). A preview is numbered after it is
+built (`scripts/publish.mjs`), so a page cannot hold its number.
+`vite.config.mjs` builds in the commit, in the editor's build alone, and
+`version.json` names its own as `source`. Only this folder's own repository is
+asked. PLAN-10 left the way to the builder and named this one. A build made with
+changes of its own names the commit they stand on; none is published, since the
+publishing step refuses a checkout that is not clean.
+What it costs, from stage 2, when the page first uses the mark: every commit
+gives other bytes, so the publishing step's "Nothing new" no longer stops a
+publish. A merge that changes only v4's tests or tools publishes a new number,
+and so does a publish asked for by hand twice. A record-only merge still
+publishes nothing. The other way, reading `version.json` alone, costs the
+criterion: the live site lets a page be kept for ten minutes.
+Supersession, in part: GATE-02's entry says that a merge of the pack, the
+measures or the step's files alone "commits nothing when v4's build is what
+`docs/` already holds". That one sentence ends at stage 2; the rest stands.
+Outside the third criterion's paths, by name: `project/architecture.md`, whose
+line on the adapters now names the report; and `project/decisions-2026-12.md`
+with `project/archive-index.md`, where `tools/archive.mjs` moved the oldest
+entry, on the owner's standing word (CORE-20, 2026-12-21).
+Proved: 51 tests; eighteen faults planted one at a time, eighteen red, by a
+script run by hand whose output is not kept. Three of the tests answer Codex's
+read of a6673c6 on 25 Dec, each seen red first: a pixel ratio too large or too
+small to be a number once rounded is null, and a copy with no history, stood
+inside another repository, builds in no commit.
+Not proved: the mark in a published page, which stage 2 shows. No shared
+abstraction is added: each part has one user. Standards: jsdoc rules 1 and 2;
+house-conventions, a focused test for each new utility and minimal change;
+app-opinion, the core and adapters free of React.
+The owner's answers, by card in the chat "Questions walkthrough" on 24 Dec 2026,
+by 21:52 GMT, as that chat wrote them down: to CORE-11.A1, "Accept
+(Recommended)" (not chosen: "Don't mark the build"); to A2, one of six on a
+card, "Accept them all (Recommended)" (not chosen: "Step through them").
+**Assumption:** CORE-11.A1 — the commit is a second line in
+`vite.config.mjs`, where the criterion names one for the tests; and its cost
+is taken: from stage 2 each merge of v4's tests or tools publishes a new
+number — undo: take out `define`; Help then has no version to show, and such a
+merge publishes nothing.
+**Assumption:** CORE-11.A2 — the report's shape is version 2: it adds the
+commit, and has IndexedDB and Web Locks, which autosave stands on, in place of
+MediaRecorder and captureStream, which v4 never uses — undo: v3's names.
+**Supersedes:** 2026-11-19 — GATE-02 — The gate places the accessibility pack, the step's files and the measures; a replayed run fails
+**Reviewed:** CORE-11.A1, CORE-11.A2
+**Deferred:** none
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 4: where one line meets the next
+**Decision:** A dot nearer than a ten-millionth of the picture's width to the
+end of a line is on the next one, wherever lines meet: along a leg, from leg to
+leg, at a fork and round a ring; because Codex found a swaying dot on one side
+of a corner in one lap and on the other 506 laps on, 40 pixels apart.
+**Rationale:** One blocking finding, on 514d705 (the land tool's round 3 of 7;
+its round 4 is the approval below), reproduced in a test before it was mended.
+A dot turns its sway only where one line gives way to another, and there a
+rounded distance was held against one not rounded. Rounds 2 and 3 moved where
+the flip fell; this puts it where no corner is, wider than any sum strays in a
+day.
+So the test asks for the whole class, not the case: over made routes, each dot
+at each corner, fork and end it comes to, in its first lap and its 506th and
+9,999th, a hair to either side and from lap to lap, must be in one place. 48,000
+routes by hand passed; the code before failed on the first. A fault planted in
+each use of the rule turns it or another test red. 112 tests; frames take as
+long as before.
+The gate was red once on this, on one browser test of 679, the route-change
+journey of wish CORE-12.57, known to fail by chance: nothing outside the crowd's
+folder imports it. It was run again whole, the test untouched.
+Codex then approved 93674e2, but the new test took 7.4 s on GitHub, over
+Vitest's 5: it asserted at every moment. It now gathers what differs and asserts
+once a route, in a third of the time, over as many routes, and compares lap with
+lap, Codex's one new limit. It follows a dot ten legs now, not twenty: twice
+round a ring made here, and past the end of any other route.
+Its limit: some moment must divide the two, now a hair before the corner, and
+within some ten-billionths of a millisecond of it two laps may still fall to
+either side; a frame hardly ever lands there. Nor can points be placed by hand
+nearer to each other than the hair.
+The smaller limits: the owner's review names what it supersedes, lines over 80
+characters are wrapped, and the close names the builder's model and effort. A1,
+A8 and wish FEAT-04.1 stand as they are.
+Of round 2's entry only what it says of `lapped` is superseded, here and by
+round 3: a lap wraps by time now, and `lapped`, for rings and laps ended for
+want of a way out, by the hair above.
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — The owner reviews FEAT-04.A1 to A10
+**Decision:** FEAT-04.A2 to A10 stand as built; A1 is changed for starts: with
+any start marked, dots are to set off from marked starts alone, while journeys
+still end at dead ends, marked or not; because the owner answered so by card.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, by 21:54, word for word as that chat wrote them down. To A1:
+"Only marked starts (Recommended)"; the card said: "Marking a start gives you
+full control, as in version 3. A small change to make before crowds appear on
+the page. Journeys still end at dead ends, marked or not." (not chosen: "Accept
+as built"). To A2: "The lead's start (Recommended)" (not chosen: "Every point").
+To A4: "Accept (Recommended)" (not chosen: "Match version 3 exactly"). To A8:
+"Accept (Recommended)" (not chosen: "Hold to 100 ms"); the card gave its times,
+and said the next stage must see that a drag does not pay them at each step. To
+A9: "Start and length (Recommended)" (not chosen: "Start and end"). To A3, A5,
+A6, A7 and A10, each described on one card: "Accept all five (Recommended)" (not
+chosen: "Step through them").
+Asked too whether authors should set how much of a crowd starts at a bend: "Not
+for now (Recommended)"; "It stays on the wish list." (not chosen: "Yes, add
+it"). No line there said so: it is FEAT-04.2 now.
+A1's change is not made here: it is stage 3's first step, in `startsOf` in
+`network.ts`, and leaves `endsOf` alone, which A1's own undo named as well. Of
+stage 1's entry only A1 is superseded.
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Reviewed:** FEAT-04.A1, FEAT-04.A2, FEAT-04.A3, FEAT-04.A4, FEAT-04.A5,
+FEAT-04.A6, FEAT-04.A7, FEAT-04.A8, FEAT-04.A9, FEAT-04.A10
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 3: the very moment a journey ends
+**Decision:** Two moments within a nanosecond are one, wherever the walk asks
+whether a dot is out, a journey over or a lap begun again; because Codex found a
+respawning dot at the end of its line on an ordinary frame, where it should have
+set off again, by the last bit of a sum.
+**Rationale:** One blocking finding, reproduced in a test before it was mended.
+Round 2 mended the ends of laps alone. The same rounding was in four more
+comparisons: a dot's release, its first journey's end, each later one's, and
+those after a round of 64; each could be a frame late.
+Searched by a script of its own: 295 crowds of ordinary settings, each dot asked
+at the end of 330 journeys, a hundredth of a nanosecond to either side and a
+microsecond before: 2.94 million moments, none wrong, where the code before
+failed the same search widely. Laps were searched again as in round 2, with six
+differing by a billionth of the width. 110 tests; planted faults in each new
+comparison turn one red, two of them once the tests were widened; 20,000 made
+networks walked again; frames take as long as before.
+Its first limit is mended with it: at 1,000 widths a second and 12 hours in, a
+lap's end is its beginning too, though places there agree to a few billionths,
+not to the bit. The others are A1, A8 and wish FEAT-04.1, as they stand.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
+**Decision:** How far a dot is into a lap, or round a ring, is rounded once to a
+billionth of the picture's width, and the end of a lap is its beginning; because
+Codex found a repeating dot at the end of its line at 950 ms and at the start of
+it one lap later, by the last bit of a sum, against A24's identical laps.
+**Rationale:** Codex asked for changes, with one blocking finding, reproduced in
+a test before it was mended: a lap of 250 ms, dots out at even moments, so the
+end of a lap is an ordinary frame. The same rounding could put a swaying dot on
+either side of a corner, so the mend is one function (`lapped` in `walk.ts`)
+wherever a lap, a ring's round or a lap ended for want of a way out wraps.
+Searched as Codex had, by hand: 7,172 crowds of ordinary settings, 3.35 million
+laps compared at their ends and at every corner. Eight differed, by a billionth
+of the width, 999 laps on, where a line's end falls on the half of a grain.
+Six planted faults each turned a test red at once, 61 in all; 107 tests. The
+20,000 made networks were walked again, and frames take as long as before.
+Its limits: the test of journeys' ends now asks for a respawning dot's second,
+which round 1's mend missed; the other two are A8 and wish FEAT-04.1, as they
+stand.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2, Codex round 1: a ring's frames, small limits
+**Decision:** A dot's place on a ring with no way off is looked up, not reached
+leg by leg, because Codex measured 172 ms a frame for 5,000 dots on a ring that
+4,000 lines join; it approved the two stages with six limits, and main had moved
+under them, so the gate and its next round were owed anyway.
+**Rationale:** What was done with each limit:
+1. The ring: `putOnRing` halves the ring's legs. The same frames take 3.5 ms in
+   Node, and a test holds it by counting reads.
+2. The first look at a respawning crowd late in the scene works out up to 64
+   more journeys a dot, once: 323 ms by Codex, 68 here. Not mended: wish
+   FEAT-04.1.
+3. The test of moments in any order meant to ask for the very moments journeys
+   end, and left out when dots set off: it adds that now, and passes.
+4. A frame made one object, the place it writes over: that is in `roomFor` now.
+5. Five exported types had no doc comment of their own (JSDoc, rule 1).
+6. The landing's message said one entry was archived where two were: mended.
+Five more planted faults each turned a test red at once, 55 in all; 105 tests.
+GitHub's run of the pull request failed once, on `export-twice-same-frames`, a
+journey of CORE-08's: the last frames of two exports differed by up to 10 of
+255. Its other run of the same commit passed, as did the gate here, and nothing
+the page loads imports the crowd. Not touched here: CORE-08
+has mended it since, and wish CORE-08.25 watches it.
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 2: the walk, and a 5,000-dot crowd's first
+**Decision:** Each dot's place is worked out from the moment alone, fork by fork
+on the lines as drawn, with each dot's last leg kept only for speed; because a
+frame must be a pure function of (timelineMs, projectState, seed), and v3's
+first walk of a large crowd held the page for over a second (CROWD-05.2).
+**Rationale:** Two more pure modules in `src/features/crowd/model/`: `course.ts`
+lays the legs on the lead's own line samples, and `walk.ts` makes a crowd
+(`crowdOf`) and writes its dots' places into lists used again for each frame
+(`roomFor`, `placeDots`). The centre, drawing, settings and catalogue line are
+stage 3's.
+CROWD-05.2, measured in Node on the owner's Mac, 5,000 dots, first walk alone:
+- round a four-line loop with a way out of weight 0.01: about 10 ms, 30 cold,
+  where v3 takes 1,390 to 1,520; a frame that follows another takes 1 to 7 ms;
+- the slowest cases, where dots hardly find a way out: 120 ms with weights of
+  100 and 0.01 there, 200 on a ring that 100 or 1,000 lines join, 250 on a grid
+  of 400 points joined both ways, and 600 on one of 1,600 (other work was
+  running). These miss A8's 100 ms.
+A dot steps from fork to fork, the lines that join between measured once for the
+whole crowd, and passes 2,048 forks at most; two tests hold that by counting,
+which no slow machine upsets. Walked join by join, that ring took 4 s and 38 s.
+What is kept (`journeysMs`, `lastOn`) is what working it out afresh gives, to
+the bit: a test asks made networks for moments in any order and compares each
+with a crowd just made.
+What v3 did and this does not, each held by a test:
+- DEF-95 (A24): a repeating dot's laps are the same, sway included, and so is
+  each round of a ring. v3's sway ran on, and its test (`swarmEngine` :641) left
+  that open; ours holds it.
+- TST-16.1: a crowd that repeats or respawns, or of which no dot can end, has no
+  last end (`lastEndMs` is Infinity), so stage 3 gives the scene the core's
+  allowance. Where some dots end and others never do, the last end is that of
+  those that do, as in v3 (`crowdFinishMs`).
+- A ring with no way off is walked for ever; v3 stopped its dots after 2,048
+  points. A long route is not cut short either, unless by 2,048 forks.
+- Speed and sway are measured on the picture as it looks, not on a square.
+Kept from v3: a dot's pace and sway draws, journey ends, the round of 64 paces.
+Four dots' places at three moments, the last 5,000 s in, are pinned from v3's
+own engine.
+Where v3's crowd tests went (the plan's §15, rule 1), under `v3/tests/`:
+- Ported in stages 1 and 2: `swarmEngine`, but for the lines below;
+  `busynessEnvelope` :23-43; `crowdArrival` :27-63, :172-262 and :436-531;
+  `entryWeightEngine` :43-106 and :156; `graphRouting`; `routeAnchors` :239-258,
+  :274-291, :328 (at `release.test.ts` alone), :340 and :349; `crowdRelease`
+  :154, :162 and :235; `crowdArrival` :328.
+- Turned round: `crowdArrival` :64, no speed took no time, and now the dot
+  stands; :339 and :354 (DEF-12), and :369 by CORE-02 (`timeline.test.ts`);
+  `dotsDomain` :204 (DEF-79); `networkEdit` :997 (DEF-77.3);
+  `entryWeightEngine` :107, starts nobody marked, which now take weights as the
+  plan's §3 shares them; `swarmEngine` :206 and `routeAnchors` :298, a window
+  cut or held at the scene's end (DEF-90).
+- Stage 3's: `busynessEnvelope` :12, :46 and :62, and `routeAnchors` :229, the
+  checks of a saved curve and of a saved start set by the lead;
+  `swarmEngine` :115 and :167, dots' looks and a saved copy's frames; the rest
+  of `dotsDomain`, dots as drawn.
+- FEAT-05's: the rest of `crowdRelease`, but for its caches: whether a crowd may
+  be released at all.
+- Left in v3: `crowdArrival` :70-166 and :395, waits, by the stock-take's word
+  on CROWD-06.1; crowds of several emitters (A30); tests of caches
+  (`swarmEngine` :437, `crowdRelease` :303, `entryWeightEngine` :124, :144 and
+  :178); and in `routeAnchors` :48-220 and :317 (points are the route's own),
+  :259 (a reason told, where v4 falls back) and :292 (shares of a scene of no
+  length).
+For stage 3: the core's `aspect` is height over width; FEAT-08's draft says
+width to height, so the two must be matched where they meet.
+Proved in Node: 104 tests in the folder; one holds the walk to a plain one,
+point by point, over 250 made networks (20,000 once, by hand). 50 planted
+faults: 35 turned a test red at once; tests were added for nine; six change
+nothing a frame shows. Unproved: drawing, and speed inside the page.
+A second Opus read both stages before this close, twice: seven findings, then
+two in their mends, all mended here.
+Stage 1's entry gives four held lines the wrong meaning; its code and tests have
+them right. The right ones:
+- DEF-12: a release set by the lead is the lead's own moment, on one clock; v3
+  read the route's time as the engine's. It has nothing to do with canvas size.
+- DEF-78: a comet trail, or a longer route, moves no release.
+- DEF-90: the length set is the length used, as no end of the scene cuts it
+  short. What the author is shown of it, the finding's own subject, is stage
+  4's.
+- TST-09.4 (A25): a crowd may set off before the lead does, by its own time.
+Only those lines of it are superseded: the rest of that entry stands, with its
+five assumptions. So the two stages land together, and not stage 1 alone.
+The abstraction plan's §16.1, for both modules: (1), (2) one concept each, the
+legs as drawn and the walk. (3) Types and doc comments. (4) Stage 3 need know
+three functions. (5) The core and the crowd's own model alone. (6) Tested alone.
+(7) One consumer to come, stage 3: they stand on cohesion. (8) Nothing is kept
+twice. (9) Yes. (10) No flags; a journey's end is the author's choice. (11)
+Named for a crowd's own things.
+Standards applied, each digest by its rule: house conventions, Code style (no
+object made for a dot in a frame), Naming, Minimal change, Documentation and
+Testing; JSDoc, rules 1 and 2; the app opinion, Line 3. WCAG, Carbon and
+Nielsen: none applies, as nothing is shown.
+**Assumption:** FEAT-04.A6 — a respawning dot takes its ways again, as well as
+its paces, after 64 journeys; v3 repeated the paces alone, and stopped the dot
+after 2,048 points — undo: `alike` in `walk.ts`
+**Assumption:** FEAT-04.A7 — a dot that passes 2,048 forks without an end stops
+there, or, repeating, walks those again as its lap, as v3's did after 2,048
+points — undo: `FORKS_MOST` in `walk.ts`
+**Assumption:** FEAT-04.A8 — "does not block editing" is read as at most 100 ms
+for a 5,000-dot crowd's first walk on the owner's Mac where dots find their way
+out, and at most about 600 where they hardly do; stage 3 is to see that a drag
+does not pay it at each step — undo: a lower `FORKS_MOST`, or another bound
+**Assumption:** FEAT-04.A9 — a release is a start and a length, which departs
+from the plan's §4, "a start and an end": an end at a set time could fall before
+a start set by the lead — undo: `lastsMs` in `release.ts` becomes an end
+**Assumption:** FEAT-04.A10 — on a ring a dot sways a whole number of times each
+round, the nearest to its own rate, so rounds are alike and meet with no jump —
+undo: `swayAt` in `walk.ts`
+**Supersedes:** 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-04 — Stage 1: the crowd engine's still parts
+**Decision:** The parts of v3's crowd engine that no clock moves now stand in
+`src/features/crowd/model/`: shares, routes through forks, release and the seed;
+a dot draws a number only where there is something to choose, because a bend is
+a point in v4 and adding one must send no dot another way.
+**Rationale:** Six pure modules, reaching `src/core` alone: `hash.ts` (v3's
+numbers, to the bit), `shares.ts`, `busyness.ts`, `release.ts`, `network.ts`
+(starts, ends, the ways on) and `legs.ts` (runs of lines with nothing to choose
+between, so a dot steps from fork to fork). Nothing uses them yet but their
+tests: stage 2 walks them, and stage 3 makes the module and its settings, on
+FEAT-08's stage 1. So no catalogue line, no setting and nothing on the page.
+v3's release times are kept: four dots' times under seed 11, uneven, biased and
+through a busyness curve, are pinned from v3's own engine. Its routes are not: a
+number was drawn at every point there, so the same seed now gives other ways
+through a network, in the same shares.
+What v3 did and this does not, each held by a test:
+- DEF-77.3: the way back along a two-way line is no choice, in the shares told
+  as in the walk. v3's test of 25 and 75 there (`networkEdit.test.js:997`) is
+  turned round: 100 to the only way on.
+- DEF-12 and DEF-79: a release reads no canvas or export size, so its times are
+  the same at any size of one shape. v3's pins of the fault are turned round.
+- DEF-78: a release is a start and a length, so its two ends cannot cross.
+- DEF-90: a release that starts with the lead follows it to its arrival at a
+  point, its departure from it, or its end.
+- TST-09.4: a weight of any size, or none, gives shares that are numbers.
+- v3 ended a dot's route after 2,048 points; a line of 10,000 is now one step.
+- Whether a journey can end is worked out for each way, not each point, so it is
+  exact where only turning back would lead to the end (DEF-93's condition; its
+  words are stage 4's).
+Proved in Node: 66 tests in the folder, two of them over made networks.
+20 planted faults: 17 turned a test red at once, and tests were added for the
+other three, which now do. Unproved: the walk, its speed and all drawing.
+The abstraction plan's §16.1: nothing here is shared outside the crowd's own
+folder, and each module's consumers are the crowd's stages 2 to 5. (1), (2) One
+concept each, named in its head. (3) Its contract is its types and doc comments.
+(4) The walk need know nothing of forks, weights or curves. (5) Each reaches the
+core and what is under it alone. (6) Tested alone. (7) One consumer: they stand
+on cohesion. (8) v3's code is frozen, so nothing is kept twice. (9) `networkOf`,
+`legsOf` and `releaseTimes` are the whole of it for the walk. (10) No flags.
+(11) Named for a crowd's own things. `standins.ts` is for tests alone.
+Standards applied, each digest by its rule: house conventions, Code style,
+Naming, Minimal change, Documentation and Testing; JSDoc, rules 1 and 2; the app
+opinion, Line 3, a pure core of the feature. WCAG, Carbon and Nielsen: none
+applies, as nothing is shown.
+**Assumption:** FEAT-04.A1 — a point marked as a start or an end is added to
+those worked out from the lines — undo: marks alone, in `startsOf` and `endsOf`
+**Assumption:** FEAT-04.A2 — where lines leave no start (all two-way, or a
+ring), dots set off from the lead's start, or failing a way on there, the first
+point with one; v3 let them out at every point — undo: v3's rule, in `startsOf`
+**Assumption:** FEAT-04.A3 — with no end marked, a point at the end of a single
+line ends journeys, as v3 had it — undo: the `single` rule in `endsOf`
+**Assumption:** FEAT-04.A4 — v3's crowds, brought over with the same seed, take
+other ways at forks than they did, in the same shares — undo: a number drawn at
+every point, in `legs.ts`, and with it a bend that sends dots another way
+**Assumption:** FEAT-04.A5 — a release tied to a point the lead never reaches
+starts at its own set time — undo: `releaseStartMs`
+**Supersedes:** none
+**Deferred:** FEAT-04
+
+## 2026-12-24 — CORE-08 — The owner strikes stage 5 and reviews CORE-08.A29 to A35 and CORE-07.A23 to A29
+**Decision:** CORE-08's stage 5, Save project, is struck, because CORE-07 built
+it and it is in the editor; CORE-08.A29 to A35 and CORE-07.A24 to A29 stand as
+built; and CORE-07.A23 is changed, so that "Add route" always shows, all as the
+owner answered.
+**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
+on 24 Dec 2026, as that chat wrote them down (the lane's
+JOE-ANSWERS-2026-12-24-questions-walkthrough.md; the session writing this did
+not see the cards), each the label chosen, word for word, times local (GMT).
+- By 20:51: to whether stage 5 is struck, "Strike it (Recommended)" (not chosen:
+  "Keep stage 5").
+- By 21:52: to CORE-08.A30, "Hide everywhere (Recommended)" (not chosen: "Hide
+  in exports only"); to A31, "Accept as built (Recommended)", the card saying
+  "The size never changes without you choosing it. The wish is closed as done."
+  (not chosen: "Set size from the image"; "Accept, but keep the wish"), so wish
+  CORE-20.2 stays retired; to A29, A32, A33, A34 and A35, "Accept all five
+  (Recommended)", the card saying "All five stay as built and are recorded as
+  reviewed by you, including the wider set of files in A34." (not chosen: "Step
+  through them").
+- By 21:51: to CORE-07.A25 and A27, "Accept both (Recommended)" (not chosen:
+  "Ask before deleting"; "Choose nothing after"); to A24, A26, A28 and A29,
+  "Accept all four (Recommended)", the card saying "All four stay as built and
+  are recorded as reviewed by you. Each has a written way to undo it." (not
+  chosen: "Step through them"); to A23, "Always show Add route (Recommended)",
+  the card saying "A small change in the next CORE-07 stage. The other add and
+  delete buttons stay inside "Scene", so the panel stays short." (not chosen:
+  "Accept as built"; "Always show all four").
+CORE-07's are recorded here because this lands before CORE-07's next stage, and
+the drive starts no new item while so many wait. A23 is the one change to an
+earlier entry, CORE-07's stage 5, and the rest of that entry stands; the change
+is wish CORE-08.26, for CORE-07's next stage. No code changes with this entry.
+Digest rule applied: house conventions, 80 characters for Markdown.
+**Supersedes:** 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the
+outline; Escape keeps the route
+**Reviewed:** CORE-07.A23, CORE-07.A24, CORE-07.A25, CORE-07.A26, CORE-07.A27,
+CORE-07.A28, CORE-07.A29, CORE-08.A29, CORE-08.A30, CORE-08.A31, CORE-08.A32,
+CORE-08.A33, CORE-08.A34, CORE-08.A35
+**Deferred:** CORE-07, CORE-08
+
+## 2026-12-24 — CORE-08 — Stage 4: the video's size and what is in it
+**Decision:** Video export gains "Video size" presets, a "Text labels" switch
+and, when an MP4 is refused for its size, a smaller MP4 or a WebM to press for;
+the preview is white behind the route, because an author must see the video they
+will get, and a refusal must lead to one they can have.
+**Rationale:** What was built, by file.
+- `src/features/export/model/export.ts` lists the sizes: 1920 by 1080 (16:9),
+  1080 by 1080 (1:1) and 1080 by 1920 (9:16). `ExportSection.tsx` beside it
+  shows them as one select over Width and Height, with the image's own size
+  while the project has one ("as the image") and a typed size as "custom".
+- `src/editor/shell/settings.ts` (`videoSizeSettings`) makes the two sides one
+  choice: one pick is one undo step, and gives up text refused in either field.
+  `src/editor/panels/sections.ts` reads the image's size, and
+  `src/features/catalogue.editor.ts` hands both in, as a feature may not reach
+  another.
+- Text labels is a scene setting, `export.textLabels`, on at first. Off, the
+  composer (`src/player/compose.ts`) leaves the labels layer out, so the
+  preview, a video and an HTML page all lose them; the words stay in the
+  project. The HTML page's data holds none of them (`src/adapters/html/page.ts`)
+  and its summary lists none (`src/exported/words.ts`).
+- The save format goes to version 3 and the page's shape, `PAGE_SHAPE`, to 2.
+  Version 1 and 2 files open with the switch on; the last version 2 golden is
+  kept as `src/adapters/io/older/v2-87f78d7.project.json`.
+- The preview's box is painted white in its style, with a thin line round it.
+  The canvas stays clear, since the browser pack reads its undrawn pixels.
+- `src/editor/export/exportJob.ts` answers an MP4 refused for its size with
+  offers: the first the browser takes of five smaller sizes of the same shape,
+  and WebM at the full size if it takes that. `exporterLogic.ts` says the
+  refusal and the offers as one message, and `ExportVideo.tsx` shows a button
+  for each. An accepted offer changes that one file, never the project; if the
+  size has changed since, it is refused in words; and an offer that comes to
+  nothing gives Format back to what the author had chosen. When only WebM can
+  be made the refusal says so and advises no smaller size (v3's second dialog);
+  when a WebM cannot, it does not advise the other format.
+
+An offer still shows once the size has changed, and is refused if pressed: it is
+what the refusal above it says, and taking a button away as the author edits
+could take keyboard focus with it.
+The image's size is scaled, its shape kept, where a video cannot be that large
+or small; the choice then reads "(the image's shape)".
+Leaving the image out (v3's path-only) stays under one control, "Show image",
+which Video export now names in a line of help. Labels have their own switch.
+v3's third switch, Camera movement, has nothing to act on until FEAT-06 (wish
+CORE-08.24).
+Held lines. DEF-58 and DEF-53: a size, Show image or Text labels changed between
+two frames is the next video's (`exportJob.test.ts`, with the image and without
+it; v3's `exportSizeDuringExport.test.js` is in the tree, and the item's note of
+18 December that says it is not is wrong). DEF-99.1: its test stands, unchanged.
+REL-725.2: its journey is mended, as said below. INTAKE.17: with Show image off
+every place is kept, now read at the three sizes (`exportJob.test.ts`).
+Tried by hand in the app's own browser, on the build, on 24 December: the
+presets and the image's size each reshaped the preview; Show image off left it
+white; Text labels off and on took the labels and brought them back; a 7680 by
+4320 MP4 was refused with "Export MP4 at 4000 by 2250" and "Export WebM at 7680
+by 4320", the first of which made an MP4 with the project still at 7680 by 4320.
+Made again on 25 December, that file loaded at 4000 by 2250 and played to its
+end in Chrome.
+A review by Claude, read-only, found two blockers, both mended: the offers'
+buttons were Carbon's blue on white, 5.0:1 against 7:1 (1.4.6), and a refused
+offer left Format at WebM, so that the advice shown made the wrong file. It also
+found that an offer refused in its turn offered a WebM at the smaller size, and
+a button wider than a narrow panel with large text: both mended.
+A second, by the lane's Opus helpers, found no blocker and eleven faults. Ten
+are mended: a cancelled offer, or one whose download failed, also left Format
+changed; a smaller size was advised where none could be made; the accessibility
+coverage did not name the two controls; places were compared at one size only;
+the help promised "the routes alone" with labels still drawn; "as the image" was
+said of a scaled size; the forced colours choice was not put to the owner (A35);
+a type was written twice; v3's tests had no account (the item's note); and some
+comments were out of date. The eleventh, an offer that stays after the size
+changes, is kept, as said above. A second look at those mends found no blocker
+and six slips in tests, comments and this record, all mended. A third, on the
+merged tree, found no blocker: no test held that a page's data leaves the labels
+out, and a refusal with nothing to offer advised the other format; both mended.
+The first whole browser run was red on one fault of the pack's own: two sizes
+typed into the select within a second were read as one word. CORE-07's stage 5
+landed first and is merged in, both lanes' lines kept; Escape pressed in the
+export's own controls still cancels it and does nothing else.
+REL-725.2's journey, `export-twice-same-frames`, had failed by chance on GitHub
+three times in about 73 runs. The likely cause, found by reading Chromium: it
+drew a video's frame as soon as `seeked` came, which can be before the new frame
+is in place, so one file's old frame was compared with the other's new one. The
+pack's reader (`tests/a11y/project.mjs`, `frameAt`) now waits until the browser
+says the frame asked for is the one showing, and fails in words if it never
+comes. The tolerance stays 0, and it asks more than before: with a seek planted
+to land one frame early, both files showed the same wrong frame, which the old
+test would have passed and this one fails. That it cures the chance failure on
+Linux is not yet proved: wish CORE-08.25.
+What this changes in stage 3's entry of 21 December: a refusal for size now
+comes with offers and, where no smaller size can be made, no longer advises one;
+the "MP4 resolution too large" dialog held there is these offers; and the
+preview is white, not pale grey. The rest of that entry stands.
+Two of CORE-10's reviewed assumptions change with it, both only while Text
+labels is off. CORE-10.A12 (2026-12-23, its stage 3) had every label but two
+kinds go into the page's data: now none does. CORE-10.A28 (2026-12-23, its stage
+4) gives the sentence on sharing in full: its "Left out" now also names every
+label when Text labels is off, as the owner's answer to CORE-08.A30 has it.
+PLAN-10's A4 stands too: this raises the save format for a setting of the core,
+to 3, and FEAT-08 raises it once for all the features, to 4.
+Codex (gpt-6-astra), round 1 on c2bbadf, asked for one change: under the pointer
+an offer's words turned white at once while Carbon faded its ground in over 70
+ms, 2.93:1 half way, under AA's 4.5:1. The two now change together, and the
+offer's journey fails if a fade comes back. Mended with it, from its limits and
+a helper's reading of the same commit: 720p is tried too, so a refused 1920 by
+1080 can be offered an MP4; a size is no longer a step short for a float's near
+miss (3998 by 2250); with no WebM to offer, none is advised; the pack's reader
+no longer takes the frame before for the one asked for, and waits for the first
+frame as for the rest; one shared type is used and one doc comment added. Kept:
+the offers' colours are written out, as the lists' "Add point" and the
+recovery's "Restore" are, since Carbon's own blue for this button is 5.0:1. Not
+mended here, as the files are other items': a stop's Label still reads "On" with
+Text labels off (wish CORE-08.27), and the same fade on those two buttons
+(CORE-08.28). What the tests leave is CORE-08.29.
+The abstraction plan's §16.1 for the three new parts with a rule of their own,
+its eleven questions in turn. The other new names are pieces of a module that
+has its answers already: `BEHIND`, one colour the preview and the video share;
+`pictureSizeOf`, a reading beside the panel's others; `smallerSizes` and
+`sizeChoices`, pure steps exported for their tests; and `SizeWord`, the kit's
+type for a size.
+- `videoSizeSettings`. (1) One concept, a video's size as one choice. (2) One
+  reason to change, what a pick does to the two sides. (3) A store in, three
+  settings out. (4) and (5) The controls need not know of undo or refused text.
+  (6) Tested alone. (7) One consumer, `sections.ts`: it stands on cohesion, the
+  three settings sharing one count of picks. (8) No copy. (9) One function. (10)
+  No flags. (11) Named for what it gives.
+- `VIDEO_SIZES` and `videoSizeFor`. (1) One concept, the sizes offered. (2) One
+  reason to change, which they are. (3) A picture's size in, a size within the
+  limits out. (4) and (5) The section need not know the limits. (6) Pure. (7)
+  One consumer, the section: kept from its markup. (8) No copy. (9) Two names.
+  (10) No flags. (11) Named for what they give.
+- `Offer` on `ExportRefusal`, and the exporter's `accept`. (1) One concept, what
+  can be made instead. (2) One reason to change, which are offered. (3) An offer
+  in, an export or a refusal out. (4) and (5) The buttons need not know of
+  codecs. (6) Tested with stand-ins. (7) Two consumers, the exporter and its
+  controls. (8) No copy: it is a start like any other. (9) One call. (10) No
+  flags. (11) Named as the act.
+None has two answers of "no". §16.4's look back: the kit's `resets`, `inTurn`
+and `fitSetting` are each used once more, unchanged and with no flag.
+The log is archived to 45, its oldest entry moved word for word, as the owner
+asked for at each landing (2026-12-21, CORE-20).
+Standards applied, each digest in `project/digests/` by its rule:
+- WCAG 2.2: 1.4.6, the offers' words at 7.8:1; 1.4.11, the preview's edge at
+  3.3:1 on white; 2.1.3 and 2.5.5, the select, switch and buttons; 3.3.1 and
+  3.3.3, the refusal and its offers; and from WCAG itself 1.3.1, 2.4.3, 3.2.2,
+  3.3.2, 4.1.2 and 4.1.3.
+- Carbon: "Component first" (its select, toggle and tertiary button).
+- Nielsen: 1, the preview shows the video; 3, one undo for one pick; 9, a
+  refusal says what can be done and does it.
+- The app opinion: Line 1, the store the one owner of the project.
+- House conventions: Minimal change, Documentation and Testing.
+- JSDoc: rules 1 and 2, a doc comment on each export.
+
+**Assumption:** CORE-08.A29 — Text labels goes in now: the item's first
+criterion asks for "what to include", wish CORE-04.15 gave the switch to this
+item, and the lead's note of 17 December names it; he had not ruled on it then
+— undo: take the switch out; a label can still be Off stop by stop.
+**Assumption:** CORE-08.A30 — off hides labels everywhere, in the preview, a
+video and an HTML page, as Show image does — undo: in exports alone.
+**Assumption:** CORE-08.A31 — the sizes are one select, not v3's four buttons,
+and choosing an image does not set the size (CORE-20.A6 stands). The owner's
+wish CORE-20.2, which he kept, is retired as paid: the image's size is a choice
+there — undo: buttons over the same setting; the wish put back.
+**Assumption:** CORE-08.A32 — Show image is the one control for leaving the
+image out, with a line under Video export naming it — undo: a second switch over
+the same setting.
+**Assumption:** CORE-08.A33 — an offer sits in the refusal, not in a dialog, and
+changes that file only, where v3 changed the project's size too — undo: a
+dialog; set Width and Height.
+**Assumption:** CORE-08.A34 — criterion 5 is widened by name to
+`src/editor/shell/settings.ts`, `previewLogic.ts`, `Preview.tsx` and
+`frameLook.css` there, `src/editor/kit/controls.ts`,
+`src/features/export/model/`, `src/features/catalogue.editor.ts`,
+`src/adapters/html/page.ts`, `src/adapters/io/older.ts` and `older/`, and
+`frame.ts`, `words.ts`, `standins.ts` and `page.test.ts` in `src/exported/` —
+undo: the item
+cannot build this stage without them (wish CORE-08.8).
+**Assumption:** CORE-08.A35 — the preview stays white with colours forced, as
+the video is and as CORE-10.A17 has the exported page — undo: the browser's own
+colour.
+**Supersedes:** 2026-12-21 — CORE-08 — Stage 3, Export video on the page:
+Format, progress, Cancel, the download and refusals in words
+**Deferred:** CORE-08
 
 ## 2026-12-24 — CORE-07 — Stage 5: add, move and delete from the outline; Escape keeps the route
 **Decision:** From the outline a person adds and deletes routes and points,
@@ -2678,738 +3309,3 @@ open to his later word. The other sixteen are recorded with their own items.
 Digest rule applied: house conventions, 80 characters for Markdown.
 **Supersedes:** none
 **Reviewed:** CORE-21.A1, CORE-21.A2, CORE-21.A3, CORE-21.A4, CORE-21.A5
-
-## 2026-12-22 — CORE-07 — Stage 2, blocker 1: a Save window in Chrome and Edge, the download elsewhere a named limit
-**Decision:** Where the browser has a Save window (Chrome and Edge on a
-computer) each save asks for the place first and marks the project saved only
-once the file is written; Cancel says "Save cancelled" and keeps the warning;
-elsewhere the download stands, flaw included; because the owner answered "Save
-window in Chrome, Edge (Recommended)", which changes his 17 Dec answer there.
-**Rationale:** The owner's answer by card at about 10:13 UTC on 22 Dec 2026
-(lane `JOE-ANSWERS-2026-12-22-1013-save-277-core-21.md`), word for word: "Save
-window in Chrome, Edge (Recommended)". The card said: "Every save there opens a
-Save window with the dated name filled in; Cancel says "Save cancelled" and
-keeps the warning. Safari and Firefox stay as now, flaw included. About a stage
-of work. Changes your 17 Dec answer that each save simply downloads a new dated
-file." So this changes his 17 Dec answer ("a new dated file at each save", the
-entry of 2026-12-21 above) for Chrome and Edge on a computer; elsewhere that
-answer stands, with its flaw. Not chosen: "Always keep the warning", "Only
-change the words". It mends Codex round 1's blocker 1 ("A cancelled or failed
-download still marks the project saved") where the browser can tell, and names
-it a limit where it cannot (`HANDOVER-315-save.md`, phase A: a link download
-tells the page nothing afterwards, in any browser), with wish CORE-07.4 for a
-later answer there. Built by builder 317: `src/editor/shell/picker.ts`, the
-page's half, finds `showSaveFilePicker` at each press and asks it at once with
-the dated name, inside the press's user activation; the saver
-(`saveLogic.ts` point 9) is handed it as `askPlace`, makes the file only once
-a place is given, writes it there instead of downloading it, and marks the
-store and says "Project saved" only once the write and the browser's `close()`
-resolve. Cancel (an `AbortError`) makes and marks nothing and says "Save
-cancelled" (`SAVE_WORDS.cancelled`), as Open's "Open cancelled"; a failed
-write or close is a refusal in io's words with the next action, as a failed
-download is. The button and Cmd or Ctrl+S take the same path, the draft of
-Codex round 1's blocker 2 entered first. That draft commit is Save's only:
-Cmd or Ctrl+O in a field gives the typed text up, as the owner answered on
-FINDING-269, "Drop it on open (Recommended)" (builder 318, check r3). The
-dated name is now read at the press, before the file is made, on both paths. No new dependency; Save's own
-files only. Tests: Node with a stand-in Save window (saved, marked only after
-the write, Cancel, a failed write, a failed window, no window, one save at a
-time), each seen red with its part of point 9 taken out; on the page the
-download journeys run with the window taken off, and the journey
-save-window-cancel-keeps-warning, with a stand-in window, shows "Save
-cancelled" with the warning kept and a save to the place given. Digest rules
-applied: house conventions (120 characters for code, 80 for Markdown); JSDoc on
-`Place`, `askPlace` and the new members; Nielsen 1 ("Save cancelled" said), 3
-(Cancel leaves everything as it was) and 9 (a failed write names the next
-action). The owner reviewed A6 to A8 by card on 22 Dec 2026 (by 12:47 UTC):
-A6, "Show an error (Recommended)", to a card that said "if something on a
-computer always blocks the window, trying again fails too, so you couldn't
-save in that browser" (not chosen: "Download instead"), a named limit, wish
-CORE-07.5; A7 and A8, "Accept both (Recommended)".
-**Assumption:** CORE-07.A6 — a Save window that fails other than by Cancel
-(not allowed, or no window after all) is a refusal with the next action, never
-a fall back to the download — undo: a later commit downloads instead
-**Assumption:** CORE-07.A7 — "Saving project…" shows from the press while the
-Save window is open, since one save at a time holds from the press — undo: a
-later commit shows the busy line only once a place is given
-**Assumption:** CORE-07.A8 — the Save window offers one kind, "Route Plotter
-project" (.zip), and opens where the browser chooses (no start folder) — undo:
-a later commit names a start folder or more kinds
-**Supersedes:** none
-**Reviewed:** CORE-07.A6, CORE-07.A7, CORE-07.A8
-**Deferred:** none
-
-## 2026-12-22 — CORE-07 — The owner accepts CORE-07.A1 to A5 by number, unread
-**Decision:** CORE-07.A1 to A5 are recorded as reviewed, because the owner
-answered "Accept all 21" to the 21 assumptions written inline and never put to
-him, CORE-07.A1 to A5 among them; he accepted them by number without reading
-them.
-**Rationale:** The owner's answer by card in the chat "Questions walkthrough 2"
-by 00:25 UTC on 22 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md), word for word:
-"Accept all 21". The card covered CORE-08.A1 to A9, A14 and A15, CORE-07.A1 to
-A5 and CORE-21.A1 to A5, and said they would all be recorded as reviewed now,
-without his seeing them; the recommended option had been to step through them.
-So the record says he accepted these five, not that he read them; each stays
-open to his later word. The other sixteen are recorded with their own items.
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-07.A1, CORE-07.A2, CORE-07.A3, CORE-07.A4, CORE-07.A5
-
-## 2026-12-21 — CORE-08 — Stage 3, Export video on the page: Format, progress, Cancel, the download and refusals in words
-**Decision:** Export video goes on the page after the Video export section: a
-Format Select (MP4 or WebM), the Export video button, a progress bar and
-Cancel while it runs, the download, and refusals in words, over stage 2's job
-and stage 1's encoder, through one exporter the page's session makes; the
-author keeps editing while it runs. v3's "MP4 resolution too large" dialog is
-held to stage 4 (wish CORE-08.1); because the brief (lane
-`BRIEF-309-core-08-stage-3.md`) and the plan's stage 3 ask for exactly that,
-and its size line moves the dialog when the chat's context passes 100k.
-**Rationale:** The context passed 100k before any building (97.5k of it the
-chat's tools and prompt), so the size line held the dialog, as written, not
-cut silently; an MP4 refused for its size still gets the probe's words, which
-name a smaller size or the other format. Playwright's Chromium has no H.264
-encoder or decoder (every H.264 setting answered false), so the journeys prove
-WebM and MP4 is proved in Chrome by hand. In a browser: a WebM encoded, played
-back at the export's size and length, unchanged by Width edited during the
-run (DEF-58); two exports straight after opening give the same first, middle
-and last frame, 0 values differing (REL-725.2); Cancel by button and by Escape
-inside the controls; nothing to play refused. Stage 2's limits mended: a
-Cancel while the muxer is cleaned up no longer replaces an encoder's failure
-(a test red without the mend); `probeCodec` takes a signal and tries no
-candidate after Cancel; the picture's failure words give a way out. Digest
-rules applied: house conventions and JSDoc (a purpose comment on every
-export); Nielsen 1 (progress shown and said), 3 (Cancel), 9 (each refusal says
-what to do); Carbon's Select, button, progress bar and notification; WCAG 2.2
-AAA by the pack, which failed Carbon's radios (2.1.1, 2.5.5, 1.4.11, 1.4.1,
-2.4.11, 2.4.12), as PROBE-282 found for the swatches. The abstraction plan's
-§16.1: `createExporter` is one concept, one export at a time over the job, with
-one consumer, the panel; it takes its parts as stage 2's job does, so Node
-tests every ending. The owner's answers by card in the chat "Questions
-walkthrough 2", by 00:25 UTC on 22 Dec 2026 (the lane's
-`JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md`), word for word:
-to whether video export sets coverage's `media` feature present, "Keep it
-absent (Recommended)", which overrides STACK-08's note that an export people
-watch sets it; the note now says why an exported file does not count. To
-CORE-08.A10 to A13 and A16 to A18, this stage's visible choices, each put to
-him with its recommendation, "Accept all seven (Recommended)". To CORE-08.A1 to
-A9, A14 and A15, on a card that also held CORE-07.A1 to A5 and CORE-21.A1 to
-A5, "Accept all 21": the card told him they would be recorded as reviewed
-without his seeing them, so he accepted them by number, unread, and the
-recommended option, to step through them, was not taken. A1 to A9 were written
-inside the paragraphs of stage 1's and stage 2's entries, which the checker
-does not count and which are not edited; they are given their own lines here,
-word for word, so the review can name them. Lead 3 ruled A18 kept before the
-card. To CORE-08.A19 and A20, by card in the chat "Questions walkthrough 4" at
-15:34 UTC on 22 Dec 2026 (the lane's
-`JOE-ANSWERS-2026-12-22-1534-core-08-a19-a20.md`), word for word: to A19, what
-lies behind the route in a video from a project with no picture, "White, as
-with Show image off (Recommended)", the card having told him that the editor's
-preview stays a very pale grey (#f4f4f4) while the video is pure white until
-stage 4 turns the preview white; to A20, how that white is drawn, "Accept as
-built (Recommended)".
-**Assumption:** CORE-08.A1 — (stage 1's entry, 2026-12-17) the loop answers
-`done`, `cancelled` or `failed` and never rejects, where v3 threw — undo: throw
-on failure
-**Assumption:** CORE-08.A2 — (stage 1's entry) mediabunny is reached through a
-one-line plain JavaScript loader typed narrowly beside it, as io types jszip,
-because its own types clash with v4's DOM library — undo: read mediabunny's
-types once v4's library takes them
-**Assumption:** CORE-08.A3 — (stage 1's entry) v3's two-second still start is
-not ported, since Hold at start does that job — undo: add a start buffer to the
-frame plan
-**Assumption:** CORE-08.A4 — (stage 1's entry) the loader is named
-`#mediabunny` through `package.json`'s `imports` and typed by an ambient
-`declare module`, the shape knip reads as a declaration (a module-shaped `.d.ts`
-beside the `.js` was reported unused; mediabunny's `exports` closes jszip's
-untyped-subpath shape) — undo: import `./mediabunny.js` and list its `.d.ts` in
-knip's ignore
-**Assumption:** CORE-08.A5 — (stage 2's entry, 2026-12-18) the job probes the
-encoder itself, as only it knows the rounded size — undo: take a ready `Probe`
-and refuse one of another size
-**Assumption:** CORE-08.A6 — (stage 2's entry) a module's reports go to a
-required `onReports` for each frame with any, and the export goes on — undo:
-collect them into the answer
-**Assumption:** CORE-08.A7 — (stage 2's entry) a picture whose header cannot be
-read is loaded and closed but the frame takes no image, as the preview does —
-undo: refuse in words
-**Assumption:** CORE-08.A8 — (stage 2's entry) only a length of 0 or less is
-refused as nothing to play, so an empty scene with Hold at end exports the
-background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
-export items) — undo: refuse a scene with no line, or leave it to stage 3's
-`hasSomethingToPlay`
-**Assumption:** CORE-08.A9 — (stage 2's entry) the composer's `catalogue` is an
-optional part, handed in only by the report test — undo: drop it for a real
-failing scene
-**Assumption:** CORE-08.A10 — Format is a Select, as Scene length is — undo:
-ARIA radios on the kit's `radioKey` and `radioTabStop`
-**Assumption:** CORE-08.A11 — Export video stays on while an export runs and a
-second press is refused in words ("A video export is already running.") —
-undo: disable it
-**Assumption:** CORE-08.A12 — Escape cancels only with focus inside the
-export's controls, where v3 took Escape for the whole window — undo: a window
-listener
-**Assumption:** CORE-08.A13 — a refusal is an alert notification and not said
-through the queue as well, so it is heard once, as Open's — undo: say it too
-**Assumption:** CORE-08.A14 — a frame's reports are gathered and given to the
-page's `reportError` once, at the end — undo: one per frame
-**Assumption:** CORE-08.A15 — frames are drawn on an OffscreenCanvas, and the
-file's object URL is let go 40 s after the click — undo: a page canvas, or let
-it go at once
-**Assumption:** CORE-08.A16 — nothing to play is the Play button's rule
-(`hasSomethingToPlay`), which answers A8's weighing: a blank project is
-refused, as in v3 — undo: the job's 0-second rule alone
-**Assumption:** CORE-08.A17 — progress is said in v3's words, "Exporting WebM
-25%", not "Exporting video" — undo: change the words
-**Assumption:** CORE-08.A18 — a disabled Format Select keeps the theme's strong
-lower border (3.3:1) where Carbon makes it transparent (1.10:1 under the pack's
-1.4.11) — undo: exempt disabled controls in the pack's helpers, which WCAG
-allows
-**Assumption:** CORE-08.A19 — a video's background is white wherever no picture
-is drawn, in a scene with no picture as with Show image off: a review found it
-black there, where the editor shows pale grey and the default head all but
-vanished. The owner was asked only what lies behind the route with Show image
-off, and chose "White (Recommended)", in preview and video (by card, 21 Dec
-2026, the lane's `JOE-ANSWERS-2026-12-21-1958-core-07-08-gate-08.md`); a scene
-with no picture is this reading of it, and the preview stays pale grey until
-stage 4 — undo: take `behind` out of `exportJob.ts`'s frame, or give it the
-editor's grey
-**Assumption:** CORE-08.A20 — that white is asked of the composer, by a new
-optional field of its frame request, `behind`, which names no asker and only the
-video passes; laid under each finished frame by the job alone, it slowed a
-software canvas's video by a quarter and took two browser tests past 60 s —
-undo: drop the field and lay the white under each frame in `exportJob.ts`
-**Supersedes:** none
-**Deferred:** none
-**Reviewed:** CORE-08.A1, CORE-08.A2, CORE-08.A3, CORE-08.A4, CORE-08.A5, CORE-08.A6, CORE-08.A7, CORE-08.A8, CORE-08.A9, CORE-08.A10, CORE-08.A11, CORE-08.A12, CORE-08.A13, CORE-08.A14, CORE-08.A15, CORE-08.A16, CORE-08.A17, CORE-08.A18, CORE-08.A19, CORE-08.A20
-
-## 2026-12-21 — CORE-21 — Older files open, anything missing at its default
-**Decision:** Open takes a v4 file of save format 1 up to this preview's,
-each scene field it lacks at its declared default, through the schema's own
-`filled`; anything else wrong is refused as before. A newer format is refused,
-saying a newer preview made it. Recovery restores the same way. This amends
-PLAN-7 and D82, under which a preview opened its own format only.
-The default comes from `defaultOf` (src/core/schema/fill.ts), never a second
-list of fields; a value outside its range, a missing id or reference, and a
-file lacking its mark (`app`, `format`, `version`) are refused; the images
-are never filled. A file Save would refuse once filled is refused by Open, in
-its too-large words, so a file opened can always be saved.
-**Rationale:** The owner's card at 20:41 UTC on 17 Dec 2026, to "Once Save
-exists, later previews open older files and fill anything missing with its
-default": "Yes, once Save exists (Recommended)". Filling through the
-declarations keeps the check the one judge, so a field declared later is
-filled with no change to Open. Seven fixtures, the journeys' golden as Save
-wrote it at f4b7bad (format 1) and at six CORE-13 commits (format 2), each
-open equal to today's golden, and open, save, open is stable. The abstraction
-plan's §16.4 asks `filled` to answer its §16.1: (1) one concept, a declared
-field's default where a value lacks it, the one `defaultOf` gives a new entity;
-(2) one reason to change, what a declaration holds; (3) its contract is its doc
-comment's two lines; (4) a caller lists no fields; (5) the schema is coupled to
-nothing new, as it walks declarations as `check` and `defaultsOf` do; (6) Node
-tests it alone (fill.test.ts); (7) one consumer, older.ts, so it stands on
-cohesion with the schema, as fill.ts's header says; (8) duplication is not
-safer, as a second list would drift from the declarations; (9) one function
-over a recursive walk; (10) no flag; (11) named for the domain, filled. Each
-test was seen red on the old Open; six planted faults are each caught
-(sub-chat 306's PROBE-306). Codex round 1 (mend 316): an earlier file just
-under 15 MB opened and, filled, could not be saved; Open now measures the
-project as Save writes it (written.ts) and refuses past Save's limits. A file
-an app build wrote that this preview opened before needs no filling, so it is
-saved to the same bytes and opens as before. Filling also skips a list past its
-count, and copies a frozen value. The owner reviewed A6 by card at about 10:13
-UTC on 22 Dec 2026: "Refuse at Open (Recommended)", to a card that said "As
-built: the app says the file is too large and opens nothing, so anything that
-opens can be saved. That rare project couldn't be opened in this version.
-Nothing you can open today is lost." (not chosen: "Raise the limit a little"
-and "Save smaller files").
-Merged with main's CORE-20 by sub-chat 314 (no code conflict); the assumptions
-below were written inline here until then and are restated, unchanged, one to
-a field.
-**Assumption:** CORE-21.A1 — every format from 1 to this one is filled, this
-one too, since version 2 was raised once for CORE-13 and its later stages added
-fields without a raise (the fixtures prove such files exist) — undo: fill only
-formats below this one
-**Assumption:** CORE-21.A2 — the mark (`app`, `format`, `version`) and the
-images are never filled; a file lacking one is refused — undo: fill them too
-**Assumption:** CORE-21.A3 — a format of 0, below 0 or fractional is left to
-the check (invalid), no longer "another preview" — undo: refuse it as another
-preview's again
-**Assumption:** CORE-21.A4 — a file opened from an earlier format is not
-counted as changed, and Save then writes this one — undo: mark it changed on
-open
-**Assumption:** CORE-21.A5 — the reason `other-preview` is renamed
-`newer-preview`, read by io alone, so no page code changes — undo: keep the old
-name
-**Assumption:** CORE-21.A6 — a file that, filled, Save would refuse is refused
-by Open in its too-large words, saying as this preview would save it — undo:
-open it, and let Save say why it cannot save it
-Digest rules applied: Nielsen's error wording (each refusal says what happened,
-why and what to do), JSDoc on each export, house conventions (120 characters
-for code, 80 for Markdown).
-**Supersedes:** 2026-11-19 — PLAN-7 — Phase 7, the core end to end, opens
-with what Phase 6 taught written into each item
-**Reviewed:** CORE-21.A6
-**Deferred:** none
-
-## 2026-12-21 — CORE-07 — Stage 2, Save project: a new dated file at each save, beside Open, by button or Cmd or Ctrl+S
-**Decision:** "Save project" stands after Open in the header with the preview's
-notice beside it; a press or Cmd or Ctrl+S saves the store's project through
-io's `saveProject` to a new download named
-`route-project-YYYY-MM-DD-HHMMSS.zip`, marks the store saved and says v3's
-"Project saved"; because the owner answered "Yes, after Choose picture
-(Recommended)" to "each save downloads a new dated file, as in v3".
-**Rationale:** The owner's answer by card at 20:41 UTC on 17 Dec 2026 (lane
-`JOE-ANSWERS-2026-12-17-2041-next-four.md`), word for word above; the rest is
-the lead's reading. Built in two parts by sub-chats 305 and 305b. The store's
-`saved(project)` makes the project read at the press the baseline, so
-`changed()` reads false until the next step, an edit made during the save stays
-changed, and Open after a save asks nothing; a project an Open has replaced is
-never marked. The saver (`src/editor/shell/saveLogic.ts`) makes one save at a
-time, holds a refusal for an alert (never the queue) in io's words, and says
-v3's "Project file saved; newer changes remain unsaved." when the store still
-differs; v3 said nothing when an Open had replaced the project, and v4 says
-that second line. The chord is taken everywhere as Open's (D207), so the
-browser's Save Page never opens over the editor, and in a dialog runs nothing.
-Words that said v4 had no Save now name it: Open's question, autosave's
-`notKept` and the Restore refused over unkept changes. Tests seen red first
-under plants in the lane's `PROBE-305/` and `PROBE-305b/`, outside the
-repository. Paths beyond the item's `src/editor/outline/**`, named as widened:
-`src/editor/store/store.ts` and its `store.test.ts`, `src/editor/kit/`
-(Codex's round 1: `draft.ts` and SettingField, so a chord pressed in a number
-field enters its typed text first), `src/editor/shell/` (saver, Save, download,
-session, keys, dispatch, keydown, Help, openLogic, ReplaceQuestion, frameLook),
-`src/editor/App.tsx`, `src/editor/recovery/` (autosave, offerLogic,
-noticeLogic, Notice) and one line in `src/editor/lists/listLogic.ts`, where a
-save heard leaves a held route press standing, with its test; and the shared
-`tests/a11y/project.mjs` and `project/a11y/coverage.json`. CORE-07.A1 to A4
-were written inline in stage 1's entry (2026-12-17, CORE-07, "Stage 1, the
-outline's model"), each "undone by a later commit", which the checker does not
-count; they stand below as fields with A5, Save's own, and are not changed.
-The abstraction plan's §16.1, for the new abstraction: `createSaver` is one
-concept, a project into one new file; it changes for one reason, how a save
-is made and told; its contract is its header's claim; its consumers are Save's
-button, Cmd or Ctrl+S and the notice.
-Its download, decoder and clock are handed in (side-effect isolation), which
-lets Node test every ending; it is smaller than what it hides, takes no flag
-and replaces no copy elsewhere. `download.ts` is the browser's half, v3's link
-clicked once. Digest rules applied: house conventions (120 characters for
-code, 80 for Markdown, single quotes); JSDoc (a purpose comment on every
-export, `SaveProps`, `Saver` and `SaverOptions` included since Codex's round
-1); Carbon (Button, InlineLoading and InlineNotification as Open's, a refusal
-an alert with one Close); Nielsen 1 (the busy line and "Project saved"), 3
-(Close, one save at a time) and 9 (a failure's words end with what to do
-next, since round 1). Codex's round 1 (revise) found a chord in a number field
-saved the value from before the typing; it now enters the typed text first.
-Its other blocker, a cancelled or failed download still marking the project
-saved, waits on the owner's answer (the lane's `HANDOVER-315-save.md`).
-**Assumption:** CORE-07.A1 — the scene's row in the outline is called "Scene"
-— undo: a later commit renames it
-**Assumption:** CORE-07.A2 — a point's key holds its route's id and its own,
-never its kind, label or place, so a stop made a bend, a rename or a move along
-its run keeps its row — undo: a later commit changes the key
-**Assumption:** CORE-07.A3 — a row a closed row hides hands focus to the
-nearest row shown above it, and a key the project no longer holds is dropped, as
-v3's was — undo: a later commit moves focus elsewhere
-**Assumption:** CORE-07.A4 — a route's row is selected when the route is
-chosen, as in the route list — undo: a later commit unlinks the two
-**Assumption:** CORE-07.A5 — the saved file is named to the second in local
-time, `route-project-YYYY-MM-DD-HHMMSS.zip`, v3's UTC date-only name with the
-time added, so each save is a new dated file — undo: v3's name
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-21 — CORE-20 — The owner accepts the 30 assumptions open; the log archived to 45 at each landing
-**Decision:** The owner accepts CORE-19.A18 to A20 and CORE-20.A1 to A27, and
-each item's last commit archives the log's oldest entries down to 45; because he
-answered by card "Accept all three (Recommended)" and "Yes, at each landing
-(Recommended)".
-**Rationale:** The owner's answers by card in the chat "Questions walkthrough 2"
-at 19:45 and 19:46 UTC on 21 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-21-1946-core-19-20-assumptions.md), word for word: to
-CORE-19.A18, A19 and A20, "Accept all three (Recommended)"; to how to review
-CORE-20.A1 to A24, "Step through here now (Recommended)", the card saying the
-less obvious ones come by card and the rest are accepted on the recommendation;
-to the control's name (CORE-20.A7), "Choose image (Recommended)"; to CORE-20.A4
-and A18, "Accept, I'll look in preview 51 (Recommended)"; to CORE-20.A6,
-"Accept, keep the wish (Recommended)"; to CORE-20.A2 and A14, "Accept 80 MB
-(Recommended)"; so the other 18 are accepted on the recommendation. To the log
-over 45 entries, "Yes, at each landing (Recommended)", the card saying each
-item's last commit moves the oldest entries to the archive word for word so main
-stays at 45, and nothing more is asked about it. `tools/archive.mjs` moves them,
-verbatim. To SAVE_NOTICE, "Keep it until v4.0 (Recommended)": nothing changes.
-To CORE-20.A25, A26 and A27, which sub-chat 310 made in mending Codex round 1,
-"Accept all three (Recommended)", by card in "Questions walkthrough 2" by 00:25
-UTC on 22 Dec 2026 (the lane's
-JOE-ANSWERS-2026-12-22-0025-core-20-08-media-assumptions.md).
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-19.A18, CORE-19.A19, CORE-19.A20, CORE-20.A1, CORE-20.A2,
-CORE-20.A3, CORE-20.A4, CORE-20.A5, CORE-20.A6, CORE-20.A7, CORE-20.A8,
-CORE-20.A9, CORE-20.A10, CORE-20.A11, CORE-20.A12, CORE-20.A13, CORE-20.A14,
-CORE-20.A15, CORE-20.A16, CORE-20.A17, CORE-20.A18, CORE-20.A19, CORE-20.A20,
-CORE-20.A21, CORE-20.A22, CORE-20.A23, CORE-20.A24, CORE-20.A25, CORE-20.A26,
-CORE-20.A27
-
-## 2026-12-21 — CORE-20 — Choose image: a picture of your own as the background, one undo step
-**Decision:** CORE-20 is built on its branch: "Choose image", first in the
-Background section, makes a PNG, JPEG or WebP the project's background as one
-undo step through io's one gate, turning Show image on with it, autosaved and
-recovered as any step; and the pictures only the undo history holds are bounded
-at 80 MB; because the owner answered "Yes, right after CORE-19 (Recommended)".
-**Rationale:** The owner's answer by card in "Questions walkthrough", 20:41 UTC
-on 17 Dec 2026, to a card that said "A small job adding a "Choose picture"
-control.", word for word: "Yes, right after CORE-19 (Recommended)". Everything
-past that is sub-chat 304's reading, built as assumptions. Six commits, each
-test seen red first (the lane's STATUS-304-core-20.md, plants in
-PROBE-304/plants/): `d530f46` the command `choosePicture` (command.test.ts, 5);
-`c5dd344` the history's bound (pictureHistory.test.ts, 3); `985fe30` the
-chooser, `src/editor/shell/pictureLogic.ts`, modelled on Open's
-(pictureLogic.test.ts, 12), and io's words `chosen…`; `ee2fcf3` the control
-(BackgroundSection.test.ts, 11); `0db9e7d` autosave and recovery with a chosen
-picture and Undo to none (pictureRecovery.test.ts, 3); `d39bb83` two states and
-six journeys, and the one-line mend the journeys found (the refusal's Close ring
-2.31:1 on the dark notice: frameLook.css now names `.open-notice`). Undo's
-cost: unbounded, 150 steps each holding a distinct 16 MB picture could keep
-2.4 GB in the tab; now at most 80 MB beyond the project's own 40 MB, the oldest
-steps dropped past it. No change to the saved format: the background stays the
-project's first picture (wish CORE-05.1). v3 set the export size to the
-picture's; v4's is a scene setting (D202), left alone (wish CORE-20.2, for
-CORE-08); dropping a picture on the canvas is wish CORE-20.1. The abstraction
-plan's §16.1: `createPictureChooser` is one concept, a file made the background
-once admitted; it changes for one reason, how a picture is taken; its contract
-is its header's claim; its consumers are the Background section and its tests.
-It stands on side-effect isolation (the decoder handed in, so Node tests every
-ending) and mirrors `createOpener`'s latest-ask-wins rather than sharing it, as
-the two settle different things (a project, a step). `PictureControl` is the
-section's one view of it; `withinPictures` and `HISTORY_PICTURE_BYTES` are the
-store's bound, a policy of one place. Each is tested, smaller than what it
-hides, named for what it does; none takes a flag. Digest rules applied: house
-conventions, a persisted value's round trip (pictureRecovery.test.ts), 120
-characters for code, 80 for Markdown. Written with it, the eight limits Codex
-gpt-6-astra named when it approved CORE-19 in round 2 (`ffc9255`; the lane's
-CODEX-CORE-19-round-2-limits.md) are wishes CORE-19.2 to CORE-19.9, one line
-each; CORE-20.1 and .2 shortened under 80 characters, as the seventh asks. Gate
-mend 308: the check's three red journeys (2.4.3, 3.3.1) counted Choose image's
-file input, the kit's FileButton's, which carries `hidden`; their selectors now
-skip `[hidden]`, and fixed-length-hand-over's known targets gain
-"background-choose-image" first, ten to eleven. This is no weakening: a `hidden`
-element is outside the layout, the tab order and the accessibility tree, so it
-is neither a target nor a field, and a known control that went hidden would
-still turn the whole-list comparison red. Choose image's two states now review
-4.1.2's states after Show image is turned off by a click.
-Codex round 1 (gpt-6-astra) sent it back with three blocking findings, each
-mended by sub-chat 310 with a test seen red first. (1) Choosing a picture could
-leave a project Save and autosave refuse: 128 pictures and one more, or
-project.json eight bytes under 15 MB. Save's measure of project.json is now one
-function, io's `writtenFile` (written.ts), which `saveProject` uses and
-`choosePicture` runs on the project it makes, its new id included; past it the
-store refuses the step, `unsaveable`, said in io's words (`chosenUnsaveable`).
-(2) The 80 MB bound held only at a commit: six 16 MB pictures chosen, then all
-undone, kept 96 MB for Redo. `withinPictures` now runs whenever steps move, a
-step kept, an Undo or a Redo, reading outward from the project held, one undo
-step and one redo step at each distance, dropping every step from the distance
-that passes the bound; the nearest either way is always kept. (3) A file name
-with no spaces overflowed Choose image's busy line and refusal title at 320 px:
-frameLook.css's one wrap rule, `overflow-wrap: anywhere`, now names their class,
-`file-notice`, beside `.frame__notice`; the state choose-image-refused takes a
-60-character name and a third state, choose-image-loading-long-name, holds the
-busy line. Of its named limits, an Open that ends a refusal while its Close held
-focus now leaves focus on the button (journey choose-image-close-returns-focus),
-and the long lines are wrapped; the baseline's pictures outside the bound and
-the repeated `Watched` shapes are wishes CORE-20.3 and CORE-20.4. Check r3
-(mend 312): the busy line's spinner track, Carbon's #e0e0e0 at 1.3:1 on the
-panel, is not drawn (frameLook.css, `.file-notice .cds--loading__background`),
-as the offer's in CORE-09 stage 3, so the moving stroke alone meets 1.4.11.
-**Assumption:** CORE-20.A1 — the old background is dropped unless a scene field
-still names it — undo: keep every old picture
-**Assumption:** CORE-20.A2 — the history's pictures are bounded at twice a
-project's total, 80 MB — undo: another bound, or none
-**Assumption:** CORE-20.A3 — the chooser is modelled on Open's: the latest ask
-wins and an opened project supersedes it — undo: queue choices
-**Assumption:** CORE-20.A4 — the control is a file button above Show image, its
-refusal an alert whose Close returns focus — undo: move or restyle it
-**Assumption:** CORE-20.A5 — an empty project shows one line of help under the
-button; the canvas is unchanged — undo: invite on the canvas too
-**Assumption:** CORE-20.A6 — the export size does not follow the picture —
-undo: wish CORE-20.2
-**Assumption:** CORE-20.A7 — the word is "Choose image", the owner's card said
-"Choose picture" — undo: "picture" throughout
-**Assumption:** CORE-20.A8 — whether the old background is named is asked of
-the scene's own check; a kept one goes second — undo: list reference fields
-**Assumption:** CORE-20.A9 — "Image chosen" is the step's own words, said once
-by the session; Undo says "Undo" — undo: the chooser says its own
-**Assumption:** CORE-20.A10 — refusals are io's `chosen…` words, each ending
-"Choose … Nothing was changed." — undo: other words
-**Assumption:** CORE-20.A11 — an Open or a restore puts the chooser at rest at
-once, a held refusal cleared — undo: keep the refusal shown
-**Assumption:** CORE-20.A12 — if what the project keeps changes while the gate
-works, the pictures are admitted again — undo: refuse the choice
-**Assumption:** CORE-20.A13 — a step the store refuses (a gesture under way) is
-said in the chooser's own words — undo: wait for the gesture
-**Assumption:** CORE-20.A14 — the bound counts a picture by its bytes' identity,
-only those the project does not hold — undo: count every step's
-**Assumption:** CORE-20.A15 — the refusal carries Open's notice class, so the
-forced-colours and focus rules draw it — undo: its own class
-**Assumption:** CORE-20.A16 — the section is handed the chooser as a second
-argument to `draw`, every scene panel given one — undo: put it in `Fitted`
-**Assumption:** CORE-20.A17 — `FileButton` takes an optional `describedBy` —
-undo: wrap it instead
-**Assumption:** CORE-20.A18 — the button is Carbon's primary kind, as Open's;
-its look in the panel unseen by the owner — undo: a quieter kind
-**Assumption:** CORE-20.A19 — each choice decodes the kept pictures again beside
-the new one — undo: remember sizes admitted
-**Assumption:** CORE-20.A20 — the control at rest is proved by the shell's
-state and one journey, not a state of its own — undo: add a state
-**Assumption:** CORE-20.A21 — only the not-an-image refusal runs on the page;
-size and damage refusals stay in Node — undo: a journey each
-**Assumption:** CORE-20.A22 — Undo to none is claimed under 3.3.6 and Show
-image turned on under 3.2.2 — undo: other rows
-**Assumption:** CORE-20.A23 — the busy line is checked by its words; Carbon's
-spinner also says "loading", as Open's does (wish CORE-05.12) — undo: silence it
-**Assumption:** CORE-20.A24 — the panel's fold journey now meets ten controls,
-its words still say nine — undo: reword it
-**Assumption:** CORE-20.A25 — a picture that would make the project unsaveable
-is refused with "Choose an image once the project holds fewer images or routes."
-— undo: reword `chosenUnsaveable`
-**Assumption:** CORE-20.A26 — through Undo and Redo the bound drops the steps
-farthest from the project held, one undo and one redo step at each distance —
-undo: favour one side in `withinPictures`
-**Assumption:** CORE-20.A27 — an Open ending a refusal whose Close held focus
-puts focus on "Choose image" — undo: drop `Refusal`'s layout effect
-**Supersedes:** none
-**Deferred:** CORE-20
-
-## 2026-12-18 — CORE-19 — The owner keeps sub-chat 302's three choices and accepts the 19 assumptions open; the log archived to 45
-**Decision:** CORE-19 lands as built: a saved value past a new limit is lowered
-on opening without asking (CORE-19.A5), Show line brings a stretch back in the
-route's colour (A14), and a line past a fork at a bend is hidden by its
-right-click menu alone (A15). The owner reviews and accepts CORE-19.A1 to A17,
-GATE-07.A1 and GATE-08.A1, and the live decisions are archived down to the guide
-of 45.
-**Rationale:** The owner's answers by card in the chat "Questions walkthrough"
-at 15:31 UTC on 18 Dec 2026, each card naming every assumption by number with a
-plain reading, word for word: to the three choices sub-chat 302 built and left
-to him, "Keep all three (Recommended)"; to CORE-19.A1 to A4 and A10 to A13,
-"Accept all eight (Recommended)"; to CORE-19.A6 to A9, A16, A17, GATE-07.A1 and
-GATE-08.A1, "Accept all eight (Recommended)"; and to archiving the oldest
-entries down to 45 when CORE-19 lands, "Archive oldest down to 45
-(Recommended)". The first answer settles wish CORE-19.1, the card's "asked
-first" branch, as not wanted now; the wish stands as written.
-`tools/archive.mjs` moves the oldest entries to the month's archive, verbatim.
-Digest rule applied: house conventions, 80 characters for Markdown.
-**Supersedes:** none
-**Reviewed:** CORE-19.A1, CORE-19.A2, CORE-19.A3, CORE-19.A4, CORE-19.A5, CORE-19.A6, CORE-19.A7, CORE-19.A8, CORE-19.A9, CORE-19.A10, CORE-19.A11, CORE-19.A12, CORE-19.A13, CORE-19.A14, CORE-19.A15, CORE-19.A16, CORE-19.A17, GATE-07.A1, GATE-08.A1
-
-## 2026-12-18 — CORE-19 — The misleading controls made true, every slider's number, and Hide line
-**Decision:** CORE-19 is built on its branch: Marker turns and Marker angle show
-only on a picture stop, at their real value, with no "As route" or Reset, and
-only once the preview draws that picture (until then a line says why); Trail
-length ends at 80% and Tint at 60% either way, a saved value past them lowered
-silently on opening; every setting slider shows its number; and one stretch of
-line may be hidden, v3's "None", from the line's menu or the stop panel; because
-the owner answered "Yes, start it next (Recommended)", "Add it to CORE-19
-(Recommended)" and "Yes, add it that way (Recommended)". This is D333.
-**Rationale:** The owner's answers by card on 17 Dec 2026: at 17:03 UTC "Yes,
-start it next (Recommended)" for the controls and "Add it to CORE-19
-(Recommended)" for v3's "None"; at 17:46 UTC "Yes, add it that way
-(Recommended)" for where it is offered, the card naming "Hide line" and "Show
-line" in a line's right-click menu, a matching switch in the stop panel, and the
-head gone along a hidden stretch, as in v3. The controls' card said: "Saved work
-with a value past the new limit is lowered on opening, or you're asked first if
-it's not small." Lowering is built; asking first is not (CORE-19.A5, wish
-CORE-19.1). Ten commits, each test seen red first (the lane's
-STATUS-302-core-19.md): `46667fc` and `d8d2e9f` (Marker turns and angle),
-`bcfdd94` (open lowers, `src/adapters/io/lower.ts`), `cd534ab` (Trail length),
-`e0186ba` (Tint), `9027f3d` (the sliders' number, UI-06 B-06), `552ab24`
-(Codex's three test points from #268: DEF-88's journey gives the second stop
-other values and failed on a planted fault), `a3ab76f`, `55cd770` and `df4488e`
-(the hidden line: saved, drawn, the menu, the switch). Head colour and Marker
-colour change nothing: they are true of what is drawn, as no caller hands
-pictures in (`src/player/compose.ts` :234 takes none as empty; the preview hands
-none, `src/editor/shell/previewLogic.ts` :34-35), so a drone or own-picture head
-draws as a dot in Head colour (`src/features/lead/draw/lead.ts` :39, :62-63) and
-a picture marker as a dot in Marker colour
-(`src/features/markers/draw/markers.ts` :53, :94-99). Wishes CORE-12.8,
-CORE-12.10, CORE-12.25, CORE-12.43, CORE-12.44 and CORE-13.8 — retired — paid by
-this item; CORE-12.26 and CORE-12.42 — retired — carried to wish CORE-13.4,
-which looks at both again when pictures are drawn. On a fresh build of
-`df4488e`, two at once, the two slowest browser tests ran 54.0 s (orientation:
-pen-drawn) and 54.5 s (journey: route-order-by-pointer) of their 60 s; GATE-08's
-branch, not yet on main, files their split as its wish GATE-08.1. The owner's
-word to archive came on 18 Dec (the entry above) and the log stands at 45 live
-entries on this branch: wish GATE-07.4 — retired — paid by this item. Digest
-rules applied (AGENTS.md rule 8): house
-conventions, a persisted value's save and reload round-trip test (the hidden
-line's `none`, `src/adapters/io/save.test.ts`), serialisation assumptions
-documented (`src/adapters/io/format.ts`'s header), every import at the top, and
-120 characters for code, 80 for Markdown.
-**Assumption:** CORE-19.A1 — two or more stops chosen whose markers differ show
-no Marker picture, Marker turns or Marker angle, Marker picture's own rule —
-undo: show them for a mix with "Mixed"
-**Assumption:** CORE-19.A2 — a stop made your own picture with no picture chosen
-yet still shows Marker turns — undo: show it only once a picture is chosen
-**Assumption:** CORE-19.A3 — when Marker angle or Marker turns goes from the
-panel with focus in it, focus goes to Marker turns, else to Marker (a new
-optional `orElse` on the hand-back) — undo: hand focus to More's button
-**Assumption:** CORE-19.A4 — Marker turns and Marker angle offer no "As route"
-or Reset in any state, a stop's own value and a mix among them, so an author can
-no longer empty these two fields — undo: give back Reset for a stop's own value
-**Assumption:** CORE-19.A5 — lowering at open is always silent: the card's
-branch "you're asked first if it's not small" is not built (wish CORE-19.1) —
-undo: ask before lowering past a margin the owner names
-**Assumption:** CORE-19.A6 — the lowering table lowers each field to its own
-limit, so a later narrowing of those two ranges lowers silently too — undo: list
-each narrowing's value in the table
-**Assumption:** CORE-19.A7 — FORMAT_VERSION stays 2: the two ranges are lowered
-on reading, so every file that opened before still opens, and `none` is a new
-value of a field files already hold, refused by an older preview's colour check
-(`src/adapters/io/format.ts`'s header) — undo: raise it to 3 with a migration
-**Assumption:** CORE-19.A8 — TST-03.1 now walks a trail of 0.8 and expects an 8
-s fade, and still checks through the model that 1 and 4 draw the same comet —
-undo: walk 4 again
-**Assumption:** CORE-19.A9 — the drawing's own cap on the tint's cover at 60%
-(`TINT_COVER_MAX`) is kept, as `sceneModules.test.ts` feeds it 80 and -100
-directly — undo: take the cap out with that test
-**Assumption:** CORE-19.A10 — a slider's number is the words of its
-`aria-valuetext` ("Mixed" for a mix, nothing when it holds no value) — undo:
-show the bare number
-**Assumption:** CORE-19.A11 — the timeline shows no number
-(`valueShown={false}`), as its two ends show both times — undo: show it there
-too
-**Assumption:** CORE-19.A12 — a slider's label and number share one line that
-wraps, in the end labels' type and `--cds-text-primary` — undo: a line of its
-own under the label
-**Assumption:** CORE-19.A13 — a screen reader hears a slider's value twice, as
-its value and in its description, the lead's choice — undo: leave the number out
-of `aria-describedby`
-**Assumption:** CORE-19.A14 — a hidden line holds `none` as its own colour
-(`HIDDEN_LINE`), and Show line empties its own colour, back to the route's, as
-v3 did; hovered, a hidden line shows in the guide's look — undo: keep the colour
-it held before
-**Assumption:** CORE-19.A15 — a stop's way out runs through its bends to the
-next stop and ends at a bend with two or more other ways out or none, named for
-that bend ("Line to Bend 6"); lines past a fork at a bend have no switch — undo:
-a switch for each line past a fork
-**Assumption:** CORE-19.A16 — the switches stand after Pause in the stop panel's
-first view, ids `stop-line-N`, their help "Off hides this stretch of line and
-the lead along it. The lead keeps its timing." — undo: move them into More
-**Assumption:** CORE-19.A17 — a press naming a line that is gone is refused
-whole, nothing hidden — undo: hide the lines still there
-Codex's round 1 on #275 (verdict revise; the lane's CODEX-CORE-19-round-1.md),
-mended by sub-chat 307: a "Line to …" switch named for a long stop pushed past a
-320 CSS px window (1.4.10), so the kit's switch (`switchLook.css`) now holds its
-cell at most the panel's width and wraps its label, the a11y state
-`stop-panel-line-long` proving it under each adaptation; and the preview, which
-hands in no pictures, draws a picture marker as a dot, so Fixed at 0° and With
-the route at 90° drew alike (`markersModule.test.ts`), and Marker turns and
-Marker angle now wait for wish CORE-13.4 (`stopSections.ts` `PICTURES_DRAWN`),
-which makes criterion 1 and wish CORE-12.43's retirement true. Its named limits:
-a way's switch read the route's lines once for each of its lines at every store
-notification (1.4 to 2.1 s at 5,000 points), now once for each route held;
-`LineWay` and `Watched` are declared once, in the kit's `controls.ts`; an Undo
-that takes a focused switch away hands focus to the first switch left, else
-Pause; the mixed-style test passes a real mix; and the changed lines keep to 120
-characters.
-The abstraction plan's §16.4 asks each new abstraction to answer its §16.1.
-`lowerPastLimits` (`src/adapters/io/lower.ts`) is one concept, a saved value
-brought inside a narrowed range; it changes for one reason, a range narrowed;
-its contract is its header's table; its one consumer is `judge()`, which files
-and sessions both reach. `lineShownSetting` is one concept, whether a way's
-lines show, as one switch; one reason, how a hidden line is held
-(`HIDDEN_LINE`); its contract is the kit's `Setting`; its one consumer is the
-stop panel's fitting. `waysFrom` with `linesOf` is the stop's ways out and their
-names, read live, for that same consumer. `HandsBack` (the kit) and `LineWay`
-and `Watched` (`controls.ts`) stand on reuse: each has two consumers, the Marker
-section and the line's, which may not reach each other (the boundaries' rule 4).
-Each is tested without the page, is smaller than what it hides, takes no flag
-and is named for what it does; none replaces a copy elsewhere but the two it
-joins.
-**Assumption:** CORE-19.A18 — while the preview draws a picture marker as a
-dot, Marker turns and Marker angle show on no stop, a picture stop's More
-showing the line "The preview shows your own picture as a dot for now, and a
-dot does not turn, so there is no turn to set yet." in their place; A2's case
-(your own picture, none chosen) is one of these — undo: show them, disabled,
-with those words
-**Assumption:** CORE-19.A19 — as an Undo takes a focused "Line to …" switch
-away, focus goes to the first switch left, else to Pause — undo: hand it to
-More stop settings
-**Assumption:** CORE-19.A20 — a switch's words "On" and "Off" stand at the
-foot of its cell, so a wrapped label carries them down with the track; Carbon's
-track row is laid as a block, not on a line of its label, so the track's foot is
-the cell's foot and the words stay on the track's line, 8 px from it, as before;
-the switch is 2 px shorter, the line's gap under the track gone — undo: place
-the words by the label's measured height
-**Supersedes:** none
-**Deferred:** CORE-19
-
-## 2026-12-18 — CORE-08 — Stage 2, the export job: a frozen copy of the scene into video frames, nothing on the page
-**Decision:** `src/editor/export/exportJob.ts` reads the store's project once,
-rounds an odd side down to even and says so, measures the length by `contentEnd`
-and `playLength`, decodes the background picture before frame 0 inside a wait
-Cancel ends, composes each frame synchronously through `compose.ts` with no
-overlays, viewing, pixel ratio or images, and hands the frames to stage 1's
-`encodeVideo`, letting the picture and the canvas go at every ending; because
-the brief (lane `BRIEF-303-core-08-stage-2.md`) and the plan's stage 2 ask for
-exactly that, unmounted.
-**Rationale:** Plain `.ts` under `src/editor/export/`, as the plan found:
-adapters cannot reach the composer and no `.tsx` may draw. DEF-58: the project
-is immutable, so the one reference read at the start is the frozen copy; an
-edit, an Undo and an Open between frames change no recorded call. DEF-99.1: a
-selected stop draws what nothing selected draws. REL-725.2: frame 0 waits for
-the picture and two exports straight after an Open draw the same calls; v3 never
-found that fault's cause, so a picture not yet decoded is the lead's reading,
-not a proven cause. INTAKE.17: Show image off keeps the picture's size, so every
-place stays. Own pictures and the drone stay dots, as in the preview (wish
-CORE-13.4). Eleven tests, each red under its plant first (the lane's
-`PROBE-303/plants/`, outside the repository). With it, two mends from Codex's
-third review of stage 1 (#271): the comment on `Muxer.cancel` no longer claims
-nothing is written, as mediabunny finishes a buffer cancelled while finalizing
-and `encodeVideo` withholds it; and the muxer test checks the warning the last
-`cancel()` gives. knip met the job as it met stage 1: its test imports every
-export, `Rounding` included. Digest rules applied: house conventions (80
-characters for Markdown, 120 for code, single quotes) and JSDoc (a purpose
-comment on every export); Nielsen 9, a way out in the picture's failure words,
-waits for stage 3, which puts the words on the page. Assumptions, each undone
-by a later commit:
-CORE-08.A5, the job probes the encoder itself, as only it knows the rounded size
-— undo: take a ready `Probe` and refuse one of another size; CORE-08.A6, a
-module's reports go to a required `onReports` for each frame with any, and the
-export goes on — undo: collect them into the answer; CORE-08.A7, a picture whose
-header cannot be read is loaded and closed but the frame takes no image, as the
-preview does — undo: refuse in words; CORE-08.A8, only a length of 0 or less is
-refused as nothing to play, so an empty scene with Hold at end exports the
-background, where v3 refused a blank project in words (`noRouteExport.test.js`'s
-export items) — undo: refuse a scene with no line, or leave it to stage 3's
-`hasSomethingToPlay`; CORE-08.A9, the composer's `catalogue` is an optional
-part, handed in only by the report test — undo: drop it for a real failing
-scene. The abstraction plan's §16.1, for the new abstractions: `runExport` is
-one concept, a frozen scene into one video; it changes for one reason, how a
-scene becomes frames; its contract is its header's claim; its one consumer is
-stage 3's panel. `ExportParts` and `ExportCanvas` have that one consumer and
-stand on side-effect isolation, the browser's canvas, decoder and encoder behind
-them, which lets Node test every ending. `Rounding` and `ExportAnswer` are its
-words to the caller. Each is tested, smaller than what it hides and named for
-what it does; none takes a flag, and none replaces a copy elsewhere.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-17 — GATE-08 — GitHub takes four browser tests at once
-**Decision:** On GitHub, which sets `CI`, the accessibility run and its planted
-faults take four browser tests at once, the 60 s limit, no retry and every test
-as before, because a whole run there at four passed in 20 minutes against about
-70 at one, and the owner answered by card at 22:36 UTC on 17 Dec 2026, "Yes,
-trial again, land if clean (Recommended)".
-**Rationale:** Two trials on a branch never merged. The first passed 453 of 454:
-the check `panelSeen` looked at a section while it was still opening, and now
-waits for the page's finite animations. The second, with that mend, passed 454
-of 454, the slowest test 54.0 s (the item's Notes). Four is the number tried;
-six, the Mac's, was not. The extended and sample runs keep one. This entry
-replaces GATE-07's for GitHub's part alone: six on a person's machine stands.
-`tests/architecture/a11y-workers.test.mjs` holds each case. Digest rule applied:
-house conventions, 80 characters for Markdown and 120 for code.
-**Assumption:** GATE-08.A1 — four on GitHub's machine whatever its size, as
-tried there; GATE-07.A1's undo, `CI=1`, now gives four, not one — undo: change
-`AT_ONCE` in `tests/a11y/playwright.config.ts`.
-**Supersedes:** 2026-12-17 — GATE-07 — The full check takes six browser tests at
-once on the Mac
-**Deferred:** none

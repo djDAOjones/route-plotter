@@ -361,5 +361,12 @@ export const EXPORT_SETTINGS = {
     integer: true,
     description: 'Frames a second in a video export.',
   }),
+  // CORE-08 stage 4 (wish CORE-04.15): v3's `includeText` (v3/src/app/persistence.js:116), its export switch "Text
+  // labels", on by default. v3 kept the labels in its Edit mode; v4 has no such mode, so off hides them wherever the
+  // scene is drawn, as Show image off does the picture. Read by the composer (src/player/compose.ts).
+  textLabels: boolean({
+    default: true,
+    description: 'Whether stops’ labels show, while editing, playing and in exports.',
+  }),
   // No "include the background" field: since UI-08 that is Show image, one setting (BACKGROUND_SETTINGS).
 };
