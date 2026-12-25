@@ -2,8 +2,9 @@
 // a time, a seed, the frame's size and a few neutral extras (the picture, a further zoom and pan, overlays, a blank
 // surface); it is never told who asks, so whoever does gets the same picture of the same moment. A frame is a function
 // of the time, the scene and the seed: no clock is read, nothing random is drawn, nothing is kept from an earlier
-// frame but a frozen route's timeline (routeTimeline, CORE-15), the one a fresh build gives. A module whose evaluation
-// fails or throws draws nothing that frame; its report is passed on, never thrown.
+// frame but a frozen route's timeline (routeTimeline, CORE-15) and the waits asked of it (routeTiming), each the one a
+// fresh build gives. A module whose evaluation fails or throws draws nothing that frame; its report is passed on, never
+// thrown.
 //
 // The core's modules run on every route and scene; an added feature (FEAT-08) only where its settings are held, after
 // the core's, in catalogue order. Each is bound to what its own contract gives it (`Bound`), and from there on the
@@ -18,7 +19,7 @@ import { canvasToImage, imageBounds, imageToCanvas, type ImageBounds, type Size 
 import { aspectOf, type ImagePoint } from '../core/geometry/units';
 import { settingsOn } from '../core/model/added';
 import type { Route, Scene } from '../core/model/scene';
-import { group, type AddedValues } from '../core/schema/field';
+import { group, type AddedValues, type GroupField } from '../core/schema/field';
 import { contentEndMs, type Part } from '../core/timing/sceneLength';
 import { keeper, leadAt, routeTimeline, type Timeline } from '../core/timing/timeline';
 import { CATALOGUE, type Catalogue } from '../features/catalogue';
@@ -157,6 +158,8 @@ interface RouteRun {
   readonly route: Route;
   readonly timeline: Timeline;
   readonly view: AddedRouteView;
+  /** The route's points and lines that hold added settings, by id. */
+  readonly held: ReturnType<typeof indexOf>;
   readonly modules: readonly BoundRoute[];
 }
 
@@ -212,6 +215,72 @@ function indexOf({ points, lines }: Pick<Route, 'points' | 'lines'>, timeline: T
   };
 }
 
+/** A route as the player times it: its timeline, and each feature whose waits could not be had, with why. */
+interface RouteTiming {
+  readonly timeline: Timeline;
+  readonly failed: readonly { readonly featureId: string; readonly reason: string }[];
+}
+
+const keptTiming = keeper<RouteTiming>();
+
+/** A feature's settings on each point and line of a route, by id: what its contract calls `own`. */
+function ownOf(held: ReturnType<typeof indexOf>, id: string, onPoints: GroupField, onLines: GroupField) {
+  return {
+    point: (pointId: string) => settingsOn(held.point(pointId), id, onPoints),
+    line: (lineId: string) => settingsOn(held.line(lineId), id, onLines),
+  };
+}
+
+const shapeOf = ({ points, lines, leadStart, marks }: Route) => ({ points, lines, leadStart, marks });
+
+/**
+ * A route's timeline as every frame and the exported page's words time it (FEAT-08): the core's own (`routeTimeline`),
+ * unless an added feature the route holds asks the lead to wait at stops (`pauses`, FEAT-10's ripple). Then each stop
+ * takes the longest of its own pause and the waits asked for it, and the timeline is the core's of a copy of the route
+ * whose stops hold those pauses. The copy is frozen where it is new, so `routeTimeline` keeps its timeline as it keeps
+ * any frozen route's, and the modules' set-ups with it. The waits are asked for once for a frozen route, and kept by
+ * its own timeline with any failure, which every frame then reports: a feature whose asking throws lengthens nothing.
+ * A wait that is no time, or at no stop, is not taken; where none lengthens a pause the timeline is the route's own.
+ * Only the timing reads the copy: the route's shape, as every module is given it, stays the scene's own lists.
+ */
+export function routeTiming(route: Route, aspect: number, catalogue: Catalogue = CATALOGUE): RouteTiming {
+  const plain = routeTimeline(route, aspect);
+  const asking = heldBy(route, catalogue.added?.route).filter(({ feature }) => feature.pauses !== undefined);
+  if (asking.length === 0) return { timeline: plain, failed: [] };
+  // What the asking reads: the route, and each feature's own function. Not the features, which are not frozen.
+  const reads = [route, ...asking.flatMap(({ id, feature }) => [id, feature.pauses])];
+  return keptTiming(plain, reads, () => {
+    const held = indexOf(route, plain);
+    const shape = shapeOf(route);
+    const waits = new Map<string, number>();
+    const failed: { featureId: string; reason: string }[] = [];
+    for (const { id, feature, settings } of asking) {
+      const { pointSettings = NOTHING_KEPT, lineSettings = NOTHING_KEPT } = feature;
+      const input = { settings, core: route.settings, own: ownOf(held, id, pointSettings, lineSettings), shape };
+      const asked = attempt(() => ({ ok: true, value: [...(feature.pauses?.(input) ?? [])] }));
+      if (!asked.ok) {
+        failed.push({ featureId: id, reason: asked.reason });
+        continue;
+      }
+      for (const [pointId, waitMs] of asked.value) {
+        if (Number.isFinite(waitMs) && waitMs > (waits.get(pointId) ?? 0)) waits.set(pointId, waitMs);
+      }
+    }
+    let longer = false;
+    const points = route.points.map((point) => {
+      const waitMs = waits.get(point.id) ?? 0;
+      if (point.kind !== 'stop' || waitMs <= point.pauseMs) return point;
+      longer = true;
+      return Object.freeze({ ...point, pauseMs: waitMs });
+    });
+    if (!longer) return { timeline: plain, failed };
+    const waiting = { ...route, points };
+    Object.freeze(points);
+    Object.freeze(waiting);
+    return { timeline: routeTimeline(waiting, aspect), failed };
+  });
+}
+
 const names = (allowed: readonly TravellerRef[], ref: TravellerRef): boolean =>
   allowed.some((each) => each.routeId === ref.routeId && each.featureId === ref.featureId);
 
@@ -236,9 +305,9 @@ function contentStage(run: Run<ContentRequest>) {
   const { request, catalogue, scale, aspect, fail } = run;
   const { scene, seed } = request;
   const routes = scene.routes.map((route): RouteRun => {
-    const timeline = routeTimeline(route, aspect);
-    const shape = { points: route.points, lines: route.lines, leadStart: route.leadStart, marks: route.marks };
-    const view = { shape, timeline };
+    const { timeline, failed } = routeTiming(route, aspect, catalogue);
+    for (const { featureId, reason } of failed) fail(route.id, featureId, reason);
+    const view = { shape: shapeOf(route), timeline };
     const core = boundTo(route.id, catalogue.route, fail, (feature): BoundRoute => {
       const settings = feature.select(route.settings);
       const basis = { settings, route: view, seed: seedFor(seed, route.id, feature.id), scale };
@@ -251,14 +320,11 @@ function contentStage(run: Run<ContentRequest>) {
         ...(traveller && { positionAt: ({ timeMs, lead }) => traveller.positionAt({ ...basis, timeMs, lead }) }),
       };
     });
-    const index = indexOf(route, timeline);
-    const held = heldBy(route, catalogue.added?.route);
-    const added = boundTo(route.id, held, fail, ({ id, feature, settings }): BoundRoute => {
+    const held = indexOf(route, timeline);
+    const adding = heldBy(route, catalogue.added?.route);
+    const added = boundTo(route.id, adding, fail, ({ id, feature, settings }): BoundRoute => {
       const { pointSettings = NOTHING_KEPT, lineSettings = NOTHING_KEPT, traveller } = feature;
-      const own = {
-        point: (pointId: string) => settingsOn(index.point(pointId), id, pointSettings),
-        line: (lineId: string) => settingsOn(index.line(lineId), id, lineSettings),
-      };
+      const own = ownOf(held, id, pointSettings, lineSettings);
       const mine = seedFor(seed, route.id, id);
       const basis = { settings, core: route.settings, route: view, own, aspect, seed: mine, scale };
       return {
@@ -270,7 +336,7 @@ function contentStage(run: Run<ContentRequest>) {
         ...(feature.markerScales && { markerScales: (value) => feature.markerScales?.(value) ?? new Map() }),
       };
     });
-    return { route, timeline, view, modules: [...core, ...added] };
+    return { route, timeline, view, held, modules: [...core, ...added] };
   });
 
   const ends = new Map<Bound, Part | null>();
@@ -301,12 +367,11 @@ function contentStage(run: Run<ContentRequest>) {
     const followed = (ref: TravellerRef) => {
       const found = travellerOf(routes, refs, ref);
       if (found === null) return null;
-      const { owner: { route, timeline, view }, module } = found;
+      const { owner: { timeline, view, held }, module } = found;
       const part = ends.get(module) ?? null;
-      const index = indexOf(route, timeline);
       return {
         route: view,
-        point: (pointId: string) => settingsOn(index.point(pointId), id, pointSettings),
+        point: (pointId: string) => settingsOn(held.point(pointId), id, pointSettings),
         // The core's one sum, of this part alone, so that a cycling part's end is bounded as the scene's is.
         endMs: part === null ? timeline.endMs : contentEndMs({ routes: [] }, aspect, [part], []),
       };
