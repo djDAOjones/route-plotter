@@ -2,10 +2,15 @@
 // Ported from v3's _getVisibilityOpacity (v3/src/services/AreaHighlightRenderer.js:110–178), its curves unchanged: in
 // by a cubic that ends at the arrival, out by a quadratic from when the lead leaves.
 //
-// One thing differs (FEAT-02.A3). v3 took a fade as a share of the lead's progress, so a faster line shortened it, a
-// slower one drew it out, a pause inside it held the area half drawn, and a stop near the route's end never finished
-// fading. Here a fade is an exact time of the content (the plan's A2a, "never a share of a duration"), and runs on
-// through a pause. With no pause inside a fade and one speed throughout it is v3's.
+// Two things differ. A fade's length (FEAT-02.A3): v3 took a fade as a share of the lead's progress, so a faster line
+// shortened it, a slower one drew it out, a pause inside it held the area half drawn, and a stop near the route's end
+// never finished fading. Here a fade is an exact time of the content (the plan's A2a, "never a share of a duration"),
+// and runs on through a pause. With no pause inside a fade and one speed throughout it is v3's.
+//
+// And the moment a fade out of 0 cuts at, where the lead stands (FEAT-02.A5): an area here is whole while the lead is
+// at its stop, so the first stop's shows through Hold at start and then goes, and the last stop's, which the lead never
+// leaves, stays to the end. v3 never showed the first, and took the last away once its pause was over. So too, rarely,
+// the area before a last line of no length whose stop has no pause.
 import { cubicOut, quadIn } from '../../../core/geometry/easing';
 import type { Timeline } from '../../../core/timing/timeline';
 import type { Values } from '../../../core/schema/field';

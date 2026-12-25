@@ -1,9 +1,11 @@
-// FEAT-02 stage 1: the module on a real route, with a list of added features made here, since its catalogue line comes
-// at the item's close: what a stop may hold, what opens and what is refused, and which areas a frame has.
+// FEAT-02 stage 1: the module on a real route, with a list of added features made here that holds this one alone, so no
+// other feature's settings can change what opens: what a stop may hold, what opens and what is refused, which areas a
+// frame has, and how long they make the scene. Its line in the real catalogue is proved by its recorded scenes.
 import { expect, test } from 'vitest';
 import { settingsOn } from '../../../core/model/added';
 import { checkScene, newLine, newPoint, newRoute, newScene, type Route } from '../../../core/model/scene';
 import { defaultsOf, holdsValues, type Values } from '../../../core/schema/field';
+import { sceneLength } from '../../../core/timing/sceneLength';
 import { composeTimeline, leadAt, routeTimeline, type Timeline } from '../../../core/timing/timeline';
 import { HIGHLIGHTED_AREAS } from './areas';
 import { AREA_SETTINGS } from './settings';
@@ -148,6 +150,37 @@ test('an area is centred on its stop until it is placed, each way by itself, and
   expect(placed?.shape.at).toEqual({ x: 0.9, y: 0.25 });
 });
 
+test('moving a stop takes along an area not placed, and leaves one that is placed where it was put', () => {
+  const movedAt = (area: Area) => {
+    const route = routeOf({ B: area });
+    const points = route.points.map((point) => (point.id === 'B' ? { ...point, x: 0.5, y: 0.7 } : point));
+    return areasAt({ ...route, points }, arrivalAt('B'))[0]?.shape.at;
+  };
+  expect(movedAt(CIRCLE)).toEqual({ x: 0.5, y: 0.7 });
+  expect(movedAt({ ...CIRCLE, centreX: 0.9 })).toEqual({ x: 0.9, y: 0.7 });
+  expect(movedAt({ ...CIRCLE, centreX: 0.9, centreY: 0.1 })).toEqual({ x: 0.9, y: 0.1 });
+});
+
+test('a fade runs on through another stop’s pause, and a line’s own speed makes it no longer or shorter (A3)', () => {
+  const slow = { ...CIRCLE, fadeInMs: 2_000, fadeOutMs: 4_000 };
+  const usual = routeOf({ A: { ...slow, appearance: 'until arrival' }, C: { ...slow, appearance: 'from arrival' } });
+  // Half the speed to B and twice it from there, where version 3 drew the one fade out and shortened the other.
+  const uneven = { ...usual, lines: usual.lines.map((line, i) => ({ ...line, speedFactor: i === 0 ? 0.5 : 2 })) };
+  const solidAt = (route: Route, id: string, when: (points: Points) => number) =>
+    areasAt(route, when).find(({ pointId }) => pointId === id)?.opacity ?? 0;
+  for (const route of [usual, uneven]) {
+    // Out from A, from when the lead leaves it at 0; in at C, by when the lead arrives there.
+    const out = [1_000, 2_000, 3_000, 4_000].map((ms) => solidAt(route, 'A', () => ms));
+    expect(out).toEqual([0.5625, 0.25, 0.0625, 0]);
+    const before = (ms: number) => (points: Points) => arrivalAt('C')(points) - ms;
+    const into = [2_000, 1_000, 500, 0].map((ms) => solidAt(route, 'C', before(ms)));
+    expect(into).toEqual([0, 0.875, 0.984375, 1]);
+  }
+  // Both fades above are under way during B's pause, so a fade that waited there would not have passed.
+  const paused = (points: Points) => arrivalAt('B')(points) + 500;
+  for (const id of ['A', 'C']) expect(solidAt(usual, id, paused)).toBeGreaterThan(0);
+});
+
 test('a rectangle has its two sides, and the look is the stop’s own', () => {
   const edge = { edgeColour: '#000000', edgeWidth: 4, edgeStyle: 'dashed' } as const;
   const look = { fillColour: 'none', fillOpacity: 1, ...edge };
@@ -182,6 +215,21 @@ test('it ends when its last fade out is over, even past the lead, and adds no ti
   expect(endOf({})).toBeNull();
   // Nothing to see is nothing to wait for.
   expect(endOf({ B: { ...out, fillColour: 'none', edgeStyle: 'none' } })).toBeNull();
+});
+
+test('a late fade out makes the scene longer, and a scene of fixed length cuts it part way (A3)', () => {
+  const out: Area = { ...CIRCLE, appearance: 'until arrival', fadeOutMs: 10_000 };
+  const route = routeOf({ B: out });
+  const scene = sceneWith(route);
+  const end = HIGHLIGHTED_AREAS.end(basisOf(route));
+  const leftB = composeTimeline(route, 1).points.get('B')?.departMs ?? NaN;
+  const { clock } = scene.settings;
+  const holds = clock.holdAtStartMs + clock.holdAtEndMs;
+  expect(sceneLength(scene, 1, end === null ? [] : [end])).toBe(holds + leftB + 10_000);
+  const fixed = { ...clock, length: 'fixed' as const, holdAtStartMs: 0, fixedLengthMs: Math.round(leftB) + 5_000 };
+  const cut = { ...scene, settings: { ...scene.settings, clock: fixed } };
+  expect(sceneLength(cut, 1, end === null ? [] : [end])).toBe(fixed.fixedLengthMs);
+  expect(areasAt(route, () => fixed.fixedLengthMs)[0]?.opacity).toBeCloseTo(0.25, 3);
 });
 
 /** A copy with everything it holds frozen, as the editor's store holds a project (src/editor/store/own.ts). */

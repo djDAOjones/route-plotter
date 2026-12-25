@@ -25,10 +25,10 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-25 — FEAT-02 — Stage 1 whole: in the catalogue, recorded, and mended on review
+## 2026-12-25 — FEAT-02 — Stage 1 whole: recorded, and mended on review
 **Decision:** Highlighted areas have their line in the catalogue and five
-recorded scenes, so stage 1 has all its parts; the owner accepts FEAT-02.A1 to A5 as
-built and adds one thing, a least width for an area's edge in the editor's
+recorded scenes, so stage 1 has all its parts; the owner accepts FEAT-02.A1 to
+A5 as built and adds one thing, a least width for an area's edge in the editor's
 preview; and a read-only review's eleven points are mended, because three of
 them left the record untrue or silent. Nothing in the app shows an area yet. Not
 closed: the gate waits for FEAT-08's mends.
@@ -189,11 +189,12 @@ words. A value past its control's range is refused at Open, where v3 took a
 wider one. An area with neither fill nor edge is not drawn and adds no time.
 
 Each assumption is free to undo until a file can hold an added feature
-(FEAT-08's stage 2); the owner has since accepted all four (the entry of 25 December).
+(FEAT-08's stage 2); the owner has since accepted all four (the entry of 25
+December).
 
 Standards: house conventions (a focused test for each new part; comments say
 why); JSDoc rules 1 and 2; WCAG 2.2: nothing moves, so less motion changes
-nothing here; the controls are stage 2's.
+nothing here; flashes are not held (wish FEAT-02.2); the controls are stage 2's.
 **Assumption:** FEAT-02.A1 — an area is centred on its stop, and moves with it,
 until the author places it; then it stays where it was put on the picture, each
 way by itself, so one placed only across still follows its stop up and down —
