@@ -36,7 +36,7 @@ crowd, as a pure function of time.
 
 ## Stages
 
-- [ ] Stage 1: the view at a moment, following the lead: pure, smoothed over
+- [x] Stage 1: the view at a moment, following the lead: pure, smoothed over
   scene time
 - [ ] Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach
   in time
@@ -51,8 +51,10 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-25
 
-Next step: close stage 1, which is built: Codex's read-only check, then one
-gate, then the close. Stage 2, zoom at stops, is built on a branch of its own.
+Next step: stage 2, zoom at stops, built on the branch feat-06/stage-2 and held.
+It takes main's tree as stage 1 landed it, plus its own changes, and first the
+owner's answers to FEAT-06.A7 and FEAT-06.A8, not yet in the record. No screen
+adds a camera before stage 3, which waits for FEAT-08's stage 3.
 
 Open question: None; his answer to round 2, Q5, "q5) as recommended", keeps the
 feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
@@ -90,10 +92,10 @@ feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
   project with a camera, wish FEAT-06.7). To come: DEF-05's camera half, in
   stage 2 (the main head is followed; zooms at stops are not built), DEF-69 in
   stages 2 and 3, DEF-19 and DEF-68 in stage 3.
-- 2026-12-25 — Stage 1 built, not yet gated. The owner's instructions in force
-  for it, verbatim, by card on 25 Dec: "Smooth the view less (Recommended)";
-  "Whole picture, still (Recommended)", for a viewer of a shared page; "No,
-  viewers only (Recommended)", of his own editor; "Yes, bring it back
+- 2026-12-25 — Stage 1 built. The owner's instructions in force for it, word for
+  word, by card on 25 Dec: "Smooth the view less (Recommended)"; "Whole
+  picture, still (Recommended)", for a viewer of a shared page; "No, viewers
+  only (Recommended)", of his own editor; "Yes, bring it back
   (Recommended)", of "Camera movement"; and "Accept all three (Recommended)",
   twice: of FEAT-06.A1, A3 and A4, then of FEAT-06.A5, A6 and FEAT-09.A5. New
   wishes: FEAT-06.2 to FEAT-06.7; FEAT-06.6 is paid.
@@ -103,3 +105,13 @@ feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
   (`src/player/cameraModule.test.ts`). It stays open: a background drawn past
   the frame has parts no view goes to (FEAT-08.A2), and zooms at stops are
   stage 2's.
+- 2026-12-25 — Four paths join this item's for stage 1 alone, by the
+  orchestrator, owner review pending (FEAT-06.A9): the contract, the composer
+  and two of the player's tests, so that the camera is told how large the
+  picture is placed.
+- 2026-12-25 — Stage 1 closed: the view follows the lead's main head, smoothed
+  over scene time and held near enough to it, in five recorded scenes. The
+  owner's instructions in force are the cards quoted above, and two for stage 2,
+  by card on 25 Dec: to a zoom too big for its leg, "Keep the pace, and say so
+  (Recommended)"; to a last stop back at 1 time, "On the way there
+  (Recommended)".

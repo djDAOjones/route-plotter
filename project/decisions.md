@@ -25,6 +25,34 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-25 — FEAT-06 — Stage 1 closes: what is held, and what stays open
+**Decision:** Stage 1, the view that follows a lead, closes on main's composer
+as FEAT-08 and FEAT-10 landed it, with every criterion of the item left open,
+because each also asks for something a later stage builds or an open app shows.
+**Rationale:** Codex read it twice, 008aa64 and 54d7275a; the second reading
+found nothing to mend, and drew 160 scenes of its own in which every place seen
+without the camera was seen with it. The five recordings came out the same on
+the composer as it landed.
+
+What the tests hold: one moment gives one view, whatever was drawn before it and
+at 25, 30 or 50 frames a second; the lead's place is on the frame wherever the
+frame can show it, at the settings and moments the entry below lists; and
+"Camera movement" off, 1 time or a viewer's wish for less motion each show the
+whole picture.
+
+What they do not, and where it is kept:
+- That a still view queues no frame, and that 10,000 stops play with a camera:
+  FEAT-06.7, once the app opens a project that holds one (FEAT-08's stage 2).
+- The paused preview's switch and the preview's motion, both the owner's
+  choices: FEAT-06.4 and FEAT-06.5.
+- How the view looks as it starts or stops at the frame's edge: nobody has seen
+  it on screen, since no screen adds a camera before stage 3.
+
+Standards: house conventions (80 characters for Markdown); JSDoc rules 1 and 2;
+app opinion (no React in the core or the player).
+**Supersedes:** none
+**Deferred:** FEAT-06
+
 ## 2026-12-25 — FEAT-06 — The camera is told how large the picture is placed
 **Decision:** Every added scene feature is told how large the background's zoom
 places the picture, and the camera divides its reach by it, because without it a
@@ -2643,83 +2671,3 @@ Added on 2026-12-24, after the merge: the owner approved it by card, by about
 merge no longer waits for him; the three wishes named above still do.
 **Supersedes:** 2026-12-09 — REFRESH-514 — The project takes pm-skills 5.1.4 by the refresh route: five tools and the stamp replaced, the record and the settings kept
 **Deferred:** none
-
-## 2026-12-23 — PUB-01 — What to try is read from the landing's own message
-**Decision:** The publishing step takes "What to try" from each landing's own
-commit message, and from its pull request only where the message has no such
-section, because GitHub ties no pull request to a squash that `tools/land.mjs`
-pushes, so previews lost their steps.
-**Rationale:** The criterion: "Each published preview comes with a short list of
-what is new and what to try." The step asked GitHub for the pull requests of
-each commit. `tools/land.mjs` pushes the squash itself and closes the pull
-request unmerged, and GitHub's answer for such a commit is an empty list: read
-for b329203, aaae16d and 4cd5d15, and for every other landing by the tool that
-was looked at. The first published landing made so was f110ba4 (preview.27, 8
-December), whose pull request, #222, had the section. From preview.27 to
-preview.65 all but three, 31, 42 and 48, show only the plain default; those
-three came through pull requests GitHub merged. Of the other 36, 25 had the
-section in the landing's message too, which the step now reads, and four (27,
-28, 30 and 34) in the pull request alone; 29, 45 and 54 had none to lose, and
-four (32, 33, 40 and 51) were not traced.
-The section now ends at the next heading, at the lines on Codex's review, the
-proof or the standards, or at a trailer, since the messages often have no
-heading after it. An item is a numbered or bulleted line with its wrapped lines,
-or a paragraph; before, each line was one item and five the most, so a wrapped
-step would have come out in pieces. The newest landing with a section still
-wins, and one that says only that nothing is new is an answer.
-The list is public, so an item is left out whole when it names what reads as a
-path outside the repository or a lane file, or is over 600 characters; control
-and hidden characters go; markup stays the words it is. A plain name with no
-folder and no number, such as notes.md, cannot be told from a repository file
-and would pass.
-When and whether it publishes is unchanged. The old and the new code, replayed
-read-only on GitHub's own records at the eight landings up to b329203 and at
-main's tip then, a034220, gave the same decision, reason and commits nine times
-out of nine; the old gave no steps for any of the eight, the new gives 3, 1, 3,
-3, 7, 1, 6 and 6 items, newest first.
-Tests: eleven new. Ten were red on the old code first; the other holds that an
-address, a repository path or a time is not left out. One assertion went, that
-seven lines "a" to "g" give five items: it held the rule this entry replaces,
-and the most is held by a new test.
-Tried again on 24 December, the same way, at the sources of preview.62 to 66,
-the newest five: the same decision, reason and commits five times out of five,
-and the old code gave the one plain line each of them holds. The new gives 3, 3,
-1, 3 and 7 items. At first it gave preview.66 an eighth, the paragraph on who
-had reviewed the change: that message begins it "Codex reviewed this change
-once", and the section ended only at "Codex reviews this change". It now ends at
-either, and at "Codex has not reviewed this"; the test of where it ends was red
-on those words first. Of the 32 landings since 18 November whose message has a
-section, no other let such a line in.
-The owner's review of both assumptions below, by card in the chat "Questions
-walkthrough 5" by about 21:47 UTC on 23 Dec 2026, word for word: "Accept all
-nine (Recommended)" (not chosen: "Name file from the title"), nine with
-CORE-10.A27 and A30 to A35, which the entry on the title box's language records.
-The option said: "Recorded as reviewed by you, each with a written way to undo
-it. A31 follows your earlier choice that the title isn't saved with the
-project."
-Found on the way: no page draws the list. It stands in the address's
-`version.json` and in the publish's commit message alone (wish PUB-01.7).
-Seen in Chromium on a copy of the build, with the eight steps drafted for
-CORE-10's stage 4: `version.json` opened by itself at 320 px, text at 100% and
-200%, shows all eight whole and does not scroll sideways, but as plain data, not
-as a list a screen reader could count; the editor and the progress page neither
-ask for that file nor show a step.
-Digest rules applied, each digest in `project/digests/`:
-- WCAG 2.2 AAA (`wcag-2.2-aaa.md`), the app opinion (`app-opinion.md`), Carbon
-  (`carbon.md`) and Nielsen (`nielsen.md`): none applies. No screen, control or
-  word of the app changes.
-- JSDoc (`jsdoc.md`): rules 1 and 2, on the two exported functions.
-- House conventions (`house-conventions.md`): Code style, 120 characters for
-  code and 80 for Markdown; Naming, UPPER_SNAKE_CASE for a constant; Minimal
-  change; Testing, a focused test for the regression.
-- Node (`node.md`): none applies. No version, dependency or script is touched.
-**Assumption:** PUB-01.A1 — a preview's list has at most ten items, each whole
-and of at most 600 characters: the longest real lists have eight steps, a line
-may lead into them, and the longest real step has 417 characters — undo:
-`TRY_MOST` and `TRY_LONGEST` in `scripts/publish.mjs`
-**Assumption:** PUB-01.A2 — where a landing's message and its pull request both
-have the section, the message's is shown, as it is what was checked and landed —
-undo: in `tryFromLandings`, ask for the pull request first
-**Supersedes:** none
-**Reviewed:** PUB-01.A1, PUB-01.A2
-**Deferred:** PUB-01
