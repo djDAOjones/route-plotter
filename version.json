@@ -1,16 +1,16 @@
 {
   "app": "Route Plotter",
-  "version": "4.0.0-preview.72",
-  "preview": 72,
-  "source": "3efe1c10b6108fcc32ddd23628ceb0a705175422",
-  "published": "2026-12-26T00:39:31Z",
+  "version": "4.0.0-preview.73",
+  "preview": 73,
+  "source": "455297c24e8aafc17e32ecd0234f8c9d213c89c7",
+  "published": "2026-12-26T05:47:17Z",
   "address": "https://djdaojones.github.io/route-plotter/",
   "whatIsNew": [
     "No item has shipped since the last publish."
   ],
   "whatToTry": [
-    "New in this preview, but nothing new shows yet: the engine for the camera (FEAT-06 stage 1), beside the arrival effects of the last one. No screen adds either until a later stage. Open a saved project and play it: the picture, the lead and the markers look as they did.",
-    "Set the background's zoom to 200% and play: the picture and its route grow together, as before. Export a video and an HTML page: both match the preview.",
+    "New in this preview, but nothing new shows yet: the engines for highlighted areas (FEAT-02 stage 1), a line's edge (FEAT-09 stage 1) and the reveal of the background (FEAT-03 stage 1), beside the camera and the arrival effects of the last ones. No screen adds any of them until a later stage. Open a saved project and play it: the picture, the lines, the lead and the markers look as they did, and a line shown as a trail still follows the lead.",
+    "One thing does change. Draw a route from one stop to a second and straight back to a third at the first one's place, with no pauses, then play: the lead's arrow swings round one way at the turn, without flickering.",
     "With \"Scene\" closed in the outline, \"Add route\" is still there.",
     "Open \"Scene\" and a route. On a stop press F2, type a label, press Enter. It shows on the row and in the points list.",
     "Press \"Stop settings\". Focus moves to the stop's panel. Change Marker and Pause.",

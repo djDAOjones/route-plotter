@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-25T23:59:27Z",
- "commit": "3efe1c1",
+ "asOf": "2026-12-26T05:10:08Z",
+ "commit": "455297c",
  "summary": {
   "v4Items": 60,
   "v4Done": 34,
@@ -1906,12 +1906,12 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 2,
       "list": [
        {
         "text": "Stage 1: the drawn line's shape moved to the core, and the casing and glow drawn from it",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the browser journey",
@@ -2024,15 +2024,15 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 3,
       "list": [
        {
         "text": "Stage 1: spotlight and angle of view at the lead",
-        "built": false
+        "built": true
        },
        {
-        "text": "Stage 2: their reveal forms, what was uncovered staying so, and the intro",
+        "text": "Stage 2: their reveal forms, what was uncovered staying so, and the intro; the exported page's frame test, on FEAT-08's stage 2",
         "built": false
        },
        {
@@ -2150,15 +2150,15 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 4,
       "list": [
        {
         "text": "Stage 1: circle and rectangle: timing and drawing",
-        "built": false
+        "built": true
        },
        {
-        "text": "Stage 2, on FEAT-08's stage 3: the stop's section and its fields",
+        "text": "Stage 2, on FEAT-08's stage 3: the stop's section and its fields; and what \"showing at that moment\" means for an area, for the faint view of those a paused picture does not show, which FEAT-08's stage 3 builds (wish FEAT-02.1)",
         "built": false
        },
        {
@@ -3007,6 +3007,11 @@
   },
   {
    "date": "2026-12-25",
+   "open": 30,
+   "shipped": 106
+  },
+  {
+   "date": "2026-12-26",
    "open": 30,
    "shipped": 106
   }
