@@ -27,6 +27,8 @@ import { LEAD_DRAWINGS } from './lead/draw/lead';
 import { LEAD } from './lead/model/lead';
 import { LINE_DRAWINGS } from './line/draw/line';
 import { LINE } from './line/model/line';
+import { LINE_GLOW_DRAWINGS } from './line-glow/draw/lineGlow';
+import { LINE_GLOW } from './line-glow/model/lineGlow';
 import { MARKER_DRAWINGS } from './markers/draw/markers';
 import { MARKERS } from './markers/model/markers';
 import { PAUSES } from './pauses/model/pauses';
@@ -75,6 +77,7 @@ export const CATALOGUE: Catalogue = {
     route: [
       { ...ARRIVAL_EFFECTS, layers: ARRIVAL_EFFECT_DRAWINGS },
       { ...HIGHLIGHTED_AREAS, layers: AREA_DRAWINGS },
+      { ...LINE_GLOW, layers: LINE_GLOW_DRAWINGS },
     ],
     scene: [CAMERA],
   },

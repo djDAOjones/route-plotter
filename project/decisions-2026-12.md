@@ -5376,3 +5376,198 @@ round 3: a lap wraps by time now, and `lapped`, for rings and laps ended for
 want of a way out, by the hair above.
 **Supersedes:** 2026-12-24 — FEAT-04 — Stage 2, Codex round 2: a lap's very end
 **Deferred:** FEAT-04
+
+## 2026-12-24 — FEAT-02 — Stage 1: circles and rectangles, timed and drawn
+**Decision:** A stop keeps one highlighted area, a circle or a rectangle, in
+the feature's own folder, and v3's looks, ranges and curves are ported but for
+the four points assumed below, because v3's sizes and fades depended on the
+canvas and on the route's length. Not closed: its catalogue line and its
+recorded scenes wait for FEAT-08's composer.
+**Rationale:** Built on FEAT-08's contract as it stands at 5a662ab, which it
+fits with no change; a throwaway run through the draft composer (e36cea6) drew
+areas under the lines, faded as set, with no report. A route keeps no shared
+look, as v3 kept none, so its own group is empty. The modes take the markers'
+words. A value past its control's range is refused at Open, where v3 took a
+wider one. An area with neither fill nor edge is not drawn and adds no time.
+
+Each assumption is free to undo until a file can hold an added feature
+(FEAT-08's stage 2); the owner has since accepted all four (the entry of 25
+December).
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; WCAG 2.2: nothing moves, so less motion changes
+nothing here; flashes are not held (wish FEAT-02.2); the controls are stage 2's.
+**Assumption:** FEAT-02.A1 — an area is centred on its stop, and moves with it,
+until the author places it; then it stays where it was put on the picture, each
+way by itself, so one placed only across still follows its stop up and down —
+undo: copy the stop's place when a shape is chosen, as v3 did.
+**Assumption:** FEAT-02.A2 — an area's size is a share of the picture, not of
+the canvas as in v3, so it covers the same part of the picture in every shape
+of video — undo: measure by the frame's size in the drawing.
+**Assumption:** FEAT-02.A3 — a fade is an exact time that runs on through a
+pause, and a fade out after the lead's end lengthens the scene until it is over,
+by 10 s at most, unless the scene has a fixed length, which cuts it; v3 held it
+during a pause, stretched or shortened it with each line's speed and cut it at
+the end, and a label's fade stands still in a pause, by the owner's choice
+(D203) — undo: work it in the lead's moving time, as the labels do, and give no
+end.
+**Assumption:** FEAT-02.A4 — a bend keeps its area and shows none, as with its
+label, where v3 showed it — undo: drop the one test of the point's kind.
+**Supersedes:** none
+**Deferred:** FEAT-02
+
+## 2026-12-24 — FEAT-08 — Stage 1 built outside the player; four points mended
+**Decision:** The shape is built as settled, but for what follows, because a
+review of the paper found four gaps two features would fill differently, and
+building it found one more. The composer waits for CORE-08's stage 4.
+**Rationale:** The review (the lane's `REVIEW-feat-08-design.md`) was checked
+against the code. This entry amends the one below, which otherwise stands. The
+hardest type, `Values` with an optional key, compiles as settled and changes
+no other file.
+
+The review's four points:
+- The camera's limit (its A2). Mended as the review says: the view is kept
+  inside the frame as drawn at zoom 1, in canvas pixels after the picture is
+  placed, not inside the picture, as v3 kept it inside the canvas
+  (`v3/src/services/CameraService.js:165`). An axis whose view is as wide as
+  the frame, or wider, is centred; `Frame.view` carries the kept centre as
+  image fractions. A tall picture and a background zoom prove it.
+- `followed(ref)` (its A4). Null wherever `travellerAt` finds no such
+  traveller, as the review says. Its `endMs` is not the review's "later of the
+  two": it is the followed module's own end when it gives one, else its
+  route's lead's end, which is the lead's own case. The route's timeline is
+  handed over beside it, so a camera wanting the later takes it in one line,
+  while from the later alone it could not tell when a short crowd had ended.
+  A cycling part is turned into a time by `contentEndMs` with that one part,
+  so `src/core/timing` is not edited.
+- The per-feature scenes test (its A5). A feature keeps
+  `src/features/<id>/scenes.ts`, exporting `SCENES`: for each a name, a scene
+  and any further moments in scene milliseconds, typed by `FeatureScene` in
+  the core's contract, which a feature may import. Recordings are
+  `src/features/<id>/goldens/<name>.txt`. The mask surface's calls are
+  recorded with the frame's. It fails for an added feature in the catalogue
+  with no scene or no recording. The type arrives with the test, in the
+  composer's commit, as the dead-code check allows no unused type.
+- The ripple's wait, if the owner says yes, costs more than one optional
+  member. Taken from the review: routes' timelines then come from one function
+  in `src/player`, which `src/exported/words.ts` uses too, or the page's
+  summary could name a label the scene never reaches; and it hands
+  `routeTimeline` a frozen copy kept for each route, or every set-up is built
+  again each frame. `src/core/timing` needs no edit. It is still additive.
+
+Found in building:
+- An empty `features` is refused, not left out: the store keeps the value it
+  checks and not the copy, so the two would differ and an undo step could
+  change nothing. It is refused as unknown, by its place, which is what
+  `src/adapters/io/classify.test.ts` has held since CORE-03; that test is
+  unchanged. A removal therefore drops the key with its last feature.
+
+The review's small points, taken: a scene feature declares no line settings,
+which it could never read; an id is one plain word used once across the core's
+modules and the added, as they share seeds and travellers' names; a rule may
+say `order`; the settings, the core's settings and the shape's lists handed to
+a feature are the scene's own objects; declared defaults must pass their own
+rules. "Every test of today unchanged" was too much: three pins move, in
+`src/adapters/render/scale.test.ts` (the layers, done),
+`src/player/compose.test.ts` (the request's fields) and
+`src/player/pointOverlays.test.ts` (the catalogue's lists, when `CATALOGUE`
+gains its empty `added`). What an editing overlay may read is stage 3's. The
+core contract's `stopSettings`, `lineSettings` and `startSettings` stay: the
+pauses module and its test, outside the paths, use the first.
+
+§16.1, said in words where "yes" misleads: question 8, duplication is not the
+safer choice, since five features would each write the check at Open; question
+10, each part is removed with its key, its contract or its layer, and no saved
+file holds one before stage 2.
+
+The assumptions stand below as fields, A1 to A5 in place of the list in the
+entry below, which the tools do not count (`tools/ledger.mjs` reads the field
+at a line's start), A2 to A5 as mended here.
+
+For the owner, asked in this session's chat, none holding up the build: the
+ripple's wait; whether the lead's heading moves to the core, for FEAT-03
+(FEAT-08.1); whether criterion 5's "width to height" becomes "height over
+width"; whether a crowd's share is set at a start on a bend (FEAT-08.2).
+
+Standards: house conventions (an abstraction only for real reuse; a focused
+test for each new part); JSDoc rules 1 and 2 (every export says why); app
+opinion (the player and the core stay free of React).
+**Assumption:** FEAT-08.A1 — two layers are added, `lineEdges` under `lines` and
+`arrivalEffects` under `markers`, so that every edge lies under every line and
+no route's glow covers another's marker — undo: drop them and draw added
+modules before the core's.
+**Assumption:** FEAT-08.A2 — the composer, not the camera, keeps a scene
+module's view inside the frame as drawn at zoom 1, not inside the picture —
+undo: remove it, and hand scene modules the frame's shape.
+**Assumption:** FEAT-08.A3 — added settings hold no id and no reference, so no
+picture and no stop by reference; a name is text, and its module says what it
+does when the thing is gone — undo: allow an optional reference and have the
+core's delete clear it, free until the first feature that keeps a name lands,
+and after that a step of the save format's version.
+**Assumption:** FEAT-08.A4 — a scene module is told when what it follows has
+ended (`followed(ref).endMs`), so a camera can settle after a crowd — undo:
+drop it; the camera then ends with the lead alone.
+**Assumption:** FEAT-08.A5 — one test in `src/player` records the scenes each
+feature keeps in its own folder, `src/features/<id>/scenes.ts` — undo: each
+feature asks the owner for `src/player/goldens.test.ts`.
+**Assumption:** FEAT-08.A6 — `endMs` is the followed module's own end when it
+gives one, else its route's lead's end — undo: take the later of the two in
+the composer.
+**Assumption:** FEAT-08.A7 — an added feature's id is one plain word, used by
+no other feature and no core module — undo: widen the pattern in
+`src/features/catalogue.ts`.
+**Supersedes:** 2026-12-24 — FEAT-08 — Stage 1's shape, settled on paper, not
+yet built
+**Deferred:** none
+
+## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead
+**Decision:** The camera is an added scene feature that keeps a route's id and
+one zoom, and its view is the lead's place averaged over the last 600 ms of
+scene time, because v3's easing by frame and by wall clock drew one instant
+differently. It is in no catalogue yet, so the app does not show it.
+**Rationale:** Built on FEAT-08's contract at 5a662ab, which fits: nothing in
+its files needs changing. The window is thirteen samples, one each 50 ms, both
+ends included, taken through `travellerAt`; the mean is a running one, so a
+place that does not change comes back exactly. The composer keeps the view in
+the frame (FEAT-08.A2).
+
+The followed route is kept by name (FEAT-08.A3). With none chosen, one that is
+gone or one with no points, the view is the whole picture, and not a report: it
+is a state an author can be in, for stage 3's panel to say.
+
+Settling: `end` is the window after the main head's last arrival, and not
+before `followed(ref).endMs` (FEAT-08.A6). A last pause of 600 ms or more so
+adds nothing. At 1 times nothing moves, and no time is added.
+
+v3's tests (`v3/tests/cameraDomain.test.js`): the pins at :273, :305, :324 and
+:350 stand inverted, one view whatever was drawn before and at any frame rate.
+The flat view at 1 times is written new, since v3 has it as a helper and not as
+a test. The pin at :361 (DEF-05) is of zoom at stops, stage 2's. Seven faults
+planted in the module each failed a test.
+
+Cost, in Node, one frame's evaluation: 0.2 ms at 100 stops, 1.8 at 1,000 and 23
+at 10,000, nearly all of it the core's `leadAt`, asked thirteen times
+(FEAT-06.1).
+
+Not proved: the view applied by the composer, a recorded scene, and that a
+still view queues no frame in the app; each waits for FEAT-08's next commit.
+
+Asked of the owner in this session's chat, not holding up the build: what a
+viewer who asked for less motion sees (FEAT-06.A2).
+
+Standards: house conventions (a focused test for each new part; comments say
+why); JSDoc rules 1 and 2; app opinion (no React in the model).
+**Assumption:** FEAT-06.A1 — a camera just added looks at 2 times, not v3's 1,
+since at 1 adding it would show nothing — undo: the default in
+`src/features/camera/model/camera.ts`, free until the camera lands.
+**Assumption:** FEAT-06.A2 — a viewer who asked for less motion sees the whole
+picture, still, where v3 moved it all the same — undo: drop the test of
+`lessMotion` in the module.
+**Assumption:** FEAT-06.A3 — a scene lasts until the view has settled, so up to
+600 ms longer where the last stop's pause is shorter than that — undo: `end`
+gives null, and the view stops just short of the last stop.
+**Assumption:** FEAT-06.A4 — the camera has one zoom of its own, which holds
+wherever no stop sets another (stage 2) and for a crowd (stage 4) — undo: keep
+zoom on the stops alone, as v3, and a crowd's apart.
+**Supersedes:** none
+**Deferred:** none
