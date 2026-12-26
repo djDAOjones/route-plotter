@@ -25,6 +25,63 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-26 — FEAT-09 — Stage 1 closes: what is held, what stays open
+**Decision:** Stage 1, the edge under a route's line, closes on main's composer
+as FEAT-08, FEAT-10, FEAT-06 and FEAT-02 landed it, its recordings unchanged,
+and with a test that reads them. Every criterion of the item stays open, since
+each also needs something a later stage builds or an open app shows.
+**Rationale:** Built by two writers in turn. Codex read it at 29e65a6 and
+adfefcc, and found nothing that would stop a landing. Its points on the code and
+the record are mended: long lines wrapped, a soft edge's strokes counted right,
+the item's Now brought up to date. It drew all 15 recorded frames itself, each
+the same, and compared the edge with the line in 450 cases of its own. Three
+pushed messages on the branch keep their fault, a missing `Verify:` line or a
+`Checked:` line in the wrong form (5346326, 24a7ce5, and CORE-08's b4d92d5):
+only a force push could mend them, and the landing's own message has both lines.
+
+What the tests hold:
+- In each way a line can appear (whole, growing, shrinking, as a trail, hidden),
+  plain and wavy, the edge's points are the line's own, at seven moments of one
+  forked route; and nothing lies under a hidden line.
+- In the three recorded scenes, at five moments each, every run of the edge is a
+  run of its own route's line, at that line's own width, and is drawn before
+  every line of the scene, another route's included
+  (`src/features/line-glow/scenes.test.ts`).
+- Softness 0 is one clean stroke; more softness fades the edge inside its width
+  and never widens it.
+- In the preview alone the edge reaches at least 1 CSS pixel past its line.
+- No recorded frame of the core or of another feature changed.
+
+What they do not:
+- A video and an exported page showing the edge as the preview does: FEAT-08's
+  stage 2, then this item's stage 2.
+- That the edge's copy of the preview's least line width agrees with the line's
+  own: FEAT-09.1.
+- The edge under a camera, or over a background drawn larger, in a recorded
+  scene: only its count of strokes and its least width under a camera are
+  tested. FEAT-09.5.
+- How it looks on a page: nobody has seen it in the app, since no screen adds an
+  edge before stage 2.
+
+The owner's answers were checked again: the name, the preview's least edge,
+FEAT-09.A1 to A5 and the word "edge" are as built, and recorded in the entry of
+25 December. The word is FEAT-09.A6 on the branch of stage 2, which names it on
+its own Reviewed line.
+
+How main was taken in: `node tools/lanes.mjs union` refused
+`project/decisions.md`, as this branch held FEAT-08's entry as it was before it
+landed. So main's files were taken whole and this item's own entries and wishes
+added by hand, as PLAN-10's entry of 25 December allows.
+
+Four lines join the wish-list for other items, from the limits Codex named when
+it approved PLAN-10's third record slice, each checked at its source: CORE-22.1,
+CORE-23.1, FEAT-08.9 and FEAT-10.6. They decide nothing.
+
+Standards: house conventions (a focused test for each new part; 80 characters
+for Markdown); JSDoc rules 1 and 2.
+**Supersedes:** none
+**Deferred:** FEAT-09, FEAT-08, FEAT-10, CORE-22, CORE-23
+
 ## 2026-12-26 — FEAT-02 — Stage 1 closes: what is held, what stays open
 **Decision:** Stage 1, circles and rectangles at stops, closes on main's
 composer as FEAT-08, FEAT-10 and FEAT-06 landed it, its recordings unchanged,
@@ -1963,57 +2020,5 @@ default in `src/features/arrival-effects/model/settings.ts`, free until the
 feature is in the catalogue.
 **Assumption:** FEAT-10.A2 — pop, grow and pulse join the list of effects with
 their drawing, in stage 2, so no choice does nothing — undo: list all five.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-24 — FEAT-06 — Stage 1's module: the view follows the lead
-**Decision:** The camera is an added scene feature that keeps a route's id and
-one zoom, and its view is the lead's place averaged over the last 600 ms of
-scene time, because v3's easing by frame and by wall clock drew one instant
-differently. It is in no catalogue yet, so the app does not show it.
-**Rationale:** Built on FEAT-08's contract at 5a662ab, which fits: nothing in
-its files needs changing. The window is thirteen samples, one each 50 ms, both
-ends included, taken through `travellerAt`; the mean is a running one, so a
-place that does not change comes back exactly. The composer keeps the view in
-the frame (FEAT-08.A2).
-
-The followed route is kept by name (FEAT-08.A3). With none chosen, one that is
-gone or one with no points, the view is the whole picture, and not a report: it
-is a state an author can be in, for stage 3's panel to say.
-
-Settling: `end` is the window after the main head's last arrival, and not
-before `followed(ref).endMs` (FEAT-08.A6). A last pause of 600 ms or more so
-adds nothing. At 1 times nothing moves, and no time is added.
-
-v3's tests (`v3/tests/cameraDomain.test.js`): the pins at :273, :305, :324 and
-:350 stand inverted, one view whatever was drawn before and at any frame rate.
-The flat view at 1 times is written new, since v3 has it as a helper and not as
-a test. The pin at :361 (DEF-05) is of zoom at stops, stage 2's. Seven faults
-planted in the module each failed a test.
-
-Cost, in Node, one frame's evaluation: 0.2 ms at 100 stops, 1.8 at 1,000 and 23
-at 10,000, nearly all of it the core's `leadAt`, asked thirteen times
-(FEAT-06.1).
-
-Not proved: the view applied by the composer, a recorded scene, and that a
-still view queues no frame in the app; each waits for FEAT-08's next commit.
-
-Asked of the owner in this session's chat, not holding up the build: what a
-viewer who asked for less motion sees (FEAT-06.A2).
-
-Standards: house conventions (a focused test for each new part; comments say
-why); JSDoc rules 1 and 2; app opinion (no React in the model).
-**Assumption:** FEAT-06.A1 — a camera just added looks at 2 times, not v3's 1,
-since at 1 adding it would show nothing — undo: the default in
-`src/features/camera/model/camera.ts`, free until the camera lands.
-**Assumption:** FEAT-06.A2 — a viewer who asked for less motion sees the whole
-picture, still, where v3 moved it all the same — undo: drop the test of
-`lessMotion` in the module.
-**Assumption:** FEAT-06.A3 — a scene lasts until the view has settled, so up to
-600 ms longer where the last stop's pause is shorter than that — undo: `end`
-gives null, and the view stops just short of the last stop.
-**Assumption:** FEAT-06.A4 — the camera has one zoom of its own, which holds
-wherever no stop sets another (stage 2) and for a crowd (stage 4) — undo: keep
-zoom on the stops alone, as v3, and a crowd's apart.
 **Supersedes:** none
 **Deferred:** none

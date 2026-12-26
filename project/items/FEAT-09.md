@@ -38,7 +38,7 @@ clean casing, as printed maps use, that a slider softens into a glow.
 
 ## Stages
 
-- [ ] Stage 1: the drawn line's shape moved to the core, and the casing and
+- [x] Stage 1: the drawn line's shape moved to the core, and the casing and
   glow drawn from it
 - [ ] Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the
   browser journey
@@ -47,17 +47,14 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
-Next step: stage 1's close. All its parts are on the branch feat-09/stage-1.
-Merge FEAT-08's mends once they are pushed, then a second model's read, the
-gate, and the tick above.
-
-After it: stage 2, on the branch feat-09/stage-2, once FEAT-08's stage 3 gives
-an added section a place in the route panel: the line in
+Next step: stage 2, begun on the branch feat-09/stage-2 and held until FEAT-08's
+stage 3 gives an added section a place in the route panel: the line in
 `src/features/catalogue.editor.ts`, then the browser journey, then the proof
 that the preview, a video and an exported page show the same edge, which also
-needs FEAT-08's stage 2.
+needs FEAT-08's stage 2. With it, the edge under a camera is recorded
+(FEAT-09.5) and the word check allows "edge" in its labels (FEAT-09.4).
 
 Open question: None.
 
