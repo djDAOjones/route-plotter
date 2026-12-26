@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-25T22:00:21Z",
- "commit": "7558e8e",
+ "asOf": "2026-12-25T23:59:27Z",
+ "commit": "3efe1c1",
  "summary": {
-  "v4Items": 59,
+  "v4Items": 60,
   "v4Done": 34,
   "v4InProgress": 14,
   "v4SignOff": 3,
-  "v4ToDo": 8,
+  "v4ToDo": 9,
   "shipped": 106,
-  "open": 29
+  "open": 30
  },
  "phases": [
   {
@@ -2050,7 +2050,7 @@
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 9,
+      "total": 11,
       "shown": [
        {
         "text": "The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).",
@@ -2062,6 +2062,14 @@
        },
        {
         "text": "A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).",
+        "met": false
+       },
+       {
+        "text": "A lead it follows stays in view at every zoom and speed the settings allow (the owner, 2026-12-25).",
+        "met": false
+       },
+       {
+        "text": "A \"Camera movement\" setting gives a flat preview and video and keeps every zoom (the owner, 2026-12-25).",
         "met": false
        },
        {
@@ -2079,12 +2087,12 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 4,
       "list": [
        {
         "text": "Stage 1: the view at a moment, following the lead: pure, smoothed over scene time",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach in time",
@@ -2163,6 +2171,40 @@
        }
       ]
      }
+    },
+    {
+     "id": "STACK-10",
+     "name": "Vite 8.3.8, clearing its development server's advisories",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-25",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "`package.json` and `package-lock.json` pin Vite at 8.3.8 exactly, from 8.2.2; no other package named in `package.json` changes its version. What the lock file moves with it is listed in the pull request.",
+        "met": false
+       },
+       {
+        "text": "Vite's row in `THIRD_PARTY_NOTICES.md` and its pin in `project/app/set1.json` say 8.3.8, and that file's line on 8.2.2's advisories goes.",
+        "met": false
+       },
+       {
+        "text": "`npm audit` no longer lists the six advisories; any it still lists for Vite is named in the pull request.",
+        "met": false
+       },
+       {
+        "text": "`npm run dev` serves the editor, and `npm run build` makes the app and the exported player, each seen to work.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-01",
@@ -2965,7 +3007,7 @@
   },
   {
    "date": "2026-12-25",
-   "open": 29,
+   "open": 30,
    "shipped": 106
   }
  ]
