@@ -87,13 +87,15 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
-Next step: stage 1 is closed and lands in its turn. Then stage 2, in and out:
-Save, Open, autosave and the exported page take the catalogue's declarations,
-the save format's version goes up once, and the check gains the 20,000 crowd
-dots in all (wish FEAT-08.4). A feature's builder starts from stage 1: its line
-in the catalogue, then its scenes and their recordings, in one commit.
+Next step: wait. Stage 2, in and out, does not start before the limit on
+flashing is built (the orchestrator's reading of his answers): a fast ripple
+(FEAT-10.4), areas and effects that overlap (FEAT-02.2, FEAT-10.2) and reveals
+(FEAT-03.6). The owner, 26 Dec: "Yes, fix it first (Recommended)"; "Limit areas
+and effects (Recommended)". Then Save, Open, autosave and the exported page take
+the catalogue's declarations, the save format's version goes up once, and the
+check gains the 20,000 crowd dots in all (wish FEAT-08.4).
 
 Open question: None.
 
@@ -142,3 +144,10 @@ Open question: None.
   motion in the owner's own editor (R7, asked of FEAT-06's camera): "No, viewers
   only (Recommended)", its text "Your preview always shows the camera, so it
   matches your video."
+- 2026-12-26 — The owner, by card, word for word: to the author's own preview
+  under reduced motion, "Record it as an exception (Recommended)", its text
+  "Reason: the preview has to show what the video will show, and it moves only
+  when you press Play or move along the timeline. Cost: authors who are
+  sensitive to motion have no still preview."; to a ripple played faster than
+  normal, "Yes, fix it first (Recommended)", its text "Cost: opening and sharing
+  projects with added features (FEAT-08 stage 2) waits for it."

@@ -52,14 +52,16 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
 Next step: stage 2, built on the branch feat-10/stage-2 and held: it takes
 main's tree as stage 1 landed it, plus its own changes. No screen adds an effect
 before stage 3, which waits for FEAT-08's stage 3 and for unfinished work: the
 flash bound fails when played faster. Four flashes in a real second: a 500%
 ripple at 2× on an exported page, the default 1000% at 4× in the preview (wish
-FEAT-10.4, FEAT-10.A11).
+FEAT-10.4, FEAT-10.A11). The owner, 26 Dec: that is fixed first, before
+FEAT-08's stage 2, and effects that overlap come under one limit shared with
+areas (FEAT-10.2).
 
 Open question: None.
 
@@ -98,3 +100,10 @@ Open question: None.
   that the flash bound was checked, and the test checks it at normal speed only.
   The timing is unchanged in this stage, the claims are corrected, and the rest
   is FEAT-10.A11, by the orchestrator, owner review pending.
+- 2026-12-26 — The owner, by card, word for word: to FEAT-10.A11, one ripple
+  played faster than normal, "Yes, fix it first (Recommended)"; to FEAT-10.2,
+  effects and areas that overlap, "Limit areas and effects (Recommended)", which
+  changes what he took with FEAT-10.A5; to FEAT-10.A10, "Accept both
+  (Recommended)"; to effects in the author's own preview under reduced motion,
+  "Record it as an exception (Recommended)" (WCAG 2.3.3; FEAT-08's entry of this
+  date).

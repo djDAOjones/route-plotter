@@ -1,0 +1,54 @@
+# LAND-01 — The landing tool finishes where GitHub closed the pull request first
+
+## Intent
+
+`tools/land.mjs` lands a branch, deletes it on GitHub and then closes its pull
+request. Where GitHub has closed the pull request already, the tool takes the
+refusal for a failure and stops before its cleanup, so a sound landing ends in
+an error and someone has to run the tool again. This item lets it see that the
+pull request is closed and finish. Authors see nothing.
+
+## Acceptance criteria
+
+- [ ] Where GitHub has already closed the pull request when the tool asks, the
+  tool says so, finishes its cleanup and ends as any landing does, exit 0.
+- [ ] Where GitHub refuses and the pull request is still open, or its state
+  cannot be read, the tool still stops and names the refusal, as today.
+- [ ] Nothing the tool checks before its push is changed or weakened: the diff
+  touches only the closing of the pull request.
+- [ ] Each of those cases is run against a stand-in for `gh`, the first seen to
+  fail before the mend. The pull request says how, since the repository holds no
+  test of that file and its gate runs the record checker alone for a change to
+  `tools/`.
+- [ ] It changes only `tools/land.mjs` and the record. The pull request says
+  that the file then differs from the one pm-skills 5.1.8 installed, so that the
+  next refresh keeps the mend or drops it by decision.
+- [ ] It is prepared as a pull request, checked by Codex read-only as
+  `project/model-policy.md` says and green in CI, and the owner alone merges it.
+  It is never landed by the tool, whose floor leaves `tools/` to him.
+- [ ] `node tools/check.mjs` and `--commit HEAD` give 0 failures.
+
+## Now
+
+Updated: 2026-12-26
+
+Next step: prepare the mend on a branch of its own, beside the pull request for
+the second-model line in `project/rules.md` (wish PLAN-10.2) and before
+CORE-11's stages 2 and 3; then open the pull request and leave it to the owner.
+
+Open question: None.
+
+## Context and sources
+
+- [The decisions](../decisions.md): PLAN-10, "The landing tool's mend joins
+  Phase 8 as LAND-01" and "The owner gives the orchestrator every decision"
+- `tools/land.mjs`: `cleanup`, and `shut`, which closes the pull request
+- `verbs/close.md`: step 7, how a close lands
+
+## Notes
+
+- 2026-12-26 — Promoted from wish PLAN-10.3 by the orchestrator, owner review
+  pending. No instruction of the owner's on this mend is recorded. His words it
+  rests on: "I need continuous development with you taking all decision but
+  keeping a log of decisions for review, graded by importance." (25 Dec 2026,
+  quoted in PLAN-10's entry of that date).

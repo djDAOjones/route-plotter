@@ -115,3 +115,7 @@ feature homes (A3, A4), as PLAN-6 of 2026-11-19 reads it.
   by card on 25 Dec: to a zoom too big for its leg, "Keep the pace, and say so
   (Recommended)"; to a last stop back at 1 time, "On the way there
   (Recommended)".
+- 2026-12-26 — The owner, by card, word for word: to FEAT-06.A9, "Accept both
+  (Recommended)", with FEAT-10.A10; to the camera moving in the author's own
+  preview under reduced motion, "Record it as an exception (Recommended)" (WCAG
+  2.3.3; FEAT-08's entry of this date).
