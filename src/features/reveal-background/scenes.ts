@@ -22,7 +22,8 @@ interface Walked {
   readonly reveal: Partial<Settings>;
 }
 
-function walked(nextId: IdSource, { places, joins, startsAtMs = 0, walkMs, appearance = 'hidden', reveal }: Walked): Route {
+function walked(nextId: IdSource, plan: Walked): Route {
+  const { places, joins, startsAtMs = 0, walkMs, appearance = 'hidden', reveal } = plan;
   const points = places.map(({ label = '', pauseMs = 0, ...at }) => ({ ...newPoint(nextId, at), label, pauseMs }));
   const idOf = (at: number) => points[at]?.id ?? '';
   const lines = joins.map(([from, to]) => newLine(nextId, idOf(from), idOf(to)));
@@ -48,6 +49,7 @@ function darkened(scene: Scene): Scene {
   return { ...scene, settings: { ...scene.settings, background: { ...background, tint: -40 } } };
 }
 
+/** The scenes recorded for the reveal, so that a change to what it uncovers, or to when, shows in a recording. */
 export const SCENES: readonly FeatureScene[] = [
   // Nothing is uncovered till the lead sets off at 1 s, then a soft disc goes along with it, and waits with it at the
   // middle stop.

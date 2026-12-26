@@ -1,7 +1,7 @@
 // FEAT-03, stage 1: what the reveal draws into the background mask, call by call, into the draw recorder. The mask is a
 // surface of its own (src/player/compose.ts): what is painted there uncovers the picture, and painting nothing hides
-// it. The test that composes a whole frame through the catalogue is FEAT-08's to come; until then these hold the mask's
-// calls, with two routes and a camera's view set up as the composer sets them.
+// it. Whole frames, composed through the catalogue, are the scenes' (../scenes.ts); these hold the mask's calls alone,
+// with two routes and a camera's view set up as the composer sets them.
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import type { Frame } from '../../../adapters/render/layers';
