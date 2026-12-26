@@ -33,7 +33,7 @@ The document reveal preset uncovers "an image of a document ... step by step as 
 
 ## Stages
 
-- [ ] Stage 1: spotlight and angle of view at the lead
+- [x] Stage 1: spotlight and angle of view at the lead
 - [ ] Stage 2: their reveal forms, what was uncovered staying so, and the intro;
   the exported page's frame test, on FEAT-08's stage 2
 - [ ] Stage 3, on FEAT-08's stage 3: the route's section, the journeys
@@ -44,11 +44,12 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-26
 
-Next step: stage 1 is built and merged with main at d8de58c, FEAT-08's stage 1
-included, on the branch feat-03/stage-1; it is not closed. Codex's review of the
-merge, the gate and the close come next, then its landing. Stage 2 is on the
+Next step: stage 2, what the lead uncovered staying so. It is built on the
 branch feat-03/stage-2, over an older main, all but the exported page's frame
-test, which waits for FEAT-08's stage 2.
+test, which waits for FEAT-08's stage 2. No project can hold a reveal before
+that stage. Before it or this item's stage 3, whichever lands first, a reveal is
+kept within three flashes a second (FEAT-03.6, FEAT-03.A11). A reveal under the
+camera is recorded (`under-the-camera` in the module's scenes).
 
 Open question: None.
 
@@ -93,3 +94,11 @@ Open question: None.
   from the orchestrator's brief: "continue development through to 08:00, I am
   going to bed so cannot answer any questions. aim to use all the usage, so use
   fable."
+- 2026-12-26 — The owner, by card on 25 Dec, word for word from the
+  orchestrator's file of his answers: to FEAT-03.A7, "Set off straight away
+  (Recommended)"; to FEAT-03.A9, "Keep it, as version 3 (Recommended)"; to
+  FEAT-03.A8 and FEAT-03.A10, "Accept both (Recommended)". All are as built on
+  the branch of stage 2, whose close names them on its Reviewed line.
+- 2026-12-26 — That close of 25 December was over an older main and never
+  landed. Stage 1 is closed again on main at d8de58c, with the reveal and the
+  camera proved together by a recorded scene, as the note of 2026-12-24 asks.

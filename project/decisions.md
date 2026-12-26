@@ -25,6 +25,76 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-26 — FEAT-03 — Stage 1 closes: what is held, what stays open
+**Decision:** Stage 1, a spotlight or an angle of view that uncovers the picture
+at the lead, closes on main's composer as FEAT-08, FEAT-10, FEAT-06, FEAT-02 and
+FEAT-09 landed it, its four recordings unchanged and a fifth added under the
+real camera. Every criterion of the item stays open, since each also needs
+something a later stage builds or an open app shows.
+**Rationale:** The close of 25 December was made over an older main and never
+landed; this one stands in its place, and what it says of the scenes and of the
+one catalogue line still holds. Built by several writers in turn. Codex read it
+at 0d00861, 3fd2ae1 and 459483a, and found nothing that would stop a landing,
+and at the last nothing at all. Its points are mended: long lines wrapped, an
+export's doc comment, a stale comment, two Supersedes lines, one undo that could
+not have been followed, and the item's Now. It drew all 28 recorded frames of
+the five scenes itself, each the same.
+
+What the tests hold:
+- The mask is empty until the lead sets off, and on a route with nowhere to walk
+  (A2, A6). In the soft spotlight's recording that hides the picture while the
+  line, the markers and the labels show.
+- A shape stands at every head where the route branches, and at a hidden lead
+  or along a stretch with no colour (A1, A3, A4).
+- Two routes' shapes are both drawn into the one mask, and neither clears or
+  cuts the other.
+- The view faces as the lead's head does, by one working-out in the core. Where
+  the lead doubles straight back it turns one way through every frame (R10), at
+  60 frames a second on five such routes.
+- Sizes, angles and fades over the ranges version 3 had, and no throw at any
+  moment or setting the tests drew, 500 of each.
+- With the camera 3 times close, the shapes carry the same transform as the
+  picture in each of the recording's five frames, one at each lead's own place.
+  This is the proof the item's Notes ask of whichever of FEAT-03 and FEAT-06
+  landed second. The camera's settings are written out in the scene, as no
+  feature reads another's folder.
+- A darkened picture is hidden with its tint (R9).
+
+What they do not:
+- What stays uncovered behind the lead, the trail and the intro: stage 2.
+- The exported page's frame test, and an exported page showing a reveal as the
+  preview does: FEAT-08's stage 2, then this item's stage 2.
+- Three flashes a second: FEAT-03.6, FEAT-03.A11.
+- The paused preview: FEAT-03.5. The jump in soft edges at a fork: FEAT-03.4,
+  the owner's to judge on screen.
+- How it looks in the app: nobody has seen it there, since no screen adds a
+  reveal before stage 3.
+
+The owner reviewed stage 2's four choices by card on 25 Dec, written down word
+for word in the orchestrator's file of his answers and read there. FEAT-03.A7,
+the lead is not held while the shape grows: "Set off straight away
+(Recommended)"; not chosen: "Hold it, as version 3 did". FEAT-03.A9, soft shapes
+build up where they overlap: "Keep it, as version 3 (Recommended)"; not chosen:
+"Fade evenly". FEAT-03.A8, a view that stays faces as the lead did, and
+FEAT-03.A10, its slightly toothed long edges: "Accept both (Recommended)"; not
+chosen: "Smooth the edges"; "Ignore small turns, as version 3". All four are as
+built on the branch of stage 2, whose entry makes them and whose close names
+them on its Reviewed line; nothing of them is in stage 1.
+
+Two lines join the wish-list for FEAT-09, from the limits Codex named when it
+approved that item's landing, each checked at its source: FEAT-09.6 and
+FEAT-09.7. They decide nothing.
+
+The record checker gives 14 warnings. Thirteen stand on main already
+(TRIAL-01.7); the other counts the assumptions the owner has not reviewed, now
+five with FEAT-03.A11.
+
+Standards: house conventions (a focused test for each new part; 80 characters
+for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
+**Supersedes:** 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and
+recorded
+**Deferred:** FEAT-03, FEAT-08, FEAT-09
+
 ## 2026-12-26 — FEAT-03 — A reveal comes under the limit of three flashes
 **Decision:** Stage 1 lands with nothing that keeps a reveal from flashing, and
 the bound is owed before a reveal can reach a viewer by any route, because an
@@ -1975,37 +2045,3 @@ pause — undo: in `notFadedOut`, hide it at the leaving and at a last stop
 **Supersedes:** none
 **Reviewed:** FEAT-02.A1, FEAT-02.A2, FEAT-02.A3, FEAT-02.A4, FEAT-02.A5
 **Deferred:** FEAT-02
-
-## 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and recorded
-**Decision:** Stage 1 closes with the spotlight and the angle of view drawn
-through FEAT-08's composer: one line in `src/features/catalogue.ts` adds the
-feature, and four recorded scenes hold its frames. An author cannot add it
-yet, because the editor's list and panel are FEAT-08's later stages and this
-item's stage 3.
-**Rationale:** The scenes, in `src/features/reveal-background/scenes.ts`, are a
-soft spotlight whose lead sets off late and waits at a stop, an angle of view
-round a corner and at a fork, two routes with a reveal each, and a darkened
-picture. Their recordings were read: before the lead sets off the mask is
-empty, so the picture is hidden while the line, the markers and the labels show;
-only the background is cut to the mask; both routes' places are uncovered; no
-frame gives a report.
-
-- One catalogue line, not the criterion's two.
-  `src/features/catalogue.editor.ts` keeps no list for added features,
-  and a section there would show on every route; its line comes with stage 3's
-  panel.
-- The first three scenes, the fork with a wholly soft spotlight, and a route out
-  and back were also drawn in Chromium from a throwaway page, not committed:
-  each shape was where it should be, and the turn went one way. The jump in a
-  soft edge as branches part shows there as FEAT-03.4 says; the owner's look
-  stays. FEAT-03.5 (the paused preview) stays open too.
-- R9, "Yes, hide it too (Recommended)", is built by FEAT-08 in
-  `src/player/compose.ts` (a6ee3ca) and held here by the darkened scene: the
-  tint is painted, then cut to the mask with the picture. FEAT-03.3 — retired —
-  paid by that change.
-- No recorded frame of the core changed, and no dependency.
-- Standards: house conventions (one folder and one line; a test for each new
-  part; 120 characters) and JSDoc rules 1 and 2 (each export says why).
-
-**Supersedes:** none
-**Deferred:** FEAT-03
