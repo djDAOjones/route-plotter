@@ -5571,3 +5571,338 @@ wherever no stop sets another (stage 2) and for a crowd (stage 4) — undo: keep
 zoom on the stops alone, as v3, and a crowd's apart.
 **Supersedes:** none
 **Deferred:** none
+
+## 2026-12-25 — FEAT-03 — The owner's answers: doubling back turns one way
+**Decision:** Where the lead goes to a stop and straight back, its head, and
+the reveal's view with it, now always swing round to the left, because the
+owner chose it: "Yes, always one way (Recommended)"; his other answers on the
+reveal are recorded, and those that need another builder's file are filed.
+**Rationale:** His answers came by card in the chat "Questions walkthrough",
+written down word for word in the orchestrator's file of his answers (25 Dec
+2026, second walkthrough) and read there, not in this chat.
+
+- R10, built. `blend` in `src/core/timing/heading.ts` measures a half turn
+  clockwise on the canvas whenever the two ways are within a millionth of a
+  radian of opposite, where rounding picked the side afresh each frame. This
+  is the one change to the lead's own head since it moved: the entry of
+  2026-12-24 below moved it unchanged, and his answer widens that in this case
+  only. The test that held the old side, 143.464 degrees, now holds 8.464,
+  v3's own sum there; a new test steps through every frame of five such
+  routes. No other test of the lead and no recorded frame changed. Undo: put
+  `blend`'s one sum back, `wrap(wrap(from) + wrap(wrap(to) - wrap(from)) *
+  weight)`, and take out `HALF_TURN`; then its tests: 143.464 again in the first
+  of a half turn, the one of every frame removed, and no 180 to 0 in the last.
+  Tried on 2026-12-26: it type-checks, gives 143.464, and no other test of the
+  file fails.
+  FEAT-03.2 — retired — paid by this change.
+- R9, "Yes, hide it too (Recommended)": Darken and Lighten are to be hidden
+  with the picture. The change is in `src/player/compose.ts` or
+  `src/features/background/draw/background.ts`, neither this item's: FEAT-03.3
+  stays open and the lane's status file asks for it.
+- R5, "Video's view, with help (Recommended)": paused, the hidden parts show
+  faintly and a switch shows the whole picture. It is the editor's shared
+  preview, with FEAT-06's view: FEAT-03.5, before stage 3. The item's open
+  question is closed by it.
+- R11 and A4, "Leave it, judge on screen (Recommended)": nothing changes; two
+  tests now hold what is drawn as branches set off, each head's shape whole.
+  FEAT-03.4 stays open for that look.
+- A2: "No, all hidden (Recommended)". A1, A3, A5, A6: "Accept all four
+  (Recommended)".
+
+**Reviewed:** FEAT-03.A1, FEAT-03.A2, FEAT-03.A3, FEAT-03.A4, FEAT-03.A5,
+FEAT-03.A6
+**Supersedes:** 2026-12-24 — FEAT-03 — The lead's heading moves into the core
+**Deferred:** FEAT-03
+
+## 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
+**Decision:** What of a line shows is worked out in the core, and the edge is
+drawn from it as one thing with one softness, which fades the edge inside its
+width and never widens it, so that width and softness stay two plain settings.
+**Rationale:** The working-out moved unchanged to
+`src/core/timing/drawnLine.ts`, the trail's own end with it, as it reads the
+same course; no test or recorded frame changed.
+
+What the edge keeps of v3 and what it does not:
+- Kept: the casing's white and its 1 reference pixel each side, where a new
+  edge starts; the glow's most, 14 each side; strokes widest first; solid under
+  a dashed line; nothing under a hidden one.
+- Not kept: v3's intensity widened the glow; its glow took each stretch's
+  colour, while this edge has one; and its strokes were laid with `lighter`,
+  which here would brighten the map itself, as v4 draws lines straight on the
+  frame, and could never show a dark edge.
+- A fade is at most 12 strokes of one path (v3 had 4), its last one solid
+  beside the line. All lines of one width are one path, so a soft edge is not
+  doubled where they meet. Where lines of different widths meet, their fades
+  do overlap for the width of the join; drawn on a canvas it did not show.
+
+Not yet proved: the edge through the composer, its recorded scenes, and its
+two catalogue lines, which wait for FEAT-08's next commit.
+
+For the owner, asked in this session's chat and holding nothing up: its name
+in the app. The saved key, `line-glow`, is never shown and does not change.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Assumption:** FEAT-09.A1 — a new edge is v3's casing (white, 1 pixel each
+side, clean), it reaches 14 at most, and it is solid under a dashed line —
+undo: change the default or the range in
+`src/features/line-glow/model/lineGlow.ts`, free until a saved file holds one.
+**Supersedes:** none
+**Deferred:** FEAT-09
+
+## 2026-12-24 — FEAT-10 — A ripple holds the lead by a switch: its own side
+**Decision:** A ripple holds the lead at its stop until its last ring has
+gone, by its own switch, and never cuts a longer pause short, because the owner
+chose it; the feature works the waits out, and nothing applies them until
+FEAT-08's contract has a member that asks for them.
+**Rationale:** The owner's answer to Q6, by card in the chat "Questions
+walkthrough" on 2026-12-24 (the lane's
+`JOE-ANSWERS-2026-12-24-questions-walkthrough.md`, section 10), relayed by the
+orchestrator: "Yes, with a switch (Recommended)". The card said it would have
+its own switch and would never shorten a longer pause. Not chosen: "No wait".
+
+- `rippleWait` is the route's, and a stop's own where it sets one.
+- `rippleWaits` gives the pause each held stop takes, by point id: four rings'
+  time, 4 s at the default size. A stop whose own pause is as long or longer
+  is left out, so putting these in place of the pauses cuts none short.
+- It is worked out before there is a timeline, from the settings and the
+  route's points alone, and is told no viewer's wish for less motion, so the
+  lead keeps the same times for everyone.
+- v3's half second past the last ring is not added: the answer says until the
+  last ring has gone.
+- Where the lead starts, no pause is taken, as in v3 and `src/core/timing`, so
+  a ripple there holds nothing.
+- A glow asks for no wait.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why).
+**Assumption:** FEAT-10.A3 — the switch is on until an author turns it off, as
+v3's was (`v3/index.html:311`), since the card did not say — undo: another
+default in `src/features/arrival-effects/model/settings.ts`, free until the
+feature is in the catalogue.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in use yet
+**Decision:** The ripple and the glow are a route feature, `arrivalEffects`,
+its timing read from the route's own timeline and its shapes v3's; markers at
+no size now stay in the markers' evaluation and are passed over in the drawing,
+because pop, grow and pulse must give such a stop a size there.
+**Rationale:** Built on FEAT-08's contract as it stands at 4015688, which fits
+with no change. Ported with v3's tests (`v3/tests/sceneEnd.test.js`, the glow
+and ripple rows, which stops count, the scene waiting;
+`v3/tests/goldenFrames.test.js`, no order of visits changes a frame;
+`v3/tests/shortHexGlow.test.js`, the glow's colour stops).
+
+- Settings: the route's `effect`, `rippleThickness` and `rippleSize`, and the
+  same three on a stop, each empty until set. Ranges and defaults are v3's
+  controls'; a value outside them is refused at Open.
+- Flashes (WCAG 2.3.2): a ring lasts as long as it is large, so the least size,
+  500%, starts two a second at normal speed. That least size is the bound, and
+  a test holds it, at that speed only. It bounds each effect, not several stops'
+  effects at once, nor one played faster (wish FEAT-10.4).
+- Less motion: a settled ripple or glow is gone, so nothing is drawn; the end
+  is the same for every viewer.
+- As v3: no effect while markers are set never to show; an effect still plays
+  at a stop whose marker's style is none.
+- Not built: v3's wait during a ripple, which is the owner's question (asked by
+  FEAT-08). So a default ripple, 4 s, outlasts a default pause, 1.5 s, and the
+  lead goes on while it plays.
+- The marker's size and colour are read a second time here, as no feature may
+  import another's `lookOf`: wish FEAT-10.1.
+
+Waits for FEAT-08's composer: `Frame.markerScales`, which the markers' drawing
+will read at stage 2; the feature's recorded scenes; and the catalogue's lines.
+A trial in a scratch copy, on the composer's draft e36cea6, composed a frame
+with the ripple under the markers and gave the content's end from both effects.
+
+Standards: house conventions (a focused test for each new part); JSDoc rules 1
+and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes, at normal speed
+only).
+**Assumption:** FEAT-10.A1 — a route's effect is none until its author chooses
+one, as v3's was, so a feature just added draws nothing yet — undo: another
+default in `src/features/arrival-effects/model/settings.ts`, free until the
+feature is in the catalogue.
+**Assumption:** FEAT-10.A2 — pop, grow and pulse join the list of effects with
+their drawing, in stage 2, so no choice does nothing — undo: list all five.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-24 — FEAT-03 — Stage 1's reviews: what is mended, what is left
+**Decision:** Two reviews of the spotlight and the angle of view found no fault
+left to block; the tests are widened, three choices not yet written down
+become assumptions, and what only the owner can choose is filed, because it
+changes what a viewer sees.
+**Rationale:** Codex (gpt-6-astra, max) approved a837cf6, its drawn heads the
+same as before in 90,048 comparisons. Opus helpers read the same commit for
+the orchestrator: no blocker, nine findings.
+
+- One claim was wrong and is put right here. The entry on the angle of view
+  below, and the comments of e72ef8c, say the blend is v3's to the letter. It
+  is the v4 lead's to the letter; v3 turns the short way too, by another sum,
+  and where the lead doubles straight back the two can pick opposite sides
+  (8.464 degrees in v3, 143.464 in v4, in the test's case).
+- FEAT-03.1 — retired — paid by a837cf6: the lead's drawing reads the core's
+  `headingAngle`, so one working-out is left.
+- Tests: a view part turned past a corner, one facing left, and the
+  never-throws tests over the view's own settings, a bend and a fork.
+- Filed: the flicker on doubling back (FEAT-03.2), the tint over the hidden
+  picture (FEAT-03.3), the brightening at a fork (FEAT-03.4); and, as the
+  item's open question, what an author sees while paused.
+- The exported page's frame test, a criterion no stage named, is stage 2's.
+
+**Assumption:** FEAT-03.A4 — an angle of view, too, stands at every head where
+the route branches, and the soft parts of shapes that overlap add up, so they
+brighten as branches set off together — undo: read `lead.main` in place of
+`lead.heads` (as A1's), which leaves one shape.
+**Assumption:** FEAT-03.A5 — a view with no drop-off keeps a half-pixel soft
+edge, where v3's had none — undo: a plain fill at 0 in `draw/reveal.ts`.
+**Assumption:** FEAT-03.A6 — a reveal on a route with nowhere to walk, one
+point or none, keeps the picture hidden, where v3 showed it whole — undo: have
+such a route uncover the whole frame.
+**Supersedes:** 2026-12-24 — FEAT-03 — Stage 1, the angle of view: built, not in
+the app
+**Deferred:** FEAT-03
+
+## 2026-12-24 — FEAT-03 — Stage 1, the angle of view: built, not in the app
+**Decision:** The angle of view at the lead is built beside the spotlight, one
+`shape` setting choosing between them, and faces the way the core says the lead
+does, so the head and its view agree. The stage is not closed: nothing lists
+the feature yet.
+**Rationale:** Four settings join the two: `shape`, a spotlight by default;
+`viewAngle`, 1 to 180 degrees, 60 by default; `viewDistance`, 1 to 100 percent
+of the frame's diagonal, 25; `viewDropOff`, 0 to 100 percent of the distance,
+50: v3's ranges and defaults, so v3's six controls are met but for the trail,
+which is stage 2's. All are saved whichever shape is chosen, so an author who
+tries the other loses nothing. The reveal forms are stage 2's to declare.
+
+- One drawing serves both: a disc, or a slice of one, whole inside one circle
+  and gone at another. v3's view had no gradient at a drop-off of 0; here it
+  keeps the spotlight's half-pixel edge, which is as hard to the eye.
+- `headingAngle`, in `src/core/timing/heading.ts`, turns a heading into an
+  angle on the canvas, by v3's blend to the letter: a shorter form of it, as
+  first written, let the view part from the drawn head by 135 degrees where
+  the lead doubles straight back (Codex's finding, now a test). The lead's
+  drawing holds the same few lines until the next commit: FEAT-03.1.
+- Ported from v3's tests: the reach and the width, the fade and its start, the
+  aim held through a pause as the head's is. v3's turn of at most 5 degrees a
+  point belongs to its reveal form, not to this one.
+
+Proved on the mask's recorded calls and against the core's heading. Not proved:
+a frame through the composer, a browser, the look of it, and the lead's drawn
+head beside its view, which one feature's test may not compare.
+
+**Supersedes:** none
+**Deferred:** FEAT-03
+
+## 2026-12-24 — FEAT-03 — The lead's heading moves into the core
+**Decision:** Which way the lead faces is worked out in
+`src/core/timing/heading.ts`, moved there unchanged from the lead's own model,
+because the reveal's angle of view needs it and one feature may not read
+another; the owner chose it: "Yes, move it (Recommended)".
+**Rationale:** His answer came by card in the chat "Questions walkthrough",
+written down word for word in the orchestrator's file of his answers and read
+there, not in this chat; not chosen: "No, keep it apart". The item's paths
+gain the lead's model, the new file and its test.
+
+Moved as they stood: `headingOf`, `ownCourse`, `behind`, the four thresholds
+and the types `Course` and `Heading`. The walk's length, one line of the
+lead's `evaluate` that `headingOf` is handed, became `walkWidths`, so its two
+readers cannot measure a share of different wholes. The lead's model hands the
+two types on, since its drawing reads them there.
+
+Proof that nothing changed: 148 tests, the lead's own, the timing's and the
+recorded frames among them, pass before and after with no edit. Five new tests
+ask the core directly.
+
+§16.1, for a shared abstraction in the core: it has two readers, the lead's
+head and the reveal; it is pure, reads the timeline and its moment alone, and
+holds no optional member; a copy in each would be the more dangerous choice,
+as a head could point one way and its view another. Undo: move it back.
+
+Retires the wish FEAT-08.1, which asked for this.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-24 — FEAT-03 — Stage 1, the spotlight half: built, not in the app
+**Decision:** The spotlight at the lead is built in its own folder and proved by
+its own tests, apart from the angle of view, because that needs the lead's
+heading, which only the lead's own model works out until it is moved. The stage
+is not closed: nothing lists the feature yet, so no screen or frame shows it.
+**Rationale:** What `src/features/reveal-background` holds: a model
+(`model/reveal.ts`), its drawing into the background mask (`draw/reveal.ts`),
+and 33 tests.
+
+- Saved under `reveal-background`, the folder's name, since FEAT-08's scenes
+  test looks in `src/features/<id>/`. Two settings: `spotlightSize`, 1 to 25
+  percent of the frame's mean side, 10 by default; `spotlightSoftness`, 0 to
+  100 percent of the radius, 0 by default. v3's ranges and defaults, but that
+  v3's slider began at 1 and so could not show its own default of 0. No rule
+  joins the two, so the group declares none.
+- No choice of shape is saved yet: a choice of one is no choice. The angle of
+  view adds it with its own settings, and the fill gives an older save the
+  spotlight.
+- The half-pixel edge is kept from v3 (BUG-02): a gradient between two equal
+  circles paints nothing.
+- Drawn under the ordinary composite and never cleared, so two branches or two
+  routes uncover the union; under the frame's one transform, so it follows any
+  view. Both are proved on the mask's recorded calls, with a made-up view.
+- Its end is null: the core counts the lead's walk already.
+- Ported from v3's tests: the disc's size, the soft edge, the zero softness
+  that still paints, seek equals play. TST-03.4 is turned round: no moment
+  throws, one that is not a number included, worked out or drawn (the drawing's
+  half added on Codex's one finding). The trail, the intro and the reveal forms
+  are stage 2's.
+
+Not proved here: a frame through the composer, whose code and scenes test are
+FEAT-08's next commit; a browser; the look of it. The contract fitted as
+built; nothing is asked of it.
+
+House conventions applied: tests first, and comments that say why; JSDoc rule
+1 on every export. No new shared abstraction, so §16.1 is not asked.
+
+**Assumption:** FEAT-03.A1 — a spotlight stands at every head where the route
+branches, as the lead is drawn at every one, where v3 followed the first
+branch alone — undo: read `lead.main` in place of `lead.heads`.
+**Assumption:** FEAT-03.A2 — nothing is uncovered until the lead sets off, so a
+lead that starts late leaves the picture hidden until then — undo: drop the
+`setOff` test in `model/reveal.ts`.
+**Assumption:** FEAT-03.A3 — a hidden lead, and a stretch with no colour, still
+uncover, as the document reveal preset hides both — undo: ask the lead's
+`visible` setting and the line's colour in `evaluate`.
+**Supersedes:** none
+**Deferred:** none
+
+## 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and recorded
+**Decision:** Stage 1 closes with the spotlight and the angle of view drawn
+through FEAT-08's composer: one line in `src/features/catalogue.ts` adds the
+feature, and four recorded scenes hold its frames. An author cannot add it
+yet, because the editor's list and panel are FEAT-08's later stages and this
+item's stage 3.
+**Rationale:** The scenes, in `src/features/reveal-background/scenes.ts`, are a
+soft spotlight whose lead sets off late and waits at a stop, an angle of view
+round a corner and at a fork, two routes with a reveal each, and a darkened
+picture. Their recordings were read: before the lead sets off the mask is
+empty, so the picture is hidden while the line, the markers and the labels show;
+only the background is cut to the mask; both routes' places are uncovered; no
+frame gives a report.
+
+- One catalogue line, not the criterion's two.
+  `src/features/catalogue.editor.ts` keeps no list for added features,
+  and a section there would show on every route; its line comes with stage 3's
+  panel.
+- The first three scenes, the fork with a wholly soft spotlight, and a route out
+  and back were also drawn in Chromium from a throwaway page, not committed:
+  each shape was where it should be, and the turn went one way. The jump in a
+  soft edge as branches part shows there as FEAT-03.4 says; the owner's look
+  stays. FEAT-03.5 (the paused preview) stays open too.
+- R9, "Yes, hide it too (Recommended)", is built by FEAT-08 in
+  `src/player/compose.ts` (a6ee3ca) and held here by the darkened scene: the
+  tint is painted, then cut to the mask with the picture. FEAT-03.3 — retired —
+  paid by that change.
+- No recorded frame of the core changed, and no dependency.
+- Standards: house conventions (one folder and one line; a test for each new
+  part; 120 characters) and JSDoc rules 1 and 2 (each export says why).
+
+**Supersedes:** none
+**Deferred:** FEAT-03

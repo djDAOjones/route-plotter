@@ -32,6 +32,8 @@ import { LINE_GLOW } from './line-glow/model/lineGlow';
 import { MARKER_DRAWINGS } from './markers/draw/markers';
 import { MARKERS } from './markers/model/markers';
 import { PAUSES } from './pauses/model/pauses';
+import { REVEAL_BACKGROUND_DRAWINGS } from './reveal-background/draw/reveal';
+import { REVEAL_BACKGROUND } from './reveal-background/model/reveal';
 
 /** A route module: its model and what it draws, layer by layer. */
 export interface RouteFeature<S extends Fields, R> extends RouteFeatureModel<S, R> {
@@ -78,6 +80,7 @@ export const CATALOGUE: Catalogue = {
       { ...ARRIVAL_EFFECTS, layers: ARRIVAL_EFFECT_DRAWINGS },
       { ...HIGHLIGHTED_AREAS, layers: AREA_DRAWINGS },
       { ...LINE_GLOW, layers: LINE_GLOW_DRAWINGS },
+      { ...REVEAL_BACKGROUND, layers: REVEAL_BACKGROUND_DRAWINGS },
     ],
     scene: [CAMERA],
   },

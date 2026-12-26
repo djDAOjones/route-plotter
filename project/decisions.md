@@ -25,6 +25,143 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
+## 2026-12-26 — FEAT-03 — Stage 1 closes: what is held, what stays open
+**Decision:** Stage 1, a spotlight or an angle of view that uncovers the picture
+at the lead, closes on main's composer as FEAT-08, FEAT-10, FEAT-06, FEAT-02 and
+FEAT-09 landed it, its four recordings unchanged and a fifth added under the
+real camera. Every criterion of the item stays open, since each also needs
+something a later stage builds or an open app shows.
+**Rationale:** The close of 25 December was made over an older main and never
+landed; this one stands in its place, and what it says of the scenes and of the
+one catalogue line still holds. Built by several writers in turn. Codex read it
+at 0d00861, 3fd2ae1 and 459483a, and found nothing that would stop a landing,
+and at the last nothing at all. Its points are mended: long lines wrapped, an
+export's doc comment, a stale comment, two Supersedes lines, one undo that could
+not have been followed, and the item's Now. It drew all 28 recorded frames of
+the five scenes itself, each the same.
+
+What the tests hold:
+- The mask is empty until the lead sets off, and on a route with nowhere to walk
+  (A2, A6). In the soft spotlight's recording that hides the picture while the
+  line, the markers and the labels show.
+- A shape stands at every head where the route branches, and at a hidden lead
+  or along a stretch with no colour (A1, A3, A4).
+- Two routes' shapes are both drawn into the one mask, and neither clears or
+  cuts the other.
+- The view faces as the lead's head does, by one working-out in the core. Where
+  the lead doubles straight back it turns one way through every frame (R10), at
+  60 frames a second on five such routes.
+- Sizes, angles and fades over the ranges version 3 had, and no throw at any
+  moment or setting the tests drew, 500 of each.
+- With the camera 3 times close, the shapes carry the same transform as the
+  picture in each of the recording's five frames, one at each lead's own place.
+  This is the proof the item's Notes ask of whichever of FEAT-03 and FEAT-06
+  landed second. The camera's settings are written out in the scene, as no
+  feature reads another's folder.
+- A darkened picture is hidden with its tint (R9).
+
+What they do not:
+- What stays uncovered behind the lead, the trail and the intro: stage 2.
+- The exported page's frame test, and an exported page showing a reveal as the
+  preview does: FEAT-08's stage 2, then this item's stage 2.
+- Three flashes a second: FEAT-03.6, FEAT-03.A11.
+- The paused preview: FEAT-03.5. The jump in soft edges at a fork: FEAT-03.4,
+  the owner's to judge on screen.
+- How it looks in the app: nobody has seen it there, since no screen adds a
+  reveal before stage 3.
+
+The owner reviewed stage 2's four choices by card on 25 Dec, written down word
+for word in the orchestrator's file of his answers and read there. FEAT-03.A7,
+the lead is not held while the shape grows: "Set off straight away
+(Recommended)"; not chosen: "Hold it, as version 3 did". FEAT-03.A9, soft shapes
+build up where they overlap: "Keep it, as version 3 (Recommended)"; not chosen:
+"Fade evenly". FEAT-03.A8, a view that stays faces as the lead did, and
+FEAT-03.A10, its slightly toothed long edges: "Accept both (Recommended)"; not
+chosen: "Smooth the edges"; "Ignore small turns, as version 3". All four are as
+built on the branch of stage 2, whose entry makes them and whose close names
+them on its Reviewed line; nothing of them is in stage 1.
+
+Two lines join the wish-list for FEAT-09, from the limits Codex named when it
+approved that item's landing, each checked at its source: FEAT-09.6 and
+FEAT-09.7. They decide nothing.
+
+The record checker gives 14 warnings. Thirteen stand on main already
+(TRIAL-01.7); the other counts the assumptions the owner has not reviewed, now
+five with FEAT-03.A11.
+
+Standards: house conventions (a focused test for each new part; 80 characters
+for Markdown); JSDoc rules 1 and 2; WCAG 2.2 (2.3.2 not claimed).
+**Supersedes:** 2026-12-25 — FEAT-03 — Stage 1 closed: the reveal drawn and
+recorded
+**Deferred:** FEAT-03, FEAT-08, FEAT-09
+
+## 2026-12-26 — FEAT-03 — A reveal comes under the limit of three flashes
+**Decision:** Stage 1 lands with nothing that keeps a reveal from flashing, and
+the bound is owed before a reveal can reach a viewer by any route, because an
+opened project could carry one before any screen adds it; by the orchestrator,
+owner review pending.
+**Rationale:** The bound: no place uncovered more than three times in any one
+second, in real time, at every playback speed (WCAG 2.3.2). Any route means
+FEAT-08's stage 2 or this item's own screen, its stage 3, whichever lands first.
+Ruled on 26 Dec 2026, grade A in the orchestrator's log.
+
+- Measured on 26 Dec with a throwaway test, not committed: a lead going between
+  two places by turns, 14 stops, no pauses, at 60 frames a second on 1920 by
+  1080, counting how often a hard spotlight uncovers one of the two and leaves
+  it. With the places 0.15 picture widths apart, 1 width a second and the usual
+  size, that is four times in a second at normal speed and seven at 2×. At the
+  usual speed, 0.2, the most found was two, and three at 2×.
+- Not measured: 4×, which the preview has; an angle of view; soft edges; and how
+  large or how bright the change is, which WCAG's own test also asks.
+- The owner answered a card on 26 Dec about areas and effects that overlap:
+  "Limit areas and effects (Recommended)", at most three flashes a second. The
+  card did not ask about reveals. That a reveal comes under the same shared
+  limit is the orchestrator's reading, and is the assumption below.
+- No code of stage 1 changes. Follow-up: FEAT-03.6.
+
+Standards: WCAG 2.2 (2.3.2, three flashes: not met, and not claimed).
+**Assumption:** FEAT-03.A11 — a reveal comes under the shared limit of three
+flashes a second that the owner chose for areas and effects, owed before a
+reveal can reach a viewer by any route — undo: owe it before this item's stage 3
+alone, or the owner says no limit is wanted on a reveal.
+**Supersedes:** none
+**Deferred:** FEAT-03, FEAT-08
+
+## 2026-12-26 — FEAT-03 — Its record joined by hand, for a second cause
+**Decision:** For this item's merge of main alone, the record was joined by hand
+though `node tools/lanes.mjs union` refused for a cause the rule of 25 December
+does not name, because the refusal was over an archive file this branch never
+changed; by the orchestrator, owner review pending.
+**Rationale:** That rule allows the join for one cause and stops the writer for
+any other, so the writer stopped and asked. Both causes hold here:
+
+- The branch holds FEAT-08's entries as they were before that item landed, the
+  cause the rule names.
+- The tool stopped before it reached them, over `project/decisions-2026-10.md`:
+  no blank line above one heading. The branch has the file as it was at the
+  merge base (blob f418d412 at both); main put the line back in 7f1c4b94 (blob
+  d4a56b22). The branch never edited it.
+
+What was done: main's decisions file and every archive file taken whole, this
+item's own entries added, then `node tools/archive.mjs`. Two proofs, which the
+orchestrator checks before it lands this:
+- its script `check-union.py` prints UNION OK on the closing commit: every entry
+  of main is there word for word, none doubled, at most 45 live;
+- every archive file this item adds no entry to is main's, byte for byte.
+
+Decided on 26 Dec 2026, grade A in its log, on the owner's words of 25 Dec as
+this record quotes them: "I need continuous development with you taking all
+decision but keeping a log of decisions for review, graded by importance."
+Codex checked the ruling and asked for this entry
+(`CODEX-DECISION-decisions-b7-r1.md` in the lane folder, D1). Not chosen: a
+commit that mends the blank line first, since the tool would then refuse for the
+cause the rule names. Any later refusal stops the writer, as before. Follow-up:
+FEAT-03.7. Undo: rebuild the branch on main.
+Standards: record-only; house conventions, 80 characters.
+**Supersedes:** 2026-12-25 — PLAN-10 — One join of the record may be made by
+hand, and proved
+**Deferred:** none
+
 ## 2026-12-26 — FEAT-09 — Stage 1 closes: what is held, what stays open
 **Decision:** Stage 1, the edge under a route's line, closes on main's composer
 as FEAT-08, FEAT-10, FEAT-06 and FEAT-02 landed it, its recordings unchanged,
@@ -1908,117 +2045,3 @@ pause — undo: in `notFadedOut`, hide it at the leaving and at a last stop
 **Supersedes:** none
 **Reviewed:** FEAT-02.A1, FEAT-02.A2, FEAT-02.A3, FEAT-02.A4, FEAT-02.A5
 **Deferred:** FEAT-02
-
-## 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
-**Decision:** What of a line shows is worked out in the core, and the edge is
-drawn from it as one thing with one softness, which fades the edge inside its
-width and never widens it, so that width and softness stay two plain settings.
-**Rationale:** The working-out moved unchanged to
-`src/core/timing/drawnLine.ts`, the trail's own end with it, as it reads the
-same course; no test or recorded frame changed.
-
-What the edge keeps of v3 and what it does not:
-- Kept: the casing's white and its 1 reference pixel each side, where a new
-  edge starts; the glow's most, 14 each side; strokes widest first; solid under
-  a dashed line; nothing under a hidden one.
-- Not kept: v3's intensity widened the glow; its glow took each stretch's
-  colour, while this edge has one; and its strokes were laid with `lighter`,
-  which here would brighten the map itself, as v4 draws lines straight on the
-  frame, and could never show a dark edge.
-- A fade is at most 12 strokes of one path (v3 had 4), its last one solid
-  beside the line. All lines of one width are one path, so a soft edge is not
-  doubled where they meet. Where lines of different widths meet, their fades
-  do overlap for the width of the join; drawn on a canvas it did not show.
-
-Not yet proved: the edge through the composer, its recorded scenes, and its
-two catalogue lines, which wait for FEAT-08's next commit.
-
-For the owner, asked in this session's chat and holding nothing up: its name
-in the app. The saved key, `line-glow`, is never shown and does not change.
-
-Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2 (every export says why).
-**Assumption:** FEAT-09.A1 — a new edge is v3's casing (white, 1 pixel each
-side, clean), it reaches 14 at most, and it is solid under a dashed line —
-undo: change the default or the range in
-`src/features/line-glow/model/lineGlow.ts`, free until a saved file holds one.
-**Supersedes:** none
-**Deferred:** FEAT-09
-
-## 2026-12-24 — FEAT-10 — A ripple holds the lead by a switch: its own side
-**Decision:** A ripple holds the lead at its stop until its last ring has
-gone, by its own switch, and never cuts a longer pause short, because the owner
-chose it; the feature works the waits out, and nothing applies them until
-FEAT-08's contract has a member that asks for them.
-**Rationale:** The owner's answer to Q6, by card in the chat "Questions
-walkthrough" on 2026-12-24 (the lane's
-`JOE-ANSWERS-2026-12-24-questions-walkthrough.md`, section 10), relayed by the
-orchestrator: "Yes, with a switch (Recommended)". The card said it would have
-its own switch and would never shorten a longer pause. Not chosen: "No wait".
-
-- `rippleWait` is the route's, and a stop's own where it sets one.
-- `rippleWaits` gives the pause each held stop takes, by point id: four rings'
-  time, 4 s at the default size. A stop whose own pause is as long or longer
-  is left out, so putting these in place of the pauses cuts none short.
-- It is worked out before there is a timeline, from the settings and the
-  route's points alone, and is told no viewer's wish for less motion, so the
-  lead keeps the same times for everyone.
-- v3's half second past the last ring is not added: the answer says until the
-  last ring has gone.
-- Where the lead starts, no pause is taken, as in v3 and `src/core/timing`, so
-  a ripple there holds nothing.
-- A glow asks for no wait.
-
-Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2 (every export says why).
-**Assumption:** FEAT-10.A3 — the switch is on until an author turns it off, as
-v3's was (`v3/index.html:311`), since the card did not say — undo: another
-default in `src/features/arrival-effects/model/settings.ts`, free until the
-feature is in the catalogue.
-**Supersedes:** none
-**Deferred:** none
-
-## 2026-12-24 — FEAT-10 — Stage 1's ripple and glow built, not in use yet
-**Decision:** The ripple and the glow are a route feature, `arrivalEffects`,
-its timing read from the route's own timeline and its shapes v3's; markers at
-no size now stay in the markers' evaluation and are passed over in the drawing,
-because pop, grow and pulse must give such a stop a size there.
-**Rationale:** Built on FEAT-08's contract as it stands at 4015688, which fits
-with no change. Ported with v3's tests (`v3/tests/sceneEnd.test.js`, the glow
-and ripple rows, which stops count, the scene waiting;
-`v3/tests/goldenFrames.test.js`, no order of visits changes a frame;
-`v3/tests/shortHexGlow.test.js`, the glow's colour stops).
-
-- Settings: the route's `effect`, `rippleThickness` and `rippleSize`, and the
-  same three on a stop, each empty until set. Ranges and defaults are v3's
-  controls'; a value outside them is refused at Open.
-- Flashes (WCAG 2.3.2): a ring lasts as long as it is large, so the least size,
-  500%, starts two a second at normal speed. That least size is the bound, and
-  a test holds it, at that speed only. It bounds each effect, not several stops'
-  effects at once, nor one played faster (wish FEAT-10.4).
-- Less motion: a settled ripple or glow is gone, so nothing is drawn; the end
-  is the same for every viewer.
-- As v3: no effect while markers are set never to show; an effect still plays
-  at a stop whose marker's style is none.
-- Not built: v3's wait during a ripple, which is the owner's question (asked by
-  FEAT-08). So a default ripple, 4 s, outlasts a default pause, 1.5 s, and the
-  lead goes on while it plays.
-- The marker's size and colour are read a second time here, as no feature may
-  import another's `lookOf`: wish FEAT-10.1.
-
-Waits for FEAT-08's composer: `Frame.markerScales`, which the markers' drawing
-will read at stage 2; the feature's recorded scenes; and the catalogue's lines.
-A trial in a scratch copy, on the composer's draft e36cea6, composed a frame
-with the ripple under the markers and gave the content's end from both effects.
-
-Standards: house conventions (a focused test for each new part); JSDoc rules 1
-and 2 (every export says why); WCAG 2.2 (2.3.2, three flashes, at normal speed
-only).
-**Assumption:** FEAT-10.A1 — a route's effect is none until its author chooses
-one, as v3's was, so a feature just added draws nothing yet — undo: another
-default in `src/features/arrival-effects/model/settings.ts`, free until the
-feature is in the catalogue.
-**Assumption:** FEAT-10.A2 — pop, grow and pulse join the list of effects with
-their drawing, in stage 2, so no choice does nothing — undo: list all five.
-**Supersedes:** none
-**Deferred:** none
