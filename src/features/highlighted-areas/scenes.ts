@@ -44,6 +44,14 @@ function sceneOf(areas: Areas, zoom = 100): FeatureScene['scene'] {
   return { ...scene, settings: { ...scene.settings, background }, routes: [routeOf(areas)] };
 }
 
+/**
+ * The same scene with a camera on its route, 3 times close. The camera's settings are written out, as no feature reads
+ * another's folder: were they to change, this scene would be refused by name, and its recording is made again.
+ */
+function underCamera(areas: Areas): FeatureScene['scene'] {
+  return { ...sceneOf(areas), features: { camera: { routeId: 'route', zoom: 3, movement: true } } };
+}
+
 /** The scene's moments around B: `before` the lead reaches it, as it does, as it leaves, and `after`, in whole ms. */
 function aboutB(scene: FeatureScene['scene'], before: number, after: number): readonly number[] {
   const timeline = composeTimeline(routeOf({}), ASPECT);
@@ -54,7 +62,7 @@ function aboutB(scene: FeatureScene['scene'], before: number, after: number): re
 
 const FADING = sceneOf({ B: { shape: 'circle', radius: 12, appearance: 'at arrival' } });
 
-/** What the areas are recorded in: each shape, its fades, its place, and its size under the background's zoom. */
+/** What the areas are recorded in: each shape, its fades, its place, and it under the background's zoom and the camera. */
 export const SCENES: readonly FeatureScene[] = [
   { name: 'circle-fading-in-and-out', scene: FADING, moments: aboutB(FADING, 250, 250) },
   {
@@ -68,6 +76,11 @@ export const SCENES: readonly FeatureScene[] = [
   {
     name: 'under-the-background-zoom',
     scene: sceneOf({ A: { shape: 'circle' }, C: { shape: 'rectangle', appearance: 'always' } }, 200),
+  },
+  // Every frame's area is moved and enlarged by the same transform as the picture and the line.
+  {
+    name: 'under-the-camera',
+    scene: underCamera({ B: { shape: 'rectangle', width: 20, height: 20, appearance: 'always' } }),
   },
   // The fade out from B outlasts the lead's way to C, so the scene is as long as the fade (FEAT-02.A3).
   {

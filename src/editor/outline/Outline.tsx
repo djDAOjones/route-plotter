@@ -17,9 +17,10 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import type { Announce } from '../kit/announce';
+import type { Announce, Withdraw } from '../kit/announce';
 import { moveRoute } from '../lists/commands';
-import { movedWords } from '../lists/listLogic';
+import { movedWords, routeName } from '../lists/listLogic';
+import { useOpenings, useRename } from '../lists/Rename';
 import { refused, stepPoint } from '../lists/stepPoint';
 import type { Store } from '../store/store';
 import { OutlineEdit } from './OutlineEdit';
@@ -47,7 +48,19 @@ export interface OutlineProps {
   readonly store: Store;
   readonly subscribe: (listener: () => void) => () => void;
   readonly announce: Announce;
+  /** Takes back what still waits to be heard: a rename's refusal, once that rename has gone (CORE-07 stage 6). */
+  readonly withdraw: Withdraw;
 }
+
+/** A button, a field, a text area or a select under the tree, which `keeps` holds while it has focus. */
+type Control = HTMLButtonElement | HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+const controlOf = (target: EventTarget): Control | null =>
+  target instanceof HTMLButtonElement ||
+  target instanceof HTMLInputElement ||
+  target instanceof HTMLTextAreaElement ||
+  target instanceof HTMLSelectElement
+    ? target
+    : null;
 
 /** Nothing open: the outline at rest, and after a project is opened (CORE-07.A17). */
 const CLOSED: ReadonlySet<string> = new Set();
@@ -94,7 +107,7 @@ export function TreeRow({ row, tab, onFocus, onClick, onKeyDown }: TreeRowProps)
 }
 
 /** The Outline region's content: the tree, and under it, once it is open, its help and the way to rows not drawn. */
-export function Outline({ store, subscribe, announce }: OutlineProps) {
+export function Outline({ store, subscribe, announce, withdraw }: OutlineProps) {
   // The project and the selection alone, as the lists read them, so a playback frame draws nothing here.
   const projectNow = () => store.getState().project;
   const selectionNow = () => store.getState().selection;
@@ -118,7 +131,7 @@ export function Outline({ store, subscribe, announce }: OutlineProps) {
   // Whether focus is in the tree, which button or field under it has it, and whether it is owed to the tab stop's row
   // once that row is drawn.
   const inside = useRef(false);
-  const button = useRef<HTMLButtonElement | HTMLInputElement | null>(null);
+  const button = useRef<Control | null>(null);
   const owed = useRef(false);
   const rowAt = (index: number) => tree.current?.children[index - drawn.start];
   const focusRow = (index: number) => {
@@ -152,10 +165,11 @@ export function Outline({ store, subscribe, announce }: OutlineProps) {
   // Space, Enter or a click: the scene opens or closes; a route or a point is chosen in the store's one selection, which
   // the lists and the preview read too, never an undo step. A closed route opens as well (CORE-07.A18), and an open one
   // that is all that is chosen closes (CORE-07.A22).
-  const enter = (row: OutlineRow) => {
+  // CORE-07 stage 6: with Cmd or Ctrl (`command`) a point is added to those chosen, or taken away, and nothing opens.
+  const enter = (row: OutlineRow, command = false) => {
     const { selection: before } = store.getState();
-    const next = choiceOf(before, row);
-    const opens = opensTo(before, row);
+    const next = choiceOf(before, row, command);
+    const opens = command && row.pointId !== null ? null : opensTo(before, row);
     if (next !== null) store.select(next);
     if (opens !== null) setRowOpen(row.key, opens);
   };
@@ -186,13 +200,30 @@ export function Outline({ store, subscribe, announce }: OutlineProps) {
     owed.current = true;
     setFocusKey(key);
   };
+  // CORE-07 stage 6: a stop's rename, the points list's own (lists/Rename.tsx), on any route the project holds: F2
+  // acts on the row with focus, whose route need not be the chosen one. Once it is over, its stop's row takes focus.
+  const opening = useOpenings(store);
+  const rename = useRename({
+    store,
+    announce,
+    withdraw,
+    prefix: 'outline-rename',
+    opening,
+    routeOf: (id) => project.scene.routes.find((each) => each.id === id),
+    where: (id) => ` of ${routeName(project.scene.routes.findIndex((each) => each.id === id))}`,
+    back: (on) => {
+      focusKeyed(outlineKey('point', on.route, on.point));
+    },
+  });
   // Round the buttons and the fields, so the effect above knows which of them had focus once it is gone.
   const keeps = {
     onFocus: ({ target }: FocusEvent) => {
-      if (target instanceof HTMLButtonElement || target instanceof HTMLInputElement) button.current = target;
+      const control = controlOf(target);
+      if (control !== null) button.current = control;
     },
-    onBlur: ({ target: held, relatedTarget }: FocusEvent) => {
-      if (!(held instanceof HTMLButtonElement || held instanceof HTMLInputElement)) return;
+    onBlur: ({ target, relatedTarget }: FocusEvent) => {
+      const held = controlOf(target);
+      if (held === null) return;
       if (relatedTarget !== null) {
         button.current = null;
         return;
@@ -243,7 +274,7 @@ export function Outline({ store, subscribe, announce }: OutlineProps) {
                 setFocusKey(row.key);
                 const arrow = event.target instanceof Element && event.target.closest('.rp-outline-arrow') !== null;
                 if (arrow && row.open !== null) setRowOpen(row.key, !row.open);
-                else enter(row);
+                else enter(row, event.metaKey || event.ctrlKey);
               }}
               onKeyDown={(event) => {
                 // An input method composing owns the key (STACK-06), as in the shell's dispatcher.
@@ -258,6 +289,10 @@ export function Outline({ store, subscribe, announce }: OutlineProps) {
                 else if (act.act === 'open') setRowOpen(row.key, act.open);
                 else if (act.act === 'enter') enter(row);
                 else if (act.act === 'move') move(row, act.step);
+                else if (act.act === 'toggle') enter(row, true);
+                else if (act.act === 'rename' && row.routeId !== null && row.pointId !== null) {
+                  rename.start(row.routeId, row.pointId);
+                }
               }}
             />
           );
@@ -301,18 +336,21 @@ export function Outline({ store, subscribe, announce }: OutlineProps) {
           {OUTLINE_HELP}
         </p>
       )}
-      {(rows[0]?.open === true || project.scene.routes.length === 0) && (
-        <div className="rp-outline-edit" {...keeps}>
-          <OutlineEdit
-            store={store}
-            project={project}
-            selection={selection}
-            announce={announce}
-            added={showAdded}
-            gone={focusKeyed}
-          />
-        </div>
-      )}
+      {/* CORE-07 stage 6: "Add route" is always in sight (the owner's change to CORE-07.A23); the rest of the editing
+          while "Scene" is open, or while there are no routes. */}
+      <div className="rp-outline-edit" {...keeps}>
+        <OutlineEdit
+          store={store}
+          project={project}
+          selection={selection}
+          announce={announce}
+          whole={rows[0]?.open === true || project.scene.routes.length === 0}
+          added={showAdded}
+          gone={focusKeyed}
+          rename={rename.start}
+          renaming={rename.view}
+        />
+      </div>
     </div>
   );
 }

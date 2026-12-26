@@ -21,7 +21,7 @@ import { newLine, newPoint, newRoute, newScene, type Route, type Scene } from '.
 import { contentEndMs, type Part } from '../core/timing/sceneLength';
 import { keeper, leadAt, routeTimeline, type Timeline } from '../core/timing/timeline';
 import { CATALOGUE, type AddedRouteFeature, type AddedSceneFeature, type Catalogue } from '../features/catalogue';
-import { compose, contentEnd, type FrameRequest } from './compose';
+import { compose, contentEnd, routeTiming, type FrameRequest } from './compose';
 
 const share = number({ default: 100, min: 0, max: 100, unit: 'percent', description: 'share' });
 const FIELDS = { share };
@@ -426,7 +426,7 @@ describe('a feature that asks the lead to wait at stops', () => {
     expect(stops.map((stop) => restsAt(inputs[2]?.route.timeline, stop))).toEqual([5000, 4000, 6000]);
   });
 
-  test('a timeline with waits is kept as any frozen route’s is, so the modules’ set-ups are; another asking is asked', () => {
+  test('a timeline with waits is kept as any frozen route’s is, and set-ups with it; another asking is asked', () => {
     const { of, stops } = walk([0, 1500]);
     freeze(of);
     const four = asking(everywhere(4000));
@@ -442,6 +442,61 @@ describe('a feature that asks the lead to wait at stops', () => {
     const five = asking(everywhere(5000));
     draw(adding([five.feature]), request(of));
     expect(stops.map((stop) => restsAt(five.inputs[0]?.route.timeline, stop))).toEqual([5000, 5000]);
+  });
+
+  test('one asking under two declarations waits by the defaults of each, whichever a frozen route met first', () => {
+    const defaulting = (value: number) => group({
+      of: { share: number({ default: value, min: 0, max: 100, unit: 'percent', description: 'share' }) },
+      description: 'settings made for the test',
+    });
+    const byPoint: Waits = ({ shape, own }) =>
+      new Map(shape.points.map(({ id }) => [id, own.point(id).share * 50]));
+    const byLine: Waits = ({ shape, own }) =>
+      new Map(shape.lines.map(({ id, to }) => [to, own.line(id).share * 50]));
+    const cases = [
+      { waits: byPoint, declared: (value: number) => ({ pointSettings: defaulting(value) }) },
+      { waits: byLine, declared: (value: number) => ({ lineSettings: defaulting(value) }) },
+    ];
+    for (const { waits, declared } of cases) {
+      const four = adding([routeFake('ripple', { pauses: waits, ...declared(80) })]);
+      const five = adding([routeFake('ripple', { pauses: waits, ...declared(100) })]);
+      for (const order of [[four, five], [five, four]]) {
+        const { of, route, stops } = walk([1500]);
+        freeze(of);
+        const [stop] = stops;
+        if (stop === undefined) throw new Error('no stop');
+        const rests = order.map((catalogue) => restsAt(routeTiming(route, 0.5, catalogue).timeline, stop));
+        expect(rests).toEqual(order.map((catalogue) => (catalogue === four ? 4000 : 5000)));
+      }
+    }
+  });
+
+  test('a declaration whose default its own field refuses is reported, and stops no frame', () => {
+    const faulty = group({
+      of: { share: number({ default: 500, min: 0, max: 100, unit: 'percent', description: 'share' }) },
+      description: 'settings made for the test',
+    });
+    const { of, route, stops } = walk([1500]);
+    freeze(of);
+    const waits: Waits = ({ shape, own }) => new Map(shape.points.map(({ id }) => [id, own.point(id).share]));
+    const catalogue = adding([routeFake('ripple', { pauses: waits, pointSettings: faulty })]);
+    for (const { timeline, failed } of [routeTiming(route, 0.5, catalogue), routeTiming(route, 0.5, catalogue)]) {
+      expect(failed.map(({ featureId }) => featureId)).toEqual(['ripple']);
+      expect(failed[0]?.reason).toContain('outside their own fields');
+      expect(stops.map((stop) => restsAt(timeline, stop))).toEqual([1500]);
+    }
+  });
+
+  test('it is told no `this`, as the contract says', () => {
+    const { of, stops } = walk([1500]);
+    const told: unknown[] = [];
+    const { feature, inputs } = asking(function (this: unknown, input) {
+      told.push(this);
+      return everywhere(4000)(input);
+    });
+    expect(draw(adding([feature]), request(of)).reports).toEqual([]);
+    expect(told).toEqual([undefined]);
+    expect(stops.map((stop) => restsAt(inputs[0]?.route.timeline, stop))).toEqual([4000]);
   });
 });
 
@@ -501,12 +556,20 @@ describe('what an added scene feature is given', () => {
     const { input, basis } = given(of, [], [], { lessMotion: true });
     const always = ['aspect', 'followed', 'scale', 'seed', 'settings'];
     expect(Object.keys(basis).sort()).toEqual(always);
-    const atAMoment = ['contentEndMs', 'lessMotion', 'timeMs', 'travellerAt'];
+    const atAMoment = ['contentEndMs', 'lessMotion', 'placement', 'timeMs', 'travellerAt'];
     expect(Object.keys(input).sort()).toEqual([...always, ...atAMoment].sort());
     expect([input.lessMotion, input.timeMs, input.contentEndMs]).toEqual([true, 1000, contentEnd(request(of))]);
     for (const told of [basis, input]) expect([told.aspect, told.scale]).toEqual([0.5, SCALE]);
     expect(input.settings).toBe(of.features?.camera);
     expect(given(of, []).input.lessMotion).toBe(false);
+  });
+
+  test('how large the background places the picture, the frame’s own factor', () => {
+    const of = scene([], ['camera']);
+    const { background } = of.settings;
+    expect(given(of, []).input.placement).toBe(1);
+    const larger = { ...of, settings: { ...of.settings, background: { ...background, zoom: 250 } } };
+    expect(given(larger, []).input.placement).toBe(2.5);
   });
 
   test('an added traveller is asked at the time given, with the lead then and the viewer’s wish', () => {
@@ -553,8 +616,8 @@ describe('what an added scene feature is given', () => {
     const past = { cycles: { releaseEndMs: 1000, allowanceMs: Number.MAX_VALUE } };
     expect(endWith(past)?.endMs).toBe(contentEndMs({ routes: [] }, 0.5, [past], []));
     expect(endWith(past)?.endMs).toBeLessThan(1e9);
-    const none = endWith(null);
-    expect(none?.endMs).toBe(none?.leadMs);
+    const leadMs = routeTimeline(first(of).route, 0.5).endMs;
+    expect(endWith(null)).toEqual({ endMs: leadMs, leadMs });
   });
 
   test('nothing for what it does not name, and nothing wherever there is no such traveller', () => {
@@ -578,11 +641,13 @@ describe('what an added scene feature is given', () => {
 });
 
 describe('a reveal over the core’s own background', () => {
-  test('its mask cuts the picture and its Darken tint together, and a colour behind the frame is laid after both', () => {
+  test('its mask cuts the picture and its Darken tint together; a colour behind the frame is laid after both', () => {
     const made = scene([], ['reveal']);
     made.settings.background.tint = -40;
     const mask = new Recorder();
-    const reveal = sceneFake('reveal', { layers: { backgroundMask: (context) => context.fillText('uncovered', 0, 0) } });
+    const reveal = sceneFake('reveal', {
+      layers: { backgroundMask: (context) => context.fillText('uncovered', 0, 0) },
+    });
     const ask = request(made, {
       image: { width: 400, height: 200, source: image },
       behind: '#ffff00',
@@ -653,4 +718,3 @@ describe('the view is kept inside the frame', () => {
     expect(unused).toEqual({ zoom: 1, box: [0, 0, 1000, 500], view: null });
   });
 });
-

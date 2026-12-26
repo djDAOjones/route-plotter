@@ -9,7 +9,10 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [ ] The outline lists the scene, its routes, each route's stops and, later, each added feature; its keys port v3's stable encoding.
 - [ ] Every core action (add a route, add and move a stop, set a label, marker or pause, play, save, export) can be done from the outline by keyboard alone, tested in Playwright.
 - [ ] It is mounted in the shell's outline slot.
-- [ ] It changes only these paths: src/editor/outline/**.
+- [ ] It changes only these paths: src/editor/outline/**, src/editor/canvas/**,
+  src/editor/lists/**, src/editor/shell/**, src/editor/store/command.ts; any
+  further file is named in the record (widened on the owner's "Yes, widen it
+  (Recommended)", 24 Dec 2026).
 - [ ] Its held lines in the plan's §16 are passed or weighed, each named in the pull request.
 - [ ] Its pull request has a `## What to try` section for the owner; whatever screen or control it adds is covered in `tests/a11y/project.mjs` and `project/a11y/coverage.json`, shared files where it may add its own entries beyond its own paths; and its merge, which publishes, leaves the published page working (PLAN-7).
 - [ ] The item's gate is green in CI, Codex (gpt-6-astra) has reviewed it read-only, and `node tools/check.mjs` and `--commit HEAD` give 0 failures.
@@ -21,16 +24,16 @@ Keyboard-only authoring is how v4 meets AAA for people who cannot use the canvas
 - [x] Stage 3: the canvas works on the chosen route
 - [x] Stage 4: the outline on the page: read and choose
 - [x] Stage 5: add, move and delete from the outline, settling first what Escape does to the chosen route
-- [ ] Stage 6: a stop's settings and lines from the outline
+- [x] Stage 6: a stop's settings and lines from the outline
 - [ ] Stage 7: the close: one keyboard journey to export, evidence, records
 
 Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
-Next step: stage 6, a stop's settings and lines from the outline.
+Next step: stage 7: one keyboard journey to export, the evidence, the records.
 
 Open question: None.
 
@@ -182,3 +185,48 @@ Open question: None.
   (24 Dec). Its decision holds what it assumes (CORE-07.A23 to A29, none yet
   reviewed by him), the paths beyond criterion 4's, UI-06 weighed, and which of
   v3's tests it takes. Paid: wishes CORE-07.6, .29 and .30. New: .39 and .40.
+- 2026-12-25 — Stage 6, a stop's label, settings and lines from the outline,
+  is built; what it is and why is the decisions' entry of this day. The owner's
+  instructions in force, verbatim: "Always show Add route (Recommended)" and
+  "Yes, widen it (Recommended)" (24 Dec 2026), the second for criterion 4, with
+  "Any further files must still be named in the record"; and "continue
+  development through to 08:00, I am going to bed so cannot answer any
+  questions." (25 Dec 2026), under which CORE-07.A30 to A36 take the plan's
+  recommended options, each his to change. Stage 7 asks him whether Play, Save
+  and Export, which have their own controls, count as done "from the outline"
+  when Tab or a shortcut reaches them (criterion 2).
+- 2026-12-25 — Stage 6 closed over main at 08274ae. Under the owner's word, as
+  the orchestrator's brief quotes it, "I need continuous development with you
+  taking all decision but keeping a log of decisions for review, graded by
+  importance", one assumption more, CORE-07.A37: the browser tests' shared Tab
+  walk may take 120 presses. Left open: wishes CORE-07.41 and .44 to .48.
+- 2026-12-25 — The landing's Codex round 1 on that close (69b853f) asked for
+  three mends, made: Save and the exports enter a rename typed and not entered
+  (CORE-07.A38, which supersedes part of CORE-07.A16), the rename's field is
+  marked as of a language not known, and Join at the most lines says why. No new
+  instruction of the owner's: the word quoted above is the one in force. Wish
+  CORE-07.2 is paid off; CORE-10.14 is narrowed by the rename's field.
+- 2026-12-25 — Its round 2, on bd9382cc, asked for one mend more, made: of two
+  renames open on one stop, the text typed last is the one saved. A second fault
+  found with it, a rename typed back to its label, is mended too, as are the
+  limits it named. The owner's word in force is still the one quoted above.
+- 2026-12-25 — Its round 3, on 72907b3, found one case more of the same kind: a
+  rename refused and then typed back overwrote the other's text. What a save
+  enters of a stop's open renames is now one rule, with all 128 combinations
+  tested (CORE-07.A38's entry). Wish CORE-08.26 is paid off by this stage. The
+  owner's word in force is still the one quoted above.
+- 2026-12-25 — Its round 4, on 389ce183: a label undone came back at the next
+  save. Mended in 35d54b69, with every short sequence of steps tested. Codex's
+  read of that commit found nothing to stop a landing; its one point to mend is
+  wish CORE-07.49. CORE-07.50 to .53 are the limits Codex named on PLAN-10's
+  landing, written here for it: PLAN-10.2 repeats part of REFRESH-517.3; lines
+  over 80 characters in its entries; its `Verify:` line's 13 warnings with no
+  links to follow-ups, and no effort given there for Claude. The owner's word in
+  force is still the one quoted above.
+- 2026-12-25 — The owner answered this item's open question by card, by 19:18
+  GMT: Play, Save and Export count as done "from the outline" at their own
+  controls (criterion 2), "Yes, that counts (Recommended)" (not chosen: "No, put
+  them in the outline"). By 19:20 he had reviewed CORE-07.A30 to A38 and
+  accepted Save's change to A16; what he was shown is in PLAN-10's entry "The
+  owner reviews the night's assumptions himself". New: wish CORE-07.54, the one
+  limit Codex named on stage 6's landing that no line held.

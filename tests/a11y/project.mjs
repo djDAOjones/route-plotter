@@ -154,7 +154,8 @@ const FOCUS = [
   // CORE-07 stage 2: "Save project" after "Open project", before Help.
   ['button "Open project"', 'button "Save project"', 'button "Help"'],
   // CORE-07 stage 4: the outline's one tab stop, its row "Scene", over the route list's.
-  ['treeitem "Scene" [level=1]', 'option "Route 1 (0 points)"'],
+  // CORE-07 stage 6: "Add route" under the tree, always in sight (the owner's change to CORE-07.A23), met next.
+  ['treeitem "Scene" [level=1]', 'button "Add route"', 'option "Route 1 (0 points)"'],
   ['application "Route animation preview"', 'button "Skip to start"', 'button "Skip to end"', 'slider "Timeline": "0"'], // CORE-16: the range input's name carries its value
   // CORE-12 stage 3: the scene panel's controls at rest (the Fixed length field is shown only while the length is
   // fixed; the journey fixed-length-hand-over Tabs into it), a new project's values.
@@ -228,8 +229,8 @@ const RENAME_HELP = 'Enter saves the label; Shift+Enter or New line starts a new
 // naming the words under the field (Carbon 1.x's TextInput; its helper text, by aria-describedby, gives way to them).
 const TOO_LONG = 'That label is too long: a label holds at most 100,000 characters. Shorten it and press Enter again.';
 // The rename field's error as the page shows it: aria-invalid, and the visible words of what it names as its error
-// message or its description.
-const renameError = (page) => page.locator(RENAME).evaluate((e) => ({
+// message or its description. CORE-07 stage 6: `field` is the list's rename, or the outline's (OUTLINE_RENAME).
+const renameError = (page, field = RENAME) => page.locator(field).evaluate((e) => ({
   invalid: e.getAttribute('aria-invalid') === 'true',
   shown: `${e.getAttribute('aria-errormessage') ?? ''} ${e.getAttribute('aria-describedby') ?? ''}`.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter((n) => n && n.getBoundingClientRect().height > 0).map((n) => (n.textContent ?? '').trim()),
 }));
@@ -294,6 +295,11 @@ const swipeFromPointRow = async (page) => {
 };
 // The centre of a locator's box, where a press lands.
 const centreOf = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+// CORE-07 stage 6: brings a locator into the window by the least scroll, for a press by its place, since the mouse and
+// a finger reach only what the window shows. "Add route" is always drawn above the lists, so at 1280 by 800 the second
+// row of the points list (the first, with two routes) has its centre 11 px under the window's foot. Called before any
+// place is read: a place read earlier is stale once this scrolls.
+const intoWindow = (locator) => locator.evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
 // Codex round 4, finding 5: the contrasts the round-3 moments measured through helpers.ts are measured here, in the
 // journeys that reach them, so CORE-12 changes no shared helper. In the page, an element's colours as drawn: its text
 // colour (its alpha times every ancestor's opacity) composited over the background it stands on, that background the
@@ -1467,14 +1473,19 @@ async function flipByKeyboard(page) {
 // page's own tree (PROBE-295/trees.txt, 16 Dec 2026). The line under them that says why is left out, as the points
 // list's help is.
 // CORE-07 stage 4: above it, the Outline region at rest, one closed row, read from the page's own tree (22 Dec 2026).
+// CORE-07 stage 6: and "Add route" under the tree, drawn while "Scene" is closed too (the owner's change to
+// CORE-07.A23), read from the page's own tree again (25 Dec 2026).
 const OUTLINE_AT_REST = [
   '  - region "Outline":',
   '    - heading "Outline" [level=2]',
   '    - tree "Outline":',
   '      - treeitem "Scene" [level=1]',
+  '    - button "Add route"',
 ];
-// The same, as a snapshot after an interaction lists it: its one stated node and what holds it.
-const outlineStated = (pad) => [`${pad}- region "Outline":`, `${pad}  - tree "Outline":`, `${pad}    - treeitem "Scene" [level=1]`];
+// The same, as a snapshot after an interaction lists it: its one stated node and what holds it; and "Add route", which
+// has no state to list, so that a page that drops it while "Scene" is closed fails each of these too.
+const outlineStated = (pad) => [`${pad}- region "Outline":`, `${pad}  - tree "Outline":`,
+  `${pad}    - treeitem "Scene" [level=1]`, `${pad}  - button "Add route"`];
 const pointsColumn = (route, { selected = false, points = null, off = null } = {}) => [
   ...OUTLINE_AT_REST,
   '  - region "Points":',
@@ -3787,7 +3798,9 @@ const EARLIER_ROWS = `${OUTLINE_MORE} button:text-is("Show earlier rows")`;
 const LATER_ROWS = `${OUTLINE_MORE} button:text-is("Show later rows")`;
 const OUTLINE_WORDS = 'Click a route or a point, or press Space or Enter on it, to choose it; do so again on a route '
   + 'to close it. The arrow on a row opens and closes it, as the Right and Left arrow keys do. Alt with the Up or Down '
-  + 'arrow key moves the route or the point.';
+  // CORE-07 stage 6: and its two new sentences, of F2 and of the key that adds a point to those chosen.
+  + 'arrow key moves the route or the point. F2 renames a stop. Ctrl or Command with a click, Space or Enter adds a '
+  + 'point to those chosen, or takes it away.';
 // CORE-07 stage 5: what stands under the tree while "Scene" is open: the line that says what is chosen, the four
 // buttons that act on it, and a chosen point's two place fields; and the words of a place refused.
 const OUTLINE_NOW = '#outline-edit-now';
@@ -3796,6 +3809,22 @@ const [OUTLINE_ADD_ROUTE, OUTLINE_ADD_POINT, OUTLINE_DELETE_POINT, OUTLINE_DELET
   OUTLINE_BUTTONS.map((id) => `#${id}`);
 const OUTLINE_PLACE = ['outline-place-x', 'outline-place-y'];
 const PLACE_REFUSED = 'Enter a number from −1,000 to 1,100. 0 to 100 is on the picture.';
+// CORE-07 stage 6: what stands after those, in the order Tab meets it: the line that says what "Rename stop" and "Stop
+// settings" act on, and the two; the rename's field while one is open (lists/Rename.tsx, the box the points list
+// uses, here with the prefix "outline-rename", so both may be open at once and each find names its own); with one
+// point chosen that has a line, the select "Line" and the three buttons that act on the line picked; with two points
+// chosen, the join. STOP_SETTINGS is the stop panel's group, where "Stop settings" sends focus.
+const OUTLINE_STOP_NOW = '#outline-stop-now';
+const OUTLINE_STOP_BUTTONS = ['outline-rename-stop', 'outline-stop-settings'];
+const [OUTLINE_RENAME_STOP, OUTLINE_STOP_SETTINGS] = OUTLINE_STOP_BUTTONS.map((id) => `#${id}`);
+const OUTLINE_RENAME = '#outline-rename';
+const OUTLINE_RENAME_CANCEL = '#outline-rename-cancel';
+const OUTLINE_LINES = ['outline-line', 'outline-line-direction', 'outline-line-reverse', 'outline-line-hide'];
+const [OUTLINE_LINE, OUTLINE_LINE_DIRECTION, OUTLINE_LINE_REVERSE, OUTLINE_LINE_HIDE] =
+  OUTLINE_LINES.map((id) => `#${id}`);
+const OUTLINE_JOIN = '#outline-join';
+const STOP_SETTINGS = '#stop-settings';
+const NO_BEND_LABEL = 'A bend has no label. Make it a stop to give it one.';
 // The lists' own "Add route" and "Add point", in the Points region, apart from the outline's of the same names.
 const listsAdd = (page, name) =>
   page.locator('section[aria-labelledby="points-heading"]').getByRole('button', { name, exact: true });
@@ -3971,6 +4000,104 @@ const outlineRefused = async ({ page }) => {
   if (!read?.invalid || read.error !== PLACE_REFUSED) throw new Error(`2000 entered read ${JSON.stringify(read)}`);
   await outlineRests(page);
 };
+// CORE-07 stage 6: the first state's with a rename refused. F2 on the chosen stop's row opens its rename under the
+// tree; a label of 100,001 characters is refused at Enter, the field left open and marked, the words under it.
+const outlineRenameRefused = async ({ page }) => {
+  await outlineOpened({ page });
+  await page.locator(`${OUTLINE_ROW}[tabindex="0"]`).focus();
+  await page.keyboard.press('F2');
+  await page.locator(OUTLINE_RENAME).fill('x'.repeat(100_001));
+  await page.keyboard.press('Enter');
+  if (!(await comesToWords(page, TOO_LONG))) throw new Error('the label of 100,001 characters was not refused');
+  await outlineRests(page);
+};
+// CORE-07 stage 6: the journeys' project with a second route, Route 1 made four points in a row, Stop 1 > Stop 2 >
+// Stop 3 > Bend 4, the lead from Stop 1: so Stop 2 has a line each way, a bend stands in the tree, and Stop 3 and
+// Stop 1 are not joined. FOUR_POINTS is how the route list reads it, FOUR_ROWS how the points list reads Route 1.
+const FOUR_POINTS = ['Route 1 (4 points)', 'Route 2 (1 point)'];
+const FOUR_ROWS = ['Stop 1', 'Stop 2', 'Stop 3', 'Bend 4'];
+const openFourPoints = async (page) => {
+  const file = await routesFile('outline-stops.zip', (golden) => {
+    const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
+    route.points.push({ ...stop, id: 'golden-p3', x: 0.75, y: 0.8 },
+      { ...stop, id: 'golden-b', x: 0.25, y: 0.8, kind: 'bend' });
+    route.lines.push({ ...line, id: 'golden-l2', from: route.points[1].id, to: 'golden-p3' },
+      { ...line, id: 'golden-l3', from: 'golden-p3', to: 'golden-b' });
+  });
+  return (await choose(page, file)) && (await saysOpened(page)) && (await quiet(page));
+};
+// The outline's rows of that project as outlineReads gives them, "Scene" and Route 1 open: `marks`, what follows each
+// of Route 1's four points in turn ("chosen", "focused", both or nothing); `route`, what follows Route 1's own row;
+// `after`, the rows under them.
+const fourRead = (marks = [], route = 'open chosen', after = ['2 Route 2 closed']) => ['1 Scene open',
+  `2 Route 1 ${route}`, ...FOUR_ROWS.map((name, i) => `3 ${name}${marks[i] ? ` ${marks[i]}` : ''}`), ...after];
+// Stop 2 of it chosen by keys alone, as outlineOpened chooses its stop: null once the rows read so, else what they
+// read, in words.
+const chooseStop2 = async (page) => {
+  await page.locator(SCENE_ROW).focus();
+  for (const key of ['Enter', 'ArrowDown', 'Enter', 'ArrowDown', 'ArrowDown', 'Enter']) await page.keyboard.press(key);
+  return outlineComes(page, fourRead(['', 'chosen focused']));
+};
+// The state of the outline's lines: that project, Stop 2 chosen.
+const outlineLinesOpened = async ({ page }) => {
+  await settled({ page });
+  if (!(await openFourPoints(page))) throw new Error('the project did not open');
+  const off = await chooseStop2(page);
+  if (off) throw new Error(off);
+  await outlineRests(page);
+};
+// In that state, Stop 3 chosen by a press on its row and Stop 1 added by a press with Ctrl or Command held: two
+// points, so the join stands under the tree.
+const outlineTwoChosen = async (page) => {
+  const name = (n) => page.locator(OUTLINE_ROW).nth(n).locator('.rp-outline-name');
+  await name(4).click();
+  await name(2).click({ modifiers: [COMMAND] });
+  const off = await outlineComes(page, fourRead(['chosen focused', '', 'chosen']));
+  if (off) throw new Error(off);
+};
+// What the select "Line" holds: its options' words, the one picked marked, and the three buttons' names under it;
+// null where the page draws no select.
+const lineReads = (page) => page.evaluate(([line, ...buttons]) => {
+  const select = document.querySelector(line);
+  return select && {
+    lines: [...select.options].map((o) => `${o.textContent}${o.selected ? ' [picked]' : ''}`),
+    buttons: buttons.map((b) => document.querySelector(b)?.textContent ?? ''),
+  };
+}, [OUTLINE_LINE, OUTLINE_LINE_DIRECTION, OUTLINE_LINE_REVERSE, OUTLINE_LINE_HIDE]);
+// The same once it reads `lines` and `buttons`: null then, else, after two seconds, what it reads instead, in words.
+const lineComes = async (page, lines, buttons = LINE_BUTTONS) => {
+  const want = JSON.stringify({ lines, buttons }), end = Date.now() + 2000;
+  let read = '';
+  do {
+    read = JSON.stringify(await lineReads(page));
+    if (read === want) return null;
+    await twoFrames(page);
+  } while (Date.now() < end);
+  return `"Line" and its buttons read ${read}, not ${want}`;
+};
+// The join as the page shows it: its name, with "off" where it is off and the reason under it; "none" with no join.
+const joinReads = (page) => page.evaluate((sel) => {
+  const join = document.querySelector(sel);
+  if (!join) return 'none';
+  const reason = document.getElementById(join.getAttribute('aria-describedby') ?? '')?.textContent ?? '';
+  return `${join.textContent}${join.disabled ? ` off: ${reason}` : ''}`;
+}, OUTLINE_JOIN);
+const joinComes = async (page, want) => {
+  const end = Date.now() + 2000;
+  let read = '';
+  do {
+    read = await joinReads(page);
+    if (read === want) return null;
+    await twoFrames(page);
+  } while (Date.now() < end);
+  return `the join read "${read}", not "${want}"`;
+};
+// The tree's rows of the four-point project for a reviewed snapshot, the points of the places `chosen` chosen.
+const fourTree = (...chosen) => ['"Scene" [expanded] [level=1]', '"Route 1 (4 points)" [expanded] [level=2] [selected]',
+  ...['Stop 1 (25% across, 50% down, pause 1.5 seconds)', 'Stop 2 (75% across, 50% down, pause 1.5 seconds)',
+    'Stop 3 (75% across, 80% down, pause 1.5 seconds)', 'Bend 4 (25% across, 80% down)']
+    .map((name, i) => `"${name}" [level=3]${chosen.includes(i + 1) ? ' [selected]' : ''}`),
+  '"Route 2 (1 point)" [level=2]'];
 const outlineTree = (rows, more = []) => [
   '- region "Outline":', '  - heading "Outline" [level=2]', '  - tree "Outline":',
   ...rows.map((r) => `    - treeitem ${r}`), ...more].join('\n');
@@ -3979,16 +4106,50 @@ const OUTLINE_STOP_2 = `"Stop 2, ${OUTLINE_LONG} (75% across, 50% down, pause 1.
 const OUTLINE_HELPED = [`  - paragraph: ${OUTLINE_WORDS}`];
 // The help and, under it, the editing: its line `now`, its buttons (`off`, the names of those off) and, with one point
 // chosen, its place (`place`, the two numbers; `refused`, the words under the first, which its next label follows).
-const outlineEditing = (now, off = [], place = null, refused = '') => [...OUTLINE_HELPED, `  - paragraph: ${now}`,
-  ...['Add route', 'Add point', 'Delete point', 'Delete route']
+// CORE-07 stage 6: and after those `stop`, the lines of what the outline does with a stop and its lines (outlineStop).
+// `deletes` is the name of "Delete point" where several are chosen.
+const outlineEditing = (now, off, place, refused, stop, deletes = 'Delete point') => [...OUTLINE_HELPED,
+  `  - paragraph: ${now}`,
+  ...['Add route', 'Add point', deletes, 'Delete route']
     .map((name) => `  - button "${name}"${off.includes(name) ? ' [disabled]' : ''}`),
   ...(place === null ? [] : ['  - text: Horizontal position (%)',
     `  - textbox "Horizontal position (%)": "${place[0]}"`, '  - alert',
     `  - text: ${refused === '' ? '' : `${refused} `}Vertical position (%)`,
-    `  - textbox "Vertical position (%)": "${place[1]}"`, '  - alert'])];
+    `  - textbox "Vertical position (%)": "${place[1]}"`, '  - alert']), ...stop];
 const CHOSEN_STOP_2 = 'Stop 2 of Route 1 is chosen. Add point puts a stop after it.';
 const chosenRoute = (route, last) =>
   `Route ${route} is chosen. Add point puts a stop after Stop ${last}. Choose a point to delete it.`;
+// CORE-07 stage 6: what follows the buttons and the place, each as the page's own tree gave it (25 Dec 2026). The line
+// `words` over "Rename stop" and "Stop settings", and the two (`renames` false where "Rename stop" is off); an open
+// rename (`rename`, its lines: outlineRenaming); the chosen point's lines (`lines`, the select's options, the one at
+// `picked` the one picked, and `buttons`, the three that act on it); two chosen points' join (`join`, its name, and
+// `joined`, why it is off, in the line under it).
+const LINE_BUTTONS = ['Make line two-way', 'Reverse line', 'Hide line'];
+const outlineStop = (words, { renames = true, rename = [], lines = null, picked = 0, buttons = LINE_BUTTONS,
+  join = '', joined = '' } = {}) => [
+  `  - paragraph: ${words}`,
+  `  - button "Rename stop"${renames ? '' : ' [disabled]'}`, '  - button "Stop settings"',
+  ...rename,
+  ...(lines === null ? [] : ['  - text: Line', '  - combobox "Line":',
+    ...lines.map((each, i) => `    - option "${each}"${i === picked ? ' [selected]' : ''}`),
+    ...buttons.map((name) => `  - button "${name}"`)]),
+  ...(join === '' ? [] : [`  - button "${join}"${joined === '' ? '' : ' [disabled]'}`]),
+  ...(joined === '' ? [] : [`  - paragraph: ${joined}`]),
+];
+// That line with one stop chosen, with a route chosen and no point of it, and with two stops chosen.
+const oneStopNow = (n) =>
+  `Rename stop gives Stop ${n} its label. Stop settings goes to the marker, label and pause of Stop ${n}.`;
+const routeStopsNow = (route) =>
+  `Choose one stop alone to rename it. Stop settings goes to the settings of every stop of Route ${route}.`;
+const TWO_STOPS_NOW = 'Choose one stop alone to rename it. Stop settings goes to the settings of the 2 stops chosen.';
+// A route chosen and no point of it: "Rename stop" is off, and no place, line or join stands under the tree.
+const routeStops = (route) => outlineStop(routeStopsNow(route), { renames: false });
+// An open rename's lines, for the stop `of`: its label, its field and, under it, its help or, in its place, `refused`,
+// the words of a label not taken; then its two buttons. The field's own text is left out of the reviewed tree: a
+// refused label is 100,001 letters, and the tree is reviewed for each node's role, name and state.
+const outlineRenaming = (of, refused = '') => [`  - text: Rename ${of}`, `  - textbox "Rename ${of}"`, '  - alert',
+  refused === '' ? `  - text: ${RENAME_HELP}` : `  - alert: "${refused}"`,
+  '  - button "Cancel rename"', '  - button "New line"'];
 // The second state: Route 1 made OUTLINE_STOPS stops long, so the tree holds more rows than it draws, 200 at a time.
 // "Scene" and Route 1 opened by keys, "Show later rows" pressed, which brings rows 201 to 400 with focus on the first,
 // Stop 199, and Enter there chooses it: both buttons are on, and rows not drawn stand each way.
@@ -3998,6 +4159,8 @@ const longRow = (n, chosen = false) =>
   + (chosen ? ' [selected]' : '');
 const longRows = (from, to, chosen = 0) =>
   Array.from({ length: to - from + 1 }, (_, i) => longRow(from + i, from + i === chosen));
+// CORE-07 stage 6: under its place, the chosen Stop 199's line and two buttons, and its two lines, each way.
+const STOP_199 = outlineStop(oneStopNow(199), { lines: ['From Stop 198', 'To Stop 200'] });
 const longRouteFile = (stops) => routesFile('long-outline.zip', (golden) => {
   const route = golden.scene.routes[0], [stop] = route.points, [line] = route.lines;
   route.points = Array.from({ length: stops },
@@ -4233,14 +4396,14 @@ const heardAt = async (heard, words, ms = 10000) => {
 };
 // The downloaded file's bytes, read from where Playwright keeps it.
 const downloadBytes = async (download) => process.getBuiltinModule('node:fs').readFileSync(await download.path());
-// The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the
-// page): whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its
-// end when the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its
-// first frame (0 s), its middle (half the shorter duration) and its last (half a frame before its end) onto a canvas
-// its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and the first
-// video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's pixel
-// there in its last frame, or null where that frame did not come. A frame is drawn only once the browser has said it is
-// the one showing (frameAt); `late` says, in words, where the one asked for never came.
+// The videos `all` (base64), each loaded into a <video> of its own from a blob URL in the page (never put on the page):
+// whether it reached `loadeddata`, the top left pixel of its first frame, its duration (read by a seek to its end when
+// the file gives none), its videoWidth and videoHeight. With `compare` and two videos: each drawn at its first frame (0
+// s), its middle (half way into the frame at half the shorter duration) and its last (half a frame before its end) onto
+// a canvas its size, and the two compared pixel by pixel: how many channel values differ, the largest difference, and
+// the first video's pixel at the frame's centre. With `last`, a place across and down as parts of the frame: each one's
+// pixel there in its last frame, or null where that frame did not come. Each frame is waited for until the browser has
+// said it is the one showing (frameAt); `late` says, in words, where one never came, and what is drawn then fails.
 const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 }]) => {
   const load = (b64) => new Promise((resolve) => {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -4261,10 +4424,10 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   // say that: it can come first, and what is drawn then is the frame from the seek before (CORE-08.25).
   const shown = new Map();
   const watch = (v) => v.requestVideoFrameCallback((_, { mediaTime }) => { shown.set(v, mediaTime); watch(v); });
-  // A seek to `t`, ended once the frame that covers it is the one showing (2 ms for rounding): '' then, or words after
-  // 5 s without it. A seek to where the video is brings no new frame, so the frame already showing counts.
+  // A seek to `t`, ended once the frame that covers it is the one showing: '' then, or words after 5 s without it. The
+  // 2 ms are for rounding, so `t` is 0 or well inside a frame, where the frame before cannot count (it is 40 ms off). A seek to where the video is brings no new frame, so the frame already showing counts.
   const frameAt = async (v, t) => {
-    const covers = () => shown.has(v) && shown.get(v) <= t + 0.002 && shown.get(v) > t - 1 / fps - 0.002;
+    const covers = () => shown.has(v) && shown.get(v) <= t + 0.002 && shown.get(v) > t - 1 / fps + 0.002;
     await seek(v, t);
     for (const end = performance.now() + 5000; !covers() && performance.now() < end;) {
       await new Promise((r) => { setTimeout(r, 10); });
@@ -4287,9 +4450,11 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   for (const b of all) loaded.push(await load(b));
   const facts = [];
   for (const { v, ok } of loaded) {
+    const late = ok ? await frameAt(v, 0) : '';
     facts.push({
       ok,
-      corner: ok ? pixelOf(v) : null,
+      late,
+      corner: ok && !late ? pixelOf(v) : null,
       duration: ok ? await lengthOf(v) : null,
       width: v.videoWidth,
       height: v.videoHeight,
@@ -4302,7 +4467,7 @@ const VIDEOS_READ = async ([all, mime, { compare = false, last = null, fps = 25 
   const frames = [];
   if (compare && loaded.length === 2 && loaded.every((l) => l.ok)) {
     const d = Math.min(facts[0].duration, facts[1].duration);
-    for (const [what, t] of [['first', 0], ['middle', d / 2], ['last', Math.max(0, d - 0.5 / fps)]]) {
+    for (const [what, t] of [['first', 0], ['middle', (Math.floor((d / 2) * fps) + 0.5) / fps], ['last', Math.max(0, d - 0.5 / fps)]]) {
       const px = [], late = [];
       for (const [i, { v }] of loaded.entries()) {
         const missed = await frameAt(v, t);
@@ -4647,8 +4812,8 @@ const PROJECT = {
           // sampled; (iii) a sampled point that finds nothing, or anything but the control, a part of it or an ancestor,
           // fails, naming what covered it. The notice must still be showing at the end. Throws what it saw.
           {
-            name: 'walk the twenty-seven controls at 320 px with the notice showing, none outside the window or covered '
-              + 'in any part',
+            name: 'walk the twenty-eight controls at 320 px with the notice showing, none outside the window or '
+              + 'covered in any part',
             run: async ({ page }) => {
               const size = page.viewportSize();
               try {
@@ -4666,12 +4831,15 @@ const PROJECT = {
                 // the lists, held to the same tests.
                 // CORE-08 stage 3: "Format" and "Export video" after the panel's, held to the same tests.
                 // CORE-10 stage 4: Export HTML's three, last, held to the same tests.
+                // CORE-07 stage 6: the outline's "Add route", drawn while "Scene" is closed too (the owner's change to
+                // CORE-07.A23), joined the walk after "Scene", held to the same tests: twenty-eight controls, so one
+                // more press, and the panel's controls stand one place on.
                 const seven = ['Open project', 'Save project', 'Help', 'Close', 'Route animation preview', 'Skip to start',
-                  'Skip to end', 'Timeline', 'Scene', 'Route 1 (0 points)', 'Choose image',
+                  'Skip to end', 'Timeline', 'Scene', 'Add route', 'Route 1 (0 points)', 'Choose image',
                   ...PANEL.filter((c) => !c.fixed).map((c) => c.label), 'Format', 'Export video',
                   'Page title', 'Language of title and labels', 'Export HTML'];
                 const walked = [], problems = [], edges = [], ids = [];
-                for (let i = 0; i < 28; i++) {
+                for (let i = 0; i < 29; i++) {
                   await page.keyboard.press(key);
                   const at = await page.evaluate(() => {
                     const e = document.activeElement;
@@ -4699,7 +4867,10 @@ const PROJECT = {
                 if (JSON.stringify(walked) !== JSON.stringify(seven)) throw new Error(`walked ${walked.join(', ')}`);
                 const panelIds = ['background-choose-image', ...PANEL_AT_REST, FORMAT.slice(1), EXPORT_VIDEO.slice(1),
                   HTML_TITLE.slice(1), HTML_LANGUAGE.slice(1), EXPORT_HTML.slice(1)];
-                if (JSON.stringify(ids.slice(10)) !== JSON.stringify(panelIds)) throw new Error(`the panel's controls walked by id ${ids.slice(10).map((i) => `#${i}`).join(', ')}, not ${panelIds.map((i) => `#${i}`).join(', ')}`);
+                if (JSON.stringify(ids.slice(11)) !== JSON.stringify(panelIds)) {
+                  const named = (each) => each.map((id) => `#${id}`).join(', ');
+                  throw new Error(`the panel's controls walked by id ${named(ids.slice(11))}, not ${named(panelIds)}`);
+                }
                 if (problems.length) throw new Error(`${problems.join('; ')} (at the edge, not sampled: ${edges.join(', ') || 'none'})`);
                 if (!(await alerts(page).isVisible())) throw new Error('the notice was gone');
                 console.log(`focus walk at 320 px: ${walked.length} walked, none outside the window or covered; at the edge, not sampled: ${edges.join(', ') || 'none'}`);
@@ -5433,7 +5604,8 @@ const PROJECT = {
       snapshotRoot: OUTLINE,
       snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2] [selected]',
         OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'],
-      outlineEditing(CHOSEN_STOP_2, [], [75, 50])),
+      // CORE-07 stage 6: under the place, the stop's line and two buttons, and the chosen stop's one line.
+      outlineEditing(CHOSEN_STOP_2, [], [75, 50], '', outlineStop(oneStopNow(2), { lines: ['From Stop 1'] }))),
       dialogs: [],
       interactions: [
         {
@@ -5444,7 +5616,7 @@ const PROJECT = {
           },
           snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2]',
             OUTLINE_STOP_1, OUTLINE_STOP_2, '"Route 2 (1 point)" [expanded] [level=2] [selected]', OUTLINE_STOP_1],
-          outlineEditing(chosenRoute(2, 1), ['Delete point'])),
+          outlineEditing(chosenRoute(2, 1), ['Delete point'], null, '', routeStops(2))),
         },
         {
           name: 'close Route 1 by its row: one press chooses it alone, letting go of its stop, the next closes it',
@@ -5457,26 +5629,29 @@ const PROJECT = {
             await name.click();
           },
           snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [level=2] [selected]',
-            '"Route 2 (1 point)" [level=2]'], outlineEditing(chosenRoute(1, 2), ['Delete point'])),
+            '"Route 2 (1 point)" [level=2]'],
+          outlineEditing(chosenRoute(1, 2), ['Delete point'], null, '', routeStops(1))),
         },
         {
           name: 'close "Scene" by a press on its arrow',
           run: ({ page }) => page.locator(`${SCENE_ROW} .rp-outline-arrow`).click(),
-          snapshot: outlineTree(['"Scene" [level=1]']),
+          // CORE-07 stage 6: closed, "Add route" alone stays under the tree (the owner's change to CORE-07.A23).
+          snapshot: outlineTree(['"Scene" [level=1]'], ['  - button "Add route"']),
         },
       ],
       keeps: {
         content: ['#outline-heading',
           ...[1, 2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-name`),
           ...[2, 3, 4, 5].map((n) => `#outline-tree > :nth-child(${n}) .rp-outline-detail`), '#outline-help',
-          OUTLINE_NOW],
+          OUTLINE_NOW, OUTLINE_STOP_NOW],
         cues: ['true', 'false'].map((open) => `${OUTLINE_ROW}[aria-expanded="${open}"] .rp-outline-arrow`),
         functions: [
           { name: 'rows: 44 px, words inside', run: ({ page }) => outlineSeen(page) },
           { name: 'rows: walked by the arrows, each seen', run: ({ page }) => outlineWalked(page) },
           {
-            name: 'the buttons and the place fields: each seen',
-            run: ({ page }) => panelSeenOk(page, [...OUTLINE_BUTTONS, ...OUTLINE_PLACE]),
+            name: 'the buttons, the place fields and the line: each seen',
+            run: ({ page }) =>
+              panelSeenOk(page, [...OUTLINE_BUTTONS, ...OUTLINE_PLACE, ...OUTLINE_STOP_BUTTONS, ...OUTLINE_LINES]),
           },
           { name: 'the lists: a chosen row told by its edge, with focus too', run: ({ page }) => listMarksSeen(page) },
         ],
@@ -5494,7 +5669,8 @@ const PROJECT = {
       snapshotRoot: OUTLINE,
       snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2] [selected]',
         OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'],
-      outlineEditing(CHOSEN_STOP_2, [], [2000, 50], PLACE_REFUSED)),
+      outlineEditing(CHOSEN_STOP_2, [], [2000, 50], PLACE_REFUSED,
+        outlineStop(oneStopNow(2), { lines: ['From Stop 1'] }))),
       dialogs: [],
       interactions: [{
         name: 'add a route by "Add route"',
@@ -5502,7 +5678,7 @@ const PROJECT = {
         snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2]',
           OUTLINE_STOP_1, OUTLINE_STOP_2, '"Route 2 (1 point)" [level=2]', '"Route 3 (0 points)" [level=2] [selected]'],
         outlineEditing('Route 3 is chosen and has no points. Add point puts a stop in the middle of the picture.',
-          ['Delete point'])),
+          ['Delete point'], null, '', routeStops(3))),
       }],
       keeps: {
         content: [OUTLINE_NOW, ...OUTLINE_BUTTONS.map((id) => `#${id}`), ...OUTLINE_PLACE.map((id) => `#${id}`),
@@ -5516,9 +5692,141 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 6: a stop's rename refused in the outline (outlineRenameRefused): the first state's, F2 on the
+      // chosen stop's row and a label of 100,001 characters entered, so the field under the tree stays open, marked,
+      // with the words of the refusal under it in the help's place, the stop's label as it was. The field is the
+      // points list's own (lists/Rename.tsx) under another id. Then the label shortened and entered, which closes
+      // the field and shows on the stop's row; and the rename left by "Cancel rename". No state cue is read here, as
+      // in the last state: the rows are the first state's.
+      name: 'outline-rename-refused',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: outlineRenameRefused,
+      cuesRoot: OUTLINE_MORE,
+      snapshotRoot: OUTLINE,
+      snapshot: outlineTree(['"Scene" [expanded] [level=1]', '"Route 1 (2 points)" [expanded] [level=2] [selected]',
+        OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`, '"Route 2 (1 point)" [level=2]'],
+      outlineEditing(CHOSEN_STOP_2, [], [75, 50], '', outlineStop(oneStopNow(2),
+        { rename: outlineRenaming('Stop 2 of Route 1', TOO_LONG), lines: ['From Stop 1'] }))),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'shorten the label to "Quay" and press Enter, which saves it and closes the field',
+          run: async ({ page }) => {
+            await page.locator(OUTLINE_RENAME).fill('Quay');
+            await page.keyboard.press('Enter');
+          },
+          snapshot: outlineTree(['"Scene" [expanded] [level=1]',
+            '"Route 1 (2 points)" [expanded] [level=2] [selected]', OUTLINE_STOP_1,
+            '"Stop 2, Quay (75% across, 50% down, pause 1.5 seconds)" [level=3] [selected]',
+            '"Route 2 (1 point)" [level=2]'],
+          outlineEditing(CHOSEN_STOP_2, [], [75, 50], '', outlineStop(oneStopNow(2), { lines: ['From Stop 1'] }))),
+        },
+        {
+          name: 'leave the rename by "Cancel rename", the label as it was',
+          run: ({ page }) => page.locator(OUTLINE_RENAME_CANCEL).click(),
+          snapshot: outlineTree(['"Scene" [expanded] [level=1]',
+            '"Route 1 (2 points)" [expanded] [level=2] [selected]', OUTLINE_STOP_1, `${OUTLINE_STOP_2} [selected]`,
+            '"Route 2 (1 point)" [level=2]'],
+          outlineEditing(CHOSEN_STOP_2, [], [75, 50], '', outlineStop(oneStopNow(2), { lines: ['From Stop 1'] }))),
+        },
+      ],
+      keeps: {
+        content: [OUTLINE_STOP_NOW, ...OUTLINE_STOP_BUTTONS.map((id) => `#${id}`), 'label[for="outline-rename"]',
+          OUTLINE_RENAME, '#outline-rename-error-msg', OUTLINE_RENAME_CANCEL, '#outline-rename-line'],
+        functions: [
+          {
+            name: 'the two buttons, the rename field and its two buttons: each seen',
+            run: ({ page }) => panelSeenOk(page,
+              [...OUTLINE_STOP_BUTTONS, 'outline-rename', 'outline-rename-cancel', 'outline-rename-line']),
+          },
+          {
+            name: 'the refusal: the field marked, its words shown under it',
+            run: async ({ page }) => {
+              const read = await renameError(page, OUTLINE_RENAME);
+              if (!read.invalid || read.shown.join(' ') !== TOO_LONG)
+                throw new Error(`the rename read ${JSON.stringify(read)}`);
+              return true;
+            },
+          },
+        ],
+      },
+    },
+    {
+      // CORE-07 stage 6: a point's lines and two points' join in the outline (outlineLinesOpened): Route 1 of four
+      // points, Stop 2 chosen, which has a line each way, so "Line" holds two, the first picked, over the three buttons
+      // that act on it. Then: the line picked hidden, which its words and the third button say; the other line
+      // picked; Stop 3 and then Stop 1 chosen, so the place, the rename and the lines give way to their join; and the
+      // two joined, which turns the join off and says why under it. No state cue is read here, as in the last state.
+      name: 'outline-lines',
+      path: '/',
+      setAside: PREVIEW_ASIDE,
+      setup: outlineLinesOpened,
+      cuesRoot: OUTLINE_MORE,
+      snapshotRoot: OUTLINE,
+      snapshot: outlineTree(fourTree(2), outlineEditing(CHOSEN_STOP_2, [], [75, 50], '',
+        outlineStop(oneStopNow(2), { lines: ['From Stop 1', 'To Stop 3'] }))),
+      dialogs: [],
+      interactions: [
+        {
+          name: 'hide the line picked by "Hide line"',
+          run: ({ page }) => page.locator(OUTLINE_LINE_HIDE).click(),
+          snapshot: outlineTree(fourTree(2), outlineEditing(CHOSEN_STOP_2, [], [75, 50], '',
+            outlineStop(oneStopNow(2), { lines: ['From Stop 1, hidden', 'To Stop 3'],
+              buttons: ['Make line two-way', 'Reverse line', 'Show line'] }))),
+        },
+        {
+          name: 'pick the line to Stop 3 in "Line"',
+          run: ({ page }) => page.locator(OUTLINE_LINE).selectOption({ label: 'To Stop 3' }),
+          snapshot: outlineTree(fourTree(2), outlineEditing(CHOSEN_STOP_2, [], [75, 50], '',
+            outlineStop(oneStopNow(2), { lines: ['From Stop 1', 'To Stop 3'], picked: 1 }))),
+        },
+        {
+          name: 'choose Stop 3, then Stop 1 with Ctrl or Command held: their join',
+          run: ({ page }) => outlineTwoChosen(page),
+          snapshot: outlineTree(fourTree(1, 3),
+            outlineEditing('2 points of Route 1 are chosen. Add point puts a stop after Stop 1.', [], null, '',
+              outlineStop(TWO_STOPS_NOW, { renames: false, join: 'Join Stop 3 to Stop 1' }), 'Delete 2 points')),
+        },
+        {
+          name: 'join the two by the button, which turns off and says why',
+          run: async ({ page }) => {
+            await outlineTwoChosen(page);
+            await page.locator(OUTLINE_JOIN).click();
+          },
+          snapshot: outlineTree(fourTree(1, 3),
+            outlineEditing('2 points of Route 1 are chosen. Add point puts a stop after Stop 1.', [], null, '',
+              outlineStop(TWO_STOPS_NOW, { renames: false, join: 'Join Stop 3 to Stop 1',
+                joined: 'Stop 3 and Stop 1 are joined already.' }), 'Delete 2 points')),
+        },
+      ],
+      keeps: {
+        content: [OUTLINE_STOP_NOW, ...OUTLINE_STOP_BUTTONS.map((id) => `#${id}`), 'label[for="outline-line"]',
+          ...OUTLINE_LINES.map((id) => `#${id}`)],
+        functions: [
+          {
+            name: 'the two buttons, "Line" and its three buttons: each seen',
+            run: ({ page }) => panelSeenOk(page, [...OUTLINE_STOP_BUTTONS, ...OUTLINE_LINES]),
+          },
+          {
+            name: 'two points chosen: the join seen and, the two joined, the reason under it',
+            run: async ({ page }) => {
+              await outlineTwoChosen(page);
+              await panelSeenOk(page, ['outline-join']);
+              await page.locator(OUTLINE_JOIN).click();
+              const off = await joinComes(page, 'Join Stop 3 to Stop 1 off: Stop 3 and Stop 1 are joined already.');
+              if (off) throw new Error(off);
+              return panelSeenOk(page, ['outline-join', 'outline-join-reason']);
+            },
+          },
+        ],
+      },
+    },
+    {
       // CORE-07 stage 4: a route too long to be drawn whole (outlineLong, CORE-07.A19): rows 201 to 400 of 453, the
       // first of them, Stop 199, chosen, and under the tree the two buttons, both on. No state cue is read here (the
-      // cues' root holds the two buttons alone): the rows are the last state's, and 200 of them pass the check's limit.
+      // cues' root holds the buttons under the tree alone, since stage 6 the editing's too, none with a state of its
+      // own): the rows are the first state's, and 200 of them pass the check's limit.
       name: 'outline-long-route',
       path: '/',
       setAside: PREVIEW_ASIDE,
@@ -5527,7 +5835,8 @@ const PROJECT = {
       snapshotRoot: OUTLINE,
       snapshot: outlineTree(longRows(199, 398, 199), ['  - paragraph: Showing rows 201 to 400 of 453.',
         '  - button "Show earlier rows"', '  - button "Show later rows"',
-        ...outlineEditing('Stop 199 of Route 1 is chosen. Add point puts a stop after it.', [], [10, 50])]),
+        ...outlineEditing('Stop 199 of Route 1 is chosen. Add point puts a stop after it.', [], [10, 50], '',
+          STOP_199)]),
       dialogs: [],
       interactions: [{
         name: 'bring the last rows by "Show later rows"',
@@ -5535,7 +5844,8 @@ const PROJECT = {
         snapshot: outlineTree([...longRows(399, OUTLINE_STOPS), '"Route 2 (1 point)" [level=2]'], [
           '  - paragraph: Showing rows 401 to 453 of 453. There are no later rows.', '  - button "Show earlier rows"',
           '  - button "Show later rows" [disabled]',
-          ...outlineEditing('Stop 199 of Route 1 is chosen. Add point puts a stop after it.', [], [10, 50])]),
+          ...outlineEditing('Stop 199 of Route 1 is chosen. Add point puts a stop after it.', [], [10, 50], '',
+            STOP_199)]),
       }],
       keeps: {
         content: [`${OUTLINE_ROW}[aria-selected="true"]`, EARLIER_ROWS, LATER_ROWS, '#outline-drawn', '#outline-help'],
@@ -6379,6 +6689,8 @@ const PROJECT = {
       // own journey.
       // CORE-12 stage 3: the scene panel's controls at rest are met here, each by its id, and walked by panel-pointer
       // (2.5.2 for each; 2.5.7 for its five sliders), so this journey's 2.5.7 still checks the timeline's drag alone.
+      // CORE-07 stage 6: the outline's "Add route", now drawn at rest under the closed tree, is met here too: a route
+      // added on the up-event alone.
       name: 'pointer-cancellation',
       method: 'j-pointer',
       rows: ['2.5.2', '2.5.7'],
@@ -6561,6 +6873,33 @@ const PROJECT = {
             if ((await said(page)) !== '') bad.push(`the presses said ${JSON.stringify(await said(page))}`);
             if (bad.length) problems.push(`${name}: ${bad.join('; ')}`);
             else done.push(`${name} (by its arrow and by its words: nothing on the down or by a press moved off, open or closed on the up)`);
+            continue;
+          }
+          // CORE-07 stage 6 (2.5.2): the outline's "Add route", drawn under the tree while "Scene" is closed too (the
+          // owner's change to CORE-07.A23), so met here at rest. It adds a route on the up-event: nothing on the down,
+          // nothing by a press moved off to the region's heading; a whole press adds Route 2, chosen, and opens
+          // "Scene", so the new route's row is shown.
+          if (await control.evaluate((e, s) => e.matches(s), OUTLINE_ADD_ROUTE)) {
+            const bad = [], rest = ['Route 1 (0 points)'];
+            const still = async () => JSON.stringify(await routeRows(page)) === JSON.stringify(rest)
+              && JSON.stringify(await outlineReads(page)) === JSON.stringify(['1 Scene closed']);
+            await control.scrollIntoViewIfNeeded();
+            const on = await centreOf(control), off = await centreOf(page.locator('#outline-heading'));
+            await pointer.down(on.x, on.y);
+            await page.waitForTimeout(250);
+            if (!(await still())) bad.push('acted on the down-event');
+            await pointer.move(off.x, off.y);
+            await pointer.up();
+            await page.waitForTimeout(400);
+            if (!(await still())) bad.push('a press moved off it before release still acted');
+            await pointer.down(on.x, on.y);
+            await pointer.up();
+            const added = await listsCome(page, [...rest, 'Route 2 (0 points) [selected]'], []);
+            const shown = await outlineComes(page, ['1 Scene open', '2 Route 1', '2 Route 2 chosen']);
+            if (added || shown) bad.push(`a whole press: ${[added, shown].filter(Boolean).join('; ')}`);
+            if (bad.length) problems.push(`${name}, the outline's: ${bad.join('; ')}`);
+            else done.push(`${name}, the outline's (nothing on the down or by a press moved off; on the up Route 2 `
+              + 'added and chosen, "Scene" opened on its row)');
             continue;
           }
           // CORE-08 stage 3: Export video's two at rest, the select "Format" and "Export video", each brought into view
@@ -8062,6 +8401,168 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 6: the points list's rename and the outline's open at once, each with its own field and buttons,
+      // so a save that enters one leaves focus where it is in the other. In pen-drawn, the outline opened to Stop 1 and
+      // its rename opened by F2, refused and corrected to "Quay"; the list's then opened by F2, focus in it: Cmd or
+      // Ctrl+S saves "Quay" and closes the outline's rename, the list's still open with focus in its field. Then the
+      // other way round, the list's refused and corrected to "Pier" and focus on the outline's "Cancel rename".
+      name: 'save-with-two-renames',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const inList = { name: 'the list\'s rename', field: RENAME, row: page.locator(POINT_OPTION).first() };
+        const inOutline = {
+          name: 'the outline\'s rename',
+          field: OUTLINE_RENAME,
+          row: page.locator(`${OUTLINE_ROW}[tabindex="0"]`),
+        };
+        const opens = async ({ name, field, row }) => {
+          await row.focus();
+          await press('F2');
+          await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+          if (!(await focusOn(page, field))) wrong.push(`F2 did not open ${name} with focus in its field`);
+        };
+        // `held` refused and then corrected to `label`, `other` open with focus at `at`: the chord saves the label.
+        const saves = async (held, label, other, at) => {
+          await page.locator(held.field).fill('x'.repeat(100_001));
+          await page.locator(held.field).press('Enter');
+          if (!(await renameError(page, held.field)).invalid) wrong.push(`${held.name} was not refused`);
+          await quiet(page);
+          await page.locator(held.field).fill(label);
+          if (!(await page.locator(other.field).count())) await opens(other);
+          await page.locator(at).focus();
+          const { buffer } = await saveDownload(page, () => press(SAVE_KEY));
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`))
+            wrong.push(`the save ${json ? `held no label "${label}"` : 'made no file'}`);
+          await twoFrames(page);
+          if (await page.locator(held.field).count()) wrong.push(`the save left ${held.name} open`);
+          if (!(await page.locator(other.field).count())) wrong.push(`the save closed ${other.name}`);
+          else if (!(await focusOn(page, at))) wrong.push(`the save of "${label}" moved focus off ${at}`);
+          await saysSaved(page);
+          await quiet(page);
+        };
+        await page.locator(SCENE_ROW).focus();
+        await press('ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown');
+        await opens(inOutline);
+        await saves(inOutline, 'Quay', inList, RENAME);
+        await saves(inList, 'Pier', inOutline, OUTLINE_RENAME_CANCEL);
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'a stop\'s rename open in the points list and in the outline at once: Cmd/Ctrl+S saved the label '
+          + 'corrected in one and closed it, and focus stayed where it was in the other, in its field or on its '
+          + '"Cancel rename"');
+      },
+    },
+    {
+      // CORE-07 stage 6, Codex's round 1 on the landing: a label typed and never entered or refused is what the person
+      // sees, so a save enters it, as Enter would. In pen-drawn, Stop 1's rename opened by F2 in the outline, "Quay"
+      // typed and Cmd or Ctrl+S pressed in it: the file holds "Quay", "Stop renamed" then "Project saved" are said, the
+      // rename closes and focus is on the stop's row, as at Enter (2.4.3). Then "Pier" the same way in the points list,
+      // and "Mole" there by "Save project", focus kept on the button. Red with the rename held only once refused.
+      // Then (round 2), both renames opened on Stop 1, "Dock" typed in the outline's,
+      // "Pool" in the list's, then "Lock" in the outline's again: the chord's file holds "Lock", the text typed last,
+      // and both close. Red with the drafts entered in the order each was first held (`enterDraft`, kit/draft.ts).
+      // Then (round 3), both opened again, the outline's refused for its length, "Weir" typed in the list's and "Lock",
+      // the label, typed back in the outline's: the chord's file holds "Weir", and the outline's is left open with
+      // focus in it (`settleDrafts`, kit/draft.ts). Last (round 4), "Dune" typed in both, entered by Enter in the
+      // list's and undone: the chord's file holds "Weir" still (`holdRename`, lists/renameHold.ts).
+      name: 'save-with-typed-rename',
+      method: 'j-order',
+      rows: ['2.4.3'],
+      run: async ({ page, open, record }) => {
+        await open('pen-drawn');
+        const wrong = [];
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const heard = await hear(page);
+        const saves = async (label, field, row, act, at, where) => {
+          await row.focus();
+          await press('F2');
+          await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+          if (!(await focusOn(page, field))) wrong.push(`F2 did not open ${field} with focus in it`);
+          await page.locator(field).fill(label);
+          const before = (await heard()).length;
+          const { buffer } = await saveDownload(page, act);
+          const json = buffer ? await savedProjectJson(buffer) : null;
+          if (!json?.includes(`"label":"${label}"`))
+            wrong.push(`"${label}" typed in ${field}: the save ${json ? 'did not hold it' : 'made no file'}`);
+          await saysSaved(page);
+          await quiet(page);
+          const told = (await heard()).slice(before);
+          if (JSON.stringify(told) !== JSON.stringify([RENAMED, SAVED]))
+            wrong.push(`the save of "${label}" said ${JSON.stringify(told)}`);
+          if (await page.locator(field).count()) wrong.push(`the save of "${label}" left ${field} open`);
+          if (!(await at())) wrong.push(`the save of "${label}" left focus off ${where}`);
+        };
+        const inOutline = page.locator(`${OUTLINE_ROW}[tabindex="0"]`), inList = page.locator(POINT_OPTION).first();
+        const onRow = (row) => () => row.evaluate((e) => e === document.activeElement);
+        const chord = () => press(SAVE_KEY);
+        await page.locator(SCENE_ROW).focus();
+        await press('ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown');
+        await saves('Quay', OUTLINE_RENAME, inOutline, chord, onRow(inOutline), "the stop's row in the outline");
+        await saves('Pier', RENAME, inList, chord, onRow(inList), "the stop's row in the points list");
+        const button = () => page.locator(SAVE).click();
+        await saves('Mole', RENAME, inList, button, () => focusOn(page, SAVE), '"Save project"');
+        const openBoth = async () => {
+          for (const [row, field] of [[inOutline, OUTLINE_RENAME], [inList, RENAME]]) {
+            await row.focus();
+            await press('F2');
+            await page.locator(field).waitFor({ timeout: 2000 }).catch(() => {});
+          }
+        };
+        await openBoth();
+        await page.locator(OUTLINE_RENAME).fill('Dock');
+        await page.locator(RENAME).fill('Pool');
+        await page.locator(OUTLINE_RENAME).fill('Lock');
+        const { buffer } = await saveDownload(page, chord);
+        const last = buffer ? await savedProjectJson(buffer) : null;
+        if (!last?.includes('"label":"Lock"'))
+          wrong.push(`"Lock" typed last, of two renames: the save ${last ? 'did not hold it' : 'made no file'}`);
+        await twoFrames(page);
+        for (const field of [OUTLINE_RENAME, RENAME])
+          if (await page.locator(field).count()) wrong.push(`the save of two renames of one stop left ${field} open`);
+        if (!(await onRow(inOutline)()))
+          wrong.push("the save of two renames left focus off the stop's row in the outline");
+        await openBoth();
+        await page.locator(OUTLINE_RENAME).fill('x'.repeat(100_001));
+        await page.locator(OUTLINE_RENAME).press('Enter');
+        if (!(await renameError(page, OUTLINE_RENAME)).invalid) wrong.push("the outline's rename was not refused");
+        await page.locator(RENAME).fill('Weir');
+        await page.locator(OUTLINE_RENAME).fill('Lock');
+        const { buffer: again } = await saveDownload(page, chord);
+        const kept = again ? await savedProjectJson(again) : null;
+        if (!kept?.includes('"label":"Weir"'))
+          wrong.push(`"Weir", the other typed back: the save ${kept ? 'did not hold it' : 'made no file'}`);
+        await twoFrames(page);
+        if (await page.locator(RENAME).count()) wrong.push(`the save of "Weir" left ${RENAME} open`);
+        if (!(await focusOn(page, OUTLINE_RENAME)))
+          wrong.push('the save of "Weir" left focus off the rename typed back');
+        await page.locator(OUTLINE_RENAME).fill('Dune');
+        await inList.focus();
+        await press('F2');
+        await page.locator(RENAME).fill('Dune');
+        await page.locator(RENAME).press('Enter');
+        await twoFrames(page);
+        await inList.focus();
+        await press(UNDO);
+        await twoFrames(page);
+        const { buffer: undone } = await saveDownload(page, chord);
+        const after = undone ? await savedProjectJson(undone) : null;
+        if (!after?.includes('"label":"Weir"'))
+          wrong.push(`"Dune" entered in one and undone: the save ${after ? 'put it back' : 'made no file'}`);
+        if (!(await page.locator(OUTLINE_RENAME).count()))
+          wrong.push('the save after the Undo closed the other rename');
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'a label typed in a stop\'s rename and not entered, in the outline and in the points list: Cmd/Ctrl+S '
+          + 'saved it, closed the rename and left focus on the stop\'s row, and "Save project" kept focus on the '
+          + 'button; each said "Stop renamed" then "Project saved"; typed in both, the text typed last was saved; '
+          + 'one refused and typed back to the label stayed open and the other\'s text was saved; one whose text had '
+          + 'been the label, then undone, was not saved again');
+      },
+    },
+    {
       // CORE-07, the review of that: a rename corrected and entered by a save that then stops at another refused field
       // takes no focus from that field. In pen-drawn, Stop 1's rename refused and corrected each time: with "abc" left
       // refused in Pause before it, Cmd or Ctrl+S in the rename; with 9999999 left refused in Width after it, the chord
@@ -8397,9 +8898,11 @@ const PROJECT = {
             return [...c.getContext('2d').getImageData(Math.floor(x + 2 * side * nx), Math.floor(y + 2 * side * ny), 1, 1).data];
           });
         }, [copies, [first, second]]);
+        // CORE-07 stage 6: nine presses, not eight: the outline's "Add route", always drawn, is one more stop on the
+        // way from "Open project" to the preview (read on the page, 25 Dec 2026: the ninth press lands on it).
         let tabs = 0;
-        while (!(await focusOn(page, PREVIEW)) && tabs < 8) { await page.keyboard.press('Tab'); tabs += 1; }
-        if (!(await focusOn(page, PREVIEW))) wrong.push('eight presses of Tab did not reach the preview box');
+        while (!(await focusOn(page, PREVIEW)) && tabs < 9) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) wrong.push('nine presses of Tab did not reach the preview box');
         await press('End');
         await press('Escape');
         const before = await dotsAt();
@@ -8913,6 +9416,10 @@ const PROJECT = {
         await open('shell');
         await stopOpened({ mod: PICTURE_STOP, keys: [['#stop-more', 'Enter']] })({ page });
         seen.push(['the stop panel with More open on a picture stop', await read()]);
+        // CORE-07 stage 5 and stage 6: the outline's fields, drawn under the tree only while "Scene" is open and a
+        // point is chosen: its two place fields, the select "Line" and, in this state, its rename, open and refused.
+        await open('outline-rename-refused');
+        seen.push(['the outline with a stop chosen and its rename open', await read()]);
         await open('shell');
         const heading = await page.getByRole('region', { name: 'Preview' }).getByRole('heading', { name: 'Preview', level: 2 }).filter({ visible: true }).count();
         const app = await page.getByRole('region', { name: 'Preview' }).getByRole('application').count();
@@ -8951,6 +9458,15 @@ const PROJECT = {
           // its visible label, seen and tied to it.
           [HTML_TITLE]: (f) => f.tag === 'input' && f.type === 'text' && f.labelSeen && f.labelledBy === 'Page title',
           [HTML_LANGUAGE]: (f) => f.tag === 'select' && f.labelSeen && f.labelledBy === 'Language of title and labels',
+          // CORE-07 stage 5 and stage 6: the outline's four, each named by its visible label, seen and tied to it: the
+          // two place fields, text inputs; the rename, a text area, the points list's own under another id; and the
+          // select "Line", which takes no typed text.
+          '#outline-place-x': (f) => f.tag === 'input' && f.type === 'text' && f.labelSeen
+            && f.labelledBy === 'Horizontal position (%)',
+          '#outline-place-y': (f) => f.tag === 'input' && f.type === 'text' && f.labelSeen
+            && f.labelledBy === 'Vertical position (%)',
+          [OUTLINE_RENAME]: (f) => f.tag === 'textarea' && f.labelSeen && f.labelledBy === 'Rename Stop 2 of Route 1',
+          [OUTLINE_LINE]: (f) => f.tag === 'select' && f.labelSeen && f.labelledBy === 'Line',
         };
         // Fields that take typed text which is not the user's own details, and why (1.3.5 asks a purpose only of those).
         const notTheirs = {
@@ -8970,6 +9486,10 @@ const PROJECT = {
           '#stop-marker-size': "a stop's marker size in pixels, not a detail about the user",
           // CORE-12 stage 5b: Label size, a figure about a stop's label.
           '#stop-label-size': "a stop's label size in pixels, not a detail about the user",
+          // CORE-07 stage 5 and stage 6: the outline's place fields take a point's place, its rename a stop's label.
+          '#outline-place-x': "a point's place across the picture, in percent, not a detail about the user",
+          '#outline-place-y': "a point's place down the picture, in percent, not a detail about the user",
+          [OUTLINE_RENAME]: "a stop's label on the user's route, not a detail about the user",
         };
         const purpose = [], labels = [], found = new Set(), typed = new Set();
         if (!fixedOpened) purpose.push('the project with a fixed length did not open'), labels.push('the project with a fixed length did not open');
@@ -8994,8 +9514,28 @@ const PROJECT = {
         for (const what of Object.keys(known)) if (!found.has(what)) labels.push(`${what} was not found: the page changed; read it again`);
         if (heading !== 1 || app !== 1) labels.push(`the region "Preview" holds ${heading} visible heading(s) "Preview" and ${app} application(s), not one of each`);
         const list = [...found].join(', ');
-        record('1.3.5', !purpose.length, purpose.length ? purpose.join('; ') : `every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with the rename field open and with a project of fixed length opened (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text take no detail about the user (${[...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ')}), so none collects the user's own details`);
-        record('3.3.2', !labels.length, labels.length ? labels.join('; ') : `each input has a visible label or instructions: the hidden file inputs, out of the tab order, each opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label "Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box (type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in the region under the visible heading "Preview"; the scene panel's, each by its visible label, seen and tied to it: the switches "Show image" and "Text labels" (aria-labelledby), the sliders ${PANEL.filter((s) => s.kind === 'slider').map((s) => `"${s.label}"`).join(', ')}, the choices "Scene length" and "Video size" and the number fields ${PANEL.filter((s) => s.kind === 'field').map((s) => `"${s.label}"`).join(', ')} (the Fixed length field shown with a project of fixed length opened); the route panel's and the stop panel's, each by its visible label, seen and tied to it, and their swatches by their groups' legends ("Colour", "Head colour", "Marker colour"), seen, the colour picked said under each (the stop panel's More read open)`);
+        const reasons = [...typed].map((what) => `${what}, ${notTheirs[what]}`).join('; ');
+        record('1.3.5', !purpose.length, purpose.join('; ')
+          || 'every field, hidden ones included, in the shell, with Help open, with "Replace your route?" open, with '
+          + 'the rename field open, with a project of fixed length opened and in the outline with a stop chosen and '
+          + `its rename open (${list}): none carries an autocomplete purpose; the ${typed.size} that take typed text `
+          + `take no detail about the user (${reasons}), so none collects the user's own details`);
+        const drawnAs = (kind) => PANEL.filter((s) => s.kind === kind).map((s) => `"${s.label}"`).join(', ');
+        record('3.3.2', !labels.length, labels.join('; ')
+          || 'each input has a visible label or instructions: the hidden file inputs, out of the tab order, each '
+          + 'opened by the visible button beside it, "Open project" and "Choose image"; the switch named by its '
+          + 'visible label "Single-key shortcuts" in Help; the route list and the points list each by its visible '
+          + 'heading over it ("Routes", "Points"), tied by aria-labelledby; the rename field by its visible label '
+          + '"Rename Stop 1"; the slider "Timeline" by its visible label tied to it, and its hidden number box '
+          + '(type=hidden) by the same label; "Replace your route?" holds no field; the canvas application sits in '
+          + 'the region under the visible heading "Preview"; the scene panel\'s, each by its visible label, seen '
+          + 'and tied to it: the switches "Show image" and "Text labels" (aria-labelledby), the sliders '
+          + `${drawnAs('slider')}, the choices "Scene length" and "Video size" and the number fields `
+          + `${drawnAs('field')} (the Fixed length field shown with a project `
+          + 'of fixed length opened); the route panel\'s and the stop panel\'s, each by its visible label, seen and '
+          + 'tied to it, and their swatches by their groups\' legends ("Colour", "Head colour", "Marker colour"), '
+          + 'seen, the colour picked said under each (the stop panel\'s More read open); the outline\'s two place '
+          + 'fields, its rename and its select "Line", each by its visible label, seen and tied to it');
       },
     },
     {
@@ -9013,9 +9553,11 @@ const PROJECT = {
         const press = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(250); await twoFrames(page); };
         const marks = async () => ({ first: await markBeyond(page, first, second), second: await markBeyond(page, second, first) });
         const wrong = [];
+        // CORE-07 stage 6: nine presses, not eight: the outline's "Add route", always drawn, is one more stop on the
+        // way from "Open project" to the preview (read on the page, 25 Dec 2026: the ninth press lands on it).
         let tabs = 0;
-        while (!(await focusOn(page, PREVIEW)) && tabs < 8) { await page.keyboard.press('Tab'); tabs += 1; }
-        if (!(await focusOn(page, PREVIEW))) wrong.push('eight presses of Tab did not reach the preview box');
+        while (!(await focusOn(page, PREVIEW)) && tabs < 9) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) wrong.push('nine presses of Tab did not reach the preview box');
         await press('End');
         await press('Escape');
         await press(`${COMMAND}+a`);
@@ -9752,9 +10294,10 @@ const PROJECT = {
     {
       // 2.1.1 (CORE-06, brief 123 ruling AR, built by brief 124): the three Editing keys (Delete, Cmd+D and Cmd+A; Ctrl
       // elsewhere) do their edits from the keyboard alone. In pen-drawn (two points joined by a line; the mouse rests at
-      // the banner's corner, off the preview, since the setup's last press), Tab reaches the preview box (at most eight
-      // presses), End skips the route to its end there and Escape lets go of the points: no ring at either tap. Every
-      // key after that is pressed with focus on the box, and it is still there at the end.
+      // the banner's corner, off the preview, since the setup's last press), Tab reaches the preview box (at most nine
+      // presses, since CORE-07 stage 6 put "Add route" under the closed outline), End skips the route to its end there
+      // and Escape lets go of the points: no ring at either tap. Every key after that is pressed with focus on the box,
+      // and it is still there at the end.
       // (1) Cmd+A: both taps ringed (ringsAt, group-drag's reading: over 50 ringed, under 10 not; probed, PROBE-124: 147
       // and 146 after, 0 before).
       // (2) Cmd+D: each copy stands 2% of the picture right and down of its point (no picture: the scene is a square
@@ -9785,9 +10328,11 @@ const PROJECT = {
         const across = (0.02 * box.height) / box.width;
         const copies = [first, second].map(([fx, fy]) => [fx + across, fy + 0.02]);
         const wrong = [];
+        // CORE-07 stage 6: nine presses, not eight: the outline's "Add route", always drawn, is one more stop on the
+        // way from "Open project" to the preview (read on the page, 25 Dec 2026: the ninth press lands on it).
         let tabs = 0;
-        while (!(await focusOn(page, PREVIEW)) && tabs < 8) { await page.keyboard.press('Tab'); tabs += 1; }
-        if (!(await focusOn(page, PREVIEW))) wrong.push('eight presses of Tab did not reach the preview box');
+        while (!(await focusOn(page, PREVIEW)) && tabs < 9) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) wrong.push('nine presses of Tab did not reach the preview box');
         await press('End');
         await press('Escape');
         const none = await ringsAt(page, TAPS);
@@ -9876,9 +10421,11 @@ const PROJECT = {
           return there.some((n) => n <= RINGED) || before.some((n, i) => n >= (there[i] ?? 0) * LEFT) ? [`${what}: the rings read ${JSON.stringify(there)} pixels at the new places (both should be over ${RINGED}) and ${JSON.stringify(before)} at the taps (each under two thirds)`] : [];
         };
         const wrong = [];
+        // CORE-07 stage 6: nine presses, not eight: the outline's "Add route", always drawn, is one more stop on the
+        // way from "Open project" to the preview (read on the page, 25 Dec 2026: the ninth press lands on it).
         let tabs = 0;
-        while (!(await focusOn(page, PREVIEW)) && tabs < 8) { await page.keyboard.press('Tab'); tabs += 1; }
-        if (!(await focusOn(page, PREVIEW))) wrong.push('eight presses of Tab did not reach the preview box');
+        while (!(await focusOn(page, PREVIEW)) && tabs < 9) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) wrong.push('nine presses of Tab did not reach the preview box');
         await press('End');
         await press('Escape');
         await press(`${COMMAND}+a`);
@@ -9958,6 +10505,7 @@ const PROJECT = {
         const [between, ownLine] = [[0.375, 0.35], [0.6, 0.5]];
         const one = 'Route 1 (2 points)', two = 'Route 2 (2 points)';
         await press(await centreOf(page.locator(ROUTE_OPTION).nth(1)));
+        await intoWindow(page.locator(POINT_OPTION).first());
         await press(await centreOf(page.locator(POINT_OPTION).first()));
         await lists('Route 2 and its stop pressed in the lists', [one, 'Route 2 (1 point) [selected]'], ['Stop 1 [selected]']);
         await atEnd();
@@ -10119,7 +10667,8 @@ const PROJECT = {
       // off as on a menu's item (keydown.ts). The timeline stands where it did, whatever Space, Home and End did here.
       // (6) Cmd or Ctrl+S on the row downloads the project, focus kept. (7) A copy of the stop made on the preview
       // shows as a row; with focus on it, Undo takes it away, and focus goes to its route's row, every row still open.
-      // (8) Tab goes on through the buttons and the place fields under the tree (stage 5) to the route list, Shift+Tab
+      // (8) Tab goes on through the buttons and the place fields under the tree (stage 5), then "Rename stop" and "Stop
+      // settings" (stage 6; the chosen stop has no line, so no "Line"), to the route list, Shift+Tab
       // comes back through them to the same row and then to "Help": the tree is one tab stop. (9)
       // Enter on "Scene" closes it. Faults that fail it (the lane's PROBE-339): the [role="treeitem"] left out of
       // keydown.ts, and Left on a point going to the row above.
@@ -10238,7 +10787,8 @@ const PROJECT = {
         const undone = await outlineComes(page, route);
         if (undone) focus.push(`Undo of the row with focus: ${undone}`);
         // (8) Out, and back.
-        const under = [...OUTLINE_BUTTONS, ...OUTLINE_PLACE].map((id) => `#${id}`);
+        // CORE-07 stage 6: after the place fields, the two buttons that act on the chosen stop.
+        const under = [...OUTLINE_BUTTONS, ...OUTLINE_PLACE, ...OUTLINE_STOP_BUTTONS].map((id) => `#${id}`);
         for (const stop of [...under, ROUTE_OPTION]) {
           await tab();
           if (!(await focusOn(page, stop))) focus.push(`Tab from a row on did not come to ${stop} in its turn`);
@@ -10264,7 +10814,8 @@ const PROJECT = {
           + 'Space chooses its stop, the lists and the stop panel following; Delete, Backspace, Cmd or Ctrl+D, '
           + `Shift with an arrow and Shift+Space change nothing, and "${SAVED}" answers Save's chord on a row`);
         record('2.4.3', !focus.length, focus.join('; ')
-          || 'the tree is one tab stop after "Help", its buttons and place fields come next and then the route list, '
+          || 'the tree is one tab stop after "Help", its buttons and place fields come next, then "Rename stop" and '
+          + '"Stop settings", and then the route list, '
           + 'and Shift+Tab comes back the same way to the row left; each row met by the arrows is whole in the window '
           + 'with its ring; Undo of the row that has '
           + `focus moves focus to its route's row, the rows that were open still open`);
@@ -10631,6 +11182,429 @@ const PROJECT = {
       },
     },
     {
+      // CORE-07 stage 6 (2.1.1, 2.4.3): a stop's label from the outline by keys alone. The journeys' project with a
+      // second route. (1) Route 1 chosen, F2 on Route 2's stop opens its rename, named with its route, the choice left
+      // alone; Enter saves, focus back on the row; one Undo takes the label away, Redo gives it back; Escape leaves it.
+      // (2) That stop chosen, "Rename stop", met by Tab, opens the same field, and "Cancel rename" leaves it. (3) A
+      // label of 100,001 characters is refused, the field open and marked, focus in it, the label as it was; a short
+      // one typed over it is taken. (4) "Scene" closed over a label half typed: the field and its text stay; Enter
+      // there saves it, focus going to the one row left, and it shows once "Scene" is open again.
+      name: 'outline-label-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openTwoRoutes(page))) {
+          for (const id of ['2.1.1', '2.4.3'])
+            record(id, false, 'the journeys\' project with a second route was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const reads = async (what, want, into = wrong) => {
+          const off = await outlineComes(page, want);
+          if (off) into.push(`${what}: ${off}`);
+        };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const onto = async (stop, back = false) => {
+          for (let n = 0; n < 14 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        // The last row's name with its label, once it reads `want`: outlineReads leaves labels out.
+        const named = async (what, want) => {
+          const name = page.locator(OUTLINE_ROW).last().locator('.rp-outline-name'), end = Date.now() + 2000;
+          let read = await name.textContent();
+          while (read !== want && Date.now() < end) {
+            await twoFrames(page);
+            read = await name.textContent();
+          }
+          if (read !== want) wrong.push(`${what}: Route 2's stop reads "${read}", not "${want}"`);
+        };
+        // The rename open with focus in its field, named for the stop and its route.
+        const opens = async (what) => {
+          const field = page.locator(OUTLINE_RENAME);
+          await field.waitFor({ timeout: 2000 }).catch(() => {});
+          const label = (await field.count()) ? await page.locator('label[for="outline-rename"]').textContent() : null;
+          if (label !== 'Rename Stop 1 of Route 2')
+            wrong.push(`${what}: the rename is ${label === null ? 'not open' : `named "${label}"`}`);
+          if (!(await focusOn(page, OUTLINE_RENAME))) focus.push(`${what} did not put focus in the rename's field`);
+        };
+        const closes = async (what) => {
+          if (await page.locator(OUTLINE_RENAME).count()) wrong.push(`${what} left the rename open`);
+        };
+        const types = async (text) => { await press(`${COMMAND}+a`); await page.keyboard.type(text); };
+        // (1) F2 on a stop of the route not chosen.
+        await page.locator(SCENE_ROW).focus();
+        await press('Enter', 'ArrowDown', 'Enter', 'End', 'ArrowRight', 'ArrowDown');
+        const rows = ['1 Scene open', '2 Route 1 open chosen', '3 Stop 1', '3 Stop 2', '2 Route 2 open'];
+        const other = [...rows, '3 Stop 1 focused'];
+        await reads('Route 1 chosen, focus on Route 2\'s stop', other);
+        await press('F2');
+        await opens('F2');
+        await types('Quay');
+        await press('Enter');
+        await reads('Enter in the rename', other, focus);
+        await closes('Enter');
+        await named('Enter in the rename', 'Stop 1, Quay');
+        await press(UNDO);
+        await named('one Undo of the rename', 'Stop 1');
+        await press(REDO);
+        await named('Redo of the rename', 'Stop 1, Quay');
+        await press('F2');
+        await opens('F2 again');
+        await types('Pier');
+        await press('Escape');
+        await reads('Escape in the rename', other, focus);
+        await closes('Escape');
+        await named('Escape in the rename', 'Stop 1, Quay');
+        // (2) The two buttons.
+        await press('Enter');
+        const chosen = ['1 Scene open', '2 Route 1 open', '3 Stop 1', '3 Stop 2', '2 Route 2 open chosen',
+          '3 Stop 1 chosen focused'];
+        await reads('Route 2\'s stop chosen', chosen);
+        await onto(OUTLINE_RENAME_STOP);
+        await press('Enter');
+        await opens('"Rename stop"');
+        await types('Pier');
+        await onto(OUTLINE_RENAME_CANCEL);
+        await press('Enter');
+        await reads('"Cancel rename"', chosen, focus);
+        await closes('"Cancel rename"');
+        await named('"Cancel rename"', 'Stop 1, Quay');
+        // (3) A label too long.
+        await press('F2');
+        await opens('F2 on the chosen stop');
+        await page.locator(OUTLINE_RENAME).fill('x'.repeat(100_001));
+        await press('Enter');
+        await twoFrames(page);
+        const refused = (await page.locator(OUTLINE_RENAME).count()) ? await renameError(page, OUTLINE_RENAME) : null;
+        if (!refused?.invalid || !refused.shown.includes(TOO_LONG))
+          wrong.push(`a label of 100,001 characters left the field ${refused ? 'not marked and worded' : 'closed'}`);
+        if (!(await focusOn(page, OUTLINE_RENAME))) focus.push('a label refused did not keep focus in the field');
+        await named('a label refused', 'Stop 1, Quay');
+        await types('Pier');
+        if ((await page.locator(OUTLINE_RENAME).count()) && (await renameError(page, OUTLINE_RENAME)).invalid)
+          wrong.push('a short label typed over the refused one left it marked');
+        await press('Enter');
+        await reads('Enter after a refusal', chosen, focus);
+        await named('Enter after a refusal', 'Stop 1, Pier');
+        // (4) "Scene" closed over a label half typed.
+        await press('F2');
+        await types('Dock');
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, true);
+        await press('Home', 'Enter');
+        await reads('"Scene" closed over the rename', ['1 Scene closed focused']);
+        const field = page.locator(OUTLINE_RENAME), kept = (await field.count()) ? await field.inputValue() : null;
+        if (kept !== 'Dock')
+          wrong.push(`"Scene" closed over the rename left its text ${JSON.stringify(kept)}, not "Dock"`);
+        await onto(OUTLINE_RENAME);
+        await press('Enter');
+        await reads('Enter in the rename with "Scene" closed', ['1 Scene closed focused'], focus);
+        await closes('Enter with "Scene" closed');
+        await press('ArrowRight', 'End');
+        await reads('"Scene" opened again', chosen);
+        await named('"Scene" opened again', 'Stop 1, Dock');
+        await press(UNDO);
+        await named('one Undo of the last rename', 'Stop 1, Pier');
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, in the outline: F2 on a stop, its route chosen or not, opens "Rename Stop 1 of Route 2"; '
+          + 'Enter saves the label, one Undo takes it away and Redo gives it back, Escape and "Cancel rename" leave '
+          + 'it; "Rename stop" opens the same field; a label of 100,001 characters is refused in words, the label as '
+          + 'it was, and a short one typed over it is taken; a label half typed stands through "Scene" closing and is '
+          + 'saved');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || 'focus goes into the rename\'s field as it opens, from F2 and from "Rename stop", stays there at a '
+          + 'refusal, and goes back to the stop\'s row at Enter, Escape and "Cancel rename", or to "Scene" where that '
+          + 'is closed');
+      },
+    },
+    {
+      // CORE-07 stage 6 (2.1.1, 2.4.3): a stop's marker and pause from the outline by keys alone (CORE-07.A30). The
+      // four-point project, Stop 2 chosen. "Stop settings", met by Tab, puts focus on the stop panel's group, whose
+      // heading is that stop; Tab from there meets Marker, made "Square" by its letter, and Pause, made 3 seconds,
+      // which the stop's row then says. Shift+Tab goes all the way back to that row, where one Undo takes the pause
+      // back and a second the marker.
+      name: 'outline-settings-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          for (const id of ['2.1.1', '2.4.3']) record(id, false, 'the project of four points was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const onto = async (stop, most, back = false) => {
+          for (let n = 0; n < most && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        // Marker's words, Pause's number and what Stop 2's row says of its place and pause, once they read `want`.
+        const settings = () => page.evaluate((row) => {
+          const marker = document.querySelector('#stop-marker-style');
+          return [marker?.selectedOptions[0]?.textContent ?? '', document.querySelector('#stop-pause')?.value ?? '',
+            document.querySelectorAll(row)[3]?.querySelector('.rp-outline-detail')?.textContent ?? ''].join(' | ');
+        }, OUTLINE_ROW);
+        const comes = async (what, want) => {
+          const end = Date.now() + 2000;
+          let read = await settings();
+          while (read !== want && Date.now() < end) {
+            await twoFrames(page);
+            read = await settings();
+          }
+          if (read !== want) wrong.push(`${what}: Marker, Pause and the row read "${read}", not "${want}"`);
+        };
+        const off = await chooseStop2(page);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        const rest = await settings(), [marker] = rest.split(' | ');
+        const place = '(75% across, 50% down, pause';
+        if (marker === 'Square' || rest !== `${marker} | 1.5 | ${place} 1.5 seconds)`)
+          wrong.push(`Stop 2 began with "${rest}"`);
+        await onto(OUTLINE_STOP_SETTINGS, 10);
+        await page.keyboard.press('Enter');
+        if (!(await focusOn(page, STOP_SETTINGS))) focus.push('"Stop settings" did not put focus on the stop panel');
+        const heading = await page.locator(STOP_HEADING).textContent();
+        if (heading !== 'Stop 2') wrong.push(`the stop panel is headed "${heading}", not "Stop 2"`);
+        await onto('#stop-marker-style', 1);
+        await page.keyboard.press('s');
+        await comes('"s" on Marker', `Square | 1.5 | ${place} 1.5 seconds)`);
+        await onto('#stop-pause', 6);
+        await page.keyboard.press(`${COMMAND}+a`);
+        await page.keyboard.type('3');
+        await page.keyboard.press('Enter');
+        const both = `Square | 3 | ${place} 3 seconds)`;
+        await comes('3 entered in Pause', both);
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, 60, true);
+        const back = await outlineComes(page, fourRead(['', 'chosen focused']));
+        if (back) focus.push(`Shift+Tab from Pause: ${back}`);
+        const seen = await focusedRowSeen(page);
+        if (seen) focus.push(`Shift+Tab from Pause: ${seen}`);
+        await comes('Shift+Tab back to the row', both);
+        await page.keyboard.press(UNDO);
+        await comes('one Undo', `Square | 1.5 | ${place} 1.5 seconds)`);
+        await page.keyboard.press(UNDO);
+        await comes('a second Undo', rest);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, from the outline: "Stop settings" goes to the panel of the stop chosen there, where Marker '
+          + 'is made "Square" and Pause 3 seconds, which its row in the outline says; one Undo takes back each');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || '"Stop settings" puts focus on the stop panel\'s group, Tab goes on to Marker and Pause, and Shift+Tab '
+          + 'comes back to the stop\'s row in the outline, seen whole with its ring');
+      },
+    },
+    {
+      // CORE-07 stage 6 (2.1.1, 2.4.3): a point's lines, and two points joined, from the outline by keys alone. The
+      // four-point project, Stop 2 chosen. (1) "Line", met by Tab, holds a line each way; "t" picks "To Stop 3". (2)
+      // Made two-way, turned round and hidden by its three buttons, each keeping focus as its words change, the line
+      // still picked; one Undo takes each back. (3) Ctrl or Command with Enter on Stop 3's row adds it, the join off
+      // with why, and again lets it go. (4) Stop 3 chosen, Stop 1 added: the join, met by Tab, joins them, turns off
+      // with why under it, and focus goes to the tree's row, not to the page; one Undo takes the line away.
+      name: 'outline-lines-by-keys',
+      method: 'keyboard',
+      rows: ['2.1.1', '2.4.3'],
+      run: async ({ page, open, record, tab }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          for (const id of ['2.1.1', '2.4.3']) record(id, false, 'the project of four points was not opened');
+          return;
+        }
+        const wrong = [], focus = [];
+        const says = (what, off, into = wrong) => { if (off) into.push(`${what}: ${off}`); };
+        const press = async (...keys) => { for (const key of keys) await page.keyboard.press(key); };
+        const onto = async (stop, back = false) => {
+          for (let n = 0; n < 14 && !(await focusOn(page, stop)); n += 1) await tab(back);
+          if (!(await focusOn(page, stop))) focus.push(`${back ? 'Shift+Tab' : 'Tab'} never came to ${stop}`);
+        };
+        const kept = async (what, stop) => {
+          if (!(await focusOn(page, stop))) focus.push(`${what} did not leave focus on ${stop}`);
+        };
+        says('Stop 2 chosen', await chooseStop2(page));
+        // (1) The line picked.
+        await onto(OUTLINE_LINE);
+        says('"Line" at rest', await lineComes(page, ['From Stop 1 [picked]', 'To Stop 3']));
+        await press('t');
+        const picked = ['From Stop 1', 'To Stop 3 [picked]'];
+        says('"t" on "Line"', await lineComes(page, picked));
+        await kept('"t" on "Line"', OUTLINE_LINE);
+        // (2) Its three buttons.
+        const [twoWay, reverse, hide] = LINE_BUTTONS;
+        for (const [name, button, words, buttons] of [
+          [twoWay, OUTLINE_LINE_DIRECTION, 'To and from Stop 3', ['Make line one way', reverse, hide]],
+          [reverse, OUTLINE_LINE_REVERSE, 'From Stop 3', LINE_BUTTONS],
+          [hide, OUTLINE_LINE_HIDE, 'To Stop 3, hidden', [twoWay, reverse, 'Show line']],
+        ]) {
+          await onto(button);
+          await press('Enter');
+          says(`"${name}"`, await lineComes(page, ['From Stop 1', `${words} [picked]`], buttons));
+          await kept(`"${name}"`, button);
+          await press(UNDO);
+          says(`one Undo of "${name}"`, await lineComes(page, picked));
+          await kept(`Undo of "${name}"`, button);
+        }
+        // (3) A point added to those chosen, and let go.
+        await onto(`${OUTLINE_ROW}[tabindex="0"]`, true);
+        await press('ArrowDown', `${COMMAND}+Enter`);
+        says('Stop 3 added', await outlineComes(page, fourRead(['', 'chosen', 'chosen focused'])));
+        says('Stop 3 added',
+          await joinComes(page, 'Join Stop 2 to Stop 3 off: Stop 2 and Stop 3 are joined already.'));
+        await press(`${COMMAND}+Enter`);
+        says('Stop 3 let go', await outlineComes(page, fourRead(['', 'chosen', 'focused'])));
+        says('Stop 3 let go', await joinComes(page, 'none'));
+        // (4) The join.
+        await press('Enter', 'ArrowUp', 'ArrowUp', `${COMMAND}+Enter`);
+        const two = fourRead(['chosen focused', '', 'chosen']);
+        says('Stop 3 and Stop 1 chosen', await outlineComes(page, two));
+        says('Stop 3 and Stop 1 chosen', await joinComes(page, 'Join Stop 3 to Stop 1'));
+        await onto(OUTLINE_JOIN);
+        await press('Enter');
+        says('the join', await joinComes(page, 'Join Stop 3 to Stop 1 off: Stop 3 and Stop 1 are joined already.'));
+        says('the join', await outlineComes(page, two), focus);
+        says('the join', await focusedRowSeen(page), focus);
+        await press(UNDO);
+        says('one Undo of the join', await joinComes(page, 'Join Stop 3 to Stop 1'));
+        says('one Undo of the join', await outlineComes(page, two), focus);
+        record('2.1.1', !wrong.length, wrong.join('; ')
+          || 'keys alone, in the outline: "Line" picks the chosen stop\'s line to Stop 3, and its buttons make it '
+          + 'two-way, reverse it and hide it; Ctrl or Command with Enter adds a point to those chosen and lets it go; '
+          + 'two stops not joined are joined by "Join Stop 3 to Stop 1", and two joined already say so; one Undo takes '
+          + 'back each');
+        record('2.4.3', !focus.length, focus.join('; ')
+          || '"Line", its three buttons and the join are met by Tab in order; each line button keeps focus as its '
+          + 'words change and through its Undo; the join, which turns off, gives focus to the tree\'s row, seen whole '
+          + 'with its ring');
+      },
+    },
+    {
+      // CORE-07 stage 6 (4.1.3): what a line changed, two points joined and a stop renamed in the outline say in the
+      // status region. The four-point project, every text the region is given kept, the region let empty before each
+      // step. Reversing the line, and the join, leave lines out of the lead's way, so a sentence of that follows the
+      // step's own words (canvas/words.ts, D273). A label refused is said as well as shown, and F2 on a bend says why
+      // it opens nothing.
+      name: 'outline-lines-heard',
+      method: 'j-forms',
+      rows: ['4.1.3'],
+      run: async ({ page, open, record }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          record('4.1.3', false, 'the project of four points was not opened');
+          return;
+        }
+        await page.locator(STATUS).evaluate((region) => {
+          window.__said = [];
+          new MutationObserver(() => { window.__said.push(region.textContent ?? ''); })
+            .observe(region, { childList: true, characterData: true, subtree: true });
+        });
+        const wrong = [], heardAll = [];
+        const hears = async (what, words, act) => {
+          const empty = await page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS,
+            { timeout: 9000 }).then(() => true, () => false);
+          if (!empty) wrong.push(`${what}: the status region did not come to empty before it`);
+          const from = await page.evaluate(() => window.__said.length);
+          await act();
+          const heard = await page.waitForFunction(([n, w]) => window.__said.slice(n).includes(w), [from, words],
+            { timeout: 6000 }).then(() => true, () => false);
+          if (heard) {
+            heardAll.push(`${what} "${words}"`);
+            return;
+          }
+          const all = await page.evaluate((n) => window.__said.slice(n), from);
+          wrong.push(`${what} said ${JSON.stringify(all)}, not "${words}"`);
+        };
+        const enterOn = (sel) => async () => { await page.locator(sel).focus(); await page.keyboard.press('Enter'); };
+        const f2On = async (n) => { await page.locator(OUTLINE_ROW).nth(n).focus(); await page.keyboard.press('F2'); };
+        const enters = (text) => async () => {
+          await f2On(3);
+          await page.locator(OUTLINE_RENAME).fill(text);
+          await page.keyboard.press('Enter');
+        };
+        const off = await chooseStop2(page);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        await page.locator(OUTLINE_LINE).selectOption({ label: 'To Stop 3' });
+        await hears('"Make line two-way"', 'Line made two-way', enterOn(OUTLINE_LINE_DIRECTION));
+        await hears('"Make line one way"', 'Line made one way', enterOn(OUTLINE_LINE_DIRECTION));
+        await hears('"Reverse line"', 'Line reversed. 2 lines the lead does not walk', enterOn(OUTLINE_LINE_REVERSE));
+        await hears('"Reverse line" again', 'Line reversed. The lead walks every line', enterOn(OUTLINE_LINE_REVERSE));
+        await hears('"Hide line"', 'Line hidden', enterOn(OUTLINE_LINE_HIDE));
+        await hears('"Show line"', 'Line shown', enterOn(OUTLINE_LINE_HIDE));
+        await hears('a label entered', RENAMED, enters('Quay'));
+        await hears('a label of 100,001 characters', TOO_LONG, enters('x'.repeat(100_001)));
+        await page.keyboard.press('Escape');
+        await hears('F2 on Bend 4', NO_BEND_LABEL, () => f2On(5));
+        if (await page.locator(OUTLINE_RENAME).count()) wrong.push('F2 on Bend 4 opened a rename');
+        await outlineTwoChosen(page);
+        await hears('the join', 'Points joined. 1 line the lead does not walk', enterOn(OUTLINE_JOIN));
+        record('4.1.3', !wrong.length, wrong.join('; ')
+          || `what the outline does with a line and a label reaches the status region: ${heardAll.join(', ')}`);
+      },
+    },
+    {
+      // CORE-07 stage 6 (2.5.2): the outline's buttons for a stop and its lines by the pointer. The four-point project,
+      // Stop 2 chosen and its line to Stop 3 picked. Each acts when let go on it, never while held nor when let go
+      // elsewhere: "Rename stop", "Cancel rename", "Stop settings", the line's three, each then undone, and the join of
+      // Stop 3 and Stop 1, chosen by a press and by one with Ctrl or Command held.
+      name: 'outline-lines-by-pointer',
+      method: 'j-pointer',
+      rows: ['2.5.2'],
+      run: async ({ page, open, record, pointer }) => {
+        await open('shell');
+        if (!(await openFourPoints(page))) {
+          record('2.5.2', false, 'the project of four points was not opened');
+          return;
+        }
+        const wrong = [];
+        const at = async (locator) => { await locator.scrollIntoViewIfNeeded(); return centreOf(locator); };
+        const line = (words, buttons = LINE_BUTTONS) =>
+          () => lineComes(page, ['From Stop 1', `${words} [picked]`], buttons);
+        const rename = (want) => async () => {
+          await twoFrames(page);
+          const shown = (await page.locator(OUTLINE_RENAME).count()) > 0;
+          return shown === want ? null : `the rename was ${shown ? 'open' : 'not open'}`;
+        };
+        const settings = (want) => async () => {
+          await twoFrames(page);
+          const there = await focusOn(page, STOP_SETTINGS);
+          return there === want ? null : `focus was ${there ? '' : 'not '}on the stop panel's group`;
+        };
+        const acts = async (name, button, before, after) => {
+          const on = await at(page.locator(button)), away = await centreOf(page.locator(OUTLINE_STOP_NOW));
+          await pointer.down(on.x, on.y);
+          await page.waitForTimeout(250);
+          const held = await before();
+          if (held) wrong.push(`"${name}" held: ${held}`);
+          await pointer.move(away.x, away.y);
+          await pointer.up();
+          await page.waitForTimeout(250);
+          const left = await before();
+          if (left) wrong.push(`"${name}" let go elsewhere: ${left}`);
+          const { x, y } = await at(page.locator(button));
+          await pointer.tap(x, y);
+          const done = await after();
+          if (done) wrong.push(`"${name}": ${done}`);
+        };
+        const off = await chooseStop2(page);
+        if (off) wrong.push(`Stop 2 chosen: ${off}`);
+        await acts('Rename stop', OUTLINE_RENAME_STOP, rename(false), rename(true));
+        await acts('Cancel rename', OUTLINE_RENAME_CANCEL, rename(true), rename(false));
+        await acts('Stop settings', OUTLINE_STOP_SETTINGS, settings(false), settings(true));
+        await page.locator(OUTLINE_LINE).selectOption({ label: 'To Stop 3' });
+        const [twoWay, reverse, hide] = LINE_BUTTONS, rest = line('To Stop 3');
+        for (const [name, button, after] of [
+          [twoWay, OUTLINE_LINE_DIRECTION, line('To and from Stop 3', ['Make line one way', reverse, hide])],
+          [reverse, OUTLINE_LINE_REVERSE, line('From Stop 3')],
+          [hide, OUTLINE_LINE_HIDE, line('To Stop 3, hidden', [twoWay, reverse, 'Show line'])],
+        ]) {
+          await acts(name, button, rest, after);
+          await page.keyboard.press(UNDO);
+          const undone = await rest();
+          if (undone) wrong.push(`one Undo of "${name}": ${undone}`);
+        }
+        await outlineTwoChosen(page);
+        await acts('Join Stop 3 to Stop 1', OUTLINE_JOIN, () => joinComes(page, 'Join Stop 3 to Stop 1'),
+          () => joinComes(page, 'Join Stop 3 to Stop 1 off: Stop 3 and Stop 1 are joined already.'));
+        record('2.5.2', !wrong.length, wrong.join('; ')
+          || `"Rename stop", "Cancel rename", "Stop settings", "${LINE_BUTTONS.join('", "')}" and "Join Stop 3 to Stop `
+          + '1" in the outline each act when let go on, and neither while held nor when let go elsewhere');
+      },
+    },
+    {
       // CORE-07 stage 4 (2.5.2): the outline by the pointer, and what a choice made elsewhere does to it. The same
       // project. (1) A press on the arrow of "Scene", then of Route 1, opens each and chooses nothing. (2) On Stop 2's
       // row a press held, and one moved off the row before it is let go, do nothing; one let go on it chooses it, the
@@ -10846,9 +11820,11 @@ const PROJECT = {
         }, first);
         const keys = { wrong: [] }, names = { wrong: [] }, order = { wrong: [] };
         const heard = async (words, after) => { if (!(await comesToWords(page, words))) names.wrong.push(`after ${after} the status did not come to ${JSON.stringify(words)}`); };
+        // CORE-07 stage 6: nine presses, not eight: the outline's "Add route", always drawn, is one more stop on the
+        // way from "Open project" to the preview (read on the page, 25 Dec 2026: the ninth press lands on it).
         let tabs = 0;
-        while (!(await focusOn(page, PREVIEW)) && tabs < 8) { await page.keyboard.press('Tab'); tabs += 1; }
-        if (!(await focusOn(page, PREVIEW))) keys.wrong.push('eight presses of Tab did not reach the preview box');
+        while (!(await focusOn(page, PREVIEW)) && tabs < 9) { await page.keyboard.press('Tab'); tabs += 1; }
+        if (!(await focusOn(page, PREVIEW))) keys.wrong.push('nine presses of Tab did not reach the preview box');
         await press('End');
         await press('Escape');
         await page.locator(STATUS).evaluate((s) => { window.__said = []; new MutationObserver(() => { window.__said.push(s.textContent ?? ''); }).observe(s, { childList: true, characterData: true, subtree: true }); });
@@ -11763,6 +12739,7 @@ const PROJECT = {
         if (!same(dragged, chosen(MOVED_ROWS, 0)) || !draggedSaid) wrong.push(`the drag of Route 2 onto Route 1 read ${JSON.stringify(dragged)} and said ${JSON.stringify(await said(page))}, not ${JSON.stringify(chosen(MOVED_ROWS, 0))} and "${MOVED_FIRST}"`);
         if (!(await undoOnce(page)) || !same(await routeRows(page), chosen(TWO_ROUTES, 1))) wrong.push(`one Undo after the drag read ${JSON.stringify(await routeRows(page))}, not ${JSON.stringify(chosen(TWO_ROUTES, 1))}`);
         // Codex round 5, finding 3: Route 2's row chosen and focused, and its stop's row chosen, with colours forced.
+        await intoWindow(page.locator(POINT_OPTION).first());
         await press(page.locator(POINT_OPTION).first());
         await rows.nth(1).focus();
         const chosenForced = await forcedInk(page, [["the chosen, focused route's name", rows.nth(1).locator('.rp-list-name'), null, 7], ["the chosen, focused route's point count", rows.nth(1).locator('.rp-list-count'), null, 7], ["the chosen stop's name", page.locator(`${POINT_OPTION}[aria-selected=true] .rp-list-name`), null, 7]]);
@@ -12419,7 +13396,8 @@ const PROJECT = {
       // on-screen keyboard's Return cannot give one. In pen-drawn, Stop 1's row focused: F2 opens its rename field and
       // "North" is typed; "New line" (at least 44 px each way) is pressed and held, which adds nothing, then let go,
       // which puts a line break at the caret and gives focus back to the field just after it; "Gate" typed and Enter
-      // save "North\nGate". A planted fault (no New line button) turns it red.
+      // save "North\nGate". A planted fault (no New line button) turns it red. CORE-07 stage 6, round 2 of the landing:
+      // focus put on "Save project" between the press and the next frame stays there. Red with that focus unguarded.
       name: 'stop-rename-new-line',
       method: 'j-pointer',
       rows: ['2.5.2'],
@@ -12473,6 +13451,14 @@ const PROJECT = {
           const cured = { value: await field.inputValue(), invalid: await field.getAttribute('aria-invalid') };
           if (refused !== 'true') wrong.push(`100,001 characters and Enter left aria-invalid ${JSON.stringify(refused)}`);
           else if (cured.value !== '\n' || cured.invalid === 'true') wrong.push(`the refused draft, all chosen and replaced by New line, read ${JSON.stringify(cured)}: the field still showed the old problem for a draft within the limit`);
+          // In one turn of the page, so before the frame in which New line gives focus back to its field.
+          await page.evaluate(([press, move]) => {
+            document.querySelector(press).click();
+            document.querySelector(move).focus();
+          }, ['#stop-rename-line', SAVE]);
+          await twoFrames(page);
+          if (!(await focusOn(page, SAVE)))
+            wrong.push('focus moved to "Save project" just after "New line" was pulled back');
           await field.focus();
           await page.keyboard.press('Escape');
         }
@@ -12543,6 +13529,8 @@ const PROJECT = {
         await open('pen-drawn');
         const start = ['Stop 1', 'Stop 2 [selected]'];
         if (!same(await pointRows(page), start)) wrong.push(`pen-drawn's points list read ${JSON.stringify(await pointRows(page))}, not ${JSON.stringify(start)}`);
+        // The lower of the two rows, so that both, and the heading above them, stand in the window.
+        await intoWindow(rows.nth(1));
         const first = await centreOf(rows.nth(0)), off = await centreOf(page.getByRole('heading', { name: 'Points', level: 2 }));
         await pointer.down(first.x, first.y);
         await page.waitForTimeout(250);
@@ -12980,9 +13968,35 @@ const PROJECT = {
             await page.keyboard.press(UNDO);
             if (!(await comesToWords(page, 'Undo'))) wrong.push('Undo after Add route did nothing');
             else if (!(await add.evaluate((e) => new Promise((done) => { const end = Date.now() + 2000; const look = () => (e === document.activeElement || Date.now() > end ? done(e === document.activeElement) : requestAnimationFrame(look)); look(); })).catch(() => false))) wrong.push(`after Undo of Add route, focus on the new route's row, focus was on ${await page.evaluate(() => (document.activeElement === document.body ? 'the page' : document.activeElement?.textContent ?? 'nothing'))}, not "Add route"`);
+            // CORE-07 stage 6 (the lane's FLAKY-route-panel-route-change.md): the forced order. The new row is given
+            // focus a frame after the press (lists/lateFocus.ts), and only if focus has not moved since. In one turn of
+            // the page: "Add route" focused and pressed, microtasks alone awaited (no frame, no timer) until the route
+            // panel's Width is drawn, Width focused, then two frames: focus must still be on Width. Red where the row
+            // takes focus whatever has it by then.
+            if (!(await add.isVisible())) wrong.push('after the Undo, "Add route" was not there to press again');
+            else {
+              const forced = await add.evaluate(async (button) => {
+                button.focus();
+                button.click();
+                for (let turns = 0; turns < 1000 && !document.getElementById('line-width'); turns += 1)
+                  await Promise.resolve();
+                const width = document.getElementById('line-width');
+                if (!width) return 'Width was not drawn before a frame had passed';
+                width.focus();
+                await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+                const at = document.activeElement;
+                if (at === width) return '';
+                return `focus went to ${at === document.body ? 'the page' : at?.id || at?.textContent || 'nothing'}`;
+              });
+              if (forced) wrong.push(`"Add route" pressed and Width focused before the next frame: ${forced}, when `
+                + 'focus should have been left on Width');
+            }
           }
         }
-        record('2.4.3', !wrong.length, wrong.length ? wrong.join('; ') : 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in the route list, never to the page; Tab from there meets "Add point"');
+        record('2.4.3', !wrong.length, wrong.join('; ')
+          || 'Enter on "Add route", in a project with no route, adds Route 1 and moves focus to its row, chosen, in '
+          + 'the route list, never to the page; Tab from there meets "Add point"; with focus moved to Width before '
+          + 'the frame after a press, focus is left on Width');
       },
     },
     {
@@ -14733,6 +15747,11 @@ const PROJECT = {
           await page.keyboard.press('Enter');
           await page.locator('#line-width').waitFor({ timeout: 3000 }).catch(() => undefined);
           await page.locator('#line-width').focus().catch(() => undefined);
+          // CORE-07 stage 6 (the lane's FLAKY-route-panel-route-change.md): the journey's own premise, read just before
+          // the Undo. With focus anywhere else, the Undo proves nothing of a route taken away under Width.
+          const before = await routeFocus(page);
+          if (before !== '#line-width')
+            wrong.push(`just before the Undo, focus was on ${before}, not on the new route's Width`);
           await page.keyboard.press(UNDO);
           const at = await routeFocusComes(page, `the group "${ROUTE_SETTINGS}"`);
           const line = await page.locator('.route-panel__none').textContent().catch(() => null);
@@ -15499,7 +16518,9 @@ const PROJECT = {
         if (!(await panel()).includes(SQUARE)) wrong.push('Stop 2\'s Marker did not read Square after "s" on it');
         const ways = [
           ['the command key with a press on Stop 1, then on Stop 2, on the canvas', async () => {
-            // Read where the preview stands now: Stop 2's Reset to route, there only while it is chosen, moves it.
+            // Read where the preview stands now: Stop 2's Reset to route, there only while it is chosen, moves it, and
+            // the press on Stop 1's row scrolls the page, so the preview is brought into the window first.
+            await page.locator(PREVIEW).scrollIntoViewIfNeeded();
             const box = await page.locator(PREVIEW).boundingBox();
             await page.keyboard.down(COMMAND);
             for (const [fx, fy] of TAPS) await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
@@ -15879,7 +16900,8 @@ const PROJECT = {
           else {
             if (!(Math.abs(length - EXPORT_HEARD_MS) <= 2000 / 25)) wrong.push(`the video lasts ${length.toFixed(0)} ms, not the scene's ${EXPORT_HEARD_MS} ms within two frames`);
             if (f.width !== EXPORT_SIZE.width || f.height !== EXPORT_SIZE.height) wrong.push(`the video is ${f.width} by ${f.height}, not the ${EXPORT_SIZE.width} by ${EXPORT_SIZE.height} it started with`);
-            if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
+            if (f.late) wrong.push(f.late);
+            else if (!near(f.corner, [255, 255, 255])) wrong.push(`the first frame's corner, with no picture, is rgba(${f.corner.join(', ')}), not white`);
             if (!f.last) wrong.push('the last frame could not be read');
             else if (!near(f.last, STOP_1_COLOUR)) {
               wrong.push(`Stop 1 in the last frame is rgba(${f.last.join(', ')}), not its marker's #d55e00: the video `
@@ -16079,7 +17101,8 @@ const PROJECT = {
       // it, and never once its field has gone. In pen-drawn, "Skip to start" and "Skip to end" pressed so messages
       // wait, then Stop 1's rename given 100,001 characters and refused at Enter, then the two buttons twice more,
       // each message routine: TOO_LONG is said once, the field still open and invalid. Then the same again, the rename
-      // given up by Escape before its refusal is heard: it is not said. The region's turns are held (turnsHeld) from
+      // given up by Escape before its refusal is heard: it is not said; nor is the outline's rename's, given up so
+      // (CORE-07 stage 6). The region's turns are held (turnsHeld) from
       // the first press to the last each time, so the refusal waits behind "Skipped to start" however slow the steps
       // are, and what waits is then said in its own time. lists/renameHeard.test.ts walks the exact queue; this holds
       // the list's own part of it.
@@ -16091,14 +17114,14 @@ const PROJECT = {
         const wrong = [];
         const skips = async () => { for (const at of [SKIP_START, SKIP_END]) await page.locator(at).click(); };
         const silent = () => page.waitForFunction((s) => !document.querySelector(s)?.textContent, STATUS, { timeout: 20000 }).catch(() => wrong.push('the status region was never quiet again'));
-        const refuse = async () => {
+        const refuse = async (row = page.locator(POINT_OPTION).first(), field = RENAME) => {
           const letGo = await turnsHeld(page);
           await skips();
-          await page.locator(POINT_OPTION).first().focus();
+          await row.focus();
           await page.keyboard.press('F2');
-          await page.locator(RENAME).fill('x'.repeat(100_001));
+          await page.locator(field).fill('x'.repeat(100_001));
           await page.keyboard.press('Enter');
-          if (!(await renameError(page)).invalid) wrong.push('the label of 100,001 characters was not refused');
+          if (!(await renameError(page, field)).invalid) wrong.push('the label of 100,001 characters was not refused');
           const showing = await said(page);
           if (showing === '' || showing === TOO_LONG) wrong.push(`the refusal did not have to wait: the status region read "${showing}"`);
           return async () => { if ((await letGo()) !== 1) wrong.push('the status region\'s turn was not held'); };
@@ -16121,7 +17144,21 @@ const PROJECT = {
         await silent();
         const second = (await heard()).slice(first.length);
         if (second.includes(TOO_LONG)) wrong.push('the refusal was said after Escape had closed its field');
-        record('4.1.3', !wrong.length, `${wrong.length ? `${wrong.join('; ')}; the` : 'the refusal was said once behind and ahead of other messages, and not once its field had gone; the'} status region said, in turn, ${[...first, ...second].map((t) => JSON.stringify(t)).join(', ')}`);
+        // CORE-07 stage 6 (Codex's checkpoint, finding 1): the outline's rename, given up the same way.
+        await page.locator(SCENE_ROW).focus();
+        for (const key of ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown']) await page.keyboard.press(key);
+        const soFar = first.length + second.length;
+        const letOn = await refuse(page.locator(`${OUTLINE_ROW}[tabindex="0"]`), OUTLINE_RENAME);
+        await page.keyboard.press('Escape');
+        if (await page.locator(OUTLINE_RENAME).count()) wrong.push('Escape left the outline\'s rename open');
+        await letOn();
+        await silent();
+        const third = (await heard()).slice(soFar);
+        if (third.includes(TOO_LONG)) wrong.push('the outline\'s refusal was said after Escape had closed its field');
+        const inTurn = [...first, ...second, ...third].map((t) => JSON.stringify(t)).join(', ');
+        const found = wrong.length ? wrong.join('; ')
+          : 'the refusal was said once behind and ahead of other messages, and not once its field had gone';
+        record('4.1.3', !wrong.length, `${found}; the status region said, in turn, ${inTurn}`);
       },
     },
     {
@@ -16603,10 +17640,16 @@ const PROJECT = {
           await page.locator(EXPORT_VIDEO).click();
           await page.locator(EXPORT_OFFER).waitFor({ timeout: 5000 }).catch(() => undefined);
           const got = await offers();
-          if (JSON.stringify(got) !== JSON.stringify([name])) wrong.push(`${when} the offers were ${JSON.stringify(got)}, not "${name}" alone`);
+          if (JSON.stringify(got) !== JSON.stringify([name])) {
+            wrong.push(`${when} the offers were ${JSON.stringify(got)}, not "${name}" alone`);
+          }
           if (!(await focusOn(page, EXPORT_VIDEO))) wrong.push(`${when} focus was not on "Export video"`);
         };
         await refuses('refused,');
+        // 1.4.3: its words turn white at once under the pointer, so its ground must too (Codex round 1 on stage 4).
+        const fade = await page.locator(EXPORT_OFFER).first()
+          .evaluate((e) => getComputedStyle(e).transitionDuration, undefined, { timeout: 2000 }).catch(() => 'no offer');
+        if (!/^0s(, 0s)*$/.test(fade)) wrong.push(`the offer's colours fade over ${fade}, not at once`);
         const words = ((await exportRefusal(page).first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
         const cause = words.includes(EXPORT_SAYS.title) && words.includes(EXPORT_SAYS.tooLargeCause);
         const choice = words.includes(EXPORT_SAYS.tooLargeChoice);
