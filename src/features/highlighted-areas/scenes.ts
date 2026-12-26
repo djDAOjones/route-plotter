@@ -62,7 +62,10 @@ function aboutB(scene: FeatureScene['scene'], before: number, after: number): re
 
 const FADING = sceneOf({ B: { shape: 'circle', radius: 12, appearance: 'at arrival' } });
 
-/** What the areas are recorded in: each shape, its fades, its place, and it under the background's zoom and the camera. */
+/**
+ * What the areas are recorded in: each shape, its fades, its place, and an area under the background's zoom and under
+ * the camera.
+ */
 export const SCENES: readonly FeatureScene[] = [
   { name: 'circle-fading-in-and-out', scene: FADING, moments: aboutB(FADING, 250, 250) },
   {
