@@ -55,7 +55,13 @@
 }
 /* 2.4.12, 2.4.13: a control brought in by Tab at the window's foot keeps its ring in view, as the panels' do
    (../panels/panelLook.css, which says why). */
-.rp-outline-edit :is(input, button) { scroll-margin-block: 0.5rem; }
+.rp-outline-edit :is(input, button, textarea, select) { scroll-margin-block: 0.5rem; }
+/* CORE-07 stage 6: the rename's field over its two buttons, and a point's line over its three. */
+.rp-outline-rename, .rp-outline-lines { display: flex; flex-direction: column; gap: var(--cds-spacing-03, 0.5rem); }
+.rp-outline-rename { align-items: flex-start; }
+.rp-outline-rename > .cds--form-item { align-self: stretch; }
+/* 1.4.6: a refused label's words at 7.8:1, as a refused place's below and the lists' own rename's. */
+.rp-outline-rename .cds--text-area__wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }
 /* 1.4.6: a refused place's words at 7.8:1 on white, not the theme's 5.0:1, as the panels' and the lists' are
    (../panels/panelLook.css gives the sum); with colours forced they take the system's. */
 .rp-outline-place .cds--text-input__field-wrapper[data-invalid] ~ .cds--form-requirement { color: #a2191f; }

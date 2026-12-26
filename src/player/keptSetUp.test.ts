@@ -166,7 +166,7 @@ describe('the markers’ and labels’ set-up kept for an unchanged timeline (CO
     const route = firstOf(frozenCopy(sceneOf()));
     const timeline = routeTimeline(route, ASPECT);
     // A moment at which a marker and a label show, so each change of their look is seen. A marker shows at a scale
-    // above 0: listed at scale 0 it is not yet drawn, as an arrival effect that grows it lists it (FEAT-10). A label
+    // above 0; the core lists none at 0 today, and FEAT-10's effects, which grow a marker from nothing, will. A label
     // has no scale, and shows by being listed.
     const drawn = (each: unknown): boolean => {
       if (typeof each !== 'object' || each === null || !('scale' in each)) return true;

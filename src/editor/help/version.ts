@@ -1,0 +1,31 @@
+// CORE-11 stage 1: which version of Route Plotter is open (wish PUB-01.2). The publishing step numbers a build only
+// once it is made (scripts/publish.mjs), so a page cannot hold its own number; it holds the commit it was built from,
+// which vite.config.mjs builds in, and the site's version.json names the commit of the version published now. The two
+// are compared, since the browser or the server can hand out an older page beside a newer version.json: a number is
+// given only when both name one commit, and otherwise the commit is, which is always the open page's own.
+
+/** What is known of the open page: its published version, or only its commit, or, where git was not there, neither. */
+export interface PageVersion {
+  /** Such as `4.0.0-preview.67`, or null when the site does not say that this commit is that version. */
+  readonly version: string | null;
+  /** The whole commit, or null. */
+  readonly commit: string | null;
+}
+
+/** The mark vite.config.mjs puts in place of this name as it builds; elsewhere there is no such name. */
+declare const BUILT_FROM: string | undefined;
+
+const COMMIT = /^[0-9a-f]{40}$/;
+/** The forms the publishing step gives a version (scripts/publish.mjs), as the report takes them. */
+const VERSION = /^\d+\.\d+\.\d+(?:-preview\.\d+)?$/;
+
+/** The commit this page was built from: empty when git could not say as it was built. */
+export const builtFrom = (): string => (typeof BUILT_FROM === 'string' ? BUILT_FROM : '');
+
+/** The open page's version, from the commit built into it and whatever the site's version.json gave. */
+export function versionOf(built: string, record: unknown): PageVersion {
+  if (!COMMIT.test(built)) return { version: null, commit: null };
+  const same = typeof record === 'object' && record !== null && 'source' in record && record.source === built;
+  const version = same && 'version' in record ? record.version : null;
+  return { version: typeof version === 'string' && VERSION.test(version) ? version : null, commit: built };
+}

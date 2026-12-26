@@ -27,16 +27,34 @@ export interface EditNow {
 
 const inWords = (n: number) => n.toLocaleString('en-GB');
 
-/** Each route's travel order, kept while the store keeps the route object, as outlineRows.ts keeps its rows: a choice
- *  made on 10,000 points walks no route again. */
 const orders = new WeakMap<Route, readonly string[]>();
 
+/** Route `route`'s travel order, kept while the store keeps the route object, as outlineRows.ts keeps its rows: a
+ *  choice made on 10,000 points walks no route again. */
 function orderOf(route: Route): readonly string[] {
   const known = orders.get(route);
   if (known !== undefined) return known;
   const order = travelOrder(route);
   orders.set(route, order);
   return order;
+}
+
+const rowNames = new WeakMap<Route, ReadonlyMap<string, string>>();
+
+/** Every point's name on `route`, kept as its order is: a point may have a line to every other, each named by its far
+ *  end (lineNow.ts), and a search of the route for each would take 100 million looks at 10,000 points. */
+function rowNamesOf(route: Route): ReadonlyMap<string, string> {
+  const known = rowNames.get(route);
+  if (known !== undefined) return known;
+  const places = new Map(orderOf(route).map((id, index) => [id, index]));
+  const names = new Map(route.points.map(({ id, kind }) => [id, pointName(kind, places.get(id) ?? -1, '')]));
+  rowNames.set(route, names);
+  return names;
+}
+
+/** Point `id` of `route` as its row names it, without a stop's label, which may be long: the row above shows it. */
+export function rowNameOf(route: Route, id: string): string {
+  return rowNamesOf(route).get(id) ?? pointName('stop', -1, '');
 }
 
 /** What is chosen in `project`, for the buttons and their line. */
@@ -57,9 +75,7 @@ export function editNow(project: Project, selection: Selection): EditNow {
   const order = orderOf(route);
   const after = points.at(-1) ?? order.at(-1) ?? null;
   const canAddPoint = routes.reduce((n, each) => n + each.points.length, 0) < LIMITS.points;
-  // Named without a stop's label, which may be long: the row above shows it.
-  const nameOf = (id: string | null) =>
-    pointName(route.points.find((each) => each.id === id)?.kind ?? 'stop', order.indexOf(id ?? ''), '');
+  const nameOf = (id: string | null) => rowNameOf(route, id ?? '');
   const named = routeName(at);
   const chosen =
     points.length > 1

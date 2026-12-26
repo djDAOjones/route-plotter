@@ -20,7 +20,8 @@ import { enterDraft, holdDraft, holdRefused } from '../kit/draft';
 import { createNumberField } from '../kit/controls';
 import { addPoint } from '../canvas/commands';
 import { renameStop } from '../lists/commands';
-import { enterRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { enterRename, openRename, retypeRename, type OpenRename } from '../lists/listLogic';
+import { holdRename } from '../lists/renameHold';
 import { fittedOf } from '../panels/sections';
 import { addRoute } from '../store/command';
 import { createStore, type Store } from '../store/store';
@@ -169,7 +170,7 @@ async function widthIn(bytes: Uint8Array | undefined): Promise<number | undefine
   return fittedOf(createStore({ project: opened.project, nextId: counter('o') })).export.width.read();
 }
 
-/** The page with a rename open on its one stop, "Gate"; once refused it is held, as its view holds it (Lists.tsx). */
+/** The page with a rename open on its one stop, "Gate", held by the rule its view holds it by (Rename.tsx). */
 function renaming() {
   const parts = page();
   const { store, letGo } = parts;
@@ -181,28 +182,36 @@ function renaming() {
   const point = store.getState().project.scene.routes[0]?.points[0]?.id ?? '';
   store.dispatch(renameStop(route, point, 'Gate'));
   const focused = { now: 'rename' };
-  let rename: OpenRename | null = null;
-  let clear = () => undefined as void;
-  const show = (next: OpenRename | null) => {
-    if (next?.refused !== rename?.refused) {
+  /** Opens a rename on the stop, its field called `name`: the list's and the outline's may both be open on one stop. */
+  const opened = (name: string) => {
+    let rename: OpenRename | null = null;
+    let held = '';
+    let clear = () => undefined as void;
+    const change = (to: (now: OpenRename) => OpenRename) => { if (rename !== null) show(to(rename)); };
+    const show = (next: OpenRename | null) => {
+      const now = next === null ? '' : `${String(next.typedAt > 0 || next.refused)} ${String(next.refused)}`;
+      rename = next;
+      if (now === held) return;
+      held = now;
       clear();
-      clear = next?.refused === true ? holdRefused({ enter, input: onPage('rename', focused) }) : () => undefined;
-      release = clear;
-    }
-    rename = next;
+      const input = onPage(name, focused);
+      clear = next === null ? () => undefined : holdRename(store, { read: () => rename, change, enter, input });
+      onTestFinished(clear);
+    };
+    const enter = () => {
+      if (rename === null) return true;
+      const entered = enterRename(store, rename);
+      show(entered.ok ? null : entered.rename);
+      if (!entered.ok) return false;
+      return focused.now !== name || (() => { focused.now = 'row'; });
+    };
+    const type = (draft: string) => {
+      if (rename !== null) show(retypeRename(store.getState().project, rename, draft));
+    };
+    show(openRename({ opening: 0, route, point }, label() ?? ''));
+    return { enter, type, close: () => { show(null); }, open: () => rename };
   };
-  const enter = () => {
-    if (rename === null) return true;
-    const entered = enterRename(store, rename);
-    show(entered.ok ? null : entered.rename);
-    if (!entered.ok) return false;
-    return focused.now !== 'rename' || (() => { focused.now = 'row'; });
-  };
-  const type = (draft: string) => {
-    if (rename !== null) show(retypeRename(store.getState().project, rename, draft));
-  };
-  show({ on: { opening: 0, route, point }, draft: 'Gate', problem: null, refused: false });
-  return { ...parts, label, focused, enter, type, close: () => { show(null); }, open: () => rename };
+  return { ...parts, label, focused, opened, ...opened('rename') };
 }
 
 /** The label of the first stop a saved file holds, read back through io's own Open. */
@@ -417,7 +426,7 @@ describe('CORE-07: no save, by any way of saving, while a field shows a refused 
   });
 });
 
-describe('CORE-07: a rename once refused is entered by the next save, or stops it', () => {
+describe('CORE-07: a rename typed, or once refused, is entered by the next save, or stops it', () => {
   it('refused, shortened, "Save project": the file holds the new label, one Undo step, "Project saved"', async () => {
     const { store, files, said, focused, button, label, enter, type, open } = renaming();
     type(TOO_LONG);
@@ -486,14 +495,105 @@ describe('CORE-07: a rename once refused is entered by the next save, or stops i
     expect(focused.now).toBe('width');
   });
 
-  it('typed and never refused: the save leaves it out, the rename still open', async () => {
-    const { files, said, button, label, type, open } = renaming();
+  it('typed and never refused: the file holds it, one Undo step, the rename closed', async () => {
+    const { store, files, said, button, label, type, open } = renaming();
     type('Market');
     await button();
-    expect(await labelIn(files[0])).toBe('Gate');
+    expect(await labelIn(files[0])).toBe('Market');
     expect(said).toEqual([SAVE_WORDS.saved]);
+    expect(label()).toBe('Market');
+    expect(open()).toBeNull();
+    store.undo();
     expect(label()).toBe('Gate');
-    expect(open()?.draft).toBe('Market');
+  });
+
+  it('typed past the limit, never entered, "Save project": refused, no file, focus in it, the stop said', async () => {
+    const { files, said, focused, button, label, type, open } = renaming();
+    type(TOO_LONG);
+    focused.now = 'save-project';
+    await button();
+    expect(files).toEqual([]);
+    expect(said).toEqual([SAVE_WORDS.stopped]);
+    expect(focused.now).toBe('rename');
+    expect(open()?.problem).toContain('That label is too long');
+    expect(label()).toBe('Gate');
+  });
+
+  it('open and not typed in, or typed back to the label: the save leaves it open and makes no step', async () => {
+    const { store, files, said, button, label, type, open } = renaming();
+    const { project } = store.getState();
+    await button();
+    type('Market');
+    type('Gate');
+    await button();
+    expect(await labelIn(files[1])).toBe('Gate');
+    expect(said).toEqual([SAVE_WORDS.saved, SAVE_WORDS.saved]);
+    expect(open()?.draft).toBe('Gate');
+    expect(store.getState().project).toBe(project);
+    // The label undone under a rename not typed in: a save never puts the old one back.
+    const other = renaming();
+    other.store.undo();
+    await other.button();
+    expect(await labelIn(other.files[0])).toBe(other.label());
+    expect(other.label()).not.toBe('Gate');
+    expect(label()).toBe('Gate');
+  });
+
+  // Codex's round 2 on the landing: the drafts were entered in the order each was first held, so the older one won.
+  it('typed in the outline, in the list, then in the outline again: the file holds the text typed last', async () => {
+    const { store, files, said, button, label, type, open, opened } = renaming();
+    const list = opened('list');
+    type('Quay');
+    list.type('Pier');
+    type('Quayside');
+    await button();
+    expect(await labelIn(files[0])).toBe('Quayside');
+    expect(label()).toBe('Quayside');
+    expect([open(), list.open()]).toEqual([null, null]);
+    expect(said).toEqual([SAVE_WORDS.saved]);
+    store.undo();
+    store.undo();
+    expect(label()).toBe('Gate');
+  });
+
+  it('typed in one and typed back, another typed: each save holds the other’s, the first given up', async () => {
+    const { files, button, type, open, opened } = renaming();
+    const list = opened('list');
+    type('Quay');
+    list.type('Pier');
+    type('Gate');
+    await button();
+    await button();
+    expect([await labelIn(files[0]), await labelIn(files[1])]).toEqual(['Pier', 'Pier']);
+    expect(open()?.draft).toBe('Gate');
+  });
+
+  // Codex's round 3 on the landing: a rename once refused stayed held when typed back, and was entered over the other.
+  it('refused in one and typed back, another typed: each save holds the other’s, the first given up', async () => {
+    const { files, button, enter, type, open, opened } = renaming();
+    const list = opened('list');
+    type(TOO_LONG);
+    expect(enter()).toBe(false);
+    list.type('Pier');
+    type('Gate');
+    await button();
+    await button();
+    expect([await labelIn(files[0]), await labelIn(files[1])]).toEqual(['Pier', 'Pier']);
+    expect([open()?.draft, open()?.problem, list.open()]).toEqual(['Gate', null, null]);
+  });
+
+  it('two refused, the first typed in since: focus still goes to the one refused first', async () => {
+    const { files, focused, button, enter, type, opened } = renaming();
+    const list = opened('list');
+    type(TOO_LONG);
+    enter();
+    list.type(TOO_LONG);
+    list.enter();
+    type(`${TOO_LONG}x`);
+    focused.now = 'save-project';
+    await button();
+    expect(files).toEqual([]);
+    expect(focused.now).toBe('rename');
   });
 
   it('no dead end: refused and then closed, or its stop gone, it stops no save', async () => {

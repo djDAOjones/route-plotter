@@ -49,6 +49,14 @@ function darkened(scene: Scene): Scene {
   return { ...scene, settings: { ...scene.settings, background: { ...background, tint: -40 } } };
 }
 
+/**
+ * The scene with a camera on its first route, 3 times close. The camera's settings are written out, as no feature
+ * reads another's folder: were they to change, this scene would be refused by name, and its recording is made again.
+ */
+function underCamera(scene: Scene): Scene {
+  return { ...scene, features: { camera: { routeId: scene.routes[0]?.id ?? '', zoom: 3, movement: true } } };
+}
+
 /** The scenes recorded for the reveal, so that a change to what it uncovers, or to when, shows in a recording. */
 export const SCENES: readonly FeatureScene[] = [
   // Nothing is uncovered till the lead sets off at 1 s, then a soft disc goes along with it, and waits with it at the
@@ -99,6 +107,25 @@ export const SCENES: readonly FeatureScene[] = [
         reveal: { shape: 'angle of view', viewDropOff: 0 },
       },
     ),
+  },
+  // A camera follows the first route's lead: the mask's shapes, a spotlight and a view, are moved and enlarged by the
+  // same transform as the picture, so each stays on its own lead.
+  {
+    name: 'under-the-camera',
+    scene: underCamera(sceneOf(
+      {
+        places: [{ x: 0.2, y: 0.4, kind: 'stop' }, { x: 0.8, y: 0.4, kind: 'stop' }],
+        joins: [[0, 1]],
+        walkMs: 2000,
+        reveal: {},
+      },
+      {
+        places: [{ x: 0.2, y: 0.5, kind: 'stop' }, { x: 0.8, y: 0.5, kind: 'stop' }],
+        joins: [[0, 1]],
+        walkMs: 2000,
+        reveal: { shape: 'angle of view' },
+      },
+    )),
   },
   // The picture darkened: the frame cuts the tint with the picture, so what is hidden is not a dark rectangle (R9).
   {

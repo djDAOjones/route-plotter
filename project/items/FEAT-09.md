@@ -38,7 +38,7 @@ clean casing, as printed maps use, that a slider softens into a glow.
 
 ## Stages
 
-- [ ] Stage 1: the drawn line's shape moved to the core, and the casing and
+- [x] Stage 1: the drawn line's shape moved to the core, and the casing and
   glow drawn from it
 - [ ] Stage 2, on FEAT-08's stage 3: the panel's section, the goldens, the
   browser journey
@@ -47,9 +47,14 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-24
+Updated: 2026-12-26
 
-Next step: stage 1, on top of FEAT-08's stage 1.
+Next step: stage 2, begun on the branch feat-09/stage-2 and held until FEAT-08's
+stage 3 gives an added section a place in the route panel: the line in
+`src/features/catalogue.editor.ts`, then the browser journey, then the proof
+that the preview, a video and an exported page show the same edge, which also
+needs FEAT-08's stage 2. With it, the edge under a camera is recorded
+(FEAT-09.5) and the word check allows "edge" in its labels (FEAT-09.4).
 
 Open question: None.
 
@@ -61,6 +66,12 @@ Open question: None.
 
 ## Notes
 
+- 2026-12-25 — Stage 1's parts complete. The owner's instructions in force,
+  labels he selected, written by the asking chat: the name, "Line edge
+  (Recommended)"; a thin edge in a small preview, "Yes, preview only
+  (Recommended)". The edge's recorded scenes came in stage 1, not stage 2, since
+  FEAT-08's scenes test refuses an added feature without them: three, in
+  `src/features/line-glow/scenes.ts`.
 - 2026-12-24 — The owner's instruction in force, word for word: "I open Phase
   8, features as modules, today." His requirement (D161) is quoted whole in the
   criteria. "perhaps rename glow to casing" is a suggestion, not a ruling

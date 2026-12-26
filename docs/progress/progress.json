@@ -1,14 +1,14 @@
 {
- "asOf": "2026-12-24T20:21:10Z",
- "commit": "c510cea",
+ "asOf": "2026-12-25T23:59:27Z",
+ "commit": "3efe1c1",
  "summary": {
-  "v4Items": 59,
+  "v4Items": 60,
   "v4Done": 34,
-  "v4InProgress": 9,
+  "v4InProgress": 14,
   "v4SignOff": 3,
-  "v4ToDo": 13,
+  "v4ToDo": 9,
   "shipped": 106,
-  "open": 29
+  "open": 30
  },
  "phases": [
   {
@@ -1494,7 +1494,7 @@
       }
      },
      "stages": {
-      "built": 5,
+      "built": 6,
       "total": 7,
       "list": [
        {
@@ -1519,7 +1519,7 @@
        },
        {
         "text": "Stage 6: a stop's settings and lines from the outline",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 7: the close: one keyboard journey to export, evidence, records",
@@ -1561,7 +1561,7 @@
       }
      },
      "stages": {
-      "built": 3,
+      "built": 4,
       "total": 6,
       "list": [
        {
@@ -1578,10 +1578,10 @@
        },
        {
         "text": "Stage 4: aspect presets and what to include; the preview turns white behind the route, as in the video, with Show image off and for a project with no picture",
-        "built": false
+        "built": true
        },
        {
-        "text": "Stage 5: Save project, if the owner places it here",
+        "text": "Stage 5: struck by the owner on 24 December 2026; CORE-07 built Save project",
         "built": false
        },
        {
@@ -1687,7 +1687,7 @@
         "met": false
        },
        {
-        "text": "The contract gives an added module what the phase's features need and nothing more: its own settings on each point and line; the route's core settings, to read (the edge reads the line's, an arrival effect the markers'); the picture's shape, width to height (the crowd's distances); whether the viewer asked for less motion, passed in and never read from the browser; for a scene module, the route it follows with its whole timeline, so it knows the main head's order of stops, when each is reached and when left; and a way for one route module to say how large a stop's marker is drawn (FEAT-10's pop, grow and pulse).",
+        "text": "The contract gives an added module what the phase's features need and nothing more: its own settings on each point and line; the route's core settings, to read (the edge reads the line's, an arrival effect the markers'); the picture's shape, height over width (the crowd's distances); whether the viewer asked for less motion, passed in and never read from the browser; for a scene module, the route it follows with its whole timeline, so it knows the main head's order of stops, when each is reached and when left; and a way for one route module to say how large a stop's marker is drawn (FEAT-10's pop, grow and pulse).",
         "met": false
        },
        {
@@ -1721,12 +1721,12 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 3,
       "list": [
        {
         "text": "Stage 1: the shape: the declarations, the contract, the check, the fill and the composer; every feature's builder starts from this commit",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: in and out: Save, Open, autosave, the exported page; the viewer's wish for less motion handed in by the preview and the exported page",
@@ -1768,12 +1768,12 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 4,
       "list": [
        {
         "text": "Stage 1: the report and the version, with nothing on the page",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: About and the privacy notice, in Help",
@@ -1843,16 +1843,16 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 2,
       "total": 5,
       "list": [
        {
         "text": "Stage 1: the engine's still parts: shares, routes through forks, release, the seed",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: the walk: each dot's place at a moment, journey ends, laps; a 5,000-dot crowd's first walk",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 3: the module: end, centre, dots drawn, its catalogue line",
@@ -1872,7 +1872,7 @@
     {
      "id": "FEAT-09",
      "name": "Line glow",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-24",
      "criteria": {
@@ -1923,7 +1923,7 @@
     {
      "id": "FEAT-10",
      "name": "Arrival effects",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-12-24",
      "criteria": {
@@ -1951,7 +1951,7 @@
         "met": false
        },
        {
-        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did (BeaconRenderer.js:965); a video never changes with its author's computer. FEAT-08 hands the wish in.",
+        "text": "No effect flashes more than three times in any second at any setting (WCAG 2.3.2): open, held at normal speed only (FEAT-10.4). A viewer who asks for less motion sees each effect settled, never moving, in the preview and the exported page, as v3 did (BeaconRenderer.js:965); a video never changes with its author's computer. FEAT-08 hands the wish in.",
         "met": false
        },
        {
@@ -1965,19 +1965,19 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 3,
       "list": [
        {
         "text": "Stage 1: ripple and glow: timing, end, drawing",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: pop, grow and pulse through the marker's size",
         "built": false
        },
        {
-        "text": "Stage 3, on FEAT-08's stage 3: the stop's section, the route's values, the journeys",
+        "text": "Stage 3, on FEAT-08's stage 3: the stop's section, the route's values, the journeys; only once the flash bound holds at every playback speed",
         "built": false
        }
       ]
@@ -1986,7 +1986,7 @@
     {
      "id": "FEAT-03",
      "name": "Reveal background",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -2045,12 +2045,12 @@
     {
      "id": "FEAT-06",
      "name": "The camera",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
       "met": 0,
-      "total": 9,
+      "total": 11,
       "shown": [
        {
         "text": "The camera follows a lead's main head, with zoom stops on that route's stops, or a crowd's centre at one zoom (the plan's §5).",
@@ -2062,6 +2062,14 @@
        },
        {
         "text": "A camera edit is one undo step and settles while paused; an unreachable zoom is said on screen (DEF-19, DEF-68, DEF-69).",
+        "met": false
+       },
+       {
+        "text": "A lead it follows stays in view at every zoom and speed the settings allow (the owner, 2026-12-25).",
+        "met": false
+       },
+       {
+        "text": "A \"Camera movement\" setting gives a flat preview and video and keeps every zoom (the owner, 2026-12-25).",
         "met": false
        },
        {
@@ -2079,12 +2087,12 @@
       }
      },
      "stages": {
-      "built": 0,
+      "built": 1,
       "total": 4,
       "list": [
        {
         "text": "Stage 1: the view at a moment, following the lead: pure, smoothed over scene time",
-        "built": false
+        "built": true
        },
        {
         "text": "Stage 2: zoom at stops, with v3's choices, and the zoom it cannot reach in time",
@@ -2104,7 +2112,7 @@
     {
      "id": "FEAT-02",
      "name": "Highlighted areas",
-     "status": "To do",
+     "status": "In progress",
      "done": null,
      "since": "2026-11-18",
      "criteria": {
@@ -2163,6 +2171,40 @@
        }
       ]
      }
+    },
+    {
+     "id": "STACK-10",
+     "name": "Vite 8.3.8, clearing its development server's advisories",
+     "status": "To do",
+     "done": null,
+     "since": "2026-12-25",
+     "criteria": {
+      "met": 0,
+      "total": 7,
+      "shown": [
+       {
+        "text": "`package.json` and `package-lock.json` pin Vite at 8.3.8 exactly, from 8.2.2; no other package named in `package.json` changes its version. What the lock file moves with it is listed in the pull request.",
+        "met": false
+       },
+       {
+        "text": "Vite's row in `THIRD_PARTY_NOTICES.md` and its pin in `project/app/set1.json` say 8.3.8, and that file's line on 8.2.2's advisories goes.",
+        "met": false
+       },
+       {
+        "text": "`npm audit` no longer lists the six advisories; any it still lists for Vite is named in the pull request.",
+        "met": false
+       },
+       {
+        "text": "`npm run dev` serves the editor, and `npm run build` makes the app and the exported player, each seen to work.",
+        "met": false
+       }
+      ],
+      "process": {
+       "met": 0,
+       "total": 3
+      }
+     },
+     "stages": null
     },
     {
      "id": "FEAT-01",
@@ -2961,6 +3003,11 @@
   {
    "date": "2026-12-24",
    "open": 29,
+   "shipped": 106
+  },
+  {
+   "date": "2026-12-25",
+   "open": 30,
    "shipped": 106
   }
  ]

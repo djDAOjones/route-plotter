@@ -20,12 +20,18 @@ export type Part =
 
 /**
  * A time a feature reports, read so that no part can make the scene endless or run before it starts: a time that is
- * not a number counts as 0, and none runs past the longest time a scene may hold (LIMITS.timeMs), sums included.
+ * not a number counts as 0, and none runs past the longest time a scene may hold (LIMITS.timeMs), sums included, but
+ * for what `endOf` allows a part that finishes.
  */
-const bounded = (ms: number) => (Number.isFinite(ms) ? Math.min(Math.max(0, ms), LIMITS.timeMs) : 0);
+const bounded = (ms: number, mostMs: number = LIMITS.timeMs) =>
+  (Number.isFinite(ms) ? Math.min(Math.max(0, ms), mostMs) : 0);
 
-function endOf(part: Part): number {
-  if ('endsAtMs' in part) return bounded(part.endsAtMs);
+/**
+ * A part's end. One that finishes may also run past the leads by the longest pause a stop may have: a lead may itself
+ * end near 24 hours or after, and what its last stop then plays must not be cut short (FEAT-10's arrival effects).
+ */
+function endOf(part: Part, leadsEndMs: number): number {
+  if ('endsAtMs' in part) return bounded(part.endsAtMs, Math.max(LIMITS.timeMs, leadsEndMs + LIMITS.pauseMs));
   return bounded(bounded(part.cycles.releaseEndMs) + bounded(part.cycles.allowanceMs));
 }
 
@@ -40,7 +46,8 @@ export function contentEndMs(
   parts: readonly Part[] = [],
   timelines: readonly Pick<Timeline, 'endMs'>[] = scene.routes.map((route) => routeTimeline(route, aspect)),
 ): number {
-  return Math.max(0, ...timelines.map((timeline) => timeline.endMs), ...parts.map(endOf));
+  const leadsEndMs = Math.max(0, ...timelines.map((timeline) => timeline.endMs));
+  return Math.max(leadsEndMs, ...parts.map((part) => endOf(part, leadsEndMs)));
 }
 
 /** The scene's whole length: Hold at start, the content, Hold at end; or the author's fixed length, which trims. */

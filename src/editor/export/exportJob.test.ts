@@ -571,10 +571,15 @@ describe('the size offered in place of an MP4 refused (CORE-08 stage 4, point 9)
   it('sizes keep the shape within two pixels, are even, smaller than asked, and largest first', () => {
     expect(smallerSizes({ width: 7680, height: 4320 })).toEqual([
       { width: 4000, height: 2250 }, { width: 3840, height: 2160 }, { width: 2560, height: 1440 },
-      { width: 1920, height: 1080 },
+      { width: 1920, height: 1080 }, { width: 1280, height: 720 },
     ]);
-    expect(smallerSizes({ width: 1920, height: 1080 })).toEqual([]);
-    for (const [width, height] of [[7680, 100], [100, 4320], [4320, 4320], [5000, 3334]] as const) {
+    expect(smallerSizes({ width: 1920, height: 1080 })).toEqual([{ width: 1280, height: 720 }]);
+    expect(smallerSizes({ width: 1280, height: 720 })).toEqual([]);
+    // Each scales by a float that falls a hair short of a whole side: 4000 by 2250, not 3998, and 1920, not 1918.
+    expect(smallerSizes({ width: 4224, height: 2376 })[0]).toEqual({ width: 4000, height: 2250 });
+    expect(smallerSizes({ width: 3520, height: 1980 })[1]).toEqual({ width: 1920, height: 1080 });
+    for (const [width, height] of [[7680, 300], [500, 4320], [4320, 4320], [5000, 3334]] as const) {
+      expect(smallerSizes({ width, height })).not.toEqual([]);
       for (const size of smallerSizes({ width, height })) {
         expect([size.width % 2, size.height % 2]).toEqual([0, 0]);
         expect(size.width * size.height).toBeLessThan(width * height);
@@ -599,7 +604,10 @@ describe('the size offered in place of an MP4 refused (CORE-08 stage 4, point 9)
     const small = harness({
       store: storeAt(7680, 4320), takes: ({ format, width }) => format === 'mp4' && width <= 1920,
     });
-    expect(offersOf(await small.run({ format: 'mp4' }))).toEqual(['mp4 1920x1080']);
+    const onlySmaller = await small.run({ format: 'mp4' });
+    expect([offersOf(onlySmaller), errorOf(onlySmaller)]).toEqual([['mp4 1920x1080'], EXPORT_WORDS.onlySmaller]);
+    const fullHd = harness({ takes: ({ format, width }) => format === 'webm' || width <= 1280 });
+    expect(offersOf(await fullHd.run({ format: 'mp4' }))).toEqual(['mp4 1280x720', 'webm 1920x1080']);
     const noH264 = harness({ takes: ({ format }) => format === 'webm' });
     const onlyWebm = await noH264.run({ format: 'mp4' });
     expect([offersOf(onlyWebm), errorOf(onlyWebm)]).toEqual([['webm 1920x1080'], EXPORT_WORDS.onlyWebm]);
@@ -639,7 +647,7 @@ describe('the size offered in place of an MP4 refused (CORE-08 stage 4, point 9)
       if (finished) { expect(ended.kind).toBe('failed'); break; }
       // The answer may already be given and not yet read: then it stands.
       if (ended.kind === 'cancelled') expect(job.probes, `Cancel after ${String(at)} turns`).toHaveLength(probed);
-      else expect(probed, `Cancel after ${String(at)} turns`).toBe(6);
+      else expect(probed, `Cancel after ${String(at)} turns`).toBe(7);
     }
   });
 

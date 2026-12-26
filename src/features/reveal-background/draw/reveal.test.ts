@@ -103,7 +103,7 @@ describe('the spotlight in the background mask', () => {
   });
 
   test('follows the camera’s view: it is drawn under the frame’s transform and sets none of its own', () => {
-    // A made-up view, twice as close: FEAT-06's camera proves the two together when it lands (the item's Notes).
+    // A made-up view, twice as close; the scene `under-the-camera` (../scenes.ts) has the real camera's.
     expect(drawn([revealed([{ x: 0.25, y: 0.5 }])], FRAME, [2, 0, 0, 2, -100, -50])).toEqual([
       'beginPath',
       `arc 75 50 15 ${FULL_TURN} @ 2 0 0 2 -100 -50`,
