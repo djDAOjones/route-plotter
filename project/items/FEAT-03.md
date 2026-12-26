@@ -42,11 +42,13 @@ Tick a stage in the commit that lands it on main.
 
 ## Now
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
-Next step: stage 1 is closed on the branch feat-03/stage-1 and lands once
-FEAT-08's stage 1, which it is built on, is on main. Stage 2 goes on meanwhile
-on feat-03/stage-2: the drawing of what stays uncovered, then its scenes.
+Next step: stage 1 is built and merged with main at d8de58c, FEAT-08's stage 1
+included, on the branch feat-03/stage-1; it is not closed. Codex's review of the
+merge, the gate and the close come next, then its landing. Stage 2 is on the
+branch feat-03/stage-2, over an older main, all but the exported page's frame
+test, which waits for FEAT-08's stage 2.
 
 Open question: None.
 
