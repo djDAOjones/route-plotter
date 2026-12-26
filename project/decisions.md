@@ -25,15 +25,19 @@
      beside this file, listed in project/archive-index.md — on the
      owner's word, as the rules file says. -->
 
-## 2026-12-26 — FEAT-02 — Stage 1 on main: what is held, what stays open
-**Decision:** Stage 1, circles and rectangles at stops, stands on main's
+## 2026-12-26 — FEAT-02 — Stage 1 closes: what is held, what stays open
+**Decision:** Stage 1, circles and rectangles at stops, closes on main's
 composer as FEAT-08, FEAT-10 and FEAT-06 landed it, its recordings unchanged,
-and gains one scene, an area under the camera, because the camera is now there
-to record it with. Every criterion of the item stays open, since each also asks
-for something a later stage builds or an open app shows.
-**Rationale:** Built by two writers in turn. Codex's reading of 397f5be found
-nothing that would stop a landing and two small points, both mended: long lines
-wrapped, and two comments put right.
+and with one more scene, an area under the camera, because the camera is now
+there to record it with. Every criterion of the item stays open, since each also
+needs something a later stage builds, a drawn shape's look included, or an open
+app shows.
+**Rationale:** Built by two writers in turn. Codex read it at 397f5be,
+4fec2213 and after, and found nothing that would stop a landing. Its small
+points are mended: long lines wrapped, two comments put right, and this entry
+now the close that the one of 25 December says it is. It replayed all six
+recordings itself, 34 frames, each the same. The gate was red once: a comment
+named a file of the record, which no code may; it is reworded.
 
 What the tests hold:
 - An area stands on its stop, and goes with it when the stop is moved, until it

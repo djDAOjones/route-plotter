@@ -35,7 +35,7 @@ settings.
 
 ## Stages
 
-- [ ] Stage 1: circle and rectangle: timing and drawing
+- [x] Stage 1: circle and rectangle: timing and drawing
 - [ ] Stage 2, on FEAT-08's stage 3: the stop's section and its fields; and
   what "showing at that moment" means for an area, for the faint view of those a
   paused picture does not show, which FEAT-08's stage 3 builds (wish FEAT-02.1)
@@ -49,13 +49,13 @@ Tick a stage in the commit that lands it on main.
 
 Updated: 2026-12-26
 
-Next step: land stage 1. Then stage 2, the stop's section, once FEAT-08's stage
-3 hands a section its settings; no project can hold an area before FEAT-08's
-stage 2, and before that or this item's stage 2, whichever lands first, the
-flashes of areas over one another are settled (FEAT-02.2, FEAT-02.A6). Before
-this item closes, one proof waits on FEAT-08's stage 2: an exported page drawing
-its areas as the preview does. An area under the camera is recorded
-(`under-the-camera` in the module's scenes).
+Next step: stage 2, the stop's section, once FEAT-08's stage 3 hands a section
+its settings; a first draft of it is on the branch feat-02/stage-2, held. No
+project can hold an area before FEAT-08's stage 2. Before that or this item's
+stage 2, whichever lands first, the flashes of areas over one another are
+settled (FEAT-02.2, FEAT-02.A6). Before this item closes, one proof waits on
+FEAT-08's stage 2: an exported page drawing its areas as the preview does. An
+area under the camera is recorded (`under-the-camera` in the module's scenes).
 
 Open question: None.
 
