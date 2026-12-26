@@ -69,9 +69,10 @@ Open question: None.
 
 ## Notes
 
-- 2026-12-25 — Stage 1's parts complete. The owner's instructions in force, labels he
-  selected, written by the asking chat: the name, "Line edge (Recommended)"; a
-  thin edge in a small preview, "Yes, preview only (Recommended)". The edge's
+- 2026-12-25 — Stage 1's parts complete. The owner's instructions in force,
+  labels he selected, written by the asking chat: the name, "Line edge
+  (Recommended)"; a thin edge in a small preview, "Yes, preview only
+  (Recommended)". The edge's
   recorded scenes came in stage 1, not stage 2, since FEAT-08's scenes test
   refuses an added feature without them: three, in
   `src/features/line-glow/scenes.ts`.

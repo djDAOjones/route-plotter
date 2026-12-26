@@ -245,7 +245,8 @@ const styleOf = (route: LineStyle, own: OwnLook | undefined): LineStyle => ({
  * `drawnLine` makes, for the editor's hovered stretch (src/features/line/draw/overlays.ts, CORE-13 brief 220), so the
  * two never differ.
  */
-export const lineStyleOf = (settings: Settings, own: OwnLook | undefined): LineStyle => styleOf(routeStyleOf(settings), own);
+export const lineStyleOf = (settings: Settings, own: OwnLook | undefined): LineStyle =>
+  styleOf(routeStyleOf(settings), own);
 
 /**
  * D273 part 2 (iii), the owner's answer of 2026-11-27 ("Appear at either end"): under `grows`, a line the lead never
@@ -260,7 +261,9 @@ function leftOutProgress(
   lead: Lead,
 ): (lineId: string) => number {
   const arrived = new Set<string>();
-  if (appearance === 'grows') for (const line of timeline.lines) if ((lead.progress.get(line.lineId) ?? 0) >= 1) arrived.add(line.to);
+  if (appearance === 'grows') {
+    for (const line of timeline.lines) if ((lead.progress.get(line.lineId) ?? 0) >= 1) arrived.add(line.to);
+  }
   const ends = new Map(shape.lines.map((line) => [line.id, line]));
   return (lineId) => {
     const line = ends.get(lineId);

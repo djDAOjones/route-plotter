@@ -26,9 +26,10 @@
      owner's word, as the rules file says. -->
 
 ## 2026-12-25 — FEAT-09 — Stage 1 mended: a fade that stays smooth enlarged
-**Decision:** A soft edge is made of up to 32 strokes, counted at the size a
-camera shows it, because 12 broke into rings when enlarged; it is called "Line
-edge"; and in the editor's preview alone it is never too thin to see.
+**Decision:** A soft edge is made of up to 32 fade strokes and one solid stroke,
+the fade's counted at the size a camera shows it, because 12 broke into rings
+when enlarged; it is called "Line edge"; and in the editor's preview alone it is
+never too thin to see.
 **Rationale:** A read-only review of f3052ff (the lane's `REVIEW-feat-09.md`)
 found no blocker. This entry amends the one below, which otherwise stands.
 
@@ -54,8 +55,10 @@ chat (the lane's `JOE-ANSWERS-2026-12-25-questions-walkthrough-2.md`):
   by the tools": "Accept all seven (Recommended)". A5: "Accept all three
   (Recommended)", on a card that described each.
 
-Proved since through FEAT-08's composer, in three recorded scenes: each edge
-stroke has exactly its line's path, and is drawn before every route's line.
+Proved since through FEAT-08's composer, in three recorded scenes at five
+moments each: every run of the edge is a run of its own route's line, at that
+line's own width, and is drawn before every route's line. A test reads this out
+of the recordings (`src/features/line-glow/scenes.test.ts`).
 
 Put right in the entry below: stage 1 adds one catalogue line, in
 `src/features/catalogue.ts`, in the commit that holds its recorded scenes; the
@@ -77,7 +80,8 @@ saved with one.
 the preview alone — undo: change `LEAST_BEYOND_CSS` in the drawing; no file and
 no video holds it.
 **Reviewed:** FEAT-09.A1, FEAT-09.A2, FEAT-09.A3, FEAT-09.A4, FEAT-09.A5
-**Supersedes:** 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width
+**Supersedes:** 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own
+width
 **Deferred:** FEAT-09
 
 ## 2026-12-24 — FEAT-09 — Stage 1: one edge, faded inside its own width

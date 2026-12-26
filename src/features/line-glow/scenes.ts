@@ -1,8 +1,8 @@
-// FEAT-09: the scenes the edge is recorded in (FEAT-08.A5): src/player/featureScenes.test.ts draws each through the real
-// catalogue and composer and compares it with ./goldens/<name>.txt. Between them they hold what the feature promises:
-// the edge follows the line as it grows and as a trail, it is clean or soft, it keeps each line's own width, and it
-// lies under every line of the scene, another route's included. Labels and markers are off, since they would only
-// lengthen the recordings.
+// FEAT-09: the scenes the edge is recorded in (FEAT-08.A5): src/player/featureScenes.test.ts draws each through the
+// real catalogue and composer and compares it with ./goldens/<name>.txt. Between them they hold what the feature
+// promises: the edge follows the line as it grows and as a trail, it is clean or soft, it keeps each line's own width,
+// and it lies under every line of the scene, another route's included; ./scenes.test.ts reads that out of the
+// recordings. Labels and markers are off, since they would only lengthen the recordings.
 import type { FeatureScene } from '../../core/feature/contract';
 import { newLine, newPoint, newRoute, newScene, type Route } from '../../core/model/scene';
 import { defaultsOf } from '../../core/schema/field';
@@ -24,7 +24,7 @@ const counter = () => {
   return () => `id${String((n += 1))}`;
 };
 
-/** A route through `places`, a line for each pair `joins` names, its markers off; with no edge until it is given one. */
+/** A route through `places`, a line for each pair `joins` names, its markers off; no edge until it is given one. */
 function routeOf(
   nextId: () => string,
   places: readonly Place[],

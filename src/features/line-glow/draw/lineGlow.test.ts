@@ -176,7 +176,7 @@ describe('the edge’s layer', () => {
     expect(under(4)).toBeGreaterThan(under(1));
   });
 
-  test('in the preview it keeps clear of a line raised to its least width, and is itself at least 1 CSS pixel a side', () => {
+  test('in the preview it keeps clear of a line raised to its least width, and is at least 1 CSS pixel a side', () => {
     // The owner's answer R12 ("Yes, preview only (Recommended)"). The line here is raised from 0.3 to 1.5 CSS pixels.
     const width = (frame: Partial<Frame>) => widthOf(strokes(drawn({}, { scale: 0.1, ...frame }))[0]);
     expect(width({ pixelRatio: 1 })).toBeCloseTo(1.5 + 2);
